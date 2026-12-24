@@ -12,6 +12,7 @@ const world=StackShip.create(scene),sea=deckWater(scene);
 const flooding=DeckFlood.create((x,y)=>StackShip.slice(y).beam(x));
 const {modules,state:flood}=flooding;
 const motion=DeckMotion.create(),wind=DeckWind.create(),talk=DeckTalk.create(DeckLines);
+const life=DeckLife.create();
 const damage=DeckDamage.create(scene,world,modules,(x,z)=>DeckWaves.surface(motion.state,x,z));
 const pivot=new T.Vector3(310,-50,0),inverseRoot=new T.Matrix4();
 const keys=new Set(),localRay=new T.Ray(),normal=new T.Vector3(0,0,1);
@@ -45,18 +46,19 @@ const sim=DeckRoutes.create(DeckRoster.fresh().crew,clearance);
 const captain=sim.addCaptain(),helm=DeckHelm.create(sim,talk.speak),steering=helm.state;
 sim.enlist(DeckRoster.reserve());
 const mate=sim.crew[7],role=p=>p===captain?'主控':p===mate?'舵手':DeckRoster.ROLES[p.role];
-const systems=DeckSystems.create(false,talk.speak);
+const systems=DeckSystems.create(false,talk.speak,life.change);
+const rudderPhysics=DeckPhysics.create();
 motion.state.gear=systems.parts;
-const rescue=DeckRescue.create(sim,systems),tasks=rescue.state.tasks;
+const rescue=DeckRescue.create(sim,systems,life.change),tasks=rescue.state.tasks;
 const salvo=DeckSalvo.create(world,(x,z)=>DeckWaves.surface(motion.state,x,z));
 function fire(shots){
   if(!shots.length)return flash('暂无可用炮位，请检查装填、受损和隐蔽状态');
   if(duel.state.active)duel.launch(shots);else salvo.launch(shots);
   flash(DeckOrders.labels[shots[0].ammo]+' · '+shots.length+' 门开火');
 }
-const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onVolley:fire});
+const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onVolley:fire,pay:life.change});
 const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world);
-const duel=DeckDuel.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:talk.speak,onEvent:flash,
+const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:talk.speak,onEvent:flash,
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
   muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)});
@@ -82,6 +84,7 @@ const sailors=sim.crew.map(c=>{
 });
 const gear=DeckTools.create(world,sailors);
 const raider=DeckRaider.create(scene,world,sailors);
+const raiders=[raider];
 const duty=DeckDuty.create(world,sailors);
 const grips=[6,7].map(id=>DeckWheel.create(world,sailors[id],id));
 const marker=new T.Mesh(new T.RingGeometry(7.4,9,24),new T.MeshBasicMaterial({color:0xffea82,side:T.DoubleSide,depthTest:false,transparent:true}));
@@ -259,9 +262,11 @@ function fleetFraming(s,c,v,u){
     for(const side of [-1,1]){
       for(const x of [75,520])for(const y of [-73,34])point(x,y,side*52);
       point(608,62,0);point(152,184,side*49);point(292,236,side*43);point(431,194,side*56);
-      const a=(combat.foe.heading-motion.state.heading)*PI/180;
-      for(const [x,y,z] of [[-163,25,34],[-157,-72,34],[173,-72,39],[219,26,4],[-46,163,55],[78,130,55]]){
-        point(310+combat.x+x*cos(a)-side*z*sin(a),y,combat.z+x*sin(a)+side*z*cos(a));
+      for(const encounter of duel.all.filter(d=>d.state.active)){
+       const rel=DeckTactics.relative(motion.state,encounter.state.foe),a=(encounter.state.foe.heading-motion.state.heading)*PI/180;
+       for(const [x,y,z] of [[-163,25,34],[-157,-72,34],[173,-72,39],[219,26,4],[-46,163,55],[78,130,55]]){
+        point(310+rel.x+x*cos(a)-side*z*sin(a),y,rel.z+x*sin(a)+side*z*cos(a));
+       }
       }
     }
   }
@@ -411,7 +416,7 @@ function walk(dt){
 }
 function advance(step){
   const s=motion.state;
-  if(combat.result){
+    if(combat.result){
     duel.update(step);
     if(flood.sinking&&!flood.sunk)flooding.update(step,s);
     return;
@@ -449,11 +454,12 @@ function advance(step){
     rescue.update(step,modules,flood,damage,orders.state.phase==='cover'||duel.locked()?null:wind);
     orders.update(step);
     duel.update(step);
+    living.update(step);
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);
   }
 }
 function frame(dt,snap=false){
-  const step=paused||manual.open||$('journal').open?0:dt*battle.speed;
+  const step=paused||manual.open||$('journal').open||living.panel.open?0:dt*battle.speed;
   const s=motion.state;
   const ticks=Math.ceil(step/(combat.active?1/30:.13));
   for(let i=0;i<ticks;i++)advance(step/ticks);
@@ -467,17 +473,22 @@ function frame(dt,snap=false){
   world.root.position.y+=pose.heave;
   world.root.updateMatrixWorld(true);inverseRoot.copy(world.root.matrixWorld).invert();
   world.trim(s);
-  world.rudder.visible=mode==='ship'&&systems.steer>0;
+  DeckPhysics.step(rudderPhysics,systems.parts.rudder.hp,systems.parts.rudder.progress,step);
+  world.rudder.visible=mode==='ship';
+  world.rudder.rotation.z=rudderPhysics.angle*.65;
+  world.rudder.position.y=-34-rudderPhysics.angle*9;
   world.rudder.rotation.y=-steering.rudder*PI/180;
   world.brokenHelm.visible=systems.steer<1;
   sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));
   cameraFrame(dt,snap);fx.draw(step,modules,flood,s,mode);
   peopleFrame();gear.draw(clock,sim.crew,tasks,modules,wind.state,mode);
+  world.anchor.haulProgress=Math.max(0,...tasks.filter(t=>t.kind==='patch'&&t.x>430&&t.z>0).map(t=>t.progress||0));
   duty.draw(clock,sim.crew,tasks,orders.state,s);
   for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering);
   salvo.draw(step,mode);
-  raider.draw(combat,s,mode,sim.crew,tasks);
+  duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
+  living.draw(clock,step);
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
   bridge.draw(step,c=>allowed(c)?project(feet(c).add(new T.Vector3(0,26,0))):null);
@@ -632,6 +643,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     if(!steering.engaged)steering.course=steering.heading;
   }
 });
+const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash});
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
   if(isSolo()&&+mode!==0)view('0');
@@ -680,6 +692,7 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>pointers.delete(e.pointerId);
 addEventListener('keydown',e=>{
+  if(living.panel.open)return;
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
   if(manual.open||e.ctrlKey||e.altKey||e.metaKey)return;
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
@@ -704,6 +717,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 window.DeckDemo={sim,view,project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
+  get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
+  get physics(){return world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).map(o=>({name:o.name,...o.userData.physics}))},
+  get anchorPhysics(){return {drop:world.anchor.userData.drop,broken:world.anchor.broken,haul:world.anchor.haulProgress}},
   get steering(){return steering},get orders(){return orders.state},get salvo(){return salvo.state},
   get duel(){return combat},get rate(){return battle.speed},get fittings(){return systems.parts},
   get navigation(){return channel.state},get spray(){return current.stats},get guns(){return DeckGuns.ship},

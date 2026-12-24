@@ -18,7 +18,7 @@ function brig(parent){
     for(const h of [-76,-55])p(-7,0,h,22,7,3,brass);
   });
   const post=x=>x<0?'main':'fore';
-  batch(body,p=>{
+  const hull=batch(body,p=>{
     // A solid underwater body. Start below the waterline so swells expose
     // a narrowing keel rather than a gap between the ship and the sea.
     for(let y=-100;y<-20;y+=4){
@@ -144,7 +144,13 @@ function brig(parent){
     geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
     (posts[key]||cross).add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0x38232a})));
   }
-  return {body,mast,flags,yards,posts,stubs,cross,tiller};
+  const falls={};
+  for(const [id,x] of [['main',-41],['fore',72]]){
+    const pivot=group(mast);pivot.position.set(x,-18,0);pivot.add(posts[id]);posts[id].position.sub(pivot.position);
+    falls[id]={pivot,body:{angle:0,velocity:0,fallen:false,impacts:0}};
+  }
+  const originals=Array.from({length:hull.count},(_,i)=>{const m=new T.Matrix4();hull.getMatrixAt(i,m);return m});
+  return {body,mast,flags,yards,posts,stubs,cross,tiller,falls,hull,originals};
 }
 function create(scene,world,sailors){
   const anchor=group(scene),boat=brig(anchor);
@@ -273,17 +279,20 @@ function create(scene,world,sailors){
         bar(lineStart,lineEnd,1.6,2,0xf5e7ca);
       }
     }
-    for(let i=0;i<6;i++){
+    for(let i=0;i<(d.foe.crew?.length||6);i++){
+      const actor=d.foe.crew?.[i];
       const row=i%2;
-      const x=tied?[-68,-68,-8,-8,47,47][i]+(row?8:-6):-102+i*42;
+      const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;
-      const z=tied?side*(row?4:15)+side*retreat:row?26:-26;
+      const z=tied?side*(row?4:15)+side*retreat:actor?.z??(row?26:-26);
       const p=onBrig(x,z,-18+abs(sin(time*(tied?7:2)+i))*1.3);
       const {x:u,y,z:v}=p;
-      box(u-2,y+3,v,3,6,4,0x282434);box(u+2,y+3,v,3,6,4,0x282434);
+      const stride=actor?.moving?sin(time*11+i)*3:0;
+      box(u-2,y+3,v+stride,3,6,4,0x282434);box(u+2,y+3,v-stride,3,6,4,0x282434);
       box(u,y+9,v,8,8,6,0x952138);box(u,y+7,v,9,2,7,0x222438);
       box(u,y+16,v,7,6,7,0xe6a466);box(u,y+20,v,9,3,8,0x542230);
       box(u+4,y+18,v,3,4,4,0xe03139);
+      box(u-5,y+10,v-stride,3,7,3,0xe6a466);box(u+5,y+10,v+stride,3,7,3,0xe6a466);
       if(tied){
         const a=sin(time*7+i)*8;
         lineStart.set(u-4,y+11,v-side*5);lineEnd.set(u-6,y+16+a,v-side*14);
@@ -296,10 +305,23 @@ function create(scene,world,sailors){
     }
   }
   const clamp01=x=>max(0,min(1,x));
+  let lastTime=0,lastFoe=null,scarCount=-1,lastScar=null;
+  const rudderPhysics=DeckPhysics.create();
   function draw(d,s,mode,crew,tasks){
     n=0;mesh.visible=false;anchor.visible=d.active&&mode==='ship';
     if(!anchor.visible)return;
     const f=d.foe,r=(f.heading-s.heading)*rad,t=s.time;
+    const dt=Math.max(0,Math.min(.13,t-lastTime));lastTime=t;
+    if(lastFoe!==f){lastFoe=f;scarCount=-1;Object.assign(rudderPhysics,DeckPhysics.create());for(const fall of Object.values(boat.falls))Object.assign(fall.body,DeckPhysics.create())}
+    if(scarCount!==(f.scars?.length||0)||lastScar!==f.scars?.at(-1)){
+      lastScar=f.scars?.at(-1);
+      scarCount=f.scars?.length||0;
+      for(let i=0;i<boat.originals.length;i++){
+        const m=boat.originals[i],x=m.elements[12],y=m.elements[13],z=m.elements[14];
+        const broken=f.scars?.some(hit=>Math.abs(x-hit.x)<15&&Math.abs(y-hit.y)<12);
+        const out=m.clone();if(broken)out.scale(new T.Vector3(0,0,0));boat.hull.setMatrixAt(i,out);
+      }boat.hull.instanceMatrix.needsUpdate=true;
+    }
     const sink=d.result==='sunk'?clamp01(d.after/4.4):0;
     anchor.position.set(310+d.x,0,d.z);anchor.rotation.y=-r;
     const sample=(x,z)=>DeckWaves.surface(s,310+d.x+x*cos(r)-z*sin(r),d.z+x*sin(r)+z*cos(r))+72;
@@ -309,11 +331,14 @@ function create(scene,world,sailors){
       f.flash*.09*sin(35*t),0,.043*Math.tanh((sample(95,0)-sample(-95,0))/24)-.36*sink);
     boat.mast.visible=!d.melee;
     for(const id of ['main','fore']){
-      boat.posts[id].visible=f.gear[id].hp>0;
-      boat.stubs[id].visible=!boat.posts[id].visible;
+      const fall=boat.falls[id];DeckPhysics.step(fall.body,f.gear[id].hp,f.gear[id].progress,dt);
+      fall.pivot.rotation.z=-fall.body.angle;boat.posts[id].visible=true;
+      boat.stubs[id].visible=f.gear[id].hp===0;
     }
-    boat.cross.visible=boat.posts.fore.visible&&boat.posts.main.visible;
-    boat.tiller.visible=f.rudder>0;boat.tiller.rotation.y=-f.rate*.04;
+    boat.cross.visible=f.gear.fore.hp>0&&f.gear.main.hp>0;
+    DeckPhysics.step(rudderPhysics,f.gear.rudder.hp,f.gear.rudder.progress,dt);
+    boat.tiller.visible=true;boat.tiller.rotation.y=-f.rate*.04;
+    boat.tiller.rotation.z=rudderPhysics.angle*.65;boat.tiller.position.y=-rudderPhysics.angle*9;
     for(const [i,y] of boat.yards.entries()){
       y.rotation.y=.875-clamp01(.5+DeckWind.delta(s.wind?.world??225,f.heading+180)/180)*1.75;
       const condition=f.gear[i<2?'main':'fore'].hp/100;
@@ -322,6 +347,13 @@ function create(scene,world,sailors){
     }
     for(const flag of boat.flags)flag.rotation.y=sin(t*4)*.17;
     anchor.updateMatrixWorld(true);
+    for(const scar of f.scars||[]){
+      if(scar.age>8)continue;
+      for(let j=0;j<6;j++){
+        const age=scar.age,p=b.set(scar.x+sin(j*7)*age*12,Math.max(-72,scar.y+age*16-age*age*30),scar.z+cos(j*7)*age*18).applyMatrix4(boat.body.matrixWorld);
+        box(p.x,p.y,p.z,8,3,3,j%2?0x9b613d:0xe4b27a,age+j,age*.8,j);
+      }
+    }
     if(sink<.92)boarding(d,s,crew,tasks);
     for(let j=0;j<f.fire;j++){
       const v=b.set(-85+j*90,-17,18).applyMatrix4(boat.body.matrixWorld);

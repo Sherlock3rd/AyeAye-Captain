@@ -39,7 +39,9 @@ window.deckRig = function(parent,group,batch){
       for(const side of [-1,1])p.line([x+side*23,-15,3],[x,-10,32],4,'#ebb574');
       for(const h of [14,18,24])p(x,-10,h,11,11,2,'#bc593a');
     });
-    pivots.set(x,{hinge,stock,column,broken,repair,id:x===163?'aft':x===286?'main':'fore'});
+    const fall=group(parent);fall.position.set(x,7,-10);fall.name='Rigid mast '+x;
+    for(const item of [hinge,column]){fall.add(item);item.position.sub(fall.position)}
+    pivots.set(x,{hinge,stock,column,broken,repair,fall,body:{angle:0,velocity:0,fallen:false,impacts:0},id:x===163?'aft':x===286?'main':'fore'});
   }
   function brace(x,a,b){
     braces.push({offset:lines.length/3,x,dx:a[0]-x,z:a[1]+10});
@@ -181,13 +183,17 @@ window.deckRig = function(parent,group,batch){
     });
     return o;
   });
-  let snapped=0;
+  let snapped=0,lastTime=0;
   return state=>{
     if(state.gear){
       let mask=0;
       for(const [x,pivot] of pivots){
         const part=state.gear[pivot.id];
-        pivot.hinge.visible=pivot.column.visible=part.hp>0;
+        const dt=Math.max(0,Math.min(.13,state.time-lastTime));
+        if(window.DeckPhysics)DeckPhysics.step(pivot.body,part.hp,part.progress,dt);
+        pivot.fall.rotation.z=-pivot.body.angle;
+        pivot.fall.userData.physics=pivot.body;
+        pivot.hinge.visible=pivot.column.visible=true;
         pivot.repair.visible=part.hp<100;
         pivot.broken.visible=part.hp===0;
         if(!part.hp)mask|=x===163?1:x===286?2:4;
@@ -195,11 +201,12 @@ window.deckRig = function(parent,group,batch){
       if(mask!==snapped){
         const index=[];
         ties.forEach((ends,i)=>{
-          if(ends.every(x=>pivots.get(x).column.visible))index.push(i*2,i*2+1);
+          if(ends.every(x=>!state.gear[pivots.get(x).id]||state.gear[pivots.get(x).id].hp>0))index.push(i*2,i*2+1);
         });
         geo.setIndex(index);snapped=mask;
       }
     }
+    lastTime=state.time;
     common.time.value=state.time;common.sail.value=state.sail;common.gust.value=state.roughness;
     const wind=state.wind;
     if(wind){

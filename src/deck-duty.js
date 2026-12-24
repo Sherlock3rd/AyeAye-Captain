@@ -27,15 +27,22 @@ function makeWindlass(world){
     }
   });
   links.name='Anchor chain';
+  let last=0,drop=0,velocity=0;
   return (orders,motion)=>{
     const f=orders.anchorProgress||0;
     const paid=orders.anchor==='weigh'?1-f:orders.anchor==='anchor'?f:motion.anchored?1:0;
-    const length=paid*96;
+    const dt=Math.max(0,Math.min(.13,(motion.time||0)-last));last=motion.time||0;
+    const target=anchor.broken?74*(1-(anchor.haulProgress||0)):0;
+    velocity+=((target-drop)*28-velocity*8)*dt;drop+=velocity*dt;
+    if(drop>78){drop=78;velocity=-Math.abs(velocity)*.2}
+    const length=paid*96+drop;
     drum.rotation.y=paid*8*PI;
     links.count=2*Math.ceil(length/4);
     links.visible=length>0;
     anchor.stock.position.set(lead(length),-length,0);
-    anchor.visible=deck.hull[1].visible&&!anchor.broken;
+    anchor.stock.rotation.z=0;
+    anchor.userData.drop=drop;
+    anchor.visible=deck.hull[1].visible;
   };
 }
 function prop(parent,kind){

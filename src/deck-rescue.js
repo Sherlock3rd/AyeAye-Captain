@@ -16,7 +16,7 @@ const sectionNames = ['艉部','艉中','船中','艏中','艏部'];
 const point = c => ({deck:c.deck,x:c.x,z:c.z});
 const distance = (c,p) => Math.hypot(c.x-p.x,c.z-p.z,c.y-(p.y??floorY(p.deck)));
 
-function create(sim,systems) {
+function create(sim,systems,pay=()=>true) {
   const agents = sim.crew.filter(c => c.id!==6&&c.id!==7).map(c => ({
     c, ui:{injured:false}, job:null, saved:null, path:null, manual:0,
     burn:0, soak:0, grace:0, cause:'', hurtAt:0
@@ -317,6 +317,7 @@ function create(sim,systems) {
       }
       if (ui.progress<1) return;
       if (j.kind==='patch') {
+        if(!pay('timber',-1,'船板封堵')){ui.reason='修复材料不足';ui.progress=.99;return}
         damage.patch(j.module);
         repairs.delete(j.module);
       }

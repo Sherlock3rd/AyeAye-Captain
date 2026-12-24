@@ -23,7 +23,7 @@ const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9
   [0,467,20],[1,173,-8],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
 const rails=[219,244,269,310,348,384,130,175,293,329,366,426,451,479];
 const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
-function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVolley=()=>{}}){
+function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
   const hands=sim.crew;
   const staff=hands.filter(c=>c.id!==6&&c.id!==7);
@@ -155,6 +155,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
       if(duel&&!duel.canFire(g))continue;
       if(!g.ready||ammo!==state.ammo||gunBlocked(g)||!idle(id)||hands[id].moving||
          work[id]?.path!==hands[id].path)continue;
+      if(!pay('ammo',-1,'发射'+ammunition[ammo]))continue;
       shots.push({id,side,x,deck,ammo,key:g.key,post:g.post});
       g.ammo=null;g.ready=false;
       work[id].progress=0;

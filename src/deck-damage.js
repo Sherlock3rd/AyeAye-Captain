@@ -219,7 +219,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
   function refresh(p){
     if(world.anchor&&p.side>0&&p.band===0&&p.section===4){
       world.anchor.broken=!!p.grade&&!p.patched;
-      world.anchor.visible=!world.anchor.broken&&world.levels[0].hull[1].visible;
+      world.anchor.visible=world.levels[0].hull[1].visible;
     }
     for(let k=0;k<3;k++){
       if(abs(-32*k-16-p.y)>HEIGHT[p.band]+17)continue;

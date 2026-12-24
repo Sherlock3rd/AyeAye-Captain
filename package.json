@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "directories": {
     "doc": "docs"
   },
@@ -9,6 +9,7 @@
     "build:manual": "node build-crew.cjs && node build-duel.cjs",
     "test:duel": "node tests/duel-browser.cjs",
     "test:manual": "node tests/duel-manual.cjs",
+    "test:life": "node tests/life-browser.cjs",
     "test:decks": "node --test tests/deck-*.test.cjs && node tests/decks-browser.cjs && node tests/nemesis-browser.cjs && node tests/flood-browser.cjs && node tests/wind-browser.cjs && node tests/helm-browser.cjs && node tests/duel-browser.cjs && node tests/duel-manual.cjs",
     "build": "node build-decks.cjs && node build-crew.cjs && node build-duel.cjs",
     "test": "node --test tests/deck-*.test.cjs"

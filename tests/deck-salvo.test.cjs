@@ -88,7 +88,7 @@ test('continuous reloads preserve in-flight rounds and reset discards all plumes
   assert.equal(fx.count,0);assert.equal(fx.visible,false);
 });
 
-test('the working anchor pays out, reverses and disappears with its own damaged cathead',()=>{
+test('the working anchor pays out, reverses and remains a solid body after cathead damage',()=>{
   const {world,scene}=setup();
   const duty=env.DeckDuty.create(world,[]);
   const chain=world.anchor.getObjectByName('Anchor chain');
@@ -104,7 +104,7 @@ test('the working anchor pays out, reverses and disappears with its own damaged 
   run('weigh',.75,true);assert.equal(world.anchor.stock.position.y,-24);
   const bow={id:'bow',side:1,section:4,band:0,x:460,y:-27,z:48,grade:0};
   const damage=env.DeckDamage.create(scene,world,[bow]);
-  damage.hit(1,bow);run(null,0,true);assert.equal(world.anchor.visible,false);
+  damage.hit(1,bow);run(null,0,true);assert.equal(world.anchor.visible,true);
   damage.patch(bow);run(null,0,true);assert.equal(world.anchor.visible,true);
   world.levels[0].hull[1].visible=false;
   run(null,0,true);assert.equal(world.anchor.visible,false);

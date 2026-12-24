@@ -1,11 +1,11 @@
 const fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,p),'utf8');
-const scripts=['deck-roster','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',
+const scripts=['deck-physics','deck-life','deck-enemy-crew','deck-roster','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',
   'deck-people','deck-interior','deck-waves','deck-motion','deck-sea','deck-flood','deck-damage',
   'deck-rescue','deck-flood-fx','deck-control','deck-monitor','deck-wind','deck-lines-a',
   'deck-lines-b','deck-voices','deck-watch','deck-signals','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
-  'deck-gunnery','deck-duel','deck-raider',
+  'deck-gunnery','deck-duel','deck-fleet','deck-raider','deck-life-view',
   'deck-bridge','deck-command','deck-battle','deck-view'];
 const html=read('src/decks.html')
   .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle'].map(s=>read('src/'+s+'.css')).join('\n'))

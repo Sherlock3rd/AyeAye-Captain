@@ -8,7 +8,7 @@ const info={
   fore:{name:'前桅',deck:0,x:429,z:5,weight:.33},
   rudder:{name:'船舵',deck:1,x:123,z:5,weight:0}
 };
-function create(brig=false,speak=()=>{}){
+function create(brig=false,speak=()=>{},pay=()=>true){
   const parts={};
   const names=brig?['main','fore','rudder']:Object.keys(info);
   for(const id of names){
@@ -19,14 +19,14 @@ function create(brig=false,speak=()=>{}){
   let repaired=0;
   function reset(){
     repaired=0;
-    for(const p of list)Object.assign(p,{hp:100,work:0,progress:0,delay:0});
+    for(const p of list)Object.assign(p,{hp:100,work:0,progress:0,delay:0,paid:false});
   }
   reset();
   function damage(id,amount){
     const p=parts[id];
     if(!p||!(amount>0&&Number.isFinite(amount)))return false;
     p.hp=Math.max(0,p.hp-amount);
-    p.delay=8;p.work=p.progress=0;
+    p.delay=8;p.work=p.progress=0;p.paid=false;
     speak(7,id==='rudder'?'helmHit':'mastHit');
     return true;
   }
@@ -34,6 +34,7 @@ function create(brig=false,speak=()=>{}){
     const p=parts[id];
     if(!p||p.hp>=100)return 1;
     if(!(dt>0&&Number.isFinite(dt)))return p.progress;
+    if(!p.paid){if(!pay('timber',-2,p.name+'维修'))return p.progress;p.paid=true}
     p.work+=dt*(skilled?1.38:1);
     const total=(id==='rudder'?7.5:10.5)*(.45+.55*(1-p.hp/100));
     p.progress=Math.min(1,p.work/total);

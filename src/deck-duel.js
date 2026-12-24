@@ -7,6 +7,7 @@ const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const Gunnery=root.DeckGunnery||(typeof require==='function'&&require('./deck-gunnery.js'));
 const Systems=root.DeckSystems||(typeof require==='function'&&require('./deck-systems.js'));
+const EnemyCrew=root.DeckEnemyCrew||(typeof require==='function'&&require('./deck-enemy-crew.js'));
 const {delta}=root.DeckWind||(typeof require==='function'&&require('./deck-wind.js'));
 const {max,min,abs,hypot,exp,sin,cos,PI}=Math;
 const {offset,local,relative,norm,clamp,rad,knot,metre}=T;
@@ -60,7 +61,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const pos=offset(s,metre*(close?2:far?73:19),metre*(close?-14:far?87:-55));
     const f={...pos,heading:s.heading,course:s.heading,rate:0,speed:min(s.speed,6.6)*(close?.9:.83),
       hp:100,rig:100,fire:0,fireTime:0,intent:practice?'练习靶船':'列舷',reload:close?11:13,
-      bursts:0,warning:false,flash:0,gear:enemyParts.parts,rudder:100};
+      bursts:0,warning:false,flash:0,gear:enemyParts.parts,rudder:100,crew:EnemyCrew.create(),scars:[]};
     Object.assign(d,{active:true,phase:'sailing',practice,foe:f,line:s.heading,flank:far?1:-1});
     measure();
     onSpeak(7,'sighted');event(shotSide(d)+'发现赤隼号 · '+Math.round(d.range)+' 米');
@@ -189,8 +190,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const ammo=f.bursts%3===2?'fireball':f.bursts%3===0?'chain':'solid';
     const battery=Guns.battery(view.side<0?'port':'starboard');
     for(const [i,g] of battery.entries()){
+      const hand=f.crew[i];if(hand.moving||hand.node!=='attack')continue;
       const kind=i||d.range>guns[ammo].range?'solid':ammo;
       shoot(false,{...g,ammo:kind},i,f.bursts);
+      hand.attacks++;
     }
     f.warning=warning=false;
     f.reload=12.8+(100-f.hp)*.027+f.fire*1.6;
@@ -218,6 +221,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       const k=q.ammo;
       f.hp=max(0,f.hp-guns[k].hp*(part==='hull'?1:.58));f.flash=.44;
       f.rig=enemyParts.drive*100;f.rudder=enemyParts.steer*100;
+      if(part==='hull'){f.scars.push({x:p.x,z:p.z,y:q.y,age:0});if(f.scars.length>24)f.scars.shift()}
       if(k==='fireball'){f.fire=min(3,f.fire+1);f.fireTime=9}
     }else if(hit){
       const m=modules.find(m=>m.side===side&&m.section===section&&m.band===q.band);
@@ -333,11 +337,12 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     f.flash=max(0,f.flash-dt);
     if(ended()){d.after+=dt;return}
     d.elapsed+=dt;d.notice=max(0,d.notice-dt);
+    EnemyCrew.update(f.crew,f,d,dt,enemyParts);
+    for(const scar of f.scars)scar.age+=dt;
     if(flood.sinking||damage.state.health<=0)return finish('wreck');
     if(locked())grapple(dt);
     else{
       if(!f.fire){
-        enemyParts.repairBrig(dt);
         f.rig=enemyParts.drive*100;f.rudder=enemyParts.steer*100;
       }
       T.advanceFoe(dt,d,s,w,channel);T.separate(s,f);channel?.separate(f,true);measure();

@@ -198,11 +198,11 @@ test('All three real THREE yard pivots carry their square sails, spars and movin
   const vertical=new THREE.Vector3(0,1,0);
   tick(false);update();
   const checks=[];
-  assert.equal(world.rig.children.filter(m=>m.name.startsWith('Yards ')).length,3);
+  const yards=[];world.rig.traverse(m=>{if(m.name.startsWith('Yards '))yards.push(m)});assert.equal(yards.length,3);
   for(const y of w.yards){
     const pivot=world.rig.getObjectByName('Yards '+y.x);
     assert.ok(pivot);
-    const stock=pivot.children[0],origin=pivot.position.clone();
+    const stock=pivot.children[0],origin=pivot.getWorldPosition(new THREE.Vector3());
     assert.ok(origin.distanceTo(new THREE.Vector3(y.x,0,-10))<1e-6);
     const cloths=stock.children.filter(m=>m.material.isShaderMaterial);
     const spars=stock.children.filter(m=>m.material.isMeshLambertMaterial);
