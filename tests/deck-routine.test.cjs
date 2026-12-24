@@ -37,3 +37,17 @@ test('captain lighting modes override day and night and work in combat; invalid 
  life.state.seconds=12*3600;run(1);assert.ok(r.state.lamps.every(l=>!l.lit));
  life.state.seconds=0;run(1);assert.ok(r.state.lamps.every(l=>l.lit));
 });
+
+test('daily cards offer three legal choices, events exhaust a 30 card bag and cannot double-charge',()=>{
+ const {r,life,orders}=fixture(),ids=[];
+ for(let day=2;day<=31;day++){
+  life.state.day=day;life.state.seconds=7*3600;r.beginMeeting();const m=r.state.meeting;
+  assert.equal(m.cards.length,3);assert.equal(new Set(m.cards.map(v=>v.id)).size,3);m.phase='open';
+  assert.equal(r.decide('missing'),false);assert.equal(r.decide('rest'),true);ids.push(m.event.id);
+  if(day===2){const pending=m.event.id;life.state.day=3;assert.equal(r.beginMeeting(),false);assert.equal(m.event.id,pending);life.state.day=2}
+  for(const k of Object.keys(life.state.stock))life.state.stock[k]=100;
+  if(day===2){orders.state.battle=true;assert.equal(r.resolveEvent(true),false);orders.state.battle=false}
+  assert.equal(r.resolveEvent(true),true);const after=JSON.stringify(life.state.stock);assert.equal(r.resolveEvent(true),false);assert.equal(JSON.stringify(life.state.stock),after);
+ }
+ assert.equal(new Set(ids).size,30);
+});

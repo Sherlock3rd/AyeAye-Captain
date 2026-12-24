@@ -1,4 +1,4 @@
-window.DeckLifeView=function({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk}){
+window.DeckLifeView=function({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode,clearInput}){
 const $=id=>document.getElementById(id),jobs=new Map(),s=life.state;
 const safe=()=>motion.state.speed<.2&&!flood.sinking&&!duel.all.some(d=>d.state.active&&!d.state.result)&&!orders.state.battle;
 const style=document.createElement('style');style.textContent=`
@@ -16,10 +16,16 @@ $('spawn-enemy').onclick=()=>{if(!duel.state.active)duel.start('duel');else if(!
 $('debug-mast').onclick=()=>{const p=motion.state.gear.main;p.hp=0;p.progress=p.work=0;p.paid=false};
 $('debug-anchor').onclick=()=>{const target=modules.find(m=>m.side>0&&m.section===4&&m.band===0);if(target)damage.hit(1,target,2);flash('锚座受损 · 保险链承重，船员到场后牵引修复')};
 let captainJob=null;
-function stop(){if(captainJob){sim.release(6);captainJob=null}s.fish=null;fish.hidden=true}
-$('captain-fish').onclick=()=>{helm.release(false);sim.order(6,0,350,26);captainJob={path:sim.crew[6].path};fish.hidden=false};
+const fishing=DeckFishingView({life,sim,motion,world,sailors,camera,view,getMode,clearInput,safe,flash,talk,rescue,getRoutine:()=>routine});
+function stop(){if(captainJob){sim.release(6);captainJob=null}s.fish=null;fish.hidden=true;fishing.stop()}
+$('captain-fish').onclick=()=>{if(!safe())return;helm.release(false);sim.order(6,0,350,26);captainJob={path:sim.crew[6].path};fishing.start();fish.hidden=false};
 $('quit-fish').onclick=stop;
-$('reel-fish').onclick=()=>{if(s.fish?.done){life.cast(safe())}else life.reel()};
+$('reel-fish').onclick=()=>{if(s.fish?.done){fishing.reset();life.cast(safe())}else if(s.fish?.phase!=='fight')life.reel()};
+$('reel-fish').onpointerdown=e=>{if(s.fish?.phase==='fight'){e.currentTarget.setPointerCapture(e.pointerId);life.setReeling(true)}};
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('reel-fish').addEventListener(event,()=>life.setReeling(false));
+$('reel-fish').onkeydown=e=>{if(['Space','Enter'].includes(e.code)&&s.fish?.phase==='fight'){e.preventDefault();e.stopPropagation();life.setReeling(true)}};
+$('reel-fish').onkeyup=e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();e.stopPropagation();life.setReeling(false)}};
+addEventListener('blur',()=>life.setReeling(false));
 const tools=sailors.map(m=>{
  const root=StackShip.group(m.root);root.visible=false;
  const rod=StackShip.batch(root,p=>{p.line([0,5,8],[0,20,34],1.2,'#c29b65');p.line([0,20,34],[0,20,-6],.45,'#e8e2c9')});
@@ -67,12 +73,12 @@ function draw(clock,dt){
  $('stage').style.filter='brightness('+(.65+.35*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
  $('captain-fish').hidden=!safe()||!!captainJob;
- if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':'提竿'}
+ if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}
  laundry.visible=[...jobs.values()].some(j=>j.kind==='clothes');
  for(const [i,kit] of tools.entries()){
   const j=i===6&&captainJob?{kind:'fishing'}:jobs.get(i),m=sailors[i];
   kit.root.visible=!!j&&!sim.crew[i].moving;
-  if(!j)continue;kit.rod.visible=j.kind==='fishing';kit.brush.visible=j.kind==='deck';kit.cloth.visible=['clothes','flag'].includes(j.kind);
+  if(!j)continue;kit.rod.visible=j.kind==='fishing'&&i!==6;kit.brush.visible=j.kind==='deck';kit.cloth.visible=['clothes','flag'].includes(j.kind);
   if(kit.root.visible){m.parts.armL.rotation.x=m.parts.armR.rotation.x=-.8+Math.sin(clock*(j.kind==='fishing'?1:6))*.25;kit.root.position.y=j.kind==='deck'?Math.sin(clock*6):0}
  }
  const key=duel.all.map((d,i)=>i+':'+d.state.active+':'+d.state.result).join('|')+duel.active;
@@ -80,5 +86,5 @@ function draw(clock,dt){
  uiTick+=dt;if(uiTick>.4){uiTick=0;if(panel.open)refresh();$('enemy-jobs').textContent=duel.state.foe?.crew.map(p=>'敌员'+(p.id+1)+'：'+p.action).join(' / ')||''}
 }
 const legacyDraw=draw;
-return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt)},jobs,stop,panel,routine};
+return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
 };

@@ -8,11 +8,28 @@ const status=document.createElement('button');status.id='routine-open';status.te
 const panel=document.createElement('dialog');panel.id='routine-panel';panel.innerHTML='<h2>船员生活 · 行为树</h2><p id="routine-overview"></p><div id="routine-crew"></div><details><summary>休息位置与姿态（14处）</summary><div id="rest-locations"></div></details><details><summary>近期生活记录</summary><div id="routine-events"></div></details><p><button id="routine-close">返回甲板</button></p>';document.body.append(panel);
 const style=document.createElement('style');style.textContent='#routine-panel{width:min(680px,94vw);max-height:82vh;overflow:auto;background:#152735;color:#f3dfb6;border:1px solid #8298a3;border-radius:14px;padding:18px}#routine-panel::backdrop{background:#00101c99}#routine-crew p{border-bottom:1px solid #526674;padding:6px 0;font-size:13px}#morning-box{position:fixed;right:18px;top:120px;width:290px;max-width:85vw;background:#173442f2;border:1px solid #d0ad65;color:#f3dfb6;padding:12px;z-index:17;border-radius:10px}#morning-box button{margin:4px;padding:7px}#morning-box[hidden]{display:none}#routine-panel button{padding:8px}@media(max-width:600px){#morning-box{top:156px;right:8px;font-size:12px;width:230px}}';document.head.append(style);
 status.onclick=()=>{refresh();panel.showModal()};$('routine-close').onclick=()=>panel.close();
-const meeting=document.createElement('div');meeting.id='morning-box';meeting.hidden=true;meeting.innerHTML='<strong>甲板早会</strong><p id="morning-status"></p><button data-policy="rations">加餐（14熟食）</button><button data-policy="rest">安排轮休</button><button data-policy="care">卫生优先</button><small>加餐降低饥饿；轮休减轻疲劳；卫生优先降低当日生病概率。10时散会，未选择则维持日常。</small>';document.body.append(meeting);
-let meetingExpanded=false;
-const morningOpen=document.createElement('button');morningOpen.id='morning-open';morningOpen.textContent='早会';$('life-toolbar').append(morningOpen);
-morningOpen.onclick=()=>meetingExpanded=!meetingExpanded;
-meeting.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!model.decide(b.dataset.policy))flash('尚未到齐、处于战备或加工食物不足');else flash('今日安排已下达')});
+const meeting=document.createElement('div');meeting.id='morning-box';meeting.hidden=true;document.body.append(meeting);
+let meetingExpanded=false,meetingKey='',seenDay=0;
+const morningOpen=document.createElement('button');morningOpen.id='morning-open';morningOpen.textContent='朝会';$('life-toolbar').append(morningOpen);
+morningOpen.onclick=()=>{meetingExpanded=!meetingExpanded;meetingKey=''};
+function meetingDraw(){
+ const m=s.meeting,active=['gathering','open'].includes(m.phase),fishing=document.body.classList.contains('fishing-mode');
+ morningOpen.hidden=!active;morningOpen.textContent=m.phase==='open'?'朝会 · '+(m.decision?'事件抉择':'抽今日安排'):'朝会 '+(m.present||0)+'/'+(m.expected||0);
+ if(m.phase==='open'&&seenDay!==m.day&&!fishing){seenDay=m.day;meetingExpanded=true}
+ meeting.hidden=!meetingExpanded||fishing||!active&&!m.eventResult;
+ const key=[m.day,m.phase,m.decision,m.eventResult,m.present].join('|');
+ if(key!==meetingKey){meetingKey=key;
+  let html='<button id="morning-close" aria-label="收起朝会">收起 ×</button><small>第 '+m.day+' 日 · 航海晨报</small>';
+  if(m.eventResult)html+='<h2>'+m.event.name+'</h2><p>'+m.eventResult+'</p><small>今日安排已执行，船员回到岗位。</small>';
+  else if(m.decision&&m.event)html+='<h2>海上见闻 · 事件抽卡</h2><div class="event-layout">'+DeckArt.card(m.event.art)+'<div><small>随机事件 · '+m.event.id.slice(-2)+' / 30</small><h3>'+m.event.name+'</h3><p>'+m.event.text+'</p><div class="event-actions"><button data-event="yes">同意<small>'+DeckAdventure.effects(m.event.yes)+'</small></button><button data-event="no">谢绝<small>'+DeckAdventure.effects(m.event.no)+'</small></button></div><p id="event-shortage"></p></div></div>';
+  else html+='<h2>抽取今日安排</h2><p id="morning-status">'+(m.phase==='open'?'三张安排卡已翻开，请选择一项。随后抽取一张航海事件。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+DeckArt.card(c.art)+'<h3>'+c.name+'</h3><small>'+c.text+'</small><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
+  meeting.innerHTML=html;$('morning-close').onclick=()=>{meetingExpanded=false};
+  meeting.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>{if(!model.decide(b.dataset.policy))flash('船员未到齐、正在战备或加工食物不足');meetingKey=''});
+  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes'))flash(m.eventResult);else flash('资源不足或正在战备，尚未结算');meetingKey=''});
+ }
+ meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&life.state.stock.food<14||!DeckAdventure.canPay(life.state.stock,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
+ const yes=meeting.querySelector('[data-event="yes"]');if(yes){yes.disabled=m.phase!=='open'||!DeckAdventure.canPay(life.state.stock,m.event.yes);$('event-shortage').textContent=yes.disabled?'库存不足：可谢绝本次提议。':''}
+}
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>船员生活验证</b></div><button id="debug-sickness">船员生病</button><button id="debug-hungry">全员饥饿</button><button id="debug-tired">全员疲劳</button><button id="debug-meeting">次日早会</button>';$('debug').append(debug);
 $('debug-sickness').onclick=()=>{model.infect(1);flash('阿砾生病，等待船医诊治')};
 $('debug-hungry').onclick=()=>s.needs.forEach(n=>n.hunger=90);
@@ -61,9 +78,7 @@ let ui=0;
 function draw(clock,dt){
  closeRig.forEach(p=>p.group.visible=!world.rig.visible&&(motion.state.gear?.[p.id]?.hp??100)>0);
  lanterns.forEach((v,i)=>{v.glow.visible=v.pool.visible=v.halo.visible=s.lamps[i].lit;v.light.intensity=s.lamps[i].lit?5:0});
- const m=s.meeting,active=['gathering','open'].includes(m.phase);morningOpen.hidden=!active;morningOpen.textContent=m.phase==='open'?'早会 · 决策':'早会 '+(m.present||0)+'/'+(m.expected||0);meeting.hidden=!active||!meetingExpanded;if(!active)meetingExpanded=false;
- $('morning-status').textContent=m.phase==='open'?'已到齐，请船长决定今日安排。':'正在集合 '+(m.present||0)+'/'+(m.expected||0)+'（船医与病员留诊，舵手值守）';
- meeting.querySelectorAll('button').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&life.state.stock.food<14);
+ meetingDraw();
  for(const [id,kit] of props.entries()){
   kit.group.visible=false;const j=model.jobs.get(id),c=sim.crew[id],m=sailors[id];
   if(!j||c.moving||!m.root.visible)continue;

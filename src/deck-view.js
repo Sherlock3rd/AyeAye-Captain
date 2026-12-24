@@ -495,7 +495,7 @@ function frame(dt,snap=false){
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
   bridge.draw(step,c=>allowed(c)?project(visualFeet(c).add(new T.Vector3(0,26,0))):null);
-  renderer.render(scene,camera);
+  living.fishing.cameraFrame();renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
@@ -645,7 +645,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     if(!steering.engaged)steering.course=steering.heading;
   }
 });
-const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk});
+const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
@@ -695,6 +695,7 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>pointers.delete(e.pointerId);
 addEventListener('keydown',e=>{
+  if(living.fishing.stats.active&&!document.querySelector('dialog[open]')){if(e.code==='Escape'){e.preventDefault();living.stop();return}if(!['Space','KeyB'].includes(e.code))return}
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
   if(document.querySelector('dialog[open]'))return;
   if(manual.open||e.ctrlKey||e.altKey||e.metaKey)return;
@@ -722,6 +723,7 @@ addEventListener('blur',()=>{keys.clear();command.clear()});
 window.DeckDemo={sim,view,project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
+  get fishing(){return living.fishing.stats},
   get routineVisuals(){return living.routine.visuals},
   get physics(){return world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).map(o=>({name:o.name,...o.userData.physics}))},
   get anchorPhysics(){return {drop:world.anchor.userData.drop,broken:world.anchor.broken,haul:world.anchor.haulProgress}},

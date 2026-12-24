@@ -6,7 +6,7 @@ test('24 hour rollover and six-hour rations use game time without negative stock
  assert.equal(l.change('cargo',-999,'test'),false);assert.equal(l.state.stock.cargo,20);
 });
 test('fishing requires stop, timing success is single credit, cooking pays both inputs',()=>{
- const l=Life.create();assert.equal(l.cast(false),false);assert.equal(l.cast(true),true);l.update(4);assert.equal(l.reel(),true);assert.equal(l.reel(),false);assert.equal(l.state.stock.raw,14);
+ const l=Life.create({random:()=>0});assert.equal(l.cast(false),false);assert.equal(l.cast(true),true);l.update(4);assert.equal(l.reel(),true);assert.equal(l.reel(),false);for(let i=0;i<500&&!l.state.fish.done;i++){l.setReeling(l.state.fish.tension<.65);l.update(.05)}assert.equal(l.state.fish.phase,'landed');assert.equal(l.state.stock.raw,14);
  assert.equal(l.cook(),true);assert.equal(l.state.stock.raw,12);assert.equal(l.state.stock.water,95);assert.equal(l.state.stock.food,66);
  l.state.stock.water=0;assert.equal(l.cook(),false);assert.equal(l.state.stock.raw,12);
  l.cast(true);l.update(10);assert.equal(l.reel(),false);

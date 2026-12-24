@@ -1,6 +1,7 @@
 /* Daily needs and observable work, independent of the renderer. */
 (function(root){
 'use strict';
+const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
 const labels={light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望'};
 const spots=[
  ['艉舷坐席',0,180,-25,'sit'],['左舷小憩',0,235,-25,'sit'],['右舷小憩',0,235,25,'sit'],
@@ -24,6 +25,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  const s=life.state,jobs=new Map(),needs=sim.crew.map(c=>({id:c.id,hunger:25+c.id%5*10,fatigue:18+c.id%6*10,sick:false,immune:0}));
  const state={needs,lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],illnessChance:.035,treatmentCost:1};
  s.managedNeeds=true;
+ let eventBag=[];
  let hourToken=s.day*24+Math.floor(life.hour),now=0,nextReport=0,lastDark=false;
  const ordinary=new Set(['manual','patrol',...Object.keys(labels),'fishing','deck','clothes','flag']);
  const combat=()=>flood.sinking||orders.state.battle||duel.all.some(d=>d.state.active&&!d.state.result);
@@ -39,19 +41,27 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  }
  function available(c){return c.id!==6&&c.id!==7&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
  function beginMeeting(){
-  const m=state.meeting;if(m.day===s.day||combat())return false;
-  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null});event('第'+s.day+'日早会开始集合');return true;
+  const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
+  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
  }
  function decide(choice){
-  const m=state.meeting;if(m.phase!=='open'||combat()||!['rations','rest','care'].includes(choice))return false;
+  const m=state.meeting,plan=m.cards?.find(v=>v.id===choice);if(m.phase!=='open'||m.decision||combat()||!plan)return false;
   const count=needs.filter(n=>n.id!==6&&n.id!==7).length;
   if(choice==='rations'&&!life.change('food',-count,'早会加餐'))return false;
+  if(plan.changes&&!A.apply(life,needs,plan.changes,'今日安排：'+plan.name))return false;
+  if(choice==='maintenance')s.clean=Math.min(100,s.clean+25);
   state.policy=choice;state.policyDay=s.day;
   if(choice==='rations')needs.forEach(n=>n.hunger=Math.max(0,n.hunger-25));
   if(choice==='rest')needs.forEach(n=>n.fatigue=Math.max(0,n.fatigue-20));
-  m.phase='done';m.decision=choice;
-  for(const [id,j] of jobs)if(j.kind==='meeting')cancel(id);
-  event('船长决定：'+({rations:'加餐',rest:'轮休',care:'卫生优先'})[choice]);return true;
+  m.decision=choice;
+  if(!eventBag.length)eventBag=A.shuffled(A.events,random);m.event=eventBag.pop();
+  event('船长决定：'+plan.name);return true;
+ }
+ function resolveEvent(yes){
+  const m=state.meeting;if(m.phase!=='open'||!m.event||m.eventResult||combat()||typeof yes!=='boolean')return false;
+  const effect=yes?m.event.yes:m.event.no;if(!A.apply(life,needs,effect,'朝会事件：'+m.event.name))return false;
+  m.eventResult=(yes?'同意':'谢绝')+' · '+A.effects(effect);m.phase='done';
+  for(const [id,j] of jobs)if(j.kind==='meeting')cancel(id);event(m.event.name+'：'+m.eventResult);return true;
  }
  function infect(id){const n=needs[id];if(!n||id===6||id===7||n.sick)return false;n.sick=true;event(sim.crew[id].name+'生病，需要诊治');return true}
  function update(dt){
@@ -79,7 +89,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
    return;
   }
   if(m.phase==='deferred'){m.phase='gathering';m.elapsed=0}
-  if(['gathering','open'].includes(m.phase)&&(life.hour>=10||life.hour<7)){m.phase='done';event('早会时间结束，维持日常安排');for(const [id,j] of jobs)if(j.kind==='meeting')cancel(id)}
+  if(['gathering','open'].includes(m.phase)&&(life.hour>=10||life.hour<7)&&!m.decision){m.phase='done';event('早会时间结束，维持日常安排');for(const [id,j] of jobs)if(j.kind==='meeting')cancel(id)}
   const mainOk=(motion.state.gear?.main?.hp??100)>0;
   for(const [id,j] of jobs){
    const c=sim.crew[id];
@@ -152,7 +162,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   state.lamps.forEach(l=>l.lit=lit);
   event('船长灯光命令：'+({auto:'自动',on:'开灯',off:'关灯'})[mode]);return true;
  }
- return {state,jobs,update,cancel,decide,beginMeeting,infect,spots,labels,setLighting};
+ return {state,jobs,update,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting};
 }
 const api={create,spots,labels,lines};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
 })(typeof window==='undefined'?globalThis:window);

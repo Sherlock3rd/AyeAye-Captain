@@ -12,6 +12,6 @@ function supplies(key,stock,crew=14){
  const shortage=hours!==null?hours<24:key==='rum'?count<crew:key==='timber'?count<12:key==='ammo'?count<8:false;
  return {count,hours,level:count<=0?'empty':shortage?'low':'ok',remaining:count<=0?'已耗尽':remaining};
 }
-function morale(need,task){return Math.max(0,Math.min(100,Math.round(100-need.hunger*.25-need.fatigue*.25-(need.sick?20:0)-(task?.injured?25:0))))}
+function morale(need,task){return Math.max(0,Math.min(100,Math.round(100+(need.spirit||0)-need.hunger*.25-need.fatigue*.25-(need.sick?20:0)-(task?.injured?25:0))))}
 const api={icon,supplies,morale};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHudData=api;
 })(typeof window==='undefined'?globalThis:window);

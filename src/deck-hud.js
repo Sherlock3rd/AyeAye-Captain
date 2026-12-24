@@ -21,7 +21,7 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,f
  preview.onclick=()=>fold('monitor',!$('monitor').classList.contains('folded'));
  const status=$('life-toolbar');status.classList.add('panel');
  const speed=make('strong','hud-speed','',status),weather=make('span','hud-weather','',status);
- status.prepend(speed);$('helm-menu').prepend($('captain-fish'),$('morning-open'));
+ status.prepend(speed);$('helm-menu').prepend($('morning-open'));document.body.append($('captain-fish'));
  const tools=document.querySelector('header .tools');$('debug-menu').prepend(tools);tools.append($('controls'),$('stairs'));
  $('helm-menu').prepend($('maneuvers'));
  const lights=make('div','lighting-commands','<div class="legend">船灯 <b id="lighting-state">自动</b></div><div class="row"><button data-lighting="on">开灯</button><button data-lighting="off">关灯</button><button data-lighting="auto">自动</button></div>',$('helm-menu'));
@@ -42,7 +42,7 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,f
   overview.textContent='全船生活士气 '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' / 100 · '+sim.crew.length+'人 · 生病 '+r.state.needs.filter(n=>n.sick).length+'人 · 受伤 '+rescue.state.tasks.filter(t=>t.injured).length+'人';
   for(const c of sim.crew){const b=$('crew-card-'+c.id);b.textContent=c.name+' · '+(roles[c.role]||c.role)+' · 士气 '+values[c.id];b.setAttribute('aria-pressed',c.id===crewId)}
   const c=sim.crew[crewId],n=r.state.needs[crewId],t=rescue.state.tasks[crewId];
-  const html='<h3>'+c.name+' · '+(roles[c.role]||c.role)+'</h3><p>生活士气 '+values[c.id]+' / 100 · '+(n.sick?'生病':'健康')+(t?.injured?' · 受伤':'')+' · 饥饿 '+Math.round(n.hunger)+' · 疲劳 '+Math.round(n.fatigue)+'</p><p>能力：瞄准 '+(c.aim??DeckRoster.aim[c.id])+' / 100 · 职责 '+(roles[c.role]||c.role)+' · 性格 '+(c.trait||'值守')+'</p><p>当前：'+(t?.action||'舵楼值守')+'；'+(t?.reason||'保持岗位')+'</p><small>生活士气由饥饿、疲劳、疾病与伤势估算；接舷战斗士气以交锋面板为准。</small><button id="crew-locate">定位此船员</button>';
+  const html='<h3>'+c.name+' · '+(roles[c.role]||c.role)+'</h3><p>生活士气 '+values[c.id]+' / 100 · '+(n.sick?'生病':'健康')+(t?.injured?' · 受伤':'')+' · 饥饿 '+Math.round(n.hunger)+' · 疲劳 '+Math.round(n.fatigue)+'</p><p>能力：瞄准 '+(c.aim??DeckRoster.aim[c.id])+' / 100 · 职责 '+(roles[c.role]||c.role)+' · 性格 '+(c.trait||'值守')+'</p><p>当前：'+(t?.action||'舵楼值守')+'；'+(t?.reason||'保持岗位')+'</p><small>生活士气由饥饿、疲劳、疾病、伤势与事件心情共同决定；接舷战斗士气以交锋面板为准。</small><button id="crew-locate">定位此船员</button>';
   if(detail.innerHTML!==html)detail.innerHTML=html;
   $('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }

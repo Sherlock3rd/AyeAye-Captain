@@ -6,7 +6,7 @@ const labels={patrol:'巡视',chat:'闲聊',manual:'领命',wind:'风向变化',
   leak:'赶去堵漏',patch:'封堵',sealed:'补好破口',pump:'泵水',fire:'灭火',rescue:'救护',injured:'受伤',retreat:'撤离'};
 Object.assign(labels,root.DeckVoiceLabels);
 const rank={patrol:0,chat:0,manual:5,wind:3,trim:5,storm:2,leak:8,patch:9,sealed:10,
-  hooked:13,crossing:14,sighted:11,victory:16,defeat:16,clearSea:16,incoming:13,
+  fishing:10,hooked:13,crossing:14,sighted:11,victory:16,defeat:16,clearSea:16,incoming:13,
   critical:14,danger:12,hit:8,takeover:10,helm:9,loaded:4,station:4,
   pump:5,fire:6,rescue:6,injured:7,retreat:5};
 function create(library){
