@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.locator('[data-order="anchor"]').click();await wait(()=>DeckDemo.sailing.speed<.2);await wait(()=>DeckDemo.living.length>4);
   await p.locator('#captain-fish').click();await wait(()=>DeckDemo.life.fish?.age>3.6);
   await p.locator('#reel-fish').click();await wait(()=>document.getElementById('fish-status').textContent.includes('钓获'),3000);
-  await p.locator('#quit-fish').click();const raw=await p.evaluate(()=>DeckDemo.life.stock.raw);await wait(()=>DeckDemo.life.stock.raw>12);
+  await p.locator('#quit-fish').click();const raw=await p.evaluate(()=>DeckDemo.life.stock.raw);await wait(()=>DeckDemo.life.ledger.some(r=>r.key==='raw'&&r.n>0&&r.why==='船员钓鱼'));
   report.checks.push({name:'warehouse-fishing-crew',raw,jobs:await p.evaluate(()=>DeckDemo.living)});await shot('fishing');
   await debug();await p.locator('#debug-night').click();await p.locator('#debug-close').click();await shot('night');
   await p.locator('#pause').click();const t=await p.evaluate(()=>DeckDemo.life.seconds);await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>DeckDemo.life.seconds),t);await p.locator('#pause').click();report.checks.push({name:'night-and-pause'});

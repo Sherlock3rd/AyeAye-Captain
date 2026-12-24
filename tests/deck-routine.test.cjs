@@ -1,0 +1,30 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const Routine=require('../src/deck-routine.js'),Life=require('../src/deck-life.js'),Routes=require('../src/deck-routes.js'),Roster=require('../src/deck-roster.js');
+function fixture(){
+ const sim=Routes.create(Roster.fresh().crew);sim.addCaptain();sim.addHelmsman();sim.enlist(Roster.reserve());
+ const life=Life.create(),tasks=sim.crew.map(()=>({kind:'patrol'})),motion={state:{gear:{main:{hp:100},aft:{hp:100},fore:{hp:100}}}},flood={},duel={all:[]},orders={state:{battle:false}};
+ const r=Routine.create({life,sim,tasks,motion,flood,duel,orders,random:()=>1});life.state.seconds=12*3600;r.state.meeting.day=1;r.state.meeting.phase='done';r.state.needs.forEach(n=>{n.hunger=0;n.fatigue=0});
+ function run(seconds){for(let t=0;t<seconds;t+=.1){sim.update(.1);life.update(.1);r.update(.1)}}
+ return {r,life,sim,tasks,motion,flood,orders,run};
+}
+test('night lights require movement and work; dawn resets; no paused progress',()=>{
+ const {r,life,run}=fixture();life.state.seconds=0;r.update(.1);assert.ok(r.jobs.size);assert.equal(r.state.lamps.filter(l=>l.lit).length,0);r.update(0);assert.equal(r.state.lamps.filter(l=>l.lit).length,0);run(35);assert.equal(r.state.lamps.filter(l=>l.lit).length,4);life.state.seconds=12*3600;run(.1);assert.ok(r.state.lamps.every(l=>!l.lit));
+});
+test('cooking and eating happen at stations, pay once and do not double-charge periodic rations',()=>{
+ const {r,life,run}=fixture();const raw=life.state.stock.raw;r.state.needs[4].hunger=90;run(1);assert.equal(life.state.stock.raw,raw);run(30);assert.ok(life.state.stock.raw<raw);assert.ok(r.state.needs[4].hunger<65);assert.ok(life.state.ledger.some(e=>e.why==='船员用餐'));assert.ok(!life.state.ledger.some(e=>e.why==='六小时补给'));
+});
+test('illness waits for the medic, shortage blocks cure and rum is charged once',()=>{
+ const {r,life,run}=fixture();life.state.stock.rum=0;r.infect(1);run(50);assert.equal(r.state.needs[1].sick,true);assert.ok([...r.jobs.values()].some(j=>j.kind==='treat'));life.state.stock.rum=2;run(20);assert.equal(r.state.needs[1].sick,false);assert.equal(life.state.stock.rum,1);assert.ok(r.state.needs[1].immune>0);
+});
+test('fourteen distinct resting places are reserved and fatigue recovers',()=>{
+ const {r,life,run}=fixture();life.state.stock.raw=0;r.state.needs.forEach(n=>n.fatigue=95);run(.2);const j=[...r.jobs.values()].filter(j=>j.kind==='rest');assert.equal(j.length,14);assert.equal(new Set(j.map(j=>j.spot)).size,14);assert.ok(j.some(j=>j.pose==='hang'));assert.ok(j.some(j=>j.pose==='lie'));run(40);assert.ok(r.state.needs.filter(n=>n.id!==6&&n.id!==7).every(n=>n.fatigue<75));
+});
+test('morning assembly waits for arrival, decisions are single-use, and combat interrupts',()=>{
+ const {r,life,orders,run}=fixture();life.state.day=2;life.state.seconds=7*3600;run(.2);assert.equal(r.state.meeting.phase,'gathering');assert.equal(r.decide('rations'),false);run(30);assert.equal(r.state.meeting.phase,'open');life.state.stock.food=0;assert.equal(r.decide('rations'),false);assert.equal(r.decide('care'),true);assert.equal(r.decide('care'),false);assert.equal(r.state.policy,'care');life.state.day=3;life.state.seconds=7*3600;run(.2);orders.state.battle=true;run(.2);assert.equal(r.jobs.size,0);assert.equal(r.state.meeting.phase,'deferred');
+});
+test('lookout is an actual job and evacuates a broken main mast',()=>{
+ const {r,motion,run}=fixture();run(10);assert.equal(r.jobs.get(11)?.kind,'lookout');motion.state.gear.main.hp=0;run(.2);assert.notEqual(r.jobs.get(11)?.kind,'lookout');
+});
+test('hourly illness rolls honor immunity and cannot infect the bridge watch',()=>{
+ const {r,life,run}=fixture();r.state.illnessChance=2;r.state.needs[1].immune=10;life.state.seconds+=3600;run(.1);assert.equal(r.state.needs[0].sick,true);assert.equal(r.state.needs[1].sick,false);assert.equal(r.state.needs[6].sick,false);assert.equal(r.state.needs[7].sick,false);
+});

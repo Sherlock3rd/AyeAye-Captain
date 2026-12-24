@@ -5,7 +5,7 @@ const ctx={};ctx.window=ctx;
 const load=key=>vm.runInNewContext(fromRoot('src','deck-'+key+'.js'),ctx,{filename:key});
 load('roster');load('lines-a');load('lines-b');
 const source=structuredClone(ctx.window.DeckLines);
-load('voices');load('watch');load('signals');load('talk');
+load('voices');load('watch');load('signals');load('routine');load('routine-lines');load('talk');
 const {DeckLines:crew,DeckVoiceLabels:extra,DeckTalk:talk}=ctx.window;
 const {labels}=talk;
 const normalize=t=>t.replace(/[\p{P}\s]/gu,'');
@@ -38,7 +38,8 @@ test('The offline book preserves all 672 original lines, 16 × 1,000 distinct li
   const topics=Object.keys({...labels,...ctx.DeckSignals.labels});
   const expected=Array.from(crew,(c,i)=>topics.flatMap(key=>
     Array.from(c.lines[key]||ctx.DeckSignals.pools[i][key]||[],line=>'- '+line))).flat();
-  assert.equal(expected.length,16152);
+  assert.equal(expected.length,16408);
+  for(const [kind,lines] of Object.entries(ctx.DeckRoutine.lines))for(let id=0;id<16;id++)assert.deepEqual(Array.from(ctx.DeckSignals.pools[id][kind]),Array.from(lines));
   assert.equal(book.length,expected.length);
   assert.deepEqual(book,expected);
 });

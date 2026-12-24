@@ -122,6 +122,7 @@ let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
 const feet=p=>new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
+const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving)v.y+=(j.kind==='lookout'?70:j.kind==='rest'&&j.pose==='hang'?12:0)*min(1,j.elapsed/3);return v};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
   return {x:(1+p.x)*w*.5,y:(1-p.y)*h*.5};
@@ -317,7 +318,7 @@ function cameraFrame(dt,snap){
   const fit=min(spaceX/max(width,320),spaceY/height);
   const framing=battle.fleet?fleetFraming(s,c,v,u):null;
   const base=framing?framing.fit:follow?min(w/164,h/115):fit;
-  const chosen=feet(tracked).applyMatrix4(world.root.matrixWorld);
+  const chosen=visualFeet(tracked).applyMatrix4(world.root.matrixWorld);
   const nextX=framing?framing.x:follow?chosen.x:boat?322:310;
   const nextY=framing?framing.y:follow?chosen.y+9:section?75:boat?49:split?gap-8:-32*k-5;
   const nextZ=framing?framing.z:follow?chosen.z:0;
@@ -344,6 +345,7 @@ function peopleFrame(){
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
+    m.parts.body.rotation.x=0;
     m.root.visible=allowed(p)&&!flood.sunk;m.root.position.copy(feet(p));
     if(!m.root.visible)continue;
     const t=clock*(p.ordered?12:8)+i*1.5;
@@ -362,9 +364,9 @@ function peopleFrame(){
   }
   pin.hidden=!allowed(c)||flood.sinking||duel.locked()||!!combat.result;marker.visible=!pin.hidden;
   if(marker.visible){
-    marker.position.copy(feet(c));marker.position.y+=.8;
+    marker.position.copy(visualFeet(c));marker.position.y+=.8;
     marker.material.depthTest=!c.climbing;
-    const p=project(feet(c).add(new T.Vector3(0,26,0)));
+    const p=project(visualFeet(c).add(new T.Vector3(0,26,0)));
     pin.style.left=round(p.x)+'px';pin.style.top=round(p.y+2*sin(clock*4))+'px';
   }
   let n=0;
@@ -459,7 +461,7 @@ function advance(step){
   }
 }
 function frame(dt,snap=false){
-  const step=paused||manual.open||$('journal').open||living.panel.open?0:dt*battle.speed;
+  const step=paused||manual.open||$('journal').open||living.panel.open||living.routine.panel.open?0:dt*battle.speed;
   const s=motion.state;
   const ticks=Math.ceil(step/(combat.active?1/30:.13));
   for(let i=0;i<ticks;i++)advance(step/ticks);
@@ -491,7 +493,7 @@ function frame(dt,snap=false){
   living.draw(clock,step);
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
-  bridge.draw(step,c=>allowed(c)?project(feet(c).add(new T.Vector3(0,26,0))):null);
+  bridge.draw(step,c=>allowed(c)?project(visualFeet(c).add(new T.Vector3(0,26,0))):null);
   renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
@@ -643,7 +645,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     if(!steering.engaged)steering.course=steering.heading;
   }
 });
-const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash});
+const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk});
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
   if(isSolo()&&+mode!==0)view('0');
@@ -692,7 +694,7 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>pointers.delete(e.pointerId);
 addEventListener('keydown',e=>{
-  if(living.panel.open)return;
+  if(living.panel.open||living.routine.panel.open)return;
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
   if(manual.open||e.ctrlKey||e.altKey||e.metaKey)return;
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
@@ -718,6 +720,8 @@ addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 window.DeckDemo={sim,view,project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
+  get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
+  get routineVisuals(){return living.routine.visuals},
   get physics(){return world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).map(o=>({name:o.name,...o.userData.physics}))},
   get anchorPhysics(){return {drop:world.anchor.userData.drop,broken:world.anchor.broken,haul:world.anchor.haulProgress}},
   get steering(){return steering},get orders(){return orders.state},get salvo(){return salvo.state},

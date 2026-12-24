@@ -8,7 +8,7 @@ function create(){
   if(!(dt>0&&Number.isFinite(dt)))return;
   s.seconds+=dt*s.scale;s.consumed+=dt*s.scale;
   while(s.seconds>=86400){s.seconds-=86400;s.day++}
-  while(s.consumed>=21600){s.consumed-=21600;for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');s.clean=Math.max(0,s.clean-4)}
+  while(s.consumed>=21600){s.consumed-=21600;if(!s.managedNeeds)for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');s.clean=Math.max(0,s.clean-4)}
   if(s.fish){s.fish.age+=dt; if(s.fish.age>9){s.fish.result='鱼脱钩了';s.fish.done=true}}
  }
  function cast(stopped){if(!stopped||s.fish&&!s.fish.done)return false;s.fish={age:0,done:false,result:'等待浮漂下沉，绿色区间提竿'};return true}

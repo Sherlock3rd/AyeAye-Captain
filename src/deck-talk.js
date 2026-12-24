@@ -30,9 +30,9 @@ function create(library){
     }
     return bag.last=bag.items.pop();
   }
-  function say(id,kind,command=false){
+  function say(id,kind,command=false,text=null){
     if(!options(id,kind)?.length)return;
-    const entry={id,kind,time:now,name:library[id].name,text:choose(id,kind),serial:++serial};
+    const entry={id,kind,time:now,name:library[id].name,text:text??choose(id,kind),serial:++serial};
     log.unshift(entry);
     if(log.length>90)log.pop();
     if(command){
@@ -41,7 +41,7 @@ function create(library){
       nextIdle=now+6;
     }else if(!pending.has(id)||priority(pending.get(id))<=priority(entry))pending.set(id,entry);
   }
-  function speak(id,kind){say(id,kind,id===6)}
+  function speak(id,kind,text=null){say(id,kind,id===6,text)}
   function update(dt,crew,tasks,modules,sea,wind,damage,flood){
     if(!(dt>0))return;
     now+=dt;

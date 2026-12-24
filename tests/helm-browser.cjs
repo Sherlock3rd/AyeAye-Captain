@@ -109,7 +109,7 @@ const record=process.argv.includes('--record');
     report.volley=await p.evaluate(()=>DeckDemo.salvo);
     await order('standDown');await wait(()=>DeckDemo.orders.phase==='standDown');
     await step(.45);await take('return');
-    await wait(()=>DeckDemo.orders.phase==='watch'&&DeckDemo.rescue.tasks.every((t,i)=>t.kind===([6,7].includes(i)?'bridge':'patrol')));
+    await wait(()=>DeckDemo.orders.phase==='watch'&&DeckDemo.rescue.tasks.every((t,i)=>[6,7].includes(i)?t.kind==='bridge':['patrol','manual','light','cook','eat','rest','sick','treat','meeting','lookout','fishing','deck','clothes','flag'].includes(t.kind))&&DeckDemo.sim.crew.every(c=>!c.captainOrder));
     await key('l');await click('[data-actor="6"]');await click('[data-topic="ready"]');await take('book');
     report.lines=await p.evaluate(()=>DeckLines.map(c=>[c.name,Object.values(c.lines).flat().length]));
     assert.equal(report.lines.length,16);
