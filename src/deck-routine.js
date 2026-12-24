@@ -22,7 +22,7 @@ const lines={
 };
 function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},legacyOwned=()=>false,speak=()=>{},random=Math.random}){
  const s=life.state,jobs=new Map(),needs=sim.crew.map(c=>({id:c.id,hunger:25+c.id%5*10,fatigue:18+c.id%6*10,sick:false,immune:0}));
- const state={needs,lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],illnessChance:.035,treatmentCost:1};
+ const state={needs,lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],illnessChance:.035,treatmentCost:1};
  s.managedNeeds=true;
  let hourToken=s.day*24+Math.floor(life.hour),now=0,nextReport=0,lastDark=false;
  const ordinary=new Set(['manual','patrol',...Object.keys(labels),'fishing','deck','clothes','flag']);
@@ -66,11 +66,12 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
    }
    hourToken=token;
   }
-  const dark=life.daylight<.2;
-  if(!dark&&lastDark)state.lamps.forEach(l=>l.lit=false);lastDark=dark;
+  const dark=state.lighting==='on'||state.lighting==='auto'&&life.daylight<.2;
+  if(!dark)state.lamps.forEach(l=>l.lit=false);lastDark=dark;
   const m=state.meeting;
   if(life.hour>=7&&life.hour<10&&m.day!==s.day&&!combat())beginMeeting();
   if(combat()){
+   if(state.lighting==='auto'&&dark)state.lamps.forEach(l=>l.lit=true);
    const observer=Array.from(jobs.entries()).find(([id,j])=>j.kind==='lookout'&&j.elapsed>=5);
    if(observer&&duel.all.some(d=>d.state.active&&!d.state.result)){speak(observer[0],'sighted',1);event('瞭望手发现敌船，全员转入战备')}
    for(const id of jobs.keys())cancel(id);
@@ -142,7 +143,16 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
    }else if(j.kind==='lookout'&&j.elapsed>=5&&now>=nextReport){speak(id,'lookout',1);event(c.name+'：已检查海面航道');nextReport=now+45}
   }
  }
- return {state,jobs,update,cancel,decide,beginMeeting,infect,spots,labels};
+ function setLighting(mode){
+  if(!['auto','on','off'].includes(mode)||flood.sinking)return false;
+  state.lighting=mode;
+  const lit=mode==='on'||mode==='auto'&&life.daylight<.2;
+  for(const [id,j] of jobs)if(j.kind==='light')cancel(id);
+  // Explicit captain orders also work during combat, when daily jobs are suspended.
+  state.lamps.forEach(l=>l.lit=lit);
+  event('船长灯光命令：'+({auto:'自动',on:'开灯',off:'关灯'})[mode]);return true;
+ }
+ return {state,jobs,update,cancel,decide,beginMeeting,infect,spots,labels,setLighting};
 }
 const api={create,spots,labels,lines};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -55,7 +55,7 @@ function update(dt){
  }
 }
 function refresh(){
- $('stock-list').innerHTML=Object.entries(DeckLife.names).map(([key,label])=>'<tr><td>'+label+'</td><td>'+s.stock[key]+'</td></tr>').join('');
+ if(!document.body.classList.contains('captain-hud'))$('stock-list').innerHTML=Object.entries(DeckLife.names).map(([key,label])=>'<tr><td>'+label+'</td><td>'+s.stock[key]+'</td></tr>').join('');
  $('cleanliness').textContent='船只清洁度 '+Math.round(s.clean)+'%';
  $('stock-log').textContent=s.ledger.slice(0,10).map(r=>'第'+r.day+'日 '+r.hour+'时 '+r.why+' '+DeckLife.names[r.key]+' '+(r.n>0?'+':'')+r.n).join(' · ');
 }

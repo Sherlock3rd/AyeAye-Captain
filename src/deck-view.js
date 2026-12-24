@@ -137,7 +137,7 @@ function fold(id,hidden){
 }
 function resize(){
   w=innerWidth;h=innerHeight;
-  fold('monitor',w<1120||h<680);fold('helm',w<1000||h<680);
+  fold('monitor',false);fold('helm',true);
   const f=min(1,1080/w,850/h);
   renderer.setSize(round(w*f),round(h*f),false);
 }
@@ -285,13 +285,13 @@ function cameraFrame(dt,snap){
   const wide=w>h,small=h<=490;
   const helmOpen=!$('helm').classList.contains('folded');
   const reserve=wide&&w>=1100&&!$('monitor').classList.contains('folded')&&!follow;
-  const left=reserve?clamp(w*.255,325,460)+w*.023+8:0;
+  const left=!$('debug').hidden&&w>=1000?280:24;
   const extra=!$('debug').hidden&&w>=1000?225:0;
-  const right=(helmOpen?256:142)+extra;
+  const right=reserve?350:helmOpen?266:156;
   const portraitPanel=!wide&&(helmOpen||!$('debug').hidden);
   const inset=portraitPanel?min(w*.63,230):0;
   const spaceX=reserve?w-left-right:w-(wide?(w>800?(helmOpen?354:204)+extra:98):22+inset);
-  const spaceY=h-(wide?(small?100:167):235);
+  const spaceY=h-(wide?(small?140:250):360);
   const tracked=sim.crew[selected];
   const stairPeek=follow&&tracked.climbing&&tracked.y>198;
   const k=stairPeek?clamp(Math.floor((tracked.y-198)/40),0,1):isSolo()?+mode:0;
@@ -461,7 +461,7 @@ function advance(step){
   }
 }
 function frame(dt,snap=false){
-  const step=paused||manual.open||$('journal').open||living.panel.open||living.routine.panel.open?0:dt*battle.speed;
+  const step=paused||document.querySelector('dialog[open]')?0:dt*battle.speed;
   const s=motion.state;
   const ticks=Math.ceil(step/(combat.active?1/30:.13));
   for(let i=0;i<ticks;i++)advance(step/ticks);
@@ -491,6 +491,7 @@ function frame(dt,snap=false){
   salvo.draw(step,mode);
   duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
   living.draw(clock,step);
+  hud.draw();
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
   bridge.draw(step,c=>allowed(c)?project(visualFeet(c).add(new T.Vector3(0,26,0))):null);
@@ -602,7 +603,7 @@ const control=DamageControl({damage,flooding,rescue,crew:sim.crew,nearSide:()=>c
     $('wreck').hidden=true;updateHud()
   }
 });
-const command=DeckCommand({motion,helm,orders,wind,salvo,damage,flood,duel,toggleHelm,fire,flash,fold,
+const command=DeckCommand({motion,helm,orders,wind,salvo,damage,flood,duel,life,toggleHelm,fire,flash,fold,
   isPaused:()=>paused||manual.open||$('journal').open});
 const bridge=DeckBridge({motion,wind,rescue,crew:sim.crew,portraits,flood,modules,talk,
   flash,selected:()=>selected,openBook:()=>keys.clear(),
@@ -623,12 +624,11 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     view('ship');panX=panY=0;zoom=1;
     yaw=clash||combat.melee?(combat.side<0?.07:PI+.07):combat.side<0?.48:PI+.48;
     tilt=clash||combat.melee?1.09:.72;
-    if(w<960||h<620)fold('helm',true);
-    else fold('helm',false);
-    fold('monitor',true);
+    fold('helm',true);
+    fold('monitor',false);
   },
   closeCamera(){
-    view('ship');reset();fold('monitor',w<1120||h<680);
+    view('ship');reset();fold('monitor',false);
     fold('helm',w<1000||h<680);
   },
   restore(fresh){
@@ -646,6 +646,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
   }
 });
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk});
+const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
   if(isSolo()&&+mode!==0)view('0');
@@ -694,8 +695,8 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>pointers.delete(e.pointerId);
 addEventListener('keydown',e=>{
-  if(living.panel.open||living.routine.panel.open)return;
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
+  if(document.querySelector('dialog[open]'))return;
   if(manual.open||e.ctrlKey||e.altKey||e.metaKey)return;
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
     e.preventDefault();if(!e.repeat)keys.add(e.code);return;
@@ -709,7 +710,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyG')toggleHelm();
   if(e.code==='KeyB')$('debug-toggle').click();
   if(['KeyZ','KeyX','KeyC'].includes(e.code))command.issue({KeyZ:'sail0',KeyX:'sail50',KeyC:'sail100'}[e.code]);
-  if(/^[1-6]$/.test(e.key))view(['ship','section','cut','0','1','2'][+e.key-1]);
+  if(/^[1-4]$/.test(e.key))view(['2','1','0','ship'][+e.key-1]);
   if(e.code==='KeyF')setFollow();
   if(e.code==='KeyR')reset();
   if(e.code==='KeyV')manifest(1-watch);

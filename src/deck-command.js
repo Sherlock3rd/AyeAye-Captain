@@ -1,6 +1,6 @@
 /* The order book is player input. The separate drill console never
    manufactures an able gunner, a repaired port or a loaded round. */
-window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,toggleHelm,fire,flash,fold,isPaused}){
+window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,life,toggleHelm,fire,flash,fold,isPaused}){
   const $=id=>document.getElementById(id),{abs,round}=Math;
   const {state:o}=orders,{state:s}=motion,{state:h}=helm,{labels}=DeckOrders;
   const compass=['北','东北','东','东南','南','西南','西','西北'];
@@ -92,9 +92,11 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,tog
       if(b.getAttribute('aria-pressed')!==String(selected))b.setAttribute('aria-pressed',selected);
       b.classList.toggle('queued',k===o.pending||o.queue.includes(k)||k===o.sail||k===o.anchor);
       b.disabled=flood.sinking||!duel.permit(k,p)||k==='volley'&&(!o.loaded||p.phase!=='ready'||p.side!==o.side||p.ammo!==o.ammo)||
-        k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor;
+        k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor||['volley','autoFire'].includes(k)&&life.state.stock.ammo<1;
+      b.hidden=b.disabled;
     }
     text('order-progress',(o.pending?'船长发令 · '+labels[o.pending]:o.summary)+(o.queue.length?' · 排队 '+o.queue.length:''));
+    $('pilot').hidden=$('pilot').disabled;
     text('ship-status','船体 '+Math.ceil(damage.state.health)+'% · 破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%'+
       (damage.state.fires?' · 火 '+damage.state.fires:''));
     $('ship-status').classList.toggle('danger',!!(damage.state.breaches||damage.state.fires||flood.total>.1));

@@ -26,7 +26,7 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     $('yards').append(b);rows.push({yard,b,value,agent});
   }
   function dock(){
-    const compact=innerWidth<1120||innerHeight<740||document.body.hasAttribute('data-fleet');
+    const compact=true;
     (compact?$('wind-dock'):document.body).append($('wind'));
     $('wind').classList.toggle('panel',!compact);
   }

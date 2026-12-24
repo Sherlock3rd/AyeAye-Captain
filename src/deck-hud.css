@@ -1,0 +1,126 @@
+/* Final layout overrides shared by cruising, combat and boarding. */
+bodybody.captain-hud{--margin:16px}
+body.captain-hud [hidden]{display:none!important}
+body.captain-hud header{display:none}
+body.captain-hud #bottom-nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;padding:7px;z-index:8}
+body.captain-hud #bottom-nav button{width:100px;height:43px;font-size:15px;border:1px solid #57818a;background:#183c4c;color:#ffe0a2;border-radius:6px}
+body.captain-hud #layers{display:flex;flex-direction:row;position:fixed;left:16px;top:18px;bottom:auto;transform:none;width:auto;gap:4px;padding:6px;z-index:6}
+body.captain-hud #layers button{height:34px;width:auto;padding:0 12px;font-size:12px;white-space:nowrap}
+body.captain-hud #life-toolbar{position:fixed;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:40vw;padding:9px 14px;display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;z-index:6;font-size:12px}
+body.captain-hud #hud-speed{font:700 21px Consolas;color:#ffda92}
+body.captain-hud #ship-time{font-variant-numeric:tabular-nums}
+body.captain-hud #hud-compass{display:block;position:fixed;top:16px;right:16px;width:185px;padding:7px;z-index:7}
+body.captain-hud #heading-row{position:relative;display:flex;padding:0;gap:5px}
+body.captain-hud #heading-row svg{width:66px;height:66px;flex:none}
+body.captain-hud #heading-row strong{font-size:15px}
+body.captain-hud #heading-row small{font-size:10px}
+body.captain-hud #compass-north{position:absolute;top:-6px;left:21px;color:#ffe19b;background:#173445}
+body.captain-hud #preview-open{width:100%;height:30px;margin-top:6px;color:#ffe19b;background:#214c5d;border:1px solid #65858e}
+body.captain-hud #monitor{display:block;position:fixed;top:155px;right:16px;left:auto;bottom:auto;transform:none;width:320px;padding:5px;z-index:5}
+body.captain-hud #monitor-toggle{width:100%;height:27px;font-size:12px}
+body.captain-hud #monitor-toggle span{display:none}
+body.captain-hud #monitor-canvas{display:block;width:100%;height:auto}
+body.captain-hud #monitor.folded{display:none}
+body.captain-hud #debug-toggle{position:fixed;left:16px;right:auto;top:82px;bottom:auto;transform:none;z-index:9;height:32px;width:auto}
+body.captain-hud #debug{position:fixed;left:16px;right:auto;top:123px;bottom:auto;transform:none;width:255px;max-height:calc(100dvh - 210px);overflow:auto;z-index:10}
+body.captain-hud #debug .tools,body.captain-hud #debug-views,body.captain-hud #debug #controls,body.captain-hud #debug #stairs{position:static;display:flex;transform:none;width:auto;flex-wrap:wrap;gap:4px;margin:8px 0}
+body.captain-hud #debug-views button{width:auto;font-size:12px;padding:0 8px}
+body.captain-hud #debug .tools button{height:30px}
+body.captain-hud #wind-dock #wind{display:block;position:static;width:auto;transform:none;box-shadow:none}
+body.captain-hud #helm,body.captain-hud #helm:not(.folded){display:block;position:fixed;right:16px;left:auto;bottom:88px;top:auto;transform:none;width:248px;max-height:calc(100dvh - 370px);overflow:auto;z-index:8}
+body.captain-hud #helm.folded{top:auto;width:160px;height:auto;max-height:none;padding:6px}
+body.captain-hud #helm-toggle{height:33px;font-size:14px;background:#173b4c;position:sticky;top:0;z-index:1}
+body.captain-hud #helm-toggle #knots{display:none}
+body.captain-hud #helm-menu #maneuvers{position:static;display:block;width:auto;padding:0;margin:6px 0;background:none;border:0;box-shadow:none}
+body.captain-hud #helm-menu .row:has(>button):not(:has(>button:not([hidden]))){display:none}
+body.captain-hud #helm-menu>#captain-fish,body.captain-hud #helm-menu>#morning-open{height:32px;margin:5px 2px;padding:5px;border:1px solid #557781}
+body.captain-hud #battle{display:block;position:fixed;left:16px;top:135px;bottom:auto;width:235px;transform:none;max-height:calc(100dvh - 240px)}
+body.captain-hud #target{position:static;width:auto;box-shadow:none;background:none;border:0;padding:0}
+body.captain-hud #pilot-strip{bottom:90px;left:50%;max-width:90vw;z-index:7}
+body.captain-hud #guide,body.captain-hud #dispatch{display:none}
+body.captain-hud #battle-feed{bottom:78px;left:50%;max-width:48vw;transform:translateX(-50%)}
+body.captain-hud #boarding{bottom:86px;width:min(540px,90vw);z-index:9}
+body.captain-hud #duel-result{bottom:100px}
+body.captain-hud #routine-panel #crew-controls{display:block;margin:14px 0}
+body.captain-hud #routine-panel #team,body.captain-hud #routine-panel #focus{display:flex;position:static;transform:none;width:auto;max-width:100%;margin:12px 0;flex-wrap:wrap}
+body.captain-hud #routine-panel #team{gap:6px}
+body.captain-hud #routine-panel #team button:before{display:none}
+body.captain-hud #routine-panel #focus{padding:10px}
+body.captain-hud #crew-summary{background:#224857;border-left:3px solid #bce0aa;padding:12px;line-height:1.7}
+body.captain-hud #crew-roster{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body.captain-hud #crew-roster button{height:auto;text-align:left;justify-content:flex-start;padding:9px;font-size:12px;border:1px solid #496d79;background:#193848}
+body.captain-hud #crew-roster button[aria-pressed=true]{border-color:#ffce7d;color:#ffe5aa;background:#38545a}
+body.captain-hud #crew-detail{border:1px solid #6b8a91;padding:12px;margin-top:12px;border-radius:6px}
+body.captain-hud #crew-detail small{color:#b3c7cb;line-height:1.6}
+body.captain-hud #crew-locate{display:block;margin-top:8px}
+body.captain-hud #routine-close{position:sticky;top:0;float:right;z-index:2;background:#214a5b;border:1px solid #7599a0}
+body.captain-hud #life-panel{width:min(630px,94vw)}
+body.captain-hud #stock-help{font-size:12px;line-height:1.6;color:#bdced1}
+body.captain-hud #stock-list th{text-align:left;font-size:12px;padding:8px}
+body.captain-hud #stock-list svg{display:inline-block;width:23px;height:23px;vertical-align:middle;margin-right:9px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+body.captain-hud #stock-list [data-level=low]{color:#ffe188;background:#65541c44}
+body.captain-hud #stock-list [data-level=empty]{color:#ff827c;background:#752d2d55}
+body.captain-hud #stock-list td{font-size:13px}
+body.captain-hud #chart-panel{width:min(760px,94vw);max-height:88dvh;overflow:auto;padding:18px;background:#142f40;color:#f6e5be;border:1px solid #71949c;border-radius:12px}
+body.captain-hud #chart{width:100%;height:auto;display:block}
+body.captain-hud .chart-heading{display:flex;align-items:center;justify-content:space-between}
+body.captain-hud #chart-panel p{font-size:13px;line-height:1.6}
+body.captain-hud #chart-panel::backdrop{background:#00101c99}
+body.captain-hud #morning-box{top:auto;bottom:145px;right:280px}
+@media(max-width:1100px){
+ body.captain-hud #layers{top:78px}body.captain-hud #debug-toggle{top:127px}
+ body.captain-hud #debug{top:168px;max-height:calc(100dvh - 250px)}
+ body.captain-hud #battle{top:180px;width:205px}
+ body.captain-hud #life-toolbar{left:16px;transform:none;max-width:calc(100vw - 225px);font-size:11px}
+ body.captain-hud #monitor{width:270px}
+ body.captain-hud #helm,body.captain-hud #helm:not(.folded){max-height:calc(100dvh - 335px)}
+}
+@media(max-width:600px){
+ body.captain-hud{--margin:8px}
+ body.captain-hud #life-toolbar{top:10px;left:8px;max-width:calc(100vw - 160px);padding:5px 8px;justify-content:flex-start;gap:3px 6px}
+ body.captain-hud #hud-speed{font-size:18px}
+ body.captain-hud #ship-time{font-size:10px}
+ body.captain-hud #hud-weather{font-size:10px}
+ body.captain-hud #hud-compass{right:8px;top:10px;width:137px;padding:6px}
+ body.captain-hud #heading-row svg{width:48px;height:48px}
+ body.captain-hud #heading-row strong{font-size:11px}
+ body.captain-hud #watch,body.captain-hud #effect{display:none}
+ body.captain-hud #compass-north{left:14px;font-size:9px}
+ body.captain-hud #preview-open{font-size:11px;height:28px}
+ body.captain-hud #layers{top:125px;left:8px;right:8px;justify-content:space-between;padding:4px}
+ body.captain-hud #layers button{padding:0 6px;flex:1;font-size:11px;height:30px}
+ body.captain-hud #debug-toggle{top:175px;left:8px;font-size:11px}
+ body.captain-hud #debug{top:216px;left:8px;width:250px;max-height:calc(100dvh - 295px)}
+ body.captain-hud #monitor{top:175px;right:8px;width:calc(100vw - 94px);max-width:300px;padding:4px}
+ body.captain-hud #monitor-toggle{height:22px;font-size:10px;padding:0 3px}
+ body.captain-hud #monitor-toggle svg{width:16px;height:16px}
+ body.captain-hud #helm,body.captain-hud #helm:not(.folded){bottom:83px;right:8px;width:212px;max-height:calc(100dvh - 420px)}
+ body.captain-hud #helm.folded{width:143px;padding:4px}
+ body.captain-hud #helm-toggle{height:30px;font-size:12px}
+ body.captain-hud #bottom-nav{bottom:10px;padding:5px;gap:6px;max-width:96vw}
+ body.captain-hud #bottom-nav button{width:94px;height:40px;font-size:13px}
+ body.captain-hud #battle{top:320px;left:8px;width:158px;padding:7px;max-height:155px;font-size:10px}
+ body.captain-hud #target{position:static;display:block;padding:0}
+ body.captain-hud #target-name b{font-size:12px}body.captain-hud #target-name svg{display:none}
+ body.captain-hud #rangefinder{display:none}body.captain-hud #enemy-state{flex-wrap:wrap;font-size:10px}
+ body.captain-hud #battle-feed{bottom:123px;left:8px;transform:none;max-width:150px;display:block;font-size:10px}
+ body.captain-hud #pilot-strip{bottom:178px;left:50%;max-width:96vw;gap:4px}
+ body.captain-hud #pilot-strip button{font-size:10px;padding:3px;height:38px}
+ body.captain-hud #pilot-strip>div{min-width:90px}body.captain-hud #pilot-strip strong{font-size:11px}
+ body.captain-hud #morning-box{right:8px;bottom:135px;width:270px}
+ body.captain-hud #crew-roster{grid-template-columns:1fr}
+ body.captain-hud #stock-list td{font-size:11px;padding:7px 3px}
+ body.captain-hud #stock-list svg{width:19px;height:19px;margin-right:4px}
+ body.captain-hud #boarding{bottom:82px;padding:10px}
+}
+@media(max-height:520px) and (min-width:601px){
+ body.captain-hud #layers{top:12px;width:300px}body.captain-hud #layers button{padding:0 4px;flex:1;font-size:11px}body.captain-hud #life-toolbar{left:325px;top:12px;max-width:30vw}
+ body.captain-hud #debug-toggle{top:65px}body.captain-hud #debug{top:105px;max-height:calc(100dvh - 180px)}
+ body.captain-hud #monitor{top:152px;width:210px}body.captain-hud #helm,body.captain-hud #helm:not(.folded){max-height:calc(100dvh - 150px);bottom:76px;z-index:8}
+ body.captain-hud #helm:not(.folded){right:255px}body.captain-hud #battle{top:108px;max-height:calc(100dvh - 200px)}
+ body.captain-hud #bottom-nav{bottom:8px}body.captain-hud #bottom-nav button{height:31px}
+}
+
+body.captain-hud #helm #helm-menu #maneuvers{visibility:visible}
+body.captain-hud #helm-menu .tactical-grid{grid-template-columns:repeat(2,1fr)}
+body.captain-hud #helm.folded{top:auto;height:auto;max-height:none}

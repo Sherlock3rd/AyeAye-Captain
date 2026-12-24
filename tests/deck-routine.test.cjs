@@ -28,3 +28,12 @@ test('lookout is an actual job and evacuates a broken main mast',()=>{
 test('hourly illness rolls honor immunity and cannot infect the bridge watch',()=>{
  const {r,life,run}=fixture();r.state.illnessChance=2;r.state.needs[1].immune=10;life.state.seconds+=3600;run(.1);assert.equal(r.state.needs[0].sick,true);assert.equal(r.state.needs[1].sick,false);assert.equal(r.state.needs[6].sick,false);assert.equal(r.state.needs[7].sick,false);
 });
+test('captain lighting modes override day and night and work in combat; invalid mode is rejected',()=>{
+ const {r,life,orders,run}=fixture();assert.equal(r.state.lighting,'auto');
+ assert.equal(r.setLighting('invalid'),false);assert.equal(r.state.lighting,'auto');
+ r.setLighting('on');run(1);assert.ok(r.state.lamps.every(l=>l.lit));
+ life.state.seconds=0;r.setLighting('off');run(5);assert.ok(r.state.lamps.every(l=>!l.lit));
+ orders.state.battle=true;r.setLighting('auto');run(1);assert.ok(r.state.lamps.every(l=>l.lit));
+ life.state.seconds=12*3600;run(1);assert.ok(r.state.lamps.every(l=>!l.lit));
+ life.state.seconds=0;run(1);assert.ok(r.state.lamps.every(l=>l.lit));
+});
