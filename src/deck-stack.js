@@ -1,0 +1,401 @@
+/* Integer x/z rows form each horizontal sprite, y is its height in ship space.
+   Neighbouring pixels with the same ink become a single run before GPU upload. */
+window.StackShip = (() => {
+'use strict';
+const T=THREE, {abs,max,min,round,sin,cos,PI}=Math;
+const box=new T.BoxGeometry(),mat=new T.MeshLambertMaterial();
+const dark='#45263a', timber='#80402e', oak='#ac582f', honey='#d78341',
+  brass='#ce9043', gold='#f2c679', teal='#282331', navy='#201c29', iron='#30303a';
+function group(parent){const a=new T.Group();parent.add(a);return a}
+function batch(parent,paint,material=mat) {
+  const parts=[];
+  function put(x,z,y,w,d,h,c){if(w>0&&d>0&&h>0)parts.push([x,z,y,w,d,h,c])}
+  // Voxel line between two points. For rigging use thin continuous lines below.
+  put.line=(a,b,w,c)=>{
+    let n=Math.ceil(max(...b.map((v,i)=>abs(v-a[i])))/w);
+    for(let j=0;j<=n;j++)put(...b.map((v,i)=>round(a[i]+(v-a[i])*j/n)),w,w,w,c);
+  };
+  paint(put);
+  if(!parts.length)return;
+  const mesh=new T.InstancedMesh(box,material,parts.length),m=new T.Matrix4(),color=new T.Color();
+  parts.forEach(([x,z,y,w,d,h,c],i)=>{
+    mesh.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y+h/2,z));
+    mesh.setColorAt(i,color.set(c));
+  });
+  mesh.computeBoundingSphere();parent.add(mesh);return mesh;
+}
+function span(at,points) {
+  for(let i=1;i<points.length;i++){
+    const [a,p]=points[i-1],[b,q]=points[i];
+    if(at<=b)return p+(q-p)*(at-a)/(b-a);
+  }
+  return points.at(-1)[1];
+}
+const lines=[[76,42],[106,51],[152,56],[210,59],[342,59],[399,56],[450,50],[490,40],[514,30],[536,12],[546,0]];
+// Stations contract at each successive waterline towards the keel.
+function slice(y) {
+  let v=max(0,-y)/80;
+  const aft=round((76+v*v*65)/2)*2,bow=round((546-75*v*v)/2)*2;
+  const beam=x=>max(0,2*round(min(span(x,lines)-12*v*v,(bow-x)*.85,
+    52-18*v*v+(x-aft)*.35)/2));
+  return {aft,bow,beam};
+}
+function runs(a,b,ink,flush){
+  let value,first=a;
+  for(let x=a;x<=b;x+=2){
+    let next=x===b?null:ink(x);
+    if(next!==value){
+      if(value!=null)flush((first+x)/2,x-first,value);
+      first=x;value=next;
+    }
+  }
+}
+function deckFloor(put,k){
+  const {aft,bow,beam}=slice(-32*k);
+  const colors=k===0?['#ab704a','#b87b50','#af744a','#bd8252','#c0885a']:
+    ['#b06b3e','#c37b40','#c98750','#b97849','#b4723e'];
+  // Texture occupies one slice. Discontinuities in the run leave actual hatch holes.
+  for(let z=-60;z<60;z+=4){
+    const row=(z+60)/4;
+    runs(aft,bow,x=>{
+      if(abs(z+2)>=beam(x))return null;
+      if(k<2&&abs(z+2-16)<8&&((x>=182&&x<210)||(x>=392&&x<420)))return null;
+      const p=x+row*22;
+      return p%70===0?'#9f603c':colors[(row*3+Math.floor(p/70)*2)%5];
+    },(x,w,c)=>{
+      put(x,z+2,-3,w,4,2.6,timber);put(x,z+2,-1,w,3.81,1,c);
+    });
+  }
+  for(let side of [-1,1])for(let x=aft+6;x<bow-5;x+=10){
+    let b=beam(x);
+    put(x,side*(b-3),0,10,5,1,timber);
+    put(x,side*(b-3),1,10,4,1,k?brass:gold);
+  }
+  if(k<2)for(const x of [196,406]){
+    for(const s of [-1,1]){
+      put(x,16+9*s,0,30,2,1.4,dark);put(x,16+9*s,1.4,30,2,.6,brass);
+      put(x+13*s,16,0,2,16,.4,timber);
+    }
+  }
+}
+function shell(put,k,s){
+  // Continue the black wales around both ends. The solid keel below the
+  // gun decks keeps a dark red waterline under the last gilded strake.
+  const ebony='#201f22', pitch='#171920', ochre='#b87a38', gilt='#e4b461';
+  const tones=k===2?['#73352b','#702820','#6d3029','#652925','#79372b']:
+    k===1?['#552e28','#69392d','#62312a','#713e2c','#5a3026']:
+    ['#81432d','#894e35','#965638','#81442c','#79432d'];
+  for(let row=0;row<16;row++){
+    const y=-32*k-row*2;
+    if(k===2&&row===0)continue;
+    const {aft,bow,beam}=slice(y);
+    const stripe=k===2 ? (row===1?ochre:row<4?pitch:null) :
+      row===0||row===13?gilt:row===3?ochre:row===15||row===14||row<3?pitch:null;
+    const tint=stripe||(k===1&&row===9?'#3b2625':tones[(row>>1)%5]),lip=stripe?2:0;
+    runs(aft,bow,x=>beam(x+1),(x,w,b)=>{
+      if(!b)return;
+      const d=k===2?b+lip:min(b,5)+lip;
+      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,tint);
+    });
+    put(aft,s*beam(aft)/2,-row*2-2,5,beam(aft),2,tint);
+    put(bow-2,s*2,-row*2-2,4,4,2,tint);
+  }
+  if(k===2)return;
+  // Two-pixel relief lets damage remove a gunport and its entire trim as
+  // one unit, while the rest of the gun deck is sliced plank by plank.
+  const outer=slice(-32*k-16);
+  const ports=k===0?DeckGuns.row(1,s).map(g=>g.x):[];
+  // The lower belt is solid clinker, with staggered butt joints and bolts.
+  // Only the actual guns on the middle deck get a port in the upper belt.
+  for(let j=0;j<5;j++)for(let x=161+(j%2)*33+8*k;x<502;x+=66){
+    if(ports.some(u=>abs(u-x)<13))continue;
+    const y=-25+j*4,z=slice(-32*k+y).beam(x);
+    put(x,s*(z+.1),y,.9,1,3.6,'#452828');
+    for(const dx of [-3,3])put(x+dx,s*(z+.55),y+1,1.5,1,1.4,'#bd8655');
+  }
+  for(let x=173;x<469;x+=52){
+    if(ports.some(u=>abs(u-x)<16))continue;
+    for(let j=0;j<5;j++){
+      const y=-26+4*j,b=slice(-32*k+y).beam(x);
+      put(x,s*(b+.7),y,3,1.8,4,'#422926');
+      if(j%2===0)put(x,s*(b+1.8),y+1,1.5,1,1.5,'#cf9958');
+    }
+  }
+  for(const x of [...(k?[109,135]:[96,122,148]),...ports]){
+    const beam=outer.beam(x);
+    if(beam<20)continue;
+    const face=(dx,dz,y,w,h,c)=>put(x+dx,s*(beam+dz),y,w,2,h,c);
+    if(x<155){
+      // Paired leaded stern windows, plus narrow fluted pilasters.
+      face(0,0,-25,23,17,ebony);
+      for(const i of [-1,1]){
+        face(i*5,1,-24,9,15,ochre);face(i*5,2,-22,7,11,'#a64c23');
+        face(i*5,3,-21,6,9,'#ffba57');face(i*5,4,-22,1,11,ebony);
+        face(i*5,4,-17,7,1,pitch);
+        face(i*10,2,-24,1,14,gilt);
+      }
+      face(0,3,-25,22,1,gilt);face(0,3,-10,22,1,gilt);
+      continue;
+    }
+    // Deep shadow, brass surround, raised shutter, iron barrel and bore.
+    face(0,0,-24,19,15,ebony);
+    face(0,1,-23,16,13,ochre);
+    face(0,2,-22,14,11,pitch);
+    face(0,3,-21,12,9,'#0d0d12');
+    face(0,4,-20,8,7,'#47404a');
+    face(0,5,-19,6,6,'#272332');
+    face(0,6,-19,6,5,'#4a4442');
+    face(0,7,-18,4,3,'#100f15');
+    face(0,3,-11,18,2,'#96612e');
+    face(0,4,-10,18,1,gilt);
+    for(const i of [-1,1])face(i*7,3,-22,1,11,'#d29e50');
+  }
+  // Splayed ebony ribs on the stern quarters, away from all breach stations.
+  for(const x of k?[125,149]:[88,109,135,158]){
+    for(let j=0;j<8;j++){
+      const px=x+round((k?1:-1)*j*.45),b=slice(-32*k-j*4).beam(px);
+      put(px,s*(b+3),-j*4-4,3,3,4,ebony);
+      if(j===0||j===6)put(px,s*(b+5),-j*4-3,4,2,2,gilt);
+    }
+  }
+  if(k===0){
+    // Stacked gilt leaves over the curved transom. Each half belongs to
+    // its own shell mesh so the stern motif opens with the cutaway.
+    for(let j=0;j<9;j++){
+      const y=-24+j*2,aft=slice(y).aft;
+      put(aft-2,s*21,y,5,42,2,ebony);
+      const z=(j<5?j:8-j)*4;
+      put(aft-5,s*(5+z),y,2,5,2,gilt);
+      put(aft-5,s*(36-z*.55),y,2,3,2,ochre);
+      if(j===0||j===8)put(aft-4,s*21,y,3,42,1.5,ochre);
+    }
+    put(75,s*4,-21,4,8,11,ochre);
+    put(72,s*3,-19,2,6,8,gilt);
+    put(70,s*2,-17,2,4,4,ebony);
+    // Admiralty-style anchor, suspended outboard of the forward ports.
+    const b=outer.beam(475)+12;
+    const iron='#23222a',rim='#655248';
+    const item=(x,y,w,h,c,d=4,dz=0)=>put(x,s*(b+dz),y,w,d,h,c);
+    item(476,5,6,4,iron,27,-9);
+    item(476,5,8,2,ochre,6,2);
+    for(let j=0;j<3;j++)item(476-j,1-j*4,3,5,rim,3);
+    // The port spare stays lashed to its cathead. Starboard pays out.
+    if(s<0)anchorStock(put,s);
+  }
+}
+function anchorStock(put,s){
+  const b=slice(-16).beam(475)+12,iron='#23222a',rim='#655248',ochre='#b87a38';
+  const item=(x,y,w,h,c,d=4,dz=0)=>put(x,s*(b+dz),y,w,d,h,c);
+  item(473,-12,10,9,iron);item(473,-10,5,5,ochre,3,1);
+  item(471,-16,26,4,iron);item(471,-15,24,2,'#92532b',2,2);
+  for(const i of [-1,1])item(471+i*11,-16,2,4,ochre,2,2);
+  for(let j=0;j<6;j++){
+    item(472-j,-16-j*4,4,5,iron);
+    item(471-j,-16-j*4,1,5,rim,1,2);
+  }
+  for(const i of [-1,1]){
+    for(let j=0;j<=5;j++)item(467+i*j*2,-39+round(j*j*.38),4,4,iron);
+    item(467+i*10,-31,7,3,iron);item(467+i*10,-28,4,2,rim);
+  }
+}
+function lantern(p,x,z,y){
+  p(x,z,y,5,5,2,dark);p(x,z,y+2,4,4,5,'#ffdf68');p(x,z,y+7,6,6,1,navy);
+  p(x,z,y+8,4,4,1,brass);p(x,z,y+9,2,2,2,dark);
+}
+function barrel(p,x,z,y=0){
+  p(x,z,y,9,9,12,oak);p(x,z,y+2,11,10,8,honey);
+  for(let a of [2,8])p(x,z,y+a,11.5,11,2,iron);
+  p(x,z,y+12,8,8,1,'#f2b266');p(x,z,y+12.8,6,1,.4,oak);
+}
+function fittings(p){
+  const {beam}=slice(0);
+  for(let s of [-1,1]){
+    for(let x=80;x<=538;x+=6){
+      const b=s*(beam(x)-2);
+      const h=8+max(0,round((159-x)/7),round((x-440)/6));
+      p(x,b,0,6,4,h-2,teal);p(x,b,h-2,6,5,2,timber);p(x,b,h,6,5,1.5,gold);
+      if((x-80)%18===0){p(x,b,0,4,6,h+2,timber);p(x,b,h+2,4,6,2,brass)}
+    }
+    for(const {x} of DeckGuns.row(0,s)){
+      const z=s*(beam(x)-13);
+      p(x,z,1,14,14,6,timber);p(x,z,7,8,18,6,iron);p(x,z+s*10,7,6,13,5,'#475467');
+      p(x,z+s*17,6,8,3,7,navy);p(x,z+s*19,8,4,1,3,'#161b2b');
+      for(const t of [-6,6]){
+        p(x+t,z,1,4,10,5,'#633b30');
+        for(const w of [-5,5])p(x+t,z+w,0,4,4,4,'#38252a');
+      }
+      p(x,z-s*5,12,4,3,2,brass);
+    }
+    for(let x of [158,300,478,518])lantern(p,x,s*(beam(x)-2),x<470?11:x<500?18:24);
+    for(let x of [199,213,372,385,398])barrel(p,x,s*(beam(x)-12));
+    // stern gallery above a clear walkway
+    for(let x of [90,134]){
+      p(x,s*35,0,7,7,30,timber);p(x,s*35,24,9,9,3,brass);
+    }
+    p(108,s*42,0,54,6,29,navy);
+    for(let x of [89,101,113,125]){
+      p(x,s*46,7,11,2,15,brass);p(x,s*47,8,9,2,13,'#f4933d');
+      p(x,s*48,10,7,2,10,'#ffdf83');p(x,s*49,8,1,1,13,timber);p(x,s*49,14,9,1,1,timber);
+    }
+    p(108,s*45,24,58,4,3,gold);p(109,s*44,30,63,5,7,teal);p(109,s*44,37,65,6,1.5,gold);
+    lantern(p,82,s*44,39);
+  }
+  p(84,0,0,6,84,28,timber);
+  for(let z=-32;z<=32;z+=13){
+    p(80,z,4,3,11,18,navy);p(78,z,6,2,9,14,gold);p(76,z,7,2,7,12,'#ed8743');
+    p(75,z,6,2,1,14,timber);p(75,z,12,2,9,1,timber);
+  }
+  p(79,0,22,6,86,3,brass);
+  p(109,0,27,62,91,3,timber);
+  for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey);
+  p(80,0,30,4,90,10,teal);p(80,0,40,5,92,2,gold);
+  // Fixed helm post, clear of the rotating rim on its aft face.
+  p(130,-22,31,5.5,9,1.2,iron);
+  p(130,-22,32.2,5,7,1,brass);
+  p(130,-22,33.2,4.5,5,10.5,timber);
+  p(130,-22,40,4.8,5.3,1.15,brass);
+  p(130,-22,43.7,4.8,5.3,1.25,oak);
+  p(129.5,-22,41.6,7.5,3,2.8,iron);
+  p(133.2,-22,42,1.2,2.3,2,gold);
+  p(82,-32,31,3,3,44,timber);p(82,-32,74,4,4,4,gold);
+  // Rising beak and twin gold rails at the prow.
+  p.line([506,0,6],[600,0,50],5,timber);p.line([506,0,10],[600,0,54],3,honey);
+  for(let s of [-1,1]){
+    p.line([509,s*26,11],[547,s*3,20],4,teal);
+    p.line([518,s*24,16],[559,s*2,23],3,gold);
+  }
+  p.line([524,0,-15],[556,0,24],6,brass);
+  p(554,0,24,13,8,7,gold);p(562,0,24,6,4,4,honey);
+  for(let s of [-1,1])p(556,s*4,27,2,1,2,inkColor);
+  for(let [x,z] of [[286,-10],[163,-10],[429,-10]]){
+    p(x,z,0,14,14,4,timber);p(x,z,4,12,12,2,brass);p(x,z,6,8,8,7,oak);
+  }
+  deckOrnament(p);
+}
+const inkColor='#221e32';
+function steeringWheel(parent){
+  const wheel=group(parent),angles=[];
+  wheel.position.set(126,43,-22);
+  // One instanced batch of tangential blocks. The red whipping on the
+  // uppermost handle makes the rudder's neutral position identifiable.
+  const mesh=batch(wheel,p=>{
+    function radial(angle,x,radius,width,arc,depth,color){
+      angles.push(angle);
+      p(x,0,radius-depth*.5,width,arc,depth,color);
+    }
+    for(let j=0;j<8;j++){
+      const a=j*PI/4;
+      radial(a,0,4.2,1.45,1.2,5.4,oak);
+      radial(a,0,2.7,1.7,1.6,.86,brass);
+      radial(a,0,5.85,1.88,1.62,.7,honey);
+      radial(a,0,9.05,1.56,1.57,3.4,timber);
+      radial(a,0,8.35,1.87,1.87,.67,brass);
+      radial(a,0,9.63,1.77,1.8,1.95,j===0?'#ef3832':oak);
+      radial(a,0,10.86,1.95,1.93,.64,j===0?'#fff1a2':gold);
+      for(const s of [-1,1]){
+        radial(a,s*1.23,7.2,.42,1.08,1.4,brass);
+        radial(a,s*1.53,7.2,.28,.63,.69,'#ffe4a0');
+      }
+    }
+    for(let j=0;j<32;j++){
+      const a=j*PI/16;
+      radial(a,0,7.2,2.1,1.55,1.8,iron);
+      for(const s of [-1,1]){
+        radial(a,s*1.09,7.05,.28,1.42,1.14,timber);
+        radial(a,s*1.12,7.76,.29,1.56,.48,j%4===2?gold:brass);
+      }
+    }
+    for(let j=0;j<4;j++){
+      radial(j*PI/4,0,0,4.6,2.05,4.65,oak);
+      radial(j*PI/4,0,0,5.2,1.63,3.6,brass);
+    }
+    radial(0,-2.74,0,.8,2.14,2.14,iron);
+    radial(PI/4,-3.2,0,.44,1.3,1.3,gold);
+  });
+  const m=new T.Matrix4(),turn=new T.Matrix4();
+  angles.forEach((angle,i)=>{
+    mesh.getMatrixAt(i,m);
+    mesh.setMatrixAt(i,m.premultiply(turn.makeRotationX(angle)));
+  });
+  mesh.computeBoundingSphere();
+  return wheel;
+}
+// Low internal bulwarks keep the open decks readable from either side.
+function liner(p,k){
+  const {aft,bow,beam}=slice(-32*k);
+  for(let x=aft+4;x<bow-4;x+=8){
+    const dz=beam(x)-6;
+    if(dz<4)continue;
+    for(let s of [-1,1]){
+      const z=s*dz;
+      p(x,z,0,8,4,6,oak);p(x,z,6,8,5,2,timber);p(x,z,8,8,5,1,honey);
+      if((x-aft-4)%32===0){
+        p(x,z,0,4,7,10,navy);p(x,z,10,4,7,1.3,brass);
+        if((x-aft-4)%96===0&&dz>21)lantern(p,x,z,11);
+      }
+    }
+  }
+  p(aft+5,0,0,5,beam(aft)*2,8,timber);p(aft+5,0,8,6,beam(aft)*2,1,brass);
+  for(let s of [-1,1])for(let i=0;i<3;i++)barrel(p,aft+17+i*12,s*23);
+  if(k===1)for(const side of [-1,1])for(const {x} of DeckGuns.row(k,side)){
+    // The inboard breech meets the external iron bore at y = -16.5.
+    const r=slice(-16).beam(x),z=side*(r-15);
+    p(x,z,3,14,16,6,timber);p(x,z,9,12,17,3,honey);
+    for(const a of [-6,6])for(const t of [-5,5]){
+      p(x+a,z+t,0,4,5,6,navy);p(x+a,z+t,3,4.5,2,2,brass);
+    }
+    p(x,z+side*6,12,8,23,7,iron);p(x,z+side*13,13,6,9,5,'#475467');
+    p(x,z-side*6,13,9,4,6,teal);p(x,z-side*9,14,4,3,4,brass);
+    p(x,z-side*4,19,3,3,1.6,brass);
+  }
+  for(let x of k===1?[148,255,347,451]:[161,250,345,430]){
+    const z=k===1?32:29;
+    p(x,z,.01,35,13,.25,k===1?'#924135':'#985c33');
+    for(let t of [-1,1])p(x+t*15,z,.27,1,13,.3,brass);
+    if(x===148||x===451||x===161||x===430)barrel(p,x,z);
+  }
+  if(k===2)for(let x of [199,211,223,310,322,334,346,371])barrel(p,x,-37);
+}
+function create(scene){
+  const root=group(scene),levels=[], contents=[[],[],[]];
+  deckFurnish((k,...args)=>contents[k].push(args));
+  for(let k=0;k<3;k++){
+    const base=group(root);base.position.y=-32*k;
+    const floor=batch(base,p=>deckFloor(p,k));
+    const cargo=batch(base,p=>{
+      if(k){liner(p,k);contents[k].forEach(a=>p(...a))}
+      else fittings(p);
+      deckHatch(p,k);
+    });
+    const hull=[-1,1].map(s=>batch(base,p=>shell(p,k,s)));
+    const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
+    levels.push({base,floor,cargo,hull,stairs});
+  }
+  const rig=group(levels[0].base),trim=deckRig(rig,group,batch);
+  const wheel=steeringWheel(levels[0].base);
+  // Vertical sternpost and hinged blade below the quarterdeck. The wheel
+  // remains operable while damaged so the captain can hand over the watch.
+  const rudder=group(levels[0].base);
+  rudder.position.set(88,-34,0);
+  batch(rudder,p=>{
+    p(0,0,-49,7,7,61,iron);
+    p(-12,0,-46,21,6,39,timber);
+    p(-25,0,-45,6,5,31,oak);
+    for(const y of [-44,-31,-16])p(-12,0,y,35,8,3,brass);
+  });
+  const brokenHelm=batch(levels[0].base,p=>{
+    p(88,0,-41,7,7,20,timber);
+    p.line([123,-31,37],[123,-14,53],2,'#e45a35');
+    p.line([123,-32,53],[123,-14,38],2,'#ebba65');
+    for(const t of [-1,1]){
+      p(87,30*t,-32,5,6,17,'#de5a34');
+    }
+  });
+  brokenHelm.visible=false;
+  const anchor=group(levels[0].base);
+  anchor.stock=batch(anchor,p=>anchorStock(p,1));
+  anchor.stock.name='Starboard anchor';anchor.broken=false;
+  return {root,levels,rig,trim,wheel,anchor,rudder,brokenHelm};
+}
+return {batch,group,create,slice};
+})();

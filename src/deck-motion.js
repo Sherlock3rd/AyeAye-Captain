@@ -1,0 +1,95 @@
+/* Local waterline coordinates are measured from x=310, z=0.
+   Velocity is in knots and distance in nautical miles. */
+(function(root) {
+  'use strict';
+  const waves=root.DeckWaves||(typeof require==='function'?require('./deck-waves.js'):null);
+  const {min, max, sin, cos, exp, PI} = Math;
+  const profiles=['平静','涌浪','风暴','交叉浪','阵飑','巨浪'];
+  const CRUISE = 7.2, UNITS_PER_KNOT = 5.4;
+  const move = (v,target,step) => v+max(-step,min(step,target-v));
+
+  function create() {
+    const state = {
+      time:0, sail:1, targetSail:1, sea:0, roughness:0,
+      speed:CRUISE, distance:0, travel:0, anchored:false, heading:0, north:0, east:0,
+      waveX:0,waveZ:0,
+      roll:0, pitch:0, heave:0, phase:[0,1.75,3.7],
+      cross:0, packet:0, packetTime:0, rain:0, squall:0, weatherTime:0, windTurn:0
+    };
+    function setSail(value) {
+      if(value===0 || value===.5 || value===1) state.targetSail=value;
+    }
+    function setAnchor(value){state.anchored=!!value}
+    function setSea(value) {
+      if(Number.isInteger(value)&&profiles[value]&&state.sea!==value){
+        state.sea=value;state.weatherTime=0;
+        if(value===5&&state.packet<.01)state.packetTime=0;
+      }
+    }
+    function step(dt,damage) {
+      const s=state;
+      s.time+=dt;
+      s.sail=move(s.sail,s.targetSail,dt*.58);
+      s.weatherTime+=dt;
+      s.squall=move(s.squall,s.sea===4?Math.pow(.5+.5*sin(s.weatherTime*.46-.9),2):0,dt*.68);
+      s.rain=move(s.rain,s.sea===4?.25+.75*s.squall:s.sea===2?.22:0,dt*.58);
+      s.cross=move(s.cross,s.sea===3?1:0,dt*.47);
+      s.packet=move(s.packet,s.sea===5?1:0,dt*.72);
+      if(s.packet>0)s.packetTime+=dt;
+      const r=s.roughness=move(s.roughness,[0,.5,1,.67,.45+.55*s.squall,.73][s.sea],dt*.52);
+      if(s.wind){
+        // Long swells rotate slowly with the prevailing wind. Keep phase
+        // continuous across north as the wind veers through the bow.
+        const diff=((s.wind.world??s.wind.bearing)-225)*PI/180-s.windTurn;
+        s.windTurn+=move(0,Math.atan2(sin(diff),cos(diff)),.105*dt);
+      }
+
+      // Hull inertia slows both sail orders and the resistance of head seas.
+      const target=s.anchored?0:CRUISE*Math.pow(s.sail,.78)*damage*(1-.4*r*Math.sqrt(r))*(s.wind?.drive??1);
+      const old=s.speed;
+      const tau=s.anchored?.46:old>target?1.32:2.15;
+      s.speed=target+(old-target)*exp(-dt/tau);
+      if(target===0 && s.speed<.015) s.speed=0;
+      const leg=dt*(old+s.speed)*.5;
+      s.distance+=leg/3600;
+      const drift=leg*UNITS_PER_KNOT;
+      s.travel+=drift;
+      const heading=s.heading*PI/180;
+      s.north+=drift*cos(heading);
+      s.east+=drift*sin(heading);
+      // Integrate the advance along the swell axes. Rotating the complete
+      // trip distance at once would cause wave phase jumps after long trips.
+      s.waveX+=drift*cos(heading-s.windTurn);
+      s.waveZ+=drift*sin(heading-s.windTurn);
+
+      // Ten water samples drive the hull. Short chop can overtop an opening
+      // without forcing the entire vessel to assume that instantaneous angle.
+      const spectrum=waves.params(s).data;
+      for(let i=0;i<3;i++)s.phase[i]=spectrum[4*i+2];
+      let sum=0,across=0,along=0;
+      for(let j=-2;j<=2;j++){
+        const port=waves.sample(s,j*83,-42),starboard=waves.sample(s,j*83,42);
+        sum+=port+starboard;across+=port-starboard;along+=j*(port+starboard);
+      }
+      const heave=(7.95+s.packet*13)*Math.tanh(sum/92);
+      const roll=(.139+.056*s.cross)*Math.tanh(across/54)-(s.wind?.leeway||0)*.023*s.sail;
+      const pitch=(.0395+.061*s.packet)*Math.tanh(along/108);
+      const response=1-exp(-dt*2.35);
+      s.heave+=(heave-s.heave)*response;
+      s.roll+=(roll-s.roll)*response;
+      s.pitch+=(pitch-s.pitch)*response;
+    }
+    function update(dt,damageSpeedFactor=1,wind) {
+      if(!Number.isFinite(dt) || dt<=0) return state;
+      if(wind)state.wind=wind;
+      const damage=Number.isFinite(damageSpeedFactor)?max(0,min(1,damageSpeedFactor)):1;
+      const n=Math.ceil(dt*60);
+      for(let i=0;i<n;i++) step(dt/n,damage);
+      return state;
+    }
+    return {state,setSea,setSail,setAnchor,update};
+  }
+  const api={create,profiles,CRUISE,UNITS_PER_KNOT};
+  if(typeof module!=='undefined' && module.exports) module.exports=api;
+  else root.DeckMotion=api;
+})(typeof window!=='undefined'?window:globalThis);

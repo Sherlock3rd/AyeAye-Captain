@@ -1,0 +1,425 @@
+/* Orders are spoken on the simulation clock. The rescue controller gets
+   first refusal each tick. Only unassigned hands take the orders below. */
+(function(root){
+'use strict';
+const canvas={sail0:0,sail50:.5,sail100:1};
+const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
+const sides={port:'左舷',starboard:'右舷',both:'双舷'};
+const maneuvers={engage:'交战',chase:'追击',evade:'避战逃离',hold:'保持距离',board:'接舷',castOff:'割索撤离',
+  assault:'强攻',guard:'格挡',flank:'迂回',autoFire:'自由开火',silent:'听令开火'};
+const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'抛锚',weigh:'起锚',
+  ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
+const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
+const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
+const anchorPoint={deck:0,x:476,z:24};
+const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
+const shelters=[
+  [[136,23],[163,6],[224,24],[222,-24],[286,6],[367,24],[381,-24],[429,6],[482,23]],
+  [[165,-9],[231,-9],[274,-9],[311,-9],[368,-9],[438,-9]],
+  [[170,-8],[226,-8],[264,-8],[301,-8],[337,-8],[374,-8],[436,-8]]
+];
+const points=shelters.map((items,deck)=>items.map(([x,z])=>({x,z,deck})));
+const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
+  [0,467,20],[1,173,-8],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
+const rails=[219,244,269,310,348,384,130,175,293,329,366,426,451,479];
+const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
+function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVolley=()=>{}}){
+  const {tasks}=rescue.state;
+  const hands=sim.crew;
+  const staff=hands.filter(c=>c.id!==6&&c.id!==7);
+  const count=staff.length;
+  const work=hands.map(()=>null);
+  const runners=new Map();
+  const returning=new Set();
+  const state={};
+  let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null;
+  function idle(i){
+    return !tasks[i].injured&&!urgent.has(tasks[i].kind);
+  }
+  function forget(i,release=false){
+    const c=hands[i],order=work[i];
+    if(!order)return;
+    if(release&&idle(i)&&c.path===order.path)sim.release(i);
+    delete c.captainOrder;
+    work[i]=null;
+  }
+  function clear(){
+    for(const c of staff)forget(c.id,true);
+    returning.clear();
+    delay=reply=0;
+    sail=anchor=formation=null;
+    Object.assign(state,{pending:null,queue:[],sail:null,anchor:null,sailProgress:0,anchorProgress:0,
+      phase:'watch',count,battle:false,ammo:'solid',side:'both',manualSide:false,loaded:0,stationed:0,covered:0,
+      blocked:0,summary:'日常值守',stations:[]});
+  }
+  clear();
+  function reset(){
+    clear();abandoned=false;
+    motion.setAnchor(false);
+  }
+  // Project the end of the voice queue for menus. A quick sequence like
+  // ready → chain → port is legal before the first line finishes.
+  function project(s,key){
+    if(['engage','hold','chase','board'].includes(key)){
+      s.battle=true;
+      if(s.phase!=='cover'||key==='engage'||key==='board')s.phase='ready';
+    }else if(Object.hasOwn(canvas,key))s.sail=canvas[key];
+    else if(key==='anchor'||key==='weigh')s.anchor=key==='anchor';
+    else if(key==='standDown'){s.battle=false;s.phase='standDown'}
+    else if(key==='cover')s.phase='cover';
+    else if(key==='ready'){s.battle=true;s.phase='ready'}
+    else if(Object.hasOwn(sides,key)){s.side=key;s.phase='ready'}
+    else if(Object.hasOwn(ammunition,key)){s.ammo=key;s.phase='ready'}
+  }
+  function planned(){
+    const {battle,phase,side,ammo}=state;
+    const p={battle,phase,side,ammo,sail:canvas[state.sail]??motion.state.targetSail,
+      anchor:state.anchor?state.anchor==='anchor':!!motion.state.anchored};
+    if(state.pending)project(p,state.pending);
+    for(const key of state.queue)project(p,key);
+    return p;
+  }
+  function speak(){
+    if(state.pending||!state.queue.length||reply>0)return;
+    state.pending=state.queue.shift();
+    delay=1.1;
+    onSpeak(6,state.pending);
+  }
+  function issue(key){
+    if(flood.sinking||typeof key!=='string'||!Object.hasOwn(labels,key))return false;
+    const p=planned();
+    const tactical=Object.hasOwn(maneuvers,key);
+    if(tactical&&!duel||duel&&!duel.permit(key,p))return false;
+    if(!p.battle&&!tactical&&!Object.hasOwn(canvas,key)&&!['ready','anchor','weigh'].includes(key))return false;
+    if(key==='anchor'&&p.anchor||key==='weigh'&&!p.anchor)return false;
+    if(key==='volley'&&p.phase==='cover')return false;
+    state.queue.push(key);
+    speak();
+    return true;
+  }
+  function acknowledge(order,i){
+    if(order.heard)return;
+    order.heard=true;onSpeak(i,order.key);
+  }
+  function form(key){
+    formation={key};
+    returning.clear();
+    project(state,key);
+    // A switch of battery does not teleport powder or shot. Keep only
+    // unchanged, already loaded guns. A change of shot requires reloading.
+    state.stations=Guns.battery(state.side).map(g=>{
+      const previous=state.stations.find(old=>old.key===g.key);
+      const ammo=previous?.ammo===state.ammo?state.ammo:null;
+      return {...g,id:previous?.id??(count>=8?null:g.crew),ammo,ready:false,blocked:false};
+    });
+  }
+  function dispatch(key){
+    if(Object.hasOwn(maneuvers,key)){
+      if(!duel?.execute(key))return;
+      const automatic=['engage','hold'].includes(key)&&!state.manualSide;
+      if(automatic)state.side=duel.state.side<0?'port':'starboard';
+      if(automatic||['engage','hold','chase','board'].includes(key)&&
+        (!state.battle||state.phase==='cover'&&['engage','board'].includes(key)))form('ready');
+    }else if(Object.hasOwn(canvas,key)){
+      state.sail=key;state.sailProgress=0;
+      sail={key,id:null};
+    }else if(key==='anchor'||key==='weigh'){
+      if(state.anchor!==key)state.anchorProgress=state.anchor?1-state.anchorProgress:0;
+      state.anchor=key;
+      anchor={key,id:null};
+    }else if(key==='volley'){
+      const shots=volley();
+      const lead=shots.find(q=>hands[q.id].role==='guard')||shots[0];
+      if(lead)onSpeak(lead.id,key);
+      onVolley(shots);
+    }else if(key==='standDown'){
+      duel?.standDown();
+      state.manualSide=false;
+      project(state,key);
+      formation={key};
+      for(const c of staff)returning.add(c.id);
+      for(const g of state.stations)g.ready=false;
+    }else{
+      if(Object.hasOwn(sides,key))state.manualSide=true;
+      form(key);
+    }
+  }
+  function gunBlocked(g){
+    return g.deck===1&&modules.some(m=>m.side===g.side&&m.x===g.x&&m.band===0&&m.grade===2&&!m.patched);
+  }
+  function volley(){
+    if(flood.sinking||state.phase!=='ready')return [];
+    const shots=[];
+    for(const g of state.stations){
+      const {id,x,side,ammo,deck}=g;
+      if(duel&&!duel.canFire(g))continue;
+      if(!g.ready||ammo!==state.ammo||gunBlocked(g)||!idle(id)||hands[id].moving||
+         work[id]?.path!==hands[id].path)continue;
+      shots.push({id,side,x,deck,ammo,key:g.key,post:g.post});
+      g.ammo=null;g.ready=false;
+      work[id].progress=0;
+    }
+    if(shots.length){
+      formation.loaded=false;
+      state.loaded=state.stations.filter(g=>g.ready).length;
+    }
+    return shots;
+  }
+
+  // The route object identifies the actual owner of a walking job. A rescue
+  // order, injury or new route invalidates it, even midway up a ladder.
+  function take(i,tag,p){
+    const c=hands[i],old=work[i];
+    if(old?.tag===tag&&old.path===c.path)return old;
+    sim.order(i,p.deck,p.x,p.z);
+    c.captainOrder=true;
+    return work[i]={tag,path:c.path,p,progress:0,retry:0};
+  }
+  function arrived(i,job,dt,side=0){
+    const c=hands[i],p=job.p;
+    if(c.moving||c.climbing)return false;
+    if(c.deck===p.deck&&distance(c,p)<24&&(!side||c.z*side>0))return true;
+    // Another task may briefly reserve a neighbouring patch or winch.
+    job.retry-=dt;
+    if(job.retry<=0){
+      sim.order(i,p.deck,p.x,p.z);
+      job.path=c.path;job.retry=.65;
+    }
+    return false;
+  }
+  function show(i,p,kind,action,reason,targetId,progress,working,gun){
+    Object.assign(tasks[i],{kind,action,reason,targetId,progress,working,
+      deck:p.deck,x:p.x,z:p.z,gunX:gun?.x,side:gun?.side,yardId:p.id});
+  }
+  function service(order,free,dt){
+    if(!order||!free.size)return;
+    const {key}=order,isAnchor=order===anchor;
+    const kind=isAnchor?'anchor':'sail',progress=kind+'Progress';
+    if(!free.has(order.id)){
+      const routes=isAnchor?[anchorPoint]:wind.state.yards;
+      const busy=new Set(tasks.filter(t=>t.kind==='trim').map(t=>t.targetId));
+      let best=Infinity;
+      for(const id of free)for(const p of routes){
+        const cost=distance(hands[id],p)+(busy.has(p.id)?150:0);
+        if(cost<best){order.id=id;order.p=p;best=cost}
+      }
+    }
+    const {id,p}=order;
+    free.delete(id);
+    const job=take(id,key,p),working=arrived(id,job,dt);
+    acknowledge(order,id);
+    const name=labels[key],location=isAnchor?'艏锚机':p.name+'绞盘';
+    if(working)state[progress]=Math.min(1,state[progress]+dt/(key==='weigh'?2.8:isAnchor?1.8:1));
+    show(id,p,kind,working?name:isAnchor?'前往锚机':'前往绞盘',location+' · '+name,key,state[progress],working);
+    if(state[progress]<1)return;
+    if(isAnchor){motion.setAnchor(key==='anchor');anchor=null}
+    else{motion.setSail(canvas[key]);sail=null}
+    state[kind]=null;state[progress]=0;
+    forget(id,true);
+  }
+
+  function refuge(c){
+    const danger=damage.state.firePoints||[];
+    function cost(p){
+      const occupied=sim.crew.some(o=>o!==c&&distance(o.path.at(-1)||o,p)<16);
+      const fire=danger.some(f=>f.deck===p.deck&&Math.abs(f.x-p.x)<30);
+      const wet=modules.some(m=>m.flow>0&&(m.band===0?1:2)===p.deck&&Math.abs(m.x-p.x)<24);
+      return distance(c,p)+(occupied?150:0)+(fire||wet?400:0);
+    }
+    return [...points[c.deck]].sort((a,b)=>cost(a)-cost(b))[0];
+  }
+  function cover(i,dt){
+    const c=hands[i],p=work[i]?.tag==='cover'?work[i].p:refuge(c);
+    const job=take(i,'cover',p);
+    if(arrived(i,job,dt))job.progress=Math.min(1,job.progress+dt*2);
+    const hidden=job.progress===1;
+    if(hidden)state.covered++;
+    show(i,p,'cover',hidden?'已隐蔽':'就近隐蔽','停止装填，利用最近的掩体','cover',job.progress,false);
+  }
+  // Rail assignments are real deck jobs. Injured hands and those busy
+  // fighting fires or leaks cannot simultaneously take part in a boarding.
+  function muster(i,dt){
+    const side=duel.state.side,p={deck:0,x:rails[i>7?i-2:i],z:side*24};
+    const job=take(i,'muster/'+side,p);
+    if(arrived(i,job,dt,side))job.progress=Math.min(1,job.progress+dt);
+    const ready=job.progress===1;
+    if(ready)state.stationed++;
+    show(i,p,'boarding',ready?'接舷迎战':'赶往舷边',(side<0?'左舷':'右舷')+' · 备好钩索','board',job.progress,ready);
+  }
+  // With a full complement every gun has its own gunner. Keep the crew
+  // already at the breech and fill vacancies by skill and walking distance.
+  // A skeleton watch shares a paired post on the same deck.
+  function distribute(free){
+    const spare=new Set(free);
+    const jobs=count>=8?state.stations.map(g=>[g]):
+      [0,1,2,3].map(post=>state.stations.filter(g=>g.post===post));
+    for(const group of jobs){
+      if(!group.length)continue;
+      const id=group[0].id;
+      if(!spare.delete(id))for(const g of group)g.id=null;
+    }
+    for(const group of jobs){
+      if(group[0]?.id!=null||!group.length||!spare.size)continue;
+      const point=gunPost(group[0]);
+      const cost=id=>distance(hands[id],point)-(count>=8?hands[id].aim*8:0);
+      const id=[...spare].sort((a,b)=>cost(a)-cost(b))[0];
+      spare.delete(id);
+      for(const g of group)g.id=id;
+    }
+    runners.clear();
+    for(const id of spare)runners.set(id,runners.size);
+  }
+  function supply(i,dt){
+    const slot=runners.get(i);
+    const [deck,x,z]=magazines[slot];
+    const side=count>=8?Math.sign(z):state.side==='both'?(slot?-1:1):state.side==='port'?-1:1;
+    const p=count>=8?{deck,x,z}:{deck:0,x:slot?370:220,z:side*23};
+    const job=take(i,'powder/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
+    if(at){state.stationed++;job.progress=1}
+    show(i,p,'battle',at?'供弹待命':'前往弹箱','弹药补给 · 随时接替炮手',state.ammo,job.progress,false,
+      {x:p.x,side});
+  }
+  function prepare(i,dt){
+    const c=hands[i],guns=state.stations.filter(g=>g.id===i);
+    if(!guns.length)return supply(i,dt);
+    const current=guns.find(g=>work[i]?.tag==='gun/'+g.key+'/'+state.ammo);
+    const missing=g=>!g.blocked&&!g.ammo;
+    const g=current&&missing(current)?current:guns.find(missing)||
+      (current&&!current.blocked?current:guns.find(g=>!g.blocked)||guns[0]);
+    const p=gunPost(g);
+    const job=take(i,'gun/'+g.key+'/'+state.ammo,p);
+    const at=arrived(i,job,dt,g.side);
+    const side=g.side<0?'左舷':'右舷',shot=ammunition[state.ammo];
+    if(at){
+      state.stationed++;
+      if(!formation.station){formation.station=true;onSpeak(i,'station')}
+    }
+    if(g.blocked){
+      job.progress=0;
+      show(i,p,'battle','炮位受损',side+'炮口受损，等待抢修',state.ammo,0,false,g);
+      return;
+    }
+    if(at&&!g.ammo){
+      const seconds={solid:2.3,chain:2.8,fireball:3.1}[state.ammo];
+      job.progress=Math.min(1,job.progress+dt*(c.role==='guard'?1.25:1)/seconds);
+      if(job.progress===1){
+        g.ammo=state.ammo;
+        if(!formation.loaded){formation.loaded=true;onSpeak(i,'loaded')}
+      }
+    }
+    // A gunner primes each side in person. Once both are loaded the
+    // paired firing lanyards can be pulled from either post on this deck.
+    for(const pair of guns){
+      pair.ready=at&&pair.ammo===state.ammo&&!pair.blocked;
+      if(pair.ready)state.loaded++;
+    }
+    const action=!at?'前往'+side:g.ready?side+'待射':'装'+shot;
+    show(i,p,g.ready?'battle':'load',action,side+' · '+shot,state.ammo,g.ready?1:job.progress,at&&!g.ready,g);
+  }
+  // Stand-down branch: secure the gun, then use the same route back to
+  // the original watch as the patrol simulator. A rescue can interrupt
+  // either step without cancelling that hand's obligation to return.
+  function standDown(i,dt){
+    const c=hands[i],assigned=state.stations.filter(g=>g.id===i);
+    const gun=assigned.find(g=>g.ammo);
+    let job=work[i];
+    if(gun){
+      job=take(i,'secure/'+gun.key,gunPost(gun));
+      const at=arrived(i,job,dt,gun.side);
+      if(at)job.progress=Math.min(1,job.progress+dt/1.25);
+      show(i,job.p,'standDown',at?'收炮':'返回炮位','卸下炮弹，锁好炮架','standDown',job.progress,at,gun);
+      if(job.progress<1)return;
+      gun.ammo=null;
+      if(assigned.some(g=>g.ammo))return;
+    }else if(job&&job.tag!=='return'&&!job.tag.startsWith('secure/')){
+      // Runners stow the loose powder before leaving the station.
+      if(!job.stowing){job.stowing=true;job.progress=0}
+      job.progress=Math.min(1,job.progress+dt/.9);
+      show(i,job.p,'standDown','收弹','封好药箱，清空通道','standDown',job.progress,false);
+      if(job.progress<1)return;
+    }
+    if(job?.tag!=='return'){
+      sim.release(i);
+      delete c.captainOrder;
+      job=work[i]={tag:'return',path:c.path,p:c.path.at(-1)||c};
+    }
+    if(c.moving){
+      show(i,job.p,'standDown','返回岗位','取消战备，恢复值守','standDown',.5,false);
+    }else{
+      returning.delete(i);forget(i);
+    }
+  }
+  function summarize(){
+    if(state.pending)return '船长发令 · '+labels[state.pending];
+    if(duel?.locked())return '舷边集结 '+state.stationed+'/'+count;
+    if(state.anchor)return labels[state.anchor]+' · '+Math.floor(state.anchorProgress*100)+'%';
+    if(state.sail)return labels[state.sail]+' · '+Math.floor(state.sailProgress*100)+'%';
+    if(state.phase==='cover')return '隐蔽 '+state.covered+'/'+count+' · 停火';
+    if(state.phase==='standDown')return '归岗 '+(count-returning.size)+'/'+count;
+    if(state.battle)return sides[state.side]+' · 待射 '+state.loaded+'/'+state.stations.length+(state.blocked?' · 受损 '+state.blocked:'');
+    return motion.state.anchored?'锚泊值守':'日常值守';
+  }
+  function update(dt){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    if(flood.sinking){
+      if(!abandoned)clear();
+      abandoned=true;state.summary='撤离炮位';return;
+    }
+    abandoned=false;
+    reply-=dt;
+    if(state.pending){
+      delay-=dt;
+      if(delay<=0){
+        const key=state.pending;state.pending=null;
+        dispatch(key);
+        reply=.45;
+      }
+    }
+    speak();
+    // Ordinary watch is entirely owned by the original patrol controller.
+    if(duel?.state.active&&duel.state.auto&&!state.manualSide&&state.phase==='ready'&&
+       !duel.locked()&&!state.pending&&duel.state.off<55){
+      const battery=duel.state.side<0?'port':'starboard';
+      if(state.side!==battery)form(battery);
+    }
+    const free=new Set();
+    for(const c of staff){
+      const i=c.id;
+      if(work[i]&&(!idle(i)||work[i].path!==c.path))forget(i);
+      if(idle(i))free.add(i);
+    }
+    state.loaded=state.stationed=state.covered=state.blocked=0;
+    for(const g of state.stations){
+      g.ready=false;g.blocked=gunBlocked(g);
+      if(g.blocked){g.ammo=null;state.blocked++}
+    }
+    service(anchor,free,dt);service(sail,free,dt);
+    if(state.phase==='ready'&&!duel?.locked())distribute(free);
+    if(state.phase==='standDown'){
+      for(const g of state.stations)if(g.id==null)g.id=g.crew;
+    }
+    if(formation&&!formation.heard){
+      const responders=[...free].filter(i=>state.battle||returning.has(i));
+      const lead=responders.find(i=>hands[i].role==='guard')??responders[0];
+      if(lead!=null)acknowledge(formation,lead);
+    }
+    for(const i of free){
+      if(duel?.locked())muster(i,dt);
+      else if(state.phase==='cover')cover(i,dt);
+      else if(state.phase==='ready')prepare(i,dt);
+      else if(returning.has(i))standDown(i,dt);
+      else forget(i,true);
+    }
+    if(state.phase==='standDown'&&!returning.size){
+      state.phase='watch';state.stations=[];state.blocked=0;formation=null;
+    }
+    state.summary=summarize();
+  }
+  function cancelQueue(){
+    state.pending=null;state.queue.length=0;delay=reply=0;
+  }
+  return {state,issue,planned,volley,update,reset,cancelQueue,connect:other=>{duel=other}};
+}
+const api={create,labels,maneuvers};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;
+})(typeof window==='undefined'?globalThis:window);

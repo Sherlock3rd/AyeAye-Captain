@@ -1,0 +1,171 @@
+// Orthographic sea. Geometry, foam and lighting share the hull's local coordinates.
+window.deckWater=function(scene){
+  const T=THREE;
+  const u={
+    clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},
+    track:{value:new T.Vector4()},curve:{value:0},
+    enemy:{value:new T.Vector4()},foeWake:{value:0},foeSpeed:{value:0}
+  };
+  const material=new T.ShaderMaterial({
+    uniforms:u, side:T.DoubleSide,
+    vertexShader:`
+      uniform vec4 bands[${DeckWaves.count}];
+      uniform float rough,amp;
+      uniform vec2 front;
+      varying vec2 pos;
+      varying vec2 swell;
+      void main(){
+        vec4 w=modelMatrix*vec4(position,1.);
+        pos=w.xz;
+        vec2 p=pos-vec2(310.,0.);
+        float height=0.;
+        vec2 slope=vec2(0.);
+        for(int j=0;j<${DeckWaves.count};j++){
+          vec4 b=bands[j];
+          float angle=dot(p,b.xy)+b.z;
+          height+=b.w*sin(angle);
+          slope+=b.xy*(b.w*cos(angle));
+        }
+        w.y+=amp*(height+.21*rough*(height*height-.17));
+        swell=vec2(height,dot(slope,vec2(31.,-22.))*(1.+.42*rough*height));
+        float d=(p.x+.38*p.y-front.x)/46.;
+        float peak=exp(-d*d)*front.y;
+        w.y+=49.*peak-13.*front.y*exp(-.20*(d-1.7)*(d-1.7));
+        swell+=vec2(peak*1.65,-d*peak*3.);
+        gl_Position=projectionMatrix*viewMatrix*w;
+      }`,
+    fragmentShader:`
+      uniform float clock,drift,run,rough,wake,curve;
+      uniform vec4 track;
+      uniform vec4 enemy;
+      uniform float foeWake,foeSpeed;
+      varying vec2 pos,swell;
+      float hash(vec2 p) {
+        vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+        a+=dot(a,a.yzx+33.33);
+        return fract((a.x+a.y)*a.z);
+      }
+      float field(vec2 p){
+        vec2 f=fract(p),i=floor(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+      }
+      void main(){
+        vec2 q=floor(pos*.53)*1.89;
+        float t=clock;
+        vec2 uv=mat2(track.z,track.w,-track.w,track.z)*(q-vec2(310.,0.))+track.xy;
+        uv+=vec2(310.+2.*t,sin(t+uv.x*.04)*(1.6+2.5*rough));
+        float tide=field(uv/vec2(135.,94.))*.65+field(uv/vec2(72.,41.))*.35;
+        float rip=field(uv/vec2(24.,9.)+t*.17)+.3*field(uv/vec2(9.,8.));
+        float relief=swell.x*.52+swell.y*.79;
+        float tone=clamp(floor(8.*tide+1.6*rip+(1.+rough*3.1)*relief)/10.,0.,1.);
+        vec3 abyss=mix(vec3(.023,.32,.525),vec3(.025,.081,.186),rough);
+        vec3 shallows=mix(vec3(.042,.717,.78),vec3(.08,.375,.478),rough);
+        vec3 sea=mix(abyss,shallows,tone);
+        sea+=vec3(.035,.075,.07)*step(.94,rip);
+        float gleam=step(1.057,rip)*smoothstep(.0,.7,sin(t*2.+hash(floor(q/vec2(12.,6.)))*25.));
+        sea=mix(sea,vec3(.64,1.,.94),gleam*(.94-.71*rough));
+        // Break into short foam lines only near high wave crests.
+        float cap=step(1.27-.59*rough,swell.x+.36*(rip-.42)+.24*swell.y)*step(.40,rip)*rough;
+        vec3 foamTint=mix(vec3(.74,1.,.95),vec3(.63,.846,.89),rough);
+        sea=mix(sea,foamTint,cap*(.32+.49*rip));
+        float side=abs(q.y);
+        float dx=clamp(q.x,164.,404.);
+        float radius=length(vec2((q.x-dx)*.57,q.y));
+        float shade=length(vec2((q.x-dx-10.)*.54,q.y-9.));
+        sea=mix(sea,abyss*.52,wake*.82*(1.-smoothstep(30.,78.,shade+7.*rip)));
+        // Two diverging stern trails, a lower-contrast patch of churned water
+        // down the middle, and two narrow bow wakes. Furling calms all three.
+        float rear=154.-q.x;
+        float bend=sin(q.x*.039+drift*.041+q.y*.017)*(3.+4.*rough);
+        float aftSide=abs(q.y-curve*max(0.,rear)*max(0.,rear)*.0017);
+        float crest=aftSide-44.-(.10+.08*run+.06*rough)*rear+bend;
+        float trail=smoothstep(-35.,3.,rear)*(1.-smoothstep(0.,45.+420.*run,rear));
+        float churn=step(aftSide,38.+rear*.12)*step(.58,rip)*.28;
+        float edge=step(abs(crest),3.+rough*6.+rip*8.)*step(.55-rough*.08,rip);
+        float aft=trail*max(churn,edge)*run;
+        float bowWave=step(abs(side-16.-(.23+.19*run+.09*rough)*(486.-q.x)+bend),2.+5.*rip+6.*rough)
+          *smoothstep(420.-run*87.,458.,q.x)*step(q.x,487.)*step(.52-.13*rough,rip)*run;
+        float froth=step(40.,radius)*step(radius,48.+rip*(5.+8.*run+6.*rough))*step(.54,rip);
+        float rim=froth*min(1.,.13+rough*.32+run*.7);
+        float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
+        sea=mix(sea,foamTint,foam*wake);
+        if(foeWake>0.){
+          vec2 p=mat2(enemy.z,-enemy.w,enemy.w,enemy.z)*(q-enemy.xy);
+          float hull=length(vec2((p.x-clamp(p.x,-96.,102.))*.67,p.y-6.));
+          sea=mix(sea,abyss*.54,.86*foeWake*(1.-smoothstep(17.,56.,hull+6.*rip)));
+          float stern=-p.x-96.;
+          float crest2=abs(p.y)-31.-.2*stern+4.*sin(.055*p.x+clock);
+          float trail2=smoothstep(-20.,12.,stern)*(1.-smoothstep(0.,30.+275.*foeSpeed,stern));
+          float waves=trail2*max(step(abs(crest2),6.+rip*9.),.36*step(abs(p.y),33.+stern*.16));
+          float rim2=step(28.,hull)*step(hull,38.+rip*9.);
+          sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)));
+        }
+        gl_FragColor=vec4(sea,1.);
+      }`
+  });
+  // One grid with a fine patch around the vessel. The outer rings are sparse
+  // because low camera angles can see several thousand units away.
+  const grid=new T.PlaneGeometry(2,2,DeckWaves.width,DeckWaves.depth);
+  const points=grid.getAttribute('position');
+  for(let i=0;i<points.count;i++){
+    const row=DeckWaves.width+1;
+    points.setXY(i,DeckWaves.xs[i%row],-DeckWaves.zs[Math.floor(i/row)]);
+  }
+  const water=new T.Mesh(grid,material);
+  water.rotation.x=-Math.PI/2;
+  water.position.set(310,-72,0);
+  scene.add(water);
+  water.renderOrder=-10;
+  const streaks=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    transparent:true,depthTest:false,depthWrite:false,
+    uniforms:{clock:u.clock,rain:{value:0},slant:{value:0}},
+    vertexShader:`void main(){gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`
+      uniform float clock,rain,slant;
+      float drop(vec2 pixel,float speed,float scale){
+        vec2 p=pixel/scale;
+        p.x+=p.y*slant;
+        p.y+=clock*speed;
+        p/=vec2(33.,65.);
+        vec2 cell=floor(p);
+        vec3 q=fract(vec3(cell.xyx)*vec3(.1117,.1263,.1337));
+        q+=dot(q,q.yzx+33.33);
+        vec2 r=fract((q.xy+q.yz)*q.zx);
+        vec2 d=abs(fract(p)-(.13+.74*r));
+        return step(d.x,.014)*step(d.y,.08)*step(r.y,rain*.77);
+      }
+      void main(){
+        vec2 p=floor(gl_FragCoord.xy);
+        float drops=drop(p,300.,1.)+.6*drop(p+531.,252.,.73);
+        gl_FragColor=vec4(.69,.87,1.,drops*(.19+.24*rain));
+      }`
+  }));
+  streaks.frustumCulled=false;streaks.renderOrder=10;scene.add(streaks);
+  return (state,inspect=false,sink=0,yaw=0,duel)=>{
+    u.clock.value=state.time;
+    const bearing=state.heading*Math.PI/180;
+    u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));
+    u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-(state.time-(u.last??0))*.84));
+    u.last=state.time;
+    u.drift.value=state.travel;
+    u.rough.value=state.roughness;
+    u.run.value=Math.min(state.speed/7.2,1);
+    const spec=DeckWaves.params(state);u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
+    // In inspection views the outer sea is a backdrop. Only compartment
+    // water occludes the deck, even when the ship rolls below a high crest.
+    material.depthWrite=!inspect;
+    u.wake.value=Math.max(0,1-sink*3);
+    u.foeWake.value=0;
+    if(duel?.active&&!inspect){
+      const a=(duel.foe.heading-state.heading)*Math.PI/180;
+      u.enemy.value.set(310+duel.x,duel.z,Math.cos(a),Math.sin(a));
+      u.foeSpeed.value=Math.min(1,duel.foe.speed/6.6);
+      u.foeWake.value=duel.result==='sunk'?Math.max(0,1-duel.after/4):1;
+    }
+    streaks.visible=state.rain>.025;
+    streaks.material.uniforms.rain.value=state.rain;
+    streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);
+  };
+};

@@ -1,0 +1,67 @@
+// A travelling irregular wave field. Both the rendered mesh and the damage
+// simulation use the same spectrum, nonlinear crest shape and triangle grid.
+(function(root){
+'use strict';
+const {sin,cos,PI,max,min,abs,sqrt,fround}=Math;
+const width=160,depth=144,mean=-72;
+// Wavelength, propagation angle, amplitude, phase, extra storm energy.
+const bands=[
+  [583,  18,.45, .18, .77],[368,-31,.37,1.94,.9],[269, 58,.30,3.42,1.10],
+  [191, -8,.27,5.61,1.06],[143,-67,.20, .97,1.16],[110,38,.17,4.14,1.12],
+  [82,  -24,.12,2.01,1.22],[66,109,.10, .55,1.29],[48, 17,.066,4.84,1.42],
+  [37, -47,.044,3.22,1.6],[29, 74,.03,5.88,1.7],
+  [328,-88,.63,4.11,1.12],[224,-107,.42,1.2,1.14],[145,-78,.29,2,1.22],[81,-124,.13,3.5,1.2]
+].map(([len,angle,a,p,r])=>{
+  const k=2*PI/len,rad=angle*PI/180;
+  return {x:fround(k*cos(rad)),z:fround(k*sin(rad)),omega:sqrt(46*k),a,p,r};
+});
+function stretch(v,span){return fround(v*span+1320*v**5+9000*v**17)}
+const xs=Array.from({length:width+1},(_,i)=>stretch(2*i/width-1,442));
+const zs=Array.from({length:depth+1},(_,i)=>stretch(2*i/depth-1,323));
+const amplitude=r=>.84+7.5*r+12.5*r*r;
+const cache=new WeakMap();
+function params(s){
+  let c=cache.get(s);
+  if(!c){c={data:new Float32Array(4*bands.length),front:new Float32Array(2)};cache.set(s,c)}
+  if(c.t===s.time&&c.r===s.roughness&&c.d===s.travel&&c.heading===s.heading)return c;
+  c.heading=s.heading;
+  const r=c.r=s.roughness;
+  c.t=s.time;c.d=s.travel;c.amp=amplitude(r);
+  const rotation=(s.windTurn||0)-(s.heading||0)*PI/180,cs=cos(rotation),sn=sin(rotation);
+  c.front[0]=(600-((s.packetTime||0)*98)%1200);
+  c.front[1]=s.packet||0;
+  bands.forEach((b,i)=>{
+    const j=i*4;
+    c.data[j]=b.x*cs-b.z*sn;c.data[j+1]=b.z*cs+b.x*sn;
+    c.data[j+2]=(b.omega*c.t+(s.waveX??c.d)*b.x+(s.waveZ||0)*b.z+b.p)%(PI*2);
+    c.data[j+3]=b.a*(1+(b.r-1)*r)*(i<11?1:(s.cross||0));
+  });
+  return c;
+}
+function sample(s,x,z){
+  const {amp,data,front}=params(s);
+  let h=0;
+  for(let i=0;i<data.length;i+=4)h+=data[i+3]*sin(data[i]*x+data[i+1]*z+data[i+2]);
+  // Stokes-like asymmetric crests, keeping troughs broad.
+  const d=(x+.38*z-front[0])/46;
+  const crest=front[1]?front[1]*(49*Math.exp(-d*d)-13*Math.exp(-.20*(d-1.7)**2)):0;
+  return amp*(h+.21*s.roughness*(h*h-.17))+crest;
+}
+function cell(array,v){
+  let l=0,r=array.length-1;
+  while(l+1<r){const mid=(l+r)>>>1;if(array[mid]<v)l=mid;else r=mid}
+  return l;
+}
+// The plane's b-d diagonal runs from (x0,z1) to (x1,z0).
+function surface(s,x,z){
+  x-=310;
+  const i=cell(xs,x),j=cell(zs,z),a=xs[i],b=xs[i+1],c=zs[j],d=zs[j+1];
+  const u=(x-a)/(b-a),v=(z-c)/(d-c);
+  return mean+(u+v<=1?
+    sample(s,a,c)*(1-u-v)+sample(s,b,c)*u+sample(s,a,d)*v:
+    sample(s,b,d)*(u+v-1)+sample(s,b,c)*(1-v)+sample(s,a,d)*(1-u));
+}
+const api={width,depth,xs,zs,mean,amplitude,params,sample,surface,count:bands.length};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+else root.DeckWaves=api;
+})(typeof window==='undefined'?globalThis:window);

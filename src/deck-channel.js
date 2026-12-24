@@ -1,0 +1,151 @@
+/* Persistent world coordinates, shared by both lookouts and the renderer.
+   Rocks never move with the camera. Only the floating debris drifts. */
+(function(root){
+'use strict';
+const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
+const W=root.DeckWind||(typeof require==='function'&&require('./deck-wind.js'));
+const {cos,sin,min,max,abs,hypot,floor,round}=Math,{rad,offset,local,norm,clamp}=T;
+const random=n=>{const v=sin(n*143.151+43.12)*17103.148;return v-floor(v)};
+const cell=2870;
+function create(onSpeak=()=>{}){
+  let extra=null,next=0;
+  const cache=new Map();
+  const state={reefs:[],avoiding:false,distance:null,hazard:null,side:0,contact:false,
+    passed:0,contacts:0,nearest:Infinity,enemyAvoiding:false,reason:''};
+  const fixed=[
+    {north:1920,east:26,r:52,id:'shelf'},
+    {north:-265,east:232,r:35,id:'spit'},
+    {north:610,east:764,r:47,id:'shoal'}
+  ];
+  function field(p){
+    const x=round(p.north/cell),z=round(p.east/cell),key=x+','+z;
+    if(cache.has(key))return cache.get(key);
+    const list=[];
+    for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
+      if(i===0&&j===0)continue;
+      const seed=i*3951+j*47843;
+      const n=(i+random(seed)*.56-.28)*cell,e=(j+random(seed+1)*.6-.3)*cell;
+      if(hypot(n-1920,e-26)<1550)continue;
+      list.push({north:n,east:e,r:39+random(seed+2)*37,id:i+'/'+j});
+    }
+    if(cache.size>8)cache.clear();
+    cache.set(key,list);return list;
+  }
+  function reefs(p){
+    const list=[...fixed,...field(p)];
+    if(extra)list.push(extra);
+    return list;
+  }
+  const own={},enemy={};
+  function clear(a){a.rock=null;a.course=null;a.side=0;a.contact=false;a.sweep=false}
+  function reset(){
+    clear(own);clear(enemy);extra=null;
+    Object.assign(state,{avoiding:false,contact:false,side:0,enemyAvoiding:false,hazard:null,
+      distance:null,reason:'',nearest:Infinity,passed:0,contacts:0});
+  }
+  function ahead(s){
+    clear(own);
+    extra={...offset(s,747,16),r:58,id:'exercise'+(++next)};
+    state.reefs=reefs(s);
+  }
+  function steer(p,base,w,a,auto,brig=false){
+    const rocks=reefs(p);
+    if(!brig)state.reefs=rocks;
+    const hull=brig?43:60;
+    let best=null,dist=Infinity,near=Infinity,sweep=null,inside=Infinity;
+    const reference={...p,heading:base};
+    // Lead the bow, not just the centre of mass. Hysteresis holds the
+    // chosen side until the entire beam has cleared the rock.
+    const sight=(brig?705:793)+p.speed*16;
+    const turn=W.delta(base,p.heading),length=brig?121:181;
+    for(const rock of rocks){
+      const q=local(reference,rock),r=rock.r+hull;
+      const along=hypot(q.x,q.z);
+      near=min(near,along-r);
+      // The bow sweeps out a wide arc when a new order arrives beside a
+      // shoal. A ray along the final bearing alone misses the inside rock.
+      if(abs(turn)>21&&along<length+r+205&&along<inside&&rock!==a.rock){
+        const now=local(p,rock);
+        const angle=W.delta(T.bearing(now.x,now.z),0);
+        if(now.x> -length&&angle*turn>0&&abs(angle)<abs(turn)+39&&
+          (abs(angle)<abs(turn)+12||abs(q.z)<r+75)){
+          sweep=rock;inside=along;
+        }
+      }
+      if(q.x<0||q.x>sight||abs(q.z)>r+73||q.x>=dist)continue;
+      dist=q.x;best=rock;
+    }
+    if(!brig)state.nearest=near/T.metre;
+    if(a.rock&&auto){
+      const q=local({ ...p,heading:a.base },a.rock);
+      const safe=(a.rock.r+hull+119);
+      if(a.sweep?q.x< -length-80||abs(q.z)>length+safe:q.x< -95||abs(q.z)>safe){
+        a.rock=null;
+        if(!brig){state.passed++;onSpeak(7,'pastReef')}
+      }
+    }
+    if(!auto)a.rock=null;
+    if(sweep&&auto&&!a.rock){
+      const side=turn>0?-1:1,q=local(p,sweep);
+      a.sweep=true;a.rock=sweep;a.base=p.heading;a.resume=base;a.side=side;
+      a.course=norm(p.heading+side*clamp((sweep.r+hull+110-abs(q.z))*.23,0,41));
+      if(!brig)onSpeak(7,'reef');
+    }else if(best&&auto&&!a.rock){
+      const q=local(reference,best);
+      const side=q.z>=0?-1:1;
+      const angle=clamp(40-abs(q.z)*.075,27,42);
+      const forecast=(w.source??w.world)+(w.veer||0);
+      const opposite=W.polarSpeed(forecast-base+side*angle);
+      const preferred=W.polarSpeed(forecast-base-side*angle);
+      // Do not choose a shortcut that puts the vessel in irons.
+      a.side=abs(q.z)<60&&preferred<.35&&opposite>.56?-side:side;
+      a.base=base;a.resume=base;a.rock=best;a.sweep=false;
+      a.course=norm(base+a.side*angle);
+      if(!brig)onSpeak(7,'reef');
+    }
+    if(!brig){
+      state.avoiding=!!a.rock;
+      state.hazard=a.rock||best;
+      state.side=a.rock?a.side:0;
+      state.distance=state.hazard?hypot(p.north-state.hazard.north,p.east-state.hazard.east)/T.metre:null;
+      state.reason=state.avoiding?'自动绕礁 · '+(a.side<0?'左转':'右转'):state.hazard?'前方有礁石':'';
+    }else state.enemyAvoiding=!!a.rock;
+    return a.rock?a.course:base;
+  }
+  function guide(s,h,w,desired,locked=false){
+    const auto=h.owner===7&&!h.engaged&&!locked&&!s.anchored&&s.targetSail>0;
+    const previous=own.rock;
+    const base=desired??(own.rock?own.resume:h.course);
+    const heading=steer(s,base,w,own,auto);
+    return auto&&(previous||own.rock||desired!=null)?heading:desired;
+  }
+  function foe(p,desired,w){return steer(p,desired,w,enemy,true,true)}
+  function separate(p,brig=false){
+    const a=brig?enemy:own,l=brig?121:181,hull=brig?43:60;
+    let collision=false;
+    for(const rock of reefs(p)){
+      const q=local(p,rock),rx=q.x-clamp(q.x,-l,l),distance=hypot(rx,q.z);
+      const r=hull+rock.r;
+      if(distance>=r)continue;
+      const factor=r/max(.01,distance)-1;
+      const step=offset(p,-rx*factor,distance>0?-q.z*factor:-r);
+      if(!brig){
+        const n=step.north-p.north,e=step.east-p.east;
+        p.waveX+=n*cos(p.windTurn)+e*sin(p.windTurn);
+        p.waveZ+=e*cos(p.windTurn)-n*sin(p.windTurn);
+      }
+      Object.assign(p,step);
+      if(!a.contact){
+        p.speed*=.37;
+        if(!brig){state.contacts++;onSpeak(7,'shoal')}
+      }
+      collision=true;
+    }
+    a.contact=collision;
+    if(!brig)state.contact=collision;
+  }
+  return {state,reset,ahead,guide,foe,separate,reefs};
+}
+const api={create,random};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckChannel=api;
+})(typeof window==='undefined'?globalThis:window);

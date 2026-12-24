@@ -1,0 +1,296 @@
+/* A quiet watch, a wheel under the captain's hands, then a two-ship action. */
+:root{--frame:linear-gradient(158deg,#173e50fa,#0a2233f7 76%);--sand:#ffd07c;--mint:#89e6c6;--coral:#ff957c}
+button{touch-action:manipulation}
+#journal #bios{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+#journal #bios button{min-width:0;align-items:center;justify-content:center;height:60px;padding:2px 0}
+#journal #bios img{width:38px;height:38px;max-width:100%;object-fit:contain}
+@media(max-width:510px){
+ #journal #bios{gap:3px}
+ #journal #bios button{font-size:11px;height:51px}
+ #journal #bios img{width:31px;height:31px}
+}
+#team #other-watch{order:2;flex-direction:column;align-items:center;justify-content:center;display:flex;gap:4px;width:46px;font-size:12px;color:var(--sand);border-color:#ca9a56}
+#other-watch small{font:11px Consolas;color:#b4d4da}
+#team button[hidden]{display:none!important}
+@media(max-width:510px){
+ #team{gap:2px;max-width:98vw}
+ #team #other-watch{width:37px;font-size:11px;flex:none}
+ #team button[data-id]{width:min(40px,calc((100vw - 70px)/8));padding-inline:0}
+ #team button[data-id] img{max-width:100%}
+ #team button[data-job]:before{font-size:9px;max-width:112%;white-space:nowrap;overflow:hidden}
+}
+button:disabled{opacity:.48;cursor:default;transform:none}
+button:disabled:hover{background-color:transparent}
+button:focus-visible{outline:2px solid #ffde8b;outline-offset:2px}
+.panel,dialog,#team button{border-color:#70a0a775;box-shadow:0 0 0 2px #06283b,0 4px 0 2px #052039a3,0 7px 18px #04233547}
+#encounter{background:linear-gradient(#ffe4a0,#ecae4c);border-color:#fff0ba;box-shadow:inset 0 -2px #b7702f;color:#432911;font-size:14px;gap:5px;padding:0 13px}
+#encounter:hover,#pilot:hover{filter:brightness(1.12)}
+body[data-duel] #encounter{background:#214955;color:var(--sand);border-color:#52828a;box-shadow:none}
+#encounter svg{width:21px;height:21px}
+#debug-toggle{background:#0a273ae6;color:#bed8dc;font-weight:400}
+#debug-title{padding:5px 0 6px;gap:4px}
+#debug-hide{min-width:0;padding:1px 4px;height:24px;margin-left:auto;border-color:#66868d;color:#d3e6e9;font-size:11px;font-weight:400}
+#debug-close{color:#fff4d8}
+#debug{width:224px;right:calc(var(--margin) + 234px)}
+#debug .row{gap:4px}
+#debug #sim-rate button{font-size:11px;height:24px}
+#sim-badge{position:fixed;z-index:6;left:50%;top:6px;transform:translateX(-50%);background:#873b2e;border-color:#ffa276;color:#ffedae;border-radius:4px;font:bold 12px Consolas;height:20px;padding:0 6px}
+#reef-alert{position:fixed;top:calc(var(--margin) + 66px);right:var(--margin);color:#ffdf99;background:#562e29eb;border:1px solid #e99457;border-radius:5px;font-size:12px;font-weight:bold;padding:5px 11px;pointer-events:none}
+@media(max-width:959px),(max-height:680px){#reef-alert{top:auto;right:14px;bottom:150px;font-size:11px}}
+@media(max-width:649px){body[data-fleet] #reef-alert{bottom:217px;right:50%;transform:translateX(50%);white-space:nowrap}}
+.manual-head,.manual-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.manual-tools{margin-top:12px;padding-bottom:12px;border-bottom:1px solid #456777}
+#manual-close{color:#d4e5e6;background:transparent;font-size:21px;box-shadow:none;border:0;min-width:32px}
+#manual-guide{color:#97ebd3;text-underline-offset:4px;font-size:14px}
+#restore-debug{color:#d4e5e6;background:#1d4052;border:1px solid #456777;box-shadow:none;font-size:13px}
+body:has(#debug[hidden]) #dial button{display:none}
+body:has(#debug[hidden]) #dial{cursor:default}
+body:has(#debug[hidden]) #wind-source{display:none}
+#helm,#helm:not(.folded){width:222px;padding:8px 11px 11px}
+#helm-menu .row{gap:5px}
+#helm-menu .row button{height:31px}
+#helm-menu #combat{color:#ffdc9f;background:#613638}
+#helm:not(.folded) #helm-toggle{letter-spacing:.03em}
+#helm-menu .legend{margin-top:8px}
+#heading-row{padding:8px}
+#heading-row strong{font-size:20px}
+#helm-toggle #knots{font-size:24px;font-weight:700}
+#helm-menu #pilot{background:#235565;color:#ffdd91;border-color:#94a579;font-size:13px}
+body[data-wheel] #steer,body[data-wheel] #stairs,body:not([data-wheel]) #steer+.legend{display:none}
+#helm:not(.folded) #steer{margin-top:8px}
+#ship-status{color:#bfdae1;font-size:11px}
+#equipment button{margin-top:4px;width:100%;height:24px;font-size:12px;border:1px solid #b37c54;color:#ffe5bf;background:linear-gradient(to right,#236f60 var(--fixed),#5e3437 var(--fixed))}
+#yards .damaged,#yards .damaged em{color:#ffab83}
+#breakers button{padding:0 3px}
+#shot-log{margin:6px 0 4px;font-size:12px;background:#081e2c;color:#c6dfde;border-radius:4px;padding:6px}
+#shot-log summary{cursor:pointer;color:var(--sand)}
+#ballistics{font-size:11px;white-space:pre-line;line-height:1.7;max-height:150px;overflow:auto}
+#order-progress{border:1px solid #275065}
+#reload{font-variant-numeric:tabular-nums;font-size:11px;color:#a5dfcf;min-width:68px;text-align:center}
+#pilot-strip{z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--margin) + 10px);padding:6px;gap:8px}
+#pilot-strip button{font-size:13px;height:50px;border:1px solid #4c8899;touch-action:none;gap:5px;white-space:nowrap}
+#pilot-strip [data-turn="-1"]{color:#ffb7a4}#pilot-strip [data-turn="1"]{color:#8eedc7}
+#pilot-strip [data-turn="1"] svg{transform:rotate(180deg)}
+#pilot-strip button.active{color:#3a2418}
+#pilot-strip>div{min-width:135px;text-align:center;font-variant-numeric:tabular-nums}
+#pilot-strip #tiller{margin:5px 2px;min-width:0}
+#pilot-strip [data-turn].active{color:#402817}
+#pilot-strip small{display:block;font-size:11px;color:#c5e3e4}
+#pilot-strip strong{font-size:14px;white-space:nowrap}
+#handover{color:var(--sand)}
+body[data-wheel] #team{display:none}
+body[data-wheel] #role{color:var(--mint)}
+#battle{left:var(--margin);top:48%;transform:translateY(-50%);width:232px;padding:13px;display:block;overflow:auto;max-height:calc(100dvh - 230px);scrollbar-width:thin;z-index:2}
+#target-name{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#target-name svg{height:26px;width:26px;flex:none}
+#target-name b{font-size:17px;letter-spacing:.06em}
+#intent{font-size:11px;color:#ffc1ae}
+#distance{margin-left:auto;font:700 16px Consolas,"Microsoft YaHei UI";color:var(--white)}
+#battle .gauge{height:6px}
+#red-hp,#red-morale{background:linear-gradient(90deg,#d85545,#ff9773)}
+#enemy-state{font-size:11px;margin:6px 0}
+#enemy-state b{color:#ffd5c5}
+#rangefinder{display:flex;align-items:center;gap:9px;margin:8px 0;padding:5px 0;border-block:1px solid #436271}
+#rangefinder svg{width:86px;height:86px;flex:none}
+#rangefinder path[id]{fill:#254356;stroke:#537082;stroke-width:.7}
+#rangefinder path.manned{fill:#246769}
+#rangefinder path.aimed{stroke:#9eeace;fill:#2b7473}
+#rangefinder strong{font-size:13px;color:#a1f7df;line-height:2}
+#rangefinder span{display:block;font-size:11px;color:#c9e1e5;line-height:1.85;font-variant-numeric:tabular-nums}
+#rangefinder #enemy-volley.alert{color:#ffac87;font-weight:bold}
+#maneuvers>.legend{margin-top:6px}
+#maneuvers .legend b{font-size:13px;color:var(--sand)}
+#captain-mode{font-size:11px;color:#b4d9de}
+.tactical-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+.tactical-grid button,#board{border:1px solid #517b86;height:35px;font-size:13px;padding:0 4px}
+.tactical-grid button:not(.active){background:#1c4355}
+.tactical-grid button:hover,#board:hover{border-color:#ffdd8b;filter:brightness(1.15)}
+#board{margin-top:6px;width:100%;color:#ffe0a1;border-color:#b97b4d;background:#633836}
+#board.active{color:#412a13;background:linear-gradient(#ffe6a4,#efb04b)}
+#battle .queued,#boarding .queued{border-color:#fddd98;color:#ffdc92}
+#instruction{margin-top:10px;color:#bad3de;text-align:center;font-size:11px}
+#range-choice{margin:6px 0;color:var(--mint);font-size:12px}
+#range-choice button{flex:none;height:24px;font:700 16px Consolas}
+#battle-feed{position:fixed;bottom:132px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#09273ae8;border:1px solid #7cb8b687;border-radius:5px;box-shadow:0 2px 4px #09263850;padding:5px 12px;pointer-events:none;white-space:nowrap;font-size:12px;color:#e5f2ee;font-variant-numeric:tabular-nums}
+#battle-feed strong{color:var(--mint)}
+@media(min-width:1131px) and (min-height:740px){
+ body[data-fleet] #battle-feed{bottom:146px}
+}
+#battle-feed.alert{background:#662f2df5;border-color:#ff9b72}
+#battle-feed.alert span{color:#ffde89;font-weight:bold}
+body[data-fleet] #layers,body[data-fleet] #monitor,body[data-fleet] #stairs{display:none}
+body[data-fleet] #dispatch{top:auto;left:var(--margin);bottom:114px;transform:none;width:220px;height:54px;z-index:3}
+body[data-fleet] #speech.radio{top:100px!important;left:50%!important;transform:translate(-50%,0);max-width:min(41vw,355px);font-size:12px;padding:5px 10px}
+body[data-fleet] #notice{top:148px}
+body[data-fleet] #helm:not(.folded){max-height:calc(100dvh - 207px)}
+#boarding,#duel-result{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--margin) + 7px);width:min(480px,94vw);padding:12px 17px 10px;text-align:center;z-index:4}
+.clash-line{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}
+.clash-line .gauge{flex:1;margin:7px 0}
+#duel-blue{color:var(--mint)}#duel-red{color:#ffae92}
+#challenge{font-size:16px;color:#ffde99;font-weight:700;line-height:1.5;font-variant-numeric:tabular-nums}
+#time-track{height:3px;margin:6px 0 10px}#time-left{background:var(--sand)}
+#responses button{font-size:13px;height:38px;gap:4px}
+#responses button small{font-size:10px;opacity:.85;font-weight:400}
+#responses button:last-child{background:#5b3735;border-color:#9b6560;flex:.8;font-size:12px}
+#exchange{display:block;color:#c0d7da;margin-top:6px;font-size:12px}
+body[data-clash] :is(#team,#helm,#focus,#controls,#dispatch,nav,#guide,#debug-toggle),
+body[data-end] :is(#team,#helm,#focus,#controls,#dispatch,nav,#guide,#debug-toggle,#speech,#notice,#pins){display:none}
+#duel-result{padding:15px;width:min(364px,92vw);bottom:max(5vh,24px);border-color:#c59a57}
+#result-kicker{font:700 11px Georgia,"Microsoft YaHei UI";letter-spacing:3px;color:var(--sand)}
+#result-title{display:block;font-size:24px;margin:4px}
+#final-score{font-size:13px;color:#c1dee2;margin-bottom:13px}
+#duel-result .row{gap:7px}
+#duel-result button{height:37px;font-size:14px}
+#rematch{color:#3c2615;background:linear-gradient(#ffdf92,#e6a746);border-color:#fff2bd}
+@media(min-width:960px) and (max-height:808px){
+ #battle{padding:10px 12px}
+ #rangefinder svg{width:70px;height:70px}
+ #rangefinder{margin:5px 0}
+ body[data-fleet] #dispatch{bottom:101px;width:215px;height:48px}
+ body[data-fleet] #helm:not(.folded) #heading-row{padding:4px}
+ body[data-fleet] #helm-menu .row button{height:27px}
+ body[data-fleet] #helm-menu .legend{margin-top:5px}
+}
+@media(max-width:1130px){
+ #encounter{font-size:12px;padding:0 7px}
+ body[data-fleet] #battle-feed{bottom:121px}
+ #pilot-strip{gap:4px}#pilot-strip button{padding:0 6px}
+ #pilot-strip>div{min-width:124px}
+}
+@media(max-width:1040px){
+ #log-open span{display:none}
+ #brand b{font-size:17px}
+ #sim-badge{top:0}
+ nav button{min-width:75px}
+}
+@media(max-width:959px),(max-height:619px){
+ #debug{right:var(--margin)}
+ body:has(#debug:not([hidden])) #helm{visibility:hidden}
+ #battle{width:180px;left:10px;top:78px;transform:none;padding:8px;max-height:calc(100dvh - 194px)}
+ #target-name b,#distance{font-size:14px}
+ #target-name{gap:3px}#target-name svg{width:19px}
+ #rangefinder{gap:4px}
+ #rangefinder svg{width:62px;height:62px}
+ #rangefinder strong{font-size:12px}
+ #rangefinder span,#enemy-state,#enemy-state b{font-size:10px}
+ .tactical-grid button,#board{font-size:12px;height:32px}
+ body[data-fleet] #helm.folded{right:12px;top:80px;transform:none}
+ body[data-fleet] #helm:not(.folded){max-height:calc(100dvh - 209px)}
+ body[data-fleet] #focus,body[data-fleet] #controls,body[data-fleet] #team{display:none}
+ body[data-fleet] #dispatch{bottom:70px;left:12px;width:173px;height:45px;font-size:11px}
+ body[data-fleet] #dispatch em{display:none}
+ body[data-fleet] #battle-feed{bottom:26px}
+ body[data-fleet] #debug-toggle{bottom:22px;right:12px;top:auto;left:auto}
+ #pilot-strip{bottom:15px}
+ body[data-fleet][data-wheel] #battle-feed{bottom:94px}
+ body[data-fleet] #speech.radio{left:51%!important;top:85px!important;max-width:39vw}
+ #encounter svg{width:16px}
+}
+@media(max-width:820px){
+ #brand b,#brand small{display:none}
+ nav button{min-width:58px;font-size:12px}
+ nav{left:40%}
+ #pilot-strip{width:min(406px,94vw)}
+ #pilot-strip button{height:43px;padding:3px;flex:auto;min-width:0;font-size:12px}
+ #pilot-strip strong{font-size:12px}
+ #pilot-strip small{font-size:10px}
+}
+@media(max-width:649px){
+ #encounter{padding:0 5px;gap:3px;font-size:12px}
+ #encounter svg{display:none}
+ nav button{min-width:42px;font-size:12px;padding:0 4px}
+ nav button svg{display:none}
+ nav{left:35%}
+ .tools button,.tools #log-open{padding:0 3px;min-width:24px}
+ #brand svg{width:28px}
+ #helm:not(.folded){width:218px}
+ #helm-menu .row button{height:34px}
+ #debug{right:11px}
+ #debug-hide{font-size:12px}
+ #sim-badge{top:75px;left:11px;transform:none}
+ body[data-fleet] #sim-badge{top:150px;left:66px}
+ body[data-clash] #sim-badge,body[data-end] #sim-badge{top:66px;left:12px}
+ #pilot-strip{bottom:11px}
+ #pilot-strip svg{width:15px}
+ #pilot-strip>div{min-width:112px}
+ #pilot-strip strong{font-size:11px}
+ body[data-fleet] nav{display:none}
+ body[data-fleet] #brand b{display:block;font-size:15px}
+ body[data-fleet] #encounter svg{display:block}
+ body[data-fleet] #battle{display:contents}
+ body[data-fleet] #target,body[data-fleet] #maneuvers{position:fixed;left:11px;right:11px;background:var(--frame);border:1px solid var(--edge);border-radius:8px;padding:7px 10px;box-shadow:0 2px 0 2px #0a2c44b3}
+ #target{top:66px;display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;align-items:center}
+ #target-name,#target #enemy-state{margin:0}
+ #target-name{gap:4px}#target-name svg{height:18px}
+ #target .gauge{grid-area:2/1}
+ #target #enemy-state{grid-area:3/1}
+ #rangefinder{grid-area:1/2/4/3;border:0;margin:0;padding:0;gap:5px}
+ #rangefinder svg{width:54px;height:54px}
+ #rangefinder span,#rangefinder strong{line-height:1.6;white-space:nowrap}
+ #maneuvers{bottom:11px;z-index:2}
+ #maneuvers>.legend{margin:0 2px 6px}
+ .tactical-grid{grid-template-columns:repeat(4,1fr);margin:0}
+ .tactical-grid button,#board{height:39px;font-size:13px}
+ #board{margin:6px 0 0}
+ #instruction{margin-top:6px}
+ #range-choice{margin-bottom:0}
+ body[data-fleet] #helm.folded,body[data-fleet] #helm:not(.folded),body[data-fleet] #debug{top:149px;right:11px;max-height:calc(100dvh - 172px);transform:none}
+ body[data-fleet] #helm.folded{width:158px}
+ body[data-fleet] #helm-toggle{height:26px}
+ body[data-fleet] #helm-toggle #knots{font-size:18px}
+ body[data-fleet] #debug-toggle{top:149px;bottom:auto;left:11px;right:auto;height:34px}
+ body[data-fleet] #dispatch{display:none}
+ body[data-fleet] #battle-feed{bottom:171px;padding:4px 8px;font-size:11px;gap:7px}
+ body[data-fleet]:has(#range-choice:not([hidden])) #battle-feed{bottom:200px}
+ body[data-fleet] #speech.radio{top:194px!important;left:50%!important;transform:translateX(-50%);font-size:11px;max-width:86vw}
+ body[data-fleet] #notice{top:228px;font-size:11px}
+ body[data-fleet][data-wheel] #pilot-strip{bottom:166px}
+ body[data-fleet][data-wheel] #battle-feed{bottom:229px}
+ body[data-fleet][data-wheel]:has(#range-choice:not([hidden])) #pilot-strip{bottom:195px}
+ body[data-fleet][data-wheel]:has(#range-choice:not([hidden])) #battle-feed{bottom:258px}
+ body[data-fleet]:has(#debug:not([hidden])) :is(#maneuvers,#battle-feed,#pilot-strip),
+ body[data-fleet]:has(#helm:not(.folded)) :is(#maneuvers,#battle-feed,#pilot-strip){visibility:hidden}
+ body[data-clash] #speech.radio{top:90px!important}
+ #boarding{padding:12px 9px}
+ #responses button{flex-direction:column;gap:1px;height:45px}
+ #responses button:last-child{font-size:11px}
+ #challenge{font-size:14px}
+}
+@media(max-width:385px){
+ #brand{visibility:hidden}
+ body[data-fleet] #brand{visibility:visible}
+ body[data-fleet] #brand b{font-size:13px}
+ nav{left:12px;transform:none}
+ #rangefinder svg{width:43px}
+ #intent{display:none}
+ #distance{font-size:12px}
+ #pilot-strip button svg{display:none}
+ .tactical-grid button{font-size:12px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #brand{display:none}
+ nav{left:19%}
+ #battle{top:54px;max-height:calc(100dvh - 71px);width:174px}
+ #rangefinder{margin:2px 0;padding:1px 0}
+ #rangefinder svg{width:46px;height:46px}
+ #rangefinder strong,#rangefinder span{line-height:1.4}
+ #instruction{margin:5px 0 0;font-size:10px}
+ #battle .tactical-grid{margin-top:4px;gap:3px}
+ #battle .tactical-grid button,#battle #board{height:27px}
+ body[data-fleet] #helm.folded,body[data-fleet] #helm:not(.folded),body[data-fleet] #debug{top:55px;max-height:calc(100dvh - 69px)}
+ body[data-fleet] #helm.folded{width:158px}
+ body[data-fleet] #helm-toggle{height:24px;font-size:11px}
+ body[data-fleet] #helm-toggle #knots{font-size:17px}
+ body[data-fleet] #debug-toggle{height:29px;bottom:9px}
+ body[data-fleet] #speech.radio{top:54px!important;font-size:10px;padding:4px 7px}
+ body[data-fleet] #battle-feed{bottom:9px;font-size:10px;left:55%;gap:6px}
+ body[data-fleet] #dispatch{display:none}
+ body[data-fleet] #pilot-strip{bottom:7px;left:56%;max-width:49vw}
+ body[data-fleet][data-wheel] #battle-feed{bottom:63px}
+ #boarding{padding:6px 12px;bottom:7px}
+ #boarding #challenge{font-size:13px}
+ #responses button{height:31px}
+ #exchange{display:none}
+ #time-track{margin:4px 0}
+ #duel-result{bottom:12px}
+}

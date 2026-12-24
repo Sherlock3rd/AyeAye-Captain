@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aye Aye Captain / 是的，船长 · nemesis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
+<style>/*CSS*/</style></head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-hull" viewBox="0 0 24 24"><path d="M12 3v11M5 13l5-8v8ZM15 5v8h6ZM2 16h20l-4 5H6Z"/></symbol>
+<symbol id="i-peel" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="i-section" viewBox="0 0 24 24"><path d="M3 5h18v12l-4 3H6l-3-3ZM3 10h18M3 15h18M9 5v5m6 0v5m-7 0v5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8Z"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-follow" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="i-swords" viewBox="0 0 24 24"><path d="M3 3l4 1 12 13-2 2L4 7ZM14 20l6-6m-2 4 3 3M9 14l-4 5m-2 2 2-2m-1-5 6 6M14 9l4-5 3-1-1 4-4 4"/></symbol>
+<symbol id="i-helm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.4"/><path d="M12 1v8m0 6v8M1 12h8m6 0h8M4 4l6 6m4 4 6 6M4 20l6-6m4-4 6-6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M20 12H3m7-7-7 7 7 7"/></symbol>
+</svg>
+<canvas id="stage" aria-label="可旋转的三维精灵堆叠帆船，拖动环绕，滚轮缩放，点船员后点甲板移动"></canvas>
+<div id="shade"></div><div id="pins"></div>
+<div id="repair-tags"></div>
+<header>
+<div id="brand">
+<svg viewBox="0 0 52 52" width="48" height="48" aria-hidden="true"><circle cx="26" cy="26" r="21" fill="#102c40" stroke="#f5c666" stroke-width="2"/>
+<path fill="#eef8e6" d="M26 0l4 20 11-9-9 11 20 4-20 4 9 11-11-9-4 20-4-20-11 9 9-11-20-4 20-4-9-11 11 9Z"/><path fill="#efad48" d="M26 0l4 22 22 4H26v26l-4-22-22-4h26Z"/><circle cx="26" cy="26" r="4" fill="#ab4335" stroke="#ffe198" stroke-width="2"/></svg>
+<div><b>Aye Aye Captain</b><small>是的，船长</small></div></div>
+<nav class="panel"><button data-view="ship" class="active" title="整船  1"><svg><use href="#i-hull"/></svg>整船</button><button data-view="section" title="剖切  2"><svg><use href="#i-section"/></svg>剖切</button><button data-view="cut" title="展开  3"><svg><use href="#i-peel"/></svg>展开</button></nav>
+<div class="tools panel"><button id="encounter" title="遭遇赤隼号，进入双船对战"><svg><use href="#i-swords"/></svg><span>遭遇战</span></button><button id="log-open" title="船员志 · 查看人格与台词  L" aria-label="船员志"><svg viewBox="0 0 24 24"><path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1ZM12 6v14M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg><span>船员志</span></button><button id="pause" aria-label="暂停" title="暂停 / 继续  空格"><svg><use href="#i-pause"/></svg></button><button id="help" aria-label="操作说明" title="操作说明  ?">?</button></div>
+</header>
+<section class="panel" id="wind">
+<div class="legend"><b id="wind-name">左后风</b><span id="wind-power">14 节</span><span id="drive"></span></div>
+<div id="wind-main">
+<div id="dial" aria-label="点击八方位设置相对来风，船首朝上" title="上方是船首，点击圆点切换来风">
+<svg viewBox="0 0 100 100" aria-hidden="true">
+<path id="wind-source" d="M46 2L50 8L54 2Z" fill="#ffce6a"/>
+<circle cx="50" cy="50" r="39" fill="#0a2233" stroke="#5e8792"/>
+<circle cx="50" cy="50" r="29" fill="none" stroke="#426176" stroke-width="3" stroke-dasharray="1 4.06"/>
+<path d="M50 27L57 42V65H43V42Z" stroke="#9cbbbc" fill="#345465"/>
+<path id="needle" d="M47 15H53V42H59L50 56L41 42H47Z" fill="#ffcf72" stroke="#5d3c26" stroke-width="1.2"/>
+</svg></div>
+<div id="yards" aria-label="各帆桁当前角度和调帆人员"></div>
+</div>
+<div class="wind-hint" id="wind-hint">调试来风 · 上为船首</div>
+</section>
+<aside class="panel" id="layers" aria-label="逐层查看">
+<button data-view="0" title="露天甲板  4"><i></i>露天甲板</button>
+<button data-view="1" title="生活甲板  5"><i></i>生活甲板</button>
+<button data-view="2" title="底舱  6"><i></i>底舱</button>
+</aside>
+<div id="focus" class="panel"><button id="follow" title="跟随选中船员  F" aria-label="跟随"><svg><use href="#i-follow"/></svg></button>
+<div><strong id="name"></strong><span id="role"></span><small id="state"></small></div>
+<button id="release" hidden title="解除指令，恢复自主巡视">归岗</button></div>
+<div id="team" aria-label="选择船员"><button id="other-watch" aria-label="切换甲乙班船员"></button></div>
+<div class="panel" id="pilot-strip" hidden>
+<button data-turn="-1" aria-label="持续向左打舵"><svg><use href="#i-arrow"/></svg>左舵 A</button>
+<div><strong id="helm-angle"></strong><div id="tiller"><i></i></div><small id="helm-rate"></small></div>
+<button id="handover" title="交还舵手 G"><svg><use href="#i-helm"/></svg>交舵 G</button>
+<button data-turn="1" aria-label="持续向右打舵">右舵 D<svg><use href="#i-arrow"/></svg></button>
+</div>
+<section id="monitor" class="panel">
+<button id="monitor-toggle" aria-label="船长预览窗" title="船长预览窗  M" aria-expanded="true"><svg><use href="#i-section"/></svg>船长预览<span>nemesis</span><em id="aboard">8 人</em><b id="mfold">−</b></button>
+<canvas id="monitor-canvas" width="900" height="328" aria-label="各舱室人员与火情实时剖面，点击船员或舱室可定位"></canvas>
+</section>
+<section id="helm" class="panel">
+<button id="helm-toggle" aria-expanded="true" title="船长命令  H"><svg><use href="#i-hull"/></svg><span>船长命令</span><b id="knots">7.2</b> 节 <em id="hfold">−</em></button>
+<div id="helm-menu">
+<div id="heading-row"><svg viewBox="0 0 60 60" aria-hidden="true">
+<circle cx="30" cy="30" r="26" fill="#0a2233" stroke="#568693"/>
+<circle cx="30" cy="30" r="21" stroke="#81a8af" fill="none" stroke-dasharray="1.5 4" stroke-width="3"/>
+<path d="M30 2V9M2 30H9M51 30H58M30 51V58" stroke="#d9b265" stroke-width="2"/>
+<g id="bow"><path d="M30 11L39 43L30 38L21 43Z" fill="#ffcc65"/><path d="M30 11L30 38L21 43Z" fill="#fff2c3"/></g></svg>
+<div><small id="watch">岑舟 · 自动掌舵</small><strong id="heading">北 000°</strong><small id="effect"></small></div></div>
+<div class="row" id="steer"><button id="pilot" title="前往舵轮或交还舵手 G">去掌舵 G</button></div>
+<div class="legend"><span id="rudder">正舵</span><span id="nm">0.00 海里</span></div>
+<div class="legend separator">帆面 <b id="area">100%</b></div>
+<div class="row"><button data-order="sail0" data-sail="0" title="降帆 Z">收帆</button><button data-order="sail50" data-sail="0.5" title="半帆 X">半帆</button><button data-order="sail100" data-sail="1" title="升帆 C">全帆</button></div>
+<div class="row"><button data-order="anchor">抛锚</button><button data-order="weigh">起锚</button><span id="anchor-state">航行</span></div>
+<div class="row"><button id="combat" data-order="ready">全员战斗准备</button></div>
+<div id="battery" hidden>
+<div class="legend">装弹 <b id="loaded"></b></div>
+<div class="row"><button data-order="solid">实心弹</button><button data-order="fireball">燃烧弹</button><button data-order="chain">链弹</button></div>
+<div class="row"><button data-order="port">左舷</button><button data-order="starboard">右舷</button><button data-order="both">双舷</button></div>
+<div class="row"><button data-order="cover" title="停止装填并就近隐蔽，选舷后回到炮位">防御</button><button data-order="volley">齐射</button></div>
+<div class="row" id="salvo-mode" hidden><button id="auto-fire" data-order="autoFire"></button><span id="reload"></span></div>
+</div>
+<div id="order-progress" role="status"></div>
+<div id="ship-status"></div>
+<div id="equipment" hidden aria-label="桅杆和舵的修理进度"></div>
+</div></section>
+<button class="panel" id="debug-toggle" aria-expanded="false" title="环境、损管和战斗调试 B">调试 <kbd>B</kbd></button>
+<section class="panel" id="debug" hidden>
+<div id="debug-title">调试控制台<button id="debug-hide" title="连同入口一起隐藏，可按 B 或从操作说明恢复">隐藏入口</button><button id="debug-close" aria-label="关闭调试">×</button></div>
+<div id="debug-menu">
+<div class="legend">海战调试 <b id="duel-debug">无敌舰</b></div>
+<div class="row"><button data-spawn="duel">生成敌船</button><button data-spawn="near">接舷练习</button></div>
+<div class="row"><button data-spawn="far">远距追击</button><button data-spawn="practice" title="赤隼号航行但不开炮">移动靶船</button></div>
+<div class="row"><button id="reset-duel">重置战斗</button><button id="remove-duel">移除敌船</button></div>
+<div class="row"><button id="reef-drill" title="在当前航向前方布置一块练习礁石">前方生成礁石</button></div>
+<div class="row" id="sim-rate"><button data-rate="1" class="active">常速</button><button data-rate="2">2 倍</button><button data-rate="4">4 倍</button></div>
+<div class="legend">模拟损毁 <b>点击打断</b></div>
+<div class="row" id="breakers"><button data-break="fore">前桅</button><button data-break="main">主桅</button><button data-break="aft">后桅</button><button data-break="rudder">船舵</button></div>
+<details id="shot-log"><summary>炮手与落点记录</summary><div id="ballistics"></div></details>
+<div class="legend">海况 <b id="sea-now"></b></div>
+<div class="row"><button data-sea="0">平静</button><button data-sea="1">涌浪</button><button data-sea="2">风暴</button></div>
+<div class="row"><button data-sea="3" title="侧向长浪与迎面涌浪交错">交叉浪</button><button data-sea="4" title="风向突变，骤雨与强阵风交替">阵飑</button><button data-sea="5" title="高浪斜穿船身，随后出现深谷">巨浪</button></div>
+<div id="wind-dock"></div>
+<div class="legend separator">战斗调试 <b id="shots"></b></div>
+<div id="gun-report"></div>
+<div class="row"><button id="test-volley" title="跳过发令，直接试射已就绪的炮位">试射就绪炮位</button></div>
+<div id="integrity" class="legend">船体 <b id="hp">100%</b></div>
+<div class="gauge"><i></i></div>
+<div class="legend" id="alerts"><span>破口 <b id="holes">0</b></span><span>火点 <b id="fires">0</b></span><span>积水 <b id="water">0%</b></span></div>
+<div class="gauge bilge"><i id="fill"></i></div>
+<div class="legend"><b id="broadside">右舷</b><span id="leaks">无进水</span></div>
+<div id="plates" aria-label="点击选择近侧船板，旋转船身可切换另一舷"></div>
+<div class="legend" id="aim"><span id="aim-point"></span><b id="immersion"></b></div>
+<div class="row"><button data-grade="1" title="划伤外板，不产生新破口">擦伤</button><button data-grade="2" class="active" title="击穿外板，浪峰淹到破口下沿时进水">重伤</button><button id="incendiary" aria-pressed="false" title="命中时点燃对应位置">燃烧弹</button></div>
+<div class="row danger"><button id="strike" title="射击选中的船板">模拟中炮</button><button id="salvo" title="五发重炮依次击穿近舷水下船板">水下齐射</button></div>
+<button id="auto-rescue" aria-pressed="true" title="船员自行救人、扑火、堵漏和泵水">自主救援<span>开</span></button>
+<div class="row"><button id="ignite" title="引燃一处甲板">点火</button><button id="douse">灭火</button><button id="repair" title="复原船板，清除积水、火灾和伤势">修复</button></div>
+</div></section>
+<section id="battle" class="panel" hidden aria-label="海战指挥">
+<div id="target">
+<div id="target-name"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#c5413d" stroke="#ff9482" d="M3 2h22v17L14 26 3 19Z"/><path fill="#fff0cf" d="M5 7l9 5 9-5-9 12Z"/></svg><b>赤隼号</b><span id="intent"></span><strong id="distance"></strong></div>
+<div class="gauge"><i id="red-hp"></i></div>
+<div class="legend" id="enemy-state"><b id="foe-hp"></b><span id="foe-rig"></span><span id="foe-rudder"></span><span id="foe-speed"></span></div>
+<div id="rangefinder">
+<svg viewBox="0 0 96 96" aria-label="炮口射界，船首朝上">
+<circle cx="48" cy="48" r="45" fill="#081f31" stroke="#486d7a"/>
+<circle cx="48" cy="48" r="28" fill="none" stroke="#426275" stroke-dasharray="2 4"/>
+<path id="arc-port" d="M48 48 16 19Q-10 48 16 77Z"/><path id="arc-starboard" d="M48 48 80 19Q106 48 80 77Z"/>
+<path d="M48 35 54 45 53 60 43 60 42 45Z" fill="#ffe19a" stroke="#805b2d"/>
+<circle id="bearing-dot" r="5" cx="24" cy="48" fill="#fb765f" stroke="#ffdcc5" stroke-width="2"/>
+</svg><div><strong id="solution"></strong><span id="enemy-volley"></span><span id="range-note"></span></div>
+</div></div>
+<div id="maneuvers">
+<div class="legend"><b>船长机动</b><span id="captain-mode"></span></div>
+<div class="tactical-grid">
+<button data-order="engage" title="接敌至 42 米左右，列舷并自动开炮">交战</button>
+<button data-order="chase" title="追近至约 21 米，听令开火">追击</button>
+<button data-order="hold" title="调整到指定距离并列舷开火">保持距离</button>
+<button data-order="evade" title="停火撤离，拉开至 91 米并坚持 3 秒">避战逃离</button>
+</div>
+<div id="range-choice" class="row" hidden><button id="closer" aria-label="保持距离减十米">−</button><span id="hold-range"></span><button id="farther" aria-label="保持距离加十米">+</button></div>
+<button id="board" data-order="board"><svg><use href="#i-swords"/></svg><span>接舷夺船</span></button>
+<div id="instruction"></div>
+</div>
+</section>
+<div id="battle-feed" hidden role="status"><strong></strong><span></span></div>
+<section id="boarding" class="panel" aria-label="接舷交锋" hidden>
+<div class="clash-line"><b id="duel-blue"></b><strong id="round"></strong><b id="duel-red"></b></div>
+<div class="clash-line"><div class="gauge"><i id="blue-morale"></i></div><div class="gauge"><i id="red-morale"></i></div></div>
+<div id="challenge"></div>
+<div id="time-track" class="gauge"><i id="time-left"></i></div>
+<div id="responses" class="row"><button data-order="assault">强攻<small>克迂回</small></button><button data-order="guard">格挡<small>克强攻</small></button><button data-order="flank">迂回<small>克格挡</small></button><button data-order="castOff">割索撤离</button></div>
+<small id="exchange"></small>
+</section>
+<section id="duel-result" class="panel" hidden role="status">
+<small id="result-kicker"></small><strong id="result-title"></strong>
+<div id="final-score"></div><div class="row"><button id="rematch">再战一局</button><button id="leave">继续航行</button></div>
+</section>
+<div id="wreck" class="panel" hidden><strong>nemesis 已沉没</strong><button id="restart" class="active">重新试航</button></div>
+<div class="panel" id="stairs"><button id="up" title="上楼  E">↑ 上楼</button><button id="down" title="下楼  Q">↓ 下楼</button></div>
+<div id="controls" class="panel"><button id="minus" title="缩小" aria-label="缩小"><svg><use href="#i-minus"/></svg></button><button id="plus" title="放大" aria-label="放大"><svg><use href="#i-plus"/></svg></button><button id="fit" title="镜头复位  R" aria-label="镜头复位"><svg><use href="#i-fit"/></svg></button></div>
+<div id="guide">WASD 移动船长 · Q 下楼 · E 上楼 · F 跟随 · 拖动环绕 · 滚轮缩放</div>
+<output id="notice" role="status"></output>
+<div id="reef-alert" hidden></div>
+<button id="sim-badge" hidden title="点击恢复常速">× 1</button>
+<div id="speech" hidden><strong></strong><span></span></div>
+<button id="dispatch" class="panel" hidden><strong></strong><span></span><em>查看</em></button>
+<dialog id="journal">
+<div class="journal-head"><h2>船员志</h2><button id="talk-history">船上对话</button><button id="journal-close" aria-label="关闭船员志">×</button></div>
+<div id="bios"></div>
+<div id="profile"><h3></h3><p></p><div id="topics"></div></div>
+<div id="quotes"></div>
+</dialog>
+<dialog id="manual">
+<div class="manual-head"><h2>是的，船长 · nemesis</h2><button type="button" id="manual-close" aria-label="关闭操作说明">×</button></div>
+<div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册与船员志 ↗</a>
+<button type="button" id="restore-debug">打开调试控制台</button></div>
+<dl><dt>遭遇战</dt><dd>右上角召来赤隼号。点「交战」后船长下令，岑舟带船列舷，炮手装弹并在射界内开火。也可切换「听令开火」后手动齐射。手动选舷会固定炮组，取消战备解除固定。</dd>
+<dt>机动</dt><dd>追击会停火逼近，保持距离可调 40 至 90 米并自动交火。避战时拉开到 91 米并坚持 3 秒。敌船也会拦截。船长亲自掌舵时，机动由你执行。</dd>
+<dt>弹种</dt><dd>实心弹打船体，燃烧弹会持续引燃，链弹能毁帆减速。两舷各有 84° 的射界。看到敌舰瞄准，可下令防御，避过炮击后再选舷。</dd>
+<dt>自动瞄准</dt><dd>每门炮各自预判目标。瞄准技能越高，命中率越高。距离、海况、转向和射角都会影响命中。按 B，展开「炮手与落点记录」可查看实际炮手、概率和命中部位。</dd>
+<dt>桅杆与舵</dt><dd>断桅会损失帆力，舵损毁后无法主动转向。保持自主救援开启，船员会跑到桅座或船尾修复。点受损项可查看抢修人员。</dd>
+<dt>接舷夺船</dt><dd>点接舷后停火靠拢。两船并航靠近至 23 米内会搭钩。每轮看准敌招，格挡克强攻、迂回克格挡、强攻克迂回。集结人数影响攻势。也可割索撤离。</dd>
+<dt>G / 操舵</dt><dd>点舵轮或按 G，船长走到舵楼接手。也可自己上楼走近舵轮。按住 A 或 D 打舵，松手回舵后船还会继续转一段。再按 G 交还岑舟，舵手保持新航向或恢复机动。</dd>
+<dt>WASD</dt><dd>直接操控船长。W 朝远舷，D 朝船首。方向键也可用。掌舵中用 W 或 S 离开。</dd>
+<dt>Q / E</dt><dd>沿最近的楼梯下一层 / 上一层。船长可登上艉楼。也可用左下角按钮。</dd>
+<dt>船长命令</dt><dd>船长先喊话，船员再跑到工位。Z / X / C 下令收帆、半帆、全帆。抛锚后停船，起锚后按帆面恢复。紧急抢险优先。</dd>
+<dt>战斗准备</dt><dd>全船 8 门炮，露天与中层各 4 门。单舷 4 门，双舷分批装弹。交战时只有对准敌舰的炮位会发射。防御会让炮组就近隐蔽，再次选舷可回到炮位。取消战备后收炮归岗。</dd>
+<dt>绕礁</dt><dd>岑舟值舵时会提前绕开礁石，再恢复航向。船长掌舵时需自行避让。调试里点「前方生成礁石」可反复演练。</dd>
+<dt>风向盘</dt><dd>船首朝上。按 B 后可点圆点调试相对来风。转向后海上风向保持，水手重新拉索。顺风快，侧风次之，正逆风失去推力。阵飑会改变来风。罗盘正上为北。</dd>
+<dt>L</dt><dd>打开船员志，看每个人的性格和行为台词，或回顾船上对话。点抢修提示可跟到施工位置。</dd>
+<dt>V / 换页</dt><dd>切换甲班、乙班头像。船上 16 人同时行动，换页只切换显示。船员志能查每位炮手的瞄准技能。</dd>
+<dt>M / H / B</dt><dd>切换预览窗、船长命令、调试控制台。调试可改海况、模拟中炮、试射已装弹的炮位。修补会保留原有炮口。</dd>
+<dt>模拟中炮</dt><dd>点右侧格子选船板，转动镜头可换舷。蓝色表示海面覆盖范围。擦伤不漏水，重伤破口被浪淹到才进水。打开燃烧弹可引发火灾。</dd>
+<dt>自主救援</dt><dd>船员到场后包扎、堵漏、排水或灭火。可两人并行封堵。头像上显示任务，悬停查看原因。关闭救援可观察火势蔓延，水手仍会调帆。水下齐射会击穿近舷五块船板。</dd>
+<dt>拖动 / 滚轮</dt><dd>绕船旋转、改变俯角 / 缩放</dd>
+<dt>右键拖动</dt><dd>平移镜头，触屏可双指缩放和平移</dd>
+<dt>1 / 2 / 3</dt><dd>整船 / 近侧剖切 / 分层展开</dd>
+<dt>4 / 5 / 6</dt><dd>单独查看露天甲板、生活甲板、底舱</dd>
+<dt>点选船员</dt><dd>点船上的人或下方头像，再点甲板下令。跨层时会自行走楼梯，点「归岗」恢复巡视。</dd>
+<dt>F / R</dt><dd>跟随所选船员 / 镜头复位</dd>
+<dt>空格</dt><dd>暂停或继续，暂停时也可下令</dd></dl>
+<form method="dialog"><button>返回船上</button></form>
+</dialog>
+<div id="failure" hidden>当前浏览器无法启动 WebGL。请使用开启硬件加速的 Chrome 或 Edge 打开此文件。</div>
+<script>/*THREE*/</script><script>/*CODE*/</script>
+</body></html>

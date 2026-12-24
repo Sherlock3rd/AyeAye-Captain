@@ -1,0 +1,68 @@
+/* A single, auditable fire-control calculation for both vessels.
+   The roll and chosen aim point are immutable once the powder ignites. */
+(function(root){
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+const enemy=[{id:0,name:'柯尔',aim:68},{id:1,name:'塔恩',aim:64},
+  {id:2,name:'弯刀',aim:71},{id:3,name:'岩盐',aim:58},
+  {id:4,name:'卡罗',aim:63},{id:5,name:'小鸦',aim:67},
+  {id:6,name:'长钉',aim:72},{id:7,name:'勒克',aim:55}];
+const masts=[{aft:-147,main:-24,fore:119},{main:-41,fore:72}];
+const stern=[-219,-159],beam=[53,37],half=[217,159];
+const label={aft:'后桅',main:'主桅',fore:'前桅',rudder:'船舵',hull:'船身',miss:'落海'};
+const positions=['艉部','艉中','船中','艏中','艏部'];
+function source(seed){
+  let n=seed>>>0;
+  return ()=>{
+    n=(n+0x6D2B79F5)>>>0;
+    let t=Math.imul(n^n>>>15,n|1);
+    t^=t+Math.imul(t^t>>>7,t|61);
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function chance(skill,distance,limit,roughness=0,rate=0,off=0){
+  const range=clamp(distance/limit,0,1),swing=clamp(Math.abs(rate)/19,0,1);
+  return clamp(.48+.0053*clamp(skill,0,100)-.26*range**1.45-.13*roughness-.08*swing-.04*off/42,.18,.97);
+}
+function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules}){
+  const chanceOfHit=chance(crew.aim,distance,limit,roughness,rate,off);
+  const roll=random(),ship=ours?1:0,b=beam[ship],length=half[ship];
+  const pick=n=>Math.floor(random()*n);
+  const base={shooter:crew.id,name:crew.name,skill:crew.aim,chance:chanceOfHit,roll};
+  if(roll>=chanceOfHit){
+    // Short rounds splash on the inward side. A shot which runs long
+    // crosses the deck or passes the bow/stern before hitting water.
+    const edge=random(),gap=29+random()*50;
+    const column=edge<.45?(random()<.5?1:-1)*(length+gap):(random()-.5)*length*1.5;
+    const lateral=edge<.45?side*b*.55:(edge<.75?1:-1)*side*(b+gap);
+    return {...base,column,lateral,y:-72,band:0,part:'miss',section:null};
+  }
+  const where=random(),mast=ammo==='chain'?.77:ammo==='fireball'?.24:.14;
+  const wheel=ammo==='chain'?.06:ammo==='fireball'?.05:.10;
+  if(where<mast){
+    const keys=Object.keys(masts[ship]),part=keys[pick(keys.length)];
+    const column=masts[ship][part],lateral=ours?0:-10;
+    const height=(ours?{main:160,fore:129}:{aft:166,main:241,fore:195})[part];
+    return {...base,part,column,lateral,y:33+random()*(height-53),band:0,section:null};
+  }
+  if(where<mast+wheel){
+    return {...base,part:'rudder',column:stern[ship],lateral:side*3,y:-50,band:1,section:0};
+  }
+  const section=pick(5);
+  const high=ammo==='fireball',band=high?0:pick(3);
+  const plate=ours?null:modules.find(m=>m.side===side&&m.band===band&&m.section===section);
+  const column=(ours?[-126,-65,0,65,126][section]:plate.x-310)+(random()-.5)*(ours?35:40);
+  const lateral=high?side*b*.55:ours?side*35:plate.z;
+  const y=high?(ours?-17:3):(ours?[-32,-46,-62][band]:plate.y);
+  return {...base,part:'hull',column,lateral,y,band,section};
+}
+function lands(q,p){
+  const i=q.ours?1:0;
+  if(q.part==='miss')return false;
+  if(q.part==='rudder')return Math.abs(p.x-stern[i])<=28&&Math.abs(p.z)<34;
+  if(q.part!=='hull')return Math.abs(p.x-masts[i][q.part])<32&&Math.abs(p.z-q.aim.lateral)<50;
+  return Math.abs(p.x)<half[i]&&Math.abs(p.z)<beam[i]+15;
+}
+const api={source,chance,aim,lands,label,positions,enemy};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGunnery=api;
+})(typeof window==='undefined'?globalThis:window);

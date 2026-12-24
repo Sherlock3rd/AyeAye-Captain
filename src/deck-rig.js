@@ -1,0 +1,224 @@
+/* Three square-rigged masts. A cloth cell's vertex shader uses its own yard
+   as a fixed axis. Stays, spars and ratlines remain taut as canvas gathers. */
+window.deckRig = function(parent,group,batch){
+  'use strict';
+  const T=THREE, {sin,cos,round,abs,PI}=Math;
+  const tar='#382328',rope='#382323',oak='#794129',light='#be8043',
+    gold='#e6b762',iron='#242031',linen='#fff4d8',blue='#182339';
+  const lines=[],flags=[],cloths=[],braces=[],ties=[];
+  function line(a,b,owner){
+    const tied=p=>p[2]<24||p[0]>550&&p[2]<61?null:p[0]<212?163:p[0]<366?286:429;
+    ties.push(owner?[owner]:[tied(a),tied(b)].filter(Boolean));
+    lines.push(a[0],a[2],a[1],b[0],b[2],b[1]);
+  }
+  const mastList=[[163,166],[286,241],[429,195]];
+  const plan=[
+    [163,111,90,50],[163,145,65,28],
+    [286,137,160,84],[286,188,122,45],[286,222,81,29],
+    [429,119,126,65],[429,170,89,44]
+  ];
+  const at=(x,y,z)=>[x-.48*z,-10+.88*z,y+.035*z];
+  // Each yard, its two tips, and its square canvas share the mast pivot.
+  // The standing rig remains fixed. Only the moving ends of the braces turn.
+  const pivots=new Map();
+  for(const [x] of mastList){
+    const hinge=group(parent),stock=group(hinge);
+    hinge.name='Yards '+x;hinge.position.set(x,0,-10);stock.position.set(-x,0,10);
+    // Deck close-ups hide the high rig for visibility. Keep the damaged
+    // mast foot and its temporary braces on the same deck as the worker.
+    const deck=parent.parent||parent;
+    const column=group(parent),broken=group(deck),repair=group(deck);
+    broken.visible=repair.visible=false;
+    batch(broken,p=>{
+      p(x,-10,5,8,8,24,oak);
+      for(let j=0;j<4;j++)p(x-3+j*2,-10,27,2,6,[8,4,12,6][j],j%2?light:'#f8c978');
+      p(x,-10,16,9,9,3,tar);
+      p.line([x-12,-19,4],[x+17,-16,8],5,light);
+    });
+    batch(repair,p=>{
+      for(const side of [-1,1])p.line([x+side*23,-15,3],[x,-10,32],4,'#ebb574');
+      for(const h of [14,18,24])p(x,-10,h,11,11,2,'#bc593a');
+    });
+    pivots.set(x,{hinge,stock,column,broken,repair,id:x===163?'aft':x===286?'main':'fore'});
+  }
+  function brace(x,a,b){
+    braces.push({offset:lines.length/3,x,dx:a[0]-x,z:a[1]+10});
+    line(a,b,x);
+  }
+  for(const [x,y,w] of plan)batch(pivots.get(x).stock,p=>{
+    p.line(at(x,y,-w*.52),at(x,y,w*.52),3.4,tar);
+    for(const s of [-1,1]){
+      const tip=at(x,y,w*.52*s);
+      p(...tip,4,4,3.5,gold);
+      brace(x,tip,[x,-10,y+17]);brace(x,tip,[x-32,s*42,10]);
+      brace(x,at(x,y,w*.45*s),[x-9,-10,y+14]);
+      if(y<140&&s===1)brace(x,tip,[x+7,x===163?6:18,7]);
+    }
+  });
+  for(const [x,h] of mastList){
+    batch(pivots.get(x).column,p=>{
+      p(x,-10,7,6,6,h-9,oak);p(x+2,-7,7,1,1.5,h-9,light);
+      p(x,-10,h-2,5,5,4,gold);
+      for(let j=14;j<h-12;j+=16)p(x,-10,j,7,7,2.3,tar);
+      for(let s of [-1,1]){
+        // Ratlines and gold deadeyes on the channels at each side of the hull.
+        const up=h*.6;
+        for(let dx=-18;dx<=18;dx+=9){
+          line([x,-10,up],[x+dx,s*51,5]);
+          p(x+dx,s*51,5,4,4,5,tar);p(x+dx,s*51,8,3,5,2,gold);
+        }
+        for(let f=.15;f<1;f+=.063){
+          const z=-10+f*(s*51+10),y=up*(1-f)+5*f;
+          line([x-18*f,z,y],[x+18*f,z,y]);
+        }
+        line([x,-10,h-6],[x-42,s*41,10]);
+      }
+      const a=round(h*.59);
+      p(x,-10,a-2,19,18,3,tar);p(x,-10,a,23,20,4,oak);
+      p(x,-10,a+4,25,22,1.6,gold);
+      for(const t of [-1,1])for(const s of [-1,1])p(x+t*10,-10+s*9,a+5,2,2,6,tar);
+      for(const s of [-1,1])p(x,-10+s*9,a+10,23,2,1.5,gold);
+      flags.push([x,-10,h-1,x===286?46:29]);
+      if(x===163)p.line([88,-12,131],[201,-12,60],2.6,tar);
+    });
+  }
+  batch(parent,p=>{
+    flags.push([82,-32,72,37]);
+    p.line([504,0,10],[612,0,59],3,oak);
+    line([88,-12,131],[163,-10,159]);
+    line([91,-12,66],[96,-30,38]);
+    line([442,2,175],[429,-10,187]);
+    line([446,-14,125],[429,-10,143]);
+    line([442,2,68],[490,18,12]);
+  });
+  const common={time:{value:0},sail:{value:1},gust:{value:0},load:{value:1},tack:{value:1}};
+  function canvas(x,y,w,h,kind,seed,paint){
+    const material=new T.ShaderMaterial({
+      uniforms:{...common,anchor:{value:new T.Vector4(x,y,w,h)},kind:{value:kind},seed:{value:seed}},
+      vertexShader:`
+        uniform vec4 anchor;
+        uniform float time,sail,gust,seed,kind,load,tack;
+        varying vec3 ink;
+        void main(){
+          vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
+          float u=(p.z+10.)/(.88*anchor.z);
+          float yard=anchor.y+(p.z+10.)*.03977;
+          if(kind>.5){
+            u=(p.x-anchor.x)/anchor.z;
+            yard=anchor.y-u*anchor.w;
+          }
+          float v=clamp((yard-p.y)/anchor.w,0.,1.);
+          float area=smoothstep(.0,1.,clamp(sail*1.18-seed*.18,0.,1.));
+          float flutter=sin(3.6*time+seed*5.+u*6.+v*2.)*(1.25+gust*1.8)
+                       +sin(6.1*time+u*11.+v*4.)*(.52+gust*.85);
+          float belly=sin(3.14159*v)*(.145*anchor.w*load+flutter*(1.+.65*(1.-load)));
+          float hem=flutter*smoothstep(.40,1.,v);
+          float bundle=sin(42.*v+5.*u)*(1.-area);
+          p.y=yard-(yard-p.y)*(.062+.938*area)+hem*area+bundle*.85;
+          if(kind<.5){
+            p.x+=area*(belly+hem)+bundle*1.5;
+            p.z+=area*hem*.37;
+          }else{
+            p.z+=(belly*tack+hem)*area*.67+bundle*1.6;
+          }
+          ink=instanceColor*(.89+.105*sin(3.14159*v)+.07*sin(41.*u+seed)+.025*flutter);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        }`,
+      fragmentShader:`
+        varying vec3 ink;
+        void main(){
+          gl_FragColor=vec4(ink,1.);
+          #include <colorspace_fragment>
+        }`
+    });
+    const mesh=batch(kind?pivots.get(x<200?163:429).column:pivots.get(x).stock,paint,material);
+    mesh.frustumCulled=false;cloths.push(mesh);
+  }
+  for(const [index,[x,y,w,h]]of plan.entries()){
+    canvas(x,y,w,h,0,index/7,p=>{
+      for(let i=0;i<h;i+=2){
+        const f=i/h,half=round((.43+.07*f)*w/2)*2;
+        for(let j=-half;j<half;j+=2){
+          const u=j/half;
+          if(i>h-6*(1-u*u))continue;
+          const c=abs(u)>.965||i<2||i>h-5*(1-u*u)-3?'#c69357':
+            j%16===0?'#dbc299':f<.09||abs(u)>.84||f>.88+.055*cos(j*.3)?'#ecd2a9':
+            (f<.63+.04*cos(j*.36)?linen:'#f9e6c6');
+          const [a,b,cY]=at(x,y-i,j);
+          p(a,b,cY-2,2.8,2.05,2.05,c);
+        }
+      }
+    });
+  }
+  // Jibs gather along their stays, not around the ship's world origin.
+  for(const [x,y,w,h,dz]of [[442,175,162,116,2],[446,125,97,78,-14],[91,129,108,68,-12]]){
+    line([x,dz,y],[x+w,dz,y-h]);
+    canvas(x,y,w,h,1,.5,p=>{
+      for(let j=0;j<w;j+=2){
+        const f=j/w,drop=h*(1-f)*.92;
+        const base=y-h*f-drop;
+        if(drop>.5)p(x+j,dz,base,2.1,2.5,drop,j%18===0?'#e1c595':'#ffefd1');
+      }
+    });
+  }
+  for(const [a,b]of [
+    [[82,-32,70],[163,-10,161]],[[163,-10,161],[286,-10,236]],[[286,-10,236],[429,-10,190]],
+    [[429,-10,190],[612,0,60]],[[609,0,59],[529,0,-8]],[[575,0,43],[535,0,2]],
+    [[429,-10,160],[280,-10,50]],[[286,-10,203],[158,-10,64]]])line(a,b);
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));
+  const stays=new T.LineSegments(geo,new T.LineBasicMaterial({color:rope}));
+  stays.frustumCulled=false;parent.add(stays);
+  const banners=flags.map(([x,z,y,w],index)=>{
+    const o=group(pivots.get(x)?.column||parent);o.position.set(x,y,z);
+    batch(o,p=>{
+      for(let i=1;i<w;i+=2){
+        const a=round(2*sin(i*.21)),h=round((1-i/w*.43)*13);
+        p(-i,a,-h,2.1,2,h,index===1?'#a52727':blue);
+        p(-i,a,-1.5,2.1,2.2,1.5,gold);p(-i,a,-h,2.1,2.2,1,gold);
+        if(i>=7&&i<=13)p(-i,a+1,-7,2.1,1,abs(i-10)<2?5:2,gold);
+      }
+    });
+    return o;
+  });
+  let snapped=0;
+  return state=>{
+    if(state.gear){
+      let mask=0;
+      for(const [x,pivot] of pivots){
+        const part=state.gear[pivot.id];
+        pivot.hinge.visible=pivot.column.visible=part.hp>0;
+        pivot.repair.visible=part.hp<100;
+        pivot.broken.visible=part.hp===0;
+        if(!part.hp)mask|=x===163?1:x===286?2:4;
+      }
+      if(mask!==snapped){
+        const index=[];
+        ties.forEach((ends,i)=>{
+          if(ends.every(x=>pivots.get(x).column.visible))index.push(i*2,i*2+1);
+        });
+        geo.setIndex(index);snapped=mask;
+      }
+    }
+    common.time.value=state.time;common.sail.value=state.sail;common.gust.value=state.roughness;
+    const wind=state.wind;
+    if(wind){
+      const points=geo.getAttribute('position');
+      for(const [x,pivot] of pivots){
+        const yard=wind.yards.find(y=>y.id===pivot.id);
+        const a=yard.angle*PI/180+Math.atan2(.48,.88);
+        if(a===pivot.hinge.rotation.y)continue;
+        pivot.hinge.rotation.y=a;
+        for(const b of braces)if(b.x===x){
+          points.setX(b.offset,x+b.dx*cos(a)+b.z*sin(a));
+          points.setZ(b.offset,-10-b.dx*sin(a)+b.z*cos(a));
+        }
+        points.needsUpdate=true;
+      }
+      common.load.value=wind.load;
+      common.tack.value=-sin(wind.bearing*PI/180);
+    }
+    banners.forEach((o,i)=>o.rotation.y=-(wind?.bearing||0)*PI/180+
+      sin(state.time*(3+state.roughness)+i)*(.15+.15*state.roughness));
+  };
+};

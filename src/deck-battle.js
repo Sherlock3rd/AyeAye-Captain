@@ -1,0 +1,198 @@
+/* Player-facing battle instruments. Scripted setups and time scaling are
+   confined to the drill console. The same orders drive every scenario. */
+window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
+  focus,restore,closeCamera,clearInput,systems,rescue,crew,locate}){
+  const d=duel.state,s=motion.state,h=helm.state,o=orders.state;
+  const $=id=>document.getElementById(id),body=document.body;
+  const {round,ceil,max,min,sin,cos,abs}=Math,{rad}=DeckTactics;
+  const labels=DeckOrders.labels;
+  const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
+  const fill=(id,v)=>$(id).style.width=max(0,min(100,v))+'%';
+  let speed=1,setup='duel',zoomed=false,tied=false,oldPhase='';
+  let query='';
+  function rate(value){
+    speed=value;
+    for(const b of document.querySelectorAll('[data-rate]')){
+      b.classList.toggle('active',+b.dataset.rate===value);
+      b.setAttribute('aria-pressed',+b.dataset.rate===value);
+    }
+    text('sim-badge','× '+speed);$('sim-badge').hidden=speed===1;
+  }
+  for(const b of document.querySelectorAll('[data-rate]'))b.onclick=()=>rate(+b.dataset.rate);
+  $('sim-badge').onclick=()=>rate(1);
+  const icons={},parts=Object.values(systems.parts);
+  for(const b of document.querySelectorAll('[data-break]')){
+    const id=b.dataset.break,part=systems.parts[id];
+    b.onclick=()=>{
+      if(d.result||duel.locked())return;
+      systems.damage(id,100);
+      flash(part.name+'损毁 · '+(rescue.state.enabled?'船员准备抢修':'自主救援已关闭'));
+    };
+    const entry=icons[id]=document.createElement('button');
+    entry.onclick=()=>{
+      const i=rescue.state.tasks.findIndex(t=>t.kind==='refit'&&t.targetId===id);
+      if(i<0)return flash(rescue.state.enabled?'等待空闲船员':'可在调试中开启自主救援');
+      command.debug(false);locate(i);
+    };
+    $('equipment').append(entry);
+  }
+  const percent=x=>round(x*100)+'%';
+  function maintenance(){
+    $('equipment').hidden=parts.every(p=>p.hp===100);
+    for(const p of parts){
+      const b=icons[p.id];b.hidden=p.hp===100;
+      if(b.hidden)continue;
+      const i=rescue.state.tasks.findIndex(t=>t.kind==='refit'&&t.targetId===p.id);
+      const t=rescue.state.tasks[i];
+      const note=i<0?(rescue.state.enabled?'待修':'抢修暂停'):crew[i].name+' '+(t.working?percent(p.progress):'赶来中');
+      const msg=p.name+' '+(p.hp?p.hp+'%':'损毁')+' · '+note;
+      if(b.textContent!==msg)b.textContent=msg;
+      b.style.setProperty('--fixed',percent(p.progress));
+    }
+    if(!$('debug').hidden){
+      for(const b of document.querySelectorAll('[data-break]')){
+        b.disabled=!!d.result||duel.locked()||systems.parts[b.dataset.break].hp===0;
+      }
+      if($('shot-log').open){
+        const list=d.active?d.records.slice(0,12).map(r=>(r.ours?'我 ':'敌 ')+r.name+' · '+r.skill+' / '+
+          percent(r.chance)+' · '+r.place):[];
+        text('ballistics',list.length?'炮手 · 瞄准 / 命中率 · 落点\n'+list.join('\n')+'\n本局种子 '+d.seed:'遭遇战中双方开火后显示');
+      }
+    }
+  }
+  function setFocus(value){
+    zoomed=!value;
+    if(value)focus(duel.locked());else closeCamera();
+  }
+  function start(preset='duel',fresh=false){
+    if(fresh)restore(true);
+    if(!duel.start(preset))return flash('请先修复船体或重新试航');
+    setup=preset;oldPhase='';clearInput();command.debug(false);
+    setFocus(true);
+    if(preset==='near')command.issue('board');
+    if(preset==='far')command.issue('chase');
+    draw('ship');
+  }
+  function leave(repair){
+    restore(repair);rate(1);command.debug(false);closeCamera();clearInput();
+    draw('ship');flash(repair?'船体整备完毕 · 继续航行':'敌舰已移除 · 恢复航行');
+  }
+  $('encounter').onclick=()=>{
+    if(!d.active)return start();
+    if(!d.result&&!duel.locked())setFocus(!body.hasAttribute('data-fleet'));
+  };
+  for(const b of document.querySelectorAll('[data-spawn]'))b.onclick=()=>start(b.dataset.spawn,true);
+  $('reset-duel').onclick=()=>start(setup,true);
+  $('remove-duel').onclick=()=>leave(false);
+  $('rematch').onclick=()=>{rate(1);start(setup,true)};
+  $('leave').onclick=()=>leave(true);
+  $('closer').onclick=()=>duel.setRange(d.hold-10);
+  $('farther').onclick=()=>duel.setRange(d.hold+10);
+  function sync(mode){
+    const clash=duel.locked()||!!d.melee;
+    if(clash!==tied){
+      tied=clash;clearInput();
+      if(d.active&&!d.result)setFocus(true);
+    }
+    if(d.phase!==oldPhase&&d.result){setFocus(true);command.debug(false);clearInput()}
+    oldPhase=d.phase;
+    const fleet=d.active&&!zoomed&&mode==='ship';
+    const key=[fleet,d.active,h.engaged,clash,d.result,mode].join(',');
+    if(key!==query){
+      query=key;
+      body.toggleAttribute('data-fleet',fleet);
+      body.toggleAttribute('data-duel',d.active);
+      body.toggleAttribute('data-wheel',h.engaged&&!clash&&!d.result);
+      body.toggleAttribute('data-clash',clash);
+      body.toggleAttribute('data-end',!!d.result);
+      $('battle').hidden=!fleet||!!d.result||clash;
+      $('battle-feed').hidden=!fleet||!!d.result||clash;
+      $('boarding').hidden=!clash||!!d.result;
+      $('duel-result').hidden=!d.result;
+      $('encounter').disabled=!!d.result||clash;
+      const button=!d.active?'遭遇战':clash?'接舷中':fleet?'近看本船':'双船视角';
+      $('encounter').lastElementChild.textContent=button;
+      $('encounter').title=d.active?button:'遭遇赤隼号，进入双船对战';
+      bridge.dock();
+    }
+  }
+  function situation(){
+    if(o.pending)return '船长发令 · '+labels[o.pending];
+    if(h.engaged)return '手动打舵 · 按 G 恢复机动';
+    if(!d.tactic)return '选择机动 · 交战会自动开炮';
+    if(s.anchored||!s.targetSail)return s.anchored?'船锚已下 · 下令起锚':'帆面已收 · 下令升帆';
+    if(d.tactic==='evade')return d.escape?'脱离倒计时 '+ceil(3-d.escape)+' 秒':'脱离至 91 米 · 坚持 3 秒';
+    if(o.phase==='cover')return '正在隐蔽 · 选作战舷恢复装填';
+    if(d.tactic==='board')return d.range>23?'停火靠拢 · 23 米内准备搭钩':
+      abs(d.x)>DeckTactics.metre*14||d.off>=36?'错开船尾 · 等待并航':'稳住船速 · 等待搭钩';
+    if(d.tactic==='chase')return '追近到 21 米 · 可下令接舷';
+    if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard'))return '炮组在对侧 · 请切换作战舷';
+    if(d.auto)return (o.manualSide?'指定作战舷':'自动换舷')+' · 自由开火';
+    return '等待船长下令齐射';
+  }
+  function draw(mode){
+    sync(mode);
+    maintenance();
+    $('remove-duel').disabled=!d.active;
+    $('reset-duel').disabled=!d.active;
+    text('duel-debug',d.active?d.hits+' 中 / '+d.fired+' 发':'无敌舰');
+    if(!d.active)return;
+    const f=d.foe;
+    if(d.result){
+      text('result-kicker',['sunk','captured'].includes(d.result)?'胜利  /  VICTORY':
+        ['lost','escape'].includes(d.result)?'脱离  /  CLEAR':'战败  /  DEFEAT');
+      text('result-title',DeckDuel.results[d.result]);
+      text('final-score',round(d.elapsed)+' 秒 · 命中 '+d.hits+' / '+d.fired+' · 船体剩余 '+ceil(damage.state.health)+'%');
+      return;
+    }
+    if(duel.locked()){
+      const m=d.melee;
+      text('round',m?'交锋  ·  第 '+m.round+' 轮':'搭钩 · 集结 '+o.stationed+' / '+o.count);
+      text('duel-blue','我方 '+(m?.blue??100));text('duel-red','敌方 '+(m?.red??100));
+      fill('blue-morale',m?.blue??100);fill('red-morale',m?.red??100);
+      text('challenge',!m?d.grapple<1?'收紧钩索，准备放下跳板':'等待水手登上甲板':
+        '敌方'+labels[m.enemy]+'　'+(m.choice?'我方'+labels[m.choice]:o.pending?'正在传令':'请选择应对')+'　'+m.left.toFixed(1)+' 秒');
+      fill('time-left',m?m.left/5.5*100:d.grapple*100);
+      text('exchange',m?m.report+' · 参战 '+o.stationed+' 人':'抢修与救护优先，其他人赶往舷边');
+      return;
+    }
+    text('intent',f.intent);text('distance',round(d.range)+' 米');
+    text('foe-hp','船体 '+ceil(f.hp)+'%');
+    text('foe-rig','帆'+ceil(f.rig)+'%');
+    text('foe-rudder','舵'+ceil(f.rudder)+'%');
+    if(f.fire)text('intent','火×'+f.fire);
+    text('foe-speed',f.speed.toFixed(1)+' 节');fill('red-hp',f.hp);
+    const r=min(40,max(16,d.range*.48));
+    $('bearing-dot').setAttribute('cx',48+r*sin(d.angle*rad));
+    $('bearing-dot').setAttribute('cy',48-r*cos(d.angle*rad));
+    const ok=DeckDuel.inRange(d,o.ammo);
+    for(const id of ['port','starboard']){
+      const arc=$('arc-'+id);
+      arc.classList.toggle('aimed',ok&&id===(d.side<0?'port':'starboard'));
+      arc.classList.toggle('manned',o.battle&&(o.side===id||o.side==='both'));
+    }
+    const port=d.side<0?'左舷':'右舷';
+    text('solution',port+' · '+(ok?'在射界内':d.off>DeckDuel.arc?'偏离射界':'超出射程'));
+    const chances=o.stations.filter(g=>g.side===d.side&&!g.blocked).map(duel.chance).filter(v=>v!=null);
+    const avg=chances.reduce((a,b)=>a+b,0)/chances.length;
+    text('range-note',ok&&chances.length?labels[o.ammo]+' · 命中 '+percent(avg):labels[o.ammo]+' '+DeckDuel.guns[o.ammo].range+' 米');
+    $('range-note').title='当前炮手的平均命中率，每发独立判定。射程 '+DeckDuel.guns[o.ammo].range+' 米';
+    text('enemy-volley',d.practice?'靶船停火':f.brokeOff?'敌舰放弃追击':f.warning?'敌炮瞄准 '+f.reload.toFixed(1)+'s':
+      f.reload>0?'敌炮装填 '+ceil(f.reload)+'s':'敌炮已就绪');
+    $('enemy-volley').classList.toggle('alert',f.warning);
+    text('captain-mode',h.engaged?'手动掌舵':d.tactic?labels[d.tactic]:'等待命令');
+    $('range-choice').hidden=d.tactic!=='hold';
+    text('hold-range','目标 '+round(d.hold)+' 米');
+    $('closer').disabled=d.hold<=40;$('farther').disabled=d.hold>=90;
+    $('board').lastElementChild.textContent=d.tactic==='board'?'接舷靠拢中':'接舷夺船';
+    const guidance=situation();
+    text('instruction',guidance);
+    const feed=$('battle-feed'),highlight=f.warning;
+    const detail=highlight?'敌舰瞄准 · '+f.reload.toFixed(1)+' 秒':d.notice>0?d.lastEvent:guidance;
+    const score='我舰 '+ceil(damage.state.health)+'%  ·  '+port+' '+round(d.range)+' 米';
+    if(feed.firstElementChild.textContent!==score)feed.firstElementChild.textContent=score;
+    if(feed.lastElementChild.textContent!==detail)feed.lastElementChild.textContent=detail;
+    feed.classList.toggle('alert',highlight);
+  }
+  return {draw,sync,start,rate,get speed(){return speed},get fleet(){return body.hasAttribute('data-fleet')}};
+};

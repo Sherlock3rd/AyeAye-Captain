@@ -1,0 +1,97 @@
+/* Captain's orders and the separate drill console. */
+#helm,#helm.folded,#helm:not(.folded){right:var(--margin);width:216px;top:49%;transform:translateY(-50%);max-height:calc(100dvh - 212px);z-index:3;scrollbar-width:thin}
+#helm.folded{width:186px}
+#helm-toggle{font-weight:700;color:var(--sand);gap:6px;letter-spacing:0;border-radius:4px;padding:0 3px}
+#helm-toggle span{margin-right:auto}
+#helm-toggle em{margin-left:2px}
+#helm-toggle #knots{color:var(--white)}
+#heading-row{display:flex;align-items:center;gap:9px;border:1px solid #375e72;border-radius:5px;padding:6px;background:#0c2739;margin:6px 0}
+#heading-row svg{width:58px;height:58px}
+#heading-row strong,#heading-row small{display:block;white-space:nowrap}
+#heading-row strong{font:700 19px/1.38 Consolas,"Microsoft YaHei UI",monospace;color:var(--white);letter-spacing:1px}
+#heading-row small,#rudder,#nm,#anchor-state,#ship-status,#gun-report{font-size:11px;letter-spacing:0;color:#b7d6e0;font-variant-numeric:tabular-nums}
+#heading-row #effect{color:#8fe7c8}
+#steer{gap:4px}
+#steer button{touch-action:none;color:var(--sand);min-width:43px}
+#steer button.active{color:#392610}
+#steer #pilot{flex:2;background:#1e4a5b;border-color:#ab8d57}
+#helm-menu button:disabled,#debug button:disabled{opacity:.42;cursor:default;transform:none}
+#tiller{height:4px;border-radius:2px;background:linear-gradient(to right,#d96b58,#6f8488 48%,#ffefba 50%,#6f8488 52%,#67caab);position:relative;margin:9px 3px}
+#tiller i{position:absolute;left:var(--tiller,50%);top:-3px;width:6px;height:10px;background:#ffd56f;border:1px solid #6a4724;transform:translateX(-50%);border-radius:2px}
+.separator{border-top:1px solid #386070;padding-top:7px}
+#anchor-state{width:55px;text-align:center}
+#order-progress{margin:9px 0 5px;background:#0c2636;padding:5px 2px;border-radius:4px;color:#84ecc4;text-align:center;font-size:12px;min-height:27px;font-variant-numeric:tabular-nums}
+#ship-status{text-align:center;font-size:10.5px}
+#ship-status.danger{color:#ffab77}
+#helm-menu .queued{border-color:var(--sand)}
+#helm-menu #combat,#helm-menu [data-order="volley"]{color:#ffe2a7;background:#703c33;border-color:#b97953}
+#helm-menu #combat[data-order="standDown"]{color:#bbd6df;background:#17384a;border-color:#56889a}
+#debug-toggle{right:calc(var(--margin) + 144px);bottom:calc(var(--margin) + 10px);height:47px;padding:4px 9px;font-size:12px;gap:6px}
+#debug-toggle[aria-expanded=true]{border-color:#edbd69;color:#ffd276}
+#debug-toggle kbd{border:1px solid #618491;border-radius:3px;padding:1px 4px;color:#bddae7}
+#debug{display:block;right:calc(var(--margin) + 230px);top:49%;transform:translateY(-50%);width:211px;padding:7px 10px 10px;max-height:calc(100dvh - 210px);overflow:auto;scrollbar-width:thin;z-index:5;border-color:#b88952}
+#debug-title{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--sand);font-weight:bold;border-bottom:1px solid #386070;margin-bottom:6px}
+#debug-close{height:25px;min-width:26px;padding:0;font-size:19px}
+#debug .legend{margin:6px 1px 3px}
+#debug .row button{height:27px}
+#gun-report{margin:3px 1px}
+#debug #integrity{padding-top:5px}
+#team button[data-id="7"]{order:-1;border-color:#70bdbe}
+#team button[data-id="6"]{order:-2;margin:0}
+#team button[data-id="7"]:after{display:none}
+#team button{width:53px}
+#team{gap:7px}
+#bios button{min-width:0;padding:2px;font-size:12px}
+#topics{max-height:128px;overflow-y:auto;padding:2px 0;scrollbar-width:thin}
+#quotes{max-height:31vh}
+#journal{width:min(650px,94vw)}
+#wind-dock #wind-main{gap:8px}
+#helm:not(.folded) #helm-toggle{position:sticky;top:-7px;background:#16364b;z-index:2}
+#debug-title{position:sticky;top:-7px;background:#18394d;z-index:1}
+#debug #debug-title{z-index:3}
+#wind-dock #wind .legend{margin:0}
+@media(max-width:1220px){#team{gap:5px}#team button{width:46px}}
+@media(max-width:1060px),(max-height:680px){
+ #team button{width:40px;height:55px}#team{gap:4px}
+ #team img{width:36px;height:36px}
+}
+@media(max-width:1000px),(max-height:680px){
+ #helm,#helm.folded,#helm:not(.folded),#debug{top:79px;transform:none;max-height:calc(100dvh - 181px)}
+ #debug-toggle{right:calc(var(--margin) + 129px);height:43px}
+}
+@media(max-width:940px){
+ #debug-toggle{bottom:82px;right:calc(var(--margin) + 124px)}
+ #helm,#helm.folded,#helm:not(.folded),#debug{max-height:calc(100dvh - 235px)}
+}
+@media(max-width:900px),(max-height:679px){
+ #debug{right:var(--margin)}
+ body:has(#debug:not([hidden])) #helm.folded{visibility:hidden}
+}
+@media(max-width:705px){
+ #debug-toggle{top:78px;bottom:auto;left:12px;right:auto;height:38px}
+ #debug-toggle kbd{display:none}
+ #team{gap:4px}
+ #bios{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:7px 0}
+ #bios button{height:50px}#bios img{width:30px;height:30px}
+ #topics{max-height:98px}
+ #quotes{max-height:27vh}
+}
+@media(max-width:570px){
+ #helm,#helm.folded,#helm:not(.folded),#debug{top:127px;max-height:calc(100dvh - 287px);right:12px}
+ #debug-toggle{top:127px}
+ #helm.folded{width:164px}
+ #helm-toggle{gap:4px;font-size:12px}
+ #helm-toggle #knots{font-size:20px}
+ #team button{width:min(40px,10.6vw);min-width:0}
+ #team img{width:min(36px,10vw);height:auto}
+ #team button[data-job]:before{font-size:9px;letter-spacing:0}
+ #speech.radio{max-width:54vw}
+ body:has(#helm:not(.folded)) #speech.radio,body:has(#debug:not([hidden])) #speech.radio{left:9px!important;transform:none;top:177px!important;max-width:calc(100vw - 245px);padding:5px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #helm,#helm.folded,#helm:not(.folded),#debug{top:56px;max-height:calc(100dvh - 110px)}
+ #debug-toggle{top:54px;left:10px;right:auto;height:28px;bottom:auto}
+ #team button{width:31px;height:36px}#team img{width:30px;height:30px}
+ #team{left:53%}
+ #layers{top:42%}
+}

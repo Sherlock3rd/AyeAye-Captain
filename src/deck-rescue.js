@@ -1,0 +1,358 @@
+/* Emergency jobs share the crew's normal deck routes. The captain never
+   joins the dispatch pool. update() runs after the movement tick. */
+(function (root) {
+'use strict';
+const clamp = x => Math.max(0, Math.min(1,x));
+const sectionAt = x => Math.max(0, Math.min(4, Math.round((x-148)/78)));
+const station = section => 148 + section*78;
+const levelFor = m => m.band === 0 ? 1 : 2;
+const availableHole = m => m.grade === 2 && !m.patched;
+const floorY = deck => 198+40*deck;
+const labels = {rescue:'救护',patch:'堵漏',pump:'泵水',fire:'扑火',retreat:'撤离',trim:'调帆'};
+labels.refit='抢修';
+const preferred = {rescue:'medic',patch:'engineer',pump:'guard',refit:'carpenter'};
+const deckhands = new Set(['sailor','navigator','rigger','deckhand']);
+const sectionNames = ['艉部','艉中','船中','艏中','艏部'];
+const point = c => ({deck:c.deck,x:c.x,z:c.z});
+const distance = (c,p) => Math.hypot(c.x-p.x,c.z-p.z,c.y-(p.y??floorY(p.deck)));
+
+function create(sim,systems) {
+  const agents = sim.crew.filter(c => c.id!==6&&c.id!==7).map(c => ({
+    c, ui:{injured:false}, job:null, saved:null, path:null, manual:0,
+    burn:0, soak:0, grace:0, cause:'', hurtAt:0
+  }));
+  const tasks=agents.map(a=>a.ui);
+  // Tasks use actor IDs as keys. The bridge watch has a dedicated
+  // controller and must never be recruited for work elsewhere.
+  if(agents.length>6)tasks.splice(6,0,...[6,7].map(()=>({kind:'bridge',action:'',reason:'舵楼值守',progress:0})));
+  const state = {enabled:true,tasks};
+  // A driven wedge stays in the plank if its worker is wounded or recalled.
+  const repairs=new Map();
+  let now=0, nextDecision=0, sinking=false;
+
+  function idle(a) {
+    const manual=a.c.ordered || a.manual>now;
+    Object.assign(a.ui,{kind:manual?'manual':'patrol',
+      action:manual?(a.c.moving?'执行指令':'原地待命'):'自主巡视',
+      reason:manual?'遵照船长指令':state.enabled?'岗位值守':'自主救援已暂停',
+      working:false,progress:0,targetId:null,deck:a.c.deck,x:a.c.x,z:a.c.z});
+  }
+  agents.forEach(idle);
+
+  function resume(a) {
+    const {saved,c}=a;
+    a.job=null; a.path=null; a.saved=null;
+    if (saved) sim.order(c.id,saved.deck,saved.x,saved.z);
+    else sim.release(c.id);
+    idle(a);
+  }
+  function override(id) {
+    const a=agents.find(w=>w.c.id===id);
+    if (!a || a.ui.injured) return false;
+    a.manual=now+8;
+    a.job=null; a.path=null; a.saved=null;
+    idle(a);
+    nextDecision=now;
+    return true;
+  }
+  function remember(a) {
+    if (!a.job && a.c.ordered && !a.c.captainOrder) a.saved=point(a.c.path.at(-1)||a.c);
+  }
+  function hold(c) {
+    // An impact can occur midway along a flight. Preserve that exact point.
+    c.path=[]; c.ordered=true; c.moving=false; c.climbing=false;
+  }
+  function injure(a,reason) {
+    remember(a);
+    a.job=null; a.manual=0; a.cause=reason; a.hurtAt=now;
+    a.where={...point(a.c),y:a.c.y};
+    hold(a.c);
+    Object.assign(a.ui,{kind:'injured',action:'重伤待救',reason,progress:0,
+      injured:true,working:false,targetId:null,...point(a.c)});
+    nextDecision=now;
+    return a.c.id;
+  }
+  function impact(m) {
+    if (!m) return null;
+    const p={deck:levelFor(m),x:m.x,z:m.z??m.side*30};
+    const nearest=agents.filter(a=>!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1))
+      .sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
+    return nearest ? injure(nearest,'炮击受伤，等待包扎') : null;
+  }
+  function setEnabled(value) {
+    state.enabled=!!value;
+    if (!state.enabled) for (const a of agents) if (a.job && a.job.kind!=='trim') resume(a);
+    nextDecision=now;
+  }
+  function reset() {
+    repairs.clear();
+    systems?.reset();
+    for (const a of agents) {
+      const owned=a.job || a.ui.injured;
+      a.burn=a.soak=a.grace=a.manual=0;
+      a.ui.injured=false;
+      if (owned) resume(a);
+      else idle(a);
+    }
+    nextDecision=now;
+  }
+
+  // Direct exposure is cumulative. A brief crossing is safe; unprotected
+  // crew standing in a fire or a deeply flooded hold can be incapacitated.
+  function exposure(a,dt,fires,water) {
+    const c=a.c;
+    if (a.ui.injured) {
+      Object.assign(c,a.where);
+      if (c.moving || !c.ordered) hold(c);
+      a.ui.reason=a.cause; a.ui.progress=0;
+      return;
+    }
+    if (a.job && c.path!==a.path) override(c.id);
+    const fire=fires.find(f=>c.deck===f.deck && f.age>=4 && distance(c,f)<24);
+    const section=sectionAt(c.x);
+    const deep=c.deck===2 && water[section]>=.82;
+    a.burn=Math.max(0,a.burn+dt*(fire && a.job?.kind!=='fire'?1:-2));
+    a.soak=Math.max(0,a.soak+dt*(deep?1:-2));
+    if (a.grace>now) return;
+    if (a.burn>=3.5) injure(a,'严重烧伤，等待包扎');
+    else if (a.soak>=9) injure(a,'落水失力，等待救援');
+    else if (state.enabled && a.manual<=now && a.job?.kind!=='retreat' &&
+      ((fire && a.burn>=.55) || (deep && a.soak>=1 && !a.job))) {
+      const danger=fire ? {source:fire.id} : {section};
+      assign(a,{kind:'retreat',id:c.id,deck:c.deck===1?0:1,x:c.x<300?202:403,z:0,
+        reason:fire?'避开蔓延的火焰':'底舱积水过深，撤往上层',...danger});
+    }
+  }
+
+  function same(a,j) {
+    return a.job?.kind===j.kind && a.job.id===j.id;
+  }
+  function atHole(p,j) {
+    // An NPC can stand only as far outboard as the room's furniture permits.
+    // A berth displaced to another bay or the opposite side is never valid.
+    return p && p.deck===j.deck && Math.abs(p.x-j.x)<=24 && p.z*j.module.side>0;
+  }
+  function assign(a,j,checkBerth=false) {
+    const previous=a.job;
+    if (same(a,j) && !(previous.blocked && checkBerth)) {
+      if (j.kind==='patch') {
+        previous.module=j.module;
+        a.ui.reason=previous.blocked?'破口旁有人，等待工位':j.reason;
+      }
+      if (j.kind==='trim') a.ui.reason=j.reason;
+      return true;
+    }
+    const c=a.c;
+    const saved=!previous && c.ordered && !c.captainOrder ? point(c.path.at(-1)||c) : a.saved;
+    // order() reserves a position and replaces the path on the actor. If a
+    // crowded berth pushes it out of reach, keep its previous path untouched
+    // and try another crew member, including one already occupying the berth.
+    const before=checkBerth?{...c}:null;
+    const berth=sim.order(c.id,j.deck,j.x,j.z);
+    if (checkBerth && !atHole(berth,j)) {
+      Object.assign(c,before);
+      return false;
+    }
+    a.saved=saved;
+    a.job=j;
+    j.elapsed=0;
+    j.started=now;
+    j.lastOrder=now;
+    j.blocked=j.kind==='patch' && !atHole(berth,j);
+    a.path=c.path;
+    Object.assign(a.ui,{kind:j.kind,action:'前往'+labels[j.kind],reason:j.reason,
+      progress:repairs.get(j.module)?.progress||0,working:false,targetId:j.id,...point(j)});
+    return true;
+  }
+
+  // Resolve life-saving work before damage control, then let idle hands tend
+  // the sails. A job is keyed by its physical target, not its changing rank.
+  function decide(modules,flood,fires,wind) {
+    const {water}=flood;
+    const sheltered=[];
+    const free=new Set(agents.filter(a=>!a.ui.injured && a.manual<=now &&
+      !(a.manual && !a.job && a.c.ordered && a.c.moving)));
+    for (const a of free) {
+      const j=a.job;
+      if (!flood.sinking && j?.kind==='retreat' && (now-j.started<3 ||
+          (j.source!=null ? fires.some(f=>f.id===j.source) : water[j.section]>.58))) {
+        // Once clear, an evacuee can pick up a bucket if everyone else is
+        // occupied. Do not send them back to the same burning work station.
+        if (now-j.started>=3 && !a.burn) sheltered.push(a);
+        free.delete(a);
+      }
+    }
+    function dispatch(j) {
+      if (j.kind==='fire' && !free.size && sheltered.length) free.add(sheltered.shift());
+      if (!free.size) return;
+      const cost=a=>{
+        if (same(a,j)) return -5000;
+        const role=a.c.role;
+        const roleBias=role===preferred[j.kind]?-1200:
+          j.kind==='trim' && deckhands.has(role)?-200:
+          ['medic','engineer'].includes(role)?100:0;
+        return distance(a.c,j)+roleBias+(a.job && a.job.kind!=='trim'?230:0);
+      };
+      const pool=[...free].sort((a,b)=>cost(a)-cost(b));
+      let worker=pool.find(a=>assign(a,j,j.kind==='patch'));
+      // Keep one responder en route while every spot is temporarily held by
+      // patients or manual orders. Reconsider the berth, not the leak, later.
+      if (!worker) { worker=pool[0]; assign(worker,j); }
+      free.delete(worker);
+    }
+    function sailsAndWatches() {
+      if (wind && !flood.sinking) {
+        const lines=[...new Map(wind.jobs.map(j=>[j.id,{...j,kind:'trim'}])).values()];
+        const retained=j=>Number([...free].some(a=>same(a,j)));
+        lines.sort((a,b)=>retained(b)-retained(a)).slice(0,2).forEach(dispatch);
+      }
+      for (const a of free) if (a.job) resume(a);
+    }
+    if (!state.enabled) return sailsAndWatches();
+    const current=kind=>agents.find(a=>a.job?.kind===kind)?.job;
+    const patients=agents.filter(a=>a.ui.injured).sort((a,b)=>a.hurtAt-b.hurtAt);
+    const patient=patients.find(a=>a.c.id===current('rescue')?.id) ||
+      patients.find(a=>a.c.role==='medic') || patients[0];
+    const burningPatient=patient && fires.find(f=>f.deck===patient.c.deck && distance(patient.c,f)<24);
+    if (patient && !burningPatient) dispatch({kind:'rescue',id:patient.c.id,...point(patient.c),y:patient.c.y,
+      patient,reason:patient.c.name+'重伤，先救人'});
+    if (flood.sinking) {
+      for (const a of free) assign(a,{kind:'retreat',id:'abandon-'+a.c.id,deck:0,
+        x:a.c.x<300?183:418,z:0,reason:'无法排水，撤上露天甲板'});
+      return;
+    }
+
+    const holes=modules.filter(availableHole);
+    for (const m of repairs.keys()) if (!holes.includes(m)) repairs.delete(m);
+    // Suppress a fire physically covering a casualty or repair site before
+    // sending unprotected crew to that same spot. Keep the partial patch.
+    const blocking=new Set(burningPatient?[burningPatient.id]:[]);
+    const clear=holes.filter(m=>{
+      const fire=fires.find(f=>f.deck===levelFor(m) && f.z*m.side>0 && Math.abs(f.x-m.x)<25);
+      if (fire) blocking.add(fire.id);
+      return !fire;
+    });
+    const rank=f=>(blocking.has(f.id)?500:0)+
+      (agents.some(a=>a.job?.kind==='fire' && a.job.id===f.id)?100:0)+Math.min(f.age,90);
+    const fireJobs=[...fires].sort((a,b)=>rank(b)-rank(a)).slice(0,2);
+    function fight(f) {
+      dispatch({kind:'fire',id:f.id,deck:f.deck,x:f.x,z:Math.sign(f.z)*5,
+        reason:(['露天甲板','生活甲板','底舱'][f.deck])+
+          (blocking.has(f.id)?'火势挡路，先扑火':'起火，阻止蔓延')});
+    }
+    fireJobs.filter(f=>blocking.has(f.id)).forEach(fight);
+    const jobs=clear.map(m=>{
+      if (!repairs.has(m)) repairs.set(m,{progress:0,wet:false});
+      const record=repairs.get(m);
+      // A passing trough must not redirect the worker to a different hole.
+      if (m.flow>0) record.wet=true;
+      const retained=[...free].some(a=>a.job?.kind==='patch' && a.job.id===m.id);
+      const urgent=record.wet || m.band===2;
+      const priority=(urgent?100:0)+(retained?20:0)+record.progress*5+water[m.section]+m.flow;
+      return {kind:'patch',id:m.id,deck:levelFor(m),x:m.x,z:m.z,priority,urgent,module:m,
+        reason:(m.side>0?'右舷':'左舷')+sectionNames[m.section]+(m.flow>0?'正在进水':'破口待封')};
+    }).sort((a,b)=>b.priority-a.priority).slice(0,2);
+    jobs.filter(j=>j.urgent).forEach(dispatch);
+    // Emptying one bay can draw water back from adjacent ones on the next
+    // physics step. Change stations only when another bay is actually wetter.
+    const pump=current('pump'), previous=pump?.id;
+    const wettest=water.indexOf(Math.max(...water));
+    const keep=pump && (!pump.elapsed || water[previous]>.001 ||
+      (holes.some(m=>m.section===previous) && water[wettest]<.06));
+    const section=keep ? previous : wettest;
+    if (water[wettest]>(pump || !holes.length ? .0005 : .012) ||
+        (pump && holes.some(m=>m.section===previous && m.flow>0)))
+      dispatch({kind:'pump',id:section,deck:2,x:station(section)+(section<2?29:-29),z:0,
+      reason:'排出第'+(section+1)+'段积水'});
+    fireJobs.filter(f=>!blocking.has(f.id)).forEach(fight);
+    if(systems&&!flood.sinking)systems.jobs().slice(0,2).forEach(dispatch);
+    jobs.filter(j=>!j.urgent).forEach(dispatch);
+    sailsAndWatches();
+  }
+
+  function work(a,dt,flood,damage,fires,wind) {
+    const {job:j,c,ui}=a;
+    if (!j) return;
+    if ((j.kind==='trim' && (flood.sinking || !wind?.jobs.some(line=>line.id===j.id))) ||
+        (j.kind==='fire' && !fires.some(f=>f.id===j.id)) ||
+        (j.kind==='patch' && !availableHole(j.module)) ||
+        (j.kind==='rescue' && !j.patient.ui.injured)) {
+      resume(a); nextDecision=now;
+      return;
+    }
+    const close=j.kind==='patch'?atHole(c,j):
+      c.deck===j.deck && (j.kind==='retreat' || distance(c,j)<=(j.kind==='rescue'?33:25));
+    if (c.moving || !close) {
+      if (!c.moving && j.kind!=='patch' && now-j.lastOrder>1.5) {
+        sim.order(c.id,j.deck,j.x,j.kind==='trim'?j.z:-j.z);
+        a.path=c.path; j.lastOrder=now;
+      }
+      return;
+    }
+    if (j.kind==='retreat') { ui.action='避险待命'; return; }
+    ui.working=true;
+    ui.action=labels[j.kind];
+    j.elapsed+=dt;
+    if(j.kind==='refit'){
+      ui.action='修'+j.part.name;
+      ui.progress=systems.work(j.id,dt,c.role==='carpenter'||c.role==='engineer');
+      if(ui.progress<1)return;
+    } else if (j.kind==='pump') {
+      flood.drain(j.id,.055*dt);
+      ui.progress=clamp(1-flood.water[j.id]);
+      return;
+    } else if (j.kind==='trim') {
+      ui.progress=clamp(wind.pull(j.id,dt));
+      if (ui.progress<1) return;
+    } else {
+      const skilled=c.role===preferred[j.kind];
+      const seconds=j.kind==='patch'?(skilled?5.8:7.8):j.kind==='rescue'?(skilled?4:6.5):6;
+      if (j.kind==='patch') {
+        const repair=repairs.get(j.module);
+        ui.progress=repair.progress=clamp(repair.progress+dt/seconds);
+      } else ui.progress=clamp(j.elapsed/seconds);
+      if (j.kind==='rescue') {
+        j.patient.ui.reason=c.name+'正在包扎';
+        j.patient.ui.progress=ui.progress;
+      }
+      if (ui.progress<1) return;
+      if (j.kind==='patch') {
+        damage.patch(j.module);
+        repairs.delete(j.module);
+      }
+      if (j.kind==='fire') damage.extinguish(j.id);
+      if (j.kind==='rescue') {
+        const p=j.patient;
+        p.ui.injured=false; p.burn=p.soak=0; p.grace=now+5;
+        resume(p);
+      }
+    }
+    resume(a); nextDecision=now;
+  }
+
+  function update(dt,modules,flood,damage,wind) {
+    if (!Number.isFinite(dt) || dt<=0) return;
+    if (flood.sunk) {
+      for (const a of agents) if (a.job) resume(a);
+      return;
+    }
+    now+=dt;
+    if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}
+    const fires=damage.state.firePoints;
+    for (const a of agents) exposure(a,dt,fires,flood.water);
+    if (now>=nextDecision) {
+      decide(modules,flood,fires,wind);
+      nextDecision=now+.25;
+    }
+    for (const a of agents) {
+      if (a.ui.injured) continue;
+      if (a.job) work(a,dt,flood,damage,fires,wind);
+      else idle(a);
+    }
+  }
+  return {state,update,impact,override,setEnabled,reset};
+}
+const api={create};
+if (typeof module!=='undefined' && module.exports) module.exports=api;
+else root.DeckRescue=api;
+})(typeof window!=='undefined'?window:globalThis);

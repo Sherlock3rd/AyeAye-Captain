@@ -1,0 +1,316 @@
+/* Ship-local positions: x along the keel, y down through the decks, z athwartships. */
+(function (root) {
+'use strict';
+const DECKS = [
+  {y:198, min:110, max:509, halfWidth:29, name:'露天甲板'},
+  {y:238, min:116, max:490, halfWidth:26, name:'生活甲板'},
+  {y:278, min:144, max:455, halfWidth:22, name:'底舱'}
+].map(d => ({...d, minZ:-d.halfWidth, maxZ:d.halfWidth}));
+// The raised helm is shared by the captain and helmsman. Keep the three interior
+// levels and the four public stairs unchanged for the existing ship renderer.
+DECKS[-1] = {y:159.25, min:91, max:138, halfWidth:28, minZ:-28, maxZ:28, name:'舵楼'};
+const STAIRS = [
+  [{x:210,y:198}, {x:184,y:238}],
+  [{x:392,y:198}, {x:418,y:238}],
+  [{x:184,y:238}, {x:210,y:278}],
+  [{x:418,y:238}, {x:392,y:278}]
+].map(pair => pair.map(p => ({...p, z:16})));
+const stairEnds = STAIRS.map(pair => pair.map(p =>
+  ({...p,deck:DECKS.findIndex(d => d.y === p.y)})));
+const distance = (a,b) => Math.hypot(a.x-b.x, a.y-b.y, a.z-b.z);
+const point = (deck,x,z=0) => ({x, y:DECKS[deck].y, z, deck});
+stairEnds.push([point(-1,139,16),point(0,171,16)]);
+const flightAt = c => stairEnds.find(([a,b]) =>
+  distance(a,c) + distance(c,b) <= distance(a,b) + 1e-6);
+const GAP = 16;
+const WALK = 44;
+
+// Move along x only on the central aisle. Repeated orders on a stair approach
+// may continue straight to the landing instead of turning back to the aisle.
+function acrossDeck(at,to) {
+  if (at.x === to.x) return at.z === to.z ? [] : [to];
+  const steps = [];
+  if (at.z) steps.push(point(at.deck,at.x));
+  if (to.z) steps.push(point(to.deck,to.x));
+  steps.push(to);
+  return steps;
+}
+
+// A new order partway up a ladder can continue or reverse on the same steps.
+function route(from, destination) {
+  let best = Infinity, result = [];
+  function visit(at, path) {
+    if (at.deck === destination.deck) {
+      const candidate = [...path,...acrossDeck(at,destination)];
+      let cost = 0, prev = from;
+      for (const p of candidate) {
+        cost += distance(prev,p);
+        prev = p;
+      }
+      if (cost < best - 1e-6 || (Math.abs(cost-best) < 1e-6 && candidate.length < result.length)) {
+        best = cost;
+        result = candidate;
+      }
+      return;
+    }
+    const down = at.deck < destination.deck;
+    for (const [top,bottom] of stairEnds) {
+      const [enter,exit] = down ? [top,bottom] : [bottom,top];
+      if (enter.deck !== at.deck) continue;
+      visit(exit,[...path,...acrossDeck(at,enter),exit]);
+    }
+  }
+  if (from.y === DECKS[from.deck].y) {
+    visit(from,[]);
+  } else {
+    for (const end of flightAt(from)) visit(end,[end]);
+  }
+  return result;
+}
+
+// Patrol endpoints are [x,z], with a staggered initial wait in seconds.
+const watches = [
+  {deck:0, home:[148,0],   away:[184,18],  wait:0},
+  {deck:2, home:[255,-14], away:[298,14],  wait:0.8},
+  {deck:1, home:[262,16],  away:[220,-16], wait:0},
+  {deck:1, home:[445,-16], away:[395,15],  wait:2.2},
+  {deck:2, home:[356,14],  away:[405,-14], wait:1.4},
+  {deck:0, home:[460,0],   away:[412,-18], wait:0.4},
+  null,null,
+  {deck:2,home:[209,-5],away:[166,11],wait:1.3},
+  {deck:0,home:[306,-21],away:[178,-12],wait:2.7},
+  {deck:0,home:[344,23],away:[359,-22],wait:1.8},
+  {deck:0,home:[489,11],away:[430,20],wait:3.1},
+  {deck:2,home:[398,6],away:[320,6],wait:.7},
+  {deck:0,home:[225,-18],away:[336,7],wait:2.2},
+  {deck:1,home:[334,11],away:[284,-10],wait:.3},
+  {deck:1,home:[160,6],away:[238,6],wait:1.7}
+];
+function create(roster, clearance) {
+  let captain = null, helmsman = null, steered = false;
+  // Optional bounds already account for a person's radius and include z=0.
+  function reachable(deck,x,z) {
+    const d = DECKS[deck];
+    const [lo,hi] = clearance?.(deck,x) ?? [d.minZ,d.maxZ];
+    // Keep the two deck openings clear. Only explicit stair segments enter.
+    const opening = deck < 2 && ((x>=179 && x<=215) || (x>=387 && x<=423));
+    const helmSteps = captain && deck === 0 && x>=140 && x<=171;
+    const limit = opening ? 3 : helmSteps ? 6 : d.maxZ;
+    return point(deck,x,Math.max(d.minZ,lo,Math.min(limit,hi,z)));
+  }
+  function watchkeeper({id,name,role,color,aim}) {
+    const {deck,home,away} = watches[id];
+    const dir = Math.sign(away[0]-home[0]);
+    return {id,name,role,color,aim,...reachable(deck,...home), dir, dx:dir, dz:0,
+      moving:false, climbing:false, ordered:false, path:[]};
+  }
+  const crew=roster.map(watchkeeper);
+  const duty = new Map(crew.map(c => [c,{wait:watches[c.id].wait, away:false}]));
+  function enlist(watch){
+    for(const person of watch){
+      if(crew[person.id])continue;
+      if(person.id!==crew.length||!watches[person.id])throw Error('船员编号须与值班表一致');
+      const c=watchkeeper(person);
+      crew.push(c);duty.set(c,{wait:watches[c.id].wait,away:false});
+    }
+  }
+
+  function addCaptain() {
+    if (captain) return captain;
+    captain = {id:6, name:'船长', role:'captain', color:'#ffd46a',
+      ...reachable(0,244,8), dir:1, dx:1, dz:0, moving:false, climbing:false,
+      ordered:true, path:[]};
+    crew.push(captain);
+    return captain;
+  }
+
+  function addHelmsman(x=118,z=-22) {
+    if (helmsman) return helmsman;
+    if (!captain) addCaptain();
+    helmsman = {id:7,name:'岑舟',role:'helmsman',color:'#88deda',...point(-1,x,z),
+      dir:1,dx:1,dz:0,moving:false,climbing:false,ordered:true,path:[]};
+    crew.push(helmsman);
+    return helmsman;
+  }
+
+  // Reserve resting positions, allowing people to pass each other in transit.
+  function destination(c,deck,x,z) {
+    const {min,max} = DECKS[deck];
+    x = Math.min(max, Math.max(min,x));
+    // The two watchkeepers exchange the same spot via the helm controller.
+    const taken = crew.filter(p => p !== c && !(deck===-1 && p===helmsman)).map(p => p.path.at(-1) || p)
+      .filter(p => p.deck === deck);
+    const target = reachable(deck,x,z);
+    const free = p => taken.every(other => distance(p,other) >= GAP-1e-6);
+    if (free(target)) return target;
+    const alternatives = [min,max,...taken.flatMap(p => [p.x-GAP,p.x+GAP])]
+      .filter(n => n >= min && n <= max)
+      .map(n => reachable(deck,n,z)).filter(free);
+    alternatives.sort((a,b) => distance(a,target) - distance(b,target));
+    return alternatives[0];
+  }
+
+  function facing(c) {
+    const next = c.path[0];
+    c.moving = !!next;
+    c.climbing = !!next && next.y !== c.y;
+    if (next) {
+      c.dx = Math.sign(next.x-c.x);
+      c.dz = Math.sign(next.z-c.z);
+      if (c.dx) c.dir = c.dx;
+    }
+  }
+
+  function send(c,deck,x,z) {
+    const target = destination(c,deck,x,z);
+    c.path = route(c,target);
+    facing(c);
+    return target;
+  }
+
+  function order(id,deck,x,z=0) {
+    const c = crew.find(p => p.id === id);
+    if (!c || c===helmsman || !Number.isInteger(deck) || !DECKS[deck] || (deck < 0 && c !== captain) ||
+        !Number.isFinite(x) || !Number.isFinite(z)) return null;
+    if (c === captain) steered = false;
+    c.ordered = true;
+    return send(c,deck,x,z);
+  }
+
+  // On a flight, up/down refer to its two ends even after the deck label
+  // switches halfway. From the floor, choose the nearest usable entrance.
+  function takeStair(delta,id=6) {
+    const c = crew.find(p => p.id === id);
+    if (!c || c===helmsman || (delta !== 1 && delta !== -1)) return null;
+    const between = c.y !== DECKS[c.deck].y;
+    const down = delta === 1, entry = down ? 0 : 1;
+    let flight;
+    if (between) flight = flightAt(c);
+    else {
+      const next = c.deck + delta;
+      if (!DECKS[next] || (next < 0 && c !== captain)) return null;
+      const entrances = stairEnds.filter(pair => pair[entry].deck === c.deck);
+      entrances.sort((a,b) => Math.abs(a[entry].x-c.x) - Math.abs(b[entry].x-c.x));
+      flight = entrances[0];
+    }
+    const exit = flight[1-entry];
+    const target = destination(c,exit.deck,exit.deck === -1 ? 116 : exit.x,0);
+    const approach = between ? [] : acrossDeck(c,flight[entry]);
+    c.path = [...approach,exit,...acrossDeck(exit,target)];
+    c.ordered = true;
+    if (c === captain) steered = false;
+    facing(c);
+    return target;
+  }
+
+  // A landing may be outside normal walking bounds. Walk out of the opening
+  // before returning control instead of snapping to the closest floor.
+  function finishFlight() {
+    const c = captain, d = DECKS[c.deck];
+    const between = c.y !== d.y;
+    if (!between && c.x>=d.min && c.x<=d.max && reachable(c.deck,c.x,c.z).z === c.z)
+      return null;
+    const end = between ? c.path[0] : c, floor = DECKS[end.deck];
+    const safe = point(end.deck, Math.max(floor.min,Math.min(floor.max,end.x)));
+    c.path = [...(between ? [end] : []),...acrossDeck(end,safe)];
+    facing(c);
+    return safe;
+  }
+
+  // Steering is integrated here, once per input frame. The simulation tick
+  // handles only queued paths. Zero input leaves a click-to-move path intact.
+  function steer(dx,dz,dt) {
+    const c = captain;
+    if (!c) return 'absent';
+    const norm = Math.hypot(dx,dz);
+    if (!Number.isFinite(norm) || !norm || !Number.isFinite(dt) || dt<=0) {
+      if (!c.path.length) c.moving = false;
+      steered = false;
+      return 'idle';
+    }
+    if (finishFlight()) return 'stairs';
+    c.path = [];
+    c.climbing = false;
+    steered = true;
+    const d = DECKS[c.deck], x0 = c.x, z0 = c.z;
+    // Resolve the two axes in small steps so a long frame cannot tunnel
+    // through narrow stair openings, and diagonal input slides along a wall.
+    const travel = Math.min(WALK*dt,d.max-d.min+d.maxZ-d.minZ);
+    const steps = Math.ceil(travel), scale = travel / (steps*Math.max(1,norm));
+    for (let i=0; i<steps; i++) {
+      const x = Math.max(d.min, Math.min(d.max, c.x + dx*scale));
+      if (reachable(c.deck,x,c.z).z === c.z) c.x = x;
+      c.z = reachable(c.deck,c.x,c.z + dz*scale).z;
+    }
+    const length = Math.hypot(c.x-x0,c.z-z0);
+    c.moving = length > 1e-8;
+    if (!c.moving) return 'blocked';
+    c.dx = (c.x-x0)/length;
+    c.dz = (c.z-z0)/length;
+    if (c.dx) c.dir = Math.sign(c.dx);
+    return 'moving';
+  }
+
+  function release(id) {
+    const c = crew.find(p => p.id === id);
+    if (!c || c===helmsman) return;
+    if (c === captain) {
+      steered = false;
+      const exit = finishFlight();
+      if (exit) return exit;
+      c.path = [];
+      facing(c);
+      return point(c.deck,c.x,c.z);
+    }
+    c.ordered = false;
+    duty.set(c,{wait:1,away:false});
+    const {deck,home} = watches[id];
+    return send(c,deck,...home);
+  }
+
+  function update(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return;
+    for (const c of crew) {
+      if(c===helmsman)continue; // Short handover steps are owned by DeckHelm.
+      if (c === captain && !c.path.length) {
+        if (!steered) c.moving = false;
+        steered = false;
+        continue;
+      }
+      const watch = duty.get(c);
+      let left = dt;
+      while (left > 0) {
+        if (!c.moving) {
+          if (c.ordered) break;
+          if (watch.wait > left) { watch.wait -= left; break; }
+          left -= watch.wait;
+          watch.wait = 1.6 + 0.35*c.id;
+          watch.away = !watch.away;
+          const {deck,home,away} = watches[c.id];
+          send(c,deck,...(watch.away ? away : home));
+          if (!c.moving) continue;
+        }
+        const to = c.path[0], speed = c.ordered ? WALK : 26;
+        const span = distance(c,to);
+        if (span <= speed * left + 1e-8) {
+          left -= span / speed;
+          c.x = to.x; c.y = to.y; c.z = to.z; c.deck = to.deck;
+          c.path.shift();
+          facing(c);
+        } else {
+          const fraction = speed * left / span;
+          c.x += (to.x-c.x)*fraction;
+          c.y += (to.y-c.y)*fraction;
+          c.z += (to.z-c.z)*fraction;
+          if (Math.abs(c.y-to.y) < Math.abs(c.y-DECKS[c.deck].y)) c.deck = to.deck;
+          break;
+        }
+      }
+    }
+  }
+  return {crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+}
+const api = {create,DECKS,STAIRS};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.DeckRoutes = api;
+})(typeof window !== 'undefined' ? window : globalThis);

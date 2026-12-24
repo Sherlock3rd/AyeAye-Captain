@@ -1,0 +1,341 @@
+/* The Red Kite. Two masts, clinker bands, brass gun ports and a white
+   chevron on red canvas distinguish her from the player's three-master. */
+window.DeckRaider=(()=>{
+'use strict';
+const T=THREE,{batch,group}=StackShip,{local,rad}=DeckTactics;
+const {sin,cos,abs,min,max,PI,round,hypot}=Math;
+const paint=['#172537','#253344','#303947','#213042'];
+const brass='#e3a249',black='#211d2a',oak='#8a4530',copper='#ad5438';
+const beam=x=>max(1,min(40,(172-x)*.68,30+(x+157)*.23));
+function brig(parent){
+  const body=group(parent),mast=group(body),yards=[],flags=[];
+  const posts={main:group(mast),fore:group(mast)},stubs={};
+  const tiller=group(body);
+  tiller.position.x=-159;
+  batch(tiller,p=>{
+    p(0,0,-82,6,7,54,black);
+    p(-9,0,-79,14,6,33,oak);
+    for(const h of [-76,-55])p(-7,0,h,22,7,3,brass);
+  });
+  const post=x=>x<0?'main':'fore';
+  batch(body,p=>{
+    // A solid underwater body. Start below the waterline so swells expose
+    // a narrowing keel rather than a gap between the ship and the sea.
+    for(let y=-100;y<-20;y+=4){
+      const a=max(0,(-y-45)/58);
+      for(let x=-157;x<170;x+=6){
+        const z=beam(x)-a*a*23;
+        if(z<2||x<-157+a*a*45||x>170-a*a*31)continue;
+        const c=y<=-72?'#602e32':y===-68||y===-24?brass:
+          y===-28||y===-52?'#873034':y===-32?'#b43b30':paint[(-y/4|0)%4];
+        // Leave a rebate in the armed belt for the two lower barrels.
+        const port=y>=-48&&y<=-40&&abs(abs(x)-82)<9;
+        p(x,0,y,6,2*(port?z-7:z),4,c);
+      }
+    }
+    for(let x=-155;x<168;x+=6){
+      p(x,0,-20,6,beam(x)*2,2,x%4===-1?'#ba7240':'#a25b37');
+      for(const m of [-1,1]){
+        p(x,m*beam(x),-18,6,3,5,black);
+        p(x,m*beam(x),-13,6,4,2,brass);
+      }
+    }
+    // Raised stern gallery, lit cabin windows and quarter lanterns.
+    p(-125,0,-18,66,65,22,'#482836');p(-126,0,4,68,70,4,brass);
+    p(-126,0,8,68,67,1,oak);
+    for(const m of [-1,1]){
+      for(let i=0;i<5;i++){
+        const x=-149+i*12;
+        p(x,33*m,-13,9,2,11,'#ffda82');p(x,m*34,-13,1,1,11,black);
+        p(x,34*m,-8,10,1,1,black);
+      }
+      p(-157,m*33,9,4,4,9,black);p(-157,m*33,18,6,6,7,'#ffe8a4');p(-157,m*33,25,7,7,2,brass);
+      p(-122,33*m,10,69,3,3,brass);
+      for(const g of DeckGuns.row(1,m)){
+        const x=g.enemy,z=beam(x),tip=DeckGuns.enemyMuzzle(g);
+        p(x,m*(z-6),-49,16,3,15,black);
+        for(const a of [-1,1])p(x+a*7,m*(z+1),-49,3,5,15,copper);
+        p(x,m*(z+1),-49,15,5,3,copper);
+        p(x,m*(z+2),-44.5,6,18,6,'#424252');p(x,tip.z-m,tip.y-2,5,2,4,'#101223');
+        p(x,m*(z+3),-35,16,5,3,brass);
+      }
+      for(const g of DeckGuns.row(0,m)){
+        const x=g.enemy,tip=DeckGuns.enemyMuzzle(g);
+        p(x,m*30,-18,14,17,7,'#662e2b');p(x,m*38,-11.5,7,24,6,'#323646');
+        p(x,tip.z-m,tip.y-2,5,2,4,'#101223');
+      }
+      for(const x of [-119,-47,-15,17,49,119]){
+        const z=beam(x);
+        p(x,m*(z+1),-64,3,3,33,black);
+        for(let y=-60;y<-31;y+=12)p(x,m*(z+3),y,2,1,2,brass);
+      }
+    }
+    for(let z=-30;z<=30;z+=10)p(-159,z,-12,3,7,12,'#ffcf77');
+    p(-161,0,-16,3,68,4,brass);
+    p.line([136,0,-12],[219,0,23],4,oak);
+    p.line([138,0,-9],[220,0,26],2,brass);
+    for(const x of [-71,8,96]){
+      p(x,0,-18,18,27,3,black);
+      for(let z=-12;z<=12;z+=4)p(x,z,-15,16,2,1,'#da8f46');
+    }
+  });
+  const ropes={main:[],fore:[],cross:[]};
+  function rope(x,y,z,u,v,w){
+    const key=post(x)===post(u)?post(x):'cross';
+    ropes[key].push(x,y,z,u,v,w);
+  }
+  function canvas(x,y,half,height,top,logo){
+    const yard=group(posts[post(x)]);yard.position.set(x,y,0);yards.push(yard);
+    batch(yard,p=>{
+      p(0,0,0,4,half*2+11,4,oak);
+      p(0,0,4,2,half*2+10,1,brass);
+      for(let a=0;a<height;a+=3){
+        const t=a/height;
+        const zmax=half*(1-.12*t),billow=sin(PI*t)*14+2;
+        for(let z=-zmax;z<zmax;z+=5){
+          const u=z/zmax,xx=round(billow*(1-.54*u*u));
+          const edge=abs(u)>.9||a<3||a>=height-3;
+          const mark=logo&&abs(u)<.66&&abs(t-(.64-abs(u)*.53))<.107;
+          const c=mark?'#fff0c5':edge?'#601c2c':abs(u)>.77?'#a11f2c':
+            (abs(z+6)%22)<5?'#d13632':top?'#c42636':'#b52232';
+          p(xx,z,-a-3+round(u*u*3),4,5.1,3.2,c);
+        }
+      }
+    });
+  }
+  for(const [x,h,b] of [[-41,160,70],[72,129,55]]){
+    const id=post(x);
+    stubs[id]=batch(mast,p=>{
+      p(x,0,-18,8,8,28,oak);
+      for(let i=-1;i<=1;i++)p(x+i*2,0,8,2,6,i===0?4:9,'#ffd980');
+      p(x,0,1,9,9,3,black);p.line([x-9,8,-14],[x+21,19,-13],5,copper);
+    });
+    batch(posts[id],p=>{
+      p(x,0,-18,6,6,h+18,oak);p(x+3,0,-18,1,5,h+18,brass);
+      p(x,0,h-53,17,17,4,black);p(x,0,h-49,19,19,2,brass);
+      for(let y=0;y<h;y+=27)p(x,0,y,7,7,3,black);
+    });
+    canvas(x,h-62,b,67,false,x<0);
+    canvas(x,h-17,b*.72,38,true,false);
+    for(const m of [-1,1]){
+      for(let i=-2;i<3;i++)rope(x+i*11,-12,m*36,x,h-51,0);
+      for(let j=0;j<11;j++){
+        const a=j/12;
+        rope(x-22*(1-a),-12+(h-39)*a,m*36*(1-a),x+22*(1-a),-12+(h-39)*a,m*36*(1-a));
+      }
+      rope(x,h-17,0,x,h-60,m*b);
+    }
+    const pennant=group(posts[id]);pennant.position.set(x,h-5,0);flags.push(pennant);
+    batch(pennant,p=>{
+      for(let i=0;i<10;i++)p(-i*4-2,sin(i*.6)*2,-5,4,2,12-i*.9,i===1?brass:'#ec3041');
+    });
+  }
+  rope(-153,10,0,-41,158,0);rope(-41,158,0,72,126,0);rope(72,126,0,218,25,0);
+  rope(-41,104,0,72,76,0);rope(72,84,0,206,18,0);
+  batch(posts.fore,p=>{
+    for(let i=0;i<26;i++){
+      const t=i/26;
+      p(103+94*t,0,3,4,3,92*(1-t),i===0?'#6c1930':i%4?'#a72735':'#c73139');
+    }
+  });
+  const cross=group(mast);
+  for(const [key,points] of Object.entries(ropes)){
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    (posts[key]||cross).add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0x38232a})));
+  }
+  return {body,mast,flags,yards,posts,stubs,cross,tiller};
+}
+function create(scene,world,sailors){
+  const anchor=group(scene),boat=brig(anchor);
+  anchor.name='赤隼号';anchor.visible=false;
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),2500);
+  mesh.frustumCulled=false;mesh.visible=false;mesh.name='Duel effects';
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);
+  const stamp=new T.Object3D(),ink=new T.Color(),v=new T.Vector3(),b=new T.Vector3();
+  const forward=new T.Vector3(0,0,1),inverse=new T.Matrix4();
+  let n=0;
+  function emit(color){
+    if(n>=mesh.instanceMatrix.count)return;
+    stamp.updateMatrix();mesh.setMatrixAt(n,stamp.matrix);
+    mesh.setColorAt(n++,ink.set(color));
+  }
+  function box(x,y,z,w,h,d,c,a=0,yaw=0,r=0){
+    if(min(w,h,d)<.1)return;
+    stamp.position.set(x,y,z);stamp.scale.set(w,h,d);stamp.rotation.set(a,yaw,r);emit(c);
+  }
+  function bar(a,b,width,height,c){
+    stamp.position.copy(a).lerp(b,.5);
+    stamp.scale.set(width,height,a.distanceTo(b));
+    stamp.quaternion.setFromUnitVectors(forward,v.copy(b).sub(a).normalize());emit(c);
+  }
+  function clouds(d,s){
+    for(const q of d.shots){
+      const a=local(s,q.start),e=local(s,q.end),t=q.age/q.duration;
+      const fire=q.ammo==='fireball',chain=q.ammo==='chain';
+      const bright=fire?0xff7b28:chain?0x95f2ff:q.ours?0xffd575:0xff8f55;
+      if(q.age<.92){
+        const k=q.age/.92;
+        for(let j=0;j<13;j++){
+          const r=(5+25*k),w=(1-k)*(9+j%5*2);
+          const col=k<.18?(j%2?bright:0xfffbe8):j%2?0x989394:0xd1c9bc;
+          box(310+a.x+cos(j*2.4)*r,q.y0+sin(j*2.4)*r+32*k,a.z+q.side*(8+17*k),w,w,w,col,j*k,k,j);
+        }
+      }
+      for(let j=0;j<16;j++){
+        const u=t-j*.014/q.duration;if(u<0)break;
+        const x=310+a.x+(e.x-a.x)*u,z=a.z+(e.z-a.z)*u,y=q.y0+(q.y-q.y0)*u+4*u*(1-u)*q.lift;
+        if(j===0&&chain){
+          const off=cos(q.age*14)*11,h=sin(q.age*14)*11;
+          for(const sign of [-1,1])box(x+off*sign,y+h*sign,z,7,7,7,0x202432,q.age,0,sign);
+          box(x,y,z,23,2,2,0xc0e4e9,0,0,q.age*14);
+        }else{
+          const k=j===0?11:(fire?9:7)*(1-j/16);
+          box(x,y,z,k,k,k,!j?(fire?0xfff0a0:0x211d31):j<=6?bright:fire?0xf53d16:0xcbe8e9,j,t*4,j);
+        }
+        if(j){
+          lineEnd.set(x,y,z);
+          const radius=(fire?6:4.2)*(1-j/16);
+          bar(lineStart,lineEnd,radius,radius,j<3?0xfff6c1:j<10?bright:0xdcf3ff);
+        }
+        lineStart.set(x,y,z);
+      }
+    }
+    for(const e of d.effects){
+      const p=local(s,e),u=e.age/1.07,splash=e.kind==='splash';
+      if(!splash&&u<.36){
+        // Hot timber splinters radiate from the exact last point of the
+        // ballistic arc. Only a missed shot throws up a water column.
+        const k=1-u/.36;
+        const core=e.ammo==='chain'?0xc1ffff:0xffed92;
+        box(310+p.x,e.y,p.z,25*k,32*k,25*k,core,u,u);
+        for(let j=0;j<9;j++){
+          const t=2*PI*j/9+e.seed,reach=16+110*u;
+          box(310+p.x+cos(t)*reach,e.y+sin(t)*reach,p.z+sin(t*4)*reach*.6,
+            23*k,3.5*k,3.5*k,j%3?core:0xff812b,0,0,t);
+        }
+      }
+      for(let j=0;j<25;j++){
+        const t=j*2.4+e.seed,k=1-u,r=5+u*(30+j%7*5);
+        const y=4*u*k*(24+j%7*8);
+        const size=(splash?7:12)*k;
+        const c=splash?(j%2?0x7bddec:0xe1ffff):u<.18?(j%3?0xff9723:0xfff4b0):
+          j%3?0x6f5551:j%2?0x3c2629:0xac997e;
+        box(310+p.x+r*cos(t),e.y+y,p.z+r*sin(t),size,size*(splash?1.7:1),size,c,j,t,u);
+      }
+    }
+  }
+  const lineStart=new T.Vector3(),lineEnd=new T.Vector3();
+  const blue=sailors.map(()=>new T.Vector3());
+  function boarding(d,s,crew,tasks){
+    const tied=d.melee||d.phase==='grapple';
+    const time=s.time,side=d.side;
+    const from=(x,z,y=2)=>new T.Vector3(x,y,z).applyMatrix4(world.root.matrixWorld);
+    const onBrig=(x,z,y=-18)=>new T.Vector3(x,y,z).applyMatrix4(boat.body.matrixWorld);
+    if(tied){
+      inverse.copy(world.root.matrixWorld).invert();
+      for(const x of [-105,99]){
+        const a=from(310+x,side*53,11),end=onBrig(x,-side*32,-11);
+        const z=a.clone().lerp(end,min(1,d.grapple*3.2));
+        bar(a,z,2.5,2.5,0x613721);box(z.x,z.y,z.z,6,6,6,0x333544);
+      }
+      const stride=min(1,max(0,(d.grapple-.28)/.72));
+      for(const x of [-68,-8,47]){
+        const a=from(310+x,side*38,11),end=onBrig(x,-side*21,-10);
+        const tip=a.clone().lerp(end,stride);
+        if(stride<.02)continue;
+        bar(a,tip,22,3,0x613924);
+        for(let j=0;j<10;j++){
+          lineStart.lerpVectors(a,tip,j/10);lineEnd.lerpVectors(a,tip,(j+.93)/10);
+          lineStart.y+=2;lineEnd.y+=2;bar(lineStart,lineEnd,21,2,j%2?0xb97945:0xd29556);
+        }
+      }
+    }
+    // Animate the actual crew meshes across the planks. Their physical
+    // posts remain reserved for a retreat, casualty or emergency recall.
+    if(d.melee){
+      const m=d.melee;
+      for(let i=0;i<crew.length;i++){
+        const c=crew[i],sailor=sailors[i],job=tasks[i];
+        if(!job.working||job.kind!=='boarding'||!sailor.root.visible)continue;
+        const file=i<6?i:i-2;
+        const x=[-68,-68,-8,-8,47,47][file%6]+(file<6?0:file<12?18:file===12?-11:99);
+        const t=clamp01((d.lockTime-3.4-file*.14)/2.2);
+        const z=(i%2?20:31)+(100-m.red)*.17-(file>5?6:0);
+        const a=from(c.x,c.z,0),q=onBrig(x+(i%2?7:-6),side*(z-45),-18);
+        const p=blue[i].lerpVectors(a,q,t);
+        p.y+=sin(t*PI)*14+abs(sin(time*8+i))*1.9;
+        sailor.root.position.copy(p).applyMatrix4(inverse);
+        sailor.root.rotation.y=side>0?0:PI;
+        sailor.parts.armR.rotation.x=-1.35-.9*sin(time*8+i);
+        const h=m.choice==='guard'?16:11+sin(time*8+i)*6;
+        lineStart.set(p.x+4,p.y+13,p.z+side*6);lineEnd.set(p.x+6,p.y+h+7,p.z+side*17);
+        bar(lineStart,lineEnd,1.6,2,0xf5e7ca);
+      }
+    }
+    for(let i=0;i<6;i++){
+      const row=i%2;
+      const x=tied?[-68,-68,-8,-8,47,47][i]+(row?8:-6):-102+i*42;
+      const retreat=d.melee?(100-d.melee.red)*.17:0;
+      const z=tied?side*(row?4:15)+side*retreat:row?26:-26;
+      const p=onBrig(x,z,-18+abs(sin(time*(tied?7:2)+i))*1.3);
+      const {x:u,y,z:v}=p;
+      box(u-2,y+3,v,3,6,4,0x282434);box(u+2,y+3,v,3,6,4,0x282434);
+      box(u,y+9,v,8,8,6,0x952138);box(u,y+7,v,9,2,7,0x222438);
+      box(u,y+16,v,7,6,7,0xe6a466);box(u,y+20,v,9,3,8,0x542230);
+      box(u+4,y+18,v,3,4,4,0xe03139);
+      if(tied){
+        const a=sin(time*7+i)*8;
+        lineStart.set(u-4,y+11,v-side*5);lineEnd.set(u-6,y+16+a,v-side*14);
+        bar(lineStart,lineEnd,2,2,0xc2c3c2);
+        if(d.melee?.strike>.75){
+          const r=1.2-d.melee.strike;
+          box(u+4,y+12+r*21,v-side*10,2,9,2,0xffe584,i,time,i);
+        }
+      }
+    }
+  }
+  const clamp01=x=>max(0,min(1,x));
+  function draw(d,s,mode,crew,tasks){
+    n=0;mesh.visible=false;anchor.visible=d.active&&mode==='ship';
+    if(!anchor.visible)return;
+    const f=d.foe,r=(f.heading-s.heading)*rad,t=s.time;
+    const sink=d.result==='sunk'?clamp01(d.after/4.4):0;
+    anchor.position.set(310+d.x,0,d.z);anchor.rotation.y=-r;
+    const sample=(x,z)=>DeckWaves.surface(s,310+d.x+x*cos(r)-z*sin(r),d.z+x*sin(r)+z*cos(r))+72;
+    const heave=(sample(-95,0)+sample(95,0)+sample(0,-35)+sample(0,35))*.25;
+    boat.body.position.y=10*Math.tanh(heave/10)-sink*sink*195;
+    boat.body.rotation.set(.125*Math.tanh((sample(0,-35)-sample(0,35))/24)+1.35*sink+
+      f.flash*.09*sin(35*t),0,.043*Math.tanh((sample(95,0)-sample(-95,0))/24)-.36*sink);
+    boat.mast.visible=!d.melee;
+    for(const id of ['main','fore']){
+      boat.posts[id].visible=f.gear[id].hp>0;
+      boat.stubs[id].visible=!boat.posts[id].visible;
+    }
+    boat.cross.visible=boat.posts.fore.visible&&boat.posts.main.visible;
+    boat.tiller.visible=f.rudder>0;boat.tiller.rotation.y=-f.rate*.04;
+    for(const [i,y] of boat.yards.entries()){
+      y.rotation.y=.875-clamp01(.5+DeckWind.delta(s.wind?.world??225,f.heading+180)/180)*1.75;
+      const condition=f.gear[i<2?'main':'fore'].hp/100;
+      y.scale.y=.53+.47*condition;
+      y.rotation.x=(1-condition)*(i%2?.28:-.2);
+    }
+    for(const flag of boat.flags)flag.rotation.y=sin(t*4)*.17;
+    anchor.updateMatrixWorld(true);
+    if(sink<.92)boarding(d,s,crew,tasks);
+    for(let j=0;j<f.fire;j++){
+      const v=b.set(-85+j*90,-17,18).applyMatrix4(boat.body.matrixWorld);
+      for(let i=0;i<30;i++){
+        const u=(t*.76+i*.43)%1,w=(1-u)*15+4;
+        const c=u<.18?0xffeb6e:u<.34?0xff6215:u<.55?0x5c3c39:0x4b4144;
+        box(v.x+cos(i*4)*12-u*27,v.y+u*95,v.z+sin(i)*9,w,w*1.36,w,c,i,u,i+u);
+      }
+    }
+    clouds(d,s);
+    mesh.count=n;mesh.visible=!!n;
+    if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+  }
+  return {draw,anchor};
+}
+return {create};
+})();
