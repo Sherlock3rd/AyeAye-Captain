@@ -495,7 +495,7 @@ function frame(dt,snap=false){
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
   bridge.draw(step,c=>allowed(c)?project(visualFeet(c).add(new T.Vector3(0,26,0))):null);
-  living.fishing.cameraFrame();renderer.render(scene,camera);
+  living.fishing.cameraFrame(dt);renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
@@ -668,16 +668,47 @@ $('help').onclick=()=>{keys.clear();manual.showModal()};
 stage.addEventListener('wheel',e=>{e.preventDefault();magnify(exp(-clamp(e.deltaY,-180,180)*.0018))},{passive:false});
 stage.oncontextmenu=e=>e.preventDefault();
 const pointers=new Map();
+// Mouse: drag orbits, right-drag or Shift-drag pans (unchanged).
+// Touch follows the fingers like a held object: one finger turns the ship
+// the way the finger moves, two fingers pan with their midpoint and zoom
+// around the point between them. After a two-finger gesture the view stays
+// locked until every finger has lifted, so a late finger cannot spin it.
+let touchLock=false,pinch=null;
+const touches=()=>[...pointers.values()].filter(v=>v.touch);
+function pinchState(){const [a,b]=touches();return a&&b?{span:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}:null}
+function zoomAt(f,mx,my){
+  const before=scale>0?zoom:1,next=clamp(zoom*f,.66,4);if(next===before)return;
+  const base=scale/max(.01,before),s0=base*before,s1=base*next;
+  const ox=mx-w/2,oy=my-h/2,k=1/s0-1/s1;
+  panX=clamp(panX+ox*k,-280,280);panY=clamp(panY-oy*k,-205,205);zoom=next;
+}
 stage.onpointerdown=e=>{
-  stage.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pan:e.button!==0||e.shiftKey,moved:false});
+  try{stage.setPointerCapture(e.pointerId)}catch{}
+  const touch=e.pointerType==='touch';
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pan:!touch&&(e.button!==0||e.shiftKey),moved:false,touch});
   if(pointers.size>1)for(const p of pointers.values())p.moved=true;
+  if(touches().length>=2){touchLock=true;pinch=pinchState();if(follow){follow=false;zoom=1}}
 };
 stage.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
   if(Math.hypot(x-p.sx,y-p.sy)>4)p.moved=true;
-  if(!p.moved)return;
+  if(!p.moved){return}
+  if(p.touch){
+    p.x=x;p.y=y;
+    if(touches().length>=2){
+      const now=pinchState();
+      if(pinch&&now){
+        if(pinch.span>0)zoomAt(now.span/pinch.span,now.mx,now.my);
+        panX=clamp(panX-(now.mx-pinch.mx)/scale,-280,280);
+        panY=clamp(panY+(now.my-pinch.my)/scale,-205,205);
+      }
+      pinch=now;
+    }else if(!touchLock){
+      yaw-=dx*.008;tilt=clamp(tilt+dy*.005,.14,1.38);
+    }
+    return;
+  }
   if(pointers.size>1||p.pan){
     const q=[...pointers.values()].find(v=>v!==p);
     if(q)magnify(Math.hypot(x-q.x,y-q.y)/max(1,Math.hypot(p.x-q.x,p.y-q.y)));
@@ -691,9 +722,11 @@ stage.onpointermove=e=>{
 };
 stage.onpointerup=e=>{
   const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
-  if(p&&!p.moved&&!p.pan)tap(e.clientX,e.clientY);
+  pinch=touches().length>=2?pinchState():null;
+  if(!touches().length)touchLock=false;
+  if(p&&!p.moved&&!p.pan&&!(p.touch&&touchLock))tap(e.clientX,e.clientY);
 };
-stage.onlostpointercapture=stage.onpointercancel=e=>pointers.delete(e.pointerId);
+stage.onlostpointercapture=stage.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=touches().length>=2?pinchState():null;if(!touches().length)touchLock=false};
 addEventListener('keydown',e=>{
   if(living.fishing.stats.active&&!document.querySelector('dialog[open]')){if(e.code==='Escape'){e.preventDefault();living.stop();return}if(!['Space','KeyB'].includes(e.code))return}
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
@@ -734,7 +767,7 @@ window.DeckDemo={sim,view,project:p=>project(feet(p)),get mode(){return mode},ge
   get sailing(){return motion.state},get damage(){return damage.state},
   get flood(){return flood},get modules(){return modules},get rescue(){return rescue.state},
   get wind(){return wind.state},get speech(){return talk.active},get log(){return talk.log},
-  get paused(){return paused},get pose(){return {yaw,tilt,zoom,scale,spread,follow}},get stats(){return renderer.info.render}};
+  get paused(){return paused},get pose(){return {yaw,tilt,zoom,scale,spread,follow,panX,panY}},get camera(){return camera},get stats(){return renderer.info.render}};
 let prev=performance.now();
 function loop(now){
   const dt=clamp((now-prev)/1000,0,.13);prev=now;

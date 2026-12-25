@@ -2,7 +2,9 @@ window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,
 const $=id=>document.getElementById(id),D=DeckRoutine;
 const model=D.create({life,sim,tasks:rescue.state.tasks,motion,flood,duel,orders,
  legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
- speak(id,kind,phase){talk.speak(id,kind,D.lines[kind]?.[phase]??null)}});
+ speak(id,kind,phase,target=null){talk.speak(id,kind,D.lines[kind]?.[phase]??null,target);
+  // The patient answers the medic once treatment actually begins.
+  if(kind==='treat'&&phase===1&&target!==null&&window.DeckDialogue)talk.respond(target,id,DeckDialogue.patientLine(target,id,sim.crew[id].name),'reply',.4)}});
 const s=model.state;
 const status=document.createElement('button');status.id='routine-open';status.textContent='船员生活';$('life-toolbar').append(status);
 const panel=document.createElement('dialog');panel.id='routine-panel';panel.innerHTML='<h2>船员生活 · 行为树</h2><p id="routine-overview"></p><div id="routine-crew"></div><details><summary>休息位置与姿态（14处）</summary><div id="rest-locations"></div></details><details><summary>近期生活记录</summary><div id="routine-events"></div></details><p><button id="routine-close">返回甲板</button></p>';document.body.append(panel);
@@ -12,22 +14,24 @@ const meeting=document.createElement('div');meeting.id='morning-box';meeting.hid
 let meetingExpanded=false,meetingKey='',seenDay=0;
 const morningOpen=document.createElement('button');morningOpen.id='morning-open';morningOpen.textContent='朝会';$('life-toolbar').append(morningOpen);
 morningOpen.onclick=()=>{meetingExpanded=!meetingExpanded;meetingKey=''};
+function crewName(id){const c=sim.crew[id];return c?c.name+' · '+(DeckRoster.ROLES[c.role]||'船员'):'船员'}
+function crewChip(id){const c=sim.crew[id];return c?'<i class="crew-dot" style="background:'+c.color+'"></i><b>'+c.name+'</b><em>'+crewName(id).split(' · ')[1]+'</em>':''}
 function meetingDraw(){
  const m=s.meeting,active=['gathering','open'].includes(m.phase),fishing=document.body.classList.contains('fishing-mode');
  morningOpen.hidden=!active;morningOpen.textContent=m.phase==='open'?'朝会 · '+(m.decision?'事件抉择':'抽今日安排'):'朝会 '+(m.present||0)+'/'+(m.expected||0);
  if(m.phase==='open'&&seenDay!==m.day&&!fishing){seenDay=m.day;meetingExpanded=true}
  meeting.hidden=!meetingExpanded||fishing||!active&&!m.eventResult;
- const key=[m.day,m.phase,m.decision,m.eventResult,m.present].join('|');
+ const key=[m.day,m.phase,m.decision,m.eventResult,m.present,m.eventReply].join('|');
  if(key!==meetingKey){meetingKey=key;
-  let html='<button id="morning-close" aria-label="收起朝会">收起 ×</button><small>第 '+m.day+' 日 · 航海晨报</small>';
-  if(m.eventResult)html+='<h2>'+m.event.name+'</h2><p>'+m.eventResult+'</p><small>今日安排已执行，船员回到岗位。</small>';
-  else if(m.decision&&m.event)html+='<h2>海上见闻 · 事件抽卡</h2><div class="event-layout">'+DeckArt.card(m.event.art)+'<div><small>随机事件 · '+m.event.id.slice(-2)+' / 30</small><h3>'+m.event.name+'</h3><p>'+m.event.text+'</p><div class="event-actions"><button data-event="yes">同意<small>'+DeckAdventure.effects(m.event.yes)+'</small></button><button data-event="no">谢绝<small>'+DeckAdventure.effects(m.event.no)+'</small></button></div><p id="event-shortage"></p></div></div>';
-  else html+='<h2>抽取今日安排</h2><p id="morning-status">'+(m.phase==='open'?'三张安排卡已翻开，请选择一项。随后抽取一张航海事件。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+DeckArt.card(c.art)+'<h3>'+c.name+'</h3><small>'+c.text+'</small><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
+  let html='<button id="morning-close" aria-label="收起朝会">收起 ×</button><small>第 '+m.day+' 日 · 甲板朝会</small>';
+  if(m.eventResult)html+='<div class="event-speaker">'+crewChip(m.event.who)+'</div><h2>'+m.event.name+'</h2><blockquote class="event-quote">'+m.event.text+'</blockquote><p>'+m.eventResult+'</p><small>'+(m.eventReply||'')+'</small>';
+  else if(m.decision&&m.event)html+='<h2>船员提议</h2><div class="event-layout">'+DeckArt.card(m.event.art)+'<div><small>'+crewName(m.event.who)+' 走到船长面前 · 事件 '+m.event.id.slice(-2)+' / 30</small><h3>'+m.event.name+'</h3><blockquote class="event-quote">'+m.event.text+'</blockquote><div class="event-actions"><button data-event="yes">同意<small>'+DeckAdventure.effects(m.event.yes)+'</small></button><button data-event="no">谢绝<small>'+DeckAdventure.effects(m.event.no)+'</small></button></div><p id="event-shortage"></p></div></div>';
+  else html+='<h2>今日安排 · 船员提议</h2><p id="morning-status">'+(m.phase==='open'?'三张提议卡已翻开，请选择一项。随后听听还有谁要说话。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+DeckArt.card(c.art)+'<h3>'+c.name+'</h3><span class="plan-who">'+crewChip(c.who)+'提议</span><blockquote class="event-quote">'+c.text+'</blockquote><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
   meeting.innerHTML=html;$('morning-close').onclick=()=>{meetingExpanded=false};
   meeting.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>{if(!model.decide(b.dataset.policy))flash('船员未到齐、正在战备或加工食物不足');meetingKey=''});
-  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes'))flash(m.eventResult);else flash('资源不足或正在战备，尚未结算');meetingKey=''});
+  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes')){flash(m.eventResult);if(m.eventReply)talk.respond(m.event.who,6,m.eventReply,'reply',.1)}else flash('资源不足或正在战备，尚未结算');meetingKey=''});
  }
- meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&life.state.stock.food<14||!DeckAdventure.canPay(life.state.stock,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
+meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&life.state.stock.food<14||!DeckAdventure.canPay(life.state.stock,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
  const yes=meeting.querySelector('[data-event="yes"]');if(yes){yes.disabled=m.phase!=='open'||!DeckAdventure.canPay(life.state.stock,m.event.yes);$('event-shortage').textContent=yes.disabled?'库存不足：可谢绝本次提议。':''}
 }
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>船员生活验证</b></div><button id="debug-sickness">船员生病</button><button id="debug-hungry">全员饥饿</button><button id="debug-tired">全员疲劳</button><button id="debug-meeting">次日早会</button>';$('debug').append(debug);

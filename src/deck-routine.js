@@ -37,12 +37,12 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   const berth=sim.order(c.id,target.deck,target.x,target.z);
   if(!berth)return null;
   const j={kind,...target,...extra,path:c.path,elapsed:0,started:false};jobs.set(c.id,j);
-  speak(c.id,kind,0);return j;
+  speak(c.id,kind,0,extra.patient??null);return j;
  }
  function available(c){return c.id!==6&&c.id!==7&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
-  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
+  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
  }
  function decide(choice){
   const m=state.meeting,plan=m.cards?.find(v=>v.id===choice);if(m.phase!=='open'||m.decision||combat()||!plan)return false;
@@ -60,7 +60,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  function resolveEvent(yes){
   const m=state.meeting;if(m.phase!=='open'||!m.event||m.eventResult||combat()||typeof yes!=='boolean')return false;
   const effect=yes?m.event.yes:m.event.no;if(!A.apply(life,needs,effect,'朝会事件：'+m.event.name))return false;
-  m.eventResult=(yes?'同意':'谢绝')+' · '+A.effects(effect);m.phase='done';
+  m.eventResult=(yes?'同意':'谢绝')+' · '+A.effects(effect);m.eventReply=(yes?m.event.yesLine:m.event.noLine)||'';m.eventYes=yes;m.phase='done';
   for(const [id,j] of jobs)if(j.kind==='meeting')cancel(id);event(m.event.name+'：'+m.eventResult);return true;
  }
  function infect(id){const n=needs[id];if(!n||id===6||id===7||n.sick)return false;n.sick=true;event(sim.crew[id].name+'生病，需要诊治');return true}
@@ -130,7 +130,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   for(const [id,j] of jobs){
    const c=sim.crew[id],n=needs[id],t=tasks[id];
    const ready=!c.moving;
-   if(ready){j.elapsed+=dt;if(!j.started){j.started=true;speak(id,j.kind,1)}}
+   if(ready){j.elapsed+=dt;if(!j.started){j.started=true;speak(id,j.kind,1,j.patient??null)}}
    Object.assign(t,{kind:j.kind,action:ready?labels[j.kind]:'前往'+labels[j.kind],reason:'行为树：'+(n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+j.pose:labels[j.kind]),working:ready,progress:Math.min(1,j.elapsed/12),targetId:j.lamp??j.spot??j.patient??j.kind,deck:j.deck,x:j.x,z:j.z});
    if(!ready)continue;
    if(j.kind==='light'&&j.elapsed>=2){state.lamps[j.lamp].lit=true;event(c.name+'点亮船灯');cancel(id)}

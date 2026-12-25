@@ -37,6 +37,15 @@ const laundry=StackShip.group(world.levels[0].base);laundry.position.set(210,0,0
 StackShip.batch(laundry,p=>{for(const x of [0,65])p(x,-19,0,2,2,24,'#a4774b');p.line([0,-19,24],[65,-19,24],.6,'#c8be9b');for(let i=0;i<4;i++)p(9+i*14,-19,13,10,1,10,i%2?'#a4c0ce':'#e7dabb')});laundry.visible=false;
 const kinds=['fishing','deck','clothes','flag'];const labels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜'};
 const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash});
+// Anchor the fishing prompt to the captain's spot at the rail instead of a
+// fixed corner, clamped inside the viewport and kept clear of the bottom bar.
+const fishBtn=$('captain-fish');let fishAt='';
+function anchorFishing(){
+ if(fishBtn.hidden){fishAt='';fishBtn.style.left=fishBtn.style.top='';return}
+ const p=DeckDemo.project({x:350,y:198,z:26}),w=innerWidth,h=innerHeight,bw=fishBtn.offsetWidth||104,bh=fishBtn.offsetHeight||40;
+ const x=Math.max(8,Math.min(w-bw-8,p.x-bw/2)),y=Math.max(96,Math.min(h-190-bh,p.y-bh-34));
+ const at=Math.round(x)+','+Math.round(y);if(at===fishAt)return;fishAt=at;fishBtn.style.left=Math.round(x)+'px';fishBtn.style.top=Math.round(y)+'px';
+}
 function update(dt){
  life.update(dt,sim.crew.length);
  routine.update(dt);
@@ -72,7 +81,7 @@ function draw(clock,dt){
  document.body.style.backgroundColor=light<.2?'#071729':light<.5?'#725b64':'#b8dae5';
  $('stage').style.filter='brightness('+(.65+.35*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
- $('captain-fish').hidden=!safe()||!!captainJob;
+ $('captain-fish').hidden=!safe()||!!captainJob;anchorFishing();
  if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}
  laundry.visible=[...jobs.values()].some(j=>j.kind==='clothes');
  for(const [i,kit] of tools.entries()){

@@ -120,7 +120,7 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     const detached=fleet||narrow||!p||p.x<100||p.x>w-94-right||p.y<147||p.y>h-82;
     if(e.serial!==spoken){
       spoken=e.serial;
-      label(bubble.firstElementChild,e.name);
+      label(bubble.firstElementChild,e.to?e.name+' → '+e.to:e.name);
       label(bubble.lastElementChild,e.text);
       bubble.style.setProperty('--speaker',crew[e.id].color);
     }
@@ -163,7 +163,8 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     for(const b of bio.children)b.classList.remove('active');
     quotes.replaceChildren(...talk.log.map(e=>{
       const p=el('p',e.text);
-      p.prepend(el('b',e.name+' · '+(DeckTalk.labels[e.kind]||DeckSignals.labels[e.kind])+'　'));return p;
+      const kindLabel=DeckTalk.labels[e.kind]||DeckSignals.labels[e.kind]||window.DeckDialogue?.label(e.kind)||'说话';
+      p.prepend(el('b',(e.to?e.name+' → '+e.to:e.name)+' · '+kindLabel+'　'));return p;
     }));
     if(!talk.log.length)quotes.append(el('p','船员还没开口。'));
     quotes.scrollTop=0;

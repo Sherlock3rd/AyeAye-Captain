@@ -3,7 +3,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,p),'utf8');
 const scripts=['deck-physics','deck-adventure','deck-art','deck-life','deck-routine','deck-enemy-crew','deck-roster','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',
   'deck-people','deck-interior','deck-waves','deck-motion','deck-sea','deck-flood','deck-damage',
   'deck-rescue','deck-flood-fx','deck-control','deck-monitor','deck-wind','deck-lines-a',
-  'deck-lines-b','deck-voices','deck-watch','deck-signals','deck-routine-lines','deck-talk','deck-tools','deck-helm','deck-wheel',
+  'deck-lines-b','deck-voices','deck-watch','deck-signals','deck-routine-lines','deck-dialogue','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
   'deck-gunnery','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-life-view',
   'deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-view'];

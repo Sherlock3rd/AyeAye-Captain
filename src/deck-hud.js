@@ -13,7 +13,12 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,f
  const oldNav=document.querySelector('header nav');oldNav.id='debug-views';$('debug-menu').prepend(oldNav);
  const ship=oldNav.querySelector('[data-view="ship"]');
  const nodes=[layers.querySelector('[data-view="2"]'),layers.querySelector('[data-view="1"]'),layers.querySelector('[data-view="0"]'),ship];
- ['1 · 底舱','2 · 生活层','3 · 甲板','4 · 全船'].forEach((label,i)=>{nodes[i].textContent=label;nodes[i].title=label+'（快捷键 '+(i+1)+'）';layers.append(nodes[i])});
+ ['底舱','生活层','甲板','全船'].forEach((name,i)=>{
+  const b=nodes[i],label=(i+1)+' · '+name;
+  b.innerHTML='<span class="lv-glyph" aria-hidden="true"><i></i><i></i><i></i></span><span class="lv-key" aria-hidden="true">'+(i+1)+'</span><span class="lv-name">'+name+'</span>';
+  b.classList.add('lv','lv-'+i);b.setAttribute('aria-label',label);b.title=label+'（快捷键 '+(i+1)+'）';layers.append(b);
+ });
+ const lvMark=document.createElement('span');lvMark.className='lv-mark';lvMark.setAttribute('aria-hidden','true');lvMark.textContent='层级';layers.prepend(lvMark);
  const compass=make('section','hud-compass','');compass.className='panel';compass.setAttribute('aria-label','指北针');compass.append($('heading-row'));
  for(const n of [...$('helm-toggle').childNodes])if(n.nodeType===3&&n.textContent.includes('节'))n.textContent='';
  const bearing=make('small','compass-north','N · 北',$('heading-row'));
