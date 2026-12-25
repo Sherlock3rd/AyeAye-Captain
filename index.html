@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="app-version" content="0.10.0">
+<meta name="app-version" content="0.12.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
@@ -824,6 +824,40 @@ body.captain-hud #helm #helm-menu #maneuvers{visibility:visible}
 body.captain-hud #helm-menu .tactical-grid{grid-template-columns:repeat(2,1fr)}
 body.captain-hud #helm.folded{top:auto;height:auto;max-height:none}
 
+/* Layer switcher: a small deck-elevation glyph on each key, with the
+   active level lit like a lamp. */
+body.captain-hud #layers{align-items:center;gap:3px;padding:5px 6px 5px 8px;background:linear-gradient(180deg,#16394bee,#0f2b3bf2);border:1px solid #4f7b88;border-radius:14px;box-shadow:0 6px 18px #051c2a66,inset 0 1px 0 #ffffff12}
+body.captain-hud #layers .lv-mark{font-size:10px;letter-spacing:.18em;color:#7fa6b1;padding:0 6px 0 2px;writing-mode:vertical-rl;line-height:1;border-right:1px solid #3c6270;align-self:stretch;display:flex;align-items:center}
+body.captain-hud #layers button.lv{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:#a9c5cb;font:600 12px/1 system-ui;letter-spacing:.02em;transition:background .18s,color .18s,border-color .18s,transform .18s}
+body.captain-hud #layers button.lv:hover{background:#1f4a5c;color:#e8f3ee}
+body.captain-hud #layers button.lv.active{background:linear-gradient(180deg,#f7d488,#e0a94c);color:#1c2b33;border-color:#ffe7b0;box-shadow:0 2px 10px #e0a94c55}
+body.captain-hud #layers button.lv:focus-visible{outline:2px solid #ffe19b;outline-offset:2px}
+body.captain-hud #layers .lv-key{font:700 11px Consolas,monospace;width:16px;height:16px;line-height:16px;text-align:center;border-radius:4px;background:#0c2534;color:#8fb3bc;flex:none}
+body.captain-hud #layers button.lv.active .lv-key{background:#1c2b33;color:#ffd98a}
+body.captain-hud #layers .lv-glyph{display:flex;flex-direction:column;gap:2px;width:14px;flex:none}
+body.captain-hud #layers .lv-glyph i{display:block;height:2.5px;border-radius:1px;background:currentColor;opacity:.32}
+body.captain-hud #layers .lv-glyph i:nth-child(2){opacity:.55}
+body.captain-hud #layers button.lv.active .lv-glyph i{opacity:.28}
+body.captain-hud #layers .lv-0 .lv-glyph i:nth-child(3),
+body.captain-hud #layers .lv-1 .lv-glyph i:nth-child(2),
+body.captain-hud #layers .lv-2 .lv-glyph i:nth-child(1){opacity:1;background:#ffd27a;box-shadow:0 0 6px #ffd27a88}
+body.captain-hud #layers button.lv.active .lv-glyph i{background:#1c2b33;box-shadow:none;opacity:.3}
+body.captain-hud #layers button.lv.active .lv-glyph i:nth-child(2){opacity:.55}
+body.captain-hud #layers button.lv.active .lv-glyph i:nth-child(3){opacity:1;background:#1c2b33;box-shadow:none}
+@media(max-width:1100px){
+ body.captain-hud #layers .lv-mark{display:none}
+ body.captain-hud #layers button.lv{padding:0 9px 0 7px;gap:5px}
+}
+@media(max-width:600px){
+ body.captain-hud #layers{left:8px;right:8px;top:118px;gap:3px;padding:4px;border-radius:12px}
+ body.captain-hud #layers button.lv{flex:1;justify-content:center;height:34px;padding:0 4px;gap:4px;font-size:11px}
+ body.captain-hud #layers .lv-glyph{display:none}
+}
+@media(max-height:520px) and (min-width:601px){
+ body.captain-hud #layers{width:auto}body.captain-hud #layers button.lv{padding:0 7px;flex:none}
+ body.captain-hud #layers .lv-glyph{display:none}
+ body.captain-hud #life-toolbar{left:auto;right:210px;max-width:calc(100vw - 420px)}
+}
 body.captain-hud #morning-box{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:min(850px,94vw);max-width:94vw;max-height:82vh;overflow:auto;box-sizing:border-box;padding:20px;box-shadow:0 20px 100px #001923cc;border:1px solid #bca26c;background:#102d3af7}
 #morning-box h2{margin:0 0 8px;color:#f5dfac;font-size:24px}#morning-box p{line-height:1.6}#morning-box .card-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 #morning-box .plan-card{display:flex;flex-direction:column;text-align:left;border:1px solid #779295;background:#214653;color:#f9e8bf;padding:10px;border-radius:12px;transition:transform .2s,background .2s;animation:deal .45s both}
@@ -832,11 +866,28 @@ body.captain-hud #morning-box{top:50%;bottom:auto;left:50%;right:auto;transform:
 #morning-box .plan-card{height:auto;min-width:0;align-items:stretch;justify-content:flex-start;gap:6px}#morning-box svg,#catch-grid svg,#catch-detail svg,#catch-result svg{height:auto;stroke:none;flex-shrink:0;display:block}#morning-box .event-actions button{height:auto;min-height:70px;display:block}#catch-grid button{height:auto;display:block;min-width:0}#catch-book-open{height:auto;margin-top:10px}#fish-box>button{display:inline-flex;margin:3px 4px 0 0}#catch-result svg{max-height:85px}
 #catch-book header{pointer-events:auto;height:auto;width:auto;inset:auto;transform:none;box-shadow:none;z-index:auto}#catch-book{overflow:auto}#catch-grid button svg{height:90px}#catch-result{min-height:60px}
 @keyframes deal{from{opacity:0;transform:translateY(25px) rotate(-3deg)}to{opacity:1;transform:translateY(0) rotate(0)}}
-body.captain-hud #captain-fish{position:fixed;right:22px;bottom:150px;z-index:16;background:#244f60;color:#ffe3a1;border:1px solid #c7ad6b;border-radius:24px;padding:13px 22px;box-shadow:0 5px 25px #07273466;font:700 15px system-ui}#captain-fish[hidden]{display:none!important}
+body.captain-hud #captain-fish{position:fixed;left:0;top:0;right:auto;bottom:auto;z-index:16;background:#244f60;color:#ffe3a1;border:1px solid #c7ad6b;border-radius:24px;padding:13px 22px;box-shadow:0 5px 25px #07273466;font:700 15px system-ui}#captain-fish[hidden]{display:none!important}
 body.fishing-mode #monitor,body.fishing-mode #helm,body.fishing-mode #layers,body.fishing-mode #bottom-nav,body.fishing-mode #hud-compass,body.fishing-mode #debug-toggle{visibility:hidden}body.fishing-mode #stage{pointer-events:none}body.fishing-mode #fish-box{bottom:24px;width:min(500px,90vw);box-sizing:border-box;border:1px solid #88a6a6;box-shadow:0 10px 35px #00182488;padding:16px;border-radius:14px;background:#102d3af5}#fish-status{display:block;line-height:1.7;min-height:44px}#fish-box button{padding:10px 15px;border-radius:8px;border:1px solid #779a9d;background:#284e5b;color:#ffe5b1;touch-action:none}#reel-fish{font-weight:bold;user-select:none}#fish-meter{border-radius:8px;overflow:hidden}#fish-meter.fight{background:linear-gradient(90deg,#955a5b 0 12%,#508c74 12% 88%,#955a5b 88%)}#fish-marker{transition:left .04s}#fish-progress{height:5px;background:#193f51;margin:8px 0}#fish-progress i{display:block;height:100%;background:#e7c36e}#catch-result{display:flex;align-items:center;gap:12px}#catch-result:empty{display:none}#catch-result svg{width:100px;flex-shrink:0}#catch-result p{margin:0;line-height:1.6;font-size:12px}#fishing-caption{position:fixed;top:110px;left:50%;transform:translateX(-50%);color:#fff0c5;background:#102c3bdd;padding:9px 20px;border-radius:20px;z-index:15;pointer-events:none;text-align:center}
 #catch-book{width:min(950px,94vw);max-height:85vh;box-sizing:border-box;border:1px solid #b9a06a;background:#102d3a;color:#f6e1b2;border-radius:16px;padding:24px}#catch-book::backdrop{background:#001925bd}#catch-book header{position:static!important;display:flex!important;justify-content:space-between;padding:0!important;background:none!important;border:0!important}#catch-book h2{margin:0}#catch-book button{background:#315762;color:#ffe9ba;border:1px solid #7d9da2;border-radius:8px;padding:8px}#catch-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:15px 0}#catch-grid button{text-align:left;padding:8px}#catch-grid svg{width:100%;height:90px}#catch-grid small{display:block;font-size:10px;line-height:1.6}#catch-detail{background:#1e404d;padding:14px;border-radius:10px;line-height:1.7}#catch-detail svg{width:160px;float:left;margin-right:12px}#catch-detail:after{content:'';display:block;clear:both}#catch-detail ul{max-height:140px;overflow:auto}#book-save-warning{color:#edb882}
-@media(max-width:600px){body.captain-hud #morning-box{padding:12px;max-height:80vh}#morning-box .card-row{gap:5px}#morning-box .plan-card{padding:5px;margin:0}#morning-box h3{font-size:14px}#morning-box small{font-size:11px}#morning-box .event-layout{grid-template-columns:1fr}#morning-box .event-layout>svg{max-height:110px}#morning-box h2{font-size:19px}#catch-grid{grid-template-columns:repeat(3,1fr)}#catch-book{padding:14px}#catch-detail svg{width:100px}body.captain-hud #captain-fish{bottom:150px;right:12px;padding:11px 16px}body.fishing-mode #fish-box{bottom:12px;padding:12px}#fishing-caption{top:103px;font-size:12px;width:70%}}
+@media(max-width:600px){body.captain-hud #morning-box{padding:12px;max-height:80vh}#morning-box .card-row{gap:5px}#morning-box .plan-card{padding:5px;margin:0}#morning-box h3{font-size:14px}#morning-box small{font-size:11px}#morning-box .event-layout{grid-template-columns:1fr}#morning-box .event-layout>svg{max-height:110px}#morning-box h2{font-size:19px}#catch-grid{grid-template-columns:repeat(3,1fr)}#catch-book{padding:14px}#catch-detail svg{width:100px}body.captain-hud #captain-fish{padding:11px 16px}body.fishing-mode #fish-box{bottom:12px;padding:12px}#fishing-caption{top:103px;font-size:12px;width:70%}}
 @media(max-height:500px){body.fishing-mode #fish-box{left:auto;right:12px;transform:none;width:300px;bottom:8px;padding:10px}#fish-status{font-size:12px;min-height:0}#catch-result svg{width:60px}#fishing-caption{top:60px;left:25%;font-size:12px}#morning-box svg{max-height:85px}}
+
+/* Crew-first proposals: every card names the sailor who raised it. */
+#morning-box .plan-who,#morning-box .event-speaker{display:flex;align-items:center;gap:6px;font-size:12px;color:#d8e7e2;margin:2px 0}
+#morning-box .crew-dot{display:inline-block;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #0f2b38;flex:none}
+#morning-box .plan-who b,#morning-box .event-speaker b{color:#ffe2a4}
+#morning-box .plan-who em,#morning-box .event-speaker em{font-style:normal;color:#9fbdc2;font-size:11px}
+#morning-box .event-quote{position:relative;margin:6px 0;padding:8px 10px 8px 12px;background:#fff1d3;color:#22303a;border-radius:8px;font-size:13px;line-height:1.6;font-weight:600}
+#morning-box .event-quote:before{content:'';position:absolute;left:14px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#fff1d3}
+#morning-box .plan-card .event-quote{font-size:12px;flex:1}
+/* Fishing prompt hangs above the captain's spot at the rail. */
+body.captain-hud #captain-fish{transition:left .12s linear,top .12s linear}
+body.captain-hud #captain-fish:after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:8px solid transparent;border-bottom:0;border-top-color:#c7ad6b}
+body.captain-hud #captain-fish:before{content:'🎣';margin-right:6px}
+body.fishing-mode #fishing-caption{top:76px}
+body.fishing-mode #speech.radio{top:128px!important}
+/* Rare catch banner hint in the result card. */
+#catch-result .rare-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#b8473a;color:#ffe9b0;font-size:11px}
 </style></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -1081,46 +1132,46 @@ const api={create,step};if(typeof module!=='undefined'&&module.exports)module.ex
 (function(root){
 'use strict';
 const plans=[
- {id:'rations',name:'热饭暖心',art:'feast',text:'今天给全员加餐。',effect:'加工食物 −14 · 饥饿 −25'},
- {id:'rest',name:'轮班休整',art:'rest',text:'调换值班，让疲惫的人歇一歇。',effect:'全员疲劳 −20'},
- {id:'care',name:'清洁巡诊',art:'care',text:'优先卫生和病情巡查。',effect:'今日生病概率降低 55%'},
- {id:'stores',name:'补给交换',art:'trade',text:'拿出一批货物，换取航行补给。',effect:'货物 −3 · 淡水 +12 · 鲜食 +4',changes:{cargo:-3,water:12,raw:4}},
- {id:'maintenance',name:'整备甲板',art:'water',text:'用木料整修清洁工位。',effect:'修材 −4 · 清洁度 +25',changes:{timber:-4}},
- {id:'festival',name:'举杯鼓劲',art:'feast',text:'举杯庆祝又一个航行日。',effect:'酒 −2 · 生活士气 +5',changes:{rum:-2,morale:5}}
+ {id:'rations',name:'热饭暖心',art:'feast',who:2,text:'船长，锅里还有余粮，我给大伙儿加一顿热饭，成不成？',effect:'加工食物 −14 · 饥饿 −25'},
+ {id:'rest',name:'轮班休整',art:'rest',who:13,text:'船长，弟兄们眼皮都打架了。我重新排排班，让乏的人歇口气？',effect:'全员疲劳 −20'},
+ {id:'care',name:'清洁巡诊',art:'care',who:3,text:'船长，舱里潮气重，我带人把铺位擦洗一遍，再挨个巡诊。',effect:'今日生病概率降低 55%'},
+ {id:'stores',name:'补给交换',art:'trade',who:12,text:'船长，库里的货压着也是压着，换点淡水和鲜鱼回来吧？',effect:'货物 −3 · 淡水 +12 · 鲜食 +4',changes:{cargo:-3,water:12,raw:4}},
+ {id:'maintenance',name:'整备甲板',art:'water',who:8,text:'船长，甲板有几块板子松了，给我些木料，我带人整一整。',effect:'修材 −4 · 清洁度 +25',changes:{timber:-4}},
+ {id:'festival',name:'举杯鼓劲',art:'feast',who:14,text:'船长，航了这些天，让大家伙儿举一杯吧！',effect:'酒 −2 · 生活士气 +5',changes:{rum:-2,morale:5}}
 ];
 const rows=[
- ['一杯归乡酒','老水手想举杯祝愿平安返航。',{rum:-2,morale:6},{morale:-1},'feast'],
- ['渔网破洞','渔网需要补线，修好后能换回一篮鲜鱼。',{timber:-3,raw:8},{},'fish'],
- ['客船换水','擦肩而过的客船愿意用淡水换货。',{cargo:-3,water:14},{},'trade'],
- ['甲板小宴','厨师提议用库存办一场甲板聚餐。',{food:-8,rum:-1,morale:8},{},'feast'],
- ['守夜津贴','夜班水手想领取一份额外物资。',{cargo:-2,morale:5},{morale:-2},'rest'],
- ['晒制鱼干','厨师请求用淡水处理鲜鱼，晒成耐存食物。',{raw:-6,water:-2,food:8},{},'fish'],
- ['以酒换粮','商船愿意交换他们多余的口粮。',{rum:-3,food:12},{},'trade'],
- ['修缮吊床','木匠想用木料给大家修整休息区。',{timber:-5,morale:7},{},'rest'],
- ['节水日','水手长建议限量用水，大家会有些不快。',{water:8,morale:-5},{},'water'],
- ['减餐储粮','是否缩减今天的口粮，把食物留给长航程？',{food:6,morale:-5},{},'feast'],
- ['救起漂流者','一艘小筏需要食物和水，他们愿以货物答谢。',{food:-4,water:-6,cargo:5,morale:2},{morale:-3},'water'],
- ['弃货取材','拆开一批货箱，可以取出可用木料。',{cargo:-4,timber:10},{},'trade'],
- ['炮弹交易','补给船愿意拿炮弹交换木料。',{timber:-6,ammo:16},{},'trade'],
- ['医务储备','船医提议把两箱货交换为消毒用酒。',{cargo:-2,rum:4},{},'care'],
- ['淡水洗浴','用一部分淡水让大家洗净盐渍。',{water:-10,morale:8},{},'water'],
- ['丰收献厨','把刚得的鲜鱼分给厨师，准备一顿热饭。',{raw:-5,water:-1,food:7},{},'fish'],
- ['旧帆拆线','拆售一批备用织物，换回少量补给。',{cargo:-3,food:5,water:5},{},'trade'],
- ['港湾传闻','用一瓶酒请过路渔夫指点渔场，获赠鲜鱼。',{rum:-1,raw:4},{},'fish'],
- ['夜班争执','拿出酒和食物调解两班水手的争执。',{rum:-1,food:-3,morale:6},{morale:-3},'rest'],
- ['木匠练手','批准木匠练习制作精巧货品。',{timber:-5,cargo:4},{},'trade'],
- ['储水桶改造','拆一批货箱改装储水，收集雨水。',{cargo:-2,timber:-2,water:12},{},'water'],
- ['鲜鱼换酒','渔船愿用好酒换取我们的鲜鱼。',{raw:-8,rum:4},{},'fish'],
- ['打捞旧木','额外配餐鼓励水手打捞一片浮木。',{food:-4,timber:9},{},'trade'],
- ['火药商请求','一位商人求购炮弹，并以货物结算。',{ammo:-12,cargo:6},{},'trade'],
- ['讲故事之夜','发些饮食，让老水手给大家讲航海故事。',{food:-4,rum:-1,morale:7},{},'rest'],
- ['清洁奖励','用一份货物作为全船大扫除的奖励。',{cargo:-1,water:-3,morale:5},{},'care'],
- ['口粮换修材','路过工船愿拿木料换取热食。',{food:-6,timber:10},{},'trade'],
- ['节庆礼物','把一批货品分给全船，纪念这段航程。',{cargo:-5,morale:10},{},'feast'],
- ['最后一轮酒','是否收回配酒，补入医务储备？',{rum:3,morale:-4},{},'care'],
- ['丰盛早餐','动用鲜食与淡水，给今天一个好开头。',{raw:-4,water:-2,morale:6},{},'feast']
+ ['一杯归乡酒',14,'船长，我想敬大伙一杯，祝咱们平平安安回家。',{rum:-2,morale:6},{morale:-1},'feast','好！这杯敬 nemesis，敬船长！','……也是，酒得省着点。'],
+ ['渔网破洞',14,'船长，渔网破了个洞，给我点修材，我补好了换筐鲜鱼。',{timber:-3,raw:8},{},'fish','补好了！明早就有鲜鱼下锅。','那我把网先晾着。'],
+ ['客船换水',12,'船长，旁边那条客船想拿淡水换咱们的货，划算。',{cargo:-3,water:14},{},'trade','成交，水已经抬上来了。','我回他们一声，不做这买卖。'],
+ ['甲板小宴',2,'船长，今儿天气好，让我在甲板上摆一桌吧？',{food:-8,rum:-1,morale:8},{},'feast','得嘞！我这就去张罗。','那我把熟食留着，省点。'],
+ ['守夜津贴',13,'船长，夜班的人熬得辛苦，想从库里领点东西当津贴。',{cargo:-2,morale:5},{morale:-2},'rest','我替夜班的谢过船长。','我去跟他们说，再撑一撑。'],
+ ['晒制鱼干',2,'船长，鲜鱼放不住，给我点水，我把它晒成鱼干。',{raw:-6,water:-2,food:8},{},'fish','晒上两天，能存好久。','那得赶紧把鲜鱼吃了。'],
+ ['以酒换粮',12,'船长，商船酒多粮少，咱们拿酒换口粮，不亏。',{rum:-3,food:12},{},'trade','换回来了，全是好口粮。','那我去回了他们。'],
+ ['修缮吊床',8,'船长，有几张吊床的绳子朽了，给我些木料，我修一修。',{timber:-5,morale:7},{},'rest','今晚弟兄们能睡个安稳觉。','先凑合着用吧。'],
+ ['节水日',13,'船长，水仓见底了，今天定个节水日吧，大伙儿会有些怨言。',{water:8,morale:-5},{},'water','我挨个去说，今天都省着用。','那我去想想别的法子。'],
+ ['减餐储粮',2,'船长，熟食不多，要不今天每人少吃一口，给后面的路留着？',{food:6,morale:-5},{},'feast','那我盛饭时手紧着点。','那还是让大家吃饱。'],
+ ['救起漂流者',11,'船长，前方漂来一只小筏，上头有人招手！',{food:-4,water:-6,cargo:5,morale:2},{morale:-3},'water','他们愿意拿货物答谢，我这就去接。','……明白，我把望远镜挪开。'],
+ ['弃货取材',8,'船长，那批货箱拆了能出不少好木料，给我些货吧。',{cargo:-4,timber:10},{},'trade','我这就去拆，钉子都留着。','货留着，木料我再想办法。'],
+ ['炮弹交易',12,'船长，补给船想拿炮弹换咱们的木料。',{timber:-6,ammo:16},{},'trade','炮弹入库，我点过了。','木料留着修船，我跟他们说不换。'],
+ ['医务储备',3,'船长，药箱里酒不够了，我拿两箱货去换点消毒用的酒吧。',{cargo:-2,rum:4},{},'care','有酒就好办，伤员我盯着。','那我省着用。'],
+ ['淡水洗浴',14,'船长，大伙儿身上都是盐渍，放点淡水让大家洗个澡吧？',{water:-10,morale:8},{},'water','谢谢船长！我先去打水。','那……再忍忍吧。'],
+ ['丰收献厨',2,'船长，把刚得的鲜鱼交给我，我给大家做顿热饭！',{raw:-5,water:-1,food:7},{},'fish','鱼真肥！我这就下锅。','那我把鱼留着。'],
+ ['旧帆拆线',12,'船长，库里有几面旧帆，拆了线能换点粮食和水。',{cargo:-3,food:5,water:5},{},'trade','旧帆拆了，线还能缝东西。','旧帆先留着。'],
+ ['港湾传闻',14,'船长，我想拿瓶酒请路过的渔夫喝一杯，打听打听鱼群在哪儿。',{rum:-1,raw:4},{},'fish','那渔夫说东边有鱼群，还送了咱们几条鲜鱼！','那我自己去碰碰运气。'],
+ ['夜班争执',13,'船长，夜班有几个人吵起来了，拿点酒和吃的，我去调停。',{rum:-1,food:-3,morale:6},{morale:-3},'rest','一顿酒菜下去，都和气了。','那我硬着头皮去说。'],
+ ['木匠练手',8,'船长，我想拿点木料练练手，做几件精巧的货。',{timber:-5,cargo:4},{},'trade','做成了，能换不少货。','那我先不碰料了。'],
+ ['储水桶改造',8,'船长，拆两个货箱能改出个接雨水的桶。',{cargo:-2,timber:-2,water:12},{},'water','桶改好了，雨水都接住了。','那货箱留着。'],
+ ['鲜鱼换酒',14,'船长，渔船想拿好酒换咱们的鲜鱼，换不换？',{raw:-8,rum:4},{},'fish','换了！酒我抱回来了。','那我把鱼送厨房去。'],
+ ['打捞旧木',1,'船长，前头漂着一片浮木，给大伙儿加个餐，我带人去捞上来。',{food:-4,timber:9},{},'trade','这块木头结实，够修好几处。','那算了，随它漂走。'],
+ ['火药商请求',12,'船长，有个商人想买咱们的炮弹，拿货来换。',{ammo:-12,cargo:6},{},'trade','货点清了，炮弹我交出去了。','炮弹留着，他走的时候不太高兴。'],
+ ['讲故事之夜',5,'船长，今晚没什么事，给点吃喝，我给大家讲个航海故事。',{food:-4,rum:-1,morale:7},{},'rest','那我从咱们出航那天讲起。','那我把故事先记在纸上。'],
+ ['清洁奖励',3,'船长，舱里该大扫除了，拿一份货当奖励，大家伙儿会抢着干。',{cargo:-1,water:-3,morale:5},{},'care','大伙儿干得可起劲了。','那我多巡两趟。'],
+ ['口粮换修材',12,'船长，路过的工船想拿木料换咱们的热食。',{food:-6,timber:10},{},'trade','木料到了，够修桅杆的。','那热食留着。'],
+ ['节庆礼物',0,'船长，出航到今天不容易，把一批货分给大家当个念想吧。',{cargo:-5,morale:10},{},'feast','大伙儿都高兴坏了。','……嗯，还是留作正用。'],
+ ['最后一轮酒',3,'船长，今晚这轮酒能不能收回？我想补进医务储备。',{rum:3,morale:-4},{},'care','那今晚我以茶代酒，敬船长。','那这轮酒照常发。'],
+ ['丰盛早餐',2,'船长，明天早上我想动用鲜鱼和淡水，给大家一个像样的早晨。',{raw:-4,water:-2,morale:6},{},'feast','交给我，保准香！','那明早还是老样子。']
 ];
-const events=rows.map(([name,text,yes,no,art],i)=>({id:'event-'+String(i+1).padStart(2,'0'),name,text,yes,no,art}));
+const events=rows.map(([name,who,text,yes,no,art,yesLine,noLine],i)=>({id:'event-'+String(i+1).padStart(2,'0'),name,who,text,yes,no,art,yesLine,noLine}));
 const speciesRows=[
  ['银鳞沙丁','fish',.08,.35,12,25,'#a8dce6','银色小鱼，常成群追逐浮漂。'],
  ['蓝背鲭鱼','fish',.3,1.5,25,48,'#4e99bc','蓝背带条纹，挣扎时横向疾游。'],
@@ -1275,12 +1326,12 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   const berth=sim.order(c.id,target.deck,target.x,target.z);
   if(!berth)return null;
   const j={kind,...target,...extra,path:c.path,elapsed:0,started:false};jobs.set(c.id,j);
-  speak(c.id,kind,0);return j;
+  speak(c.id,kind,0,extra.patient??null);return j;
  }
  function available(c){return c.id!==6&&c.id!==7&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
-  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
+  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
  }
  function decide(choice){
   const m=state.meeting,plan=m.cards?.find(v=>v.id===choice);if(m.phase!=='open'||m.decision||combat()||!plan)return false;
@@ -1298,7 +1349,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  function resolveEvent(yes){
   const m=state.meeting;if(m.phase!=='open'||!m.event||m.eventResult||combat()||typeof yes!=='boolean')return false;
   const effect=yes?m.event.yes:m.event.no;if(!A.apply(life,needs,effect,'朝会事件：'+m.event.name))return false;
-  m.eventResult=(yes?'同意':'谢绝')+' · '+A.effects(effect);m.phase='done';
+  m.eventResult=(yes?'同意':'谢绝')+' · '+A.effects(effect);m.eventReply=(yes?m.event.yesLine:m.event.noLine)||'';m.eventYes=yes;m.phase='done';
   for(const [id,j] of jobs)if(j.kind==='meeting')cancel(id);event(m.event.name+'：'+m.eventResult);return true;
  }
  function infect(id){const n=needs[id];if(!n||id===6||id===7||n.sick)return false;n.sick=true;event(sim.crew[id].name+'生病，需要诊治');return true}
@@ -1368,7 +1419,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   for(const [id,j] of jobs){
    const c=sim.crew[id],n=needs[id],t=tasks[id];
    const ready=!c.moving;
-   if(ready){j.elapsed+=dt;if(!j.started){j.started=true;speak(id,j.kind,1)}}
+   if(ready){j.elapsed+=dt;if(!j.started){j.started=true;speak(id,j.kind,1,j.patient??null)}}
    Object.assign(t,{kind:j.kind,action:ready?labels[j.kind]:'前往'+labels[j.kind],reason:'行为树：'+(n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+j.pose:labels[j.kind]),working:ready,progress:Math.min(1,j.elapsed/12),targetId:j.lamp??j.spot??j.patient??j.kind,deck:j.deck,x:j.x,z:j.z});
    if(!ready)continue;
    if(j.kind==='light'&&j.elapsed>=2){state.lamps[j.lamp].lit=true;event(c.name+'点亮船灯');cancel(id)}
@@ -1404,7 +1455,6 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
 }
 const api={create,spots,labels,lines};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
 })(typeof window==='undefined'?globalThis:window);
-
 ;
 (function(root){
 'use strict';
@@ -6884,6 +6934,22 @@ root.DeckLines.forEach((c,id)=>{root.DeckSignals.pools[id].fishing=[...catches]}
 })(window);
 
 ;
+/* Conversational answers: the crew replies to whoever spoke to them last,
+   and cheers the captain's catch. Kept apart from the watch book so each
+   sailor still owns exactly 1,000 watch lines. */
+(function(root){
+'use strict';
+const replies=[["听你的，{to}。灯我记着呢。","你这么说，我就放心了。","嗯，回头我替你多看一眼。","好，我记下了。","这话我爱听，{to}。"],["嘿，你倒是提醒我了。","成，回头我帮你看看。","你这话，我揣兜里了。","哈哈，就你会说。","我听着呢，你接着说。"],["那可得多给我留一口。","行啊，等会儿多盛你一碗。","你这么说我可记仇了。","好嘞，我这就去烧水。","说得我肚子都叫了。"],["你哪里不舒服就告诉我。","别硬撑，来我这儿看看。","说得对，先顾好自己。","嗯，回头我替你瞧瞧。","那今晚早点歇着。"],["这话在理，我认。","行，回头我多盯两眼。","你少来，干你的活去。","嘿，咱俩想到一块儿了。","好，就这么办。"],["你这话，值得记下来。","有意思，我记本子上了。","嗯，我也这么想过。","说来听听，后来呢？","你比我先想明白了。"],["你们聊，我听着。","说得好，回头再说。","好，我记下了。","嗯，辛苦你们了。","这话在理。"],["舵我盯着呢，你们聊。","嗯，风我听着呢。","好，回头我看看航向。","你们说，我听着。","这话在理。"],["这话不假，{to}。","我回头给你做个小玩意儿。","嗯，我这刨子先放下。","你说得对，我记着。","嘿，你倒提醒我了。"],["那你可得教教我。","哈，说得轻巧。","回头我请你喝碗热汤。","好，我听你的。","你这张嘴，真会说。"],["浪尖那会儿，确实难瞄。","好，回头我多练两轮。","你这话，我认。","嘿，咱俩想一块儿了。","嗯，我听清了。"],["我在上头都看见了。","嗯，那个方向我也在盯着。","回头我给你指一处水色。","好，你说了我记下。","你说得对。"],["账我记着呢，错不了。","好，回头我点点数。","这话得跟船长说说。","嗯，我记在账本上了。","你说得在理。"],["交班的事我记着。","这话我回头在朝会上提。","好，就这么办。","你说得对，{to}。","嗯，我顺路去看看。"],["那敢情好呀！","哈哈，就这么说定了！","回头我给你带条小鱼。","你这话真暖心。","好呀好呀，我这就去。"],["目标，我盯上了。","嗯，风向我也看着呢。","好，回头我算算时机。","你这话，在理。","嗯，我听清了。"]];
+const cheers={fish:["船长好手艺！","这条可真不小！","今晚有口福了！","放桶里，我来提！","好家伙，真有劲儿！"],junk:["噗，船长这运气！","靴子归我，我脚大！","挂起来晾晾吧！","船长，下回换个地儿？","这靴子还能穿！"],salvage:["来，搭把手！","往这边抬！","嘿哟，还挺沉！","放甲板上拆拆看。","木料还能用！"],relic:["这东西有年头了。","我来擦擦。","船长，收好了。","这个放柜里吧。","真好看啊。"],treasure:["快打开看看！","是宝匣！","船长真行！","我来数数！","见者有份吧？"]};
+const pools=root.DeckSignals.pools;
+Object.keys(replies).forEach(id=>{pools[id].reply=replies[id].map(t=>t)});
+const patient=['谢了，{to}，我好多了。','嘶……轻点，{to}。','麻烦你了，{to}。','我还能撑，别担心。','{to}，这酒可真辣。'];
+root.DeckDialogue={replies,cheers,patient,
+  patientLine(id,to,name){return patient[(id+to)%patient.length].replace('{to}',name||'')},
+  cheer(id,kind,index){const list=cheers[kind]||cheers.fish;return list[(index+(id%3))%list.length]},
+  label(kind){return kind==='reply'?'答话':kind==='cheer'?'喝彩':''}};
+})(window);
+;
 /* Speech follows the live action transition. Keep all simultaneous reports
    in the log, but allow just one bubble over the scene at any moment. */
 (function(root){
@@ -6891,7 +6957,7 @@ root.DeckLines.forEach((c,id)=>{root.DeckSignals.pools[id].fishing=[...catches]}
 const labels={patrol:'巡视',chat:'闲聊',manual:'领命',wind:'风向变化',trim:'调帆',storm:'恶劣海况',
   leak:'赶去堵漏',patch:'封堵',sealed:'补好破口',pump:'泵水',fire:'灭火',rescue:'救护',injured:'受伤',retreat:'撤离'};
 Object.assign(labels,root.DeckVoiceLabels);
-const rank={patrol:0,chat:0,manual:5,wind:3,trim:5,storm:2,leak:8,patch:9,sealed:10,
+const rank={patrol:0,chat:0,reply:1,cheer:10,manual:5,wind:3,trim:5,storm:2,leak:8,patch:9,sealed:10,
   fishing:10,hooked:13,crossing:14,sighted:11,victory:16,defeat:16,clearSea:16,incoming:13,
   critical:14,danger:12,hit:8,takeover:10,helm:9,loaded:4,station:4,
   pump:5,fire:6,rescue:6,injured:7,retreat:5};
@@ -6901,6 +6967,8 @@ function create(library){
   let hazard=0,impacts=0,nextHit=0,nextHazard=0,reporterIndex=0;
   const forecast=['calm','swell','storm','cross','squall','giant'];
   const options=(id,k)=>library[id]?.lines[k]||root.DeckSignals?.pools[id]?.[k];
+  const replies=[];
+  const replyText=(id,target)=>{const bag=choose(id,'reply');return bag?bag.replace('{to}',library[target]?.name||''):null};
   const priority=e=>e.command?20:rank[e.kind]??6;
   function choose(id,kind){
     const key=id+'/'+kind,lines=options(id,kind);
@@ -6916,9 +6984,10 @@ function create(library){
     }
     return bag.last=bag.items.pop();
   }
-  function say(id,kind,command=false,text=null){
+  function say(id,kind,command=false,text=null,target=null){
     if(!options(id,kind)?.length)return;
     const entry={id,kind,time:now,name:library[id].name,text:text??choose(id,kind),serial:++serial};
+    if(target!==null&&target!==undefined&&target!==id&&library[target]){entry.to=library[target].name;entry.toId=target}
     log.unshift(entry);
     if(log.length>90)log.pop();
     if(command){
@@ -6927,7 +6996,7 @@ function create(library){
       nextIdle=now+6;
     }else if(!pending.has(id)||priority(pending.get(id))<=priority(entry))pending.set(id,entry);
   }
-  function speak(id,kind,text=null){say(id,kind,id===6,text)}
+  function speak(id,kind,text=null,target=null){say(id,kind,id===6,text,target)}
   function update(dt,crew,tasks,modules,sea,wind,damage,flood){
     if(!(dt>0))return;
     now+=dt;
@@ -6942,7 +7011,7 @@ function create(library){
           !(pending.get(i)?.kind in (root.DeckSignals?.labels||{})))pending.delete(i);
         if(sealed)say(i,'sealed');
         if(kind==='patch'&&(changed||t.working))say(i,t.working?'patch':'leak');
-        else if(changed&&['manual','injured','retreat'].includes(kind))say(i,kind);
+        else if(changed&&['manual','injured','retreat'].includes(kind))say(i,kind,false,null,kind==='manual'&&i!==6?6:null);
         else if(t.working&&['pump','trim','rescue','fire','refit'].includes(kind))say(i,kind);
       }
       previous[i]={kind,id:t.targetId,working:t.working};
@@ -6986,12 +7055,29 @@ function create(library){
     if(active&&(now>=active.until||now-active.start>1.2&&
       (active.kind==='leak'&&tasks[active.id].working||
        ['patch','fire','trim','pump','rescue'].includes(active.kind)&&!tasks[active.id].working)))active=null;
-    for(const [id,e] of pending)if(now-e.time>4.4)pending.delete(id);
+    for(const [id,e] of pending)if(now-e.time>(e.kind==='reply'?6:4.4))pending.delete(id);
     if(!active&&!pending.size&&now>=nextIdle&&idle.length){
       const id=idle[turn++%idle.length],p=crew[id];
       const friend=idle.find(j=>j!==id&&crew[j].deck===p.deck&&Math.abs(crew[j].x-p.x)<110);
-      say(id,friend!==undefined||turn%3===0?'chat':'patrol');
+      const chat=friend!==undefined||turn%3===0;
+      say(id,chat?'chat':'patrol',false,null,chat&&friend!==undefined?friend:null);
+      if(chat&&friend!==undefined&&options(friend,'reply')?.length)replies.push({at:now+1.2,id:friend,to:id,kind:'reply',ttl:6});
       nextIdle=now+8;
+    }
+    // A reply waits until the line it answers has finished, then follows it.
+    // Queued answers play in order, one at a time.
+    for(let r=0;r<replies.length;r++){
+      const q=replies[r];
+      if(now>q.at+q.ttl){replies.splice(r--,1);continue}
+      if(now<q.at)break;
+      const pq=rank[q.kind]??6,answering=active&&active.id===q.to&&q.kind==='reply';
+      if(answering||active&&!(pq>priority(active)&&now-active.start>1.3)||[...pending.values()].some(e=>priority(e)>=pq))break;
+      replies.splice(r,1);
+      if(!tasks[q.id]||tasks[q.id].injured||!library[q.id]){r--;continue}
+      const text=q.text||replyText(q.id,q.to);if(!text){r--;continue}
+      const entry={id:q.id,kind:q.kind,time:now,name:library[q.id].name,text,to:library[q.to]?.name||'',toId:q.to,serial:++serial};
+      pending.set(q.id,entry);log.unshift({...entry});if(log.length>90)log.pop();
+      break;
     }
     const first=[...pending.values()].sort((a,b)=>priority(b)-priority(a)||a.time-b.time)[0];
     if(first&&(!active||priority(first)>priority(active)&&
@@ -7001,13 +7087,14 @@ function create(library){
       nextIdle=Math.max(nextIdle,now+6);
     }
   }
-  function cancel(){active=null;pending.clear();previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
-  return {update,cancel,speak,log,get active(){return active}};
+  function cancel(){active=null;pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
+  // Queue an answer from `id` to `to` once the current line has finished.
+  function respond(id,to,text=null,kind='reply',delay=1,ttl=6){if(library[id]&&id!==to)replies.push({at:now+delay,id,to,text,kind,ttl})}
+  return {update,cancel,speak,respond,log,get active(){return active}};
 }
 const api={create,labels};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTalk=api;
 })(typeof window==='undefined'?globalThis:window);
-
 ;
 /* Local +Z points out of each sailor's chest. All poses are absolute
    functions of simulation time, so a stopped clock freezes every tool. */
@@ -9605,9 +9692,29 @@ return {create};
 ;
 window.DeckFishingView=function({life,sim,motion,world,sailors,camera,view,getMode,clearInput,safe,flash,talk,rescue,getRoutine}){
 const T=THREE,A=DeckAdventure,$=id=>document.getElementById(id),s=life.state,saveKey='ayeaye-catch-journal-v1';
-let active=false,oldMode='ship',lastFish=null,celebration=0,saveWarning='',lastPhase='',specimen=null,meshId='',attendees=[];
+let active=false,oldMode='ship',lastFish=null,celebration=0,saveWarning='',lastPhase='',specimen=null,meshId='',attendees=[],blend=0,exit=null,entry=null,lastDt=0;
 try{s.collection=A.cleanBook(JSON.parse(localStorage.getItem(saveKey)||'{}'))}catch{saveWarning='图鉴存储不可用，本次捕获仅在当前页面保留。'}
 const group=new T.Group();world.root.add(group);group.visible=false;group.name='Captain fishing';
+// Camera blend: the fishing shot eases out of whatever view the player was
+// looking at, and eases back to the ship camera when fishing ends.
+const cloneCam=()=>({position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoom:camera.zoom,left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom});
+function applyCam(c){camera.position.copy(c.position);camera.quaternion.copy(c.quaternion);camera.zoom=c.zoom;camera.left=c.left;camera.right=c.right;camera.top=c.top;camera.bottom=c.bottom;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+// A cloth banner carried by two crew when a rare catch comes aboard.
+const bannerCanvas=document.createElement('canvas');bannerCanvas.width=640;bannerCanvas.height=200;
+const bannerTex=new T.CanvasTexture(bannerCanvas);bannerTex.colorSpace=T.SRGBColorSpace;
+const bannerMat=new T.MeshBasicMaterial({map:bannerTex,transparent:true,side:T.DoubleSide,depthWrite:false});
+const banner=new T.Mesh(new T.PlaneGeometry(64,20),bannerMat);banner.visible=false;banner.renderOrder=4;world.root.add(banner);
+const bannerPoles=new T.Group();world.root.add(bannerPoles);bannerPoles.visible=false;
+const poleMat=new T.MeshLambertMaterial({color:0x8a6a44});
+for(let i=0;i<2;i++)bannerPoles.add(new T.Mesh(new T.CylinderGeometry(1,1.2,46,6),poleMat));
+let bannerText='';
+function paintBanner(text,sub){if(bannerText===text)return;bannerText=text;const x=bannerCanvas.getContext('2d'),w=bannerCanvas.width,h=bannerCanvas.height;
+ x.clearRect(0,0,w,h);x.fillStyle='#8f2f2a';x.fillRect(0,0,w,h);x.fillStyle='#f3d48a';x.fillRect(0,0,w,14);x.fillRect(0,h-14,w,14);
+ x.fillStyle='#c94b3c';x.fillRect(24,28,w-48,h-56);x.fillStyle='#ffe9b0';x.textAlign='center';x.textBaseline='middle';x.font='900 84px "Microsoft YaHei",sans-serif';x.fillText(text,w/2,h/2-12);
+ x.font='700 30px "Microsoft YaHei",sans-serif';x.fillStyle='#ffd98c';x.fillText(sub,w/2,h-46);bannerTex.needsUpdate=true}
+function hideBanner(){banner.visible=bannerPoles.visible=false;bannerText=''}
+const RARE=new Set(['catch-09','catch-15','catch-16','catch-08','catch-30']);
 const rod=new T.Mesh(new T.CylinderGeometry(.5,.8,48,8),new T.MeshLambertMaterial({color:0xc2a06c}));group.add(rod);
 const lineGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);
 const line=new T.Line(lineGeo,new T.LineBasicMaterial({color:0xffe9b8}));group.add(line);
@@ -9625,9 +9732,9 @@ function openBook(){clearInput();life.setReeling(false);renderBook();if(!book.op
 function renderBook(){const n=Object.keys(s.collection).length;$('catch-book-count').textContent='已发现 '+n+' / 30 · 总捕获 '+Object.values(s.collection).reduce((a,v)=>a+v.count,0)+' 次';$('book-save-warning').textContent=saveWarning;$('catch-grid').replaceChildren();for(const d of A.species){const b=document.createElement('button'),v=s.collection[d.id];b.innerHTML=DeckArt.specimen(d,!v)+'<b>'+d.name+'</b><small>'+(v?v.maxKg+' kg · '+v.maxCm+' cm':'未发现')+'</small>';b.onclick=()=>showDetail(d.id);$('catch-grid').append(b)}showDetail(Object.keys(s.collection)[0]||A.species[0].id)}
 function save(){try{localStorage.setItem(saveKey,JSON.stringify(s.collection));saveWarning=''}catch{saveWarning='浏览器无法保存图鉴；关闭页面后本次新记录可能丢失。';flash(saveWarning)}}
 function releaseAudience(){for(const {id,path} of attendees){const c=sim.crew[id];if(c.path===path&&!c.captainOrder)sim.release(id);if(rescue.state.tasks[id]?.kind==='celebrate')rescue.state.tasks[id].kind='patrol'}attendees=[]}
-function reset(){releaseAudience();lastFish=null;celebration=0;result.innerHTML=''}
-function stop(){active=false;reset();life.setReeling(false);group.visible=false;caption.hidden=true;document.body.classList.remove('fishing-mode');clearInput();if(book.open)book.close();view(oldMode)}
-function start(){oldMode=getMode();active=true;reset();view('ship');clearInput();document.body.classList.add('fishing-mode');caption.hidden=false}
+function reset(){releaseAudience();lastFish=null;celebration=0;result.innerHTML='';hideBanner()}
+function stop(){if(!active)return;active=false;reset();hideBanner();life.setReeling(false);group.visible=false;caption.hidden=true;document.body.classList.remove('fishing-mode');clearInput();if(book.open)book.close();view(oldMode);exit={t:0,from:cloneCam()}}
+function start(){oldMode=getMode();entry=cloneCam();blend=0;exit=null;active=true;reset();hideBanner();view('ship');clearInput();document.body.classList.add('fishing-mode');caption.hidden=false}
 function meshFor(d){if(meshId===d.id)return;if(specimen){group.remove(specimen);specimen.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}meshId=d.id;specimen=new T.Group();group.add(specimen);specimen.name=d.name;
  const mat=color=>new T.MeshLambertMaterial({color});
  const add=(geo,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new T.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);specimen.add(m);return m};
@@ -9651,17 +9758,26 @@ function meshFor(d){if(meshId===d.id)return;if(specimen){group.remove(specimen);
   for(const side of [-1,1])sphere(0x102c3b,-5,1,side*2.3,.65,.65,.65);
  }
 }
+const catchWords={fish:'好鱼！今晚厨房可有得忙了。',junk:'船长，这只靴子可不能下锅！',salvage:'一起搭把手，把木箱抬上来。',relic:'慢点擦，这可是远航留下的宝贝。',treasure:'宝匣！大家快来看看船长的收获！'};
+const captainWords={fish:'嘿，劲儿还不小！今晚添道菜。',junk:'……一只靴子？谁要谁拿去。',salvage:'先别拆，抬上来再说。',relic:'都轻点，别碰坏了。',treasure:'宝匣！沉甸甸的，都过来看看！'};
 function audience(d){const r=getRoutine();const crew=sim.crew.filter(c=>c.id!==6&&c.id!==7&&!r.state.needs[c.id].sick&&!rescue.state.tasks[c.id]?.injured&&!c.captainOrder&&['patrol','manual','fishing','deck','clothes','flag','lookout'].includes(rescue.state.tasks[c.id]?.kind)).slice(0,5);
- crew.forEach((c,i)=>{r.cancel(c.id);const x=320+i*14,z=i%2?8:-10;if(sim.order(c.id,0,x,z)){rescue.state.tasks[c.id].kind='celebrate';rescue.state.tasks[c.id].action='围观船长鱼获';rescue.state.tasks[c.id].reason='等待鱼获展示结束';attendees.push({id:c.id,path:c.path})}});
- const words={fish:'好鱼！今晚厨房可有得忙了。',junk:'船长，这只靴子可不能下锅！',salvage:'一起搭把手，把木箱抬上来。',relic:'慢点擦，这可是远航留下的宝贝。',treasure:'宝匣！大家快来看看船长的收获！'};
- if(crew[0])talk.speak(crew[0].id,'fishing',words[d.kind]);
+ const rareCatch=RARE.has(d.id)&&crew.length>=2,cx=sim.crew[6].x;
+ crew.forEach((c,i)=>{r.cancel(c.id);const holder=rareCatch&&i<2,x=holder?cx+(i?26:-26):320+i*14,z=holder?-2:i%2?8:-10;if(sim.order(c.id,0,x,z)){rescue.state.tasks[c.id].kind='celebrate';rescue.state.tasks[c.id].action='围观船长鱼获';rescue.state.tasks[c.id].reason='等待鱼获展示结束';attendees.push({id:c.id,path:c.path})}});
+ const banner=rareCatch&&attendees.length>=2&&attendees[0].id===crew[0].id&&attendees[1].id===crew[1].id;
+ if(banner){attendees[0].holder=-1;attendees[1].holder=1}
+ // The captain speaks first; each onlooker then answers him in turn.
+ talk.speak(6,'fishing',captainWords[d.kind]||captainWords.fish);
+ const said=[];if(crew[0])said.push([crew[0].id,catchWords[d.kind]||catchWords.fish]);
+ if(banner)said.push([attendees[1].id,d.kind==='treasure'?'横幅拉起来！宝匣出水啦！':'快拉横幅！这么大的'+d.name+'！']);
+ attendees.filter(a=>!a.holder&&a.id!==crew[0]?.id).slice(0,2).forEach((a,i)=>said.push([a.id,window.DeckDialogue?DeckDialogue.cheer(a.id,d.kind,i):catchWords.fish]));
+ said.forEach(([id,text],i)=>talk.respond(id,6,text,'cheer',.4+i*.2,30));
 }
 function draw(clock,dt){
  const n=Object.keys(s.collection).length;bookButton.textContent='鱼获图鉴 · '+n+'/30';if(!active)return;
  const f=s.fish,c=sim.crew[6];group.visible=!!f;caption.textContent=!f?'船长正在走向舷边':f.phase==='landed'?'鱼获登船 · '+(f.record.first?'图鉴新发现':f.record.weight||f.record.length?'打破纪录':'收入仓库'):f.phase==='fight'?'看准鱼的挣扎，稳住收线张力':'船边垂钓 · 观察浮漂与鱼影';
  if(!f)return;const d=A.species.find(v=>v.id===f.catch.id);meshFor(d);
  const cast=Math.min(1,f.age/1.5),fighting=f.phase==='fight',landed=f.phase==='landed';
- if(landed&&lastFish!==f){lastFish=f;save();audience(d);result.innerHTML=DeckArt.specimen(d)+'<p>'+d.text+'<br>'+ (f.record.first?'首次发现已记入图鉴。':f.record.weight||f.record.length?'已更新重量或尺寸纪录。':'本次尺寸已计入捕获统计。')+'</p>';}
+ if(landed&&lastFish!==f){lastFish=f;save();audience(d);result.innerHTML=DeckArt.specimen(d)+'<p>'+(RARE.has(d.id)?'<span class="rare-tag">稀有</span> ':'')+d.text+'<br>'+ (f.record.first?'首次发现已记入图鉴。':f.record.weight||f.record.length?'已更新重量或尺寸纪录。':'本次尺寸已计入捕获统计。')+'</p>';}
  if(landed)celebration+=dt;
  const lift=landed?Math.min(1,celebration/2):0;
  const fishX=c.x+Math.sin(clock*2)* (fighting?12:6)*(1-lift),fishZ=105+(fighting?1-f.progress:1)*18;
@@ -9678,27 +9794,57 @@ function draw(clock,dt){
  const attr=lineGeo.attributes.position;attr.setXYZ(0,tip.x,tip.y,tip.z);attr.setXYZ(1,end.x,end.y,end.z);attr.needsUpdate=true;lineGeo.computeBoundingSphere();
  specimen.visible=f.age>1.5&&f.phase!=='escaped';specimen.position.copy(end);if(!landed)specimen.position.y=seaY(end.x,end.z)+2;specimen.rotation.set(landed?Math.sin(clock*8)*.12:0,Math.sin(clock*2)*.5,landed&&d.kind==='junk'?Math.sin(clock*7)*.2:0);specimen.scale.setScalar(Math.max(.55,Math.min(1.65,.55+f.catch.cm/120)));
  const m=sailors[6];m.root.rotation.y=0;m.parts.armR.rotation.x=-1+Math.sin(clock*(fighting?9:2))*.2;m.parts.armL.rotation.x=-.8;
- for(const attendee of attendees){const {id,path}=attendee,c=sim.crew[id],m=sailors[id];if(c.path!==path)continue;const task=rescue.state.tasks[id];task.action=c.moving?'前往围观鱼获':'围观船长鱼获';task.reason='鱼获演出：'+d.name;if(c.moving)continue;m.root.rotation.y=Math.atan2(sim.crew[6].x-c.x,sim.crew[6].z-c.z);const jump=d.kind==='treasure'||d.kind==='fish'&&f.record.first;m.root.position.y+=jump?Math.abs(Math.sin(clock*5+id))*2:0;m.parts.armL.rotation.x=-1.8+Math.sin(clock*6+id)*.4;m.parts.armR.rotation.x=-1.8-Math.sin(clock*6+id)*.4;
+ // Two crew stand behind the captain and raise a cloth banner between them.
+ const holders=attendees.filter(a=>a.holder).map(a=>({a,c:sim.crew[a.id],m:sailors[a.id]}));
+ const ready=holders.length===2&&holders.every(h=>h.c.path===h.a.path&&!h.c.moving);
+ const showBanner=landed&&ready&&celebration>.4;
+ if(showBanner){
+  paintBanner(d.kind==='treasure'?'宝匣出水！':'稀有大鱼！',d.name+' · '+f.catch.kg+' kg');banner.visible=bannerPoles.visible=true;
+  const [L,R]=holders[0].a.holder<0?holders:[holders[1],holders[0]];
+  const pl=L.m.root.position,pr=R.m.root.position,up=ease((celebration-.4)/1.2),span=Math.max(20,Math.hypot(pr.x-pl.x,pr.z-pl.z));
+  banner.position.set((pl.x+pr.x)/2,pl.y+14+24*up+Math.sin(clock*1.7)*.6,(pl.z+pr.z)/2);
+  banner.rotation.set(0,-Math.atan2(pr.z-pl.z,pr.x-pl.x),Math.sin(clock*2.1)*.03);
+  banner.scale.set(span/64,.55+.45*up,1);
+  bannerPoles.children.forEach((pole,i)=>{const p=i?pr:pl;pole.position.set(p.x,p.y+(banner.position.y-p.y+10)/2,p.z);pole.scale.y=(banner.position.y-p.y+10)/46});
+  bannerPoles.position.set(0,0,0);bannerPoles.rotation.set(0,0,0);
+ }else banner.visible=bannerPoles.visible=false;
+ for(const attendee of attendees){const {id,path,holder}=attendee,c=sim.crew[id],m=sailors[id];if(c.path!==path)continue;const task=rescue.state.tasks[id];task.action=c.moving?'前往围观鱼获':holder?'举横幅':'围观船长鱼获';task.reason='鱼获演出：'+d.name;if(c.moving)continue;
+  if(holder&&showBanner){m.root.rotation.y=0;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-2.9+Math.sin(clock*4+id)*.12;m.parts.body.position.y=Math.abs(Math.sin(clock*4+id))*.8;m.parts.legL.rotation.x=m.parts.legR.rotation.x=0;continue}
+  m.root.rotation.y=Math.atan2(sim.crew[6].x-c.x,sim.crew[6].z-c.z);const jump=d.kind==='treasure'||d.kind==='fish'&&f.record.first;m.root.position.y+=jump?Math.abs(Math.sin(clock*5+id))*2:0;m.parts.armL.rotation.x=-1.8+Math.sin(clock*6+id)*.4;m.parts.armR.rotation.x=-1.8-Math.sin(clock*6+id)*.4;
   if(d.kind==='junk'){m.parts.body.rotation.x=-.15;m.parts.armL.rotation.x=-.5;m.parts.armR.rotation.x=-1.1+Math.sin(clock*5)*.2}
   if(d.kind==='salvage'){m.parts.body.rotation.x=.2;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-1.1}
   if(d.kind==='relic'){m.parts.body.rotation.x=.25;m.parts.armL.rotation.x=-.5;m.parts.armR.rotation.x=-.8}
-  if(!attendee.said&&celebration>3){attendee.said=true;const words={fish:'好鱼！今晚厨房可有得忙了。',junk:'船长，这只靴子可不能下锅！',salvage:'一起搭把手，把木箱抬上来。',relic:'慢点擦，这可是远航留下的宝贝。',treasure:'宝匣！大家快来看看船长的收获！'};if(id===attendees[0]?.id)talk.speak(id,'fishing',words[d.kind])}
  }
  if(celebration>12)releaseAudience();
  $('fish-meter').hidden=f.done;$('fish-meter').classList.toggle('fight',fighting);$('fish-marker').style.left=(fighting?f.tension*100:Math.min(100,f.age/9*100))+'%';progress.firstChild.style.width=f.progress*100+'%';progress.hidden=!fighting;
  $('reel-fish').disabled=book.open||landed&&celebration<3;
  if(lastPhase!==f.phase){lastPhase=f.phase;clearInput()}
 }
-function cameraFrame(){if(!active)return;const c=sim.crew[6],f=s.fish,landed=f?.phase==='landed',target=new T.Vector3(c.x,landed?9:-25,landed?25:102).applyMatrix4(world.root.matrixWorld),pos=new T.Vector3(c.x-80,landed?80:100,landed?140:180).applyMatrix4(world.root.matrixWorld);camera.position.copy(pos);camera.lookAt(target);const aspect=innerWidth/innerHeight,half=innerHeight<500?115:innerWidth<600?110:105;camera.top=half;camera.bottom=-half;camera.left=-half*aspect;camera.right=half*aspect;camera.near=.1;camera.far=5000;camera.updateProjectionMatrix();camera.updateMatrixWorld();}
-return {start,stop,reset,draw,cameraFrame,get stats(){return {active,phase:s.fish?.phase,visible:!!specimen?.visible,species:meshId,audience:attendees.map(v=>v.id),celebration,saveWarning,camera:camera.position.toArray()}}};
+function targetPose(landed){const c=sim.crew[6],target=new T.Vector3(c.x,landed?9:-25,landed?25:102).applyMatrix4(world.root.matrixWorld),pos=new T.Vector3(c.x-80,landed?80:100,landed?140:180).applyMatrix4(world.root.matrixWorld);
+ const aspect=innerWidth/innerHeight,half=innerHeight<500?115:innerWidth<600?110:105;
+ const q=new T.Quaternion();const m=new T.Matrix4().lookAt(pos,target,camera.up);q.setFromRotationMatrix(m);
+ return {position:pos,quaternion:q,zoom:1,left:-half*aspect,right:half*aspect,top:half,bottom:-half}}
+const lerpPose=(a,b,t)=>({position:a.position.clone().lerp(b.position,t),quaternion:a.quaternion.clone().slerp(b.quaternion,t),zoom:a.zoom+(b.zoom-a.zoom)*t,left:a.left+(b.left-a.left)*t,right:a.right+(b.right-a.right)*t,top:a.top+(b.top-a.top)*t,bottom:a.bottom+(b.bottom-a.bottom)*t});
+// Called after the ship camera has been placed for this frame. dt is real
+// elapsed time, so the glide keeps moving while the simulation is paused.
+function cameraFrame(dt){
+ const step=Math.min(.05,dt||lastDt||.016);lastDt=step;
+ if(exit){exit.t=Math.min(1,exit.t+step/1.0);const t=ease(exit.t);const goal={position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoom:camera.zoom,left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom};applyCam(lerpPose(exit.from,goal,t));if(exit.t>=1)exit=null;return}
+ if(!active){lastDt=0;return}
+ const landed=s.fish?.phase==='landed';const goal=targetPose(landed);
+ if(entry){blend=Math.min(1,blend+step/1.15);const t=ease(blend);applyCam(lerpPose(entry,goal,t));if(blend>=1)entry=null;return}
+ applyCam(goal);
+}
+return {start,stop,reset,draw,cameraFrame,get stats(){return {active,blending:!!entry,returning:!!exit,phase:s.fish?.phase,visible:!!specimen?.visible,species:meshId,audience:attendees.map(v=>v.id),celebration,banner:banner.visible,bannerText,saveWarning,camera:camera.position.toArray()}}};
 };
-
 ;
 window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy,flash}){
 const $=id=>document.getElementById(id),D=DeckRoutine;
 const model=D.create({life,sim,tasks:rescue.state.tasks,motion,flood,duel,orders,
  legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
- speak(id,kind,phase){talk.speak(id,kind,D.lines[kind]?.[phase]??null)}});
+ speak(id,kind,phase,target=null){talk.speak(id,kind,D.lines[kind]?.[phase]??null,target);
+  // The patient answers the medic once treatment actually begins.
+  if(kind==='treat'&&phase===1&&target!==null&&window.DeckDialogue)talk.respond(target,id,DeckDialogue.patientLine(target,id,sim.crew[id].name),'reply',.4)}});
 const s=model.state;
 const status=document.createElement('button');status.id='routine-open';status.textContent='船员生活';$('life-toolbar').append(status);
 const panel=document.createElement('dialog');panel.id='routine-panel';panel.innerHTML='<h2>船员生活 · 行为树</h2><p id="routine-overview"></p><div id="routine-crew"></div><details><summary>休息位置与姿态（14处）</summary><div id="rest-locations"></div></details><details><summary>近期生活记录</summary><div id="routine-events"></div></details><p><button id="routine-close">返回甲板</button></p>';document.body.append(panel);
@@ -9708,22 +9854,24 @@ const meeting=document.createElement('div');meeting.id='morning-box';meeting.hid
 let meetingExpanded=false,meetingKey='',seenDay=0;
 const morningOpen=document.createElement('button');morningOpen.id='morning-open';morningOpen.textContent='朝会';$('life-toolbar').append(morningOpen);
 morningOpen.onclick=()=>{meetingExpanded=!meetingExpanded;meetingKey=''};
+function crewName(id){const c=sim.crew[id];return c?c.name+' · '+(DeckRoster.ROLES[c.role]||'船员'):'船员'}
+function crewChip(id){const c=sim.crew[id];return c?'<i class="crew-dot" style="background:'+c.color+'"></i><b>'+c.name+'</b><em>'+crewName(id).split(' · ')[1]+'</em>':''}
 function meetingDraw(){
  const m=s.meeting,active=['gathering','open'].includes(m.phase),fishing=document.body.classList.contains('fishing-mode');
  morningOpen.hidden=!active;morningOpen.textContent=m.phase==='open'?'朝会 · '+(m.decision?'事件抉择':'抽今日安排'):'朝会 '+(m.present||0)+'/'+(m.expected||0);
  if(m.phase==='open'&&seenDay!==m.day&&!fishing){seenDay=m.day;meetingExpanded=true}
  meeting.hidden=!meetingExpanded||fishing||!active&&!m.eventResult;
- const key=[m.day,m.phase,m.decision,m.eventResult,m.present].join('|');
+ const key=[m.day,m.phase,m.decision,m.eventResult,m.present,m.eventReply].join('|');
  if(key!==meetingKey){meetingKey=key;
-  let html='<button id="morning-close" aria-label="收起朝会">收起 ×</button><small>第 '+m.day+' 日 · 航海晨报</small>';
-  if(m.eventResult)html+='<h2>'+m.event.name+'</h2><p>'+m.eventResult+'</p><small>今日安排已执行，船员回到岗位。</small>';
-  else if(m.decision&&m.event)html+='<h2>海上见闻 · 事件抽卡</h2><div class="event-layout">'+DeckArt.card(m.event.art)+'<div><small>随机事件 · '+m.event.id.slice(-2)+' / 30</small><h3>'+m.event.name+'</h3><p>'+m.event.text+'</p><div class="event-actions"><button data-event="yes">同意<small>'+DeckAdventure.effects(m.event.yes)+'</small></button><button data-event="no">谢绝<small>'+DeckAdventure.effects(m.event.no)+'</small></button></div><p id="event-shortage"></p></div></div>';
-  else html+='<h2>抽取今日安排</h2><p id="morning-status">'+(m.phase==='open'?'三张安排卡已翻开，请选择一项。随后抽取一张航海事件。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+DeckArt.card(c.art)+'<h3>'+c.name+'</h3><small>'+c.text+'</small><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
+  let html='<button id="morning-close" aria-label="收起朝会">收起 ×</button><small>第 '+m.day+' 日 · 甲板朝会</small>';
+  if(m.eventResult)html+='<div class="event-speaker">'+crewChip(m.event.who)+'</div><h2>'+m.event.name+'</h2><blockquote class="event-quote">'+m.event.text+'</blockquote><p>'+m.eventResult+'</p><small>'+(m.eventReply||'')+'</small>';
+  else if(m.decision&&m.event)html+='<h2>船员提议</h2><div class="event-layout">'+DeckArt.card(m.event.art)+'<div><small>'+crewName(m.event.who)+' 走到船长面前 · 事件 '+m.event.id.slice(-2)+' / 30</small><h3>'+m.event.name+'</h3><blockquote class="event-quote">'+m.event.text+'</blockquote><div class="event-actions"><button data-event="yes">同意<small>'+DeckAdventure.effects(m.event.yes)+'</small></button><button data-event="no">谢绝<small>'+DeckAdventure.effects(m.event.no)+'</small></button></div><p id="event-shortage"></p></div></div>';
+  else html+='<h2>今日安排 · 船员提议</h2><p id="morning-status">'+(m.phase==='open'?'三张提议卡已翻开，请选择一项。随后听听还有谁要说话。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+DeckArt.card(c.art)+'<h3>'+c.name+'</h3><span class="plan-who">'+crewChip(c.who)+'提议</span><blockquote class="event-quote">'+c.text+'</blockquote><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
   meeting.innerHTML=html;$('morning-close').onclick=()=>{meetingExpanded=false};
   meeting.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>{if(!model.decide(b.dataset.policy))flash('船员未到齐、正在战备或加工食物不足');meetingKey=''});
-  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes'))flash(m.eventResult);else flash('资源不足或正在战备，尚未结算');meetingKey=''});
+  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes')){flash(m.eventResult);if(m.eventReply)talk.respond(m.event.who,6,m.eventReply,'reply',.1)}else flash('资源不足或正在战备，尚未结算');meetingKey=''});
  }
- meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&life.state.stock.food<14||!DeckAdventure.canPay(life.state.stock,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
+meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&life.state.stock.food<14||!DeckAdventure.canPay(life.state.stock,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
  const yes=meeting.querySelector('[data-event="yes"]');if(yes){yes.disabled=m.phase!=='open'||!DeckAdventure.canPay(life.state.stock,m.event.yes);$('event-shortage').textContent=yes.disabled?'库存不足：可谢绝本次提议。':''}
 }
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>船员生活验证</b></div><button id="debug-sickness">船员生病</button><button id="debug-hungry">全员饥饿</button><button id="debug-tired">全员疲劳</button><button id="debug-meeting">次日早会</button>';$('debug').append(debug);
@@ -9803,7 +9951,6 @@ function draw(clock,dt){
 }
 return {...model,panel,draw,refresh,get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
 };
-
 ;
 window.DeckLifeView=function({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode,clearInput}){
 const $=id=>document.getElementById(id),jobs=new Map(),s=life.state;
@@ -9844,6 +9991,15 @@ const laundry=StackShip.group(world.levels[0].base);laundry.position.set(210,0,0
 StackShip.batch(laundry,p=>{for(const x of [0,65])p(x,-19,0,2,2,24,'#a4774b');p.line([0,-19,24],[65,-19,24],.6,'#c8be9b');for(let i=0;i<4;i++)p(9+i*14,-19,13,10,1,10,i%2?'#a4c0ce':'#e7dabb')});laundry.visible=false;
 const kinds=['fishing','deck','clothes','flag'];const labels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜'};
 const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash});
+// Anchor the fishing prompt to the captain's spot at the rail instead of a
+// fixed corner, clamped inside the viewport and kept clear of the bottom bar.
+const fishBtn=$('captain-fish');let fishAt='';
+function anchorFishing(){
+ if(fishBtn.hidden){fishAt='';fishBtn.style.left=fishBtn.style.top='';return}
+ const p=DeckDemo.project({x:350,y:198,z:26}),w=innerWidth,h=innerHeight,bw=fishBtn.offsetWidth||104,bh=fishBtn.offsetHeight||40;
+ const x=Math.max(8,Math.min(w-bw-8,p.x-bw/2)),y=Math.max(96,Math.min(h-190-bh,p.y-bh-34));
+ const at=Math.round(x)+','+Math.round(y);if(at===fishAt)return;fishAt=at;fishBtn.style.left=Math.round(x)+'px';fishBtn.style.top=Math.round(y)+'px';
+}
 function update(dt){
  life.update(dt,sim.crew.length);
  routine.update(dt);
@@ -9879,7 +10035,7 @@ function draw(clock,dt){
  document.body.style.backgroundColor=light<.2?'#071729':light<.5?'#725b64':'#b8dae5';
  $('stage').style.filter='brightness('+(.65+.35*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
- $('captain-fish').hidden=!safe()||!!captainJob;
+ $('captain-fish').hidden=!safe()||!!captainJob;anchorFishing();
  if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}
  laundry.visible=[...jobs.values()].some(j=>j.kind==='clothes');
  for(const [i,kit] of tools.entries()){
@@ -9895,7 +10051,6 @@ function draw(clock,dt){
 const legacyDraw=draw;
 return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
 };
-
 ;
 /* The compass, work orders and dialogue log read the same tasks that move
    the actors. Navigation here never gives an order to a crew member. */
@@ -10019,7 +10174,7 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     const detached=fleet||narrow||!p||p.x<100||p.x>w-94-right||p.y<147||p.y>h-82;
     if(e.serial!==spoken){
       spoken=e.serial;
-      label(bubble.firstElementChild,e.name);
+      label(bubble.firstElementChild,e.to?e.name+' → '+e.to:e.name);
       label(bubble.lastElementChild,e.text);
       bubble.style.setProperty('--speaker',crew[e.id].color);
     }
@@ -10062,7 +10217,8 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     for(const b of bio.children)b.classList.remove('active');
     quotes.replaceChildren(...talk.log.map(e=>{
       const p=el('p',e.text);
-      p.prepend(el('b',e.name+' · '+(DeckTalk.labels[e.kind]||DeckSignals.labels[e.kind])+'　'));return p;
+      const kindLabel=DeckTalk.labels[e.kind]||DeckSignals.labels[e.kind]||window.DeckDialogue?.label(e.kind)||'说话';
+      p.prepend(el('b',(e.to?e.name+' → '+e.to:e.name)+' · '+kindLabel+'　'));return p;
     }));
     if(!talk.log.length)quotes.append(el('p','船员还没开口。'));
     quotes.scrollTop=0;
@@ -10075,7 +10231,6 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
   };
   return {dock,draw(dt,position){compass();dispatch(dt);speech(position)}};
 };
-
 ;
 /* The order book is player input. The separate drill console never
    manufactures an able gunner, a repaired port or a loaded round. */
@@ -10426,7 +10581,12 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,f
  const oldNav=document.querySelector('header nav');oldNav.id='debug-views';$('debug-menu').prepend(oldNav);
  const ship=oldNav.querySelector('[data-view="ship"]');
  const nodes=[layers.querySelector('[data-view="2"]'),layers.querySelector('[data-view="1"]'),layers.querySelector('[data-view="0"]'),ship];
- ['1 · 底舱','2 · 生活层','3 · 甲板','4 · 全船'].forEach((label,i)=>{nodes[i].textContent=label;nodes[i].title=label+'（快捷键 '+(i+1)+'）';layers.append(nodes[i])});
+ ['底舱','生活层','甲板','全船'].forEach((name,i)=>{
+  const b=nodes[i],label=(i+1)+' · '+name;
+  b.innerHTML='<span class="lv-glyph" aria-hidden="true"><i></i><i></i><i></i></span><span class="lv-key" aria-hidden="true">'+(i+1)+'</span><span class="lv-name">'+name+'</span>';
+  b.classList.add('lv','lv-'+i);b.setAttribute('aria-label',label);b.title=label+'（快捷键 '+(i+1)+'）';layers.append(b);
+ });
+ const lvMark=document.createElement('span');lvMark.className='lv-mark';lvMark.setAttribute('aria-hidden','true');lvMark.textContent='层级';layers.prepend(lvMark);
  const compass=make('section','hud-compass','');compass.className='panel';compass.setAttribute('aria-label','指北针');compass.append($('heading-row'));
  for(const n of [...$('helm-toggle').childNodes])if(n.nodeType===3&&n.textContent.includes('节'))n.textContent='';
  const bearing=make('small','compass-north','N · 北',$('heading-row'));
@@ -10490,7 +10650,6 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,f
  }
  return {draw,map};
 };
-
 ;
 /* The camera, picker and crew use one shared 3D transform. */
 (()=>{
@@ -10989,7 +11148,7 @@ function frame(dt,snap=false){
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
   bridge.draw(step,c=>allowed(c)?project(visualFeet(c).add(new T.Vector3(0,26,0))):null);
-  living.fishing.cameraFrame();renderer.render(scene,camera);
+  living.fishing.cameraFrame(dt);renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
@@ -11162,16 +11321,47 @@ $('help').onclick=()=>{keys.clear();manual.showModal()};
 stage.addEventListener('wheel',e=>{e.preventDefault();magnify(exp(-clamp(e.deltaY,-180,180)*.0018))},{passive:false});
 stage.oncontextmenu=e=>e.preventDefault();
 const pointers=new Map();
+// Mouse: drag orbits, right-drag or Shift-drag pans (unchanged).
+// Touch follows the fingers like a held object: one finger turns the ship
+// the way the finger moves, two fingers pan with their midpoint and zoom
+// around the point between them. After a two-finger gesture the view stays
+// locked until every finger has lifted, so a late finger cannot spin it.
+let touchLock=false,pinch=null;
+const touches=()=>[...pointers.values()].filter(v=>v.touch);
+function pinchState(){const [a,b]=touches();return a&&b?{span:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}:null}
+function zoomAt(f,mx,my){
+  const before=scale>0?zoom:1,next=clamp(zoom*f,.66,4);if(next===before)return;
+  const base=scale/max(.01,before),s0=base*before,s1=base*next;
+  const ox=mx-w/2,oy=my-h/2,k=1/s0-1/s1;
+  panX=clamp(panX+ox*k,-280,280);panY=clamp(panY-oy*k,-205,205);zoom=next;
+}
 stage.onpointerdown=e=>{
-  stage.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pan:e.button!==0||e.shiftKey,moved:false});
+  try{stage.setPointerCapture(e.pointerId)}catch{}
+  const touch=e.pointerType==='touch';
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pan:!touch&&(e.button!==0||e.shiftKey),moved:false,touch});
   if(pointers.size>1)for(const p of pointers.values())p.moved=true;
+  if(touches().length>=2){touchLock=true;pinch=pinchState();if(follow){follow=false;zoom=1}}
 };
 stage.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
   if(Math.hypot(x-p.sx,y-p.sy)>4)p.moved=true;
-  if(!p.moved)return;
+  if(!p.moved){return}
+  if(p.touch){
+    p.x=x;p.y=y;
+    if(touches().length>=2){
+      const now=pinchState();
+      if(pinch&&now){
+        if(pinch.span>0)zoomAt(now.span/pinch.span,now.mx,now.my);
+        panX=clamp(panX-(now.mx-pinch.mx)/scale,-280,280);
+        panY=clamp(panY+(now.my-pinch.my)/scale,-205,205);
+      }
+      pinch=now;
+    }else if(!touchLock){
+      yaw-=dx*.008;tilt=clamp(tilt+dy*.005,.14,1.38);
+    }
+    return;
+  }
   if(pointers.size>1||p.pan){
     const q=[...pointers.values()].find(v=>v!==p);
     if(q)magnify(Math.hypot(x-q.x,y-q.y)/max(1,Math.hypot(p.x-q.x,p.y-q.y)));
@@ -11185,9 +11375,11 @@ stage.onpointermove=e=>{
 };
 stage.onpointerup=e=>{
   const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
-  if(p&&!p.moved&&!p.pan)tap(e.clientX,e.clientY);
+  pinch=touches().length>=2?pinchState():null;
+  if(!touches().length)touchLock=false;
+  if(p&&!p.moved&&!p.pan&&!(p.touch&&touchLock))tap(e.clientX,e.clientY);
 };
-stage.onlostpointercapture=stage.onpointercancel=e=>pointers.delete(e.pointerId);
+stage.onlostpointercapture=stage.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=touches().length>=2?pinchState():null;if(!touches().length)touchLock=false};
 addEventListener('keydown',e=>{
   if(living.fishing.stats.active&&!document.querySelector('dialog[open]')){if(e.code==='Escape'){e.preventDefault();living.stop();return}if(!['Space','KeyB'].includes(e.code))return}
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
@@ -11228,15 +11420,14 @@ window.DeckDemo={sim,view,project:p=>project(feet(p)),get mode(){return mode},ge
   get sailing(){return motion.state},get damage(){return damage.state},
   get flood(){return flood},get modules(){return modules},get rescue(){return rescue.state},
   get wind(){return wind.state},get speech(){return talk.active},get log(){return talk.log},
-  get paused(){return paused},get pose(){return {yaw,tilt,zoom,scale,spread,follow}},get stats(){return renderer.info.render}};
+  get paused(){return paused},get pose(){return {yaw,tilt,zoom,scale,spread,follow,panX,panY}},get camera(){return camera},get stats(){return renderer.info.render}};
 let prev=performance.now();
 function loop(now){
   const dt=clamp((now-prev)/1000,0,.13);prev=now;
   frame(dt);requestAnimationFrame(loop);
 }
 frame(0,true);requestAnimationFrame(loop);
-})();
-</script>
+})();</script>
 <!--
 The MIT License
 
