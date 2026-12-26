@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="app-version" content="0.19.0">
+<meta name="app-version" content="0.22.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
@@ -1072,7 +1072,7 @@ html,body{height:var(--app-height,100dvh);min-height:0;overflow:hidden}#stage{he
 #station-wires line{stroke:#f7d998;stroke-width:1.5;stroke-dasharray:3 3;opacity:.85}
 #station-wires circle{fill:#ffe6ad;stroke:#173b4c;stroke-width:1.5}
 #station-actions .station-action,#station-dock .station-action{width:48px;height:52px;min-width:48px;min-height:52px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform:none!important;touch-action:manipulation;border-radius:12px;box-shadow:0 3px 12px #061c3650}
-#station-actions .station-action[hidden],#station-dock[hidden]{display:none!important}
+#station-actions .station-action[hidden],#station-dock .station-action[hidden],#station-dock[hidden]{display:none!important}
 .station-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .station-action span{font:10px/1.2 system-ui;pointer-events:none}
 #station-actions .station-action:focus-visible,#station-dock .station-action:focus-visible{outline:3px solid #fff1b9;outline-offset:3px}
@@ -1282,7 +1282,7 @@ body.station-menu-open #bottom-nav{align-items:center}
 <div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册与船员志 ↗</a>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <dl><dt>遭遇战</dt><dd>左侧调试中点遭遇战召来赤隼号。点「交战」后船长下令，岑舟带船列舷，炮手装弹并在射界内开火。也可切换「听令开火」后手动齐射。手动选舷会固定炮组，取消战备解除固定。</dd>
-<dt>船长日志与运输</dt><dd>底部书册图标统一打开每日航行、当前任务和遭遇记录；不再设置独立任务预览入口。默认运送10箱货物从A到B，货物已在仓库内；地图点选B或任意开阔水面可指示舵手航行。抵达并减速自动交货。手动掌舵与战斗优先，近点收帆，迎风折线航行。日志按游戏日翻页，本次航程刷新后重置。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>昼夜与仓库</dt><dd>v0.21：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.21 修改日志</a></dd>
+<dt>船长日志与运输</dt><dd>底部书册图标统一打开每日航行、当前任务和遭遇记录；不再设置独立任务预览入口。默认运送10箱货物从A到B，货物已在仓库内；地图点选B或任意开阔水面可指示舵手航行。抵达并减速自动交货。手动掌舵与战斗优先，近点收帆，迎风折线航行。日志按游戏日翻页，本次航程刷新后重置。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>甲板同伴事件</dt><dd>绞盘位于船首中轴，可直接点击收放锚。露天休息改为爬上护栏、绳网或撞角。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>昼夜与仓库</dt><dd>v0.22：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.22 修改日志</a></dd>
 <dt>停船钓鱼</dt><dd>仅甲板近景、剖面或拉近的全船视角，抛锚完成、无收放锚作业、无战斗或战备、航速低于0.2节且船长健康可用时出现钓鱼按钮。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>机动</dt><dd>追击会停火逼近，保持距离可调 40 至 90 米并自动交火。避战时拉开到 91 米并坚持 3 秒。敌船也会拦截。船长亲自掌舵时，机动由你执行。</dd>
@@ -1502,17 +1502,120 @@ const api={create,names};if(typeof module!=='undefined'&&module.exports)module.e
 })(typeof window==='undefined'?globalThis:window);
 
 ;
+/* Shared contact points for rest geometry, animation, camera and dismounts. */
+(function(root){
+'use strict';
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+function target(j){
+ if(j.pose==='rail'){
+  const x=j.x,side=Math.sign(j.z),beam=root.StackShip?root.StackShip.slice(0).beam(x):42;
+  const h=8+Math.max(0,Math.round((159-x)/7),Math.round((x-440)/6));
+  return {x,z:side*(beam-2),height:h+1.5-6,yaw:side>0?0:Math.PI};
+ }
+ if(j.pose==='net')return {x:j.x+8,z:Math.sign(j.z)*31,height:36.25,yaw:0};
+ if(j.pose==='ram')return {x:550,z:0,height:26.1,yaw:Math.PI/2};
+ return null;
+}
+function sample(j){
+ const to=target(j);if(!to)return null;
+ const elapsed=j.elapsed||0,f=ease(elapsed<3?elapsed/3:elapsed>15?(18-elapsed)/3:1);
+ const from=j.landing||j;
+ return {x:from.x+(to.x-from.x)*f,z:from.z+(to.z-from.z)*f,height:to.height*f,yaw:to.yaw,f,climbing:elapsed<3||elapsed>15,phase:elapsed<3?'攀爬就位':elapsed>15?'爬回甲板':'休息'};
+}
+function line(id,j,phase){
+ const aside=['换更前我还认得北星。','钉子响了就叫我。','鱼汤开锅可别忘了喊！','真有人喊疼，我马上下来。','谁掉水里，我可不捞第二遍。','风从绳眼里吹，像有人在哼。','弟兄们，换更时喊我。','舵轮还得有人看着。','先试试木头吃不吃得住力。','这根结是我打的，稳着呢！','炮响一声我就醒。','这儿也看得见海平线。','钥匙都在，少一把也不成。','我数完人再闭眼。','海鸥，给我挪个地方！','水线没变，能歇一会。'];
+ const spot={rail:'借舷栏坐半刻，',net:'爬上这张绳网歇歇，',ram:'船首风够劲，我爬过去，'};
+ return phase===0?spot[j.pose]+aside[id]:phase===1?aside[id]:'脚下留条道，我这就爬回来。';
+}
+const api={target,sample,line};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRest=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
+/* Small staged encounters own ordinary jobs; emergency dispatch can preempt them. */
+(function(root){
+'use strict';
+const names={cards:'甲板牌局',brawl:'甲板斗殴',romance:'背风处的悄悄话'};
+const scripts={
+ cards:[['铜铃',["牌里可没藏火药。船长，来猜这张是单是双？","先扣牌，再下注——赌个面子就够了。"]],['栀子',["输的人学海鸥叫！这规矩连船长也得认。","喂，手离牌远点，我在渔船上见过这招！"]]],
+ brawl:[['铁鸥',["谁说我刚才那炮打偏了？站出来！","收起家伙，拿拳头说话！别碰船壳。"]],['白浪',["炮烟散了再吹牛！我可数着呢。","行，输了别赖甲板打滑！"]]],
+ romance:[['星禾',["海图上没画这个位置……我是说，你身边。","这枚贝壳留给你，别跟铜铃放进公库。"]],['隼尾',["灯塔也有照不到的地方。我陪你看。","收到了。下次靠港，我给它系根结实的绳。"]]]
+};
+function create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting,wound,say=()=>{},event=()=>{},random=Math.random,captainBusy=()=>false}){
+ const state={active:null,last:null,nextIn:32,serial:0,rotation:0,enabled:true};
+ const preferred={cards:[12,14],brawl:[4,10],romance:[5,15]};
+ const places={cards:[[325,-22],[347,-22]],brawl:[[448,-22],[471,-22]],romance:[[241,24],[263,24]]};
+ function eligible(c){return available(c)&&!jobs.has(c.id)&&!needs[c.id].sick&&needs[c.id].hunger<65&&needs[c.id].fatigue<55;}
+ function line(e,n,beat){const id=e.actors[n],other=e.actors[1-n],entry=scripts[e.kind][n];
+  const exact=sim.crew[id].name===entry[0];
+  const fallback={cards:['船长，牌已扣好，猜单还是双？','输了就学海鸥叫，别耍赖！'],brawl:['把刀收好，咱俩用拳头算账！','来吧，输的可别赖浪头！'],romance:['这枚贝壳留给你，下次靠港再找一枚。','好。下次值夜，我来陪你。']};
+  say(id,exact?entry[1][beat]:fallback[e.kind][n],other);
+ }
+ function leaveCaptain(){const e=state.active;if(!e?.captain)return;const c=sim.crew[6];if(c.path===e.captain.path){sim.release(6);Object.assign(tasks[6],{kind:'bridge',working:false,action:'待命'})}e.captain=null;}
+ function finish(reason='散场'){
+  const e=state.active;if(!e)return;leaveCaptain();
+  for(const id of e.actors){delete sim.crew[id].socialEvent;if(jobs.get(id)?.social===e.id)cancel(id);}
+  state.last={id:e.id,kind:e.kind,reason,result:e.result,loser:e.loser};state.active=null;state.nextIn=25+random()*20;event(names[e.kind]+'：'+reason);
+ }
+ function start(kind){
+  if(!names[kind]||state.active||combat()||['gathering','open'].includes(meeting().phase)||tasks.some(t=>t.injured||['rescue','fire','pump','patch'].includes(t.kind)))return false;
+  const pool=sim.crew.filter(eligible),actors=[];
+  for(const want of preferred[kind]){const c=pool.find(c=>c.id===want&&!actors.includes(c.id))||pool.find(c=>!actors.includes(c.id));if(!c)return false;actors.push(c.id)}
+  const e={id:++state.serial,kind,actors,phase:'gather',elapsed:0,travel:0,round:0,result:null,captain:null};state.active=e;
+  for(let n=0;n<2;n++){const [x,z]=places[kind][n],j=assign(sim.crew[actors[n]],kind,{deck:0,x,z},{social:e.id});if(!j){finish('工位拥挤，稍后再聚');return false}j.x=j.landing.x;j.z=j.landing.z;sim.crew[actors[n]].socialEvent=e.id;}
+  event(names[kind]+'开始集合');return true;
+ }
+ function join(){
+  const e=state.active;if(!e||e.kind!=='cards'||e.phase!=='play'||e.captain||captainBusy()||combat()||needs[6].sick)return false;
+  cancel(6);const a=sim.crew[e.actors[0]],b=sim.crew[e.actors[1]],p=sim.order(6,0,(a.x+b.x)/2,8,{autonomous:true});
+  if(!p)return false;e.captain={path:sim.crew[6].path,input:sim.crew[6].inputSerial||0};say(e.actors[0],'给船长让个地方！不碰船上的公款，只赌一声海鸥叫。',6);return true;
+ }
+ function guess(parity){
+  const e=state.active,c=sim.crew[6];if(!e||e.kind!=='cards'||e.phase!=='play'||!e.captain||e.result||c.moving||!['odd','even'].includes(parity)||combat())return null;
+  if(c.path!==e.captain.path||c.deck!==0||Math.hypot(c.x-sim.crew[e.actors[0]].x,c.z-sim.crew[e.actors[0]].z)>52)return null;
+  const card=1+Math.floor(random()*10),won=(card%2===1)===(parity==='odd');e.round++;e.result={card,won,parity};e.reveal=0;
+  say(e.actors[0],`翻牌，${card}点！`+(won?'船长猜中了！嘎——这声海鸥算我欠你的。':'船长也有走眼的时候！来，学声海鸥给大伙听。'),6);
+  say(6,won?'听见没？本船长今天连浪头都押得准！':'嘎！愿赌服输。谁敢把这声记进航海日志？',e.actors[0]);return e.result;
+ }
+ function nextRound(){const e=state.active;if(!e?.result||e.reveal<2)return false;e.result=null;return true;}
+ function update(dt){
+  if(!(dt>0))return;
+  let e=state.active;
+  if(!e){if(state.enabled){state.nextIn-=dt;if(state.nextIn<=0){const kind=Object.keys(names)[state.rotation%3];if(start(kind))state.rotation++;else state.nextIn=5;}}return;}
+  if(combat()||['gathering','open'].includes(meeting().phase)||e.actors.some(id=>jobs.get(id)?.social!==e.id||tasks[id].injured||needs[id].sick||sim.crew[id].path!==jobs.get(id)?.path)){finish('有正事，收场归岗');return;}
+  e.travel+=dt;
+  const ready=e.actors.every(id=>{const c=sim.crew[id],j=jobs.get(id);return !c.moving&&c.deck===0&&Math.hypot(c.x-j.x,c.z-j.z)<3});
+  if(!ready){if(e.travel>40)finish('有人没到，改日再聚');return;}
+  if(e.phase==='gather'){e.phase='play';line(e,0,0);}
+  e.elapsed+=dt;
+  if(e.elapsed>=3&&!e.answer){e.answer=true;line(e,1,0)}
+  if(e.elapsed>=8&&!e.exchange){e.exchange=true;line(e,0,1);}
+  if(e.elapsed>=11&&!e.reply){e.reply=true;line(e,1,1);}
+  for(const id of e.actors){const j=jobs.get(id);j.elapsed=e.elapsed;Object.assign(tasks[id],{kind:e.kind,action:names[e.kind],reason:'同伴互动 · '+names[e.kind],working:true,progress:Math.min(1,e.elapsed/16)});}
+  if(e.captain){const c=sim.crew[6];if(c.path!==e.captain.path||(c.inputSerial||0)!==e.captain.input||captainBusy())leaveCaptain();else Object.assign(tasks[6],{kind:'cards',working:!c.moving,action:c.moving?'前往牌局':'与船员猜单双'});}
+  if(e.result)e.reveal+=dt;
+  if(e.kind==='brawl'&&e.elapsed>=15){const loser=e.actors[random()<.5?0:1],winner=e.actors.find(id=>id!==loser);e.loser=loser;say(winner,'停手！来搭把手，把他抬去闻舟那儿。',loser);finish('胜负已分，伤员交由救护');wound(loser,'斗殴落败，等待抬去医务舱');}
+  else if(e.kind==='romance'&&e.elapsed>=24)finish('贝壳收好，各自归岗');
+  else if(e.kind==='cards'&&e.elapsed>(e.captain?150:70))finish('收牌归岗');
+ }
+ return {state,start,update,finish,join,guess,nextRound,leaveCaptain};
+}
+const api={create,names};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckSocial=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
 /* Daily needs and observable work, independent of the renderer. */
 (function(root){
 'use strict';
 const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
-const labels={light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船',pet:'陪船猫玩耍',captainWatch:'甲板站岗'};
+const Social=typeof module!=='undefined'&&module.exports?require('./deck-social.js'):root.DeckSocial;
+const Rest=typeof module!=='undefined'&&module.exports?require('./deck-rest.js'):root.DeckRest;
+const labels={cards:'甲板牌局',brawl:'甲板斗殴',romance:'背风处的悄悄话',light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船',pet:'陪船猫玩耍',captainWatch:'甲板站岗'};
 const spots=[
- ['艉舷坐席',0,180,-25,'sit'],['左舷小憩',0,235,-25,'sit'],['右舷小憩',0,235,25,'sit'],
- ['前舷坐席',0,465,25,'sit'],['缆绳旁倚靠',0,350,-24,'lean'],['货箱旁坐席',0,350,24,'sit'],
- ['后桅悬挂',0,163,2,'hang'],['前桅悬挂',0,429,2,'hang'],
+ ['艉舷护栏',0,180,-25,'rail'],['左舷护栏',0,235,-25,'rail'],['右舷护栏',0,235,25,'rail'],
+ ['前舷护栏',0,465,25,'rail'],['左舷绳网',0,350,-24,'net'],['右舷绳网',0,350,24,'net'],
+ ['船首撞角',0,505,0,'ram'],
  ['左铺卧席',1,240,-10,'lie'],['右铺卧席',1,265,16,'lie'],['舱尾靠坐',1,155,10,'lean'],
- ['舱首卧席',1,445,10,'lie'],['背风舷坐席',0,485,-23,'sit'],['底舱安静角',2,345,12,'lean']
+ ['舱首卧席',1,445,10,'lie'],['背风护栏',0,485,-23,'rail'],['底舱安静角',2,345,12,'lean']
 ].map(([name,deck,x,z,pose],id)=>({id,name,deck,x,z,pose}));
 const bunks=[232,264,296,328,360].flatMap(x=>[-1,1].flatMap(side=>[0,1].map(tier=>({name:'寝舱 '+x+' '+(side<0?'左':'右')+(tier?'上铺':'下铺'),deck:1,x,z:side*9,bedZ:side*25,height:5+tier*16,pose:'sleep'}))));
 const captainBed={name:'船长室专用床',deck:0,x:110,z:-9,bedZ:-22,height:6,pose:'sleep',private:true};
@@ -1538,7 +1641,7 @@ function aerial(j){
  const angle=Math.asin((b-a)/2/L)*(2*ease(u)-1);
  return {x:(a+b)/2+L*Math.sin(angle),z:2,height:anchorY-15-L*Math.cos(angle),lean:-angle*.4,anchor:{x:(a+b)/2,y:anchorY,z:2}};
 }
-function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},legacyOwned=()=>false,speak=()=>{},wound=()=>{},random=Math.random,captainBusy=()=>false}){
+function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},legacyOwned=()=>false,speak=()=>{},wound=()=>{},socialSay=()=>{},random=Math.random,captainBusy=()=>false}){
  const s=life.state,jobs=new Map(),needs=sim.crew.map(c=>({id:c.id,hunger:25+c.id%5*10,fatigue:18+c.id%6*10,sick:false,immune:0}));
  const state={needs,lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],falls:[],descents:[],fallChance:.003,illnessChance:.035,treatmentCost:1};
  s.managedNeeds=true;
@@ -1548,20 +1651,23 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  const combat=()=>flood.sinking||orders.state.battle||duel.all.some(d=>d.state.active&&!d.state.result);
  const urgent=c=>c.id!==6&&(tasks[c.id]?.injured||!ordinary.has(tasks[c.id]?.kind)||!!c.captainOrder);
  const event=(text)=>{state.events.unshift(text);state.events.length=Math.min(30,state.events.length)};
- function cancel(id){const j=jobs.get(id),c=sim.crew[id];if(c)c.lookoutDuty=false;const a=j&&!c.moving?aerial(j):null;
+ function cancel(id){const j=jobs.get(id),c=sim.crew[id];if(c){c.lookoutDuty=false;delete c.petInteraction;}const a=j&&(j.started||!c.moving)?(Rest.sample(j)||aerial(j)):null;
  if(a?.height>1&&!state.falls.some(f=>f.id===id)&&!state.descents.some(f=>f.id===id)){
   const mast=[163,286,429].sort((x,y)=>Math.abs(x-a.x)-Math.abs(y-a.x))[0];
-  state.descents.push({id,x:a.x,z:a.z,height:a.height,startHeight:a.height,mast,elapsed:0,duration:Math.max(3,a.height/28)});c.aerialReturn=true;
+  state.descents.push({id,x:a.x,z:a.z,height:a.height,startHeight:a.height,mast,landing:Rest.target(j)?(j.landing||{x:c.x,z:c.z}):null,elapsed:0,duration:Math.max(3,a.height/28)});c.aerialReturn=true;
  }
 if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等待指令',working:false});if(j&&c.path===j.path&&!c.captainOrder&&!urgent(c))sim.release(id);jobs.delete(id)}
  function assign(c,kind,target,extra={}){
-  cancel(c.id);releaseLegacy(c.id);
+  cancel(c.id);if(c.aerialReturn)return null;releaseLegacy(c.id);
   const berth=sim.order(c.id,target.deck,target.x,target.z,{berth:target.pose==='sleep',autonomous:true});
   if(!berth)return null;
-  const j={kind,...target,...extra,path:c.path,elapsed:0,started:false};jobs.set(c.id,j);
-  if(kind!=='pet'&&extra.mast!=='deck')speak(c.id,kind,0,extra.patient??null);return j;
+  const j={kind,...target,...extra,path:c.path,landing:{x:berth.x,z:berth.z},elapsed:0,started:false};jobs.set(c.id,j);
+  if(kind==='pet')c.petInteraction=true;
+  if(kind==='rest'&&Rest.target(j))socialSay(c.id,Rest.line(c.id,j,0));
+  else if(!extra.social&&kind!=='pet'&&extra.mast!=='deck')speak(c.id,kind,0,extra.patient??null);return j;
  }
  function available(c){return !c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
+ const social=Social.create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting:()=>state.meeting,wound,say:socialSay,event,random,captainBusy});
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
   Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
@@ -1610,7 +1716,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    if(j.elapsed>=6&&now>=nextReport&&!combat()){if(j.mast!=='deck')speak(lookout.id,'lookout',1);nextReport=now+60;}
   }}
 
-  for(const d of [...state.descents]){const c=sim.crew[d.id];d.elapsed+=dt;const u=Math.min(1,d.elapsed/d.duration),side=Math.min(1,u*4);d.height=d.startHeight*(1-(u*u*(3-2*u)));c.x=d.x+(d.mast-d.x)*side;c.z=d.z+(2-d.z)*side;c.path=[];c.moving=false;c.ordered=true;
+  for(const d of [...state.descents]){const c=sim.crew[d.id];d.elapsed+=dt;const u=Math.min(1,d.elapsed/d.duration),side=Math.min(1,u*4);d.height=d.startHeight*(1-(u*u*(3-2*u)));c.x=d.x+((d.landing?.x??d.mast)-d.x)*(d.landing?u:side);c.z=d.z+((d.landing?.z??2)-d.z)*(d.landing?u:side);c.path=[];c.moving=false;c.ordered=true;
    Object.assign(tasks[c.id],{kind:'descend',action:'沿索返回甲板',reason:'先安全落地再接受任务',working:true});
    if(u===1){delete c.aerialReturn;state.descents.splice(state.descents.indexOf(d),1);sim.release(c.id);Object.assign(tasks[c.id],{kind:'patrol',working:false});}
   }
@@ -1626,7 +1732,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   }
   const captain=sim.crew[6],cj=jobs.get(6);
   if(captain){
-   const serial=captain.inputSerial||0,busy=captainBusy()||combat();
+   const serial=captain.inputSerial||0,busy=captainBusy()||combat()||!!social.state.active?.captain;
    if(serial!==captainSerial||busy||cj&&captain.path!==cj.path){cancel(6);captainIdle=0;captainSerial=serial;}
    else if(!cj&&!captain.moving){captainIdle+=dt;if(captainIdle>12){captainIdle=0;if(needs[6].fatigue>=65||life.daylight<.2)assign(captain,'rest',captainBed,{spot:'captain'});else {const p=[[0,245,8],[0,455,-9],[1,390,0],[2,280,0]][patrolIndex++%4];assign(captain,'captainPatrol',{deck:p[0],x:p[1],z:p[2]});}}}
   }
@@ -1635,6 +1741,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   const m=state.meeting;
   if(life.hour>=7&&life.hour<10&&m.day!==s.day&&!combat())beginMeeting();
   if(combat()){
+   social.finish('警报响起，立即归岗');
    if(state.lighting==='auto'&&dark)state.lamps.forEach(l=>l.lit=true);
    const observer=Array.from(jobs.entries()).find(([id,j])=>j.kind==='lookout'&&j.elapsed>=6&&sim.crew[id].lookoutDuty&&!sim.crew[id].moving);
    if(observer&&duel.all.some(d=>d.state.active&&!d.state.result&&!d.state.worldId)&&!state.contactReported){state.contactReported=true;speak(observer[0],'sighted',1);event('瞭望手发现敌船，全员转入战备')}
@@ -1652,6 +1759,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    if(j.kind==='meeting'&&!['gathering','open'].includes(m.phase)||urgent(c)||c.path!==j.path||['lookout','swing'].includes(j.kind)&&(motion.state.gear?.[j.mast||'main']?.hp??100)<=0||j.kind==='rest'&&j.pose==='hang'&&(motion.state.gear?.[j.x===163?'aft':'fore']?.hp??100)<=0||j.kind==='swing'&&['aft','main','fore'].some(m=>(motion.state.gear?.[m]?.hp??100)<=0)||j.kind==='light'&&!dark)cancel(id);
    else if(['lookout','cook'].includes(j.kind)&&(needs[id].hunger>=85||needs[id].fatigue>=90))cancel(id);
   }
+  social.update(dt);
   const candidates=sim.crew.filter(available);
   const patient=candidates.find(c=>needs[c.id].sick);
   // Personal illness overrides routine work; medical workers can be replaced.
@@ -1691,6 +1799,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   for(const [id,j] of jobs){
    const c=sim.crew[id],n=needs[id],t=tasks[id];
    if(c.lookoutDuty)continue;
+   if(j.social){Object.assign(t,{kind:j.kind,working:social.state.active?.phase==='play',action:c.moving?'前往'+labels[j.kind]:labels[j.kind],reason:'同伴互动',targetId:j.social});continue;}
    const ready=!c.moving&&c.deck===j.deck;
    if(ready&&j.kind==='swing'&&j.elapsed>4&&j.elapsed<22&&random()<1-Math.exp(-state.fallChance*(1+(motion.state.roughness||0))*dt)){const a=aerial(j);c.x=a.x;c.z=a.z;state.falls.push({id,height:a.height,v:0});cancel(id);sim.order(id,0,c.x,c.z);event(c.name+'荡索失手，正在下落');continue;}
    if(ready&&j.kind==='rest'&&j.pose==='hang'&&j.elapsed>3&&random()<1-Math.exp(-state.fallChance*(1+Math.max(0,motion.state.roughness||0))*dt)){state.falls.push({id,height:14.6,v:0});cancel(id);sim.order(id,c.deck,c.x,c.z);event(c.name+'从悬索失足，正在下落');continue;}
@@ -1712,10 +1821,11 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    }
    if(ready&&j.kind==='treat'&&s.stock.rum<state.treatmentCost){if(!j.waited){j.waited=true;speak(id,'treat',2,j.patient)}Object.assign(t,{kind:'treat',action:'等待治疗用酒',reason:'治疗用酒不足',working:false});continue}
    if(ready&&j.kind==='eat'&&(s.stock.food<1||s.stock.water<1)){Object.assign(t,{kind:'eat',action:'等待补给',reason:'食物或淡水不足，等待补给',working:false});continue}
-   if(ready){j.elapsed+=dt;if(!j.started){j.started=true;speak(id,j.kind,j.kind==='pet'?0:1,j.patient??null)}}
-   Object.assign(t,{kind:j.kind,action:ready?labels[j.kind]:'前往'+labels[j.kind],reason:'行为树：'+(n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+j.pose:labels[j.kind]),working:ready,progress:Math.min(1,j.elapsed/12),targetId:j.lamp??j.spot??j.patient??j.kind,deck:j.deck,x:j.x,z:j.z});
+   if(ready){j.elapsed+=dt;if(!j.started){j.started=true;if(j.kind==='rest'&&Rest.target(j))socialSay(id,Rest.line(id,j,1));else speak(id,j.kind,j.kind==='pet'?0:1,j.patient??null)}}
+   if(j.kind==='rest'&&Rest.target(j)&&j.elapsed>=15&&!j.returnLine){j.returnLine=true;socialSay(id,Rest.line(id,j,2));}
+   Object.assign(t,{kind:j.kind,action:ready?labels[j.kind]:'前往'+labels[j.kind],reason:'行为树：'+(n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+(Rest.sample(j)?.phase||j.pose):labels[j.kind]),working:ready,progress:Math.min(1,j.elapsed/12),targetId:j.lamp??j.spot??j.patient??j.kind,deck:j.deck,x:j.x,z:j.z});
    if(!ready)continue;
-   if(j.kind==='pet'){if(j.elapsed>=7)cancel(id)}
+   if(j.kind==='pet'){if(j.elapsed>=7){socialSay(id,(id===12?'爪子不许摸钥匙，':id===14?'小海盗，摸够啦！':'小水手，下一更再陪你。')+j.cat+'，去巡甲板吧。');event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
    else if(j.kind==='captainPatrol'&&j.elapsed>=7){cancel(id);captainIdle=8;}
    else if(j.kind==='swing'&&j.elapsed>=30){c.x=429;c.z=2;cancel(id);}
    else if(j.kind==='light'&&j.elapsed>=2){state.lamps[j.lamp].lit=true;event(c.name+'点亮船灯');cancel(id)}
@@ -1743,7 +1853,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
  }
  function requestPet(id,cat){const c=sim.crew[id];if(!c||!available(c)||combat()||needs[id].sick||jobs.has(id))return false;return !!assign(c,'pet',{deck:c.deck,x:c.x,z:c.z},{cat:cat.name,companion:cat});}
  function captainAction(action){if(combat()||captainBusy())return false;const c=sim.crew[6];captainSerial=c.inputSerial||0;captainIdle=0;return !!(action==='sleep'?assign(c,'rest',captainBed,{spot:'captain'}):action==='watch'?assign(c,'captainWatch',{deck:0,x:455,z:-23}):null);}
- return {state,jobs,update,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting,requestPet,captainAction};
+ return {state,jobs,social,update,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting,requestPet,captainAction};
 }
 const api={create,spots,labels,captainBed,aerial};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -4851,7 +4961,7 @@ function create(sim,systems,pay=()=>true) {
         const roleBias=role===preferred[j.kind]?-1200:
           j.kind==='trim' && deckhands.has(role)?-200:
           ['medic','engineer'].includes(role)?100:0;
-        return distance(a.c,j)+roleBias+(a.job && a.job.kind!=='trim'?230:0);
+        return distance(a.c,j)+roleBias+(a.job && a.job.kind!=='trim'?230:0)+(j.kind==='trim'&&(a.c.socialEvent||a.c.petInteraction)?4000:0);
       };
       const pool=[...free].sort((a,b)=>cost(a)-cost(b));
       let worker=pool.find(a=>assign(a,j,j.kind==='patch'));
@@ -7491,7 +7601,8 @@ const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'抛锚',we
   ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
-const anchorPoint={deck:0,x:465,z:7};
+const anchorCenter={x:465,z:0};
+const anchorPoint={deck:0,x:465,z:-13};
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const shelters=[
   [[136,23],[163,6],[224,24],[222,-24],[286,6],[367,24],[381,-24],[429,6],[482,23]],
@@ -7910,7 +8021,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   }
   return {state,issue,planned,volley,update,reset,cancelQueue,connect:other=>{duel=other}};
 }
-const api={create,labels,maneuvers};
+const api={create,labels,maneuvers,anchorCenter,anchorPoint};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -8123,7 +8234,7 @@ const iron='#27283b',steel='#697387',brass='#e4ab48',wood='#864c35';
 function makeWindlass(world){
   const {anchor}=world,deck=world.levels[0];
   const drum=StackShip.group(deck.base);
-  drum.position.set(465,0,20);drum.name='Anchor capstan';world.capstan=drum;
+  drum.position.set(DeckOrders.anchorCenter.x,0,DeckOrders.anchorCenter.z);drum.name='Anchor capstan';world.capstan=drum;
   StackShip.batch(drum,p=>{
     p(0,0,0,9,8,2,iron);
     p(0,0,2,6,6,5,wood);
@@ -8133,6 +8244,12 @@ function makeWindlass(world){
     p(0,0,8.6,2,2,.7,brass);
   });
   const z=StackShip.slice(-16).beam(475)+12;
+  const cable=StackShip.batch(deck.base,p=>{
+    p.line([465,0,2.2],[475,8,2.2],1.1,iron);
+    p(475,8,0,5,6,3,steel);
+    p.line([475,8,2.2],[475,8,-5],1.1,iron);
+    p.line([475,8,-5],[475,z,-5],1.1,iron);
+  });cable.name='Capstan cable guide';
   // Lead the cable between the two gun rows, clear of the lower bore at 473.
   const lead=length=>min(7,length*.21);
   const links=StackShip.batch(anchor,p=>{
@@ -8226,8 +8343,8 @@ function create(world,sailors){
       if(!job.working&&job.kind!=='battle')continue;
       if(haul&&job.working){const a=(orders.anchor==='weigh'?1-f:f)*8*PI+PI; const dir=orders.anchor==='weigh'?-1:1;
         const reach=Math.sqrt(12);
-        m.root.position.x=465+Math.sin(a)*10-dir*Math.cos(a)*reach;
-        m.root.position.z=20+Math.cos(a)*10+dir*Math.sin(a)*reach;
+        m.root.position.x=DeckOrders.anchorCenter.x+Math.sin(a)*10-dir*Math.cos(a)*reach;
+        m.root.position.z=DeckOrders.anchorCenter.z+Math.cos(a)*10+dir*Math.sin(a)*reach;
         m.root.rotation.y=a+dir*Math.PI/2;
         m.parts.armL.rotation.x=m.parts.armR.rotation.x=-Math.PI/3;m.parts.body.position.y=0;m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
       const z=haul?33:job.side*(StackShip.slice(job.deck?-16:0).beam(job.gunX)-13);
@@ -9945,7 +10062,7 @@ return {start,stop,reset,draw,cameraFrame,get stats(){return {active,blending:!!
 window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy,flash,captainBusy}){
 const $=id=>document.getElementById(id),D=DeckRoutine;
 const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,
- wound:rescue.wound,legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
+ socialSay:(id,text,to)=>talk.speak(id,'chat',text,to),wound:rescue.wound,legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
  speak(id,kind,phase,target=null){const text=DeckSignals.pools[id]?.[kind]?.[phase];
   if(text)talk.speak(id,kind,text,target);
   // The patient answers the medic once treatment actually begins.
@@ -10012,7 +10129,8 @@ const outlets=s.lamps.flatMap((l,i)=>[-1,1].map(side=>{
 }));
 const spillLights=[180,400].flatMap(x=>[-1,1].map(side=>{const light=new THREE.PointLight(0xffbf75,0,200,1.8);light.position.set(x,-12,side*62);return light}));
 const furniture=StackShip.group(world.levels[0].base);
-for(const p of D.spots.filter(p=>p.deck===0&&p.pose==='sit'))StackShip.batch(furniture,b=>{b(p.x,p.z,0,15,6,6,'#a37d53');b(p.x,p.z,6,16,7,1.4,'#d3ac78')});
+furniture.name='Rest rigging (no deck stools)';
+for(const spot of D.spots.filter(p=>p.pose==='net')){const t=DeckRest.target(spot);StackShip.batch(furniture,p=>{for(const x of [spot.x-14,spot.x+14]){p(x,t.z,0,1.5,1.5,48,'#896344');p.line([x,t.z,48],[x,t.z,32],.6,'#dcc18b')}for(let x=spot.x-14;x<=spot.x+14;x+=3.5)p.line([x,t.z-6,32],[x,t.z+6,32],.5,'#d8bc83');for(let z=t.z-6;z<=t.z+6;z+=3)p.line([spot.x-14,z,32],[spot.x+14,z,32],.5,'#d8bc83');for(let y=3;y<=32;y+=3)p.line([spot.x-4,spot.z,y],[spot.x+4,spot.z,y],.6,'#d8bc83');});}
 // Low mast rest straps and the lookout platform are attached to their mast.
 const main=world.rig.children.find(o=>o.name==='Rigid mast 286');
 for(const p of D.spots.filter(p=>p.pose==='hang')){const mast=world.rig.children.find(o=>o.name==='Rigid mast '+p.x);if(mast)StackShip.batch(mast,b=>{for(const x of [-4.5,4.5])b.line([x,12,48],[x,12,28],.7,'#c7ac7b');b(0,12,28,11,2,1,'#ba925d')})}
@@ -10038,7 +10156,7 @@ function refresh(){
  const m=s.meeting;$('routine-overview').textContent='船灯 '+s.lamps.filter(l=>l.lit).length+'/'+s.lamps.length+' · 今日早会 '+({waiting:'尚未开始',gathering:'集合中',open:'等待决策',done:'已散会',deferred:'紧急任务延期'})[m.phase]+' · 治疗每次消耗酒 '+s.treatmentCost;
  $('routine-crew').replaceChildren();
  sim.crew.forEach(c=>{const n=s.needs[c.id],t=rescue.state.tasks[c.id],p=document.createElement('p');p.textContent=c.name+' · '+(n.sick?'生病':'健康')+' · 饥饿 '+Math.round(n.hunger)+' / 疲劳 '+Math.round(n.fatigue)+' · '+(t.action||'舵楼值守')+' — '+(t.reason||'');$('routine-crew').append(p)});
- $('rest-locations').textContent=D.spots.map(p=>p.name+'：'+({sit:'坐姿',lean:'倚靠',lie:'躺卧',hang:'悬索吊环',sleep:'舱内卧铺睡眠'})[p.pose]).join('；');
+ $('rest-locations').textContent=D.spots.map(p=>p.name+'：'+({rail:'攀上护栏坐歇',net:'攀上绳网躺卧',ram:'爬到撞角休息',sit:'坐姿',lean:'倚靠',lie:'躺卧',hang:'悬索吊环',sleep:'舱内卧铺睡眠'})[p.pose]).join('；');
  $('routine-events').textContent=s.events.join(' / ');
 }
 const swingRope=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3)),new THREE.LineBasicMaterial({color:0xdfbc80}));swingRope.frustumCulled=false;world.root.add(swingRope);
@@ -10106,13 +10224,22 @@ function draw(clock,dt){
   if(j.kind==='pet'){
    const cat=j.companion,dx=cat.x-c.x,dz=cat.z-c.z;
    if(!cat.moving&&Math.hypot(dx,dz)<=12){
-    m.root.rotation.y=Math.atan2(dx,dz)-.58;
-    bend(m,.38,.91);m.parts.armR.rotation.x=-1.87+.19*w;
+    bend(m,.4,.85);m.parts.armR.rotation.x=-2+.1*w;
+    const palm=right(),head=new THREE.Vector3(cat.x+Math.sin(cat.heading)*6,0,cat.z+Math.cos(cat.heading)*6);
+    m.root.rotation.y=Math.atan2(head.x-c.x,head.z-c.z)-Math.atan2(palm.x,palm.z);
+    const offset=palm.clone().applyAxisAngle(new THREE.Vector3(0,1,0),m.root.rotation.y),f=Math.min(1,j.elapsed);
+    m.root.position.x+=(head.x-offset.x-m.root.position.x)*f;m.root.position.z+=(head.z-offset.z-m.root.position.z)*f;
    }
   }
   if(j.kind==='captainWatch'){m.root.rotation.y=Math.PI/2+.55*Math.sin(clock*.6);m.parts.armR.rotation.x=-2.75;}
   if(j.kind==='meeting'){m.root.rotation.y=Math.atan2(310-c.x,-c.z);DeckPoses.gesture(m,id,clock,talk.active,c,sim.crew)}
   if(j.kind==='rest'){
+   const r=DeckRest.sample(j);
+   if(r){m.root.position.x=r.x;m.root.position.z=r.z;m.root.position.y+=r.height;m.root.rotation.y=r.yaw;
+    if(r.climbing){m.parts.armL.rotation.x=-2.5+w*.35;m.parts.armR.rotation.x=-2.5-w*.35;m.parts.legL.rotation.x=w*.45;m.parts.legR.rotation.x=-w*.45;}
+    else if(j.pose==='net'){m.root.rotation.z=Math.PI/2;m.parts.armL.rotation.x=-1.8;m.parts.armR.rotation.x=-1.8;}
+    else {m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5;m.parts.armL.rotation.x=-.6;m.parts.armR.rotation.x=-.4;}
+   }
    if(j.pose==='sit'){m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5*f;m.root.rotation.y=c.z>0?0:Math.PI;m.root.position.y+=1.4*f}
    if(j.pose==='lean'){m.root.rotation.z=.24*f;m.parts.armL.rotation.x=-.6;m.parts.legR.rotation.x=.3}
    if(j.pose==='lie'){m.root.rotation.z=1.48*f;m.root.position.y+=5*f;m.parts.armL.rotation.x=-1.8;m.parts.armR.rotation.x=-1.8}
@@ -10136,6 +10263,84 @@ function draw(clock,dt){
 }
 return {...model,panel,draw,refresh,get lighting(){return world.root.userData.lighting},get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
 };
+
+;
+window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMode,camera}){
+ const model=routine.social,$=id=>document.getElementById(id);
+ const join=document.createElement('button');join.id='social-card-join';join.textContent='加入牌局';join.hidden=true;document.body.append(join);
+ const panel=document.createElement('section');panel.id='social-cards';panel.hidden=true;panel.setAttribute('aria-label','猜单双牌局');
+ panel.innerHTML='<strong>甲板牌局 · 猜单双</strong><p id="cards-status" aria-live="polite"></p><div><button id="cards-odd">猜单</button><button id="cards-even">猜双</button><button id="cards-again" hidden>再来一局</button><button id="cards-leave">离席</button></div><small>翻开 1—10 点的牌，猜中单双即赢；不扣金币或物资。</small>';document.body.append(panel);
+ const style=document.createElement('style');style.textContent='#social-card-join{position:fixed;z-index:14;padding:8px 12px;border:1px solid #e2bd71;border-radius:18px;background:#203d48;color:#ffe4ae;font-size:12px;min-height:38px}#social-cards{position:fixed;z-index:24;bottom:100px;left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 32px));box-sizing:border-box;padding:14px;background:#142c3df5;color:#ffe6b5;border:1px solid #d3ac67;border-radius:12px}#social-cards button{min-height:44px;padding:7px 12px;margin:3px}#social-cards small{display:block;color:#b9ccd0;font-size:11px;margin-top:8px}#social-cards[hidden],#social-card-join[hidden]{display:none}';style.textContent+='#social-cards>div{display:flex;flex-wrap:wrap;gap:4px}#social-cards button{display:inline-block;width:auto;flex:1;margin:0}#social-cards button[hidden]{display:none}@media(min-width:700px){#social-cards{left:auto;right:18px;transform:none;bottom:110px}}';document.head.append(style);
+ join.onclick=()=>{if(!model.join())flash('船长正忙，或牌局已经散场')};
+ const quick=document.createElement('button');quick.id='quick-cards';quick.className='station-action';quick.hidden=true;quick.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5Z M12 7l3 5-3 5-3-5Z"/></svg><span>牌局</span>';quick.setAttribute('aria-label','加入当前甲板牌局');
+ quick.onclick=()=>{join.onclick();$('ship-interact').click()};
+ // The dock is created later by DeckView; append once it exists.
+ $('cards-odd').onclick=()=>model.guess('odd');$('cards-even').onclick=()=>model.guess('even');$('cards-again').onclick=model.nextRound;$('cards-leave').onclick=model.leaveCaptain;
+ const debug=document.createElement('section');debug.innerHTML='<b>同伴事件预演</b><button id="debug-cards">牌局</button><button id="debug-brawl">斗殴</button><button id="debug-romance">悄悄话</button>';$('debug').append(debug);
+ for(const kind of Object.keys(DeckSocial.names))$('debug-'+kind).onclick=()=>{if(!model.start(kind))flash('当前有事件、紧急工作或空闲船员不足')};
+ const props=sailors.map(m=>{
+  const card=StackShip.batch(m.root,p=>{p(0,0,0,3,4,.4,'#fff0c4');p(0,0,.4,1,1,.15,'#b93b36')});card.name='Playing card';card.visible=false;
+  const shell=StackShip.batch(m.root,p=>{p(0,0,0,3.5,2,1.4,'#ffc0a6');for(const x of [-1,0,1])p(x,0,1.4,.4,2,.3,'#fff0d0')});shell.name='Gift shell';shell.visible=false;
+  return {card,shell};
+ });
+ const mat=StackShip.group(world.levels[0].base);mat.name='Cards on sailcloth';
+ StackShip.batch(mat,p=>{p(0,0,.1,17,10,.3,'#385a68');for(let n=0;n<5;n++){p(n*2.5-5,0,.4,2,3,.3,n<2?'#ecd9ab':'#9c3d37');p(n*2.5-5,0,.71,.8,1,.1,'#f8e9cb')}});
+ const ray=new THREE.Raycaster();
+ function draw(clock){
+  props.forEach(p=>p.card.visible=p.shell.visible=false);mat.visible=false;join.hidden=true;
+  if(!quick.parentNode&&$('station-dock'))$('station-dock').append(quick);
+  const e=model.state.active;panel.hidden=!e?.captain;quick.hidden=!(e?.kind==='cards'&&e.phase==='play'&&!e.captain);
+  if(!e)return;
+  const crew=e.actors.map(id=>sim.crew[id]),mid={x:(crew[0].x+crew[1].x)/2,z:(crew[0].z+crew[1].z)/2};
+  if(e.kind==='cards'&&e.phase==='play'){
+   mat.visible=true;mat.position.set(mid.x,0,mid.z);
+   if(!e.captain&&['ship','0','cut','section'].includes(getMode())&&!document.querySelector('dialog[open]')){
+    const pos=mat.localToWorld(new THREE.Vector3(0,5,0)),ndc=pos.clone().project(camera);
+    const x=(ndc.x+1)*innerWidth/2,y=(1-ndc.y)*innerHeight/2;
+    ray.setFromCamera(new THREE.Vector2(ndc.x,ndc.y),camera);
+    const distance=ray.ray.origin.distanceTo(pos);
+    const blocked=ray.intersectObject(world.root,true).some(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return h.distance<distance-15});
+    if(!blocked&&ndc.z>-1&&ndc.z<1&&x>65&&x<innerWidth-65&&y>130&&y<innerHeight-170){join.hidden=false;join.style.left=(x-44)+'px';join.style.top=(y-50)+'px';}
+   }
+  }
+  if(e.captain){const moving=sim.crew[6].moving;const r=e.result;
+   $('cards-status').textContent=moving?'船长正走向牌局……':r?`翻开 ${r.card} 点，${r.card%2?'单':'双'}！${r.won?'你赢了，听船员学海鸥叫。':'你输了，船长愿赌服输！'}`:'牌已经扣好。船长，猜单还是双？';
+   for(const id of ['cards-odd','cards-even'])$(id).disabled=moving||!!r;
+   $('cards-again').hidden=!r;$('cards-again').disabled=(e.reveal||0)<2;
+  }
+  if(e.phase!=='play')return;
+  for(let n=0;n<2;n++){
+   const id=e.actors[n],c=crew[n],other=crew[1-n],m=sailors[id],kit=props[id];
+   if(c.moving||!m.root.visible||tasks[id].kind!==e.kind||tasks[id].injured)continue;
+   m.root.rotation.y=Math.atan2(other.x-c.x,other.z-c.z);
+   const w=Math.sin(clock*3+n*Math.PI);
+   if(e.kind==='cards'){
+    DeckPoses.bend(m,.3,.65);m.parts.legL.rotation.x=m.parts.legR.rotation.x=-.7;
+    m.parts.armL.rotation.x=-.8;m.parts.armR.rotation.x=-1.4-w*.25;
+    kit.card.visible=true;kit.card.position.copy(DeckPoses.hand(m,id));kit.card.rotation.x=.3*w;
+   }else if(e.kind==='brawl'){
+    const beat=(e.elapsed*1.3+n*.5)%1,punch=Math.sin(Math.PI*beat)**8;
+    // Step toward the opponent, then recoil. Feet stay on the deck.
+    const distance=Math.hypot(other.x-c.x,other.z-c.z),step=Math.max(0,(distance-12)/2)*Math.min(1,e.elapsed/2);
+    m.root.position.x+=Math.sin(m.root.rotation.y)*step;m.root.position.z+=Math.cos(m.root.rotation.y)*step;
+    DeckPoses.bend(m,.12+(.18*(1-punch)),.94);m.parts.armL.rotation.x=-1.15;m.parts.armR.rotation.x=-1.1-.7*punch;
+    m.parts.armR.position.z+=punch*2;m.parts.body.rotation.z=.12*w;m.parts.legL.rotation.x=.18*w;m.parts.legR.rotation.x=-.18*w;
+   }else{
+    DeckPoses.bend(m,.05);m.parts.armL.rotation.x=-.3;m.parts.armR.rotation.x=e.elapsed<8?-.6:-1.3-.12*w;
+    const giver=e.elapsed<16?n===0:n===1;kit.shell.visible=giver;
+    if(giver)kit.shell.position.copy(DeckPoses.hand(m,id));
+   }
+  }
+  if(e.kind==='romance'&&e.elapsed>=14&&e.elapsed<16){
+   const [a,b]=e.actors.map(id=>sailors[id]),id=e.actors[0],kit=props[id];
+   a.root.updateWorldMatrix(true,false);b.root.updateWorldMatrix(true,false);
+   const from=a.root.localToWorld(DeckPoses.hand(a,id)),to=b.root.localToWorld(DeckPoses.hand(b,e.actors[1]));
+   kit.shell.position.copy(a.root.worldToLocal(from.lerp(to,(e.elapsed-14)/2)));
+  }
+ }
+ return {draw};
+};
+
 ;
 window.DeckLifeView=function({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode,isCloseView,clearInput}){
 const $=id=>document.getElementById(id),jobs=new Map(),s=life.state;
@@ -10174,6 +10379,7 @@ laundry.visible=false;
 const retryAt=new Map();
 const labels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜'};
 const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash,captainBusy:()=>!!captainJob||helm.state.engaged||helm.state.approaching});
+const socialView=DeckSocialView({routine,sim,tasks:rescue.state.tasks,sailors,world,talk,flash,getMode,camera});
 // Anchor the fishing prompt to the captain's spot at the rail instead of a
 // fixed corner, clamped inside the viewport and kept clear of the bottom bar.
 const fishBtn=$('captain-fish');let fishAt='';
@@ -10255,7 +10461,7 @@ function draw(clock,dt){
  uiTick+=dt;if(uiTick>.4){uiTick=0;if(panel.open)refresh()}
 }
 const legacyDraw=draw;
-return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
+return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);socialView.draw(clock);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
 };
 
 ;
@@ -10459,12 +10665,12 @@ function create(){
  function plan(c,deck,x,z){c.path=Routes.route(c,{deck,x,z,y:Routes.DECKS[deck].y});}
  function update(dt,{danger=false,crew=[],tasks=[],interact=()=>false,speak=()=>{}}={}){if(!(dt>0))return;for(const [i,c]of cats.entries()){
   c.phase+=dt;c.cooldown-=dt;c.moving=false;
-  if(danger&&!c.fleeing){c.fleeing=true;c.partner=null;c.wait=0;c.state='避险';plan(c,1,245+i*80,8);}
+  if(danger&&!c.fleeing){c.fleeing=true;c.partner=null;c.playUntil=0;c.wait=0;c.state='避险';plan(c,1,245+i*80,8);}
   if(!danger)c.fleeing=false;
   if(c.partner!=null){const p=crew.find(p=>p.id===c.partner);if(!p||tasks[p.id]?.kind!=='pet'||danger){c.partner=null;c.path=[];c.wait=1;c.state='让路';}}
   if(c.wait>0){c.wait-=dt;continue;}
   if(!c.path.length){
-   if(c.partner!=null){c.state='蹭手';const partner=crew.find(p=>p.id===c.partner);if(partner)c.heading=Math.atan2(partner.x-c.x,partner.z-c.z);c.wait=7.2;c.partner=null;c.cooldown=35;continue;}
+   if(c.partner!=null){c.state='蹭手';c.playUntil=c.phase+7.2;const partner=crew.find(p=>p.id===c.partner);if(partner)c.heading=Math.atan2(partner.x-c.x,partner.z-c.z);c.wait=7.2;c.partner=null;c.cooldown=35;continue;}
    if(danger){c.state='避险';c.wait=3;continue;}
    const person=c.cooldown<=0&&crew.find(p=>p.id!==6&&p.id!==7&&!p.moving&&!p.lookoutDuty&&!p.aerialReturn&&p.deck===c.deck&&Math.abs(p.y-c.y)<1&&Math.hypot(p.x-c.x,p.z-c.z)<65&&['patrol','deck','clothes','flag'].includes(tasks[p.id]?.kind));
    if(person&&interact(person.id,c)){c.partner=person.id;c.state='靠近船员';plan(c,c.deck,person.x,person.z>0?person.z-11:person.z+11);continue;}
@@ -10494,7 +10700,7 @@ function view(world,model){const T=root.THREE;
   const label=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),depthWrite:false}));label.position.y=22;label.scale.set(25,9,1);g.add(label);
   return {g,body,legs,tail,label};
  });
- return {draw(mode){model.cats.forEach((c,i)=>{const m=meshes[i];m.g.visible=mode==='cut'||mode==='section'||mode==='ship'&&c.deck===0||mode===String(c.deck);const deck=world.levels[c.deck].base;const y=-.8*(c.y-198)+(deck.position.y+32*c.deck);m.g.position.set(c.x,y+.8,c.z);m.g.rotation.y=c.heading;m.body.position.y=c.moving?Math.abs(Math.sin(c.phase*10))*.5:0;m.body.scale.y=!c.moving&&c.wait>2?.8:1;m.legs.forEach((l,k)=>l.rotation.x=c.moving?Math.sin(c.phase*10+(k%3?Math.PI:0))*.45:0);m.tail.rotation.y=Math.sin(c.phase*2)*.3;m.label.visible=mode===String(c.deck);});}};
+ return {draw(mode){model.cats.forEach((c,i)=>{const m=meshes[i];m.g.visible=mode==='cut'||mode==='section'||mode==='ship'&&c.deck===0||mode===String(c.deck);const deck=world.levels[c.deck].base;const y=-.8*(c.y-198)+(deck.position.y+32*c.deck);m.g.position.set(c.x,y+.8,c.z);m.g.rotation.y=c.heading;m.body.position.y=c.moving?Math.abs(Math.sin(c.phase*10))*.5:0;m.body.scale.y=!c.moving&&c.wait>2?.8:1;m.legs.forEach((l,k)=>l.rotation.x=c.moving?Math.sin(c.phase*10+(k%3?Math.PI:0))*.45:0);if(c.playUntil>c.phase&&!c.fleeing){m.body.rotation.z=Math.sin(c.phase*3)*.12;m.legs[1].rotation.x=-.9-Math.sin(c.phase*5)*.35;m.body.scale.y=1;}else m.body.rotation.z=0;m.tail.rotation.y=Math.sin(c.phase*(c.playUntil>c.phase?5:2))*.3;m.label.visible=mode===String(c.deck);});}};
 }
 const api={route,create,view};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPets=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -11365,7 +11571,7 @@ let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
 const feet=p=>new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
-const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
+const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
   return {x:(1+p.x)*w*.5,y:(1-p.y)*h*.5};
@@ -11794,6 +12000,12 @@ function hit(x,y){
 }
 function tap(x,y){
   if(flood.sinking||duel.locked()||combat.result)return;
+  if(allowed({deck:0})&&world.levels[0].base.visible){
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera);
+    const visible=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
+    const hit=ray.intersectObject(world.root,true).find(h=>visible(h.object));
+    let o=hit?.object;while(o){if(o===world.capstan){$('quick-anchor').click();return}o=o.parent;}
+  }
   if(allowed({deck:0})&&world.wheel.visible){
     const screen=project(world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)));
     if(Math.hypot(x-screen.x,y-screen.y)<max(11,9*scale)){
@@ -11915,7 +12127,7 @@ const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,
 const journalView=DeckJournalView({journal,life,motion,hud,voyage,clearInput(){keys.clear();command.clear()}});
 const drawHud=hud.draw;hud.draw=()=>{drawHud();journalView.draw()};
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
-const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首绞盘',deck:0,x:465,y:198,z:20}];
+const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首中轴绞盘',deck:0,x:465,y:198,z:0}];
 const interactions=DeckInteractions({stations,
  state:()=>({blocked:duel.locked()||!!combat.result||flood.sinking||living.fishing.stats.active,anchored:motion.state.anchored,anchorBusy:!!orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)),helming:steering.engaged||steering.approaching}),
  act(p){
@@ -12056,7 +12268,7 @@ addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 window.DeckDemo={sim,view,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
-  get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
+  get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
   get lighting(){return living.routine.lighting},get routineVisuals(){return living.routine.visuals},
   get crewVisuals(){return sailors.map(m=>({position:m.root.position.toArray(),rotation:m.root.rotation.toArray().slice(0,3),visible:m.root.visible}))},
