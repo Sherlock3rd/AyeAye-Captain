@@ -98,7 +98,14 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   for(let x=0;x<700;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}
   for(let y=0;y<500;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(700,y);ctx.stroke()}
   const at=p=>({x:350+(p.east-centerE)*scale,y:250-(p.north-centerN)*scale});
-  for(const [i,rock] of (window.DeckWorld?DeckWorld.obstacles():channel.state.reefs).entries()){const p=at(rock),r=Math.max(3,rock.r*scale);ctx.fillStyle=rock.name?'#91a779':'#baa77b';ctx.strokeStyle=rock.name?'#d9c996':'#d2c6a2';ctx.lineWidth=rock.name?2:1;ctx.beginPath();for(let j=0;j<12;j++){const a=j*Math.PI/6,rad=r*(.83+.17*Math.sin(i*3+j*2));const x=p.x+Math.cos(a)*rad,y=p.y+Math.sin(a)*rad;if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();if(rock.name&&!rock.port){ctx.fillStyle='#c6d6bf';ctx.font='10px sans-serif';ctx.fillText(rock.name,p.x+r+3,p.y+3)}}
+  for(const [i,rock] of (window.DeckWorld?DeckWorld.obstacles():channel.state.reefs).entries()){
+   const p=at(rock),r=Math.max(3,rock.r*scale),land=!!rock.name;
+   const outline=f=>{ctx.beginPath();for(let j=0;j<48;j++){const a=j*Math.PI/24,rad=r*f*(land?DeckWorld.coast(rock,a):.65+.18*Math.sin(j*1.7+i));const flip=rock.port==='b'?-1:1,x=p.x+Math.sin(a)*rad*flip,y=p.y-Math.cos(a)*rad*flip;if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();};
+   ctx.fillStyle=land?'#6bafa4':'#82aba0';outline(1.14);ctx.fill();
+   ctx.fillStyle=land?'#e0ca92':'#aaa68c';outline(1);ctx.fill();
+   if(land){ctx.fillStyle='#7c9967';outline(.76);ctx.fill();ctx.fillStyle='#627b58';outline(.43);ctx.fill();}
+   if(rock.name&&!rock.port){ctx.fillStyle='#dce4c6';ctx.font='10px sans-serif';ctx.fillText(rock.name,p.x+r+3,p.y+3);}
+  }
   const vessel=(p,color,heading)=>{const q=at(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(heading*Math.PI/180);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,9);ctx.lineTo(0,5);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore()};
   for(const ship of voyage.state.ships)if(ship.status==='patrol'){vessel(ship,'#dfb06b',ship.heading);const p=at(ship);ctx.fillText(ship.name,p.x+10,p.y);}
   for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff947e',d.state.foe.heading||0);

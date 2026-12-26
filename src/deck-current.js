@@ -8,7 +8,9 @@ function create(scene,world){
   const particles=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),3200);
   const air=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({
     transparent:true,opacity:.79,depthWrite:false}),120);
-  const reefRocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial(),512);
+  const reefGeometry=new T.CylinderGeometry(.58,1,1,7,2),rp=reefGeometry.attributes.position;
+  for(let i=0;i<rp.count;i++){const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i);rp.setXYZ(i,x+.17*y,y+.12*Math.sin(x*4+z*3),z+.12*Math.sin(y*5+x*3));}reefGeometry.computeVertexNormals();
+  const reefRocks=new T.InstancedMesh(reefGeometry,new T.MeshLambertMaterial({flatShading:true}),512);
   reefRocks.name='Natural reef outcrops';
   for(const m of [particles,air,reefRocks]){
     scene.add(m);m.frustumCulled=false;m.visible=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -130,16 +132,21 @@ function create(scene,world){
     stats.reefs++;
     const x=310+p.x,z=p.z,h=s.heading*rad,r=q.r;
     const seed=q.north*.004+q.east*.015;
+    // A partly submerged shelf with a few split, tilted outcrops, all within the collision radius.
+    const kind=Math.floor(random(seed+30)*3),axis=seed*.7,cs=cos(axis),sn=sin(axis);
     for(let i=0;i<8&&rockCount<512;i++){
-      const angle=i*2.4+seed-h,f=i/8,u=x+cos(angle)*r*f*.72,v=z+sin(angle)*r*f*.72;
-      const width=r*(.3+.12*random(i+seed)),height=r*(.14+.23*(1-f));
-      o.position.set(u,-72+height*.35,v);o.scale.set(width,height,width*.7);o.rotation.set(.12*sin(seed+i),h+i*.61,.15*cos(i));o.updateMatrix();
-      reefRocks.setMatrixAt(rockCount,o.matrix);reefRocks.setColorAt(rockCount++,color.set(i%3?0x647370:0x8b8d7c));
+      const along=(i-3.5)/4*r*.55,across=(random(i+seed)-.5)*r*.46;
+      const dn=along*cs-across*sn,de=along*sn+across*cs;
+      const u=x+dn*cos(h)+de*sin(h),v=z+de*cos(h)-dn*sin(h);
+      const width=r*(.22+.10*random(i+seed+11)),height=r*(i<2?.12:.20+random(i+seed+8)*(kind===2?.48:.28));
+      o.position.set(u,-73+height*.28,v);o.scale.set(width,height,width*(kind===1?.54:.82));o.rotation.set(.14*sin(seed+i),h-axis+i*.21,.19*cos(i));o.updateMatrix();
+      reefRocks.setMatrixAt(rockCount,o.matrix);reefRocks.setColorAt(rockCount++,color.set(i<2?0x587b72:i%3?0x68746c:0x96927e));
     }
-    for(let j=0;j<49;j++){
-      const a=j*.128-h,k=r*(1.12+.16*sin(3*s.time+j*8));
-      const u=x+k*cos(a),v=z+k*sin(a),y=surface(s,u,v);
-      put(u,y+1.45,v,6+sin(s.time*3+j)*4,2.5,10,j%4?0xc4f8fb:0x73e1e0,-a);
+    for(let j=0;j<33;j++){
+      const angle=j*.19+seed,k=r*(.72+.17*sin(j*2.7+seed));
+      const dn=k*cos(angle),de=k*sin(angle),u=x+dn*cos(h)+de*sin(h),v=z+de*cos(h)-dn*sin(h),y=surface(s,u,v);
+      if(sin(j*.8+s.time*1.5)<-.4)continue;
+      put(u,y+1.45,v,7+sin(s.time*3+j)*3,1.2,3,j%4?0xc4e5db:0x8ac9c6,h-angle);
     }
   }
   function landmarks(s,d){

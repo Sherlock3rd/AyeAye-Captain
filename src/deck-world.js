@@ -20,5 +20,24 @@ function environment(north,east,time=0){
  return {region,roughness,cross:cross*(1-bay),rain:clamp(storm*.65+squall*pulse)*(1-bay*.8),wind:12+12*storm+7*squall*pulse-5*bay,source:225+cross*25-squall*35,shelter,shoal};
 }
 function obstacles(){return [...islands,...reefs]}
-const api={ports,islands,reefs,targets,regions,environment,obstacles,dist};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
+// Visual shore stays within the conservative navigation envelope. The same outline
+// drives the chart, ground mesh and planting heights; no camera-dependent geometry.
+function landSeed(i){return i.port?(i.port==='a'?2:5):Number(i.id.slice(7))+11;}
+function coast(i,a){
+ const s=landSeed(i);
+ if(i.port)return .97+.025*Math.sin(a*3+s)+.018*Math.cos(a*7+s*.3);
+ const kind=s%5,bay=Math.pow(Math.max(0,Math.cos(a-s*.7)),8);
+ return .77+.13*Math.sin(a*2+s)+.055*Math.cos(a*5+s*.4)-bay*(kind===0?.30:.12);
+}
+function ground(i,x,z){
+ const s=landSeed(i),a=Math.atan2(z,x),k=Math.hypot(x,z)/(i.r*coast(i,a));
+ if(k>=1)return -72-(k-1)*260;
+ if(i.port){if(k<.77)return 1.5;return 1.5-73.5*smooth((k-.77)/.23);}
+ const kind=s%5,base=-61+23*(1-smooth((k-.65)/.35));
+ const u=x/i.r,v=z/i.r,dx=u-.19*Math.cos(s),dz=v-.19*Math.sin(s);
+ const ridge=Math.exp(-(dx*dx*2.8+dz*dz*5.5))*i.r*(kind===1?.28:kind===2?.61:.43);
+ const fold=1+.24*Math.sin(u*8+s)*Math.cos(v*6-s*.4);
+ return base+ridge*fold*(1-smooth((k-.48)/.36));
+}
+const api={ports,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,coast,ground};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
 })(typeof window==='undefined'?globalThis:window);
