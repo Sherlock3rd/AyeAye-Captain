@@ -28,16 +28,19 @@ function aerial(j){
  const t=j.elapsed;
  if(j.kind==='lookout')return {x:j.x,z:-10,height:j.height*Math.min(1,t/6)};
  if(j.kind!=='swing')return null;
- const firstY=(166+241)/2,secondY=(241+195)/2,L=100;
- const firstH=firstY-22-Math.sqrt(L*L-(286-163)**2/4),secondH=secondY-22-Math.sqrt(L*L-(429-286)**2/4);
- if(t<4)return {x:163,z:2,height:t/4*firstH};
- if(t>=13&&t<16)return {x:286,z:2,height:firstH+(secondH-firstH)*(t-13)/3};
- if(t<25){const second=t>=16,u=(t-(second?16:4))/9,a=second?286:163,b=second?429:286,x=a+(b-a)*u,dx=x-(a+b)/2,anchorY=second?secondY:firstY;return {x,z:2,height:anchorY-22-Math.sqrt(L*L-dx*dx),anchor:{x:(a+b)/2,y:anchorY,z:2}};}
- return {x:429,z:2,height:secondH*Math.max(0,1-(t-25)/5)};
+ const ease=u=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,u)));
+ const firstY=203.5,secondY=218,L=100;
+ const firstH=firstY-15-Math.sqrt(L*L-61.5**2),secondH=secondY-15-Math.sqrt(L*L-71.5**2);
+ if(t<6)return {x:163,z:2,height:ease(t/6)*firstH,climbing:true};
+ if(t>=13&&t<16)return {x:286,z:2,height:firstH+(secondH-firstH)*ease((t-13)/3),climbing:true};
+ if(t>=23)return {x:429,z:2,height:secondH*(1-ease((t-23)/7)),climbing:true};
+ const second=t>=16,u=(t-(second?16:6))/7,a=second?286:163,b=second?429:286,anchorY=second?secondY:firstY;
+ const angle=Math.asin((b-a)/2/L)*(2*ease(u)-1);
+ return {x:(a+b)/2+L*Math.sin(angle),z:2,height:anchorY-15-L*Math.cos(angle),lean:-angle*.4,anchor:{x:(a+b)/2,y:anchorY,z:2}};
 }
 function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},legacyOwned=()=>false,speak=()=>{},wound=()=>{},random=Math.random,captainBusy=()=>false}){
  const s=life.state,jobs=new Map(),needs=sim.crew.map(c=>({id:c.id,hunger:25+c.id%5*10,fatigue:18+c.id%6*10,sick:false,immune:0}));
- const state={needs,lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],falls:[],fallChance:.003,illnessChance:.035,treatmentCost:1};
+ const state={needs,lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],falls:[],descents:[],fallChance:.003,illnessChance:.035,treatmentCost:1};
  s.managedNeeds=true;
  let eventBag=[];
  let hourToken=s.day*24+Math.floor(life.hour),now=0,nextReport=0,lastDark=false,captainIdle=0,captainSerial=0,patrolIndex=0;
@@ -45,7 +48,12 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  const combat=()=>flood.sinking||orders.state.battle||duel.all.some(d=>d.state.active&&!d.state.result);
  const urgent=c=>c.id!==6&&(tasks[c.id]?.injured||!ordinary.has(tasks[c.id]?.kind)||!!c.captainOrder);
  const event=(text)=>{state.events.unshift(text);state.events.length=Math.min(30,state.events.length)};
- function cancel(id){const j=jobs.get(id),c=sim.crew[id];if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等待指令',working:false});if(j&&c.path===j.path&&!c.captainOrder&&!urgent(c))sim.release(id);jobs.delete(id)}
+ function cancel(id){const j=jobs.get(id),c=sim.crew[id];const a=j&&!c.moving?aerial(j):null;
+ if(a?.height>1&&!state.falls.some(f=>f.id===id)&&!state.descents.some(f=>f.id===id)){
+  const mast=[163,286,429].sort((x,y)=>Math.abs(x-a.x)-Math.abs(y-a.x))[0];
+  state.descents.push({id,x:a.x,z:a.z,height:a.height,startHeight:a.height,mast,elapsed:0,duration:Math.max(3,a.height/28)});c.aerialReturn=true;
+ }
+if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等待指令',working:false});if(j&&c.path===j.path&&!c.captainOrder&&!urgent(c))sim.release(id);jobs.delete(id)}
  function assign(c,kind,target,extra={}){
   cancel(c.id);releaseLegacy(c.id);
   const berth=sim.order(c.id,target.deck,target.x,target.z,{berth:target.pose==='sleep',autonomous:true});
@@ -53,7 +61,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   const j={kind,...target,...extra,path:c.path,elapsed:0,started:false};jobs.set(c.id,j);
   speak(c.id,kind,0,extra.patient??null);return j;
  }
- function available(c){return c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
+ function available(c){return !c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
   Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
@@ -81,6 +89,10 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  function update(dt){
   if(!(dt>0&&Number.isFinite(dt)))return;
   now+=dt;
+  for(const d of [...state.descents]){const c=sim.crew[d.id];d.elapsed+=dt;const u=Math.min(1,d.elapsed/d.duration),side=Math.min(1,u*4);d.height=d.startHeight*(1-(u*u*(3-2*u)));c.x=d.x+(d.mast-d.x)*side;c.z=d.z+(2-d.z)*side;c.path=[];c.moving=false;c.ordered=true;
+   Object.assign(tasks[c.id],{kind:'descend',action:'沿索返回甲板',reason:'先安全落地再接受任务',working:true});
+   if(u===1){delete c.aerialReturn;state.descents.splice(state.descents.indexOf(d),1);sim.release(c.id);Object.assign(tasks[c.id],{kind:'patrol',working:false});}
+  }
   for(const fall of [...state.falls]){fall.v+=70*dt;fall.height=Math.max(0,fall.height-fall.v*dt);if(!fall.height){wound(fall.id,'悬索失足摔伤，等待搬运');state.falls.splice(state.falls.indexOf(fall),1);}}
   const token=s.day*24+Math.floor(life.hour),elapsed=Math.max(0,Math.min(24,token-hourToken));
   if(token!==hourToken){

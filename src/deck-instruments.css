@@ -1,0 +1,43 @@
+/* Floating instruments leave sea visible between independent controls. */
+body.captain-hud #navigation-bar{inset:16px auto auto 20px;max-width:calc(100vw - 310px);min-height:0;padding:0;gap:14px;border:0;border-radius:0;background:none;box-shadow:none;color:#eff5ec}
+body.captain-hud #bridge-brand{display:none}
+body.captain-hud #navigation-bar #hud-compass{border:1px solid #c4ded144;border-radius:50%;padding:10px;width:64px;height:64px;box-sizing:border-box;background:#102c3bd9;box-shadow:0 6px 20px #071c3420}
+body.captain-hud #navigation-bar #heading-row{position:relative;display:block;background:none;border:0;box-shadow:none;padding:0}
+body.captain-hud #navigation-bar #heading-row svg{width:38px;height:38px;color:#e5d5aa}
+body.captain-hud #navigation-bar #heading-row strong{position:absolute;top:48px;left:50%;transform:translateX(-50%);font-size:10px;color:#173444;white-space:nowrap;text-shadow:0 1px 3px #def7ff}
+body.captain-hud #navigation-bar #compass-north{top:-7px;left:15px;font-size:8px;color:#fff3cf}
+body.captain-hud #navigation-bar #life-toolbar{position:static;display:grid;grid-template-columns:auto auto;gap:2px 14px;flex:none;padding:7px 14px;border:1px solid #c4ded144;border-radius:14px;background:#102c3bd9;box-shadow:0 6px 20px #071c3420;white-space:nowrap}
+body.captain-hud #navigation-bar #hud-speed{grid-column:1;grid-row:1/3;font:500 25px/1.6 Georgia,serif;color:#fff0c8}
+body.captain-hud #navigation-bar #ship-time{grid-column:2;font-size:11px;color:#e0e9e4;align-self:end}
+body.captain-hud #navigation-bar #hud-weather{grid-column:2;font-size:10px;color:#aac7cf}
+body.captain-hud #view-dock{top:20px;right:20px}
+body.captain-hud #view-label{display:none}
+body.captain-hud #view-dock #layers{padding:0;gap:7px;border:0;background:none;box-shadow:none;border-radius:0;width:max-content}
+body.captain-hud #view-dock #layers button.lv,body.captain-hud #view-dock #preview-open{width:44px;height:44px;margin:0;border:1px solid #b4c8c34a;border-radius:13px;background:#102c3bd9;color:#b1cbd0;box-shadow:0 4px 12px #06172a1a}
+body.captain-hud #view-dock #layers button.lv.active,body.captain-hud #view-dock #preview-open[aria-expanded=true]{background:#ead8a8!important;border-color:#f9ebbf;color:#1b3c47!important;box-shadow:0 3px 12px #041a3022}
+body.captain-hud #view-dock #monitor{top:calc(100% + 12px);border:1px solid #82959088;border-radius:14px;background:#102c36f5;box-shadow:0 14px 36px #06171e66}
+body.captain-hud #view-dock #monitor-toggle{background:transparent;color:#e7d2a5}
+body.captain-hud #debug-toggle{top:108px}
+body.captain-hud #debug{top:156px}
+#notice.alarm{background:#a5232b!important;color:#fff4ef!important;border:1px solid #ffb2a0!important;box-shadow:0 6px 28px #66151a66;padding:14px 22px;max-width:min(620px,calc(100vw - 36px));line-height:1.6;white-space:normal;font-weight:700;z-index:30}
+@media(orientation:portrait){
+ body.captain-hud #navigation-bar{inset:max(12px,env(safe-area-inset-top)) auto auto 12px;max-width:calc(100vw - 24px);gap:10px}
+ body.captain-hud #navigation-bar #hud-compass{width:54px;height:54px;padding:8px}
+ body.captain-hud #navigation-bar #heading-row svg{width:34px;height:34px}
+ body.captain-hud #navigation-bar #heading-row strong{top:40px;font-size:9px}
+ body.captain-hud #navigation-bar #life-toolbar{gap:2px 9px;padding:6px 10px}
+ body.captain-hud #navigation-bar #hud-speed{font-size:20px}
+ body.captain-hud #navigation-bar #ship-time{font-size:10px}
+ body.captain-hud #navigation-bar #hud-weather{font-size:9px;max-width:118px;white-space:normal}
+ body.captain-hud #view-dock{top:max(100px,calc(env(safe-area-inset-top) + 92px));right:10px}
+ body.captain-hud #view-dock #layers{flex-direction:column;gap:7px;width:44px;padding:0;border:0;background:none}
+ body.captain-hud #view-dock #monitor{top:0;right:calc(100% + 8px);width:min(400px,calc(100vw - 72px))}
+ body.captain-hud #debug-toggle{top:auto}
+}
+@media(max-height:520px) and (orientation:landscape){
+ body.captain-hud #navigation-bar{top:10px;left:12px;gap:10px;max-width:calc(100vw - 290px)}
+ body.captain-hud #navigation-bar #hud-compass{width:52px;height:52px;padding:6px}
+ body.captain-hud #navigation-bar #life-toolbar{gap:2px 10px;padding:5px 10px}
+ body.captain-hud #navigation-bar #hud-speed{font-size:20px}
+ body.captain-hud #view-dock{top:12px;right:12px}
+}

@@ -89,8 +89,10 @@ window.deckFurnish = function deckFurnish(add) {
   bench(108,22,25,12,9);put(108,22,9,20,10,1,ivory);
   put(91,0,0,6,22,17,timber);put(95,0,16,3,20,1,honey);
   // Front wall leaves a twelve-unit doorway on the centerline.
-  for(const z of [-24,24])put(139,z,0,3,36,25,teal);
-  put(139,0,24,4,84,3,honey);
+  for(const z of [-26,26])put(139,z,0,3,34,25,timber);
+  for(const z of [-9,9]){put(141,z,0,4,2,24,honey);put(141,z,1,4.4,2.4,2,brass);}
+  put(141,0,24,5,22,2,honey);put(141,0,26,4,26,1,brass);
+  for(const z of [-26,26])for(const y of [3,21])put(141,z,y,1,31,1,honey);
   deck=1;
   bench(145,-24,28,12,9);put(145,-24,9,23,10,1,ivory);
   // Former lower private room becomes a public chart desk.

@@ -67,6 +67,10 @@ window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
   function start(preset='duel',fresh=false){
     if(fresh)restore(true);
     if(!duel.start(preset))return flash('请先修复船体或重新试航');
+    if(!fresh&&preset==='duel'){
+      const f=d.foe;Object.assign(f,DeckTactics.offset(s,1700,-1700));f.heading=f.course=DeckTactics.bearing(s.north-f.north,s.east-f.east);Object.assign(d,DeckTactics.relative(s,f));
+      flash('瞭望员警报：左舷远处发现敌舰，正在接近！',true);
+    }
     setup=preset;oldPhase='';clearInput();command.debug(false);
     setFocus(true);
     if(preset==='near')command.issue('board');

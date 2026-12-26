@@ -175,7 +175,7 @@ function create(sim,systems,pay=()=>true) {
     const {water}=flood;
     const sheltered=[];
     const carried=new Set(state.transports.flatMap(t=>t.helpers));
-    const free=new Set(agents.filter(a=>!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
+    const free=new Set(agents.filter(a=>!a.c.aerialReturn&&!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
       !(a.manual && !a.job && a.c.ordered && a.c.moving)));
     for (const a of free) {
       const j=a.job;

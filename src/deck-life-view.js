@@ -53,7 +53,7 @@ function update(dt){
   const c=sim.crew[6];if(!safe()||c.path!==captainJob.path){stop()}else if(!c.moving&&!s.fish)life.cast(true);
  }
  for(const c of sim.crew){
-  if(c.id===6||c.id===7)continue;
+  if(c.id===6||c.id===7||c.aerialReturn)continue;
   if(routine.jobs.has(c.id))continue;
   const t=rescue.state.tasks[c.id];let j=jobs.get(c.id);
   const urgent=t?.injured||!['manual','patrol','fishing','deck','clothes','flag'].includes(t?.kind);
@@ -64,10 +64,16 @@ function update(dt){
   if(!j){
    const suggested=kinds[c.id%4],fishers=[...jobs.values()].filter(j=>j.kind==='fishing').length;
    const kind=suggested==='fishing'&&fishers>=2?'deck':suggested,x=kind==='clothes'?220:kind==='flag'?390:175+(c.id%7)*40,z=kind==='fishing'?26:kind==='clothes'?-18:10;
-   sim.order(c.id,0,x,z);j={kind,path:c.path,elapsed:0};jobs.set(c.id,j);
+   const used=[...jobs.values()].map(j=>j.target);
+   const slots=kind==='clothes'?[[220,-18],[248,-18]]:kind==='flag'?[[390,-18],[412,-18]]:Array.from({length:12},(_,i)=>[175+(i%6)*52,i<6?22:-22]);
+   const slot=slots.find(p=>!used.some(v=>v&&Math.hypot(v.x-p[0],v.z-p[1])<18));
+   if(!slot)continue;const target={x:slot[0],z:slot[1]};
+   const berth=sim.order(c.id,0,target.x,target.z,{autonomous:true});if(!berth)continue;
+   j={kind,path:c.path,elapsed:0,target:berth,travel:0};jobs.set(c.id,j);
   }
+  j.travel+=dt;if(c.moving&&j.travel>24){sim.release(c.id);jobs.delete(c.id);continue;}
   Object.assign(t,{kind:j.kind,action:c.moving?'前往生活工位':labels[j.kind],reason:'行为树：停船且无紧急任务 → '+labels[j.kind],working:!c.moving,progress:j.elapsed/18});
-  if(!c.moving){j.elapsed+=dt;if(j.elapsed>=18){if(j.kind==='fishing')life.change('raw',1,'船员钓鱼');else s.clean=Math.min(100,s.clean+3);j.elapsed=0}}
+  if(!c.moving){j.elapsed+=dt;if(j.elapsed>=18){if(j.kind==='fishing')life.change('raw',1,'船员钓鱼');else s.clean=Math.min(100,s.clean+3);sim.release(c.id);jobs.delete(c.id);j.elapsed=0}}
  }
 }
 function refresh(){
@@ -78,8 +84,8 @@ function refresh(){
 let targetKey='',uiTick=0;
 function draw(clock,dt){
  const light=life.daylight;
- for(const o of scene.children){if(o.isHemisphereLight)o.intensity=.09+1.77*light;if(o.isDirectionalLight)o.intensity=.035+1.995*light}
- document.body.style.backgroundColor=light<.2?'#071729':light<.5?'#725b64':'#b8dae5';
+ for(const o of scene.children){if(o.isHemisphereLight)o.intensity=.28+2.05*light;if(o.isDirectionalLight)o.intensity=.08+.85*light}
+ document.body.style.backgroundColor=new THREE.Color('#10263b').lerp(new THREE.Color('#b8dae5'),light).getStyle();
  $('stage').style.filter='brightness('+(.92+.08*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
  $('captain-fish').hidden=!safe()||!!captainJob;anchorFishing();

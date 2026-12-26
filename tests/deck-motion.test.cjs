@@ -6,7 +6,7 @@ test('full sail starts moving, distance uses knots and hours, zero time freezes 
   const m=create(),s=m.state;
   assert.equal(s.sea,0);
   assert.equal(s.sail,1);
-  assert.ok(s.speed>=6 && s.speed<=8);
+  assert.ok(s.speed>=11 && s.speed<=12);
   m.update(45);
   assert.ok(Math.abs(s.distance-s.speed*45/3600)<1e-9);
   assert.ok(Math.abs(s.travel-s.speed*45*5.4)<1e-8);

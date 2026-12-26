@@ -5,7 +5,7 @@
   const waves=root.DeckWaves||(typeof require==='function'?require('./deck-waves.js'):null);
   const {min, max, sin, cos, exp, PI} = Math;
   const profiles=['平静','涌浪','风暴','交叉浪','阵飑','巨浪'];
-  const CRUISE = 7.2, UNITS_PER_KNOT = 5.4;
+  const CRUISE = 11.5, UNITS_PER_KNOT = 5.4;
   const move = (v,target,step) => v+max(-step,min(step,target-v));
 
   function create() {

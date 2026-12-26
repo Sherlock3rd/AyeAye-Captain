@@ -40,7 +40,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     for(const q of d.shots||[])if(q.ours)onResolve(false,true);
     Object.assign(d,{active:false,phase:'idle',result:null,tactic:null,course:null,escapeCourse:null,
       worldId:null,recorded:false,endedAt:null,hold:68,flank:-1,side:-1,range:0,angle:0,off:90,x:0,z:0,throttle:1,foe:null,
-      elapsed:0,changed:0,after:0,practice:false,auto:false,reload:0,shots:[],effects:[],history:[],
+      elapsed:0,lastCollision:-10,changed:0,after:0,practice:false,auto:false,reload:0,shots:[],effects:[],history:[],
       fired:0,hits:0,incoming:0,taken:0,bursts:0,escape:0,grapple:0,lockTime:0,
       melee:null,lastEvent:'',notice:0,records:[],smallarms:[],seed:null});
     serial=0;warning=false;waiting=0;choice=null;
@@ -60,7 +60,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     d.seed=seed!=null&&/^\d{1,10}$/.test(seed)?Number(seed)>>>0:Math.floor(Math.random()*4294967296);
     random=Gunnery.source(d.seed);enemyParts=Systems.create(true);
     const pos=offset(s,metre*(close?2:far?73:19),metre*(close?-14:far?87:-55));
-    const f={...pos,heading:s.heading,course:s.heading,rate:0,speed:min(s.speed,6.6)*(close?.9:.83),
+    const f={...pos,heading:s.heading,course:s.heading,rate:0,speed:min(s.speed,10.5)*(close?.9:.83),
       hp:100,sink:0,sunk:false,rig:100,fire:0,fireTime:0,intent:practice?'练习靶船':'列舷',reload:close?11:13,
       bursts:0,warning:false,flash:0,gear:enemyParts.parts,rudder:100,crew:EnemyCrew.create(),scars:[]};
     Object.assign(d,{active:true,phase:'sailing',practice,foe:f,line:s.heading,flank:far?1:-1});
@@ -364,7 +364,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       if(!f.fire){
         f.rig=enemyParts.drive*100;f.rudder=enemyParts.steer*100;
       }
-      T.advanceFoe(dt,d,s,w,channel);T.separate(s,f);channel?.separate(f,true);measure();
+      T.advanceFoe(dt,d,s,w,channel);
+      const impact=T.separate(s,f),reef=channel?.separate(f,true);
+      if(impact&&impact.speed>.7&&d.elapsed-(d.lastCollision??-10)>2){d.lastCollision=d.elapsed;
+        const part=modules.filter(m=>m.side===impact.side&&m.band===1).sort((a,b)=>abs(a.x-impact.x)-abs(b.x-impact.x))[0];
+        if(part)damage.hit(impact.side,part,impact.speed>3.5?2:1);
+        f.hp=max(0,f.hp-clamp(impact.speed*2,3,24));f.flash=1;
+        f.scars.push({x:clamp(impact.x-310,-140,140),y:-56,z:-impact.side*38,age:0});
+        event('碰撞警报：两船发生撞击，船壳受损！',true);
+      }
+      if(reef&&reef.speed>.7){f.hp=max(0,f.hp-clamp(reef.speed*2.5,3,28));f.flash=1;f.scars.push({x:clamp(reef.x-310,-140,140),y:-56,z:reef.side*38,age:0});event('敌舰触礁，船壳受损');}
+      measure();
       if(d.tactic==='board'&&d.range<=23&&abs(d.x)<metre*14&&d.off<36&&
         abs(delta(f.heading,s.heading))<49&&abs(s.speed-f.speed)<4.6&&
         !s.anchored&&s.targetSail&&!o.pending)throwLines();

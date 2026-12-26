@@ -61,7 +61,7 @@ test('A real repairer must reach the mast or the rudder, interrupted work and st
   systems.damage('main',100);systems.damage('rudder',100);
   assert.equal(systems.drive,.54);assert.equal(systems.steer,0);
   helm.approach();run(5,1);
-  assert.ok(h.engaged);assert.equal(h.heading,0);assert.ok(s.speed<4.3);
+  assert.ok(h.engaged);assert.equal(h.heading,0);assert.ok(s.speed<require('../src/deck-motion.js').CRUISE*.60);
   const reports=rescue.state.tasks.filter(t=>t.working&&t.kind==='refit');
   assert.equal(reports.length,2);
   assert.equal(reports.find(t=>t.targetId==='main').deck,0);

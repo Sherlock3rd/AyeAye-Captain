@@ -212,6 +212,6 @@ test('Course correction clears a real reef and resumes the watch without stealin
   b.channel.ahead(b.s);b.run(6);
   assert.equal(b.channel.state.avoiding,false);assert.ok(b.channel.state.hazard);
   near(b.h.heading,0);
-  assert.ok(b.until(()=>b.channel.state.contact,20));assert.ok(b.s.speed<4);
+  assert.ok(b.until(()=>b.channel.state.contact,20));assert.ok(b.s.speed<require('../src/deck-motion.js').CRUISE*.56);
   assert.equal(b.channel.state.contacts,1);
 });

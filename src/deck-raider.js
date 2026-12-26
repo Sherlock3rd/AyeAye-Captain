@@ -149,8 +149,13 @@ function brig(parent){
     const pivot=group(mast);pivot.position.set(x,-18,0);pivot.add(posts[id]);posts[id].position.sub(pivot.position);
     falls[id]={pivot,body:{angle:0,velocity:0,fallen:false,impacts:0}};
   }
+  const door=group(body);door.position.set(-91,-18,-8);door.name='Enemy captain door';
+  batch(door,p=>{p(0,8,0,1.5,16,21,oak);for(const y of [2,18])p(1,8,y,1,15,1,brass);p(2,13,9,2,2,2,brass);});
+  const shipAnchor=group(body);shipAnchor.name='Single enemy anchor';
+  batch(shipAnchor,p=>{p.line([132,48,-13],[132,48,-48],2,black);p.line([123,48,-40],[132,48,-48],3,black);p.line([141,48,-40],[132,48,-48],3,black);p(132,48,-21,17,3,3,oak);});
+  const cabinLight=new T.PointLight(0xffce91,0,160,2);cabinLight.position.set(-124,4,0);body.add(cabinLight);
   const originals=Array.from({length:hull.count},(_,i)=>{const m=new T.Matrix4();hull.getMatrixAt(i,m);return m});
-  return {body,mast,flags,yards,posts,stubs,cross,tiller,falls,hull,originals};
+  return {body,mast,flags,yards,posts,stubs,cross,tiller,falls,hull,originals,cabinLight,shipAnchor,door};
 }
 function create(scene,world,sailors){
   const anchor=group(scene),boat=brig(anchor);
@@ -329,6 +334,7 @@ function create(scene,world,sailors){
     boat.body.position.y=10*Math.tanh(heave/10)-sink*sink*195;
     boat.body.rotation.set(.125*Math.tanh((sample(0,-35)-sample(0,35))/24)+1.35*sink+
       f.flash*.09*sin(35*t),0,.043*Math.tanh((sample(95,0)-sample(-95,0))/24)-.36*sink);
+    boat.cabinLight.intensity=(1-(s.daylight??1))*5;
     boat.mast.visible=!d.melee;
     for(const id of ['main','fore']){
       const fall=boat.falls[id];DeckPhysics.step(fall.body,f.gear[id].hp,f.gear[id].progress,dt);
@@ -369,5 +375,5 @@ function create(scene,world,sailors){
   }
   return {draw,anchor};
 }
-return {create};
+return {create,brig};
 })();

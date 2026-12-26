@@ -10,8 +10,8 @@ function update(crew,f,d,dt,systems){
   const node=f.fire&&p.id>=6?'fire':job&&p.id===7?'repair':d.phase==='boarding'?'boarding':'attack';
   if(p.node!==node)p.work=0;
   const side=d.side<0?1:-1;
-  const goal=node==='fire'?{x:0,z:10}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
-   node==='boarding'?{x:-65+(p.id%4)*40,z:side*30}:{x:-82+(p.id%4)*54,z:side*(f.reload<3?29:12)};
+  const goal=node==='fire'?{x:(p.id-6)*18,z:10}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
+   node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:{x:-82+(p.id%4)*54,z:side*(p.id<4?(f.reload<3?29:12):(f.reload<3?14:-4))};
   const distance=Math.hypot(goal.x-p.x,goal.z-p.z),walk=Math.min(distance,dt*24);
   p.moving=distance>1;p.node=node;
   if(distance>0){p.x+=(goal.x-p.x)*walk/distance;p.z+=(goal.z-p.z)*walk/distance}

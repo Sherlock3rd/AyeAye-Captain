@@ -2,7 +2,7 @@
 window.deckWater=function(scene){
   const T=THREE;
   const u={
-    daylight:{value:1}, lampSpill:{value:Array.from({length:28},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    daylight:{value:1}, lampSpill:{value:Array.from({length:34},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},
     track:{value:new T.Vector4()},curve:{value:0},
     enemy:{value:new T.Vector4()},foeWake:{value:0},foeSpeed:{value:0}
@@ -37,7 +37,7 @@ window.deckWater=function(scene){
       }`,
     fragmentShader:`
       uniform float clock,drift,run,rough,wake,curve,daylight;
-      uniform vec4 lampSpill[28];
+      uniform vec4 lampSpill[34];
       uniform vec4 track;
       uniform vec4 enemy;
       uniform float foeWake,foeSpeed;
@@ -60,7 +60,7 @@ window.deckWater=function(scene){
         float tide=field(uv/vec2(135.,94.))*.65+field(uv/vec2(72.,41.))*.35;
         float rip=field(uv/vec2(24.,9.)+t*.17)+.3*field(uv/vec2(9.,8.));
         float relief=swell.x*.52+swell.y*.79;
-        float tone=clamp(floor(8.*tide+1.6*rip+(1.+rough*3.1)*relief)/10.,0.,1.);
+        float tone=smoothstep(.05,.95,(8.*tide+1.6*rip+(1.+rough*3.1)*relief)/10.);
         vec3 abyss=mix(vec3(.023,.32,.525),vec3(.025,.081,.186),rough);
         vec3 shallows=mix(vec3(.042,.717,.78),vec3(.08,.375,.478),rough);
         vec3 sea=mix(abyss,shallows,tone);
@@ -104,7 +104,7 @@ window.deckWater=function(scene){
           sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)));
         }
         sea*=.26+.74*daylight;
-        for(int i=0;i<28;i++){
+        for(int i=0;i<34;i++){
           vec4 lamp=lampSpill[i];
           float distanceToLight=length(q-lamp.xy);
           float glow=exp(-pow(distanceToLight/max(lamp.w,1.),2.)*2.4)*lamp.z;
@@ -153,7 +153,8 @@ window.deckWater=function(scene){
   streaks.frustumCulled=false;streaks.renderOrder=10;scene.add(streaks);
   return (state,inspect=false,sink=0,yaw=0,duel)=>{
     u.daylight.value=state.daylight??1;
-    u.lampSpill.value.forEach((v,i)=>v.fromArray(state.lampSpill?.[i]||[0,0,0,1]));
+    const spills=[...(state.lampSpill||[]),...(state.enemyLampSpill||[])];
+    u.lampSpill.value.forEach((v,i)=>v.fromArray(spills[i]||[0,0,0,1]));
     u.clock.value=state.time;
     const bearing=state.heading*Math.PI/180;
     u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));

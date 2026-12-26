@@ -122,7 +122,7 @@ function create(onSpeak=()=>{}){
   function foe(p,desired,w){return steer(p,desired,w,enemy,true,true)}
   function separate(p,brig=false){
     const a=brig?enemy:own,l=brig?121:181,hull=brig?43:60;
-    let collision=false;
+    let collision=false,impact=null;
     for(const rock of reefs(p)){
       const q=local(p,rock),rx=q.x-clamp(q.x,-l,l),distance=hypot(rx,q.z);
       const r=hull+rock.r;
@@ -136,6 +136,7 @@ function create(onSpeak=()=>{}){
       }
       Object.assign(p,step);
       if(!a.contact){
+        impact={speed:p.speed,side:q.z<0?-1:1,x:310+clamp(q.x,-l,l),rock:rock.id};
         p.speed*=.37;
         if(!brig){state.contacts++;onSpeak(7,'shoal')}
       }
@@ -143,6 +144,7 @@ function create(onSpeak=()=>{}){
     }
     a.contact=collision;
     if(!brig)state.contact=collision;
+    return impact;
   }
   return {state,reset,ahead,guide,foe,separate,reefs};
 }

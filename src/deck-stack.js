@@ -180,7 +180,7 @@ function shell(put,k,s){
     item(476,5,8,2,ochre,6,2);
     for(let j=0;j<3;j++)item(476-j,1-j*4,3,5,rim,3);
     // The port spare stays lashed to its cathead. Starboard pays out.
-    if(s<0)anchorStock(put,s);
+    // One working starboard anchor; no decorative spare.
   }
 }
 function anchorStock(put,s){
@@ -393,10 +393,12 @@ function create(scene){
     }
   });
   brokenHelm.visible=false;
+  const door=group(levels[0].base);door.name='Captain cabin door';door.position.set(140,0,-8);
+  batch(door,p=>{for(let z=1;z<16;z+=2)p(0,z,0,1.4,1.8,23,'#795437');for(const y of [2,12,21])p(.9,8,y,1,14,1.2,'#c59758');p(1.5,13,10,2,1,2,'#e4be76');for(const z of [4,11])p(0,z,15,1.6,4,4,'#b1c5bd');});
   const anchor=group(levels[0].base);
   anchor.stock=batch(anchor,p=>anchorStock(p,1));
   anchor.stock.name='Starboard anchor';anchor.broken=false;
-  return {root,levels,rig,trim,wheel,anchor,rudder,brokenHelm};
+  return {root,levels,rig,trim,wheel,anchor,rudder,brokenHelm,door};
 }
 return {batch,group,create,slice};
 })();

@@ -62,7 +62,8 @@ const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
   muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)});
-const voyage=DeckVoyage.create({motion,duel,onEvent:flash}),voyageView=DeckVoyage.view(scene,voyage,motion);
+const voyage=DeckVoyage.create({motion,duel,onEvent:flash,onSight:text=>{const p=sim.crew.find(c=>c.role==='lookout'&&!c.dead)||mate;talk.speak(p.id,'sighted',text);flash('瞭望员警报：'+text,true);}}),voyageView=DeckVoyage.view(scene,voyage,motion);
+const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
 const fx=DeckFloodFX.create(scene,world);
 const visibleDeck=c=>max(0,c.deck);
@@ -181,9 +182,12 @@ function setFollow(){
   zoom=1;updateHud();
 }
 let notification;
-function flash(message){
-  $('notice').textContent=message;$('notice').className='show';
-  clearTimeout(notification);notification=setTimeout(()=>$('notice').className='',1400);
+function flash(message,alert=false){
+  const warning=alert||/警报|敌舰|敌船|进水失控/.test(message);
+  if(!warning&&$('notice').dataset.until>performance.now())return;
+  $('notice').textContent=message;$('notice').className=warning?'show alarm':'show';
+  $('notice').setAttribute('role',warning?'alert':'status');$('notice').dataset.until=warning?performance.now()+6500:0;
+  clearTimeout(notification);notification=setTimeout(()=>$('notice').className='',warning?6500:2200);
 }
 function setPause(){
   paused=!paused;
@@ -323,7 +327,7 @@ function cameraFrame(dt,snap){
   const width=reserve?(boat?532:510)*abs(c)+101*abs(s)+5:ll*abs(c)+145*abs(s)+12;
   const height=hh*u+(ll*(boat?.73:.82)*abs(s)+106*abs(c))*v+10;
   const fit=min(spaceX/max(width,320),spaceY/height);
-  const framing=battle.fleet?fleetFraming(s,c,v,u):null;
+  const framing=null;
   const base=framing?framing.fit:follow?min(w/164,h/115):fit;
   const chosen=visualFeet(tracked).applyMatrix4(world.root.matrixWorld);
   const nextX=framing?framing.x:follow?chosen.x:boat?322:310;
@@ -352,7 +356,7 @@ function peopleFrame(){
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
-    m.parts.body.rotation.x=0;m.root.rotation.x=0;
+    m.parts.body.rotation.x=m.parts.body.rotation.z=0;m.root.rotation.x=0;
     m.root.visible=allowed(p)&&!flood.sunk;m.root.position.copy(feet(p));
     if(!m.root.visible)continue;
     const t=clock*(p.ordered?12:8)+i*1.5;
@@ -444,11 +448,11 @@ function advance(step){
     }
     // In whole-ship view the camera holds its world bearing. During a
     // close inspection it stays attached to the deck for stable picking.
-    if(mode==='ship'&&!follow)yaw+=arc*PI/180;
+    // Orbit remains attached to our ship through turns and target changes.
     s.heading=steering.heading;s.turnRate=steering.rate;
     wind.update(step,s,goingDown);
     motion.update(step,health*combat.throttle,wind.state);
-    if(!duel.locked()&&!goingDown)channel.separate(s);
+    if(!duel.locked()&&!goingDown){const hit=channel.separate(s);if(hit&&hit.speed>.7){const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('触礁警报：船壳受损，立即检查进水！',true);}}
     current.update(s);
     flooding.update(step,s);
     if(!goingDown&&flood.sinking){
@@ -460,7 +464,7 @@ function advance(step){
     orders.update(step);
     duel.update(step);
     voyage.update(step);
-    living.update(step);
+    living.update(step);pets.update(step,{danger:combat.active&&!combat.result,crew:sim.crew});
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);
   }
 }
@@ -479,12 +483,14 @@ function frame(dt,snap=false){
   world.root.position.y+=pose.heave;
   world.root.updateMatrixWorld(true);inverseRoot.copy(world.root.matrixWorld).invert();
   world.trim(s);
+  const atDoor=abs(captain.x-139)<30&&captain.deck===0;world.door.rotation.y+=((atDoor?Math.PI*.48:0)-world.door.rotation.y)*(1-exp(-dt*6));
   DeckPhysics.step(rudderPhysics,systems.parts.rudder.hp,systems.parts.rudder.progress,step);
   world.rudder.visible=mode==='ship';
   world.rudder.rotation.z=rudderPhysics.angle*.65;
   world.rudder.position.y=-34-rudderPhysics.angle*9;
   world.rudder.rotation.y=-steering.rudder*PI/180;
   world.brokenHelm.visible=systems.steer<1;
+  s.enemyLampSpill=duel.all.filter(d=>d.state.active&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
   sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));
   cameraFrame(dt,snap);fx.draw(step,modules,flood,s,mode);
@@ -494,7 +500,7 @@ function frame(dt,snap=false){
   for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering);
   salvo.draw(step,mode);
   duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
-  living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);
+  living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);petView.draw(mode);
   hud.draw();
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
@@ -757,7 +763,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
-window.DeckDemo={sim,view,get voyage(){return voyage.state},project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={sim,view,get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},

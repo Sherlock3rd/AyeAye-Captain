@@ -7,7 +7,7 @@ const Motion=root.DeckMotion||(typeof require==='function'&&require('./deck-moti
 const {abs,atan2,cos,exp,hypot,max,min,PI,sin,sqrt}=Math;
 const {delta,polarSpeed}=Wind,rad=PI/180;
 const knot=Motion.UNITS_PER_KNOT,metre=knot*3600/1852;
-const ownMax=Motion.CRUISE,enemyMax=6.6;
+const ownMax=Motion.CRUISE,enemyMax=10.5;
 const norm=a=>(a%360+360)%360,clamp=(v,l,h)=>max(l,min(v,h));
 const bearing=(n,e)=>norm(atan2(e,n)/rad);
 function offset(s,x,z){
@@ -164,9 +164,9 @@ function advanceFoe(dt,d,s,w,channel){
 }
 // Closest points on two finite keel segments. The hulls stay separated
 // even across the bow, where a centre-to-centre circle gives a false hit.
-function separate(p,f){
+function separate(p,f,l=181,beam=103){
   const a=local(p,f),da=(f.heading-p.heading)*rad,c=cos(da),t=sin(da);
-  const l=181,m=121,beam=103;
+  const m=121;
   if(hypot(a.x,a.z)>l+m+beam)return;
   let best=Infinity,bx=0,bz=0;
   function sample(u,v){
@@ -177,9 +177,14 @@ function separate(p,f){
   for(const u of [-l,l])sample(u,clamp((u-a.x)*c-a.z*t,-m,m));
   if(abs(t)>.00001&&abs(a.z/t)<=m&&abs(a.x-a.z*c/t)<=l)best=0;
   if(best>=beam*beam)return;
-  if(best<.0001){bx=0;bz=a.z<0?-1:1;best=1}
-  const k=beam/sqrt(best)-1;
+  if(best<.0001){const end=abs(a.x)>l+m-beam;bx=end?(a.x<0?-1:1):0;bz=end?0:(a.z<0?-1:1);best=1}
+  const normal=sqrt(best),nx=bx/normal,nz=bz/normal;
+  const closing=max(0,(p.speed-f.speed*c)*nx-f.speed*t*nz);
+  const impact={speed:closing,side:nz<0?-1:1,x:310+clamp(a.x,-181,181)};
+  const k=beam/normal-1;
   Object.assign(f,offset(p,a.x+bx*k,a.z+bz*k));
+  if(closing>.7){p.speed*=.7;f.speed*=.7;}
+  return impact;
 }
 const api={norm,clamp,rad,knot,metre,ownMax,enemyMax,bearing,offset,local,relative,
   guidance,advanceFoe,separate,weather,bestCourse};

@@ -95,7 +95,7 @@ window.deckRig = function(parent,group,batch){
     line([446,-14,125],[429,-10,143]);
     line([442,2,68],[490,18,12]);
   });
-  const common={time:{value:0},sail:{value:1},gust:{value:0},load:{value:1},tack:{value:1}};
+  const common={daylight:{value:1},time:{value:0},sail:{value:1},gust:{value:0},load:{value:1},tack:{value:1}};
   function canvas(x,y,w,h,kind,seed,paint){
     const material=new T.ShaderMaterial({
       uniforms:{...common,anchor:{value:new T.Vector4(x,y,w,h)},kind:{value:kind},seed:{value:seed}},
@@ -130,8 +130,9 @@ window.deckRig = function(parent,group,batch){
         }`,
       fragmentShader:`
         varying vec3 ink;
+        uniform float daylight;
         void main(){
-          gl_FragColor=vec4(ink,1.);
+          gl_FragColor=vec4(ink*(.22+.78*daylight),1.);
           #include <colorspace_fragment>
         }`
     });
@@ -209,7 +210,7 @@ window.deckRig = function(parent,group,batch){
       }
     }
     lastTime=state.time;
-    common.time.value=state.time;common.sail.value=state.sail;common.gust.value=state.roughness;
+    common.daylight.value=state.daylight??1;common.time.value=state.time;common.sail.value=state.sail;common.gust.value=state.roughness;
     const wind=state.wind;
     if(wind){
       const points=geo.getAttribute('position');
