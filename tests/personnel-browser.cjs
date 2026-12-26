@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),{pathToFileURL}=require('url');
+fs.mkdirSync('artifacts',{recursive:true});
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],report={checks:[],online:!!process.env.PERSONNEL_URL};page.on('pageerror',e=>errors.push(e.message));
 const snap=async name=>page.screenshot({path:'artifacts/v026-'+name+(report.online?'-online':'')+'.png'});
 const closeCrew=()=>page.locator('#routine-panel .management-header button').click();
