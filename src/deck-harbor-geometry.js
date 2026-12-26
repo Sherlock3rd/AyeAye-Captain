@@ -13,6 +13,12 @@ function layout(id){
  nodes.promenade={x:0,z:240};nodes.yardBend={x:60,z:30};nodes.yardTurn={x:210,z:80};edges.push(['square','promenade'],['square','yardBend'],['yardBend','yardTurn']);
  const solids=[],add=(id,kind,x,z,w,d,h,color)=>solids.push({id,kind,x,z,w,d,h,color});
  for(const [id,q]of Object.entries(locations))if(id!=='dock')add(id,id==='story'?'tower':'house',q.x,q.z-44,id==='crew'?106:id==='yard'?112:id==='story'?60:82,id==='story'?60:70,id==='story'?154:id==='crew'?105:85);
+ for(const b of solids.filter(s=>['house','tower'].includes(s.kind))){
+  nodes[b.id+'Inside']={x:b.x,z:b.z+19};edges.push([b.id,b.id+'Inside']);
+  b.colliders=[{x:b.x,z:b.z-33,w:b.w,d:4},{x:b.x-b.w/2+2,z:b.z,w:4,d:70},{x:b.x+b.w/2-2,z:b.z,w:4,d:70},...[-1,1].map(side=>({x:b.x+side*(b.w/4+6),z:b.z+33,w:b.w/2-12,d:4}))];
+  const furniture=b.id==='crew'?[[-22,0,26,17],[22,5,26,17],[18,-23,50,12],[-26,-26,25,9],[33,21,20,17]]:b.id==='board'?[[0,-2,44,16],[-25,-25,25,9],[-22,13,12,12]]:b.id==='story'?[[0,-5,26,16]]:b.id==='market'?[[0,-4,52,18],[-24,-25,25,9],[20,-25,25,9],[-24,20,18,15],[24,20,18,15]]:[[10,-3,63,20],[-32,-26,25,9],[-44,0,9,52],[38,20,13,12]];
+  b.colliders.push(...furniture.map(([x,z,w,d])=>({x:b.x+x,z:b.z+z,w,d})));
+ }
  for(const b of [...solids].filter(s=>s.kind==='house'))for(const sign of [-1,1])add(b.id+'-post-'+sign,'post',b.x+sign*b.w/2,locations[b.id].z+12,3,3,34,'#70583f');
  // Rocks, trees and cargo deliberately leave the service paths and foundations clear.
  for(let i=0;i<7;i++)add('ridge-'+i,'rock',-180+i*60,-270,42,34,32+i%3*6,'#7f8a77');
@@ -28,7 +34,7 @@ function rectDistance(p,r){return Math.hypot(Math.max(0,Math.abs(p.x-r.x)-r.w/2)
 function walkable(id,p,radius=7){
  const l=layout(id),island=W.islands.find(i=>i.port===id);
  const supported=W.ground(island,p.x,p.z)>=1.49||l.surfaces.some(s=>Math.abs(p.x-s.x)<=s.w/2-radius&&Math.abs(p.z-s.z)<=s.d/2+radius);
- return supported&&!l.solids.some(s=>rectDistance(p,s)<radius);
+ return supported&&!l.solids.some(s=>(s.colliders||[s]).some(box=>rectDistance(p,box)<radius));
 }
 function move(id,from,to,radius=7){
  const d=Math.hypot(to.x-from.x,to.z-from.z),n=Math.max(1,Math.ceil(d/3));let p={x:from.x,z:from.z};

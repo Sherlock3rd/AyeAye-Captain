@@ -154,7 +154,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  }
  let selectedStock='food';
  $('stock-list').onclick=e=>{const row=e.target.closest('[data-stock]');if(row){selectedStock=row.dataset.stock;renderStock()}};
- function renderStock(){const v=data.supplies(selectedStock,life.state.stock);$('cargo-selected').innerHTML='<h3>'+DeckLife.names[selectedStock]+'</h3><strong>'+v.count+'</strong><p>'+v.remaining+'</p><small>当前库存与最近收支实时同步。</small>';}
+ function renderStock(){const v=data.supplies(selectedStock,life.state.stock);$('cargo-selected').innerHTML='<h3>'+DeckLife.names[selectedStock]+'</h3><strong>'+v.count+' / '+DeckLife.capacities[selectedStock]+'</strong><p>'+v.remaining+'</p><small>当前库存与最近收支实时同步。</small>';}
  let last=0;
  function draw(){
   $('view-label').textContent=({ship:'全船',0:'甲板',1:'生活层',2:'底舱',cut:'剖面'})[document.querySelector('#layers .active')?.dataset.view]||'全船';
@@ -166,7 +166,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   $('lighting-state').textContent=({on:'开灯',off:'关灯',auto:'自动'})[r.state.lighting];
   lights.querySelectorAll('button').forEach(b=>{b.hidden=!!duel.state.result||flood.sinking||b.dataset.lighting===r.state.lighting});
   if(performance.now()-last<200)return;last=performance.now();
-  if(living.panel.open)$('stock-list').innerHTML='<thead><tr><th>物资</th><th>储量</th><th>预计可用</th></tr></thead><tbody>'+Object.entries(DeckLife.names).map(([key,label])=>{const v=data.supplies(key,life.state.stock);return '<tr data-stock="'+key+'" data-level="'+v.level+'"><td>'+data.icon(key)+label+'</td><td>'+v.count+'</td><td>'+v.remaining+(v.level==='low'?' · 不足':'')+'</td></tr>'}).join('')+'</tbody>';
+  if(living.panel.open)$('stock-list').innerHTML='<thead><tr><th>物资</th><th>储量</th><th>预计可用</th></tr></thead><tbody>'+Object.entries(DeckLife.names).map(([key,label])=>{const v=data.supplies(key,life.state.stock);return '<tr data-stock="'+key+'" data-level="'+v.level+'"><td>'+data.icon(key)+label+'</td><td>'+v.count+' / '+DeckLife.capacities[key]+'</td><td>'+v.remaining+(v.level==='low'?' · 不足':'')+'</td></tr>'}).join('')+'</tbody>';
   if(living.panel.open)renderStock();
   if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+({patrol:'巡逻中',engaged:'交战中',resolved:'已结束'})[s.status]+'</small></p>').join('');}
  }

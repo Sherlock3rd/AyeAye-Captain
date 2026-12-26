@@ -22,7 +22,9 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
    if(s.completed.length)card('已完成航程',s.completed.map(q=>q.name+' +'+q.reward+' 金币').join(' / '));
   }else if(tab==='market'){
    if(!safe)card('集市未开放','靠泊后可买卖商品及补给。任务封存货物不参与普通库存交易。');
-   for(const [key,name]of Object.entries(DeckLife.names)){const c=card(name,'船上 '+window.DeckDemo.life.stock[key]+' · 港存 '+(p?s.markets[p.id][key]:'—')+' · 买价 '+(ports.price(key)||'—')+' / 卖价 '+(ports.price(key,true)||'—'));for(const n of [1,5]){button(c,'买 '+n,()=>ports.trade(key,n),!safe,'buy-'+key+'-'+n);button(c,'卖 '+n,()=>ports.trade(key,n,true),!safe,'sell-'+key+'-'+n);}}
+   const quote=ports.refillQuote(),restock=card('航前整备','补至：'+Object.entries(ports.refillTargets).map(([k,n])=>DeckLife.names[k]+' '+n).join(' / ')+'。普通货物不自动购买。');
+   button(restock,'一键补给 · '+quote.cost+' 金币',()=>ports.refill(),!safe||!quote.ready,'port-refill');make('p','refill-status',restock,!quote.cost?'补给已齐备':quote.short.length?'港存不足，整单不扣款':s.gold<quote.cost?'金币不足，整单不扣款':'按当前港口价格一次补齐');
+   for(const [key,name]of Object.entries(DeckLife.names)){const count=window.DeckDemo.life.stock[key],cap=DeckLife.capacities[key],v=DeckHudData.supplies(key,window.DeckDemo.life.stock),c=card(name,'船上 '+count+' / '+cap+' · 港存 '+(p?s.markets[p.id][key]:'—')+' · 买价 '+(ports.price(key)||'—')+' / 卖价 '+(ports.price(key,true)||'—'));c.dataset.good=key;c.dataset.level=v.level;c.querySelector('h3').innerHTML=DeckHudData.icon(key)+name;make('p','',c,v.remaining+(v.level==='low'?' · 补给不足':count>=cap?' · 已满仓':''));for(const n of [1,5]){button(c,'买 '+n,()=>ports.trade(key,n),!safe||count+n>cap||s.gold<ports.price(key)*n||s.markets[p.id][key]<n,'buy-'+key+'-'+n);button(c,'卖 '+n,()=>ports.trade(key,n,true),!safe||count<n,'sell-'+key+'-'+n);}}
   }else if(tab==='crew'){
    DeckPersonnel.contracts($('port-content'),{sim,ports,rescue,safe:()=>ports.safe()&&(!shore||shore.canUse('crew')),onOverview(){panel.close();$('routine-open').click()}});
   }else if(tab==='yard'){

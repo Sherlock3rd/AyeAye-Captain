@@ -2,14 +2,14 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const G=require('../src/deck-harbor-geometry.js'),W=require('../src/deck-world.js'),P=require('../src/deck-berthing.js'),S=require('../src/deck-shore.js');
 test('all harbor buildings have grounded, non-overlapping solid footprints',()=>{
  for(const port of W.ports){const l=G.layout(port.id),island=W.islands.find(i=>i.port===port.id),houses=l.solids.filter(s=>['house','tower'].includes(s.kind));assert.equal(houses.length,5);
-  for(const b of houses){assert.equal(G.walkable(port.id,b),false);for(const x of [-1,1])for(const z of [-1,1])assert.ok(W.ground(island,b.x+x*b.w/2,b.z+z*b.d/2)>1.4,b.id+' foundation');for(const q of houses)if(q!==b)assert.ok(Math.abs(q.x-b.x)>=(q.w+b.w)/2+10||Math.abs(q.z-b.z)>=(q.d+b.d)/2+10,b.id+' overlaps '+q.id);}
+  for(const b of houses){for(const wall of b.colliders.slice(0,5))assert.equal(G.walkable(port.id,wall),false);for(const x of [-1,1])for(const z of [-1,1])assert.ok(W.ground(island,b.x+x*b.w/2,b.z+z*b.d/2)>1.4,b.id+' foundation');for(const q of houses)if(q!==b)assert.ok(Math.abs(q.x-b.x)>=(q.w+b.w)/2+10||Math.abs(q.z-b.z)>=(q.d+b.d)/2+10,b.id+' overlaps '+q.id);}
  }
 });
 test('all routes retain character clearance on both sides and stay on ground or decks',()=>{
- for(const id of ['a','b']){const l=G.layout(id);for(const [a,b]of l.edges)for(const lane of [-6,0,6])for(let k=0;k<=100;k++){const A=l.nodes[a],B=l.nodes[b],p={x:A.x+(B.x-A.x)*k/100+lane,z:A.z+(B.z-A.z)*k/100};assert.ok(G.walkable(id,p),id+' '+a+' > '+b+' lane '+lane+' '+JSON.stringify(p));}}
+ for(const id of ['a','b']){const l=G.layout(id);for(const [a,b]of l.edges)for(const lane of (a.endsWith('Inside')||b.endsWith('Inside')?[0]:[-6,0,6]))for(let k=0;k<=100;k++){const A=l.nodes[a],B=l.nodes[b],p={x:A.x+(B.x-A.x)*k/100+lane,z:A.z+(B.z-A.z)*k/100};assert.ok(G.walkable(id,p),id+' '+a+' > '+b+' lane '+lane+' '+JSON.stringify(p));}}
 });
 test('swept character movement cannot tunnel through walls, props or off the shore',()=>{
- for(const id of ['a','b']){const b=G.layout(id).solids.find(s=>s.id==='board'),from={x:b.x,z:b.z+80},to={x:b.x,z:b.z-80},p=G.move(id,from,to);assert.ok(G.walkable(id,p));assert.ok(p.z>=b.z+b.d/2+7);assert.notDeepEqual(p,to);const edge=G.move(id,{x:0,z:100},{x:800,z:100});assert.ok(G.walkable(id,edge));assert.ok(edge.x<330);}
+ for(const id of ['a','b']){const b=G.layout(id).solids.find(s=>s.id==='board'),from={x:b.x+b.w/3,z:b.z+80},to={x:b.x+b.w/3,z:b.z-80},p=G.move(id,from,to);assert.ok(G.walkable(id,p));assert.ok(p.z>=b.z+b.d/2+7);assert.notDeepEqual(p,to);const edge=G.move(id,{x:0,z:100},{x:800,z:100});assert.ok(G.walkable(id,edge));assert.ok(edge.x<330);}
 });
 test('ten minutes of shore activity and all services remain reachable with solid collisions',()=>{
  for(const id of ['a','b']){const sim={crew:Array.from({length:16},(_,id)=>({id})),order(){}},rescue={state:{tasks:sim.crew.map(()=>({}))}},ports={state:{docked:id},safe:()=>true,leave(){this.state.docked=null}},arrived=[],shore=S.create({sim,rescue,ports,onArrive:id=>arrived.push(id)});

@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "directories": {
     "doc": "docs"
   },
@@ -32,7 +32,8 @@
     "test:harbor-flow": "node tests/seamless-harbor-browser.cjs && node tests/harbor-voyage-browser.cjs",
     "test:terrain": "node --test tests/deck-islands.test.cjs && node tests/terrain-browser.cjs",
     "test:harbor-life": "node --test tests/deck-harbor-life.test.cjs tests/deck-shore.test.cjs tests/deck-ports.test.cjs && node tests/harbor-life-browser.cjs && node tests/harbor-touch-browser.cjs",
-    "test:harbor-collision": "node --test tests/deck-harbor-collision.test.cjs && node tests/harbor-collision-browser.cjs"
+    "test:harbor-collision": "node --test tests/deck-harbor-collision.test.cjs && node tests/harbor-collision-browser.cjs",
+    "test:harbor-interaction": "node --test tests/deck-harbor-interaction.test.cjs tests/deck-ports.test.cjs && node tests/harbor-v031-browser.cjs"
   },
   "description": "Aye Aye Captain / 是的，船长 · nemesis 双船海战与接舷试玩版",
   "devDependencies": {

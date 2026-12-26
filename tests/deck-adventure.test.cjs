@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),A=require('../src/deck-adventure.js'),Life=require('../src/deck-life.js'),Hud=require('../src/deck-hud-data.js');
 test('30 unique complete events pay atomically; no negative resources or repeated partial cost',()=>{
  assert.equal(A.events.length,30);assert.equal(new Set(A.events.map(v=>v.id)).size,30);
- for(const e of A.events){const l=Life.create(),needs=[{spirit:0,hunger:20,fatigue:20}];assert.ok(e.text&&e.name&&e.art);for(const k of Object.keys(l.state.stock))l.state.stock[k]=100;const stock={...l.state.stock};assert.equal(A.apply(l,needs,e.yes,e.name),true);for(const [k,n] of Object.entries(e.yes)){if(k!=='morale')assert.equal(l.state.stock[k],stock[k]+n)}
+ for(const e of A.events){const l=Life.create(),needs=[{spirit:0,hunger:20,fatigue:20}];assert.ok(e.text&&e.name&&e.art);for(const k of Object.keys(l.state.stock))l.state.stock[k]=Math.floor(Life.capacities[k]/2);const stock={...l.state.stock};assert.equal(A.apply(l,needs,e.yes,e.name),true);for(const [k,n] of Object.entries(e.yes)){if(k!=='morale')assert.equal(l.state.stock[k],stock[k]+n)}
   for(const k of Object.keys(l.state.stock))l.state.stock[k]=0;const before=JSON.stringify(l.state.stock);if(Object.values(e.yes).some(v=>v<0)&&Object.entries(e.yes).some(([k,v])=>k!=='morale'&&v<0)){assert.equal(A.apply(l,needs,e.yes,e.name),false);assert.equal(JSON.stringify(l.state.stock),before)}assert.equal(A.apply(l,needs,e.no,e.name),true);
  }
 });
