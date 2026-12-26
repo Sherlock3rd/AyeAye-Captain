@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="app-version" content="0.16.0">
+<meta name="app-version" content="0.17.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
@@ -1059,6 +1059,23 @@ body.captain-hud #debug{top:156px}
 html,body{height:var(--app-height,100dvh);min-height:0;overflow:hidden}#stage{height:var(--app-height,100dvh)!important}body.captain-hud #bottom-nav{bottom:calc(10px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px)}body.captain-hud #helm:not(.folded),body.captain-hud #debug{max-height:calc(var(--app-height,100dvh) - 210px);overscroll-behavior:contain}body.captain-hud #helm{bottom:calc(84px + env(safe-area-inset-bottom))}body.captain-hud #view-dock #monitor{max-height:calc(var(--app-height,100dvh) - 205px);overflow:auto}body.captain-hud #view-dock #layers{max-height:calc(var(--app-height,100dvh) - 225px);overflow:auto}body.captain-hud #failure{z-index:100}#station-actions{position:fixed;inset:0;pointer-events:none;z-index:9}.station-action{position:absolute;pointer-events:auto;background:#173b4cef;color:#ffe0a2;border:1px solid #d7ba76;border-radius:9px;padding:8px 12px;min-height:40px;white-space:nowrap;transform:translate(-50%,-100%)}.enemy-speech{position:fixed;z-index:7;pointer-events:none;max-width:180px;background:#602e2ee8;color:#ffedcf;border:1px solid #bf8470;border-radius:8px;padding:7px;font-size:12px;transform:translate(-50%,-100%)}
 
 .station-action:hover,.station-action:active{transform:translate(-50%,-100%)}
+
+/* The canvas keeps the open sea; actions occupy small, explicit hit targets. */
+#station-wires{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#station-wires line{stroke:#f7d998;stroke-width:1.5;stroke-dasharray:3 3;opacity:.85}
+#station-wires circle{fill:#ffe6ad;stroke:#173b4c;stroke-width:1.5}
+#station-actions .station-action,#station-dock .station-action{width:48px;height:52px;min-width:48px;min-height:52px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform:none!important;touch-action:manipulation;border-radius:12px;box-shadow:0 3px 12px #061c3650}
+#station-actions .station-action[hidden],#station-dock[hidden]{display:none!important}
+.station-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.station-action span{font:10px/1.2 system-ui;pointer-events:none}
+#station-actions .station-action:focus-visible,#station-dock .station-action:focus-visible{outline:3px solid #fff1b9;outline-offset:3px}
+#station-actions .station-action:hover,#station-dock .station-action:hover{background:#295767;color:#fff4cd}
+#station-actions .station-action:disabled,#station-dock .station-action:disabled{opacity:.65}
+#station-dock{display:flex;gap:4px;align-items:center}
+#station-dock .station-action{position:static;pointer-events:auto;flex:none;background:#173b4c;color:#ffe0a2;border:1px solid #d7ba76}
+body.station-menu-open #bottom-nav>button:not(#ship-interact){display:none}
+body.station-menu-open #bottom-nav{align-items:center}
+#ship-interact>span{font-size:26px;line-height:1}
 </style></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -1238,7 +1255,7 @@ html,body{height:var(--app-height,100dvh);min-height:0;overflow:hidden}#stage{he
 <div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册与船员志 ↗</a>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <dl><dt>遭遇战</dt><dd>左侧调试中点遭遇战召来赤隼号。点「交战」后船长下令，岑舟带船列舷，炮手装弹并在射界内开火。也可切换「听令开火」后手动齐射。手动选舷会固定炮组，取消战备解除固定。</dd>
-<dt>昼夜与仓库</dt><dd>v0.16：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看行为树、健康与20个寝舱床位；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.16 修改日志</a></dd>
+<dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景按钮以连线标记目标，空间不足时请用底部入口。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>昼夜与仓库</dt><dd>v0.17：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看行为树、健康与20个寝舱床位；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.17 修改日志</a></dd>
 <dt>停船钓鱼</dt><dd>无战斗、无战备且航速低于0.2节时出现钓鱼按钮。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>机动</dt><dd>追击会停火逼近，保持距离可调 40 至 90 米并自动交火。避战时拉开到 91 米并坚持 3 秒。敌船也会拦截。船长亲自掌舵时，机动由你执行。</dd>
@@ -2920,14 +2937,30 @@ function create(scene){
   for(let k=0;k<3;k++){
     const base=group(root);base.position.y=-32*k;
     const floor=batch(base,p=>deckFloor(p,k));
+    // Shell walls have their own batches so interior views never erase furniture.
+    const wallParts={port:[],starboard:[],aft:[],front:[],partition:[],upper:[]};
     const cargo=batch(base,p=>{
-      if(k){liner(p,k);contents[k].forEach(a=>p(...a))}
-      else {fittings(p);contents[k].forEach(a=>p(...a))}
+      const emit=(...a)=>{
+        const [x,z,y,w,d,h]=a;
+        const kind=k===0&&x<=145&&y>=27?'upper':
+          k===0&&x<=145&&Math.abs(z)>=32?'side':
+          k===0&&x<=86&&y>=0?'aft':
+          k===0&&x>=137&&x<=144&&y>=0?'front':
+          k===1&&[178,215,381,424].some(v=>Math.abs(x-v)<2)&&Math.abs(z)>8?'partition':null;
+        if(kind)wallParts[kind==='side'?(z<0?'port':'starboard'):kind].push(a);else p(...a);
+      };
+      emit.line=p.line;
+      if(k){liner(emit,k);contents[k].forEach(a=>emit(...a))}
+      else {fittings(emit);contents[k].forEach(a=>emit(...a))}
       deckHatch(p,k);
+    });
+    const walls=Object.entries(wallParts).filter(([,parts])=>parts.length).map(([side,parts])=>{
+      const mesh=batch(base,p=>parts.forEach(a=>p(...a)));mesh.name='Interior wall '+side;
+      return {side,mesh};
     });
     const hull=[-1,1].map(s=>batch(base,p=>shell(p,k,s)));
     const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
-    levels.push({base,floor,cargo,hull,stairs});
+    levels.push({base,floor,cargo,hull,stairs,walls});
   }
   const rig=group(levels[0].base),trim=deckRig(rig,group,batch);
   const cabinRoof=batch(levels[0].base,p=>{p(109,0,27,62,91,3,timber);for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey)});
@@ -11260,6 +11293,73 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
 };
 
 ;
+/* Ship actions share one dispatcher across world markers and the compact dock. */
+window.DeckInteractions=function({stations,project,state,act,avoid=()=>[]}){
+ const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
+ const art={sleep:'<path d="M3 19V7m0 8h18v4M3 10h6v5m0-4h9a3 3 0 0 1 3 3v1"/>',helm:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v8m0 4v8M2 12h8m4 0h8M5 5l5 5m4 4 5 5M5 19l5-5m4-4 5-5"/>',watch:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',anchor:'<circle cx="12" cy="4" r="2"/><path d="M12 6v15M7 10h10M3 13v4c4 0 4 4 9 4s5-4 9-4v-4"/>'};
+ const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+art[id]+'</svg>';
+ const layer=document.createElement('div');layer.id='station-actions';document.body.append(layer);
+ const wires=document.createElementNS(ns,'svg');wires.id='station-wires';wires.setAttribute('aria-hidden','true');layer.append(wires);
+ const nav=$('bottom-nav'),toggle=document.createElement('button');toggle.id='ship-interact';toggle.className='hud-icon';toggle.innerHTML=svg('helm');toggle.title='舰上互动';toggle.setAttribute('aria-label','舰上互动');toggle.setAttribute('aria-expanded','false');nav.prepend(toggle);
+ const dock=document.createElement('div');dock.id='station-dock';dock.hidden=true;dock.setAttribute('role','group');dock.setAttribute('aria-label','舰上互动快捷操作');nav.prepend(dock);toggle.setAttribute('aria-controls',dock.id);
+ let open=false,last=0,holdUntil=0;
+ const setOpen=value=>{open=value;dock.hidden=!value;document.body.classList.toggle('station-menu-open',value);toggle.setAttribute('aria-expanded',String(value));toggle.setAttribute('aria-label',value?'收起舰上互动':'舰上互动');toggle.title=value?'收起舰上互动':'舰上互动';toggle.innerHTML=value?'<span aria-hidden="true">×</span>':svg('helm');draw(true)};
+ toggle.onclick=()=>setOpen(!open);
+ const unavailable=()=>{const s=state();return s.blocked||!!document.querySelector('dialog[open]')};
+ const label=(p,s)=>p.id==='anchor'?(s.anchorBusy?'作业中':s.anchored?'升锚':'抛锚'):p.id==='helm'&&s.helming?'交舵':p.text;
+ function run(p){const s=state();if(unavailable()||p.id==='anchor'&&s.anchorBusy)return;act(p);if(open)setOpen(false);draw(true)}
+ for(const p of stations){
+  const make=id=>{const b=document.createElement('button');b.id=id;b.className='station-action';b.innerHTML=svg(p.id)+'<span>'+p.text+'</span>';b.title=p.place+' · '+p.text;b.setAttribute('aria-label',p.place+' · '+p.text);b.onclick=()=>run(p);return b};
+  p.button=make('station-'+p.id);p.button.hidden=true;layer.append(p.button);
+  p.quick=make('quick-'+p.id);dock.append(p.quick);
+  p.line=document.createElementNS(ns,'line');wires.append(p.line);
+  p.dot=document.createElementNS(ns,'circle');p.dot.setAttribute('r','3');wires.append(p.dot);
+  // Freeze the target during a pointer press; ship movement cannot steal a tap.
+  p.button.onpointerdown=()=>{holdUntil=performance.now()+900};
+  p.button.onpointerup=p.button.onpointercancel=()=>{holdUntil=0};
+ }
+ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();setOpen(false);toggle.focus()}},true);
+ const blockers=['#navigation-bar','#layers','#monitor:not(.folded)','#helm','#debug:not([hidden])','#bottom-nav','#notice.show','#morning-box:not([hidden])','#captain-fish:not([hidden])','#fishing-panel:not([hidden])','#debug-toggle'];
+ const overlaps=(a,b,g=7)=>a.left<b.right+g&&a.right>b.left-g&&a.top<b.bottom+g&&a.bottom>b.top-g;
+ function draw(force=false){
+  const now=performance.now();if(!force&&now-last<90)return;last=now;
+  const s=state(),blocked=unavailable();toggle.disabled=blocked;
+  if(blocked&&open){open=false;dock.hidden=true;document.body.classList.remove('station-menu-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','舰上互动');toggle.innerHTML=svg('helm')}
+  const w=visualViewport?.width||innerWidth,h=visualViewport?.height||innerHeight;
+  wires.setAttribute('viewBox','0 0 '+w+' '+h);
+  const occupied=blockers.flatMap(sel=>[...document.querySelectorAll(sel)]).filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>e.getBoundingClientRect());
+  occupied.push(...avoid());
+  // Labels must not cover the very object they are meant to make accessible.
+  for(const p of stations){
+   const points=[];for(const x of [-16,16])for(const z of [-12,12])for(const height of [0,28])points.push(project({...p,x:p.x+x,z:p.z+z,y:p.y-height/.8}));
+   occupied.push({left:Math.min(...points.map(q=>q.x)),right:Math.max(...points.map(q=>q.x)),top:Math.min(...points.map(q=>q.y)),bottom:Math.max(...points.map(q=>q.y))});
+  }
+  for(const p of stations){
+   const text=label(p,s);
+   for(const b of [p.button,p.quick]){b.querySelector('span').textContent=text;b.title=p.place+' · '+text;b.setAttribute('aria-label',p.place+' · '+text);b.disabled=blocked||p.id==='anchor'&&s.anchorBusy;}
+   const q=project(p);let box=null;
+   if(s.near&&!blocked&&!open&&q.x>=0&&q.x<=w&&q.y>=0&&q.y<=h){
+    if(now<holdUntil&&!p.button.hidden){box=p.button.getBoundingClientRect()}
+    else {
+     // Work with complete rectangles, including both screen edges and HUD panels.
+     for(const [dx,dy] of [[0,-76],[-64,-32],[64,-32],[0,40],[-64,40],[64,40],[0,-130],[-118,-32],[118,-32]]){
+      const x=Math.round(q.x+dx-24),y=Math.round(q.y+dy-26),r={left:x,top:y,right:x+48,bottom:y+52};
+      if(x<8||y<88||r.right>w-8||r.bottom>h-82||occupied.some(b=>overlaps(r,b)))continue;
+      box=r;break;
+     }
+    }
+   }
+   p.button.hidden=!box;p.line.style.display=p.dot.style.display=box?'':'none';
+   if(!box)continue;
+   occupied.push(box);p.button.style.left=box.left+'px';p.button.style.top=box.top+'px';
+   p.line.setAttribute('x1',q.x);p.line.setAttribute('y1',q.y);p.line.setAttribute('x2',(box.left+box.right)/2);p.line.setAttribute('y2',(box.top+box.bottom)/2);
+   p.dot.setAttribute('cx',q.x);p.dot.setAttribute('cy',q.y);
+  }
+ }
+ return {draw};
+};
+
+;
 /* The camera, picker and crew use one shared 3D transform. */
 (()=>{
 'use strict';
@@ -11279,9 +11379,11 @@ const damage=DeckDamage.create(scene,world,modules,(x,z)=>DeckWaves.surface(moti
 const pivot=new T.Vector3(310,-50,0),inverseRoot=new T.Matrix4();
 const keys=new Set(),localRay=new T.Ray(),normal=new T.Vector3(0,0,1);
 const sectionPlane=new T.Plane(new T.Vector3(0,0,-1),25);
+const lowWalls=world.levels.map(()=>new T.Plane(new T.Vector3(0,-1,0),5));
 renderer.localClippingEnabled=true;
 for(let k=0;k<3;k++){
   const deck=world.levels[k];
+  for(const {mesh} of deck.walls){mesh.material=mesh.material.clone();mesh.material.clippingPlanes=[lowWalls[k]];}
   for(const mesh of [deck.cargo,...(k<2?[deck.floor]:[])]){
     mesh.material=mesh.material.clone();
     mesh.material.clippingPlanes=[sectionPlane];
@@ -11413,6 +11515,7 @@ function resize(){
 addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
 const isSolo=()=>Number.isInteger(+mode);
 function allowed(c){
+  if(c.deck===-1&&!world.levels[0].base.getObjectByName('Captain cabin roof').visible)return false;
   return mode==='cut'||mode==='section'||(mode==='ship'?visibleDeck(c)===0:+mode===visibleDeck(c));
 }
 function view(next){
@@ -11582,7 +11685,19 @@ function cameraFrame(dt,snap){
     }
     lv.hull.forEach((m,j)=>m.visible=i===2||(!(split&&spread>3)&&(!(section||stairPeek&&i===k)||(c>0?j===0:j===1))));
   }
-  world.levels[0].base.getObjectByName('Captain cabin roof').visible=boat&&!(follow&&DeckRoutes.privateRoom(tracked.deck,tracked.x,tracked.z));
+  const cabinOpen=(!boat||follow&&DeckRoutes.privateRoom(tracked.deck,tracked.x,tracked.z))&&!(tracked.deck===-1&&(follow||steering.engaged));
+  world.levels[0].base.getObjectByName('Captain cabin roof').visible=!cabinOpen;
+  world.wheel.visible=!cabinOpen;
+  for(let i=0;i<3;i++){
+    const interior=i===0?cabinOpen:!boat;
+    lowWalls[i].set(new T.Vector3(0,-1,0),interior?shipFloor(i)+5:1000).applyMatrix4(world.root.matrixWorld);
+    for(const wall of world.levels[i].walls){
+      wall.mesh.visible=world.levels[i].cargo.visible&&!(wall.side==='upper'&&cabinOpen);
+      const near=wall.side==='partition'||wall.side==='port'&&c<.12||wall.side==='starboard'&&c>-.12||wall.side==='aft'&&s<.2||wall.side==='front'&&s>-.2;
+      wall.mesh.material.clippingPlanes=interior&&near?[lowWalls[i]]:[];
+    }
+  }
+  world.door.visible=!(cabinOpen&&s>-.2);
   world.rig.visible=boat&&!duel.locked()&&!combat.melee;
   const hh=section?327:boat?286:split?143+gap*2:(k===2?92:146);
   const ll=boat?558:515;
@@ -11783,7 +11898,7 @@ function hit(x,y){
     if(p.x>=aft&&p.x<=bow&&height<=22&&height>=-70)return {k,x:p.x,z:0};
     return;
   }
-  if(selected===6&&allowed({deck:0})){
+  if(selected===6&&allowed({deck:0})&&world.levels[0].base.getObjectByName('Captain cabin roof').visible){
     plane.constant=-shipFloor(0)-31;
     const p=localRay.intersectPlane(plane,new T.Vector3());
     if(p&&p.x>=76&&p.x<=141&&abs(p.z)<44)return {k:-1,x:p.x,z:p.z};
@@ -11801,7 +11916,7 @@ function hit(x,y){
 }
 function tap(x,y){
   if(flood.sinking||duel.locked()||combat.result)return;
-  if(allowed({deck:0})){
+  if(allowed({deck:0})&&world.wheel.visible){
     const screen=project(world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)));
     if(Math.hypot(x-screen.x,y-screen.y)<max(11,9*scale)){
       if(!steering.engaged&&!steering.approaching)toggleHelm();
@@ -11920,18 +12035,25 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
-const stationLayer=document.createElement('div');stationLayer.id='station-actions';document.body.append(stationLayer);
-const stations=[{id:'sleep',text:'睡觉',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',deck:0,x:116,y:159.25,z:0},{id:'watch',text:'甲板站岗',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'绞盘',deck:0,x:465,y:198,z:20}];
-for(const p of stations){const b=document.createElement('button');b.id='station-'+p.id;b.className='station-action';b.textContent=p.text;b.hidden=true;stationLayer.append(b);p.button=b;b.onclick=()=>{
- const currentMode=mode,currentZoom=zoom;select(captain.id,true);if(mode!==currentMode)view(currentMode);zoom=currentZoom;if(p.id==='helm'){toggleHelm();return}if(p.id==='anchor'){orders.issue(motion.state.anchored?'weigh':'anchor');return}helm.release(false);if(living.routine.captainAction(p.id))flash(p.id==='sleep'?'船长前往自己的舱室休息':'船长前往甲板站岗');else flash('当前紧急任务中，暂不能休息或站岗');
-};}
+const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首绞盘',deck:0,x:465,y:198,z:20}];
+const interactions=DeckInteractions({stations,project:p=>project(feet(p)),
+ avoid(){const p=project(visualFeet(captain)),q=project(visualFeet(captain).add(new T.Vector3(0,28,0))),r=max(12,8*scale);return [{left:min(p.x,q.x)-r,right:max(p.x,q.x)+r,top:min(p.y,q.y)-5,bottom:max(p.y,q.y)+5}]},
+ state:()=>({near:isSolo()&&+mode===0||mode==='ship'&&zoom>=1.65||mode==='cut',blocked:duel.locked()||!!combat.result||flood.sinking||living.fishing.stats.active,anchored:motion.state.anchored,anchorBusy:!!orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)),helming:steering.engaged||steering.approaching}),
+ act(p){
+  const currentMode=mode,currentZoom=zoom;select(captain.id,true);if(mode!==currentMode)view(currentMode);zoom=currentZoom;
+  if(p.id==='helm'){toggleHelm();return}
+  if(p.id==='anchor'){orders.issue(motion.state.anchored?'weigh':'anchor');return}
+  helm.release(false);
+  if(living.routine.captainAction(p.id)){
+   view('0');selected=captain.id;follow=true;tilt=.88;
+   flash(p.id==='sleep'?'船长前往自己的舱室休息':'船长前往甲板站岗');
+  }else flash('当前紧急任务中，暂不能休息或站岗');
+ }});
 const enemyBubbles=[];
 let stationLast=0;
 function stationDraw(){
- if(performance.now()-stationLast<140)return;stationLast=performance.now();const boxes=[];
- for(const p of stations){const q=project(feet(p)),visible=(isSolo()&&+mode===p.deck||mode==='ship'&&zoom>=1.65||mode==='cut')&&!duel.locked()&&!flood.sinking&&!document.querySelector('dialog[open]')&&q.x>55&&q.x<w-65&&q.y>125&&q.y<h-150;
-  p.button.hidden=!visible;if(visible){q.x=Math.round(q.x);q.y=Math.round(q.y);const bw=p.button.offsetWidth||84,bh=p.button.offsetHeight||40;for(let k=0;k<4;k++){const overlap=boxes.find(b=>Math.abs(q.x-b.x)<(bw+b.w)/2+8&&Math.abs(q.y-b.y)<(bh+b.h)/2+8);if(!overlap)break;q.y=overlap.y-overlap.h-10;}boxes.push({x:q.x,y:q.y,w:bw,h:bh});p.button.style.left=q.x+'px';p.button.style.top=q.y+'px';if(p.id==='anchor')p.button.textContent=orders.state.anchor?'绞盘作业中':motion.state.anchored?'升锚':'抛锚';p.button.disabled=p.id==='anchor'&&!!orders.state.anchor;}
- }
+ interactions.draw();
+ if(performance.now()-stationLast<140)return;stationLast=performance.now();
  duel.all.forEach((d,i)=>{let b=enemyBubbles[i];if(!b){b=document.createElement('div');b.className='enemy-speech';document.body.append(b);enemyBubbles[i]=b;}
  const f=d.state.foe,voice=f?.speech,p=voice&&f.crew[voice.id];b.hidden=!d.state.active||mode!=='ship'||!voice||voice.ttl<=0||!p||p.dead;if(b.hidden)return;
  const a=(f.heading-motion.state.heading)*PI/180,pt=new T.Vector3(310+d.state.x+p.x*cos(a)-p.z*sin(a),15,d.state.z+p.x*sin(a)+p.z*cos(a)).project(camera),x=(1+pt.x)*w/2,y=(1-pt.y)*h/2;
@@ -12023,6 +12145,7 @@ addEventListener('keydown',e=>{
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
   if(document.querySelector('dialog[open]'))return;
   if(manual.open||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.target.closest?.('button')&&['Space','Enter'].includes(e.code))return;
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
     e.preventDefault();if(!e.repeat)keys.add(e.code);return;
   }
@@ -12045,7 +12168,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
-window.DeckDemo={sim,view,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={sim,view,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
