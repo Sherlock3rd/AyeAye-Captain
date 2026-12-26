@@ -7,13 +7,13 @@ const iron='#27283b',steel='#697387',brass='#e4ab48',wood='#864c35';
 function makeWindlass(world){
   const {anchor}=world,deck=world.levels[0];
   const drum=StackShip.group(deck.base);
-  drum.position.set(476,0,33);
+  drum.position.set(465,0,20);drum.name='Anchor capstan';world.capstan=drum;
   StackShip.batch(drum,p=>{
     p(0,0,0,9,8,2,iron);
     p(0,0,2,6,6,5,wood);
     for(let i=0;i<4;i++)p(0,0,2+i,7,7,.68,i%2?steel:iron);
     p(0,0,6,8,8,1,brass);
-    p(0,0,7,15,2,1.6,wood);p(0,0,7,2,15,1.6,wood);
+    p(0,0,7,30,2,2,wood);p(0,0,7,2,30,2,wood);for(let i=0;i<12;i++){const a=i*Math.PI/6;p(Math.cos(a)*6,Math.sin(a)*6,8,3,3,2,brass);}
     p(0,0,8.6,2,2,.7,brass);
   });
   const z=StackShip.slice(-16).beam(475)+12;
@@ -108,6 +108,7 @@ function create(world,sailors){
       const haul=job.kind==='anchor';
       if(!haul&&!['load','battle','standDown'].includes(job.kind))continue;
       if(!job.working&&job.kind!=='battle')continue;
+      if(haul&&job.working){const a=(orders.anchor==='weigh'?1-f:f)*8*PI+PI; m.root.position.x=465+Math.sin(a)*13;m.root.position.z=20+Math.cos(a)*13;m.root.rotation.y=a+Math.PI/2;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-1.2;m.parts.body.rotation.x=.2;m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
       const z=haul?33:job.side*(StackShip.slice(job.deck?-16:0).beam(job.gunX)-13);
       m.root.rotation.y=atan2((haul?476:job.gunX)-c.x,z-c.z);
       if(job.kind==='battle')continue;

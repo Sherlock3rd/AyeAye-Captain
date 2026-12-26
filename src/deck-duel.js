@@ -187,6 +187,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       onSpeak(7,'incoming');
     }
     if(f.reload>0)return;
+    if(!f.crew.slice(0,4).some(p=>!p.dead&&!p.moving&&p.node==='attack'))return;
     f.bursts++;
     const ammo=f.bursts%3===2?'fireball':f.bursts%3===0?'chain':'solid';
     const battery=Guns.battery(view.side<0?'port':'starboard');

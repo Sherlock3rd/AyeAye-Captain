@@ -41,3 +41,7 @@ body.captain-hud #debug{top:156px}
  body.captain-hud #navigation-bar #hud-speed{font-size:20px}
  body.captain-hud #view-dock{top:12px;right:12px}
 }
+
+html,body{height:var(--app-height,100dvh);min-height:0;overflow:hidden}#stage{height:var(--app-height,100dvh)!important}body.captain-hud #bottom-nav{bottom:calc(10px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px)}body.captain-hud #helm:not(.folded),body.captain-hud #debug{max-height:calc(var(--app-height,100dvh) - 210px);overscroll-behavior:contain}body.captain-hud #helm{bottom:calc(84px + env(safe-area-inset-bottom))}body.captain-hud #view-dock #monitor{max-height:calc(var(--app-height,100dvh) - 205px);overflow:auto}body.captain-hud #view-dock #layers{max-height:calc(var(--app-height,100dvh) - 225px);overflow:auto}body.captain-hud #failure{z-index:100}#station-actions{position:fixed;inset:0;pointer-events:none;z-index:9}.station-action{position:absolute;pointer-events:auto;background:#173b4cef;color:#ffe0a2;border:1px solid #d7ba76;border-radius:9px;padding:8px 12px;min-height:40px;white-space:nowrap;transform:translate(-50%,-100%)}.enemy-speech{position:fixed;z-index:7;pointer-events:none;max-width:180px;background:#602e2ee8;color:#ffedcf;border:1px solid #bf8470;border-radius:8px;padding:7px;font-size:12px;transform:translate(-50%,-100%)}
+
+.station-action:hover,.station-action:active{transform:translate(-50%,-100%)}

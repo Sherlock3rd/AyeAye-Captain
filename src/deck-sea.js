@@ -2,7 +2,7 @@
 window.deckWater=function(scene){
   const T=THREE;
   const u={
-    daylight:{value:1}, lampSpill:{value:Array.from({length:34},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},
     track:{value:new T.Vector4()},curve:{value:0},
     enemy:{value:new T.Vector4()},foeWake:{value:0},foeSpeed:{value:0}
@@ -37,7 +37,7 @@ window.deckWater=function(scene){
       }`,
     fragmentShader:`
       uniform float clock,drift,run,rough,wake,curve,daylight;
-      uniform vec4 lampSpill[34];
+      uniform vec4 lampSpill[8];
       uniform vec4 track;
       uniform vec4 enemy;
       uniform float foeWake,foeSpeed;
@@ -104,7 +104,7 @@ window.deckWater=function(scene){
           sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)));
         }
         sea*=.26+.74*daylight;
-        for(int i=0;i<34;i++){
+        for(int i=0;i<8;i++){
           vec4 lamp=lampSpill[i];
           float distanceToLight=length(q-lamp.xy);
           float glow=exp(-pow(distanceToLight/max(lamp.w,1.),2.)*2.4)*lamp.z;
@@ -153,7 +153,7 @@ window.deckWater=function(scene){
   streaks.frustumCulled=false;streaks.renderOrder=10;scene.add(streaks);
   return (state,inspect=false,sink=0,yaw=0,duel)=>{
     u.daylight.value=state.daylight??1;
-    const spills=[...(state.lampSpill||[]),...(state.enemyLampSpill||[])];
+    const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
     u.lampSpill.value.forEach((v,i)=>v.fromArray(spills[i]||[0,0,0,1]));
     u.clock.value=state.time;
     const bearing=state.heading*Math.PI/180;

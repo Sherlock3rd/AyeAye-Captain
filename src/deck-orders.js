@@ -11,7 +11,7 @@ const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'抛锚',we
   ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
-const anchorPoint={deck:0,x:476,z:24};
+const anchorPoint={deck:0,x:465,z:7};
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const shelters=[
   [[136,23],[163,6],[224,24],[222,-24],[286,6],[367,24],[381,-24],[429,6],[482,23]],
@@ -34,7 +34,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   const state={};
   let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null;
   function idle(i){
-    return !hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
+    return !hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
   }
   function forget(i,release=false){
     const c=hands[i],order=work[i];
@@ -210,7 +210,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     const job=take(id,key,p),working=arrived(id,job,dt);
     acknowledge(order,id);
     const name=labels[key],location=isAnchor?'艏锚机':p.name+'绞盘';
-    if(working)state[progress]=Math.min(1,state[progress]+dt/(key==='weigh'?2.8:isAnchor?1.8:1));
+    if(working)state[progress]=Math.min(1,state[progress]+dt/(key==='weigh'?8:isAnchor?4:1));
     show(id,p,kind,working?name:isAnchor?'前往锚机':'前往绞盘',location+' · '+name,key,state[progress],working);
     if(state[progress]<1)return;
     if(isAnchor){motion.setAnchor(key==='anchor');anchor=null}

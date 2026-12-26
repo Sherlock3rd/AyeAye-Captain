@@ -4,21 +4,35 @@
 // The two side lanes cross only at open bays, away from masts, stairs and door.
 const route=[[195,23],[240,23],[330,23],[390,23],[468,23],[480,8],[468,-23],[390,-23],[330,-23],[240,-23],[195,-23],[183,8]];
 function create(){
- const cats=[{name:'花生',breed:'布偶',x:195,z:23,node:1,wait:2,phase:0},{name:'陈皮',breed:'蓝猫',x:390,z:-23,node:8,wait:4,phase:2}].map(c=>({...c,direction:1,blocked:0,invincible:true,combatant:false,moving:false,heading:0}));
- function update(dt,{danger=false,crew=[]}={}){if(!(dt>0))return;for(const [i,c]of cats.entries()){
-  c.phase+=dt;c.moving=false;if(c.wait>0){c.wait-=dt;continue;}
-  const [x,z]=route[c.node],dx=x-c.x,dz=z-c.z,len=Math.hypot(dx,dz),step=Math.min(len,dt*(danger?19:12));
-  if(len<.2){c.node=(c.node+c.direction+route.length)%route.length;c.wait=danger?.4:2+(c.node+i)%4;continue;}
-  const nx=c.x+dx/len*step,nz=c.z+dz/len*step;
-  const blocked=crew.some(p=>p.deck===0&&Math.hypot(p.x-nx,p.z-nz)<9);
-  if(blocked){c.blocked+=dt;if(c.blocked>2){c.node=(c.node-c.direction+route.length)%route.length;c.direction*=-1;c.blocked=0;}continue;}c.blocked=0;
-  c.x=nx;c.z=nz;c.heading=Math.atan2(dx,dz);c.moving=true;
+ const Routes=root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'));
+ const stops=[[0,195,23],[1,245,8],[2,335,8],[1,390,8],[0,468,23],[0,330,-23]];
+ const cats=[{name:'花生',breed:'布偶',x:195,z:23,node:0,wait:2,phase:0},{name:'陈皮',breed:'蓝猫',x:390,z:-23,node:3,wait:4,phase:2}].map(c=>({...c,y:198,deck:0,path:[],direction:1,blocked:0,invincible:true,combatant:false,moving:false,heading:0,state:'休息',cooldown:12,visited:[0]}));
+ function plan(c,deck,x,z){c.path=Routes.route(c,{deck,x,z,y:Routes.DECKS[deck].y});}
+ function update(dt,{danger=false,crew=[],tasks=[],interact=()=>false,speak=()=>{}}={}){if(!(dt>0))return;for(const [i,c]of cats.entries()){
+  c.phase+=dt;c.cooldown-=dt;c.moving=false;
+  if(danger&&!c.fleeing){c.fleeing=true;c.partner=null;c.wait=0;c.state='避险';plan(c,1,245+i*80,8);}
+  if(!danger)c.fleeing=false;
+  if(c.partner!=null){const p=crew.find(p=>p.id===c.partner);if(!p||tasks[p.id]?.kind!=='pet'||danger){c.partner=null;c.path=[];c.wait=1;c.state='让路';}}
+  if(c.wait>0){c.wait-=dt;continue;}
+  if(!c.path.length){
+   if(c.partner!=null){c.state='蹭手';c.wait=4;c.partner=null;c.cooldown=35;continue;}
+   if(danger){c.state='避险';c.wait=3;continue;}
+   const person=c.cooldown<=0&&crew.find(p=>p.id!==6&&p.id!==7&&!p.moving&&!p.lookoutDuty&&!p.aerialReturn&&p.deck===c.deck&&Math.abs(p.y-c.y)<1&&Math.hypot(p.x-c.x,p.z-c.z)<65&&['patrol','deck','clothes','flag'].includes(tasks[p.id]?.kind));
+   if(person&&interact(person.id,c)){c.partner=person.id;c.state='靠近船员';plan(c,c.deck,person.x,person.z>0?person.z-11:person.z+11);speak(person.id,'chat',c.name+'，过来，给你挠挠下巴。');continue;}
+   c.node=(c.node+c.direction+stops.length)%stops.length;const [d,x,z]=stops[c.node];plan(c,d,x,z);c.state='巡游';
+  }
+  const p=c.path[0];if(!p)continue;const dx=p.x-c.x,dy=p.y-c.y,dz=p.z-c.z,len=Math.hypot(dx,dy,dz),step=Math.min(len,dt*16);
+  if(len<.15){Object.assign(c,{x:p.x,y:p.y,z:p.z,deck:p.deck});c.path.shift();if(!c.visited.includes(c.deck))c.visited.push(c.deck);if(!c.path.length)c.wait=1.5;continue;}
+  const nx=c.x+dx/len*step,nz=c.z+dz/len*step,ny=c.y+dy/len*step;
+  const blocked=crew.some(p=>p.id!==c.partner&&Math.abs((p.y??(198+p.deck*40))-ny)<9&&Math.hypot(p.x-nx,p.z-nz)<7);
+  if(blocked){c.blocked+=dt;c.state='让路';if(c.blocked>2){c.direction*=-1;c.path=[];c.wait=1;c.blocked=0;}continue;}
+  c.blocked=0;c.x=nx;c.z=nz;c.y=ny;c.deck=Math.max(0,Math.min(2,Math.round((ny-198)/40)));c.heading=Math.atan2(dx,dz);c.moving=true;c.state=dy?'上下梯':c.partner!=null?'靠近船员':danger?'避险':'巡游';
  }}
  return {cats,update};
 }
 function view(world,model){const T=root.THREE;
  const meshes=model.cats.map((cat,i)=>{
-  const g=new T.Group();g.name=cat.name+' · '+cat.breed;world.levels[0].base.add(g);
+  const g=new T.Group();g.name=cat.name+' · '+cat.breed;world.root.add(g);
   const fur=i?'#7d90a5':'#eee6d7',point=i?'#65788e':'#756257';
   const body=new T.Group();g.add(body);
   const box=(parent,x,y,z,w,h,d,color)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;};
@@ -31,7 +45,7 @@ function view(world,model){const T=root.THREE;
   const label=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),depthWrite:false}));label.position.y=22;label.scale.set(25,9,1);g.add(label);
   return {g,body,legs,tail,label};
  });
- return {draw(mode){model.cats.forEach((c,i)=>{const m=meshes[i];m.g.visible=['ship','0','cut','section'].includes(mode);m.g.position.set(c.x,.8,c.z);m.g.rotation.y=c.heading;m.body.position.y=c.moving?Math.abs(Math.sin(c.phase*10))*.5:0;m.body.scale.y=!c.moving&&c.wait>2?.8:1;m.legs.forEach((l,k)=>l.rotation.x=c.moving?Math.sin(c.phase*10+(k%3?Math.PI:0))*.45:0);m.tail.rotation.y=Math.sin(c.phase*2)*.3;m.label.visible=mode==='0';});}};
+ return {draw(mode){model.cats.forEach((c,i)=>{const m=meshes[i];m.g.visible=mode==='cut'||mode==='section'||mode==='ship'&&c.deck===0||mode===String(c.deck);const deck=world.levels[c.deck].base;const y=-.8*(c.y-198)+(deck.position.y+32*c.deck);m.g.position.set(c.x,y+.8,c.z);m.g.rotation.y=c.heading;m.body.position.y=c.moving?Math.abs(Math.sin(c.phase*10))*.5:0;m.body.scale.y=!c.moving&&c.wait>2?.8:1;m.legs.forEach((l,k)=>l.rotation.x=c.moving?Math.sin(c.phase*10+(k%3?Math.PI:0))*.45:0);m.tail.rotation.y=Math.sin(c.phase*2)*.3;m.label.visible=mode===String(c.deck);});}};
 }
 const api={route,create,view};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPets=api;
 })(typeof window==='undefined'?globalThis:window);

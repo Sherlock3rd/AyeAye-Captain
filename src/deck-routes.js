@@ -322,7 +322,7 @@ function create(roster, clearance) {
   }
   return {crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
 }
-const api = {create,DECKS,STAIRS,privateRoom};
+const api = {create,DECKS,STAIRS,privateRoom,route};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.DeckRoutes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

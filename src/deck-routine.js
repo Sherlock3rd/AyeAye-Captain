@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
-const labels={light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船'};
+const labels={light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船',pet:'陪船猫玩耍',captainWatch:'甲板站岗'};
 const spots=[
  ['艉舷坐席',0,180,-25,'sit'],['左舷小憩',0,235,-25,'sit'],['右舷小憩',0,235,25,'sit'],
  ['前舷坐席',0,465,25,'sit'],['缆绳旁倚靠',0,350,-24,'lean'],['货箱旁坐席',0,350,24,'sit'],
@@ -48,7 +48,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  const combat=()=>flood.sinking||orders.state.battle||duel.all.some(d=>d.state.active&&!d.state.result);
  const urgent=c=>c.id!==6&&(tasks[c.id]?.injured||!ordinary.has(tasks[c.id]?.kind)||!!c.captainOrder);
  const event=(text)=>{state.events.unshift(text);state.events.length=Math.min(30,state.events.length)};
- function cancel(id){const j=jobs.get(id),c=sim.crew[id];const a=j&&!c.moving?aerial(j):null;
+ function cancel(id){const j=jobs.get(id),c=sim.crew[id];if(c)c.lookoutDuty=false;const a=j&&!c.moving?aerial(j):null;
  if(a?.height>1&&!state.falls.some(f=>f.id===id)&&!state.descents.some(f=>f.id===id)){
   const mast=[163,286,429].sort((x,y)=>Math.abs(x-a.x)-Math.abs(y-a.x))[0];
   state.descents.push({id,x:a.x,z:a.z,height:a.height,startHeight:a.height,mast,elapsed:0,duration:Math.max(3,a.height/28)});c.aerialReturn=true;
@@ -61,7 +61,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   const j={kind,...target,...extra,path:c.path,elapsed:0,started:false};jobs.set(c.id,j);
   speak(c.id,kind,0,extra.patient??null);return j;
  }
- function available(c){return !c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
+ function available(c){return !c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
   Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
@@ -89,6 +89,27 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
  function update(dt){
   if(!(dt>0&&Number.isFinite(dt)))return;
   now+=dt;
+  let lookout=sim.crew.find(c=>c.lookoutDuty);
+  if(lookout&&(!jobs.has(lookout.id)||tasks[lookout.id]?.injured||needs[lookout.id].sick||flood.sinking||(motion.state.gear?.[jobs.get(lookout.id)?.mast||'main']?.hp??100)<=0)){
+   delete lookout.lookoutDuty;cancel(lookout.id);lookout=null;
+  }
+  if(!lookout&&!flood.sinking){
+   const candidate=sim.crew.filter(c=>['lookout','navigator'].includes(c.role)&&!c.aerialReturn&&!tasks[c.id]?.injured&&!needs[c.id].sick&&!c.captainOrder).sort((a,b)=>(b.role==='lookout')-(a.role==='lookout'))[0];
+   if(candidate){const mast=(motion.state.gear?.main?.hp??100)>0?'main':(motion.state.gear?.fore?.hp??100)>0?'fore':null,x=mast==='main'?286:429;const j=assign(candidate,'lookout',{deck:0,x:mast?x:455,z:mast?2:-23},{mast: mast||'deck',height:mast==='main'?241:mast==='fore'?195:0,dedicated:true});if(j){candidate.lookoutDuty=true;lookout=candidate;}}
+  }
+  if(lookout){let j=jobs.get(lookout.id);if(j){
+   if(needs[lookout.id].fatigue>=85||needs[lookout.id].hunger>=85){
+    let relief=sim.crew.find(c=>jobs.get(c.id)?.relief);
+    if(!relief){relief=sim.crew.find(c=>c.id!==lookout.id&&['lookout','navigator'].includes(c.role)&&available(c)&&!needs[c.id].sick&&needs[c.id].fatigue<70&&needs[c.id].hunger<70);if(relief)assign(relief,'lookout',{deck:0,x:286,z:2},{mast:'main',height:241,relief:true});}
+    if(relief&&!relief.moving&&jobs.get(relief.id)?.elapsed>=6){const old=lookout;cancel(old.id);relief.lookoutDuty=true;delete jobs.get(relief.id).relief;lookout=relief;j=jobs.get(relief.id);}
+   }
+
+   if(lookout.path!==j.path){sim.order(lookout.id,0,j.x,j.z,{autonomous:true});j.path=lookout.path;j.elapsed=0;}
+   if(!lookout.moving)j.elapsed+=dt;
+   Object.assign(tasks[lookout.id],{kind:'lookout',action:lookout.moving?'前往瞭望塔':j.elapsed<6?'攀登瞭望塔':'瞭望值守',reason:'固定航行瞭望岗 · 发现敌船立即报告',working:!lookout.moving,progress:Math.min(1,j.elapsed/6)});
+   if(j.elapsed>=6&&now>=nextReport){speak(lookout.id,'lookout',1);nextReport=now+60;}
+  }}
+
   for(const d of [...state.descents]){const c=sim.crew[d.id];d.elapsed+=dt;const u=Math.min(1,d.elapsed/d.duration),side=Math.min(1,u*4);d.height=d.startHeight*(1-(u*u*(3-2*u)));c.x=d.x+(d.mast-d.x)*side;c.z=d.z+(2-d.z)*side;c.path=[];c.moving=false;c.ordered=true;
    Object.assign(tasks[c.id],{kind:'descend',action:'沿索返回甲板',reason:'先安全落地再接受任务',working:true});
    if(u===1){delete c.aerialReturn;state.descents.splice(state.descents.indexOf(d),1);sim.release(c.id);Object.assign(tasks[c.id],{kind:'patrol',working:false});}
@@ -117,7 +138,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    if(state.lighting==='auto'&&dark)state.lamps.forEach(l=>l.lit=true);
    const observer=Array.from(jobs.entries()).find(([id,j])=>j.kind==='lookout'&&j.elapsed>=5);
    if(observer&&duel.all.some(d=>d.state.active&&!d.state.result)){speak(observer[0],'sighted',1);event('瞭望手发现敌船，全员转入战备')}
-   for(const id of jobs.keys())cancel(id);
+   for(const id of jobs.keys())if(!sim.crew[id].lookoutDuty)cancel(id);
    if(['gathering','open'].includes(m.phase)){m.phase='deferred';event('早会因紧急任务延期')}
    return;
   }
@@ -126,6 +147,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   const mainOk=(motion.state.gear?.main?.hp??100)>0;
   for(const [id,j] of jobs){
    const c=sim.crew[id];
+   if(c.lookoutDuty)continue;
    if(j.kind==='meeting'&&!['gathering','open'].includes(m.phase)||urgent(c)||c.path!==j.path||['lookout','swing'].includes(j.kind)&&(motion.state.gear?.[j.mast||'main']?.hp??100)<=0||j.kind==='rest'&&j.pose==='hang'&&(motion.state.gear?.[j.x===163?'aft':'fore']?.hp??100)<=0||j.kind==='swing'&&['aft','main','fore'].some(m=>(motion.state.gear?.[m]?.hp??100)<=0)||j.kind==='light'&&!dark)cancel(id);
    else if(['lookout','cook'].includes(j.kind)&&(needs[id].hunger>=85||needs[id].fatigue>=90))cancel(id);
   }
@@ -160,17 +182,19 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     if(spot)assign(c,'rest',spot,{spot:spot.id});continue;
    }
    if(c.role==='rigger'&&['aft','main','fore'].every(m=>(motion.state.gear?.[m]?.hp??100)>0)){assign(c,'swing',{deck:0,x:163,z:2},{mast:'main'});continue;}
-   if(['lookout','navigator'].includes(c.role)){const mast=c.role==='navigator'?'main':'fore',x=mast==='main'?286:429;if((motion.state.gear?.[mast]?.hp??100)>0)assign(c,'lookout',{deck:0,x,z:2},{mast,height:mast==='main'?241:195});}
+   if(['lookout','navigator'].includes(c.role)&&!sim.crew.some(p=>p.lookoutDuty)){const mast=c.role==='navigator'?'main':'fore',x=mast==='main'?286:429;if((motion.state.gear?.[mast]?.hp??100)>0)assign(c,'lookout',{deck:0,x,z:2},{mast,height:mast==='main'?241:195});}
   }
   for(const [id,j] of jobs){
    const c=sim.crew[id],n=needs[id],t=tasks[id];
+   if(c.lookoutDuty)continue;
    const ready=!c.moving;
    if(ready&&j.kind==='swing'&&j.elapsed>4&&j.elapsed<22&&random()<1-Math.exp(-state.fallChance*(1+(motion.state.roughness||0))*dt)){const a=aerial(j);c.x=a.x;c.z=a.z;state.falls.push({id,height:a.height,v:0});cancel(id);sim.order(id,0,c.x,c.z);event(c.name+'荡索失手，正在下落');continue;}
    if(ready&&j.kind==='rest'&&j.pose==='hang'&&j.elapsed>3&&random()<1-Math.exp(-state.fallChance*(1+Math.max(0,motion.state.roughness||0))*dt)){state.falls.push({id,height:20,v:0});cancel(id);sim.order(id,c.deck,c.x,c.z);event(c.name+'从悬索失足，正在下落');continue;}
    if(ready){j.elapsed+=dt;if(!j.started){j.started=true;speak(id,j.kind,1,j.patient??null)}}
    Object.assign(t,{kind:j.kind,action:ready?labels[j.kind]:'前往'+labels[j.kind],reason:'行为树：'+(n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+j.pose:labels[j.kind]),working:ready,progress:Math.min(1,j.elapsed/12),targetId:j.lamp??j.spot??j.patient??j.kind,deck:j.deck,x:j.x,z:j.z});
    if(!ready)continue;
-   if(j.kind==='captainPatrol'&&j.elapsed>=7){cancel(id);captainIdle=8;}
+   if(j.kind==='pet'){j.travel=(j.travel||0)+dt;const cat=j.companion,near=cat&&cat.deck===c.deck&&Math.hypot(cat.x-c.x,cat.z-c.z)<15;if(!near)j.elapsed=0;if(j.elapsed>=7||j.travel>20)cancel(id);}
+   else if(j.kind==='captainPatrol'&&j.elapsed>=7){cancel(id);captainIdle=8;}
    else if(j.kind==='swing'&&j.elapsed>=30){c.x=429;c.z=2;cancel(id);}
    else if(j.kind==='light'&&j.elapsed>=2){state.lamps[j.lamp].lit=true;event(c.name+'点亮船灯');cancel(id)}
    else if(j.kind==='cook'&&j.elapsed>=10){if(life.cook())event(c.name+'完成一锅热食');cancel(id)}
@@ -201,7 +225,9 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   state.lamps.forEach(l=>l.lit=lit);
   event('船长灯光命令：'+({auto:'自动',on:'开灯',off:'关灯'})[mode]);return true;
  }
- return {state,jobs,update,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting};
+ function requestPet(id,cat){const c=sim.crew[id];if(!c||!available(c)||combat()||needs[id].sick||jobs.has(id))return false;return !!assign(c,'pet',{deck:c.deck,x:c.x,z:c.z},{cat:cat.name,companion:cat});}
+ function captainAction(action){if(combat()||captainBusy())return false;const c=sim.crew[6];captainSerial=c.inputSerial||0;captainIdle=0;return !!(action==='sleep'?assign(c,'rest',captainBed,{spot:'captain'}):action==='watch'?assign(c,'captainWatch',{deck:0,x:455,z:-23}):null);}
+ return {state,jobs,update,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting,requestPet,captainAction};
 }
 const api={create,spots,labels,lines,captainBed,aerial};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
 })(typeof window==='undefined'?globalThis:window);

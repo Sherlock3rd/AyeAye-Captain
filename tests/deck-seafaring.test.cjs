@@ -18,7 +18,7 @@ test('enemy reef damage is applied through the real combat tick',()=>{
 });
 test('lookout warning precedes encounter and patrol approaches continuously',()=>{
  const starts=[],events=[],motion={state:{north:0,east:0,heading:0},setSea(){}},duel={all:[],history:[],encounterAt(s){starts.push({...s});return true}};
- const v=Voyage.create({motion,duel,onSight:t=>events.push(t)}),s=v.state.ships[0];s.north=2000;s.east=100;s.heading=180;
+ const v=Voyage.create({motion,duel,random:()=>1,onSight:t=>events.push(t)}),s=v.spawn(true);s.north=2000;s.east=100;s.heading=180;
  v.update(.1);assert.equal(events.length,1);assert.equal(starts.length,0);let prev=s.north;
  for(let i=0;i<600&&!starts.length;i++){v.update(.1);assert.ok(Math.abs(s.north-prev)<6);prev=s.north;}
  assert.equal(starts.length,1);assert.equal(events.length,1);assert.equal(s.status,'engaged');assert.ok(starts[0].north<1250);
@@ -28,7 +28,7 @@ test('cats traverse bounded deck routes, pause, yield, and never join combat',()
  for(let i=0;i<3000;i++)m.update(.1,{danger:i>1500,crew:[]});
  for(const [i,c]of m.cats.entries()){assert.ok(c.x>=180&&c.x<=480&&Math.abs(c.z)<=23);assert.ok(c.invincible&&!c.combatant);assert.notDeepEqual([c.x,c.z],start[i]);}
  const before=JSON.stringify(m.cats);m.update(0);assert.equal(JSON.stringify(m.cats),before);
- const c=m.cats[0];c.wait=0;const direction=c.direction;for(let i=0;i<30;i++)m.update(.1,{crew:[{deck:0,x:c.x,z:c.z}]});assert.equal(c.direction,-direction);
+ const c=m.cats[0];c.wait=0;c.fleeing=false;c.path=[{x:c.x+20,y:c.y,z:c.z,deck:c.deck}];const direction=c.direction;for(let i=0;i<30;i++)m.update(.1,{crew:[{deck:c.deck,y:c.y,x:c.x,z:c.z}]});assert.equal(c.direction,-direction);
 });
 test('swing has eased departures and exact hand-to-rope length on both arcs',()=>{
  for(const t of [6.01,9,12.99,16.01,20,22.99]){const p=Routine.aerial({kind:'swing',elapsed:t});assert.ok(Math.abs(Math.hypot(p.x-p.anchor.x,p.height+15-p.anchor.y)-100)<1e-7);}
@@ -39,7 +39,7 @@ test('fresh encounter clears previous impact cooldown',()=>{const b=battle('duel
 test('a recalled lookout descends continuously before rejoining the deck workforce',()=>{
  const Routes=require('../src/deck-routes.js'),Roster=require('../src/deck-roster.js'),Life=require('../src/deck-life.js');const sim=Routes.create(Roster.fresh().crew);sim.addCaptain();sim.addHelmsman();sim.enlist(Roster.reserve());
  const life=Life.create();life.state.seconds=12*3600;const tasks=sim.crew.map(()=>({kind:'patrol'})),orders={state:{battle:false}},routine=Routine.create({life,sim,tasks,motion:{state:{gear:{main:{hp:100},fore:{hp:100},aft:{hp:100}}}},flood:{},duel:{all:[]},orders,random:()=>1});routine.state.needs.forEach(n=>{n.hunger=0;n.fatigue=0});
- for(let i=0;i<300;i++){sim.update(.1);routine.update(.1);}assert.equal(routine.jobs.get(0).kind,'lookout');orders.state.battle=true;routine.update(.1);assert.ok(routine.state.descents.some(d=>d.id===0));let previous=routine.state.descents.find(d=>d.id===0).height;
- for(let i=0;i<100;i++){sim.update(.1);routine.update(.1);const d=routine.state.descents.find(d=>d.id===0);if(d){assert.ok(d.height<=previous);assert.ok(previous-d.height<5);previous=d.height;}}
- assert.equal(sim.crew[0].aerialReturn,undefined);assert.equal(routine.state.descents.length,0);
+ for(let i=0;i<300;i++){sim.update(.1);routine.update(.1);}assert.equal(routine.jobs.get(11).kind,'lookout');routine.state.needs[11].sick=true;routine.update(.1);assert.ok(routine.state.descents.some(d=>d.id===11));let previous=routine.state.descents.find(d=>d.id===11).height;
+ for(let i=0;i<100;i++){sim.update(.1);routine.update(.1);const d=routine.state.descents.find(d=>d.id===11);if(d){assert.ok(d.height<=previous);assert.ok(previous-d.height<5);previous=d.height;}}
+ assert.equal(sim.crew[11].aerialReturn,undefined);assert.equal(routine.state.descents.length,0);
 });

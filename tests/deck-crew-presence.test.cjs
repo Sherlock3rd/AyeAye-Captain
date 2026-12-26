@@ -20,9 +20,9 @@ test('wounded crew move continuously to medical care and cannot heal without rum
 test('night reserves actual bunk beds and daytime navigators climb to the mast top',()=>{
  const b=battle(null,.1),life=Life.create();life.state.scale=0;life.state.seconds=12*3600;life.state.stock.raw=0;
  const r=Routine.create({life,sim:b.sim,tasks:b.rescue.state.tasks,motion:b.motion,flood:b.flood,duel:{all:[]},orders:b.orders,random:()=>1,wound:b.rescue.wound});
- r.state.needs.forEach(n=>{n.hunger=0;n.fatigue=0});r.update(.1);assert.equal(r.jobs.get(0).height,241);assert.equal(r.jobs.get(11).height,195);
+ r.state.needs.forEach(n=>{n.hunger=0;n.fatigue=0});r.update(.1);assert.equal(r.jobs.get(11).height,241);assert.equal(b.sim.crew[11].lookoutDuty,true);
  for(const id of r.jobs.keys())r.cancel(id);life.state.seconds=0;r.state.lamps.forEach(l=>l.lit=true);r.state.needs.forEach(n=>n.fatigue=95);r.update(.1);
- const sleepers=[...r.jobs.values()].filter(j=>j.pose==='sleep');assert.equal(sleepers.length,14);assert.equal(new Set(sleepers.map(j=>j.spot)).size,14);
+ const sleepers=[...r.jobs.values()].filter(j=>j.pose==='sleep');assert.equal(sleepers.length,13);assert.equal(new Set(sleepers.map(j=>j.spot)).size,13);
 });
 test('rope falls stop when paused, reach the deck, and create a nonfatal casualty',()=>{
  const b=battle(null,.05),life=Life.create();life.state.scale=0;life.state.seconds=12*3600;life.state.stock.raw=0;

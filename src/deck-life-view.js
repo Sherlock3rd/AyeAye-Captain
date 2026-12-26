@@ -53,7 +53,7 @@ function update(dt){
   const c=sim.crew[6];if(!safe()||c.path!==captainJob.path){stop()}else if(!c.moving&&!s.fish)life.cast(true);
  }
  for(const c of sim.crew){
-  if(c.id===6||c.id===7||c.aerialReturn)continue;
+  if(c.id===6||c.id===7||c.aerialReturn||c.lookoutDuty)continue;
   if(routine.jobs.has(c.id))continue;
   const t=rescue.state.tasks[c.id];let j=jobs.get(c.id);
   const urgent=t?.injured||!['manual','patrol','fishing','deck','clothes','flag'].includes(t?.kind);

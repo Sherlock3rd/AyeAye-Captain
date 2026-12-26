@@ -16,14 +16,14 @@ test('cooking and eating happen at stations, pay once and do not double-charge p
 test('illness waits for the medic, shortage blocks cure and rum is charged once',()=>{
  const {r,life,run}=fixture();life.state.stock.rum=0;r.infect(1);run(50);assert.equal(r.state.needs[1].sick,true);assert.ok([...r.jobs.values()].some(j=>j.kind==='treat'));life.state.stock.rum=2;run(20);assert.equal(r.state.needs[1].sick,false);assert.equal(life.state.stock.rum,1);assert.ok(r.state.needs[1].immune>0);
 });
-test('fourteen distinct resting places are reserved and fatigue recovers',()=>{
- const {r,life,run}=fixture();life.state.stock.raw=0;r.state.needs.forEach(n=>n.fatigue=95);run(.2);const j=[...r.jobs.values()].filter(j=>j.kind==='rest');assert.equal(j.length,14);assert.equal(new Set(j.map(j=>j.spot)).size,14);assert.ok(j.every(j=>j.pose==='sleep'));assert.ok(j.every(j=>j.deck===1));run(40);assert.ok(r.state.needs.filter(n=>n.id!==6&&n.id!==7).every(n=>n.fatigue<75));
+test('thirteen distinct resting places are reserved and fatigue recovers',()=>{
+ const {r,life,run}=fixture();life.state.stock.raw=0;r.state.needs.forEach(n=>n.fatigue=95);run(.2);const j=[...r.jobs.values()].filter(j=>j.kind==='rest');assert.equal(j.length,13);assert.equal(new Set(j.map(j=>j.spot)).size,13);assert.ok(j.every(j=>j.pose==='sleep'));assert.ok(j.every(j=>j.deck===1));run(40);assert.ok(r.state.needs.filter(n=>n.id!==6&&n.id!==7&&n.id!==11).every(n=>n.fatigue<75));
 });
 test('morning assembly waits for arrival, decisions are single-use, and combat interrupts',()=>{
- const {r,life,orders,run}=fixture();life.state.day=2;life.state.seconds=7*3600;run(.2);assert.equal(r.state.meeting.phase,'gathering');assert.equal(r.decide('rations'),false);run(30);assert.equal(r.state.meeting.phase,'open');life.state.stock.food=0;assert.equal(r.decide('rations'),false);assert.equal(r.decide('care'),true);assert.equal(r.decide('care'),false);assert.equal(r.state.policy,'care');life.state.day=3;life.state.seconds=7*3600;run(.2);orders.state.battle=true;run(.2);assert.equal(r.jobs.size,0);assert.equal(r.state.meeting.phase,'deferred');
+ const {r,life,orders,run}=fixture();life.state.day=2;life.state.seconds=7*3600;run(.2);assert.equal(r.state.meeting.phase,'gathering');assert.equal(r.decide('rations'),false);run(30);assert.equal(r.state.meeting.phase,'open');life.state.stock.food=0;assert.equal(r.decide('rations'),false);assert.equal(r.decide('care'),true);assert.equal(r.decide('care'),false);assert.equal(r.state.policy,'care');life.state.day=3;life.state.seconds=7*3600;run(.2);orders.state.battle=true;run(.2);assert.equal(r.jobs.size,1);assert.ok([...r.jobs.values()].every(j=>j.kind==='lookout'));assert.equal(r.state.meeting.phase,'deferred');
 });
 test('lookout is an actual job and evacuates a broken main mast',()=>{
- const {r,motion,run}=fixture();run(10);assert.equal(r.jobs.get(11)?.kind,'lookout');motion.state.gear.fore.hp=0;run(.2);assert.notEqual(r.jobs.get(11)?.kind,'lookout');assert.equal(r.jobs.get(0)?.height,241);
+ const {r,motion,run}=fixture();run(10);assert.equal(r.jobs.get(11)?.kind,'lookout');motion.state.gear.main.hp=0;run(.2);assert.ok(r.state.descents.some(d=>d.id===11));assert.equal(r.jobs.get(0)?.height,195);
 });
 test('hourly illness rolls honor immunity and cannot infect the bridge watch',()=>{
  const {r,life,run}=fixture();r.state.illnessChance=2;r.state.needs[1].immune=10;life.state.seconds+=3600;run(.1);assert.equal(r.state.needs[0].sick,true);assert.equal(r.state.needs[1].sick,false);assert.equal(r.state.needs[6].sick,false);assert.equal(r.state.needs[7].sick,false);

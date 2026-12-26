@@ -116,6 +116,16 @@ function guidance(d,s,w,h,health){
   const full=top*polarSpeed(w.world-d.course);
   if(full>.05)d.throttle=min(1,requested/full);
 }
+function avoidTraffic(f,desired,traffic=[]){
+ let danger=null,best=Infinity;
+ for(const other of traffic){if(other===f)continue;const n=other.north-f.north,e=other.east-f.east;
+  const vn=(other.speed*cos(other.heading*rad)-f.speed*cos(f.heading*rad))*knot,ve=(other.speed*sin(other.heading*rad)-f.speed*sin(f.heading*rad))*knot;
+  const speed2=vn*vn+ve*ve,t=clamp(-(n*vn+e*ve)/max(1,speed2),0,16),gap=hypot(n+vn*t,e+ve*t),q=local(f,other);
+  if(q.x> -240&&hypot(n,e)<1300&&gap<420&&t<best){danger=other;best=t;}
+ }
+ if(danger){if(f.passingCourse==null)f.passingCourse=norm(f.heading+38);f.avoidingShip=true;return {course:f.passingCourse,canvas:.36};}
+ f.passingCourse=null;f.avoidingShip=false;return {course:desired,canvas:1};
+}
 function advanceFoe(dt,d,s,w,channel){
   const f=d.foe,view=relative(f,s),dist=view.range;
   const toUs=bearing(s.north-f.north,s.east-f.east);
@@ -135,7 +145,7 @@ function advanceFoe(dt,d,s,w,channel){
   }else if(running){
     f.intent='脱离';heading=bestCourse(w.world,toUs+180,f.heading);canvas=1;
   }else if((dist>(d.tactic==='hold'?max(82,d.hold+6):82)||d.tactic==='evade'&&d.elapsed-d.changed>9)&&!d.practice){
-    f.intent='拦截';heading=sailCourse(w.world,toUs,f.heading);canvas=1;
+    f.intent='拦截';const lead=clamp(dist/8,2,8),target=offset(s,s.speed*knot*lead,0);heading=sailCourse(w.world,bearing(target.north-f.north,target.east-f.east),f.heading);canvas=1;
   }else{
     f.intent='列舷';
     if(view.off>40&&dist>28&&d.elapsed>8&&d.tactic!=='board'&&d.tactic!=='evade'){
@@ -151,9 +161,11 @@ function advanceFoe(dt,d,s,w,channel){
     if(dist<18&&view.x>0)canvas=min(canvas,.4);
   }
   if(d.practice){heading=d.line;canvas=.64;f.intent='练习靶船'}
+  const traffic=avoidTraffic(f,heading,(f.traffic||[s]).filter(p=>d.tactic!=='board'||p!==s));
+  {heading=traffic.course;canvas=min(canvas,traffic.canvas);if(f.avoidingShip)f.intent='右舷避让';}
   f.course=sailCourse(w.world,heading,f.heading);
   if(channel)f.course=channel.foe(f,f.course,w);
-  const response=12*(f.rudder??100)/100;
+  const response=4.2*min(1,f.speed/3)*(f.rudder??100)/100;
   const rate=clamp(delta(f.course,f.heading)*.81-f.rate*.48,-response,response);
   f.rate+=(rate-f.rate)*(1-exp(-dt/.86));
   f.heading=norm(f.heading+f.rate*dt);
@@ -177,16 +189,23 @@ function separate(p,f,l=181,beam=103){
   for(const u of [-l,l])sample(u,clamp((u-a.x)*c-a.z*t,-m,m));
   if(abs(t)>.00001&&abs(a.z/t)<=m&&abs(a.x-a.z*c/t)<=l)best=0;
   if(best>=beam*beam)return;
-  if(best<.0001){const end=abs(a.x)>l+m-beam;bx=end?(a.x<0?-1:1):0;bz=end?0:(a.z<0?-1:1);best=1}
+  if(best<.0001){
+   const axes=[[1,0],[0,1],[c,t],[-t,c]];let depth=Infinity,axis;
+   for(const [nx,nz]of axes){const q=a.x*nx+a.z*nz,extent=l*abs(nx)+m*abs(c*nx+t*nz)+beam,overlap=extent-abs(q);if(overlap<depth){depth=overlap;axis=[nx*(q<0?-1:1),nz*(q<0?-1:1)];}}
+   const [nx,nz]=axis,speed=hypot(p.speed-f.speed*c,f.speed*t);
+   Object.assign(f,offset(p,a.x+nx*(depth+.001),a.z+nz*(depth+.001)));
+   if(speed>.7){p.speed*=.7;f.speed*=.7;}
+   return {speed,side:nz<0?-1:1,x:310+clamp(a.x,-l,l)};
+  }
   const normal=sqrt(best),nx=bx/normal,nz=bz/normal;
   const closing=max(0,(p.speed-f.speed*c)*nx-f.speed*t*nz);
   const impact={speed:closing,side:nz<0?-1:1,x:310+clamp(a.x,-181,181)};
-  const k=beam/normal-1;
+  const k=(beam+.001)/normal-1;
   Object.assign(f,offset(p,a.x+bx*k,a.z+bz*k));
   if(closing>.7){p.speed*=.7;f.speed*=.7;}
   return impact;
 }
 const api={norm,clamp,rad,knot,metre,ownMax,enemyMax,bearing,offset,local,relative,
-  guidance,advanceFoe,separate,weather,bestCourse};
+  guidance,advanceFoe,separate,weather,bestCourse,avoidTraffic};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTactics=api;
 })(typeof window==='undefined'?globalThis:window);

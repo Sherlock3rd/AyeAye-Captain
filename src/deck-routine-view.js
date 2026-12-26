@@ -43,10 +43,10 @@ const lanterns=s.lamps.map(l=>{
  const g=StackShip.group(world.levels[l.deck].base);g.position.set(l.x,0,l.deck||l.x<140?l.z:(l.z>0?38:-38));
  StackShip.batch(g,p=>{p(0,0,0,2,2,21,'#80613f');p(0,0,20,6,6,1,'#302b32');p(0,0,27,6,6,1,'#302b32');for(const x of [-2.4,2.4])p(x,0,21,.8,4,6,'#a98c52')});
  const glow=new THREE.Mesh(new THREE.BoxGeometry(5,6,5),new THREE.MeshBasicMaterial({color:0xffde87}));glow.position.y=24;g.add(glow);
- const light=new THREE.PointLight(0xffc783,0,135,2);light.position.set(0,25,0);g.add(light);
- const pool=new THREE.Mesh(new THREE.CircleGeometry(23,24),new THREE.MeshBasicMaterial({color:0xffac45,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.8,l.z>0?-10:10);g.add(pool);
+ const light=new THREE.PointLight(0xffc783,0,135,2);light.position.set(0,25,0);/* No unshadowed point light through sealed decks. */
+ const pool=new THREE.Mesh(new THREE.CircleGeometry(23,24),new THREE.MeshBasicMaterial({color:0xffac45,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.8,l.z>0?-12:12);g.add(pool);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(255,236,153,1)');gradient.addColorStop(.2,'rgba(255,178,61,.8)');gradient.addColorStop(1,'rgba(255,115,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
- pool.material.map=new THREE.CanvasTexture(canvas);pool.material.opacity=.19;pool.geometry.dispose();pool.geometry=new THREE.PlaneGeometry(90,90);
+ pool.material.map=new THREE.CanvasTexture(canvas);pool.material.opacity=.19;pool.geometry.dispose();pool.geometry=new THREE.PlaneGeometry(l.x<140?32:42,l.deck>0?16:28);
  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.y=24;halo.scale.set(22,22,1);g.add(halo);
  return {glow,light,pool,halo};
 });
@@ -65,7 +65,7 @@ const outlets=s.lamps.flatMap((l,i)=>[-1,1].map(side=>{
  if(chart)for(const px of [96,122,148])for(const dx of [-5,5]){const edge=side*(StackShip.slice(0).beam(px)+4.05);for(const offset of [-1.8,1.8])for(const y of [14,19])windowPane(px+dx+offset,y,edge,2.3,3.8);}
  return {lamp:i,material,transmission:transmission[material],g,pane,paneMaterial};
 }));
-const spillLights=[180,400].flatMap(x=>[-1,1].map(side=>{const light=new THREE.PointLight(0xffbf75,0,200,1.8);light.position.set(x,-12,side*62);world.root.add(light);return light}));
+const spillLights=[180,400].flatMap(x=>[-1,1].map(side=>{const light=new THREE.PointLight(0xffbf75,0,200,1.8);light.position.set(x,-12,side*62);return light}));
 const furniture=StackShip.group(world.levels[0].base);
 for(const p of D.spots.filter(p=>p.deck===0&&p.pose==='sit'))StackShip.batch(furniture,b=>{b(p.x,p.z,0,15,6,6,'#a37d53');b(p.x,p.z,6,16,7,1.4,'#d3ac78')});
 // Low mast rest straps and the lookout platform are attached to their mast.
@@ -117,6 +117,8 @@ function draw(clock,dt){
   if(j.kind==='treat'){kit.bottle.visible=kit.rag.visible=true;m.parts.armL.rotation.x=-1.3;m.parts.armR.rotation.x=-1.1+w*.3;m.parts.body.rotation.x=.3}
   if(j.kind==='sick'){m.parts.body.rotation.x=.35;m.parts.armL.rotation.x=-.5;m.root.position.y-=1+Math.abs(w)*.5}
   if(j.kind==='light'){kit.rag.visible=true;m.parts.armR.rotation.x=-2.4+w*.2;m.root.rotation.y=Math.atan2(j.x-c.x,(j.z>0?38:-38)-c.z)}
+  if(j.kind==='pet'){m.parts.body.rotation.x=.45;m.parts.armR.rotation.x=-1+Math.sin(clock*4)*.25;m.parts.legL.rotation.x=m.parts.legR.rotation.x=-.35;}
+  if(j.kind==='captainWatch'){m.root.rotation.y=Math.PI;m.parts.armR.rotation.x=-1.6;}
   if(j.kind==='meeting'){m.root.rotation.y=Math.atan2(310-c.x,-c.z);m.parts.armR.rotation.x=-.4}
   if(j.kind==='rest'){
    if(j.pose==='sit'){m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5*f;m.root.rotation.y=c.z>0?0:Math.PI;m.root.position.y-=f}

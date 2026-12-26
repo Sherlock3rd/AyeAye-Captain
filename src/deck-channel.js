@@ -36,10 +36,10 @@ function create(onSpeak=()=>{}){
     if(extra)list.push(extra);
     return list;
   }
-  const own={},enemy={};
+  const own={},enemies=new WeakMap(); const enemyFor=p=>{if(!enemies.has(p))enemies.set(p,{});return enemies.get(p)};
   function clear(a){a.rock=null;a.course=null;a.side=0;a.contact=false;a.sweep=false}
   function reset(){
-    clear(own);clear(enemy);extra=null;
+    clear(own);extra=null;
     Object.assign(state,{avoiding:false,contact:false,side:0,enemyAvoiding:false,hazard:null,
       distance:null,reason:'',nearest:Infinity,passed:0,contacts:0});
   }
@@ -119,9 +119,9 @@ function create(onSpeak=()=>{}){
     const heading=steer(s,base,w,own,auto);
     return auto&&(previous||own.rock||desired!=null)?heading:desired;
   }
-  function foe(p,desired,w){return steer(p,desired,w,enemy,true,true)}
+  function foe(p,desired,w){return steer(p,desired,w,enemyFor(p),true,true)}
   function separate(p,brig=false){
-    const a=brig?enemy:own,l=brig?121:181,hull=brig?43:60;
+    const a=brig?enemyFor(p):own,l=brig?121:181,hull=brig?43:60;
     let collision=false,impact=null;
     for(const rock of reefs(p)){
       const q=local(p,rock),rx=q.x-clamp(q.x,-l,l),distance=hypot(rx,q.z);
