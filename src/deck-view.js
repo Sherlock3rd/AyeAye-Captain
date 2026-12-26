@@ -128,7 +128,7 @@ let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
 const feet=p=>new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
-const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
+const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
   return {x:(1+p.x)*w*.5,y:(1-p.y)*h*.5};
@@ -557,6 +557,12 @@ function hit(x,y){
 }
 function tap(x,y){
   if(flood.sinking||duel.locked()||combat.result)return;
+  if(allowed({deck:0})&&world.levels[0].base.visible){
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera);
+    const visible=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
+    const hit=ray.intersectObject(world.root,true).find(h=>visible(h.object));
+    let o=hit?.object;while(o){if(o===world.capstan){$('quick-anchor').click();return}o=o.parent;}
+  }
   if(allowed({deck:0})&&world.wheel.visible){
     const screen=project(world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)));
     if(Math.hypot(x-screen.x,y-screen.y)<max(11,9*scale)){
@@ -678,7 +684,7 @@ const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,
 const journalView=DeckJournalView({journal,life,motion,hud,voyage,clearInput(){keys.clear();command.clear()}});
 const drawHud=hud.draw;hud.draw=()=>{drawHud();journalView.draw()};
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
-const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首绞盘',deck:0,x:465,y:198,z:20}];
+const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首中轴绞盘',deck:0,x:465,y:198,z:0}];
 const interactions=DeckInteractions({stations,
  state:()=>({blocked:duel.locked()||!!combat.result||flood.sinking||living.fishing.stats.active,anchored:motion.state.anchored,anchorBusy:!!orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)),helming:steering.engaged||steering.approaching}),
  act(p){
@@ -819,7 +825,7 @@ addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 window.DeckDemo={sim,view,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
-  get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
+  get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
   get lighting(){return living.routine.lighting},get routineVisuals(){return living.routine.visuals},
   get crewVisuals(){return sailors.map(m=>({position:m.root.position.toArray(),rotation:m.root.rotation.toArray().slice(0,3),visible:m.root.visible}))},

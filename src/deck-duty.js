@@ -7,7 +7,7 @@ const iron='#27283b',steel='#697387',brass='#e4ab48',wood='#864c35';
 function makeWindlass(world){
   const {anchor}=world,deck=world.levels[0];
   const drum=StackShip.group(deck.base);
-  drum.position.set(465,0,20);drum.name='Anchor capstan';world.capstan=drum;
+  drum.position.set(DeckOrders.anchorCenter.x,0,DeckOrders.anchorCenter.z);drum.name='Anchor capstan';world.capstan=drum;
   StackShip.batch(drum,p=>{
     p(0,0,0,9,8,2,iron);
     p(0,0,2,6,6,5,wood);
@@ -17,6 +17,12 @@ function makeWindlass(world){
     p(0,0,8.6,2,2,.7,brass);
   });
   const z=StackShip.slice(-16).beam(475)+12;
+  const cable=StackShip.batch(deck.base,p=>{
+    p.line([465,0,2.2],[475,8,2.2],1.1,iron);
+    p(475,8,0,5,6,3,steel);
+    p.line([475,8,2.2],[475,8,-5],1.1,iron);
+    p.line([475,8,-5],[475,z,-5],1.1,iron);
+  });cable.name='Capstan cable guide';
   // Lead the cable between the two gun rows, clear of the lower bore at 473.
   const lead=length=>min(7,length*.21);
   const links=StackShip.batch(anchor,p=>{
@@ -110,8 +116,8 @@ function create(world,sailors){
       if(!job.working&&job.kind!=='battle')continue;
       if(haul&&job.working){const a=(orders.anchor==='weigh'?1-f:f)*8*PI+PI; const dir=orders.anchor==='weigh'?-1:1;
         const reach=Math.sqrt(12);
-        m.root.position.x=465+Math.sin(a)*10-dir*Math.cos(a)*reach;
-        m.root.position.z=20+Math.cos(a)*10+dir*Math.sin(a)*reach;
+        m.root.position.x=DeckOrders.anchorCenter.x+Math.sin(a)*10-dir*Math.cos(a)*reach;
+        m.root.position.z=DeckOrders.anchorCenter.z+Math.cos(a)*10+dir*Math.sin(a)*reach;
         m.root.rotation.y=a+dir*Math.PI/2;
         m.parts.armL.rotation.x=m.parts.armR.rotation.x=-Math.PI/3;m.parts.body.position.y=0;m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
       const z=haul?33:job.side*(StackShip.slice(job.deck?-16:0).beam(job.gunX)-13);

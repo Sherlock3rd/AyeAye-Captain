@@ -3,7 +3,7 @@
 #station-wires line{stroke:#f7d998;stroke-width:1.5;stroke-dasharray:3 3;opacity:.85}
 #station-wires circle{fill:#ffe6ad;stroke:#173b4c;stroke-width:1.5}
 #station-actions .station-action,#station-dock .station-action{width:48px;height:52px;min-width:48px;min-height:52px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform:none!important;touch-action:manipulation;border-radius:12px;box-shadow:0 3px 12px #061c3650}
-#station-actions .station-action[hidden],#station-dock[hidden]{display:none!important}
+#station-actions .station-action[hidden],#station-dock .station-action[hidden],#station-dock[hidden]{display:none!important}
 .station-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .station-action span{font:10px/1.2 system-ui;pointer-events:none}
 #station-actions .station-action:focus-visible,#station-dock .station-action:focus-visible{outline:3px solid #fff1b9;outline-offset:3px}

@@ -35,6 +35,7 @@ laundry.visible=false;
 const retryAt=new Map();
 const labels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜'};
 const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash,captainBusy:()=>!!captainJob||helm.state.engaged||helm.state.approaching});
+const socialView=DeckSocialView({routine,sim,tasks:rescue.state.tasks,sailors,world,talk,flash,getMode,camera});
 // Anchor the fishing prompt to the captain's spot at the rail instead of a
 // fixed corner, clamped inside the viewport and kept clear of the bottom bar.
 const fishBtn=$('captain-fish');let fishAt='';
@@ -116,5 +117,5 @@ function draw(clock,dt){
  uiTick+=dt;if(uiTick>.4){uiTick=0;if(panel.open)refresh()}
 }
 const legacyDraw=draw;
-return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
+return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);socialView.draw(clock);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
 };

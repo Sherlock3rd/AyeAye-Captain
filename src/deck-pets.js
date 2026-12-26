@@ -10,12 +10,12 @@ function create(){
  function plan(c,deck,x,z){c.path=Routes.route(c,{deck,x,z,y:Routes.DECKS[deck].y});}
  function update(dt,{danger=false,crew=[],tasks=[],interact=()=>false,speak=()=>{}}={}){if(!(dt>0))return;for(const [i,c]of cats.entries()){
   c.phase+=dt;c.cooldown-=dt;c.moving=false;
-  if(danger&&!c.fleeing){c.fleeing=true;c.partner=null;c.wait=0;c.state='避险';plan(c,1,245+i*80,8);}
+  if(danger&&!c.fleeing){c.fleeing=true;c.partner=null;c.playUntil=0;c.wait=0;c.state='避险';plan(c,1,245+i*80,8);}
   if(!danger)c.fleeing=false;
   if(c.partner!=null){const p=crew.find(p=>p.id===c.partner);if(!p||tasks[p.id]?.kind!=='pet'||danger){c.partner=null;c.path=[];c.wait=1;c.state='让路';}}
   if(c.wait>0){c.wait-=dt;continue;}
   if(!c.path.length){
-   if(c.partner!=null){c.state='蹭手';const partner=crew.find(p=>p.id===c.partner);if(partner)c.heading=Math.atan2(partner.x-c.x,partner.z-c.z);c.wait=7.2;c.partner=null;c.cooldown=35;continue;}
+   if(c.partner!=null){c.state='蹭手';c.playUntil=c.phase+7.2;const partner=crew.find(p=>p.id===c.partner);if(partner)c.heading=Math.atan2(partner.x-c.x,partner.z-c.z);c.wait=7.2;c.partner=null;c.cooldown=35;continue;}
    if(danger){c.state='避险';c.wait=3;continue;}
    const person=c.cooldown<=0&&crew.find(p=>p.id!==6&&p.id!==7&&!p.moving&&!p.lookoutDuty&&!p.aerialReturn&&p.deck===c.deck&&Math.abs(p.y-c.y)<1&&Math.hypot(p.x-c.x,p.z-c.z)<65&&['patrol','deck','clothes','flag'].includes(tasks[p.id]?.kind));
    if(person&&interact(person.id,c)){c.partner=person.id;c.state='靠近船员';plan(c,c.deck,person.x,person.z>0?person.z-11:person.z+11);continue;}
@@ -45,7 +45,7 @@ function view(world,model){const T=root.THREE;
   const label=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),depthWrite:false}));label.position.y=22;label.scale.set(25,9,1);g.add(label);
   return {g,body,legs,tail,label};
  });
- return {draw(mode){model.cats.forEach((c,i)=>{const m=meshes[i];m.g.visible=mode==='cut'||mode==='section'||mode==='ship'&&c.deck===0||mode===String(c.deck);const deck=world.levels[c.deck].base;const y=-.8*(c.y-198)+(deck.position.y+32*c.deck);m.g.position.set(c.x,y+.8,c.z);m.g.rotation.y=c.heading;m.body.position.y=c.moving?Math.abs(Math.sin(c.phase*10))*.5:0;m.body.scale.y=!c.moving&&c.wait>2?.8:1;m.legs.forEach((l,k)=>l.rotation.x=c.moving?Math.sin(c.phase*10+(k%3?Math.PI:0))*.45:0);m.tail.rotation.y=Math.sin(c.phase*2)*.3;m.label.visible=mode===String(c.deck);});}};
+ return {draw(mode){model.cats.forEach((c,i)=>{const m=meshes[i];m.g.visible=mode==='cut'||mode==='section'||mode==='ship'&&c.deck===0||mode===String(c.deck);const deck=world.levels[c.deck].base;const y=-.8*(c.y-198)+(deck.position.y+32*c.deck);m.g.position.set(c.x,y+.8,c.z);m.g.rotation.y=c.heading;m.body.position.y=c.moving?Math.abs(Math.sin(c.phase*10))*.5:0;m.body.scale.y=!c.moving&&c.wait>2?.8:1;m.legs.forEach((l,k)=>l.rotation.x=c.moving?Math.sin(c.phase*10+(k%3?Math.PI:0))*.45:0);if(c.playUntil>c.phase&&!c.fleeing){m.body.rotation.z=Math.sin(c.phase*3)*.12;m.legs[1].rotation.x=-.9-Math.sin(c.phase*5)*.35;m.body.scale.y=1;}else m.body.rotation.z=0;m.tail.rotation.y=Math.sin(c.phase*(c.playUntil>c.phase?5:2))*.3;m.label.visible=mode===String(c.deck);});}};
 }
 const api={route,create,view};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPets=api;
 })(typeof window==='undefined'?globalThis:window);

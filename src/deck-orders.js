@@ -11,7 +11,8 @@ const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'抛锚',we
   ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
-const anchorPoint={deck:0,x:465,z:7};
+const anchorCenter={x:465,z:0};
+const anchorPoint={deck:0,x:465,z:-13};
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const shelters=[
   [[136,23],[163,6],[224,24],[222,-24],[286,6],[367,24],[381,-24],[429,6],[482,23]],
@@ -430,6 +431,6 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   }
   return {state,issue,planned,volley,update,reset,cancelQueue,connect:other=>{duel=other}};
 }
-const api={create,labels,maneuvers};
+const api={create,labels,maneuvers,anchorCenter,anchorPoint};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;
 })(typeof window==='undefined'?globalThis:window);

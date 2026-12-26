@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const THREE=require('../vendor/three.min.js');
 const env=vm.createContext({THREE});env.window=env;
-for(const name of ['routes','guns','interior','rig','stairs','ornament','stack','damage','salvo','duty','tools']){
+for(const name of ['routes','guns','interior','rig','stairs','ornament','stack','damage','salvo','orders','duty','tools']){
   const file=path.join(__dirname,'..','src','deck-'+name+'.js');
   vm.runInContext(fs.readFileSync(file,'utf8'),env,{filename:file});
 }

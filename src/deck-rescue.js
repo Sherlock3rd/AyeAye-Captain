@@ -196,7 +196,7 @@ function create(sim,systems,pay=()=>true) {
         const roleBias=role===preferred[j.kind]?-1200:
           j.kind==='trim' && deckhands.has(role)?-200:
           ['medic','engineer'].includes(role)?100:0;
-        return distance(a.c,j)+roleBias+(a.job && a.job.kind!=='trim'?230:0);
+        return distance(a.c,j)+roleBias+(a.job && a.job.kind!=='trim'?230:0)+(j.kind==='trim'&&(a.c.socialEvent||a.c.petInteraction)?4000:0);
       };
       const pool=[...free].sort((a,b)=>cost(a)-cost(b));
       let worker=pool.find(a=>assign(a,j,j.kind==='patch'));

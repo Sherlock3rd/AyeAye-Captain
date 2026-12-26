@@ -1,10 +1,10 @@
 const fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,p),'utf8');
-const scripts=['deck-physics','deck-adventure','deck-art','deck-life','deck-routine','deck-enemy-crew','deck-roster','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',
+const scripts=['deck-physics','deck-adventure','deck-art','deck-life','deck-rest','deck-social','deck-routine','deck-enemy-crew','deck-roster','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',
   'deck-speech','deck-people','deck-poses','deck-interior','deck-waves','deck-motion','deck-sea','deck-flood','deck-damage',
   'deck-rescue','deck-flood-fx','deck-control','deck-monitor','deck-wind','deck-sea-talk','deck-signals','deck-routine-lines','deck-dialogue','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
-  'deck-gunnery','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-life-view',
+  'deck-gunnery','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-social-view','deck-life-view',
   'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-view'];
 const html=read('src/decks.html')
   .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech'].map(s=>read('src/'+s+'.css')).join('\n'))
