@@ -62,7 +62,7 @@ test('steering collides with furniture, stair openings and the rail even on long
   assert.equal(c.x,509);
   assert.equal(sim.steer(1,0,.1),'blocked');
   sim.steer(-1,0,12);
-  assert.equal(c.x,110);
+  assert.equal(c.x,91);
   assert.equal(sim.order(6,0,155,26).z,6);
 });
 
@@ -206,7 +206,7 @@ test('reversing on a staircase keeps the feet on the same line at the same speed
   assert.equal(c.climbing,true);
   assert.ok(Math.abs(c.x-197)<1e-6 && Math.abs(c.y-218)<1e-6);
   const midway = xyz(c);
-  sim.order(0,0,120,-12);
+  sim.order(0,0,150,-12);
   assert.deepEqual(xyz(c),midway);
   assert.deepEqual(xyz(c.path[0]),[210,198,16]);
   assert.deepEqual(xyz(c.path[1]),[210,198,0]);
@@ -214,7 +214,7 @@ test('reversing on a staircase keeps the feet on the same line at the same speed
   sim.update(.1);
   assert.ok(Math.abs(Math.hypot(c.x-midway[0],c.y-midway[1])-4.4)<1e-6);
   sim.update(10);
-  assert.deepEqual(xyz(c),[120,198,-12]);
+  assert.deepEqual(xyz(c),[150,198,-12]);
   assert.equal(c.climbing,false);
 });
 

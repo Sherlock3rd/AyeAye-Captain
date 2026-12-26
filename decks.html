@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="app-version" content="0.13.0">
+<meta name="app-version" content="0.14.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
@@ -774,6 +774,40 @@ body.captain-hud #morning-box{top:auto;bottom:145px;right:280px}
  body.captain-hud #monitor{width:270px}
  body.captain-hud #helm,body.captain-hud #helm:not(.folded){max-height:calc(100dvh - 335px)}
 }
+
+/* Unified view dock: preview visibility is independent of the selected deck. */
+body.captain-hud #navigation-bar{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;max-width:calc(100vw - 300px);padding:7px 12px;border:1px solid #527887;border-radius:12px;background:#102d3aeb;z-index:7}
+body.captain-hud #navigation-bar #hud-compass,body.captain-hud #navigation-bar #life-toolbar{position:static;transform:none;inset:auto;max-width:none;width:auto;padding:0;border:0;box-shadow:none;background:none}
+body.captain-hud #navigation-bar #hud-compass{flex:none;padding-right:12px;border-right:1px solid #527887}
+body.captain-hud #navigation-bar #life-toolbar{justify-content:flex-start;gap:3px 10px}
+body.captain-hud #navigation-bar #heading-row svg{width:44px;height:44px}
+body.captain-hud #navigation-bar #heading-row strong{font-size:13px;white-space:nowrap}
+body.captain-hud #navigation-bar #compass-north{left:14px;top:-5px;font-size:9px}
+body.captain-hud #navigation-bar #watch,body.captain-hud #navigation-bar #effect{display:none}
+body.captain-hud #view-dock{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:8}
+body.captain-hud #view-dock #layers{position:relative;inset:auto;transform:none;flex-direction:row;width:max-content;margin:0}
+body.captain-hud #view-dock #preview-open{width:44px;height:44px;flex:none;padding:0;margin:0 0 0 3px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid #65858e;background:#214c5d;touch-action:manipulation}
+body.captain-hud #preview-open[aria-expanded=true]{background:#f0c475!important;color:#172f3c!important}
+body.captain-hud #view-dock #monitor{position:absolute;top:calc(100% + 8px);right:0;left:auto;bottom:auto;width:min(400px,calc(100vw - 24px));max-width:none;padding:7px;border-radius:12px}
+body.captain-hud #view-dock #monitor.folded{display:none}
+body.captain-hud #view-dock #monitor-toggle{height:44px;font-size:12px}
+body.captain-hud #preview-hint{margin:4px 3px;font-size:11px;color:#bed2d6;text-align:center}
+@media(orientation:portrait){
+ body.captain-hud #navigation-bar{left:8px;right:8px;max-width:none;gap:8px;padding:7px 8px;min-height:64px}
+ body.captain-hud #navigation-bar #hud-compass{padding-right:8px}
+ body.captain-hud #navigation-bar #life-toolbar{flex:1;min-width:0;font-size:10px;gap:2px 6px}
+ body.captain-hud #navigation-bar #hud-speed{font-size:16px}
+ body.captain-hud #view-dock{top:max(88px,calc(env(safe-area-inset-top) + 78px));right:max(8px,env(safe-area-inset-right))}
+ body.captain-hud #view-dock #layers{flex-direction:column;width:56px}
+ body.captain-hud #view-dock #preview-open{margin:3px 0 0}
+ body.captain-hud #view-dock #monitor{top:0;right:calc(100% + 8px);width:min(400px,calc(100vw - 80px))}
+}
+@media(orientation:landscape) and (max-width:1100px){
+ body.captain-hud #navigation-bar{gap:8px;padding:7px 8px;max-width:calc(100vw - 290px)}
+ body.captain-hud #navigation-bar #life-toolbar{font-size:10px;gap:2px 6px}
+ body.captain-hud #navigation-bar #hud-speed{font-size:16px}
+ body.captain-hud #view-dock #monitor{width:320px}
+}
 @media(max-width:600px){
  body.captain-hud{--margin:8px}
  body.captain-hud #life-toolbar{top:10px;left:8px;max-width:calc(100vw - 160px);padding:5px 8px;justify-content:flex-start;gap:3px 6px}
@@ -923,6 +957,60 @@ body.captain-hud #chart{display:block;width:100%;height:auto;border:1px solid #7
 }
 
 #crew-detail{scroll-margin-top:160px}
+
+/* One bridge header; view controls share its baseline and material. */
+body.captain-hud #navigation-bar{inset:12px 12px auto;max-width:none;min-height:68px;box-sizing:border-box;padding:10px 310px 10px 20px;gap:22px;border:1px solid #82959066;border-top-color:#d8c59588;border-radius:5px;background:linear-gradient(110deg,#102c36f5,#183740ed);box-shadow:0 5px 25px #06171e40;color:#e8e7d8}
+body.captain-hud #bridge-brand{display:grid;gap:4px;flex:none;padding-right:22px;border-right:1px solid #9dafa33d}
+body.captain-hud #bridge-brand b{font:600 15px/1.1 Georgia,serif;letter-spacing:3px;color:#ecd29b}
+body.captain-hud #bridge-brand small{font-size:10px;letter-spacing:3px;color:#adc2c3}
+body.captain-hud #navigation-bar #hud-compass{border:0;padding:0}
+body.captain-hud #navigation-bar #heading-row{gap:10px}
+body.captain-hud #navigation-bar #heading-row svg{width:40px;height:40px;color:#dbc28c}
+body.captain-hud #navigation-bar #heading-row strong{font-size:12px;color:#c6d5d2;font-variant-numeric:tabular-nums}
+body.captain-hud #navigation-bar #compass-north{top:-6px;left:14px;color:#ebd397}
+body.captain-hud #navigation-bar #life-toolbar{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:20px;row-gap:4px;flex:1;white-space:nowrap}
+body.captain-hud #navigation-bar #hud-speed{grid-row:1/3;grid-column:1;font:500 23px/1.2 Georgia,serif;color:#f6efda;letter-spacing:.5px}
+body.captain-hud #navigation-bar #ship-time{grid-column:2;font-size:11px;color:#d0dcd8}
+body.captain-hud #navigation-bar #hud-weather{grid-column:2;font-size:10px;color:#91b4b9}
+body.captain-hud #view-dock{top:24px;right:24px}
+body.captain-hud #view-dock #layers{padding:0 0 0 14px;gap:3px;border:0;border-left:1px solid #9dafa33d;background:none;box-shadow:none;border-radius:0}
+body.captain-hud #view-label{position:absolute;top:-10px;right:4px;font-size:8px;letter-spacing:2px;color:#b5c7bd}
+body.captain-hud #view-dock #layers button.lv,body.captain-hud #view-dock #preview-open{width:44px;height:44px;border-radius:4px;border:1px solid transparent;color:#94b4bd;background:transparent;margin:0}
+body.captain-hud #view-dock #layers button.lv.active{color:#f3d59a;background:#d7ba6b20;border-color:#d5b77980;box-shadow:inset 0 -2px #d8bc7e}
+body.captain-hud #view-dock #preview-open{margin-left:7px;border-left:1px solid #9dafa33d}
+body.captain-hud #view-dock #preview-open[aria-expanded=true]{background:#d7ba6b35!important;color:#f3d59a!important;border-color:#d5b77980}
+body.captain-hud #view-dock #monitor{top:calc(100% + 18px);border:1px solid #82959088;border-radius:5px;background:#102c36f5;box-shadow:0 14px 36px #06171e66}
+body.captain-hud #view-dock #monitor-toggle{background:transparent;border-bottom:1px solid #9dafa33d;color:#e7d2a5}
+body.captain-hud #debug-toggle{top:94px}
+body.captain-hud #debug{top:145px}
+@media(max-width:1150px) and (orientation:landscape){
+ body.captain-hud #bridge-brand{display:none}
+ body.captain-hud #navigation-bar{gap:15px;min-height:62px;padding-left:14px;padding-right:280px}
+ body.captain-hud #navigation-bar #life-toolbar{column-gap:15px}
+ body.captain-hud #view-dock{top:21px;right:20px}
+ body.captain-hud #view-label{display:none}
+}
+@media(orientation:portrait){
+ body.captain-hud #bridge-brand{display:none}
+ body.captain-hud #navigation-bar{inset:max(8px,env(safe-area-inset-top)) 8px auto;min-height:68px;padding:12px;gap:13px;border-radius:5px}
+ body.captain-hud #navigation-bar #heading-row strong{font-size:10px}
+ body.captain-hud #navigation-bar #heading-row{gap:4px}
+ body.captain-hud #navigation-bar #heading-row svg{width:32px;height:32px}
+ body.captain-hud #navigation-bar #compass-north{left:10px}
+ body.captain-hud #navigation-bar #life-toolbar{column-gap:12px;gap:4px 10px}
+ body.captain-hud #navigation-bar #hud-speed{font-size:19px}
+ body.captain-hud #navigation-bar #ship-time{font-size:10px}
+ body.captain-hud #navigation-bar #hud-weather{font-size:9px;white-space:normal}
+ body.captain-hud #view-dock{top:max(88px,calc(env(safe-area-inset-top) + 80px));right:8px}
+ body.captain-hud #view-dock #layers{padding:6px;gap:3px;width:56px;border:1px solid #82959066;border-radius:5px;background:#102c36ed;box-shadow:0 4px 18px #06171e33}
+ body.captain-hud #view-label{position:static;text-align:center;font-size:9px;line-height:18px}
+ body.captain-hud #view-dock #preview-open{margin:4px 0 0;border-left:0;border-top:1px solid #9dafa33d}
+ body.captain-hud #view-dock #monitor{top:0;right:calc(100% + 8px)}
+ body.captain-hud #debug-toggle{top:auto}
+}
+@media(max-width:359px){body.captain-hud #navigation-bar{gap:7px;padding:10px 8px}body.captain-hud #navigation-bar #life-toolbar{column-gap:7px}body.captain-hud #navigation-bar #hud-speed{font-size:17px}}
+
+body.captain-hud #navigation-bar #heading-row{background:none;border:0;box-shadow:none}
 </style></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -980,8 +1068,8 @@ body.captain-hud #chart{display:block;width:100%;height:auto;border:1px solid #7
 <button id="handover" title="交还舵手 G"><svg><use href="#i-helm"/></svg>交舵 G</button>
 <button data-turn="1" aria-label="持续向右打舵">右舵 D<svg><use href="#i-arrow"/></svg></button>
 </div>
-<section id="monitor" class="panel">
-<button id="monitor-toggle" aria-label="船长预览窗" title="船长预览窗  M" aria-expanded="true"><svg><use href="#i-section"/></svg>船长预览<span>nemesis</span><em id="aboard">8 人</em><b id="mfold">−</b></button>
+<section id="monitor" class="panel folded">
+<button id="monitor-toggle" aria-label="收起船舱预览" title="收起船舱预览  M / Esc" aria-expanded="false"><svg><use href="#i-section"/></svg>船舱预览<span>nemesis</span><em id="aboard">16 人</em><b id="mfold">+</b></button>
 <canvas id="monitor-canvas" width="900" height="328" aria-label="各舱室人员与火情实时剖面，点击船员或舱室可定位"></canvas>
 </section>
 <section id="helm" class="panel">
@@ -1102,7 +1190,7 @@ body.captain-hud #chart{display:block;width:100%;height:auto;border:1px solid #7
 <div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册与船员志 ↗</a>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <dl><dt>遭遇战</dt><dd>左侧调试中点遭遇战召来赤隼号。点「交战」后船长下令，岑舟带船列舷，炮手装弹并在射界内开火。也可切换「听令开火」后手动齐射。手动选舷会固定炮组，取消战备解除固定。</dd>
-<dt>昼夜与仓库</dt><dd>v0.13：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看行为树、健康与20个寝舱床位；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起13处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.13 修改日志</a></dd>
+<dt>昼夜与仓库</dt><dd>v0.14：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看行为树、健康与20个寝舱床位；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.14 修改日志</a></dd>
 <dt>停船钓鱼</dt><dd>无战斗、无战备且航速低于0.2节时出现钓鱼按钮。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>机动</dt><dd>追击会停火逼近，保持距离可调 40 至 90 米并自动交火。避战时拉开到 91 米并坚持 3 秒。敌船也会拦截。船长亲自掌舵时，机动由你执行。</dd>
@@ -1335,9 +1423,9 @@ const spots=[
  ['舱首卧席',1,445,10,'lie'],['背风舷坐席',0,485,-23,'sit'],['底舱安静角',2,345,12,'lean']
 ].map(([name,deck,x,z,pose],id)=>({id,name,deck,x,z,pose}));
 const bunks=[232,264,296,328,360].flatMap(x=>[-1,1].flatMap(side=>[0,1].map(tier=>({name:'寝舱 '+x+' '+(side<0?'左':'右')+(tier?'上铺':'下铺'),deck:1,x,z:side*9,bedZ:side*25,height:5+tier*16,pose:'sleep'}))));
-const captainBed={name:'船长室专用床',deck:1,x:148,z:-9,bedZ:-24,height:6,pose:'sleep',private:true};
+const captainBed={name:'船长室专用床',deck:0,x:110,z:-9,bedZ:-22,height:6,pose:'sleep',private:true};
 bunks.forEach(p=>spots.push({...p,id:spots.length}));
-const lamps=[...[180,245,335,465].map((x,id)=>({deck:0,x,z:id%2?24:-24})),...[[1,146,-12],[1,194,-9],[1,245,-10],[1,335,-10],[1,405,-9],[1,460,-9],[2,245,-9],[2,335,-9],[2,440,-5]].map(([deck,x,z])=>({deck,x,z}))].map((p,id)=>({...p,id,lit:false}));
+const lamps=[...[180,245,335,465].map((x,id)=>({deck:0,x,z:id%2?24:-24})),...[[0,111,-12],[1,146,-12],[1,194,-9],[1,245,-10],[1,335,-10],[1,405,-9],[1,460,-9],[2,245,-9],[2,335,-9],[2,440,-5]].map(([deck,x,z])=>({deck,x,z}))].map((p,id)=>({...p,id,lit:false}));
 const lines={
  light:['天黑了，我去点亮舷灯。','伸手护住灯芯，把火点起来。'],
  cook:['鲜食送到灶边，我来开锅。','搅匀这锅热食，再给大家盛出来。'],
@@ -1422,7 +1510,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
    else if(!cj&&!captain.moving){captainIdle+=dt;if(captainIdle>12){captainIdle=0;if(needs[6].fatigue>=65||life.daylight<.2)assign(captain,'rest',captainBed,{spot:'captain'});else {const p=[[0,245,8],[0,455,-9],[1,390,0],[2,280,0]][patrolIndex++%4];assign(captain,'captainPatrol',{deck:p[0],x:p[1],z:p[2]});}}}
   }
   const dark=state.lighting==='on'||state.lighting==='auto'&&life.daylight<.2;
-  state.lamps.forEach(l=>{if(!dark)l.lit=false;else if(l.deck>0)l.lit=true});lastDark=dark;
+  state.lamps.forEach(l=>{if(!dark)l.lit=false;else if(l.deck>0||l.x<140)l.lit=true});lastDark=dark;
   const m=state.meeting;
   if(life.hour>=7&&life.hour<10&&m.day!==s.day&&!combat())beginMeeting();
   if(combat()){
@@ -1521,10 +1609,11 @@ const api={create,spots,labels,lines,captainBed,aerial};if(typeof module!=='unde
 ;
 (function(root){
 'use strict';
-function create(){return Array.from({length:8},(_,i)=>({id:i,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
+function create(){return Array.from({length:8},(_,i)=>({id:i,hp:100,dead:false,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
 function update(crew,f,d,dt,systems){
  if(!(dt>0&&Number.isFinite(dt)))return;
  for(const p of crew){
+  if(p.dead){p.moving=false;p.node='dead';p.action='战死';continue;}
   const job=Object.values(f.gear).find(q=>q.hp<100&&!q.delay);
   // Selector: survive -> restore offensive ability -> attack player.
   const node=f.fire&&p.id>=6?'fire':job&&p.id===7?'repair':d.phase==='boarding'?'boarding':'attack';
@@ -1580,7 +1669,7 @@ else root.DeckRoster=api;
 (function (root) {
 'use strict';
 const DECKS = [
-  {y:198, min:110, max:509, halfWidth:29, name:'露天甲板'},
+  {y:198, min:91, max:509, halfWidth:29, name:'露天甲板'},
   {y:238, min:116, max:490, halfWidth:26, name:'生活甲板'},
   {y:278, min:144, max:455, halfWidth:22, name:'底舱'}
 ].map(d => ({...d, minZ:-d.halfWidth, maxZ:d.halfWidth}));
@@ -1606,9 +1695,9 @@ const WALK = 44;
 // Move along x only on the central aisle. Repeated orders on a stair approach
 // may continue straight to the landing instead of turning back to the aisle.
 function acrossDeck(at,to) {
-  const inside=p=>p.deck===1&&p.x<176&&p.z<-5;
-  if(inside(at)&&!inside(to))return [point(1,166,-9),point(1,166,0),...acrossDeck(point(1,166,0),to)];
-  if(!inside(at)&&inside(to))return [...acrossDeck(at,point(1,166,0)),point(1,166,-9),to];
+  const inside=p=>privateRoom(p.deck,p.x,p.z);
+  if(inside(at)&&!inside(to))return [point(0,134,0),point(0,145,0),...acrossDeck(point(0,145,0),to)];
+  if(!inside(at)&&inside(to))return [...acrossDeck(at,point(0,145,0)),point(0,134,0),to];
   if (at.x === to.x) return at.z === to.z ? [] : [to];
   const steps = [];
   if (at.z) steps.push(point(at.deck,at.x));
@@ -1667,12 +1756,14 @@ const watches = [
   {deck:1,home:[334,11],away:[284,-10],wait:.3},
   {deck:1,home:[160,6],away:[238,6],wait:1.7}
 ];
-const privateRoom=(deck,x,z)=>deck===1&&x<176&&z<-5;
+const privateRoom=(deck,x,z)=>deck===0&&x<140;
 function create(roster, clearance) {
   let captain = null, helmsman = null, steered = false;
   // Optional bounds already account for a person's radius and include z=0.
   function reachable(deck,x,z) {
     const d = DECKS[deck];
+    // The cabin front wall has a single centerline doorway.
+    if(deck===0&&x>=136&&x<=142)return point(deck,x,Math.max(-5,Math.min(5,z)));
     const [lo,hi] = clearance?.(deck,x) ?? [d.minZ,d.maxZ];
     // Keep the two deck openings clear. Only explicit stair segments enter.
     const opening = deck < 2 && ((x>=179 && x<=215) || (x>=387 && x<=423));
@@ -2613,8 +2704,7 @@ function fittings(p){
     p(75,z,6,2,1,14,timber);p(75,z,12,2,9,1,timber);
   }
   p(79,0,22,6,86,3,brass);
-  p(109,0,27,62,91,3,timber);
-  for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey);
+
   p(80,0,30,4,90,10,teal);p(80,0,40,5,92,2,gold);
   // Fixed helm post, clear of the rotating rim on its aft face.
   p(130,-22,31,5.5,9,1.2,iron);
@@ -2731,7 +2821,7 @@ function create(scene){
     const floor=batch(base,p=>deckFloor(p,k));
     const cargo=batch(base,p=>{
       if(k){liner(p,k);contents[k].forEach(a=>p(...a))}
-      else fittings(p);
+      else {fittings(p);contents[k].forEach(a=>p(...a))}
       deckHatch(p,k);
     });
     const hull=[-1,1].map(s=>batch(base,p=>shell(p,k,s)));
@@ -2739,6 +2829,8 @@ function create(scene){
     levels.push({base,floor,cargo,hull,stairs});
   }
   const rig=group(levels[0].base),trim=deckRig(rig,group,batch);
+  const cabinRoof=batch(levels[0].base,p=>{p(109,0,27,62,91,3,timber);for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey)});
+  cabinRoof.name='Captain cabin roof';
   const wheel=steeringWheel(levels[0].base);
   // Vertical sternpost and hinged blade below the quarterdeck. The wheel
   // remains operable while damaged so the captain can hand over the watch.
@@ -3066,21 +3158,17 @@ window.deckFurnish = function deckFurnish(add) {
 
   // Living deck. Keep the central lane and stair landings open.
   for(const x of [178,215,381,424])partition(x);
-  // Captain-only cabin, door opening at x=164 and a dedicated berth.
-  bed(148,-24,teal,brass);
-  for(const x of [126,140,154])put(x,-6,0,14,2,24,timber);
-  put(174,-6,0,4,2,24,timber);
-  put(166,-6,23,16,3,2,honey);
-  // Compact desk and chart occupy the other corner.
-  bench(130,24,20,11,9);put(130,24,9,16,9,1,ivory);light(136,-12,17);
-  // Bookcase on the far wall.
-  put(159,-34,0,23,3,16,timber);
-  for(const y of [2,9]){
-    for(let i=0;i<6;i++)
-      put(151+i*3,-31,y,2.5,3,4+i%3,[teal,red,plank,green][i%4]);
-    put(159,-32,y-1,23,7,1,oak);
-  }
-  put(159,-32,16,23,7,1,honey);
+  // Reuse the existing stern deckhouse underneath the raised helm.
+  deck=0;
+  bed(110,-22,teal,brass);
+  bench(108,22,25,12,9);put(108,22,9,20,10,1,ivory);
+  put(91,0,0,6,22,17,timber);put(95,0,16,3,20,1,honey);
+  // Front wall leaves a twelve-unit doorway on the centerline.
+  for(const z of [-24,24])put(139,z,0,3,36,25,teal);
+  put(139,0,24,4,84,3,honey);
+  deck=1;
+  bench(145,-24,28,12,9);put(145,-24,9,23,10,1,ivory);
+  // Former lower private room becomes a public chart desk.
 
   // Shared bunk fixtures are built from DeckRoutine.spots.
   // Six sleeping berths replace the two decorative bunks.
@@ -3307,7 +3395,7 @@ else root.DeckWaves=api;
 window.deckWater=function(scene){
   const T=THREE;
   const u={
-    clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    daylight:{value:1}, lampSpill:{value:Array.from({length:28},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},
     track:{value:new T.Vector4()},curve:{value:0},
     enemy:{value:new T.Vector4()},foeWake:{value:0},foeSpeed:{value:0}
@@ -3341,7 +3429,8 @@ window.deckWater=function(scene){
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
-      uniform float clock,drift,run,rough,wake,curve;
+      uniform float clock,drift,run,rough,wake,curve,daylight;
+      uniform vec4 lampSpill[28];
       uniform vec4 track;
       uniform vec4 enemy;
       uniform float foeWake,foeSpeed;
@@ -3407,6 +3496,13 @@ window.deckWater=function(scene){
           float rim2=step(28.,hull)*step(hull,38.+rip*9.);
           sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)));
         }
+        sea*=.26+.74*daylight;
+        for(int i=0;i<28;i++){
+          vec4 lamp=lampSpill[i];
+          float distanceToLight=length(q-lamp.xy);
+          float glow=exp(-pow(distanceToLight/max(lamp.w,1.),2.)*2.4)*lamp.z;
+          sea+=vec3(.26,.14,.045)*glow*(.72+.28*rip);
+        }
         gl_FragColor=vec4(sea,1.);
       }`
   });
@@ -3449,6 +3545,8 @@ window.deckWater=function(scene){
   }));
   streaks.frustumCulled=false;streaks.renderOrder=10;scene.add(streaks);
   return (state,inspect=false,sink=0,yaw=0,duel)=>{
+    u.daylight.value=state.daylight??1;
+    u.lampSpill.value.forEach((v,i)=>v.fromArray(state.lampSpill?.[i]||[0,0,0,1]));
     u.clock.value=state.time;
     const bearing=state.heading*Math.PI/180;
     u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));
@@ -4927,9 +5025,9 @@ const deckY=k=>59+k*38;
 const taskInk={rescue:'#78ffc1',pump:'#57daff',patch:'#ffca61',fire:'#ff9550'};
 const rows=[
   {deck:-1,top:0,bottom:32,rooms:[[77,144,'舵楼']]},
-  {deck:0,top:33,bottom:69,rooms:[[80,219,'后甲板',195],[219,382,'主甲板',320],[382,544,'前甲板',464]]},
+  {deck:0,top:33,bottom:69,rooms:[[80,140,'船长室',110],[140,219,'后甲板',180],[219,382,'主甲板',320],[382,544,'前甲板',464]]},
   {deck:1,top:70,bottom:107,rooms:[
-    [98,178,'船长室'],[178,215,'后梯间'],[215,381,'寝舱 · 20铺'],[381,424,'前梯间'],[424,511,'医务舱',461]
+    [98,178,'海图室'],[178,215,'后梯间'],[215,381,'寝舱 · 20铺'],[381,424,'前梯间'],[424,511,'医务舱',461]
   ]},
   {deck:2,top:108,bottom:146,rooms:[
     [135,300,'货舱',254],[300,381,'厨房'],[381,475,'弹药库',443]
@@ -7571,7 +7669,7 @@ const shelters=[
 const points=shelters.map((items,deck)=>items.map(([x,z])=>({x,z,deck})));
 const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
-const rails=[219,244,269,310,348,384,130,175,293,329,366,426,451,479];
+const rails=[219,244,269,310,348,384,150,175,293,329,366,426,451,479];
 const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
 function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
@@ -7777,7 +7875,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
       const wet=modules.some(m=>m.flow>0&&(m.band===0?1:2)===p.deck&&Math.abs(m.x-p.x)<24);
       return distance(c,p)+(occupied?150:0)+(fire||wet?400:0);
     }
-    return [...points[c.deck]].filter(p=>!(p.deck===1&&p.x<176&&p.z<-5)).sort((a,b)=>cost(a)-cost(b))[0];
+    return [...points[c.deck]].filter(p=>!(p.deck===0&&p.x<140)).sort((a,b)=>cost(a)-cost(b))[0];
   }
   function cover(i,dt){
     const c=hands[i],p=work[i]?.tag==='cover'?work[i].p:refuge(c);
@@ -7824,7 +7922,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   function supply(i,dt){
     const slot=runners.get(i);
     if(count>=8&&slot>=2){
-      const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1),p={deck:0,x:[135,187,270,310,365,455,480,220][slot-2],z:side*24};
+      const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1),p={deck:0,x:[150,187,270,310,365,455,480,220][slot-2],z:side*24};
       const job=take(i,'smallarms/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
       const weapon=slot<4?'musket':'cutlass';
       if(at){state.stationed++;job.progress=1;}
@@ -9013,8 +9111,8 @@ const {offset,local,relative,norm,clamp,rad,knot,metre}=T;
 const tactics=['engage','chase','hold','evade','board'];
 const counters={assault:'guard',guard:'flank',flank:'assault'};
 const verbs={assault:'强攻',guard:'格挡',flank:'迂回'};
-const results={sunk:'击沉敌船',captured:'夺取敌船',escape:'成功脱离',lost:'敌船脱离',
-  wreck:'我舰失去战力',overrun:'敌军占领甲板'};
+const results={sunk:'击沉敌船',captured:'敌舰全员战死',escape:'成功脱离',lost:'敌船脱离',
+  wreck:'我舰已沉没',overrun:'我舰全员战死'};
 const guns={solid:{range:106,speed:595,hp:9.2,lift:55},
   fireball:{range:87,speed:496,hp:3.8,lift:81},chain:{range:79,speed:510,hp:1.2,lift:68}};
 const arc=42;
@@ -9051,15 +9149,16 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(alert)onEvent(text);
   }
   function measure(){Object.assign(d,relative(s,d.foe))}
+  const allDead=()=>crew.length>0&&crew.every(c=>c.dead===true||rescue.state.tasks[c.id]?.dead===true);
   function start(preset='duel'){
-    if(flood.sinking||damage.state.health<=0)return false;
+    if(flood.sunk||allDead())return false;
     reset();
     const practice=preset==='practice',close=preset==='near',far=preset==='far';
     d.seed=seed!=null&&/^\d{1,10}$/.test(seed)?Number(seed)>>>0:Math.floor(Math.random()*4294967296);
     random=Gunnery.source(d.seed);enemyParts=Systems.create(true);
     const pos=offset(s,metre*(close?2:far?73:19),metre*(close?-14:far?87:-55));
     const f={...pos,heading:s.heading,course:s.heading,rate:0,speed:min(s.speed,6.6)*(close?.9:.83),
-      hp:100,rig:100,fire:0,fireTime:0,intent:practice?'练习靶船':'列舷',reload:close?11:13,
+      hp:100,sink:0,sunk:false,rig:100,fire:0,fireTime:0,intent:practice?'练习靶船':'列舷',reload:close?11:13,
       bursts:0,warning:false,flash:0,gear:enemyParts.parts,rudder:100,crew:EnemyCrew.create(),scars:[]};
     Object.assign(d,{active:true,phase:'sailing',practice,foe:f,line:s.heading,flank:far?1:-1});
     measure();
@@ -9189,7 +9288,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const ammo=f.bursts%3===2?'fireball':f.bursts%3===0?'chain':'solid';
     const battery=Guns.battery(view.side<0?'port':'starboard');
     for(const [i,g] of battery.entries()){
-      const hand=f.crew[i];if(hand.moving||hand.node!=='attack')continue;
+      const hand=f.crew[i];if(hand.dead||hand.moving||hand.node!=='attack')continue;
       const kind=i||d.range>guns[ammo].range?'solid':ammo;
       shoot(false,{...g,ammo:kind},i,f.bursts);
       hand.attacks++;
@@ -9261,7 +9360,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(arrived){
       event(strikes?'命中 '+strikes+' / '+arrived+' · '+[...parts].join('、'):'未命中 · 炮弹落海');
     }
-    if(f.hp<=0||damage.state.health<=0||locked())return;
+    if(f.sunk||flood.sunk||allDead()||locked())return;
     returnFire(dt);
     // Wait briefly for the rest of the broadside. A manual order, a change
     // of ammunition or taking cover always takes precedence over free fire.
@@ -9285,11 +9384,19 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     m.enemy=sequence[(m.round-1)%sequence.length];
     m.left=5.5;m.choice=choice=null;
   }
+  const enemyDead=()=>d.foe.crew.length>0&&d.foe.crew.every(c=>c.dead===true);
+  const enemyStrength=()=>d.foe.crew.reduce((n,c)=>n+(c.dead?0:c.hp??100),0)/d.foe.crew.length;
+  function hurtEnemy(amount,x=0){
+    const targets=d.foe.crew.filter(c=>!c.dead).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
+    for(const c of targets){const hit=min(c.hp,amount);c.hp-=hit;amount-=hit;if(c.hp<=0){c.dead=true;c.moving=false;c.action='战死';}if(amount<=0)break;}
+    if(d.melee)d.melee.red=enemyStrength();
+  }
   function fight(dt){
     const m=d.melee;
     m.left=max(0,m.left-dt);
     if(o.pending&&Object.hasOwn(counters,o.pending))choice=o.pending;
     if(m.left>0||choice)return;
+    const previousRed=m.red;
     const hands=o.stationed;
     const win=hands>0&&counters[m.enemy]===m.choice;
     const draw=hands>0&&m.choice===m.enemy;
@@ -9303,9 +9410,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       m.blue=max(0,m.blue-34);
       m.report=hands===0?'舷边无人 · 防线后退':!m.choice?'错过时机 · 防线后退':'招式被克 · 防线后退';
     }
+    hurtEnemy(max(0,previousRed-m.red)*d.foe.crew.length);
     m.strike=1.2;event(m.report);
-    if(!m.blue)return finish('overrun');
-    if(!m.red)return finish('captured');
+    if(!m.blue){m.blue=35;event('防线后退 · 船员仍存活，继续抵抗');}
+    if(enemyDead())return finish('captured');
     m.round++;nextRound(m);
   }
   function grapple(dt){
@@ -9320,7 +9428,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       d.grapple=min(1,d.grapple+dt/3.4);
       if(d.grapple>=1&&(o.stationed>=2||d.lockTime>=9)){
         d.phase='boarding';
-        d.melee={blue:100,red:Math.ceil(68+f.hp*.32),round:1,strike:0,report:'钩索已稳 · 迎敌'};
+        d.melee={blue:100,red:enemyStrength(),round:1,strike:0,report:'钩索已稳 · 迎敌'};
         nextRound(d.melee);onSpeak(7,'crossing');
       }
     }else{
@@ -9332,7 +9440,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     for(const c of crew){const t=rescue.state.tasks[c.id];if(!t)continue;t.shotFlash=max(0,(t.shotFlash||0)-dt);t.weaponReload=max(0,(t.weaponReload||0)-dt);
       if(t.injured||c.moving||!t.working||t.weapon!=='musket'||!['smallarms','boarding'].includes(t.kind)||t.weaponReload||d.range>35||d.off>60||o.phase==='cover')continue;
       t.weaponReload=6;t.shotFlash=.2;t.action='火枪射击';d.foe.reload+=.25;
-      if(d.melee)d.melee.red=max(0,d.melee.red-1);
+      hurtEnemy(8,local(d.foe,s).x);
       d.smallarms.unshift({id:c.id,time:d.elapsed,target:d.foe.name||'敌船',effect:'压制装填'});d.smallarms.length=min(30,d.smallarms.length);
     }
   }
@@ -9346,7 +9454,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     d.elapsed+=dt;d.notice=max(0,d.notice-dt);
     EnemyCrew.update(f.crew,f,d,dt,enemyParts);
     for(const scar of f.scars)scar.age+=dt;
-    if(flood.sinking||damage.state.health<=0)return finish('wreck');
+    if(flood.sunk)return finish('wreck');
+    if(allDead())return finish('overrun');
     if(locked())grapple(dt);
     else{
       if(!f.fire){
@@ -9358,9 +9467,11 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         !s.anchored&&s.targetSail&&!o.pending)throwLines();
     }
     if(ended())return;
-    measure();fireControl(dt);smallArms(dt);if(d.melee&&d.melee.red<=0)return finish('captured');
-    if(flood.sinking||damage.state.health<=0)return finish('wreck');
-    if(f.hp<=0)return finish('sunk');
+    measure();fireControl(dt);smallArms(dt);if(enemyDead())return finish('captured');
+    if(flood.sunk)return finish('wreck');
+    if(allDead())return finish('overrun');
+    if(f.hp<=0){f.sink=min(1,f.sink+dt/8);f.sunk=f.sink>=1;}
+    if(f.sunk)return finish('sunk');
     if(d.tactic==='evade'&&d.range>=91)d.escape+=dt;
     else d.escape=0;
     if(d.escape>=3||d.range>157)finish(d.tactic==='evade'?'escape':'lost');
@@ -9689,7 +9800,7 @@ function create(scene,world,sailors){
       }
     }
     for(let i=0;i<(d.foe.crew?.length||6);i++){
-      const actor=d.foe.crew?.[i];
+      const actor=d.foe.crew?.[i];if(actor?.dead)continue;
       const row=i%2;
       const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;
@@ -9731,7 +9842,7 @@ function create(scene,world,sailors){
         const out=m.clone();if(broken)out.scale(new T.Vector3(0,0,0));boat.hull.setMatrixAt(i,out);
       }boat.hull.instanceMatrix.needsUpdate=true;
     }
-    const sink=d.result==='sunk'?clamp01(d.after/4.4):0;
+    const sink=Math.max(d.foe.sink||0,d.result==='sunk'?clamp01(d.after/4.4):0);
     anchor.position.set(310+d.x,0,d.z);anchor.rotation.y=-r;
     const sample=(x,z)=>DeckWaves.surface(s,310+d.x+x*cos(r)-z*sin(r),d.z+x*sin(r)+z*cos(r))+72;
     const heave=(sample(-95,0)+sample(95,0)+sample(0,-35)+sample(0,35))*.25;
@@ -9972,15 +10083,31 @@ $('debug-hungry').onclick=()=>s.needs.forEach(n=>n.hunger=90);
 $('debug-tired').onclick=()=>{s.needs.forEach(n=>{n.fatigue=95;n.hunger=0});life.state.seconds=14*3600;for(const id of model.jobs.keys())model.cancel(id)};
 $('debug-meeting').onclick=()=>{life.state.day++;life.state.seconds=7*3600;model.beginMeeting()};
 const lanterns=s.lamps.map(l=>{
- const g=StackShip.group(world.levels[l.deck].base);g.position.set(l.x,0,l.deck?l.z:(l.z>0?38:-38));
+ const g=StackShip.group(world.levels[l.deck].base);g.position.set(l.x,0,l.deck||l.x<140?l.z:(l.z>0?38:-38));
  StackShip.batch(g,p=>{p(0,0,0,2,2,21,'#80613f');p(0,0,20,6,6,1,'#302b32');p(0,0,27,6,6,1,'#302b32');for(const x of [-2.4,2.4])p(x,0,21,.8,4,6,'#a98c52')});
  const glow=new THREE.Mesh(new THREE.BoxGeometry(5,6,5),new THREE.MeshBasicMaterial({color:0xffde87}));glow.position.y=24;g.add(glow);
- const light=new THREE.PointLight(0xffb659,0,150,1);light.position.set(0,25,0);g.add(light);
+ const light=new THREE.PointLight(0xffc783,0,82,1.6);light.position.set(0,25,0);g.add(light);
  const pool=new THREE.Mesh(new THREE.CircleGeometry(23,24),new THREE.MeshBasicMaterial({color:0xffac45,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.8,l.z>0?-10:10);g.add(pool);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(255,236,153,1)');gradient.addColorStop(.2,'rgba(255,178,61,.8)');gradient.addColorStop(1,'rgba(255,115,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.y=24;halo.scale.set(22,22,1);g.add(halo);
  return {glow,light,pool,halo};
 });
+const transmission={glass:.82,opening:1,timber:0,metal:0};
+const outlets=s.lamps.flatMap((l,i)=>[-1,1].map(side=>{
+ const cabin=l.deck===0&&l.x<140,chart=l.deck===1&&l.x<178;
+ const gun=DeckGuns.row(1,side).reduce((a,b)=>Math.abs(a.x-l.x)<Math.abs(b.x-l.x)?a:b);
+ const open=l.deck===1&&Math.abs(gun.x-l.x)<85;
+ const material=cabin||chart?'glass':l.deck===0||open?'opening':'timber';
+ const x=open?gun.x:l.x,z=side*(cabin?57:StackShip.slice(-32*Math.max(0,l.deck-1)).beam(x)+4.1);
+ const g=new THREE.Group();world.levels[l.deck].base.add(g);g.position.set(x,16,z);
+ const paneMaterial=new THREE.MeshBasicMaterial({color:0xffd28a,side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+ const pane=new THREE.Group();g.add(pane);
+ function windowPane(px,py,pz,w,h){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),paneMaterial);m.position.set(px-x,py-16,pz-z);pane.add(m);}
+ if(cabin)for(const px of [89,101,113,125]){const edge=side*(Math.max(52,StackShip.slice(0).beam(px)+3)+4.05);for(const dx of [-2.5,2.5])for(const y of [12,18])windowPane(px+dx,y,edge,3.1,4.3);}
+ if(chart)for(const px of [96,122,148])for(const dx of [-5,5]){const edge=side*(StackShip.slice(0).beam(px)+4.05);for(const offset of [-1.8,1.8])for(const y of [14,19])windowPane(px+dx+offset,y,edge,2.3,3.8);}
+ return {lamp:i,material,transmission:transmission[material],g,pane,paneMaterial};
+}));
+const spillLights=[180,400].flatMap(x=>[-1,1].map(side=>{const light=new THREE.PointLight(0xffbf75,0,200,1.8);light.position.set(x,-12,side*62);world.root.add(light);return light}));
 const furniture=StackShip.group(world.levels[0].base);
 for(const p of D.spots.filter(p=>p.deck===0&&p.pose==='sit'))StackShip.batch(furniture,b=>{b(p.x,p.z,0,15,6,6,'#a37d53');b(p.x,p.z,6,16,7,1.4,'#d3ac78')});
 // Low mast rest straps and the lookout platform are attached to their mast.
@@ -10013,7 +10140,13 @@ let ui=0;
 function draw(clock,dt){
  swingRope.visible=false;
  closeRig.forEach(p=>p.group.visible=!world.rig.visible&&(motion.state.gear?.[p.id]?.hp??100)>0);
- lanterns.forEach((v,i)=>{v.glow.visible=v.pool.visible=v.halo.visible=s.lamps[i].lit;v.light.intensity=s.lamps[i].lit?5:0});
+ const night=1-life.daylight;
+ lanterns.forEach((v,i)=>{const lit=s.lamps[i].lit&&!flood.sunk;v.glow.visible=v.pool.visible=v.halo.visible=lit;v.light.intensity=lit?4.8:0;v.halo.scale.setScalar(26);});
+ motion.state.lampSpill=outlets.map(o=>{const lit=s.lamps[o.lamp].lit&&!flood.sunk,p=o.g.getWorldPosition(new THREE.Vector3()),strength=lit?o.transmission:0;o.paneMaterial.opacity=strength*.9;o.pane.visible=strength>0&&o.material==='glass';return [p.x,p.z,strength*(.3+.7*night),80];});
+ motion.state.daylight=life.daylight;
+ const total=motion.state.lampSpill.reduce((n,p)=>n+p[2],0)/outlets.length;
+ spillLights.forEach(l=>l.intensity=total*6);
+ world.root.userData.lighting={outlets:outlets.map(o=>({material:o.material,transmission:o.transmission,lit:s.lamps[o.lamp].lit})),spill:total};
  meetingDraw();
  for(const [id,kit] of props.entries()){
   kit.group.visible=false;const j=model.jobs.get(id),c=sim.crew[id],m=sailors[id];
@@ -10048,7 +10181,7 @@ function draw(clock,dt){
  for(const fall of s.falls){const m=sailors[fall.id];m.root.position.y+=fall.height;m.root.rotation.z=1-fall.height/20;m.parts.armL.rotation.x=-2.6;m.parts.armR.rotation.x=-2.2;}
  ui+=dt;if(ui>.4){ui=0;if(panel.open)refresh()}
 }
-return {...model,panel,draw,refresh,get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
+return {...model,panel,draw,refresh,get lighting(){return world.root.userData.lighting},get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
 };
 ;
 window.DeckLifeView=function({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode,clearInput}){
@@ -10133,7 +10266,7 @@ function draw(clock,dt){
  const light=life.daylight;
  for(const o of scene.children){if(o.isHemisphereLight)o.intensity=.09+1.77*light;if(o.isDirectionalLight)o.intensity=.035+1.995*light}
  document.body.style.backgroundColor=light<.2?'#071729':light<.5?'#725b64':'#b8dae5';
- $('stage').style.filter='brightness('+(.65+.35*light)+') saturate('+(.8+.2*light)+')';
+ $('stage').style.filter='brightness('+(.92+.08*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
  $('captain-fish').hidden=!safe()||!!captainJob;anchorFishing();
  if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}
@@ -10770,9 +10903,18 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  const compass=make('section','hud-compass','');compass.className='panel';compass.setAttribute('aria-label','指北针');compass.append($('heading-row'));
  for(const n of [...$('helm-toggle').childNodes])if(n.nodeType===3&&n.textContent.includes('节'))n.textContent='';
  const bearing=make('small','compass-north','N · 北',$('heading-row'));
- const preview=make('button','preview-open','船舱预览 · 收起',compass);preview.setAttribute('aria-expanded','true');
+ const viewDock=make('section','view-dock','');viewDock.setAttribute('aria-label','舰船视图');viewDock.append(layers,$('monitor'));
+ const preview=make('button','preview-open','',layers);
+ iconButton(preview,'展开船舱预览',icon('<use href="#i-section"/>'));
+ preview.setAttribute('aria-controls','monitor');preview.setAttribute('aria-expanded','false');
  preview.onclick=()=>fold('monitor',!$('monitor').classList.contains('folded'));
+ $('monitor-toggle').setAttribute('aria-label','收起船舱预览');
+ const hint=make('p','preview-hint','点舱室切层 · 点船员定位',$('monitor'));
+ fold('monitor',true);
  const status=$('life-toolbar');status.classList.add('panel');
+ const navigation=make('section','navigation-bar','');navigation.setAttribute('aria-label','航行状态');navigation.append(compass,status);
+ const brand=make('div','bridge-brand','<b>NEMESIS</b><small>航行指挥台</small>',navigation);navigation.prepend(brand);
+ const viewLabel=make('span','view-label','全船',layers);layers.prepend(viewLabel);
  const speed=make('strong','hud-speed','',status),weather=make('span','hud-weather','',status);
  status.prepend(speed);$('helm-menu').prepend($('morning-open'));document.body.append($('captain-fish'));
  const tools=document.querySelector('header .tools');$('debug-menu').prepend(tools);tools.append($('controls'),$('stairs'));
@@ -10829,6 +10971,7 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  panel.querySelector(':scope > h2').hidden=true;$('routine-close').hidden=true;
  const crewLayout=make('div','crew-layout','',panel);crewLayout.append(list,detail);panel.insertBefore(crewLayout,$('routine-overview'));
  $('routine-overview').hidden=true;controls.hidden=true;
+ list.insertBefore($('log-open'),crewOverview.nextSibling);
  workspace(living.panel,'舰船仓库','物资目录 / 储备评估 / 收支记录');
  living.panel.querySelector(':scope > h2').hidden=true;$('warehouse-close').hidden=true;
  const cargoLayout=make('div','cargo-layout','',living.panel),cargoMain=make('div','cargo-main','',cargoLayout),cargoDetail=make('aside','cargo-detail','',cargoLayout);
@@ -10854,10 +10997,11 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  function renderStock(){const v=data.supplies(selectedStock,life.state.stock);$('cargo-selected').innerHTML='<h3>'+DeckLife.names[selectedStock]+'</h3><strong>'+v.count+'</strong><p>'+v.remaining+'</p><small>当前库存与最近收支实时同步。</small>';}
  let last=0;
  function draw(){
+  $('view-label').textContent=({ship:'全船',0:'甲板',1:'生活层',2:'底舱',cut:'剖面'})[document.querySelector('#layers .active')?.dataset.view]||'全船';
   $('hud-speed').textContent=motion.state.speed.toFixed(1)+' 节';
   const sea=motion.state.sea,night=life.daylight<.2;
   $('hud-weather').textContent=(sea>=2?'☂':night?'☾':'☀')+' '+DeckMotion.profiles[sea]+' · '+voyage.state.region.name;$('hud-weather').title='天气与海况';
-  const open=!$('monitor').classList.contains('folded');preview.textContent=open?'船舱预览 · 收起':'船舱预览 · 展开';preview.setAttribute('aria-expanded',open);
+  const open=!$('monitor').classList.contains('folded');preview.setAttribute('aria-expanded',open);preview.setAttribute('aria-label',open?'收起船舱预览':'展开船舱预览');preview.title=(open?'收起':'展开')+'船舱预览（M）';
   $('maneuvers').hidden=!duel.state.active||!!duel.state.result;
   $('lighting-state').textContent=({on:'开灯',off:'关灯',auto:'自动'})[r.state.lighting];
   lights.querySelectorAll('button').forEach(b=>{b.hidden=!!duel.state.result||flood.sinking||b.dataset.lighting===r.state.lighting});
@@ -11008,10 +11152,14 @@ function fold(id,hidden){
   $(id).classList.toggle('folded',hidden);
   $(id+'-toggle').setAttribute('aria-expanded',!hidden);
   $(id==='helm'?'hfold':'mfold').textContent=hidden?'+':'−';
+  if(id==='monitor'&&$('preview-open')){
+    const preview=$('preview-open');preview.setAttribute('aria-expanded',!hidden);
+    preview.setAttribute('aria-label',hidden?'展开船舱预览':'收起船舱预览');
+  }
 }
 function resize(){
   w=innerWidth;h=innerHeight;
-  fold('monitor',false);fold('helm',true);
+  fold('helm',true);
   const f=min(1,1080/w,850/h);
   renderer.setSize(round(w*f),round(h*f),false);
 }
@@ -11184,6 +11332,7 @@ function cameraFrame(dt,snap){
     }
     lv.hull.forEach((m,j)=>m.visible=i===2||(!(split&&spread>3)&&(!(section||stairPeek&&i===k)||(c>0?j===0:j===1))));
   }
+  world.levels[0].base.getObjectByName('Captain cabin roof').visible=boat&&!(follow&&DeckRoutes.privateRoom(tracked.deck,tracked.x,tracked.z));
   world.rig.visible=boat&&!duel.locked()&&!combat.melee;
   const hh=section?327:boat?286:split?143+gap*2:(k===2?92:146);
   const ll=boat?558:515;
@@ -11496,10 +11645,9 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     yaw=clash||combat.melee?(combat.side<0?.07:PI+.07):combat.side<0?.48:PI+.48;
     tilt=clash||combat.melee?1.09:.72;
     fold('helm',true);
-    fold('monitor',false);
   },
   closeCamera(){
-    view('ship');reset();fold('monitor',false);
+    view('ship');reset();
     fold('helm',w<1000||h<680);
   },
   restore(fresh){
@@ -11608,6 +11756,7 @@ addEventListener('keydown',e=>{
   }
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)setPause();return}
   if(e.repeat)return;
+  if(e.code==='Escape'&&!$('monitor').classList.contains('folded')){fold('monitor',true);$('preview-open').focus();return}
   if(e.code==='KeyQ'||e.code==='KeyE')stairs(e.code==='KeyQ'?1:-1);
   if(e.code==='KeyM')$('monitor-toggle').click();
   if(e.code==='KeyH')$('helm-toggle').click();
@@ -11628,7 +11777,7 @@ window.DeckDemo={sim,view,get voyage(){return voyage.state},project:p=>project(f
   get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
-  get routineVisuals(){return living.routine.visuals},
+  get lighting(){return living.routine.lighting},get routineVisuals(){return living.routine.visuals},
   get crewVisuals(){return sailors.map(m=>({position:m.root.position.toArray(),rotation:m.root.rotation.toArray().slice(0,3),visible:m.root.visible}))},
   get physics(){return world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).map(o=>({name:o.name,...o.userData.physics}))},
   get anchorPhysics(){return {drop:world.anchor.userData.drop,broken:world.anchor.broken,haul:world.anchor.haulProgress}},
@@ -11646,7 +11795,8 @@ function loop(now){
   frame(dt);requestAnimationFrame(loop);
 }
 frame(0,true);requestAnimationFrame(loop);
-})();</script>
+})();
+</script>
 <!--
 The MIT License
 

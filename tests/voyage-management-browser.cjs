@@ -12,14 +12,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.locator('#warehouse-open').click();await p.locator('[data-stock="water"]').click();await p.waitForFunction(()=>document.querySelector('#cargo-selected h3')?.textContent==='淡水');await snap('warehouse');await close();
   await p.locator('#map-open').click();await p.waitForSelector('#map-encounters b');assert.equal(await p.locator('#map-encounters b').count(),4);await snap('map');await close();
   await p.locator('#tasks-open').click();await p.locator('[data-task="2"]').click();await snap('tasks');await close();report.checks.push('warehouse selection, regional map and actionable task preview');
-  assert.equal(await p.evaluate(()=>DeckDemo.sim.order(1,1,148,-9)),null);
+  assert.equal(await p.evaluate(()=>DeckDemo.sim.order(1,0,110,-9)),null);
   await p.evaluate(()=>{DeckDemo.life.seconds=0;DeckDemo.routine.needs.forEach(n=>{n.hunger=0;n.fatigue=95});DeckDemo.life.stock.raw=0;});
   await p.locator('#debug-toggle').click();await p.locator('[data-rate="4"]').click();await p.locator('#debug-close').click();
   await p.waitForFunction(()=>DeckDemo.routineJobs.filter(([id,j])=>j.kind==='rest'&&j.pose==='sleep'&&j.elapsed>3).length>=10,null,{timeout:45000});
   await p.locator('[data-view="1"]').click();await p.keyboard.press('Space');await snap('sleep');
   const sleeping=await p.evaluate(()=>DeckDemo.routineJobs.filter(([id,j])=>j.pose==='sleep'&&j.elapsed>3).map(([id,j])=>({id,j,visual:DeckDemo.crewVisuals[id]})));
   assert.ok(sleeping.length>=10);for(const {j,visual}of sleeping){assert.ok(Math.abs(visual.position[0]-(j.x+9))<.01);assert.ok(Math.abs(visual.position[2]-j.bedZ)<.01);assert.ok(Math.abs(visual.rotation[2]-Math.PI/2)<.01);}
-  assert.equal(await p.evaluate(()=>DeckDemo.routine.lamps.length),13);assert.ok(await p.evaluate(()=>DeckDemo.routine.lamps.every(l=>l.lit)));report.checks.push('exclusive captain room, real occupied bunk transforms, 13 lights');
+  assert.equal(await p.evaluate(()=>DeckDemo.routine.lamps.length),14);assert.ok(await p.evaluate(()=>DeckDemo.routine.lamps.every(l=>l.lit)));report.checks.push('exclusive captain room, real occupied bunk transforms, 14 lights');
   await p.keyboard.press('Space');await p.waitForFunction(()=>DeckDemo.routineJobs.some(([id,j])=>id===6&&j.kind==='rest'&&j.elapsed>3),null,{timeout:35000});report.checks.push('idle captain reaches private bed');
   await p.evaluate(()=>{DeckDemo.life.seconds=12*3600;DeckDemo.routine.needs.forEach(n=>{n.fatigue=0;n.hunger=0})});
   await p.waitForFunction(()=>DeckDemo.routineJobs.some(([id,j])=>j.kind==='swing'&&j.elapsed>6&&j.elapsed<20),null,{timeout:45000});await p.locator('[data-view="ship"]').click();await snap('swing');report.checks.push('rigger travels between masts on rope');

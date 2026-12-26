@@ -40,15 +40,31 @@ $('debug-hungry').onclick=()=>s.needs.forEach(n=>n.hunger=90);
 $('debug-tired').onclick=()=>{s.needs.forEach(n=>{n.fatigue=95;n.hunger=0});life.state.seconds=14*3600;for(const id of model.jobs.keys())model.cancel(id)};
 $('debug-meeting').onclick=()=>{life.state.day++;life.state.seconds=7*3600;model.beginMeeting()};
 const lanterns=s.lamps.map(l=>{
- const g=StackShip.group(world.levels[l.deck].base);g.position.set(l.x,0,l.deck?l.z:(l.z>0?38:-38));
+ const g=StackShip.group(world.levels[l.deck].base);g.position.set(l.x,0,l.deck||l.x<140?l.z:(l.z>0?38:-38));
  StackShip.batch(g,p=>{p(0,0,0,2,2,21,'#80613f');p(0,0,20,6,6,1,'#302b32');p(0,0,27,6,6,1,'#302b32');for(const x of [-2.4,2.4])p(x,0,21,.8,4,6,'#a98c52')});
  const glow=new THREE.Mesh(new THREE.BoxGeometry(5,6,5),new THREE.MeshBasicMaterial({color:0xffde87}));glow.position.y=24;g.add(glow);
- const light=new THREE.PointLight(0xffb659,0,150,1);light.position.set(0,25,0);g.add(light);
+ const light=new THREE.PointLight(0xffc783,0,82,1.6);light.position.set(0,25,0);g.add(light);
  const pool=new THREE.Mesh(new THREE.CircleGeometry(23,24),new THREE.MeshBasicMaterial({color:0xffac45,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.8,l.z>0?-10:10);g.add(pool);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(255,236,153,1)');gradient.addColorStop(.2,'rgba(255,178,61,.8)');gradient.addColorStop(1,'rgba(255,115,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.y=24;halo.scale.set(22,22,1);g.add(halo);
  return {glow,light,pool,halo};
 });
+const transmission={glass:.82,opening:1,timber:0,metal:0};
+const outlets=s.lamps.flatMap((l,i)=>[-1,1].map(side=>{
+ const cabin=l.deck===0&&l.x<140,chart=l.deck===1&&l.x<178;
+ const gun=DeckGuns.row(1,side).reduce((a,b)=>Math.abs(a.x-l.x)<Math.abs(b.x-l.x)?a:b);
+ const open=l.deck===1&&Math.abs(gun.x-l.x)<85;
+ const material=cabin||chart?'glass':l.deck===0||open?'opening':'timber';
+ const x=open?gun.x:l.x,z=side*(cabin?57:StackShip.slice(-32*Math.max(0,l.deck-1)).beam(x)+4.1);
+ const g=new THREE.Group();world.levels[l.deck].base.add(g);g.position.set(x,16,z);
+ const paneMaterial=new THREE.MeshBasicMaterial({color:0xffd28a,side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+ const pane=new THREE.Group();g.add(pane);
+ function windowPane(px,py,pz,w,h){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),paneMaterial);m.position.set(px-x,py-16,pz-z);pane.add(m);}
+ if(cabin)for(const px of [89,101,113,125]){const edge=side*(Math.max(52,StackShip.slice(0).beam(px)+3)+4.05);for(const dx of [-2.5,2.5])for(const y of [12,18])windowPane(px+dx,y,edge,3.1,4.3);}
+ if(chart)for(const px of [96,122,148])for(const dx of [-5,5]){const edge=side*(StackShip.slice(0).beam(px)+4.05);for(const offset of [-1.8,1.8])for(const y of [14,19])windowPane(px+dx+offset,y,edge,2.3,3.8);}
+ return {lamp:i,material,transmission:transmission[material],g,pane,paneMaterial};
+}));
+const spillLights=[180,400].flatMap(x=>[-1,1].map(side=>{const light=new THREE.PointLight(0xffbf75,0,200,1.8);light.position.set(x,-12,side*62);world.root.add(light);return light}));
 const furniture=StackShip.group(world.levels[0].base);
 for(const p of D.spots.filter(p=>p.deck===0&&p.pose==='sit'))StackShip.batch(furniture,b=>{b(p.x,p.z,0,15,6,6,'#a37d53');b(p.x,p.z,6,16,7,1.4,'#d3ac78')});
 // Low mast rest straps and the lookout platform are attached to their mast.
@@ -81,7 +97,13 @@ let ui=0;
 function draw(clock,dt){
  swingRope.visible=false;
  closeRig.forEach(p=>p.group.visible=!world.rig.visible&&(motion.state.gear?.[p.id]?.hp??100)>0);
- lanterns.forEach((v,i)=>{v.glow.visible=v.pool.visible=v.halo.visible=s.lamps[i].lit;v.light.intensity=s.lamps[i].lit?5:0});
+ const night=1-life.daylight;
+ lanterns.forEach((v,i)=>{const lit=s.lamps[i].lit&&!flood.sunk;v.glow.visible=v.pool.visible=v.halo.visible=lit;v.light.intensity=lit?4.8:0;v.halo.scale.setScalar(26);});
+ motion.state.lampSpill=outlets.map(o=>{const lit=s.lamps[o.lamp].lit&&!flood.sunk,p=o.g.getWorldPosition(new THREE.Vector3()),strength=lit?o.transmission:0;o.paneMaterial.opacity=strength*.9;o.pane.visible=strength>0&&o.material==='glass';return [p.x,p.z,strength*(.3+.7*night),80];});
+ motion.state.daylight=life.daylight;
+ const total=motion.state.lampSpill.reduce((n,p)=>n+p[2],0)/outlets.length;
+ spillLights.forEach(l=>l.intensity=total*6);
+ world.root.userData.lighting={outlets:outlets.map(o=>({material:o.material,transmission:o.transmission,lit:s.lamps[o.lamp].lit})),spill:total};
  meetingDraw();
  for(const [id,kit] of props.entries()){
   kit.group.visible=false;const j=model.jobs.get(id),c=sim.crew[id],m=sailors[id];
@@ -116,5 +138,5 @@ function draw(clock,dt){
  for(const fall of s.falls){const m=sailors[fall.id];m.root.position.y+=fall.height;m.root.rotation.z=1-fall.height/20;m.parts.armL.rotation.x=-2.6;m.parts.armR.rotation.x=-2.2;}
  ui+=dt;if(ui>.4){ui=0;if(panel.open)refresh()}
 }
-return {...model,panel,draw,refresh,get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
+return {...model,panel,draw,refresh,get lighting(){return world.root.userData.lighting},get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
 };

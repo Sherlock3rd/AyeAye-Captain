@@ -11,9 +11,9 @@ const spots=[
  ['舱首卧席',1,445,10,'lie'],['背风舷坐席',0,485,-23,'sit'],['底舱安静角',2,345,12,'lean']
 ].map(([name,deck,x,z,pose],id)=>({id,name,deck,x,z,pose}));
 const bunks=[232,264,296,328,360].flatMap(x=>[-1,1].flatMap(side=>[0,1].map(tier=>({name:'寝舱 '+x+' '+(side<0?'左':'右')+(tier?'上铺':'下铺'),deck:1,x,z:side*9,bedZ:side*25,height:5+tier*16,pose:'sleep'}))));
-const captainBed={name:'船长室专用床',deck:1,x:148,z:-9,bedZ:-24,height:6,pose:'sleep',private:true};
+const captainBed={name:'船长室专用床',deck:0,x:110,z:-9,bedZ:-22,height:6,pose:'sleep',private:true};
 bunks.forEach(p=>spots.push({...p,id:spots.length}));
-const lamps=[...[180,245,335,465].map((x,id)=>({deck:0,x,z:id%2?24:-24})),...[[1,146,-12],[1,194,-9],[1,245,-10],[1,335,-10],[1,405,-9],[1,460,-9],[2,245,-9],[2,335,-9],[2,440,-5]].map(([deck,x,z])=>({deck,x,z}))].map((p,id)=>({...p,id,lit:false}));
+const lamps=[...[180,245,335,465].map((x,id)=>({deck:0,x,z:id%2?24:-24})),...[[0,111,-12],[1,146,-12],[1,194,-9],[1,245,-10],[1,335,-10],[1,405,-9],[1,460,-9],[2,245,-9],[2,335,-9],[2,440,-5]].map(([deck,x,z])=>({deck,x,z}))].map((p,id)=>({...p,id,lit:false}));
 const lines={
  light:['天黑了，我去点亮舷灯。','伸手护住灯芯，把火点起来。'],
  cook:['鲜食送到灶边，我来开锅。','搅匀这锅热食，再给大家盛出来。'],
@@ -98,7 +98,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
    else if(!cj&&!captain.moving){captainIdle+=dt;if(captainIdle>12){captainIdle=0;if(needs[6].fatigue>=65||life.daylight<.2)assign(captain,'rest',captainBed,{spot:'captain'});else {const p=[[0,245,8],[0,455,-9],[1,390,0],[2,280,0]][patrolIndex++%4];assign(captain,'captainPatrol',{deck:p[0],x:p[1],z:p[2]});}}}
   }
   const dark=state.lighting==='on'||state.lighting==='auto'&&life.daylight<.2;
-  state.lamps.forEach(l=>{if(!dark)l.lit=false;else if(l.deck>0)l.lit=true});lastDark=dark;
+  state.lamps.forEach(l=>{if(!dark)l.lit=false;else if(l.deck>0||l.x<140)l.lit=true});lastDark=dark;
   const m=state.meeting;
   if(life.hour>=7&&life.hour<10&&m.day!==s.day&&!combat())beginMeeting();
   if(combat()){

@@ -80,7 +80,7 @@ function draw(clock,dt){
  const light=life.daylight;
  for(const o of scene.children){if(o.isHemisphereLight)o.intensity=.09+1.77*light;if(o.isDirectionalLight)o.intensity=.035+1.995*light}
  document.body.style.backgroundColor=light<.2?'#071729':light<.5?'#725b64':'#b8dae5';
- $('stage').style.filter='brightness('+(.65+.35*light)+') saturate('+(.8+.2*light)+')';
+ $('stage').style.filter='brightness('+(.92+.08*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
  $('captain-fish').hidden=!safe()||!!captainJob;anchorFishing();
  if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}

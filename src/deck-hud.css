@@ -75,6 +75,40 @@ body.captain-hud #morning-box{top:auto;bottom:145px;right:280px}
  body.captain-hud #monitor{width:270px}
  body.captain-hud #helm,body.captain-hud #helm:not(.folded){max-height:calc(100dvh - 335px)}
 }
+
+/* Unified view dock: preview visibility is independent of the selected deck. */
+body.captain-hud #navigation-bar{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;max-width:calc(100vw - 300px);padding:7px 12px;border:1px solid #527887;border-radius:12px;background:#102d3aeb;z-index:7}
+body.captain-hud #navigation-bar #hud-compass,body.captain-hud #navigation-bar #life-toolbar{position:static;transform:none;inset:auto;max-width:none;width:auto;padding:0;border:0;box-shadow:none;background:none}
+body.captain-hud #navigation-bar #hud-compass{flex:none;padding-right:12px;border-right:1px solid #527887}
+body.captain-hud #navigation-bar #life-toolbar{justify-content:flex-start;gap:3px 10px}
+body.captain-hud #navigation-bar #heading-row svg{width:44px;height:44px}
+body.captain-hud #navigation-bar #heading-row strong{font-size:13px;white-space:nowrap}
+body.captain-hud #navigation-bar #compass-north{left:14px;top:-5px;font-size:9px}
+body.captain-hud #navigation-bar #watch,body.captain-hud #navigation-bar #effect{display:none}
+body.captain-hud #view-dock{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:8}
+body.captain-hud #view-dock #layers{position:relative;inset:auto;transform:none;flex-direction:row;width:max-content;margin:0}
+body.captain-hud #view-dock #preview-open{width:44px;height:44px;flex:none;padding:0;margin:0 0 0 3px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid #65858e;background:#214c5d;touch-action:manipulation}
+body.captain-hud #preview-open[aria-expanded=true]{background:#f0c475!important;color:#172f3c!important}
+body.captain-hud #view-dock #monitor{position:absolute;top:calc(100% + 8px);right:0;left:auto;bottom:auto;width:min(400px,calc(100vw - 24px));max-width:none;padding:7px;border-radius:12px}
+body.captain-hud #view-dock #monitor.folded{display:none}
+body.captain-hud #view-dock #monitor-toggle{height:44px;font-size:12px}
+body.captain-hud #preview-hint{margin:4px 3px;font-size:11px;color:#bed2d6;text-align:center}
+@media(orientation:portrait){
+ body.captain-hud #navigation-bar{left:8px;right:8px;max-width:none;gap:8px;padding:7px 8px;min-height:64px}
+ body.captain-hud #navigation-bar #hud-compass{padding-right:8px}
+ body.captain-hud #navigation-bar #life-toolbar{flex:1;min-width:0;font-size:10px;gap:2px 6px}
+ body.captain-hud #navigation-bar #hud-speed{font-size:16px}
+ body.captain-hud #view-dock{top:max(88px,calc(env(safe-area-inset-top) + 78px));right:max(8px,env(safe-area-inset-right))}
+ body.captain-hud #view-dock #layers{flex-direction:column;width:56px}
+ body.captain-hud #view-dock #preview-open{margin:3px 0 0}
+ body.captain-hud #view-dock #monitor{top:0;right:calc(100% + 8px);width:min(400px,calc(100vw - 80px))}
+}
+@media(orientation:landscape) and (max-width:1100px){
+ body.captain-hud #navigation-bar{gap:8px;padding:7px 8px;max-width:calc(100vw - 290px)}
+ body.captain-hud #navigation-bar #life-toolbar{font-size:10px;gap:2px 6px}
+ body.captain-hud #navigation-bar #hud-speed{font-size:16px}
+ body.captain-hud #view-dock #monitor{width:320px}
+}
 @media(max-width:600px){
  body.captain-hud{--margin:8px}
  body.captain-hud #life-toolbar{top:10px;left:8px;max-width:calc(100vw - 160px);padding:5px 8px;justify-content:flex-start;gap:3px 6px}

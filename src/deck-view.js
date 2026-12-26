@@ -136,10 +136,14 @@ function fold(id,hidden){
   $(id).classList.toggle('folded',hidden);
   $(id+'-toggle').setAttribute('aria-expanded',!hidden);
   $(id==='helm'?'hfold':'mfold').textContent=hidden?'+':'−';
+  if(id==='monitor'&&$('preview-open')){
+    const preview=$('preview-open');preview.setAttribute('aria-expanded',!hidden);
+    preview.setAttribute('aria-label',hidden?'展开船舱预览':'收起船舱预览');
+  }
 }
 function resize(){
   w=innerWidth;h=innerHeight;
-  fold('monitor',false);fold('helm',true);
+  fold('helm',true);
   const f=min(1,1080/w,850/h);
   renderer.setSize(round(w*f),round(h*f),false);
 }
@@ -312,6 +316,7 @@ function cameraFrame(dt,snap){
     }
     lv.hull.forEach((m,j)=>m.visible=i===2||(!(split&&spread>3)&&(!(section||stairPeek&&i===k)||(c>0?j===0:j===1))));
   }
+  world.levels[0].base.getObjectByName('Captain cabin roof').visible=boat&&!(follow&&DeckRoutes.privateRoom(tracked.deck,tracked.x,tracked.z));
   world.rig.visible=boat&&!duel.locked()&&!combat.melee;
   const hh=section?327:boat?286:split?143+gap*2:(k===2?92:146);
   const ll=boat?558:515;
@@ -624,10 +629,9 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     yaw=clash||combat.melee?(combat.side<0?.07:PI+.07):combat.side<0?.48:PI+.48;
     tilt=clash||combat.melee?1.09:.72;
     fold('helm',true);
-    fold('monitor',false);
   },
   closeCamera(){
-    view('ship');reset();fold('monitor',false);
+    view('ship');reset();
     fold('helm',w<1000||h<680);
   },
   restore(fresh){
@@ -736,6 +740,7 @@ addEventListener('keydown',e=>{
   }
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)setPause();return}
   if(e.repeat)return;
+  if(e.code==='Escape'&&!$('monitor').classList.contains('folded')){fold('monitor',true);$('preview-open').focus();return}
   if(e.code==='KeyQ'||e.code==='KeyE')stairs(e.code==='KeyQ'?1:-1);
   if(e.code==='KeyM')$('monitor-toggle').click();
   if(e.code==='KeyH')$('helm-toggle').click();
@@ -756,7 +761,7 @@ window.DeckDemo={sim,view,get voyage(){return voyage.state},project:p=>project(f
   get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
-  get routineVisuals(){return living.routine.visuals},
+  get lighting(){return living.routine.lighting},get routineVisuals(){return living.routine.visuals},
   get crewVisuals(){return sailors.map(m=>({position:m.root.position.toArray(),rotation:m.root.rotation.toArray().slice(0,3),visible:m.root.visible}))},
   get physics(){return world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).map(o=>({name:o.name,...o.userData.physics}))},
   get anchorPhysics(){return {drop:world.anchor.userData.drop,broken:world.anchor.broken,haul:world.anchor.haulProgress}},

@@ -177,16 +177,16 @@ test('Grapple depends on closing and matching, then only mustered hands can figh
 
 test('Losing the deck, breaking away, being disabled and spawning a new target are distinct outcomes',()=>{
   const defeat=battle('near');defeat.issue('board');defeat.run(35);
-  assert.equal(defeat.d.result,'overrun');assert.equal(defeat.d.melee.blue,0);
+  assert.equal(defeat.d.result,null);assert.ok(defeat.d.melee.blue>0);assert.ok(defeat.sim.crew.some(c=>!c.dead));
   const retreat=battle('near');retreat.issue('board');
   assert.ok(retreat.until(()=>retreat.d.phase==='boarding'));
   assert.ok(retreat.issue('castOff'));retreat.run(2);
   assert.equal(retreat.d.phase,'sailing');assert.equal(retreat.d.tactic,'evade');
   assert.equal(retreat.d.melee,null);
   assert.ok(retreat.until(()=>retreat.d.result,95));assert.equal(retreat.d.result,'escape');
-  const lost=battle('duel',.1,35);lost.rescue.setEnabled(false);lost.run(155);
+  const lost=battle('duel',.1,35);lost.rescue.setEnabled(false);lost.run(200);
   assert.equal(lost.d.result,'wreck');
-  assert.ok(lost.damage.state.health<=0||lost.flood.sinking);
+  assert.ok(lost.flood.sunk);
   const b=battle();b.issue('engage');assert.ok(b.until(()=>b.d.fired>0));
   b.duel.reset();assert.equal(b.d.active,false);
   assert.equal(b.d.shots.length,0);assert.equal(b.d.foe,null);

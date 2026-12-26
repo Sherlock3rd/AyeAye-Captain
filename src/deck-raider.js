@@ -280,7 +280,7 @@ function create(scene,world,sailors){
       }
     }
     for(let i=0;i<(d.foe.crew?.length||6);i++){
-      const actor=d.foe.crew?.[i];
+      const actor=d.foe.crew?.[i];if(actor?.dead)continue;
       const row=i%2;
       const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;
@@ -322,7 +322,7 @@ function create(scene,world,sailors){
         const out=m.clone();if(broken)out.scale(new T.Vector3(0,0,0));boat.hull.setMatrixAt(i,out);
       }boat.hull.instanceMatrix.needsUpdate=true;
     }
-    const sink=d.result==='sunk'?clamp01(d.after/4.4):0;
+    const sink=Math.max(d.foe.sink||0,d.result==='sunk'?clamp01(d.after/4.4):0);
     anchor.position.set(310+d.x,0,d.z);anchor.rotation.y=-r;
     const sample=(x,z)=>DeckWaves.surface(s,310+d.x+x*cos(r)-z*sin(r),d.z+x*sin(r)+z*cos(r))+72;
     const heave=(sample(-95,0)+sample(95,0)+sample(0,-35)+sample(0,35))*.25;

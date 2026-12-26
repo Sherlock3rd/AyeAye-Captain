@@ -246,8 +246,7 @@ function fittings(p){
     p(75,z,6,2,1,14,timber);p(75,z,12,2,9,1,timber);
   }
   p(79,0,22,6,86,3,brass);
-  p(109,0,27,62,91,3,timber);
-  for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey);
+
   p(80,0,30,4,90,10,teal);p(80,0,40,5,92,2,gold);
   // Fixed helm post, clear of the rotating rim on its aft face.
   p(130,-22,31,5.5,9,1.2,iron);
@@ -364,7 +363,7 @@ function create(scene){
     const floor=batch(base,p=>deckFloor(p,k));
     const cargo=batch(base,p=>{
       if(k){liner(p,k);contents[k].forEach(a=>p(...a))}
-      else fittings(p);
+      else {fittings(p);contents[k].forEach(a=>p(...a))}
       deckHatch(p,k);
     });
     const hull=[-1,1].map(s=>batch(base,p=>shell(p,k,s)));
@@ -372,6 +371,8 @@ function create(scene){
     levels.push({base,floor,cargo,hull,stairs});
   }
   const rig=group(levels[0].base),trim=deckRig(rig,group,batch);
+  const cabinRoof=batch(levels[0].base,p=>{p(109,0,27,62,91,3,timber);for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey)});
+  cabinRoof.name='Captain cabin roof';
   const wheel=steeringWheel(levels[0].base);
   // Vertical sternpost and hinged blade below the quarterdeck. The wheel
   // remains operable while damaged so the captain can hand over the watch.

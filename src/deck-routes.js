@@ -2,7 +2,7 @@
 (function (root) {
 'use strict';
 const DECKS = [
-  {y:198, min:110, max:509, halfWidth:29, name:'露天甲板'},
+  {y:198, min:91, max:509, halfWidth:29, name:'露天甲板'},
   {y:238, min:116, max:490, halfWidth:26, name:'生活甲板'},
   {y:278, min:144, max:455, halfWidth:22, name:'底舱'}
 ].map(d => ({...d, minZ:-d.halfWidth, maxZ:d.halfWidth}));
@@ -28,9 +28,9 @@ const WALK = 44;
 // Move along x only on the central aisle. Repeated orders on a stair approach
 // may continue straight to the landing instead of turning back to the aisle.
 function acrossDeck(at,to) {
-  const inside=p=>p.deck===1&&p.x<176&&p.z<-5;
-  if(inside(at)&&!inside(to))return [point(1,166,-9),point(1,166,0),...acrossDeck(point(1,166,0),to)];
-  if(!inside(at)&&inside(to))return [...acrossDeck(at,point(1,166,0)),point(1,166,-9),to];
+  const inside=p=>privateRoom(p.deck,p.x,p.z);
+  if(inside(at)&&!inside(to))return [point(0,134,0),point(0,145,0),...acrossDeck(point(0,145,0),to)];
+  if(!inside(at)&&inside(to))return [...acrossDeck(at,point(0,145,0)),point(0,134,0),to];
   if (at.x === to.x) return at.z === to.z ? [] : [to];
   const steps = [];
   if (at.z) steps.push(point(at.deck,at.x));
@@ -89,12 +89,14 @@ const watches = [
   {deck:1,home:[334,11],away:[284,-10],wait:.3},
   {deck:1,home:[160,6],away:[238,6],wait:1.7}
 ];
-const privateRoom=(deck,x,z)=>deck===1&&x<176&&z<-5;
+const privateRoom=(deck,x,z)=>deck===0&&x<140;
 function create(roster, clearance) {
   let captain = null, helmsman = null, steered = false;
   // Optional bounds already account for a person's radius and include z=0.
   function reachable(deck,x,z) {
     const d = DECKS[deck];
+    // The cabin front wall has a single centerline doorway.
+    if(deck===0&&x>=136&&x<=142)return point(deck,x,Math.max(-5,Math.min(5,z)));
     const [lo,hi] = clearance?.(deck,x) ?? [d.minZ,d.maxZ];
     // Keep the two deck openings clear. Only explicit stair segments enter.
     const opening = deck < 2 && ((x>=179 && x<=215) || (x>=387 && x<=423));

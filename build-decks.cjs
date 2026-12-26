@@ -8,7 +8,7 @@ const scripts=['deck-physics','deck-adventure','deck-art','deck-life','deck-rout
   'deck-gunnery','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-life-view',
   'deck-voyage','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-view'];
 const html=read('src/decks.html')
-  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management'].map(s=>read('src/'+s+'.css')).join('\n'))
+  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation'].map(s=>read('src/'+s+'.css')).join('\n'))
   .replace('/*THREE*/',()=>read('vendor/three.min.js'))
   .replace('/*CODE*/',()=>scripts.map(s=>read('src/'+s+'.js')).join('\n;\n'))
   .replace('</body>',()=>'<!--\n'+read('vendor/THREE-LICENSE.txt')+'\n-->\n</body>');

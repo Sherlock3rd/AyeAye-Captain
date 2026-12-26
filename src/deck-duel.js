@@ -14,8 +14,8 @@ const {offset,local,relative,norm,clamp,rad,knot,metre}=T;
 const tactics=['engage','chase','hold','evade','board'];
 const counters={assault:'guard',guard:'flank',flank:'assault'};
 const verbs={assault:'强攻',guard:'格挡',flank:'迂回'};
-const results={sunk:'击沉敌船',captured:'夺取敌船',escape:'成功脱离',lost:'敌船脱离',
-  wreck:'我舰失去战力',overrun:'敌军占领甲板'};
+const results={sunk:'击沉敌船',captured:'敌舰全员战死',escape:'成功脱离',lost:'敌船脱离',
+  wreck:'我舰已沉没',overrun:'我舰全员战死'};
 const guns={solid:{range:106,speed:595,hp:9.2,lift:55},
   fireball:{range:87,speed:496,hp:3.8,lift:81},chain:{range:79,speed:510,hp:1.2,lift:68}};
 const arc=42;
@@ -52,15 +52,16 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(alert)onEvent(text);
   }
   function measure(){Object.assign(d,relative(s,d.foe))}
+  const allDead=()=>crew.length>0&&crew.every(c=>c.dead===true||rescue.state.tasks[c.id]?.dead===true);
   function start(preset='duel'){
-    if(flood.sinking||damage.state.health<=0)return false;
+    if(flood.sunk||allDead())return false;
     reset();
     const practice=preset==='practice',close=preset==='near',far=preset==='far';
     d.seed=seed!=null&&/^\d{1,10}$/.test(seed)?Number(seed)>>>0:Math.floor(Math.random()*4294967296);
     random=Gunnery.source(d.seed);enemyParts=Systems.create(true);
     const pos=offset(s,metre*(close?2:far?73:19),metre*(close?-14:far?87:-55));
     const f={...pos,heading:s.heading,course:s.heading,rate:0,speed:min(s.speed,6.6)*(close?.9:.83),
-      hp:100,rig:100,fire:0,fireTime:0,intent:practice?'练习靶船':'列舷',reload:close?11:13,
+      hp:100,sink:0,sunk:false,rig:100,fire:0,fireTime:0,intent:practice?'练习靶船':'列舷',reload:close?11:13,
       bursts:0,warning:false,flash:0,gear:enemyParts.parts,rudder:100,crew:EnemyCrew.create(),scars:[]};
     Object.assign(d,{active:true,phase:'sailing',practice,foe:f,line:s.heading,flank:far?1:-1});
     measure();
@@ -190,7 +191,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const ammo=f.bursts%3===2?'fireball':f.bursts%3===0?'chain':'solid';
     const battery=Guns.battery(view.side<0?'port':'starboard');
     for(const [i,g] of battery.entries()){
-      const hand=f.crew[i];if(hand.moving||hand.node!=='attack')continue;
+      const hand=f.crew[i];if(hand.dead||hand.moving||hand.node!=='attack')continue;
       const kind=i||d.range>guns[ammo].range?'solid':ammo;
       shoot(false,{...g,ammo:kind},i,f.bursts);
       hand.attacks++;
@@ -262,7 +263,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(arrived){
       event(strikes?'命中 '+strikes+' / '+arrived+' · '+[...parts].join('、'):'未命中 · 炮弹落海');
     }
-    if(f.hp<=0||damage.state.health<=0||locked())return;
+    if(f.sunk||flood.sunk||allDead()||locked())return;
     returnFire(dt);
     // Wait briefly for the rest of the broadside. A manual order, a change
     // of ammunition or taking cover always takes precedence over free fire.
@@ -286,11 +287,19 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     m.enemy=sequence[(m.round-1)%sequence.length];
     m.left=5.5;m.choice=choice=null;
   }
+  const enemyDead=()=>d.foe.crew.length>0&&d.foe.crew.every(c=>c.dead===true);
+  const enemyStrength=()=>d.foe.crew.reduce((n,c)=>n+(c.dead?0:c.hp??100),0)/d.foe.crew.length;
+  function hurtEnemy(amount,x=0){
+    const targets=d.foe.crew.filter(c=>!c.dead).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
+    for(const c of targets){const hit=min(c.hp,amount);c.hp-=hit;amount-=hit;if(c.hp<=0){c.dead=true;c.moving=false;c.action='战死';}if(amount<=0)break;}
+    if(d.melee)d.melee.red=enemyStrength();
+  }
   function fight(dt){
     const m=d.melee;
     m.left=max(0,m.left-dt);
     if(o.pending&&Object.hasOwn(counters,o.pending))choice=o.pending;
     if(m.left>0||choice)return;
+    const previousRed=m.red;
     const hands=o.stationed;
     const win=hands>0&&counters[m.enemy]===m.choice;
     const draw=hands>0&&m.choice===m.enemy;
@@ -304,9 +313,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       m.blue=max(0,m.blue-34);
       m.report=hands===0?'舷边无人 · 防线后退':!m.choice?'错过时机 · 防线后退':'招式被克 · 防线后退';
     }
+    hurtEnemy(max(0,previousRed-m.red)*d.foe.crew.length);
     m.strike=1.2;event(m.report);
-    if(!m.blue)return finish('overrun');
-    if(!m.red)return finish('captured');
+    if(!m.blue){m.blue=35;event('防线后退 · 船员仍存活，继续抵抗');}
+    if(enemyDead())return finish('captured');
     m.round++;nextRound(m);
   }
   function grapple(dt){
@@ -321,7 +331,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       d.grapple=min(1,d.grapple+dt/3.4);
       if(d.grapple>=1&&(o.stationed>=2||d.lockTime>=9)){
         d.phase='boarding';
-        d.melee={blue:100,red:Math.ceil(68+f.hp*.32),round:1,strike:0,report:'钩索已稳 · 迎敌'};
+        d.melee={blue:100,red:enemyStrength(),round:1,strike:0,report:'钩索已稳 · 迎敌'};
         nextRound(d.melee);onSpeak(7,'crossing');
       }
     }else{
@@ -333,7 +343,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     for(const c of crew){const t=rescue.state.tasks[c.id];if(!t)continue;t.shotFlash=max(0,(t.shotFlash||0)-dt);t.weaponReload=max(0,(t.weaponReload||0)-dt);
       if(t.injured||c.moving||!t.working||t.weapon!=='musket'||!['smallarms','boarding'].includes(t.kind)||t.weaponReload||d.range>35||d.off>60||o.phase==='cover')continue;
       t.weaponReload=6;t.shotFlash=.2;t.action='火枪射击';d.foe.reload+=.25;
-      if(d.melee)d.melee.red=max(0,d.melee.red-1);
+      hurtEnemy(8,local(d.foe,s).x);
       d.smallarms.unshift({id:c.id,time:d.elapsed,target:d.foe.name||'敌船',effect:'压制装填'});d.smallarms.length=min(30,d.smallarms.length);
     }
   }
@@ -347,7 +357,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     d.elapsed+=dt;d.notice=max(0,d.notice-dt);
     EnemyCrew.update(f.crew,f,d,dt,enemyParts);
     for(const scar of f.scars)scar.age+=dt;
-    if(flood.sinking||damage.state.health<=0)return finish('wreck');
+    if(flood.sunk)return finish('wreck');
+    if(allDead())return finish('overrun');
     if(locked())grapple(dt);
     else{
       if(!f.fire){
@@ -359,9 +370,11 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         !s.anchored&&s.targetSail&&!o.pending)throwLines();
     }
     if(ended())return;
-    measure();fireControl(dt);smallArms(dt);if(d.melee&&d.melee.red<=0)return finish('captured');
-    if(flood.sinking||damage.state.health<=0)return finish('wreck');
-    if(f.hp<=0)return finish('sunk');
+    measure();fireControl(dt);smallArms(dt);if(enemyDead())return finish('captured');
+    if(flood.sunk)return finish('wreck');
+    if(allDead())return finish('overrun');
+    if(f.hp<=0){f.sink=min(1,f.sink+dt/8);f.sunk=f.sink>=1;}
+    if(f.sunk)return finish('sunk');
     if(d.tactic==='evade'&&d.range>=91)d.escape+=dt;
     else d.escape=0;
     if(d.escape>=3||d.range>157)finish(d.tactic==='evade'?'escape':'lost');

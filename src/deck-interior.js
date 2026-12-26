@@ -83,21 +83,17 @@ window.deckFurnish = function deckFurnish(add) {
 
   // Living deck. Keep the central lane and stair landings open.
   for(const x of [178,215,381,424])partition(x);
-  // Captain-only cabin, door opening at x=164 and a dedicated berth.
-  bed(148,-24,teal,brass);
-  for(const x of [126,140,154])put(x,-6,0,14,2,24,timber);
-  put(174,-6,0,4,2,24,timber);
-  put(166,-6,23,16,3,2,honey);
-  // Compact desk and chart occupy the other corner.
-  bench(130,24,20,11,9);put(130,24,9,16,9,1,ivory);light(136,-12,17);
-  // Bookcase on the far wall.
-  put(159,-34,0,23,3,16,timber);
-  for(const y of [2,9]){
-    for(let i=0;i<6;i++)
-      put(151+i*3,-31,y,2.5,3,4+i%3,[teal,red,plank,green][i%4]);
-    put(159,-32,y-1,23,7,1,oak);
-  }
-  put(159,-32,16,23,7,1,honey);
+  // Reuse the existing stern deckhouse underneath the raised helm.
+  deck=0;
+  bed(110,-22,teal,brass);
+  bench(108,22,25,12,9);put(108,22,9,20,10,1,ivory);
+  put(91,0,0,6,22,17,timber);put(95,0,16,3,20,1,honey);
+  // Front wall leaves a twelve-unit doorway on the centerline.
+  for(const z of [-24,24])put(139,z,0,3,36,25,teal);
+  put(139,0,24,4,84,3,honey);
+  deck=1;
+  bench(145,-24,28,12,9);put(145,-24,9,23,10,1,ivory);
+  // Former lower private room becomes a public chart desk.
 
   // Shared bunk fixtures are built from DeckRoutine.spots.
   // Six sleeping berths replace the two decorative bunks.

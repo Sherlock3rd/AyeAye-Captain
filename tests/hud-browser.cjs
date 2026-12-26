@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const url=process.env.HUD_URL||pathToFileURL(path.resolve('decks.html')).href;
  const shot=async name=>p.screenshot({path:'artifacts/hud-'+name+'.png'});
  const panelsClear=async()=>assert.deepEqual(await p.evaluate(()=>{
-  const ids=['layers','life-toolbar','hud-compass','monitor','helm','bottom-nav'];const overlaps=[];
+  const ids=['layers','life-toolbar','monitor','helm','bottom-nav'];const overlaps=[];
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
    const a=document.getElementById(ids[i]).getBoundingClientRect(),b=document.getElementById(ids[j]).getBoundingClientRect();
    if(a.width&&a.height&&b.width&&b.height&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)overlaps.push([ids[i],ids[j]]);
@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.deepEqual(await p.locator('#bottom-nav button').evaluateAll(buttons=>buttons.map(b=>b.getAttribute('aria-label'))),['仓库','船员','地图','任务预览']);
   for(const [label,mode] of [['1 · 底舱','2'],['2 · 生活层','1'],['3 · 甲板','0'],['4 · 全船','ship']]){await p.getByRole('button',{name:label,exact:true}).click();assert.equal(await p.evaluate(()=>DeckDemo.mode),mode)}
   await p.keyboard.press('1');assert.equal(await p.evaluate(()=>DeckDemo.mode),'2');await p.keyboard.press('4');
-  assert.equal(await p.locator('#monitor-canvas').isVisible(),true);await panelsClear();await shot('desktop');report.checks.push('bottom navigation and four layer mappings');
+  assert.equal(await p.locator('#monitor-canvas').isVisible(),false);await p.locator('#preview-open').click();await panelsClear();await shot('desktop');report.checks.push('bottom navigation and four layer mappings');
   await p.locator('#warehouse-open').click();await p.waitForSelector('[data-stock="food"] svg');assert.equal(await p.locator('[data-stock]').count(),7);
   await p.evaluate(()=>{DeckDemo.life.stock.food=1;DeckDemo.life.stock.water=0});await p.waitForSelector('[data-stock="water"][data-level="empty"]');assert.equal(await p.locator('[data-stock="food"]').getAttribute('data-level'),'low');await shot('warehouse');await p.locator('#life-panel .management-header button').click();report.checks.push('seven icons, estimates, yellow shortage, red exhausted');
   await p.locator('#routine-open').click();await p.waitForSelector('#crew-card-15');await p.locator('#crew-card-1').click();await p.waitForFunction(()=>document.querySelector('#crew-detail').textContent.includes('阿砾'));assert.match(await p.locator('#crew-detail').textContent(),/瞄准\s*72/);assert.match(await p.locator('#crew-summary').textContent(),/16人/);await shot('crew');await p.locator('#routine-panel .management-header button').click();

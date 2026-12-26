@@ -21,7 +21,7 @@ const shelters=[
 const points=shelters.map((items,deck)=>items.map(([x,z])=>({x,z,deck})));
 const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
-const rails=[219,244,269,310,348,384,130,175,293,329,366,426,451,479];
+const rails=[219,244,269,310,348,384,150,175,293,329,366,426,451,479];
 const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
 function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
@@ -227,7 +227,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
       const wet=modules.some(m=>m.flow>0&&(m.band===0?1:2)===p.deck&&Math.abs(m.x-p.x)<24);
       return distance(c,p)+(occupied?150:0)+(fire||wet?400:0);
     }
-    return [...points[c.deck]].filter(p=>!(p.deck===1&&p.x<176&&p.z<-5)).sort((a,b)=>cost(a)-cost(b))[0];
+    return [...points[c.deck]].filter(p=>!(p.deck===0&&p.x<140)).sort((a,b)=>cost(a)-cost(b))[0];
   }
   function cover(i,dt){
     const c=hands[i],p=work[i]?.tag==='cover'?work[i].p:refuge(c);
@@ -274,7 +274,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   function supply(i,dt){
     const slot=runners.get(i);
     if(count>=8&&slot>=2){
-      const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1),p={deck:0,x:[135,187,270,310,365,455,480,220][slot-2],z:side*24};
+      const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1),p={deck:0,x:[150,187,270,310,365,455,480,220][slot-2],z:side*24};
       const job=take(i,'smallarms/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
       const weapon=slot<4?'musket':'cutlass';
       if(at){state.stationed++;job.progress=1;}

@@ -8,7 +8,7 @@ function fixture(){
  return {r,life,sim,tasks,motion,flood,orders,run};
 }
 test('night lights require movement and work; dawn resets; no paused progress',()=>{
- const {r,life,run}=fixture();life.state.seconds=0;r.update(.1);assert.ok(r.jobs.size);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.lit).length,0);r.update(0);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.lit).length,0);run(35);assert.equal(r.state.lamps.filter(l=>l.lit).length,13);life.state.seconds=12*3600;run(.1);assert.ok(r.state.lamps.every(l=>!l.lit));
+ const {r,life,run}=fixture();life.state.seconds=0;r.update(.1);assert.ok(r.jobs.size);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.x>=140&&l.lit).length,0);r.update(0);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.x>=140&&l.lit).length,0);run(35);assert.equal(r.state.lamps.filter(l=>l.lit).length,14);life.state.seconds=12*3600;run(.1);assert.ok(r.state.lamps.every(l=>!l.lit));
 });
 test('cooking and eating happen at stations, pay once and do not double-charge periodic rations',()=>{
  const {r,life,run}=fixture();const raw=life.state.stock.raw;r.state.needs[4].hunger=90;run(1);assert.equal(life.state.stock.raw,raw);run(30);assert.ok(life.state.stock.raw<raw);assert.ok(r.state.needs[4].hunger<65);assert.ok(life.state.ledger.some(e=>e.why==='船员用餐'));assert.ok(!life.state.ledger.some(e=>e.why==='六小时补给'));

@@ -30,9 +30,18 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  const compass=make('section','hud-compass','');compass.className='panel';compass.setAttribute('aria-label','指北针');compass.append($('heading-row'));
  for(const n of [...$('helm-toggle').childNodes])if(n.nodeType===3&&n.textContent.includes('节'))n.textContent='';
  const bearing=make('small','compass-north','N · 北',$('heading-row'));
- const preview=make('button','preview-open','船舱预览 · 收起',compass);preview.setAttribute('aria-expanded','true');
+ const viewDock=make('section','view-dock','');viewDock.setAttribute('aria-label','舰船视图');viewDock.append(layers,$('monitor'));
+ const preview=make('button','preview-open','',layers);
+ iconButton(preview,'展开船舱预览',icon('<use href="#i-section"/>'));
+ preview.setAttribute('aria-controls','monitor');preview.setAttribute('aria-expanded','false');
  preview.onclick=()=>fold('monitor',!$('monitor').classList.contains('folded'));
+ $('monitor-toggle').setAttribute('aria-label','收起船舱预览');
+ const hint=make('p','preview-hint','点舱室切层 · 点船员定位',$('monitor'));
+ fold('monitor',true);
  const status=$('life-toolbar');status.classList.add('panel');
+ const navigation=make('section','navigation-bar','');navigation.setAttribute('aria-label','航行状态');navigation.append(compass,status);
+ const brand=make('div','bridge-brand','<b>NEMESIS</b><small>航行指挥台</small>',navigation);navigation.prepend(brand);
+ const viewLabel=make('span','view-label','全船',layers);layers.prepend(viewLabel);
  const speed=make('strong','hud-speed','',status),weather=make('span','hud-weather','',status);
  status.prepend(speed);$('helm-menu').prepend($('morning-open'));document.body.append($('captain-fish'));
  const tools=document.querySelector('header .tools');$('debug-menu').prepend(tools);tools.append($('controls'),$('stairs'));
@@ -89,6 +98,7 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  panel.querySelector(':scope > h2').hidden=true;$('routine-close').hidden=true;
  const crewLayout=make('div','crew-layout','',panel);crewLayout.append(list,detail);panel.insertBefore(crewLayout,$('routine-overview'));
  $('routine-overview').hidden=true;controls.hidden=true;
+ list.insertBefore($('log-open'),crewOverview.nextSibling);
  workspace(living.panel,'舰船仓库','物资目录 / 储备评估 / 收支记录');
  living.panel.querySelector(':scope > h2').hidden=true;$('warehouse-close').hidden=true;
  const cargoLayout=make('div','cargo-layout','',living.panel),cargoMain=make('div','cargo-main','',cargoLayout),cargoDetail=make('aside','cargo-detail','',cargoLayout);
@@ -114,10 +124,11 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  function renderStock(){const v=data.supplies(selectedStock,life.state.stock);$('cargo-selected').innerHTML='<h3>'+DeckLife.names[selectedStock]+'</h3><strong>'+v.count+'</strong><p>'+v.remaining+'</p><small>当前库存与最近收支实时同步。</small>';}
  let last=0;
  function draw(){
+  $('view-label').textContent=({ship:'全船',0:'甲板',1:'生活层',2:'底舱',cut:'剖面'})[document.querySelector('#layers .active')?.dataset.view]||'全船';
   $('hud-speed').textContent=motion.state.speed.toFixed(1)+' 节';
   const sea=motion.state.sea,night=life.daylight<.2;
   $('hud-weather').textContent=(sea>=2?'☂':night?'☾':'☀')+' '+DeckMotion.profiles[sea]+' · '+voyage.state.region.name;$('hud-weather').title='天气与海况';
-  const open=!$('monitor').classList.contains('folded');preview.textContent=open?'船舱预览 · 收起':'船舱预览 · 展开';preview.setAttribute('aria-expanded',open);
+  const open=!$('monitor').classList.contains('folded');preview.setAttribute('aria-expanded',open);preview.setAttribute('aria-label',open?'收起船舱预览':'展开船舱预览');preview.title=(open?'收起':'展开')+'船舱预览（M）';
   $('maneuvers').hidden=!duel.state.active||!!duel.state.result;
   $('lighting-state').textContent=({on:'开灯',off:'关灯',auto:'自动'})[r.state.lighting];
   lights.querySelectorAll('button').forEach(b=>{b.hidden=!!duel.state.result||flood.sinking||b.dataset.lighting===r.state.lighting});

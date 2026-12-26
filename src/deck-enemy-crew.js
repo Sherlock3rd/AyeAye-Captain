@@ -1,9 +1,10 @@
 (function(root){
 'use strict';
-function create(){return Array.from({length:8},(_,i)=>({id:i,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
+function create(){return Array.from({length:8},(_,i)=>({id:i,hp:100,dead:false,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
 function update(crew,f,d,dt,systems){
  if(!(dt>0&&Number.isFinite(dt)))return;
  for(const p of crew){
+  if(p.dead){p.moving=false;p.node='dead';p.action='战死';continue;}
   const job=Object.values(f.gear).find(q=>q.hp<100&&!q.delay);
   // Selector: survive -> restore offensive ability -> attack player.
   const node=f.fire&&p.id>=6?'fire':job&&p.id===7?'repair':d.phase==='boarding'?'boarding':'attack';
