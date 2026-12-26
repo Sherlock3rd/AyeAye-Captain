@@ -1,6 +1,7 @@
 ﻿const path=require('node:path'),{pathToFileURL}=require('node:url');
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
+ async function station(id){if(await p.locator('#station-'+id).isVisible())await p.locator('#station-'+id).click();else{await p.locator('#ship-interact').click();await p.locator('#quick-'+id).click()}}
  const b=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[],report={};p.on('pageerror',e=>errors.push(e.stack));
  try{
@@ -22,12 +23,12 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  assert.ok(await p.locator('#station-sleep').isVisible());await p.locator('#station-sleep').click();await p.evaluate(()=>DeckDemo.advance(20));
  report.sleep=await p.evaluate(()=>({actor:DeckDemo.sim.crew[6],job:DeckDemo.routineJobs.find(([id])=>id===6)}));
  assert.ok(report.sleep.job&&report.sleep.job[1].private);
- await p.locator('#station-watch').click();await p.evaluate(()=>DeckDemo.advance(16));assert.equal(await p.evaluate(()=>DeckDemo.routineJobs.find(([id])=>id===6)?.[1].kind),'captainWatch');
- await p.locator('#station-anchor').click();await p.evaluate(()=>DeckDemo.advance(20));assert.equal(await p.evaluate(()=>DeckDemo.sailing.anchored),true);
+ await station('watch');await p.evaluate(()=>DeckDemo.advance(16));assert.equal(await p.evaluate(()=>DeckDemo.routineJobs.find(([id])=>id===6)?.[1].kind),'captainWatch');
+ await station('anchor');await p.evaluate(()=>DeckDemo.advance(20));assert.equal(await p.evaluate(()=>DeckDemo.sailing.anchored),true);
  report.capstan=await p.evaluate(()=>DeckDemo.capstan);assert.ok(Math.abs(report.capstan.angle)>.1);
- await p.locator('#station-anchor').click();await p.evaluate(()=>DeckDemo.advance(20));assert.equal(await p.evaluate(()=>DeckDemo.sailing.anchored),false);
- await p.locator('#station-helm').click();await p.evaluate(()=>DeckDemo.advance(25));assert.equal(await p.evaluate(()=>DeckDemo.steering.owner),6);
- await p.locator('#station-helm').click();await p.evaluate(()=>DeckDemo.advance(5));assert.equal(await p.evaluate(()=>DeckDemo.steering.owner),7);
+ await station('anchor');await p.evaluate(()=>DeckDemo.advance(20));assert.equal(await p.evaluate(()=>DeckDemo.sailing.anchored),false);
+ await station('helm');await p.evaluate(()=>DeckDemo.advance(25));assert.equal(await p.evaluate(()=>DeckDemo.steering.owner),6);
+ await station('helm');await p.evaluate(()=>DeckDemo.advance(5));assert.equal(await p.evaluate(()=>DeckDemo.steering.owner),7);
  // Noncaptain selection must not create a new manual route from a deck click.
  await p.locator('#routine-open').click();await p.locator('#crew-card-1').click();await p.locator('#crew-locate').click();assert.equal(await p.evaluate(()=>DeckDemo.selection),1);
  const old=await p.evaluate(()=>JSON.stringify(DeckDemo.sim.crew[1].path));await p.locator('#pause').evaluate(e=>e.click());await p.mouse.click(220,450);assert.equal(await p.evaluate(()=>JSON.stringify(DeckDemo.sim.crew[1].path)),old);await p.locator('#pause').evaluate(e=>e.click());

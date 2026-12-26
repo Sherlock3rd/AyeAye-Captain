@@ -1,0 +1,16 @@
+/* The canvas keeps the open sea; actions occupy small, explicit hit targets. */
+#station-wires{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#station-wires line{stroke:#f7d998;stroke-width:1.5;stroke-dasharray:3 3;opacity:.85}
+#station-wires circle{fill:#ffe6ad;stroke:#173b4c;stroke-width:1.5}
+#station-actions .station-action,#station-dock .station-action{width:48px;height:52px;min-width:48px;min-height:52px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform:none!important;touch-action:manipulation;border-radius:12px;box-shadow:0 3px 12px #061c3650}
+#station-actions .station-action[hidden],#station-dock[hidden]{display:none!important}
+.station-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.station-action span{font:10px/1.2 system-ui;pointer-events:none}
+#station-actions .station-action:focus-visible,#station-dock .station-action:focus-visible{outline:3px solid #fff1b9;outline-offset:3px}
+#station-actions .station-action:hover,#station-dock .station-action:hover{background:#295767;color:#fff4cd}
+#station-actions .station-action:disabled,#station-dock .station-action:disabled{opacity:.65}
+#station-dock{display:flex;gap:4px;align-items:center}
+#station-dock .station-action{position:static;pointer-events:auto;flex:none;background:#173b4c;color:#ffe0a2;border:1px solid #d7ba76}
+body.station-menu-open #bottom-nav>button:not(#ship-interact){display:none}
+body.station-menu-open #bottom-nav{align-items:center}
+#ship-interact>span{font-size:26px;line-height:1}

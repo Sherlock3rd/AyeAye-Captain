@@ -361,14 +361,30 @@ function create(scene){
   for(let k=0;k<3;k++){
     const base=group(root);base.position.y=-32*k;
     const floor=batch(base,p=>deckFloor(p,k));
+    // Shell walls have their own batches so interior views never erase furniture.
+    const wallParts={port:[],starboard:[],aft:[],front:[],partition:[],upper:[]};
     const cargo=batch(base,p=>{
-      if(k){liner(p,k);contents[k].forEach(a=>p(...a))}
-      else {fittings(p);contents[k].forEach(a=>p(...a))}
+      const emit=(...a)=>{
+        const [x,z,y,w,d,h]=a;
+        const kind=k===0&&x<=145&&y>=27?'upper':
+          k===0&&x<=145&&Math.abs(z)>=32?'side':
+          k===0&&x<=86&&y>=0?'aft':
+          k===0&&x>=137&&x<=144&&y>=0?'front':
+          k===1&&[178,215,381,424].some(v=>Math.abs(x-v)<2)&&Math.abs(z)>8?'partition':null;
+        if(kind)wallParts[kind==='side'?(z<0?'port':'starboard'):kind].push(a);else p(...a);
+      };
+      emit.line=p.line;
+      if(k){liner(emit,k);contents[k].forEach(a=>emit(...a))}
+      else {fittings(emit);contents[k].forEach(a=>emit(...a))}
       deckHatch(p,k);
+    });
+    const walls=Object.entries(wallParts).filter(([,parts])=>parts.length).map(([side,parts])=>{
+      const mesh=batch(base,p=>parts.forEach(a=>p(...a)));mesh.name='Interior wall '+side;
+      return {side,mesh};
     });
     const hull=[-1,1].map(s=>batch(base,p=>shell(p,k,s)));
     const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
-    levels.push({base,floor,cargo,hull,stairs});
+    levels.push({base,floor,cargo,hull,stairs,walls});
   }
   const rig=group(levels[0].base),trim=deckRig(rig,group,batch);
   const cabinRoof=batch(levels[0].base,p=>{p(109,0,27,62,91,3,timber);for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey)});
