@@ -720,7 +720,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
   }
 });
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView,focusCards,clearInput:()=>{keys.clear();command.clear()}});
-const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
+const hud=DeckHud({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 const portView=DeckPortsView({ports,motion,journal,sim,rescue,clearInput(){keys.clear();command.clear()}});
 const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');if(ports.state.pendingNavigation){journal.select(ports.state.pendingNavigation);ports.state.pendingNavigation=null;}}});
 const shoreView=DeckShoreView({shore,ports,sim,rescue,scene,camera,islandsView,sailors,person,renderer,stage,view,clearInput(){keys.clear();command.clear()}});

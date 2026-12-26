@@ -1,5 +1,5 @@
 /* Rearrange existing controls so their original behavior and keyboard actions stay connected. */
-window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput}){
+window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput}){
  const $=id=>document.getElementById(id),data=DeckHudData,r=living.routine;
  document.body.classList.add('captain-hud');
  const make=(tag,id,html,parent=document.body)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
@@ -56,24 +56,25 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  $('routine-crew').hidden=true;
  const controls=make('section','crew-controls','',panel);controls.append($('team'),$('focus'),$('log-open'));
  $('log-open').addEventListener('click',()=>panel.close());
- let crewId=null;
+ let crewId=null,personnelBoard=null;
  const crewOverview=make('button','crew-overview','全员总览',list);crewOverview.onclick=()=>{crewId=null;renderCrew()};
  for(const c of sim.crew){const b=make('button','crew-card-'+c.id,'',list);b.dataset.crew=String(c.id);b.onclick=()=>{crewId=c.id;renderCrew();if(innerWidth<=760)detail.scrollIntoView({block:'start'});else panel.scrollTop=0}}
  const roles={...DeckRoster.ROLES,captain:'船长',helmsman:'舵手'};
  function renderCrew(){
   const values=sim.crew.map(c=>data.morale(r.state.needs[c.id],rescue.state.tasks[c.id]));
-  overview.textContent='全船生活士气 '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' / 100 · '+sim.crew.filter(c=>!c.ashore).length+'人在船 / '+sim.crew.filter(c=>c.ashore).length+'人离船 · 生病 '+r.state.needs.filter(n=>n.sick).length+'人 · 受伤 '+rescue.state.tasks.filter(t=>t.injured).length+'人';
-  for(const c of sim.crew){const b=$('crew-card-'+c.id);const portrait=document.querySelector('#team [data-id="'+c.id+'"] img')?.src;const face=(portrait?'<img alt="" src="'+portrait+'">':'')+'<span><b>'+c.name+'</b><small>'+(roles[c.role]||c.role)+(c.ashore?' · 已离船':' · 士气 ')+values[c.id]+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId);b.title=c.ashore?'已离船，可在港口重新招募':'在船'}
+  overview.classList.add('person-metrics');overview.innerHTML=DeckPersonnel.metrics(sim,ports,rescue);
+  for(const c of sim.crew){const b=$('crew-card-'+c.id);const portrait=document.querySelector('#team [data-id="'+c.id+'"] img')?.src;const face=(portrait?'<img alt="" src="'+portrait+'">':'')+'<span><b>'+c.name+'</b><small>'+(roles[c.role]||c.role)+(c.ashore?' · 离船候补':c.portAway?' · 上岸活动':' · 在船服役')+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId);b.title=c.ashore?'已离船，可在港口重新招募':'在船'}
   crewOverview.setAttribute('aria-pressed',crewId===null);
-  if(crewId===null){detail.innerHTML='<div class="dossier-kicker">NEMESIS / 人员配置</div><h3>全船正在执行</h3><p>点击左侧任一船员，查看个人档案、实时需求和当前行动。</p><div class="crew-table">'+sim.crew.map(c=>{const n=r.state.needs[c.id],t=rescue.state.tasks[c.id];return '<button data-person="'+c.id+'"><b>'+c.name+'</b><span>'+(roles[c.role]||c.role)+'</span><span>'+(t.injured?'受伤':n.sick?'生病':'健康')+'</span><span>'+(t.action||'值守')+'</span></button>'}).join('')+'</div>';detail.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{crewId=Number(b.dataset.person);renderCrew()});return;}
+  if(crewId===null){if(!detail.querySelector('#crew-results'))personnelBoard=DeckPersonnel.overview(detail,{sim,ports,rescue,needs:r.state.needs,select(id){crewId=id;renderCrew()},contracts(){panel.close();window.DeckDemo.portView.openCrew()}});else personnelBoard.render();return;}
+
   const c=sim.crew[crewId],n=r.state.needs[crewId],t=rescue.state.tasks[crewId];
   const portrait=document.querySelector('#team [data-id="'+crewId+'"] img')?.src;
   const meter=(name,value)=>'<div class="crew-meter"><span>'+name+'</span><b>'+Math.round(value)+' / 100</b><meter max="100" value="'+value+'"></meter></div>';
-  const j=r.jobs.get(crewId),job=j?.kind==='rest'&&j.pose==='sleep'?j.name:t?.action||'舵楼值守';
-  const html='<div class="dossier-kicker">PERSONNEL / 船员 '+String(crewId+1).padStart(2,'0')+'</div><div class="dossier-person">'+(portrait?'<img alt="'+c.name+'" src="'+portrait+'">':'')+'<div><h3>'+c.name+'</h3><p>'+(roles[c.role]||c.role)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',values[c.id])+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('瞄准',c.aim??DeckRoster.aim[c.id])+'</div><h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+(roles[c.role]||c.role)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z)+'</div><button id="crew-locate">定位此船员 →</button>';
+  const j=r.jobs.get(crewId),job=c.ashore?'离船候补':c.portAway?'上岸活动':j?.kind==='rest'&&j.pose==='sleep'?j.name:t?.action||'舵楼值守';
+  const html='<div class="dossier-kicker">PERSONNEL / 船员 '+String(crewId+1).padStart(2,'0')+'</div><div class="dossier-person">'+(portrait?'<img alt="'+c.name+'" src="'+portrait+'">':'')+'<div><h3>'+c.name+'</h3><p>'+(roles[c.role]||c.role)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',values[c.id])+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('瞄准',c.aim??DeckRoster.aim[c.id])+'</div><h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+(roles[c.role]||c.role)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(c.ashore?'已离船':c.portAway?'港口岸上':(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z))+'</div><button id="crew-locate">定位此船员 →</button>';
 
   if(detail.innerHTML!==html)detail.innerHTML=html;
-  $('crew-locate').disabled=!!c.ashore;$('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
+  $('crew-locate').disabled=!!c.ashore||!!c.portAway;$('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }
  const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；自动缩放显示任务点与航行目标。</p>');
  mapOpen.onclick=()=>{clearInput();renderMap();map.showModal()};$('chart-close').onclick=()=>map.close();
@@ -110,7 +111,7 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  }
 
  function workspace(dialog,title,subtitle){dialog.classList.add('management');const header=make('div',dialog.id+'-header','<div><small>NEMESIS / 航行管理</small><h2>'+title+'</h2><p>'+subtitle+'</p></div><button aria-label="关闭'+title+'">关闭 ×</button>',dialog);header.className='management-header';header.querySelector('button').onclick=()=>dialog.close();dialog.prepend(header);return header;}
- workspace(panel,'船员档案','总览 / 个人详情 / 行为状态');
+ workspace(panel,'船员议事厅','职位部署 / 全员名册 / 人物档案');
  panel.querySelector(':scope > h2').hidden=true;$('routine-close').hidden=true;
  const crewLayout=make('div','crew-layout','',panel);crewLayout.append(list,detail);panel.insertBefore(crewLayout,$('routine-overview'));
  $('routine-overview').hidden=true;controls.hidden=true;

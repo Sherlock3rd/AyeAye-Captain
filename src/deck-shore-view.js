@@ -1,12 +1,13 @@
 ﻿window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,sailors,person,stage,clearInput}){
  const T=THREE,$=id=>document.getElementById(id),make=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;document.body.append(e);return e};
- const bar=make('section','shore-toolbar','<div><small>OUTPOST / 港口生活</small><h2 id="shore-title"></h2><p id="shore-status"></p></div><div id="shore-destinations"></div><div class="shore-footer"><button id="shore-recall">鸣钟召回 · 离港</button><button id="shore-camera">跟随船长</button><button id="shore-roster-toggle">船员动向</button><button id="shore-pause">暂停 / 继续</button></div>');
+ const bar=make('section','shore-toolbar','<div><small>OUTPOST / 港口生活</small><h2 id="shore-title"></h2><p id="shore-status"></p></div><div id="shore-destinations"></div><div class="shore-footer"><button id="shore-recall">鸣钟召回 · 离港</button><button id="shore-camera">跟随船长</button><button id="shore-crew-overview">船员总览</button><button id="shore-roster-toggle">船员动向</button><button id="shore-pause">暂停 / 继续</button></div>');
  const roster=make('section','shore-roster','');roster.hidden=true;
  const gold=make('div','gold-resource','');gold.setAttribute('aria-live','off');
  const marker=new T.Mesh(new T.RingGeometry(8,10,32),new T.MeshBasicMaterial({color:'#ffe1a0',side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;
  const puppets=sim.crew.map(c=>person(scene,c.id));
  const labels=Object.entries(shore.locations).map(([id,p])=>{const e=make('button','shore-label-'+id,p.name);e.className='shore-label';e.onclick=()=>{clearInput();shore.go(id)};const b=document.createElement('button');b.id='shore-go-'+id;b.textContent=p.name;b.onclick=e.onclick;$('shore-destinations').append(b);return {id,p,e};});
  let close=false,lastRoster=-1;
+ $('shore-crew-overview').onclick=()=>{clearInput();$('routine-open').click()};
  $('shore-pause').onclick=()=>$('pause').click();
  $('shore-recall').onclick=()=>{clearInput();shore.recall()};$('shore-camera').onclick=()=>{close=!close;$('shore-camera').textContent=close?'港口全景':'跟随船长'};$('shore-roster-toggle').onclick=()=>roster.hidden=!roster.hidden;
  function town(){return islandsView.entries.find(e=>e.island.port===ports.state.docked)?.town;}

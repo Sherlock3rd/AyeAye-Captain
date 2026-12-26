@@ -12,7 +12,7 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
  function render(){
   const s=ports.state,p=ports.port(),m=s.mission,safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
   $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
-  for(const id of Object.keys(tabs))$('port-tab-'+id).setAttribute('aria-pressed',String(tab===id));$('port-content').replaceChildren();$('port-actions').replaceChildren();
+  for(const id of Object.keys(tabs))$('port-tab-'+id).setAttribute('aria-pressed',String(tab===id));$('port-content').classList.remove('personnel-content');$('port-content').replaceChildren();$('port-actions').replaceChildren();
   if(tab==='board'){
    const current=card('当前委托',missionText(m));
    if(m){const destination=ports.ready()?DeckWorld.ports.find(p=>p.id===(['fish','pirates'].includes(m.id)?m.from:m.to)):m.target;
@@ -24,8 +24,7 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
    if(!safe)card('集市未开放','靠泊后可买卖商品及补给。任务封存货物不参与普通库存交易。');
    for(const [key,name]of Object.entries(DeckLife.names)){const c=card(name,'船上 '+window.DeckDemo.life.stock[key]+' · 港存 '+(p?s.markets[p.id][key]:'—')+' · 买价 '+(ports.price(key)||'—')+' / 卖价 '+(ports.price(key,true)||'—'));for(const n of [1,5]){button(c,'买 '+n,()=>ports.trade(key,n),!safe,'buy-'+key+'-'+n);button(c,'卖 '+n,()=>ports.trade(key,n,true),!safe,'sell-'+key+'-'+n);}}
   }else if(tab==='crew'){
-   const payroll=card('工资账本','每日零点自动结算，在港与航行均计时；船长不领工资。每日总额 '+ports.dailyWages()+' 金币 · 欠薪 '+ports.debt()+' 金币。');button(payroll,'补发欠薪',()=>ports.payWages(),!safe||!ports.debt(),'pay-wages');card('船员契约','现有角色保留身份、模型与台词；离船人员退出全部工作。保留至少 6 人，船长与舵手不可解雇。再招募费用 120 金币。');
-   for(const c of sim.crew){const row=card(c.name+' · '+(DeckRoster.ROLES[c.role]||({captain:'船长',helmsman:'舵手'}[c.role])),c.ashore?'候补 / 可重新雇佣':rescue.state.tasks[c.id]?.action||'在船');make('p','',row,'日薪 '+ports.wage(c)+' 金币 · 欠薪 '+(s.wages.owed[c.id]||0));button(row,c.ashore?'招募 · 120 金币':'解雇',()=>ports.personnel(c.id,!!c.ashore),!safe||[6,7].includes(c.id),'personnel-'+c.id);}
+   DeckPersonnel.contracts($('port-content'),{sim,ports,rescue,safe:()=>ports.safe()&&(!shore||shore.canUse('crew')),onOverview(){panel.close();$('routine-open').click()}});
   }else if(tab==='yard'){
    const cost=ports.repairCost(),r=card('船坞维修','修复船壳、桅杆、船舵并排水。当前报价 '+cost+' 金币。');button(r,'确认维修',()=>ports.repair(),!safe||!cost,'port-repair');
    for(const [key,name,desc]of [['sails','帆装','每级增加 6% 驱动力'],['pumps','排水泵','每级增加 20% 工作排水量']]){const level=s.upgrades[key],c=card(name+' '+level+'/3',desc+'；'+(level>=3?'已达上限':'下级 '+180*(level+1)+' 金币'));button(c,'改造',()=>ports.upgrade(key),!safe||level>=3,'upgrade-'+key);}
@@ -35,5 +34,5 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
  open.onclick=()=>{clearInput();if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}render();panel.showModal()};$('port-close').onclick=()=>panel.close();
  const badge=make('button','harbor-badge',document.body);badge.onclick=()=>open.click();
  let last=0;function draw(){const p=ports.port();badge.textContent=p?'⚓ '+p.name+' · 上岸整备':'⚑ '+(ports.state.mission?missionText(ports.state.mission):'港口与委托');badge.title='打开港口事务';if(panel.open&&performance.now()-last>500){last=performance.now();/* explicit actions refresh the form without moving keyboard focus */}}
- return {draw,render,panel,open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){tab=key;render();if(!panel.open)panel.showModal()}};
+ return {draw,render,panel,openCrew(){tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){tab=key;render();if(!panel.open)panel.showModal()}};
 };
