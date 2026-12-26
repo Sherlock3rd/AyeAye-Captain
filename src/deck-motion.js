@@ -45,14 +45,14 @@
       }
 
       // Hull inertia slows both sail orders and the resistance of head seas.
-      const target=s.anchored?0:CRUISE*(1+(s.speedBonus||0))*Math.pow(s.sail,.78)*damage*(1-.4*r*Math.sqrt(r))*(s.wind?.drive??1);
+      const target=s.anchored||s.harborHold?0:CRUISE*(1+(s.speedBonus||0))*Math.pow(s.sail,.78)*damage*(1-.4*r*Math.sqrt(r))*(s.wind?.drive??1);
       const old=s.speed;
       const tau=s.anchored?.46:old>target?1.32:2.15;
       s.speed=target+(old-target)*exp(-dt/tau);
       if(target===0 && s.speed<.015) s.speed=0;
       const leg=dt*(old+s.speed)*.5;
       s.distance+=leg/3600;
-      const drift=leg*UNITS_PER_KNOT;
+      const drift=s.harborHold?0:leg*UNITS_PER_KNOT;
       s.travel+=drift;
       const heading=s.heading*PI/180;
       s.north+=drift*cos(heading);

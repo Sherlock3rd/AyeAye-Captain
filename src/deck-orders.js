@@ -86,8 +86,10 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     delay=1.1;
     onSpeak(6,state.pending);
   }
+  const apiGate=key=>!motion.state.harborOrderGate||motion.state.harborOrderGate(key);
   function issue(key){
     if(flood.sinking||typeof key!=='string'||!Object.hasOwn(labels,key))return false;
+    if(apiGate(key)===false)return false;
     const p=planned();
     const tactical=Object.hasOwn(maneuvers,key);
     if(tactical&&!duel||duel&&!duel.permit(key,p))return false;

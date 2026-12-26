@@ -8,13 +8,15 @@ function create(scene,world){
   const particles=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),3200);
   const air=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({
     transparent:true,opacity:.79,depthWrite:false}),120);
-  for(const m of [particles,air]){
+  const reefRocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial(),512);
+  reefRocks.name='Natural reef outcrops';
+  for(const m of [particles,air,reefRocks]){
     scene.add(m);m.frustumCulled=false;m.visible=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
   }
   particles.name='Breakers and landmarks';air.name='Wind streamers';
   const o=new T.Object3D(),color=new T.Color(),point=new T.Vector3();
   const wake=[],stats={foam:0,trail:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0};
-  let n=0,a=0,last=-10;
+  let n=0,a=0,rockCount=0,last=-10;
   function put(x,y,z,w,h,d,c,angle=0,roll=0,stream=false){
     const mesh=stream?air:particles;
     if(min(w,h,d)<.08||(stream?a:n)>=mesh.instanceMatrix.count)return;
@@ -121,22 +123,18 @@ function create(scene,world){
     }
   }
   function rock(s,q){
+    // Islands already have a continuous shared landscape. Collision geometry is not scenery.
+    if(q.id?.startsWith('island-'))return;
     const p=local(s,q);
     if(abs(p.x)>1900||abs(p.z)>1850)return;
     stats.reefs++;
     const x=310+p.x,z=p.z,h=s.heading*rad,r=q.r;
     const seed=q.north*.004+q.east*.015;
-    // Individual volcanic columns rise out of a single dark waterline.
-    for(let i=0;i<14;i++){
-      const angle=i*2.4+seed-h,f=i/14;
-      const u=x+cos(angle)*r*f*.77,v=z+sin(angle)*r*f*.77;
-      const high=(1-f*.78)*(.78+.4*random(i))*r;
-      const w=r*(.42+.21*random(i+37));
-      const a=h+i*.27;
-      put(u,-87+high*.16,v,w,35+high*.52,w*.8,0x263443,a);
-      put(u,-70+high*.55,v,w*.8,high*.58,w*.76,i%3?0x4b5360:0x414752,a);
-      put(u,-69+high*.86,v,w*.64,high*.16,w*.6,0x737779,a);
-      put(u,-69+high*.955,v,w*.6,2.3,w*.57,i%4?0x9c9580:0x91a861,a);
+    for(let i=0;i<8&&rockCount<512;i++){
+      const angle=i*2.4+seed-h,f=i/8,u=x+cos(angle)*r*f*.72,v=z+sin(angle)*r*f*.72;
+      const width=r*(.3+.12*random(i+seed)),height=r*(.14+.23*(1-f));
+      o.position.set(u,-72+height*.35,v);o.scale.set(width,height,width*.7);o.rotation.set(.12*sin(seed+i),h+i*.61,.15*cos(i));o.updateMatrix();
+      reefRocks.setMatrixAt(rockCount,o.matrix);reefRocks.setColorAt(rockCount++,color.set(i%3?0x647370:0x8b8d7c));
     }
     for(let j=0;j<49;j++){
       const a=j*.128-h,k=r*(1.12+.16*sin(3*s.time+j*8));
@@ -179,8 +177,8 @@ function create(scene,world){
     }
   }
   function draw(s,d,channel,mode,sink){
-    n=a=0;
-    particles.visible=air.visible=false;
+    n=a=rockCount=0;
+    particles.visible=air.visible=reefRocks.visible=false;
     Object.assign(stats,{foam:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0});
     if(mode!=='ship')return;
     const r=min(1,s.speed/7.2)*max(0,1-sink*3);
@@ -190,8 +188,8 @@ function create(scene,world){
     stats.streaks=a;
     landmarks(s,d);
     for(const q of channel.state.reefs)rock(s,q);
-    for(const m of [particles,air]){
-      m.count=m===air?a:n;m.visible=!!m.count;
+    for(const m of [particles,air,reefRocks]){
+      m.count=m===reefRocks?rockCount:m===air?a:n;m.visible=!!m.count;
       if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
     }
   }

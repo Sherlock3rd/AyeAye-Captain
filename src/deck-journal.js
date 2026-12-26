@@ -21,7 +21,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(!point||!Number.isFinite(point.north)||!Number.isFinite(point.east)||Math.abs(point.north)>1e7||Math.abs(point.east)>1e7)return false;
   if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
-  if(harborMode&&motion.state.docked){const ports=root.DeckDemo?.ports;if(!ports||!ports.leave())return false;}
+  if(harborMode){const ports=root.DeckDemo?.ports;if(ports&&!ports.authorizeNavigation(point))return false;}
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
   tack=0;tackUntil=0;
   state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
@@ -30,7 +30,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   orders.issue('sail100');
   notify('航向已记下：'+state.target.name+'。舵手按目标航行，近点收帆。');return true;
  }
- function cancel(){if(!state.target)return false;record('取消前往'+state.target.name+'的导航。','navigation');state.target=null;state.status='导航已取消，保持当前航向';return true}
+ function cancel(){if(harborMode)root.DeckDemo?.ports.cancelApproach();if(!state.target)return false;record('取消前往'+state.target.name+'的导航。','navigation');state.target=null;state.status='导航已取消，保持当前航向';return true}
  function update(){
   if(life.state.day!==day){
    const previous=state.days.find(p=>p.day===day);if(previous)previous.events.push({time:86400,text:'本日航程 '+(motion.state.distance-startDistance).toFixed(2)+' 海里。',kind:'summary'});

@@ -68,7 +68,7 @@ const voyage=DeckVoyage.create({motion,duel,onEvent:flash,onCollision:hit=>{cons
 const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
 const journal=DeckJournal.create({life,motion,helm,orders,channel,voyage,duel,flood,notify:flash,harborMode:true});
-const ports=DeckPorts.create({motion,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,notify:flash,onPersonnel(c){living.routine.social.finish("人员变更");living.routine.cancel(c.id);living.jobs.delete(c.id);talk.cancel();}}),islandsView=DeckIslandsView(scene,motion);
+const ports=DeckPorts.create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,notify:flash,onPersonnel(c){living.routine.social.finish("人员变更");living.routine.cancel(c.id);living.jobs.delete(c.id);talk.cancel();}}),islandsView=DeckIslandsView(scene,motion);
 const fx=DeckFloodFX.create(scene,world);
 const visibleDeck=c=>max(0,c.deck);
 const monitor=DeckMonitor.create($('monitor-canvas'),id=>select(id,true),k=>view(k));
@@ -476,7 +476,7 @@ function advance(step){
   const s=motion.state;
 
   if(step>0){
-    ports.update();if(motion.state.docked){
+    ports.update(step);if(motion.state.docked){
       clock+=step;shore.update(step);sim.update(step);helm.update(step,0,s,false,null);
       const timeScale=life.state.scale;
       living.routine.state.meeting.day=life.state.day;
@@ -722,9 +722,14 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView,focusCards,clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 const portView=DeckPortsView({ports,motion,journal,sim,rescue,clearInput(){keys.clear();command.clear()}});
-const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');if(ports.state.pendingNavigation){journal.select(ports.state.pendingNavigation);ports.state.pendingNavigation=null;}}});
+const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');}});
 const shoreView=DeckShoreView({shore,ports,sim,rescue,scene,camera,islandsView,sailors,person,renderer,stage,view,clearInput(){keys.clear();command.clear()}});
 portView.bindShore(shore);shore.update(0);
+motion.state.harborOrderGate=key=>{
+ if(ports.state.docked&&['sail50','sail100','weigh'].includes(key))return false;
+ if(['weighing','awaiting','berthing','anchoring'].includes(ports.state.phase)&&['sail50','sail100'].includes(key))return false;
+ return true;
+};
 const journalView=DeckJournalView({journal,life,motion,hud,voyage,clearInput(){keys.clear();command.clear()}});
 const drawHud=hud.draw;hud.draw=()=>{drawHud();journalView.draw()};
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
@@ -771,7 +776,7 @@ $('reef-drill').onclick=()=>{
   flash(steering.engaged?'船长掌舵 · 请自行绕礁或交还舵手':'前方有礁石 · 观察岑舟操舵');
 };
 $('up').onclick=()=>stairs(-1);$('down').onclick=()=>stairs(1);
-function magnify(f){zoom=clamp(zoom*f,.66,4)}
+function magnify(f){if(ports.state.docked){shoreView.magnify(f);return;}zoom=clamp(zoom*f,.66,4)}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
 $('release').onclick=()=>{};
 $('pause').onclick=setPause;$('follow').onclick=setFollow;
@@ -806,6 +811,12 @@ stage.onpointermove=e=>{
   const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
   if(Math.hypot(x-p.sx,y-p.sy)>4)p.moved=true;
   if(!p.moved){return}
+  if(ports.state.docked){
+    p.x=x;p.y=y;
+    if(p.touch&&touches().length>=2){const now=pinchState();if(pinch&&now&&pinch.span>0)shoreView.magnify(now.span/pinch.span);pinch=now;}
+    else if(!p.touch||!touchLock)shoreView.rotate(p.touch?-dx:dx,dy);
+    return;
+  }
   if(p.touch){
     p.x=x;p.y=y;
     if(touches().length>=2){
@@ -869,7 +880,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
-window.DeckDemo={sim,view,ports,portView,shore,shoreView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={sim,view,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},

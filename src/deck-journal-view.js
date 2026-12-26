@@ -33,7 +33,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  $('mission-deliver').onclick=()=>{journal.deliver();refresh()};
  const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-to-a">地点 A</button><button id="chart-to-b">地点 B · 任务</button><button id="chart-cancel">取消导航</button></div><p>点击海图上的水面指定目标；点 A / B 标记可直接导航。金色旗帜为当前目标，虚线为目标方向。近点收帆，手动掌舵与海战优先。</p>');
  $('map-side').prepend(navigation);
- if(s.harborMode){$('chart-to-a').textContent='晨潮港';$('chart-to-b').textContent='铁湾港';navigation.querySelector('p:last-child').textContent='点击海图水面规划航路。近点收帆后，在港口事务申请靠泊。';}
+ if(s.harborMode){$('chart-to-a').textContent='晨潮港';$('chart-to-b').textContent='铁湾港';navigation.querySelector('p:last-child').textContent='点击海图水面规划航路。靠近港口时点击停靠，船只到位抛锚后下船。离港先召回、收锚，再选地点扬帆。';}
  $('chart-to-a').onclick=()=>{journal.select(journal.points[0]);draw()};$('chart-to-b').onclick=()=>{journal.select(journal.points[1]);draw()};$('chart-cancel').onclick=()=>{journal.cancel();draw()};
  const manifest=make('p','cargo-contract',$('cargo-detail'));manifest.className='journal-note';
  const status=make('button','navigation-target',document.body);status.onclick=()=>{$('map-open').click()};
