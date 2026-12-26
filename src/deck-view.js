@@ -44,7 +44,7 @@ function clearance(k,x){
   }
   return [x<184||x>402?-5:-9,min(radius,15)];
 }
-const sim=DeckRoutes.create(DeckRoster.fresh().crew,clearance);
+const sim=DeckRoutes.create(DeckRoster.fresh().crew,clearance,{capstan:true});
 const captain=sim.addCaptain(),helm=DeckHelm.create(sim,talk.speak),steering=helm.state;
 sim.enlist(DeckRoster.reserve());
 const mate=sim.crew[7],role=p=>p===captain?'主控':p===mate?'舵手':DeckRoster.ROLES[p.role];
@@ -123,7 +123,7 @@ function manifest(group){
 $('other-watch').onclick=()=>manifest(1-watch);
 $('aboard').textContent=sim.crew.length+' 人';
 manifest(0);
-let w,h,clock=0,selected=captain.id,mode='ship',follow=false,paused=false;
+let w,h,clock=0,selected=captain.id,mode='ship',follow=false,paused=false,cardCamera=null;
 let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
@@ -153,6 +153,19 @@ function resize(){
 }
 addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
 const isSolo=()=>Number.isInteger(+mode);
+const isCloseView=()=>allowed({deck:0})&&(follow||mode==='0'||(mode==='ship'||mode==='cut')&&zoom>=1.65);
+function focusCards(active){
+  if(active){
+    if(cardCamera)return;
+    const saved={mode,selected,yaw,tilt,zoom,panX,panY,follow};
+    view('0');cardCamera=saved;selected=captain.id;yaw=.08;tilt=.78;zoom=1;
+    keys.clear();command.clear();fold('helm',true);fold('monitor',true);command.debug(false);updateHud();
+  }else if(cardCamera){
+    const saved=cardCamera;cardCamera=null;
+    if(duel.locked()||combat.result||flood.sinking){view('ship');return}
+    ({mode,selected,yaw,tilt,zoom,panX,panY,follow}=saved);updateHud();
+  }
+}
 function allowed(c){
   if(c.deck===-1&&!world.levels[0].base.getObjectByName('Captain cabin roof').visible)return false;
   return mode==='cut'||mode==='section'||(mode==='ship'?visibleDeck(c)===0:+mode===visibleDeck(c));
@@ -160,10 +173,12 @@ function allowed(c){
 function view(next){
   if((duel.locked()||combat.result)&&next!=='ship')return;
   if(flood.sinking&&next!=='ship')return;
+  if(cardCamera){living.routine.social.leaveCaptain();focusCards(false)}
   mode=String(next);panX=panY=0;zoom=1;follow=false;
   updateHud();
 }
 function reset(){
+  if(cardCamera){living.routine.social.leaveCaptain();focusCards(false)}
   yaw=.49;tilt=mode==='ship'?.52:mode==='cut'?.42:.83;
   zoom=1;panX=panY=0;follow=false;updateHud();
 }
@@ -181,6 +196,7 @@ function select(id,locate=false){
 }
 function setFollow(){
   if(flood.sinking||duel.locked()||combat.result)return;
+  if(cardCamera){living.routine.social.leaveCaptain();focusCards(false)}
   follow=!follow;
   if(follow){mode=String(visibleDeck(sim.crew[selected]));panX=panY=0}
   zoom=1;updateHud();
@@ -344,7 +360,16 @@ function cameraFrame(dt,snap){
   const width=reserve?(boat?532:510)*abs(c)+101*abs(s)+5:ll*abs(c)+145*abs(s)+12;
   const height=hh*u+(ll*(boat?.73:.82)*abs(s)+106*abs(c))*v+10;
   const fit=max(.1,min(max(100,spaceX)/max(width,320),spaceY/height));
-  const framing=null;
+  let framing=null;
+  const cards=living.routine.social.state.active;
+  if(cardCamera&&cards?.captain){
+    const a=sim.crew[cards.actors[0]],b=sim.crew[cards.actors[1]];
+    const center=new T.Vector3((a.x+b.x)/2,shipFloor(0)+10,(a.z+b.z)/2+8).applyMatrix4(world.root.matrixWorld);
+    const panel=$('social-cards'),panelTop=panel&&!panel.hidden?panel.getBoundingClientRect().top:h-220;
+    const top=h<500?90:120,bottom=w<700?h-panelTop+24:110,left=24,right=w>=700?360:24;
+    const availableW=max(180,w-left-right),availableH=max(120,h-top-bottom);
+    framing={x:center.x,y:center.y,z:center.z,fit:min(availableW/76,availableH/64,8),dx:(right-left)/2,dy:(top-bottom)/2};
+  }
   const base=framing?framing.fit:follow?min(w/164,h/115):fit;
   const chosen=visualFeet(tracked).applyMatrix4(world.root.matrixWorld);
   const nextX=framing?framing.x:follow?chosen.x:boat?322:310;
@@ -557,13 +582,14 @@ function hit(x,y){
 }
 function tap(x,y){
   if(flood.sinking||duel.locked()||combat.result)return;
-  if(allowed({deck:0})&&world.levels[0].base.visible){
+  if(cardCamera)return;
+  if(isCloseView()&&world.levels[0].base.visible){
     const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera);
     const visible=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
     const hit=ray.intersectObject(world.root,true).find(h=>visible(h.object));
     let o=hit?.object;while(o){if(o===world.capstan){$('quick-anchor').click();return}o=o.parent;}
   }
-  if(allowed({deck:0})&&world.wheel.visible){
+  if(isCloseView()&&world.wheel.visible){
     const screen=project(world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)));
     if(Math.hypot(x-screen.x,y-screen.y)<max(11,9*scale)){
       if(!steering.engaged&&!steering.approaching)toggleHelm();
@@ -679,14 +705,14 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     if(!steering.engaged)steering.course=steering.heading;
   }
 });
-const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView:()=>isSolo()&&+mode===0||mode==='ship'&&zoom>=1.65||mode==='cut',clearInput:()=>{keys.clear();command.clear()}});
+const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView,focusCards,clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 const journalView=DeckJournalView({journal,life,motion,hud,voyage,clearInput(){keys.clear();command.clear()}});
 const drawHud=hud.draw;hud.draw=()=>{drawHud();journalView.draw()};
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
 const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首中轴绞盘',deck:0,x:465,y:198,z:0}];
 const interactions=DeckInteractions({stations,
- state:()=>({blocked:duel.locked()||!!combat.result||flood.sinking||living.fishing.stats.active,anchored:motion.state.anchored,anchorBusy:!!orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)),helming:steering.engaged||steering.approaching}),
+ state:()=>({close:isCloseView(),blocked:duel.locked()||!!combat.result||flood.sinking||living.fishing.stats.active||!!living.routine.social.state.active?.captain,anchored:motion.state.anchored,anchorBusy:!!orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)),helming:steering.engaged||steering.approaching}),
  act(p){
   const currentMode=mode,currentZoom=zoom;select(captain.id,true);if(mode!==currentMode)view(currentMode);zoom=currentZoom;
   if(p.id==='helm'){toggleHelm();return}
@@ -705,7 +731,7 @@ function drawSpeech(){
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
   return [{...e,key:'crew-'+e.id,head:at(0,24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
-   name:e.to?e.name+' → '+e.to:e.name,color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='critical'?30:0)}];
+   name:e.to?e.name+' → '+e.to:e.name,color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
  });
  duel.all.forEach((d,i)=>{
   const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);
@@ -796,6 +822,7 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=touches().length>=2?pinchState():null;if(!touches().length)touchLock=false};
 addEventListener('keydown',e=>{
+  if(cardCamera&&e.code==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();living.routine.social.leaveCaptain();focusCards(false);return}
   if(living.fishing.stats.active&&!document.querySelector('dialog[open]')){if(e.code==='Escape'){e.preventDefault();living.stop();return}if(!['Space','KeyB'].includes(e.code))return}
   if($('journal').open){if(e.code==='KeyL'&&!e.repeat)$('journal').close();return}
   if(document.querySelector('dialog[open]'))return;

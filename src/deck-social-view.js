@@ -1,12 +1,13 @@
-window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMode,camera}){
+window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMode,camera,isCloseView,focusCards}){
  const model=routine.social,$=id=>document.getElementById(id);
  const join=document.createElement('button');join.id='social-card-join';join.textContent='加入牌局';join.hidden=true;document.body.append(join);
  const panel=document.createElement('section');panel.id='social-cards';panel.hidden=true;panel.setAttribute('aria-label','猜单双牌局');
  panel.innerHTML='<strong>甲板牌局 · 猜单双</strong><p id="cards-status" aria-live="polite"></p><div><button id="cards-odd">猜单</button><button id="cards-even">猜双</button><button id="cards-again" hidden>再来一局</button><button id="cards-leave">离席</button></div><small>翻开 1—10 点的牌，猜中单双即赢；不扣金币或物资。</small>';document.body.append(panel);
  const style=document.createElement('style');style.textContent='#social-card-join{position:fixed;z-index:14;padding:8px 12px;border:1px solid #e2bd71;border-radius:18px;background:#203d48;color:#ffe4ae;font-size:12px;min-height:38px}#social-cards{position:fixed;z-index:24;bottom:100px;left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 32px));box-sizing:border-box;padding:14px;background:#142c3df5;color:#ffe6b5;border:1px solid #d3ac67;border-radius:12px}#social-cards button{min-height:44px;padding:7px 12px;margin:3px}#social-cards small{display:block;color:#b9ccd0;font-size:11px;margin-top:8px}#social-cards[hidden],#social-card-join[hidden]{display:none}';style.textContent+='#social-cards>div{display:flex;flex-wrap:wrap;gap:4px}#social-cards button{display:inline-block;width:auto;flex:1;margin:0}#social-cards button[hidden]{display:none}@media(min-width:700px){#social-cards{left:auto;right:18px;transform:none;bottom:110px}}';document.head.append(style);
- join.onclick=()=>{if(!model.join())flash('船长正忙，或牌局已经散场')};
+ let focused=false;
+ join.onclick=()=>{if(!isCloseView()||document.querySelector('dialog[open]'))return;if(!model.join())flash('船长正忙，或牌局已经散场');else{focusCards(true);focused=true}};
  const quick=document.createElement('button');quick.id='quick-cards';quick.className='station-action';quick.hidden=true;quick.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5Z M12 7l3 5-3 5-3-5Z"/></svg><span>牌局</span>';quick.setAttribute('aria-label','加入当前甲板牌局');
- quick.onclick=()=>{join.onclick();$('ship-interact').click()};
+ quick.onclick=()=>{if(!isCloseView())return;$('ship-interact').click();join.onclick()};
  // The dock is created later by DeckView; append once it exists.
  $('cards-odd').onclick=()=>model.guess('odd');$('cards-even').onclick=()=>model.guess('even');$('cards-again').onclick=model.nextRound;$('cards-leave').onclick=model.leaveCaptain;
  const debug=document.createElement('section');debug.innerHTML='<b>同伴事件预演</b><button id="debug-cards">牌局</button><button id="debug-brawl">斗殴</button><button id="debug-romance">悄悄话</button>';$('debug').append(debug);
@@ -18,16 +19,26 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
  });
  const mat=StackShip.group(world.levels[0].base);mat.name='Cards on sailcloth';
  StackShip.batch(mat,p=>{p(0,0,.1,17,10,.3,'#385a68');for(let n=0;n<5;n++){p(n*2.5-5,0,.4,2,3,.3,n<2?'#ecd9ab':'#9c3d37');p(n*2.5-5,0,.71,.8,1,.1,'#f8e9cb')}});
+ const face=document.createElement('canvas');face.width=128;face.height=176;const ctx=face.getContext('2d');
+ const texture=new THREE.CanvasTexture(face);texture.magFilter=THREE.NearestFilter;
+ const reveal=new THREE.Mesh(new THREE.PlaneGeometry(7,10),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
+ reveal.name='Revealed playing card';mat.add(reveal);reveal.position.set(0,1.4,0);reveal.rotation.x=-Math.PI/2;
+ let lastCard=-1;
+ function paintCard(value){if(lastCard===value)return;lastCard=value;ctx.fillStyle=value?'#fff1cf':'#8c2938';ctx.fillRect(0,0,128,176);ctx.strokeStyle='#d7aa5c';ctx.lineWidth=8;ctx.strokeRect(7,7,114,162);ctx.fillStyle=value?'#9b2433':'#edcb81';ctx.font='bold 80px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value||'?',64,88);texture.needsUpdate=true;}
  const ray=new THREE.Raycaster();
+ const compact=document.createElement('style');compact.textContent='@media(max-width:699px) and (max-height:650px){#social-cards{bottom:92px;padding:9px;width:calc(100vw - 16px);font-size:12px}#social-cards p{margin:7px 0}#social-cards small{display:none}#social-cards button{padding:5px;font-size:12px}}@media(max-height:500px) and (min-width:700px){#social-cards{bottom:90px;padding:10px}#social-cards small{display:none}}';document.head.append(compact);
  function draw(clock){
   props.forEach(p=>p.card.visible=p.shell.visible=false);mat.visible=false;join.hidden=true;
   if(!quick.parentNode&&$('station-dock'))$('station-dock').append(quick);
-  const e=model.state.active;panel.hidden=!e?.captain;quick.hidden=!(e?.kind==='cards'&&e.phase==='play'&&!e.captain);
+  const e=model.state.active,close=isCloseView(),modal=!!document.querySelector('dialog[open]');
+  if(focused&&!e?.captain){focusCards(false);focused=false}
+  panel.hidden=!e?.captain||!close||modal;quick.hidden=!(close&&!modal&&e?.kind==='cards'&&e.phase==='play'&&!e.captain);
   if(!e)return;
   const crew=e.actors.map(id=>sim.crew[id]),mid={x:(crew[0].x+crew[1].x)/2,z:(crew[0].z+crew[1].z)/2};
   if(e.kind==='cards'&&e.phase==='play'){
-   mat.visible=true;mat.position.set(mid.x,0,mid.z);
-   if(!e.captain&&['ship','0','cut','section'].includes(getMode())&&!document.querySelector('dialog[open]')){
+   mat.visible=true;mat.position.set(mid.x,0,mid.z);paintCard(e.result?.card||0);
+   reveal.rotation.x=-Math.PI/2+(e.result?Math.sin(Math.min(1,(e.reveal||0)/.5)*Math.PI)*1.1:0);
+   if(!e.captain&&close&&!modal){
     const pos=mat.localToWorld(new THREE.Vector3(0,5,0)),ndc=pos.clone().project(camera);
     const x=(ndc.x+1)*innerWidth/2,y=(1-ndc.y)*innerHeight/2;
     ray.setFromCamera(new THREE.Vector2(ndc.x,ndc.y),camera);
@@ -51,6 +62,7 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
     DeckPoses.bend(m,.3,.65);m.parts.legL.rotation.x=m.parts.legR.rotation.x=-.7;
     m.parts.armL.rotation.x=-.8;m.parts.armR.rotation.x=-1.4-w*.25;
     kit.card.visible=true;kit.card.position.copy(DeckPoses.hand(m,id));kit.card.rotation.x=.3*w;
+    if(e.result){const cheer=e.result.won?n===1:n===0,beat=Math.sin(Math.min(1,(e.reveal||0)/2)*Math.PI);m.parts.armR.rotation.x=cheer?-2.4:-.3;m.parts.body.rotation.z=(cheer?.1:-.18)*beat;}
    }else if(e.kind==='brawl'){
     const beat=(e.elapsed*1.3+n*.5)%1,punch=Math.sin(Math.PI*beat)**8;
     // Step toward the opponent, then recoil. Feet stay on the deck.
@@ -63,6 +75,11 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
     const giver=e.elapsed<16?n===0:n===1;kit.shell.visible=giver;
     if(giver)kit.shell.position.copy(DeckPoses.hand(m,id));
    }
+  }
+  if(e.kind==='cards'&&e.captain&&!sim.crew[6].moving){
+   const m=sailors[6],c=sim.crew[6];m.root.rotation.y=Math.atan2(mid.x-c.x,mid.z-c.z);DeckPoses.bend(m,.18,.74);
+   m.parts.legL.rotation.x=m.parts.legR.rotation.x=-.5;m.parts.armL.rotation.x=-.7;
+   m.parts.armR.rotation.x=e.result?(e.result.won?-2.3:-.3):-.9;
   }
   if(e.kind==='romance'&&e.elapsed>=14&&e.elapsed<16){
    const [a,b]=e.actors.map(id=>sailors[id]),id=e.actors[0],kit=props[id];

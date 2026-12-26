@@ -18,9 +18,9 @@ function makeWindlass(world){
   });
   const z=StackShip.slice(-16).beam(475)+12;
   const cable=StackShip.batch(deck.base,p=>{
-    p.line([465,0,2.2],[475,8,2.2],1.1,iron);
-    p(475,8,0,5,6,3,steel);
-    p.line([475,8,2.2],[475,8,-5],1.1,iron);
+    // Recess the lead beneath the deck so it cannot trip the circling crew.
+    p.line([DeckOrders.anchorCenter.x,0,2.2],[DeckOrders.anchorCenter.x,0,-5],1.1,iron);
+    p.line([DeckOrders.anchorCenter.x,0,-5],[475,8,-5],1.1,iron);
     p.line([475,8,-5],[475,z,-5],1.1,iron);
   });cable.name='Capstan cable guide';
   // Lead the cable between the two gun rows, clear of the lower bore at 473.

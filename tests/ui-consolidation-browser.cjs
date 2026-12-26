@@ -10,8 +10,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.keyboard.press('Space');assert.equal(await p.evaluate(()=>DeckDemo.paused),true);
   assert.equal(await p.locator('#tasks-open,#tasks-panel,#station-actions,#station-wires').count(),0);
   assert.deepEqual(await p.locator('#bottom-nav>button').evaluateAll(bs=>bs.map(b=>b.id)),['ship-interact','warehouse-open','routine-open','map-open','journal-open']);
-  for(const mode of ['ship','1','2','section']){await p.evaluate(mode=>DeckDemo.view(mode),mode);await hide()}
-  for(const mode of ['0','cut']){await p.evaluate(mode=>DeckDemo.view(mode),mode);await show()}
+  for(const mode of ['ship','1','2','section','cut']){await p.evaluate(mode=>DeckDemo.view(mode),mode);await hide()}
+  await p.evaluate(()=>DeckDemo.view('cut'));await p.mouse.move(170,380);await p.mouse.wheel(0,-450);await p.mouse.wheel(0,-450);await show();
+  await p.evaluate(()=>DeckDemo.view('0'));await show();
   await p.evaluate(()=>DeckDemo.view(0));
   for(const [key,value,reset] of [['anchored',false,true],['speed',.2,0]]){await p.evaluate(({key,value})=>DeckDemo.sailing[key]=value,{key,value});await hide();await p.evaluate(({key,value})=>DeckDemo.sailing[key]=value,{key,value:reset});await show()}
   for(const [key,value,reset] of [['battle',true,false],['anchor',{type:'weigh'},null],['pending','weigh',null]]){await p.evaluate(({key,value})=>DeckDemo.orders[key]=value,{key,value});await hide();await p.evaluate(({key,value})=>DeckDemo.orders[key]=value,{key,value:reset});await show()}

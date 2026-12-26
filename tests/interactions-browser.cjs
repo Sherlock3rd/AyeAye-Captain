@@ -45,10 +45,12 @@ const{chromium}=require('playwright'),fs=require('node:fs'),assert=require('node
   await quick('anchor');await page.evaluate(()=>DeckDemo.advance(25));assert.equal(await page.evaluate(()=>DeckDemo.sailing.anchored),false);
   await quick('helm');await page.evaluate(()=>DeckDemo.advance(35));assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),6);assert.equal(await page.evaluate(()=>DeckDemo.interior.roof),true,'Helm needs a visible quarterdeck');
   await quick('helm');await page.evaluate(()=>DeckDemo.advance(6));assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),7);
-  // Even from another layer, the action launcher stays available.
-  await page.evaluate(()=>DeckDemo.view(2));await quick('watch');await page.evaluate(()=>DeckDemo.advance(20));assert.equal(await page.evaluate(()=>DeckDemo.routineJobs.find(([id])=>id===6)?.[1].kind),'captainWatch');
+  // Gameplay actions are unavailable from a hidden deck or distant view.
+  await page.evaluate(()=>DeckDemo.view(2));await wait();assert.equal(await page.locator('#ship-interact').isVisible(),false);
+  await page.evaluate(()=>DeckDemo.view(0));await quick('watch');await page.evaluate(()=>DeckDemo.advance(20));assert.equal(await page.evaluate(()=>DeckDemo.routineJobs.find(([id])=>id===6)?.[1].kind),'captainWatch');
   await page.evaluate(()=>DeckDemo.view('ship'));await wait();assert.equal(await page.evaluate(()=>DeckDemo.interior.roof),true);assert.ok(await page.evaluate(()=>DeckDemo.interior.walls.every(w=>w.every(x=>!x.cut))));
   // Native keyboard activation must not pause or issue unrelated movement.
+  await page.evaluate(()=>DeckDemo.view('0'));await wait();
   const paused=await page.evaluate(()=>DeckDemo.paused);await page.locator('#ship-interact').focus();await page.keyboard.press('Space');assert.equal(await page.locator('#station-dock').isVisible(),true);assert.equal(await page.evaluate(()=>DeckDemo.paused),paused);await page.keyboard.press('Escape');
   await page.locator('#warehouse-open').click();await wait();assert.equal(await page.locator('#station-actions button:visible').count(),0);await page.keyboard.press('Escape');
   assert.deepEqual(errors,[]);report.ok=true;report.actions=['sleep','watch','anchor','weigh','helm','handover','cross-layer'];

@@ -8,7 +8,7 @@ window.DeckInteractions=function({stations,state,act}){
  let open=false,last=0;
  const setOpen=value=>{open=value;dock.hidden=!value;document.body.classList.toggle('station-menu-open',value);toggle.setAttribute('aria-expanded',String(value));toggle.setAttribute('aria-label',value?'收起舰上互动':'舰上互动');toggle.title=value?'收起舰上互动':'舰上互动';toggle.innerHTML=value?'<span aria-hidden="true">×</span>':svg('helm');draw(true)};
  toggle.onclick=()=>setOpen(!open);
- const unavailable=()=>{const s=state();return s.blocked||!!document.querySelector('dialog[open]')};
+ const unavailable=()=>{const s=state();return !s.close||s.blocked||!!document.querySelector('dialog[open]')};
  const label=(p,s)=>p.id==='anchor'?(s.anchorBusy?'作业中':s.anchored?'升锚':'抛锚'):p.id==='helm'&&s.helming?'交舵':p.text;
  function run(p){const s=state();if(unavailable()||p.id==='anchor'&&s.anchorBusy)return;act(p);if(open)setOpen(false);draw(true)}
  for(const p of stations){
@@ -18,7 +18,7 @@ window.DeckInteractions=function({stations,state,act}){
  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();setOpen(false);toggle.focus()}},true);
  function draw(force=false){
   const now=performance.now();if(!force&&now-last<90)return;last=now;
-  const s=state(),blocked=unavailable();toggle.disabled=blocked;
+  const s=state(),blocked=unavailable();toggle.hidden=!s.close;toggle.disabled=blocked;
   if(blocked&&open){open=false;dock.hidden=true;document.body.classList.remove('station-menu-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','舰上互动');toggle.innerHTML=svg('helm')}
   for(const p of stations){
    const text=label(p,s);

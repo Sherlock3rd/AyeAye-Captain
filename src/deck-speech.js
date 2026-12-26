@@ -30,7 +30,7 @@ window.DeckSpeech=(()=>{
     if(mats.some(m=>m.visible&&m.depthWrite&&(!m.transparent||m.opacity>=.9)))meshes.push(o);
    });
    const occupied=[];
-   const panels=[...document.querySelectorAll('dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#topline,#battle:not([hidden])')]
+   const panels=[...document.querySelectorAll('dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
     .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
    const overlaps=(a,b,gap=6)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
    for(const e of entries.sort((a,b)=>b.priority-a.priority||a.serial-b.serial)){

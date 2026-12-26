@@ -11,6 +11,8 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
  const shot=async name=>{await p.screenshot({path:'artifacts/v022-'+name+'.png'});};
  try{
   await boot();assert.deepEqual(await p.evaluate(()=>DeckDemo.capstan.position),[465,0,0]);
+  assert.equal(await p.locator('#ship-interact').isVisible(),false,'far view hides gameplay controls');
+  await p.evaluate(()=>DeckDemo.view('0'));await p.waitForFunction(()=>!document.getElementById('ship-interact').hidden);
   await p.locator('#ship-interact').click();assert.equal(await p.locator('#quick-cards').isVisible(),false,'no phantom card entry before event');await p.locator('#ship-interact').click();
   const anchorClick=await p.evaluate(()=>{probe.focus(5);const v=probe.world.capstan.localToWorld(new THREE.Vector3(0,9,0)).project(DeckDemo.camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2}});
   await p.mouse.click(anchorClick.x,anchorClick.y);await advance(.1);assert.ok(await p.evaluate(()=>DeckDemo.orders.pending==='anchor'||DeckDemo.orders.anchor==='anchor'),'clicking visible capstan issues anchor');
@@ -19,10 +21,12 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
   await advance(25);assert.equal(await p.evaluate(()=>DeckDemo.sailing.anchored),true);
   await boot();
   await start('cards');report.cardsStart=await p.evaluate(()=>DeckDemo.social.state.active);
+  assert.equal(await p.locator('#social-card-join').isVisible(),false,'far view hides card join');
+  await p.evaluate(()=>DeckDemo.view('0'));await p.waitForFunction(()=>!document.getElementById('ship-interact').hidden);
   await p.locator('#ship-interact').click();await p.locator('#quick-cards').click();
   for(let i=0;i<80;i++){await advance(.5);if(await p.locator('#cards-odd').isEnabled())break;}
   assert.equal(await p.locator('#cards-odd').isEnabled(),true,'captain arrives at cards');
-  await p.evaluate(()=>probe.focus(12));await shot('cards');
+  await shot('cards');assert.ok(await p.evaluate(()=>DeckDemo.pose.scale>4),'card camera is a close shot');
   const before=await p.evaluate(()=>JSON.stringify(DeckDemo.life.stock));
   await p.locator('#cards-odd').click();await advance(.1);report.result=await p.evaluate(()=>DeckDemo.social.state.active.result);
   assert.ok(report.result.card>=1&&report.result.card<=10);assert.equal(report.result.won,report.result.card%2===1);
@@ -30,7 +34,7 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
   await advance(2.1);await p.locator('#cards-again').click();await p.locator('#cards-even').click();await advance(.1);
   assert.equal(await p.evaluate(()=>JSON.stringify(DeckDemo.life.stock)),before);
   await p.setViewportSize({width:390,height:844});await shot('cards-mobile');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await p.locator('#cards-leave').click();await advance(.1);assert.equal(await p.locator('#social-cards').isVisible(),false);
+  await p.locator('#cards-leave').click();await advance(.1);assert.equal(await p.locator('#social-cards').isVisible(),false);assert.equal(await p.evaluate(()=>DeckDemo.mode),'0','leaving restores previous view');
   await p.setViewportSize({width:1280,height:800});await boot();await start('brawl');await advance(8);await p.evaluate(()=>probe.focus(4));await shot('brawl');
   await advance(7.5);report.brawl=await p.evaluate(()=>({last:DeckDemo.social.state.last,injured:DeckDemo.rescue.tasks.map((t,id)=>({id,injured:t.injured,action:t.action}))}));
   const loser=report.brawl.last.loser;assert.ok(Number.isInteger(loser));assert.equal(report.brawl.injured[loser].injured,true);

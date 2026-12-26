@@ -39,7 +39,7 @@ function create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting,wou
  function guess(parity){
   const e=state.active,c=sim.crew[6];if(!e||e.kind!=='cards'||e.phase!=='play'||!e.captain||e.result||c.moving||!['odd','even'].includes(parity)||combat())return null;
   if(c.path!==e.captain.path||c.deck!==0||Math.hypot(c.x-sim.crew[e.actors[0]].x,c.z-sim.crew[e.actors[0]].z)>52)return null;
-  const card=1+Math.floor(random()*10),won=(card%2===1)===(parity==='odd');e.round++;e.result={card,won,parity};e.reveal=0;
+  const card=1+Math.floor(random()*10),won=(card%2===1)===(parity==='odd');e.round++;e.result={card,won,parity};e.reveal=0;e.cheered=false;
   say(e.actors[0],`翻牌，${card}点！`+(won?'船长猜中了！嘎——这声海鸥算我欠你的。':'船长也有走眼的时候！来，学声海鸥给大伙听。'),6);
   say(6,won?'听见没？本船长今天连浪头都押得准！':'嘎！愿赌服输。谁敢把这声记进航海日志？',e.actors[0]);return e.result;
  }
@@ -59,7 +59,7 @@ function create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting,wou
   if(e.elapsed>=11&&!e.reply){e.reply=true;line(e,1,1);}
   for(const id of e.actors){const j=jobs.get(id);j.elapsed=e.elapsed;Object.assign(tasks[id],{kind:e.kind,action:names[e.kind],reason:'同伴互动 · '+names[e.kind],working:true,progress:Math.min(1,e.elapsed/16)});}
   if(e.captain){const c=sim.crew[6];if(c.path!==e.captain.path||(c.inputSerial||0)!==e.captain.input||captainBusy())leaveCaptain();else Object.assign(tasks[6],{kind:'cards',working:!c.moving,action:c.moving?'前往牌局':'与船员猜单双'});}
-  if(e.result)e.reveal+=dt;
+  if(e.result){e.reveal+=dt;if(e.reveal>=2&&!e.cheered){e.cheered=true;say(e.actors[1],e.result.won?'嘎得不够响！铜铃，连桅顶的海鸥都在等你回话。':'哈哈，船长这声能把鱼群全叫来！再猜一张？',6);}}
   if(e.kind==='brawl'&&e.elapsed>=15){const loser=e.actors[random()<.5?0:1],winner=e.actors.find(id=>id!==loser);e.loser=loser;say(winner,'停手！来搭把手，把他抬去闻舟那儿。',loser);finish('胜负已分，伤员交由救护');wound(loser,'斗殴落败，等待抬去医务舱');}
   else if(e.kind==='romance'&&e.elapsed>=24)finish('贝壳收好，各自归岗');
   else if(e.kind==='cards'&&e.elapsed>(e.captain?150:70))finish('收牌归岗');

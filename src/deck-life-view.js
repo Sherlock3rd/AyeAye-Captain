@@ -1,8 +1,8 @@
-window.DeckLifeView=function({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode,isCloseView,clearInput}){
+window.DeckLifeView=function({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode,isCloseView,focusCards,clearInput}){
 const $=id=>document.getElementById(id),jobs=new Map(),s=life.state;
 const safe=()=>motion.state.speed<.2&&!flood.sinking&&!duel.all.some(d=>d.state.active&&!d.state.result)&&!orders.state.battle;
 const canFish=()=>safe()&&motion.state.anchored&&!orders.state.anchor&&!['anchor','weigh'].includes(orders.state.pending)&&!orders.state.queue.some(k=>['anchor','weigh'].includes(k))&&!rescue.state.tasks[6]?.injured&&!routine.state.needs[6].sick;
-const showFishing=()=>canFish()&&isCloseView()&&!captainJob&&!document.querySelector('dialog[open]');
+const showFishing=()=>canFish()&&isCloseView()&&!captainJob&&!routine.social.state.active?.captain&&!document.querySelector('dialog[open]');
 const style=document.createElement('style');style.textContent=`
 #life-toolbar{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:12;display:flex;gap:6px;align-items:center;padding:6px 10px;background:#152735ed;border:1px solid #688695;border-radius:8px;color:#f4dfb4;font-size:12px}
 #life-toolbar button,#life-panel button{padding:6px 10px}#life-panel{width:min(480px,90vw);max-height:75vh;overflow:auto;background:#152735;color:#f3dfb6;border:1px solid #8298a3;border-radius:14px;padding:20px}#life-panel::backdrop{background:#00101c99}#life-panel table{width:100%;border-collapse:collapse}#life-panel td{padding:7px;border-bottom:1px solid #50616a}#fish-meter{position:relative;width:100%;height:18px;background:linear-gradient(90deg,#60383b 0 38.88%,#388b68 38.88% 61.11%,#60383b 61.11%);margin:12px 0}#fish-marker{position:absolute;height:20px;width:4px;background:white}#fish-box{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);width:260px;z-index:14;background:#142c3ded;padding:12px;color:#f4dfb4;border-radius:10px}#life-panel small{display:block;margin:8px 0;color:#bac9cf}@media(max-width:600px){#life-toolbar{top:101px;width:max-content;max-width:96vw;flex-wrap:wrap;font-size:10px}#fish-box{bottom:180px}#life-toolbar button{padding:4px;font-size:11px}}
@@ -35,7 +35,7 @@ laundry.visible=false;
 const retryAt=new Map();
 const labels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜'};
 const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash,captainBusy:()=>!!captainJob||helm.state.engaged||helm.state.approaching});
-const socialView=DeckSocialView({routine,sim,tasks:rescue.state.tasks,sailors,world,talk,flash,getMode,camera});
+const socialView=DeckSocialView({routine,sim,tasks:rescue.state.tasks,sailors,world,talk,flash,getMode,camera,isCloseView,focusCards});
 // Anchor the fishing prompt to the captain's spot at the rail instead of a
 // fixed corner, clamped inside the viewport and kept clear of the bottom bar.
 const fishBtn=$('captain-fish');let fishAt='';

@@ -24,27 +24,50 @@ const flightAt = c => stairEnds.find(([a,b]) =>
   distance(a,c) + distance(c,b) <= distance(a,b) + 1e-6);
 const GAP = 16;
 const WALK = 44;
+const anchorCenter={x:465,z:0};
+function aroundCapstan(at,steps){
+  const result=[];
+  for(const to of steps){
+    const x=anchorCenter.x,r=9;
+    if(at.deck===0&&to.deck===0&&at.y===198&&to.y===198){
+      if(at.z===to.z&&Math.abs(at.z)<r&&Math.min(at.x,to.x)<x+r&&Math.max(at.x,to.x)>x-r){
+        const dir=Math.sign(to.x-at.x),enter=x-dir*20,leave=x+dir*20;
+        result.push(point(0,enter,at.z),point(0,enter,-22),point(0,leave,-22),point(0,leave,to.z));
+      }else if(at.x===to.x&&Math.abs(at.x-x)<r&&Math.min(at.z,to.z)<r&&Math.max(at.z,to.z)>-r){
+        const side=at.x<x?x-20:x+20;
+        result.push(point(0,side,at.z),point(0,side,to.z));
+      }
+    }
+    result.push(to);at=to;
+  }
+  return result;
+}
 
 // Move along x only on the central aisle. Repeated orders on a stair approach
 // may continue straight to the landing instead of turning back to the aisle.
-function acrossDeck(at,to) {
+function acrossDeck(at,to,capstan=false) {
   const inside=p=>privateRoom(p.deck,p.x,p.z);
-  if(inside(at)&&!inside(to))return [point(0,134,0),point(0,145,0),...acrossDeck(point(0,145,0),to)];
-  if(!inside(at)&&inside(to))return [...acrossDeck(at,point(0,145,0)),point(0,134,0),to];
-  if (at.x === to.x) return at.z === to.z ? [] : [to];
+  if(inside(at)&&!inside(to))return [point(0,134,0),point(0,145,0),...acrossDeck(point(0,145,0),to,capstan)];
+  if(!inside(at)&&inside(to))return [...acrossDeck(at,point(0,145,0),capstan),point(0,134,0),to];
+  if (at.x === to.x) return at.z === to.z ? [] : capstan?aroundCapstan(at,[to]):[to];
   const steps = [];
-  if (at.z) steps.push(point(at.deck,at.x));
-  if (to.z) steps.push(point(to.deck,to.x));
+  const near=p=>capstan&&p.deck===0&&Math.abs(p.x-anchorCenter.x)<12;
+  const startX=near(at)?anchorCenter.x+(to.x<anchorCenter.x?-20:20):at.x;
+  const endX=near(to)?anchorCenter.x+(at.x<anchorCenter.x?-20:20):to.x;
+  if(startX!==at.x)steps.push(point(at.deck,startX,at.z));
+  if(at.z)steps.push(point(at.deck,startX));
+  if(to.z||endX!==to.x)steps.push(point(to.deck,endX));
+  if(endX!==to.x)steps.push(point(to.deck,endX,to.z));
   steps.push(to);
-  return steps;
+  return capstan?aroundCapstan(at,steps):steps;
 }
 
 // A new order partway up a ladder can continue or reverse on the same steps.
-function route(from, destination) {
+function route(from, destination,capstan=false) {
   let best = Infinity, result = [];
   function visit(at, path) {
     if (at.deck === destination.deck) {
-      const candidate = [...path,...acrossDeck(at,destination)];
+      const candidate = [...path,...acrossDeck(at,destination,capstan)];
       let cost = 0, prev = from;
       for (const p of candidate) {
         cost += distance(prev,p);
@@ -60,7 +83,7 @@ function route(from, destination) {
     for (const [top,bottom] of stairEnds) {
       const [enter,exit] = down ? [top,bottom] : [bottom,top];
       if (enter.deck !== at.deck) continue;
-      visit(exit,[...path,...acrossDeck(at,enter),exit]);
+      visit(exit,[...path,...acrossDeck(at,enter,capstan),exit]);
     }
   }
   if (from.y === DECKS[from.deck].y) {
@@ -90,11 +113,12 @@ const watches = [
   {deck:1,home:[160,6],away:[238,6],wait:1.7}
 ];
 const privateRoom=(deck,x,z)=>deck===0&&x<140;
-function create(roster, clearance) {
+function create(roster, clearance,{capstan=false}={}) {
   let captain = null, helmsman = null, steered = false;
   // Optional bounds already account for a person's radius and include z=0.
   function reachable(deck,x,z) {
     const d = DECKS[deck];
+    if(capstan&&deck===0&&Math.abs(x-anchorCenter.x)<9&&Math.abs(z)<13)z=(z>0?1:-1)*13;
     // The cabin front wall has a single centerline doorway.
     if(deck===0&&x>=136&&x<=142)return point(deck,x,Math.max(-5,Math.min(5,z)));
     const [lo,hi] = clearance?.(deck,x) ?? [d.minZ,d.maxZ];
@@ -171,7 +195,7 @@ function create(roster, clearance) {
   function send(c,deck,x,z) {
     const target = destination(c,deck,x,z);
     if(!target)return null;
-    c.path = route(c,target);
+    c.path = route(c,target,capstan);
     facing(c);
     return target;
   }
@@ -183,7 +207,7 @@ function create(roster, clearance) {
     if(c.id!==6&&privateRoom(deck,x,z))return null;
     if (c === captain) {steered = false;if(!options.autonomous)c.inputSerial=(c.inputSerial||0)+1;}
     c.ordered = true;c.autonomousOrder=!!options.autonomous;
-    if(options.berth){const target=reachable(deck,x,z);c.path=route(c,target);facing(c);return target;}
+    if(options.berth){const target=reachable(deck,x,z);c.path=route(c,target,capstan);facing(c);return target;}
     return send(c,deck,x,z);
   }
 
@@ -206,8 +230,8 @@ function create(roster, clearance) {
     }
     const exit = flight[1-entry];
     const target = destination(c,exit.deck,exit.deck === -1 ? 116 : exit.x,0);
-    const approach = between ? [] : acrossDeck(c,flight[entry]);
-    c.path = [...approach,exit,...acrossDeck(exit,target)];
+    const approach = between ? [] : acrossDeck(c,flight[entry],capstan);
+    c.path = [...approach,exit,...acrossDeck(exit,target,capstan)];
     c.ordered = true;c.autonomousOrder=false;
     if (c === captain) steered = false;
     facing(c);
@@ -223,7 +247,7 @@ function create(roster, clearance) {
       return null;
     const end = between ? c.path[0] : c, floor = DECKS[end.deck];
     const safe = point(end.deck, Math.max(floor.min,Math.min(floor.max,end.x)));
-    c.path = [...(between ? [end] : []),...acrossDeck(end,safe)];
+    c.path = [...(between ? [end] : []),...acrossDeck(end,safe,capstan)];
     facing(c);
     return safe;
   }
@@ -322,7 +346,7 @@ function create(roster, clearance) {
   }
   return {crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
 }
-const api = {create,DECKS,STAIRS,privateRoom,route};
+const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.DeckRoutes = api;
 })(typeof window !== 'undefined' ? window : globalThis);
