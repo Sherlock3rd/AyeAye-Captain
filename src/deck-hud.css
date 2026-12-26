@@ -1,5 +1,5 @@
 /* Final layout overrides shared by cruising, combat and boarding. */
-bodybody.captain-hud{--margin:16px}
+body.captain-hud{--margin:16px}
 body.captain-hud [hidden]{display:none!important}
 body.captain-hud header{display:none}
 body.captain-hud #bottom-nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;padding:7px;z-index:8}
@@ -125,37 +125,34 @@ body.captain-hud #helm #helm-menu #maneuvers{visibility:visible}
 body.captain-hud #helm-menu .tactical-grid{grid-template-columns:repeat(2,1fr)}
 body.captain-hud #helm.folded{top:auto;height:auto;max-height:none}
 
-/* Layer switcher: a small deck-elevation glyph on each key, with the
-   active level lit like a lamp. */
-body.captain-hud #layers{align-items:center;gap:3px;padding:5px 6px 5px 8px;background:linear-gradient(180deg,#16394bee,#0f2b3bf2);border:1px solid #4f7b88;border-radius:14px;box-shadow:0 6px 18px #051c2a66,inset 0 1px 0 #ffffff12}
-body.captain-hud #layers .lv-mark{font-size:10px;letter-spacing:.18em;color:#7fa6b1;padding:0 6px 0 2px;writing-mode:vertical-rl;line-height:1;border-right:1px solid #3c6270;align-self:stretch;display:flex;align-items:center}
-body.captain-hud #layers button.lv{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:#a9c5cb;font:600 12px/1 system-ui;letter-spacing:.02em;transition:background .18s,color .18s,border-color .18s,transform .18s}
-body.captain-hud #layers button.lv:hover{background:#1f4a5c;color:#e8f3ee}
-body.captain-hud #layers button.lv.active{background:linear-gradient(180deg,#f7d488,#e0a94c);color:#1c2b33;border-color:#ffe7b0;box-shadow:0 2px 10px #e0a94c55}
-body.captain-hud #layers button.lv:focus-visible{outline:2px solid #ffe19b;outline-offset:2px}
-body.captain-hud #layers .lv-key{font:700 11px Consolas,monospace;width:16px;height:16px;line-height:16px;text-align:center;border-radius:4px;background:#0c2534;color:#8fb3bc;flex:none}
-body.captain-hud #layers button.lv.active .lv-key{background:#1c2b33;color:#ffd98a}
-body.captain-hud #layers .lv-glyph{display:flex;flex-direction:column;gap:2px;width:14px;flex:none}
-body.captain-hud #layers .lv-glyph i{display:block;height:2.5px;border-radius:1px;background:currentColor;opacity:.32}
-body.captain-hud #layers .lv-glyph i:nth-child(2){opacity:.55}
-body.captain-hud #layers button.lv.active .lv-glyph i{opacity:.28}
-body.captain-hud #layers .lv-0 .lv-glyph i:nth-child(3),
-body.captain-hud #layers .lv-1 .lv-glyph i:nth-child(2),
-body.captain-hud #layers .lv-2 .lv-glyph i:nth-child(1){opacity:1;background:#ffd27a;box-shadow:0 0 6px #ffd27a88}
-body.captain-hud #layers button.lv.active .lv-glyph i{background:#1c2b33;box-shadow:none;opacity:.3}
-body.captain-hud #layers button.lv.active .lv-glyph i:nth-child(2){opacity:.55}
-body.captain-hud #layers button.lv.active .lv-glyph i:nth-child(3){opacity:1;background:#1c2b33;box-shadow:none}
-@media(max-width:1100px){
- body.captain-hud #layers .lv-mark{display:none}
- body.captain-hud #layers button.lv{padding:0 9px 0 7px;gap:5px}
+/* Compact navigation keeps full touch targets while freeing the scene. */
+body.captain-hud #layers{right:auto;width:max-content;align-items:center;justify-content:flex-start;gap:4px;padding:5px;border-radius:12px;background:#102d3aeb;border:1px solid #527887;box-shadow:0 4px 14px #051c2a44}
+body.captain-hud #layers button.lv{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#bed2d6;touch-action:manipulation}
+body.captain-hud #layers button.lv.active{background:#f0c475;color:#172f3c;border-color:#ffe5aa}
+body.captain-hud #layers button.lv svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+body.captain-hud #layers .deck-dim{opacity:.3;fill:none}
+body.captain-hud #layers .deck-lit{fill:currentColor;stroke:currentColor}
+body.captain-hud #layers button.lv:focus-visible,body.captain-hud .hud-icon:focus-visible{outline:2px solid #ffe19b;outline-offset:2px}
+body.captain-hud #bottom-nav{gap:4px;padding:5px;border-radius:12px}
+body.captain-hud #bottom-nav button,body.captain-hud #debug-toggle{width:44px;height:44px;min-width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+body.captain-hud .hud-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+body.captain-hud #helm.folded{width:56px;padding:5px}
+body.captain-hud #helm.folded #helm-toggle{width:44px;height:44px;padding:0;justify-content:center}
+body.captain-hud #helm.folded #helm-toggle span,body.captain-hud #helm.folded #hfold{display:none}
+body.captain-hud #helm.folded #helm-toggle svg{width:24px;height:24px}
+@media(hover:hover){
+ body.captain-hud #layers button.lv:not(.active):hover{background:#295465;color:#f1e3bc}
 }
-@media(max-width:600px){
- body.captain-hud #layers{left:8px;right:8px;top:118px;gap:3px;padding:4px;border-radius:12px}
- body.captain-hud #layers button.lv{flex:1;justify-content:center;height:34px;padding:0 4px;gap:4px;font-size:11px}
- body.captain-hud #layers .lv-glyph{display:none}
+/* Orientation, rather than phone width, also covers portrait tablets. */
+@media(orientation:portrait){
+ body.captain-hud #layers{flex-direction:column;left:max(8px,env(safe-area-inset-left));right:auto;top:118px;width:56px;gap:4px;padding:5px}
+ body.captain-hud #debug-toggle{top:auto;bottom:max(84px,calc(env(safe-area-inset-bottom) + 74px));left:max(8px,env(safe-area-inset-left))}
+ body.captain-hud #debug{top:118px;max-height:calc(100dvh - 220px)}
+ body.captain-hud #battle{left:76px;top:320px}
+ body.captain-hud #bottom-nav{bottom:max(10px,env(safe-area-inset-bottom))}
 }
-@media(max-height:520px) and (min-width:601px){
- body.captain-hud #layers{width:auto}body.captain-hud #layers button.lv{padding:0 7px;flex:none}
- body.captain-hud #layers .lv-glyph{display:none}
- body.captain-hud #life-toolbar{left:auto;right:210px;max-width:calc(100vw - 420px)}
+@media(max-height:520px) and (orientation:landscape){
+ body.captain-hud #layers{top:8px;left:max(8px,env(safe-area-inset-left));width:max-content}
+ body.captain-hud #life-toolbar{left:220px;right:auto;max-width:calc(100vw - 430px)}
+ body.captain-hud #helm.folded{bottom:max(8px,env(safe-area-inset-bottom))}
 }

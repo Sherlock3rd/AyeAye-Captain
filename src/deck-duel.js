@@ -39,10 +39,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(d.active)orders.cancelQueue();
     for(const q of d.shots||[])if(q.ours)onResolve(false,true);
     Object.assign(d,{active:false,phase:'idle',result:null,tactic:null,course:null,escapeCourse:null,
-      hold:68,flank:-1,side:-1,range:0,angle:0,off:90,x:0,z:0,throttle:1,foe:null,
+      worldId:null,recorded:false,endedAt:null,hold:68,flank:-1,side:-1,range:0,angle:0,off:90,x:0,z:0,throttle:1,foe:null,
       elapsed:0,changed:0,after:0,practice:false,auto:false,reload:0,shots:[],effects:[],history:[],
       fired:0,hits:0,incoming:0,taken:0,bursts:0,escape:0,grapple:0,lockTime:0,
-      melee:null,lastEvent:'',notice:0,records:[],seed:null});
+      melee:null,lastEvent:'',notice:0,records:[],smallarms:[],seed:null});
     serial=0;warning=false;waiting=0;choice=null;
   }
   reset();
@@ -329,6 +329,14 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       fight(dt);
     }
   }
+  function smallArms(dt){
+    for(const c of crew){const t=rescue.state.tasks[c.id];if(!t)continue;t.shotFlash=max(0,(t.shotFlash||0)-dt);t.weaponReload=max(0,(t.weaponReload||0)-dt);
+      if(t.injured||c.moving||!t.working||t.weapon!=='musket'||!['smallarms','boarding'].includes(t.kind)||t.weaponReload||d.range>35||d.off>60||o.phase==='cover')continue;
+      t.weaponReload=6;t.shotFlash=.2;t.action='火枪射击';d.foe.reload+=.25;
+      if(d.melee)d.melee.red=max(0,d.melee.red-1);
+      d.smallarms.unshift({id:c.id,time:d.elapsed,target:d.foe.name||'敌船',effect:'压制装填'});d.smallarms.length=min(30,d.smallarms.length);
+    }
+  }
   function update(dt){
     if(!d.active||!(dt>0&&Number.isFinite(dt)))return;
     const f=d.foe;
@@ -351,7 +359,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         !s.anchored&&s.targetSail&&!o.pending)throwLines();
     }
     if(ended())return;
-    measure();fireControl(dt);
+    measure();fireControl(dt);smallArms(dt);if(d.melee&&d.melee.red<=0)return finish('captured');
     if(flood.sinking||damage.state.health<=0)return finish('wreck');
     if(f.hp<=0)return finish('sunk');
     if(d.tactic==='evade'&&d.range>=91)d.escape+=dt;

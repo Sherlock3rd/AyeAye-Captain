@@ -1,0 +1,36 @@
+/* Fleet ledgers: navigation at left, readable selected content at right. */
+body.captain-hud dialog.management{width:min(1180px,96vw)!important;max-width:96vw;max-height:92dvh;height:820px;padding:0!important;border:1px solid #998d6c!important;border-radius:3px!important;background:#252b2b!important;color:#e6dfca!important;box-shadow:0 20px 90px #000a;overflow:auto;box-sizing:border-box}
+body.captain-hud dialog.management::backdrop{background:#101c22c9;backdrop-filter:blur(4px)}
+.management .management-header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:22px 28px;background:linear-gradient(100deg,#454b43,#2d3637);border-bottom:2px solid #bdad7b;position:sticky;top:0;z-index:5}
+.management-header h2{margin:6px 0;font-size:26px;letter-spacing:3px;color:#efe5bf}.management-header p{margin:0;color:#b8bba9;font-size:12px}.management-header small,.dossier-kicker{color:#b6a77f;font-size:10px;letter-spacing:2px}
+.management button{border:1px solid #676e60!important;border-radius:2px!important;background:#383e37!important;color:#e5dfc8!important;min-height:40px;cursor:pointer}
+.management button:hover,.management button[aria-pressed=true]{background:#626552!important;border-color:#d5c796!important;color:#fff4cd!important}
+.management button:focus-visible{outline:2px solid #f9d685;outline-offset:2px}
+body.captain-hud #crew-summary{margin:16px 24px;background:#353d35;border-left:3px solid #b5bb8b;font-size:13px;padding:12px 16px}
+#crew-layout{display:grid;grid-template-columns:265px minmax(0,1fr);min-height:560px;margin:0 24px 24px;border:1px solid #5e6659}
+body.captain-hud #crew-roster{display:flex;flex-direction:column;gap:2px;padding:10px;background:#202726;max-height:590px;overflow:auto}
+body.captain-hud #crew-roster button{display:flex;align-items:center;gap:12px;width:100%;min-height:65px;flex-shrink:0;text-align:left;padding:7px 10px}
+#crew-roster img{width:48px;height:48px;image-rendering:pixelated;background:#3e4844;border:1px solid #7b816b}
+#crew-roster small,#crew-roster b{display:block}#crew-roster small{margin-top:5px;font-size:10px;color:#bec2af}
+body.captain-hud #crew-detail{margin:0;border:0;border-left:1px solid #5e6659;border-radius:0;padding:24px;background:radial-gradient(ellipse at top right,#444c41,#29302e);min-width:0}
+#crew-detail h3{font-size:27px;margin:10px 0}#crew-detail h4{border-bottom:1px solid #747961;padding-bottom:9px;color:#d6c99c;letter-spacing:2px;font-size:12px;margin-top:24px}
+#crew-detail p{font-size:13px;line-height:1.8;color:#c6cebd}#crew-detail .muted{color:#a9b4a6}
+.dossier-person{display:flex;align-items:center;gap:22px;margin:18px 0 24px}.dossier-person img{width:110px;height:110px;image-rendering:pixelated;background:#424b40;border:1px solid #8e967b}
+.dossier-stats{display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}.crew-meter{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:12px}.crew-meter b{font:12px monospace;color:#d2c69a}.crew-meter meter{grid-column:1 / -1;width:100%;height:10px;accent-color:#b4bc8f}
+.dossier-location{font-size:11px;padding:12px 0;color:#a9b4a6}.crew-table{display:flex;flex-direction:column;gap:3px}.crew-table button{display:grid;grid-template-columns:1fr 1fr .8fr 1.3fr;align-items:center;text-align:left;padding:10px;gap:5px;font-size:11px;height:auto!important}.crew-table span:last-child{color:#b3c5ad}
+#routine-panel>details{margin:14px 24px;color:#afb9a9;font-size:12px}
+#cargo-layout,#map-layout,#task-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:24px;margin:24px}
+#cargo-detail,#map-side,#task-detail{background:#303831;border:1px solid #5e6659;padding:20px;min-width:0;font-size:13px;line-height:1.7}
+body.captain-hud #stock-list{border-collapse:separate;border-spacing:0 6px;width:100%}body.captain-hud #stock-list td{padding:17px 12px;border-bottom:1px solid #5e6659;background:#303831;font-size:13px;cursor:pointer}body.captain-hud #stock-list tr:hover td{background:#495144}body.captain-hud #stock-list th{color:#c9bc8e;letter-spacing:2px;font-size:11px}
+#cargo-selected{border-top:1px solid #73795f;margin-top:22px}#cargo-selected strong{font:38px Georgia;color:#ede0a9}#cargo-detail #cook-food{height:auto;min-height:48px;width:100%;white-space:normal}#cargo-detail #stock-help{font-size:11px;color:#adb7a6}#cargo-detail details{margin-top:25px}
+body.captain-hud #chart{display:block;width:100%;height:auto;border:1px solid #7d896e;max-width:100%;background:#344e50}#chart-panel>p{display:none}#map-regions p,#map-encounters p{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #535e50;font-size:12px}#map-regions i{width:17px;height:17px;flex:none;border:1px solid #a5ae8d}#map-regions small,#map-encounters small{margin-left:auto;color:#b0bda5;font-size:11px}#weather-auto{width:100%;margin:10px 0}
+#task-list h3{margin:0 0 16px;font-size:16px;color:#d4c99d}#task-list button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 16px;margin-bottom:5px;height:auto;gap:10px;text-align:left}#task-list button span{color:#becaae;font-size:12px}#task-detail progress{width:100%;accent-color:#b7c393}
+@media(max-width:760px){
+ body.captain-hud dialog.management{width:96vw!important;height:94dvh;max-height:94dvh}
+ .management .management-header{padding:15px;gap:8px}.management-header h2{font-size:20px}.management-header button{font-size:11px;white-space:nowrap}
+ body.captain-hud #crew-summary{margin:12px;font-size:11px;padding:9px}
+ #crew-layout{grid-template-columns:1fr;margin:12px;min-height:0}body.captain-hud #crew-roster{display:flex;flex-direction:row;overflow-x:auto;max-height:100px;padding:7px;gap:5px}body.captain-hud #crew-roster button{flex:0 0 122px;min-height:64px;padding:5px;gap:6px;font-size:11px}#crew-roster img{width:32px;height:40px}#crew-roster small{font-size:9px}body.captain-hud #crew-detail{padding:15px;border-left:0;border-top:1px solid #626d59}.dossier-person img{width:80px;height:80px}.dossier-stats{gap:15px}.crew-table button{grid-template-columns:1fr 1fr .8fr;font-size:10px}.crew-table span:last-child{grid-column:1 / -1}
+ #cargo-layout,#map-layout,#task-layout{grid-template-columns:1fr;gap:14px;margin:14px}#cargo-detail,#map-side,#task-detail{padding:15px}body.captain-hud #stock-list td{font-size:11px;padding:12px 7px}body.captain-hud #stock-list svg{width:18px;margin-right:3px}body.captain-hud #stock-list th{padding:6px;font-size:10px}
+}
+
+#crew-detail{scroll-margin-top:160px}

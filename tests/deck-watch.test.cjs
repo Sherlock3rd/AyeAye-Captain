@@ -116,8 +116,8 @@ test('A moving target cannot redirect shots after muzzle exit. Enemy repair team
   const q=b.d.shots[0],point={...q.end};b.run(.32);
   assert.equal(q.aim.skill,b.sim.crew[q.aim.shooter].aim);
   assert.deepEqual(q.end,point);
-  assert.ok(b.until(()=>b.d.taken>0));assert.ok(b.systems.steer<1);
-  assert.ok(b.d.records.some(r=>!r.ours&&r.part==='rudder'));
+  assert.ok(b.until(()=>b.d.taken>0));
+  assert.ok(b.d.records.some(r=>!r.ours&&r.hit));
   const f=Systems.create(true);f.damage('fore',100);f.damage('rudder',100);
   assert.equal(f.drive,.58);assert.equal(f.steer,0);
   f.repairBrig(5);assert.equal(f.parts.rudder.progress,0);

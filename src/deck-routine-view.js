@@ -1,13 +1,13 @@
-window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy,flash}){
+window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy,flash,captainBusy}){
 const $=id=>document.getElementById(id),D=DeckRoutine;
-const model=D.create({life,sim,tasks:rescue.state.tasks,motion,flood,duel,orders,
- legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
+const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,
+ wound:rescue.wound,legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
  speak(id,kind,phase,target=null){talk.speak(id,kind,D.lines[kind]?.[phase]??null,target);
   // The patient answers the medic once treatment actually begins.
   if(kind==='treat'&&phase===1&&target!==null&&window.DeckDialogue)talk.respond(target,id,DeckDialogue.patientLine(target,id,sim.crew[id].name),'reply',.4)}});
 const s=model.state;
 const status=document.createElement('button');status.id='routine-open';status.textContent='船员生活';$('life-toolbar').append(status);
-const panel=document.createElement('dialog');panel.id='routine-panel';panel.innerHTML='<h2>船员生活 · 行为树</h2><p id="routine-overview"></p><div id="routine-crew"></div><details><summary>休息位置与姿态（14处）</summary><div id="rest-locations"></div></details><details><summary>近期生活记录</summary><div id="routine-events"></div></details><p><button id="routine-close">返回甲板</button></p>';document.body.append(panel);
+const panel=document.createElement('dialog');panel.id='routine-panel';panel.innerHTML='<h2>船员生活 · 行为树</h2><p id="routine-overview"></p><div id="routine-crew"></div><details><summary>休息位置与姿态（含20个舱内卧铺）</summary><div id="rest-locations"></div></details><details><summary>近期生活记录</summary><div id="routine-events"></div></details><p><button id="routine-close">返回甲板</button></p>';document.body.append(panel);
 const style=document.createElement('style');style.textContent='#routine-panel{width:min(680px,94vw);max-height:82vh;overflow:auto;background:#152735;color:#f3dfb6;border:1px solid #8298a3;border-radius:14px;padding:18px}#routine-panel::backdrop{background:#00101c99}#routine-crew p{border-bottom:1px solid #526674;padding:6px 0;font-size:13px}#morning-box{position:fixed;right:18px;top:120px;width:290px;max-width:85vw;background:#173442f2;border:1px solid #d0ad65;color:#f3dfb6;padding:12px;z-index:17;border-radius:10px}#morning-box button{margin:4px;padding:7px}#morning-box[hidden]{display:none}#routine-panel button{padding:8px}@media(max-width:600px){#morning-box{top:156px;right:8px;font-size:12px;width:230px}}';document.head.append(style);
 status.onclick=()=>{refresh();panel.showModal()};$('routine-close').onclick=()=>panel.close();
 const meeting=document.createElement('div');meeting.id='morning-box';meeting.hidden=true;document.body.append(meeting);
@@ -40,7 +40,7 @@ $('debug-hungry').onclick=()=>s.needs.forEach(n=>n.hunger=90);
 $('debug-tired').onclick=()=>{s.needs.forEach(n=>{n.fatigue=95;n.hunger=0});life.state.seconds=14*3600;for(const id of model.jobs.keys())model.cancel(id)};
 $('debug-meeting').onclick=()=>{life.state.day++;life.state.seconds=7*3600;model.beginMeeting()};
 const lanterns=s.lamps.map(l=>{
- const g=StackShip.group(world.levels[0].base);g.position.set(l.x,0,l.z>0?38:-38);
+ const g=StackShip.group(world.levels[l.deck].base);g.position.set(l.x,0,l.deck?l.z:(l.z>0?38:-38));
  StackShip.batch(g,p=>{p(0,0,0,2,2,21,'#80613f');p(0,0,20,6,6,1,'#302b32');p(0,0,27,6,6,1,'#302b32');for(const x of [-2.4,2.4])p(x,0,21,.8,4,6,'#a98c52')});
  const glow=new THREE.Mesh(new THREE.BoxGeometry(5,6,5),new THREE.MeshBasicMaterial({color:0xffde87}));glow.position.y=24;g.add(glow);
  const light=new THREE.PointLight(0xffb659,0,150,1);light.position.set(0,25,0);g.add(light);
@@ -51,17 +51,15 @@ const lanterns=s.lamps.map(l=>{
 });
 const furniture=StackShip.group(world.levels[0].base);
 for(const p of D.spots.filter(p=>p.deck===0&&p.pose==='sit'))StackShip.batch(furniture,b=>{b(p.x,p.z,0,15,6,6,'#a37d53');b(p.x,p.z,6,16,7,1.4,'#d3ac78')});
-const kitchen=StackShip.group(world.levels[1].base);
-StackShip.batch(kitchen,p=>{p(260,15,0,15,12,9,'#5d5555');p(260,15,9,10,9,4,'#343c45');p(260,15,13,8,7,1,'#e5ab65')});
 // Low mast rest straps and the lookout platform are attached to their mast.
 const main=world.rig.children.find(o=>o.name==='Rigid mast 286');
-if(main){const platform=StackShip.group(main);platform.position.set(0,61,12);StackShip.batch(platform,p=>{p(0,0,0,22,18,2,'#a27c4f');for(const x of [-10,10]){p(x,0,2,1.5,17,12,'#776145');p.line([x,0,0],[x,0,-61],1,'#b49d70')}p(0,8,12,21,1.5,1.5,'#9d875f')})}
-for(const p of D.spots.filter(p=>p.pose==='hang')){const mast=world.rig.children.find(o=>o.name==='Rigid mast '+p.x);if(mast)StackShip.batch(mast,b=>{b.line([0,12,29],[0,12,10],1,'#c7ac7b');b(0,12,9,10,3,2,'#ba925d')})}
+for(const p of D.spots.filter(p=>p.pose==='hang')){const mast=world.rig.children.find(o=>o.name==='Rigid mast '+p.x);if(mast)StackShip.batch(mast,b=>{for(const x of [-4.5,4.5])b.line([x,12,48],[x,12,28],.7,'#c7ac7b');b(0,12,28,11,2,1,'#ba925d')})}
 const closeRig=[['main',286],['aft',163],['fore',429]].map(([id,x])=>{
  const group=StackShip.group(world.levels[0].base);
- StackShip.batch(group,p=>{if(id==='main'){p(x,-10,0,6,6,70,'#794129');p(x,2,68,22,18,2,'#a27c4f');p.line([x-10,1,68],[x-10,1,0],1,'#b49d70')}else{p(x,-10,0,6,6,36,'#794129');p.line([x,-10,35],[x,2,29],1,'#c7ac7b');p.line([x,2,29],[x,2,16],1,'#c7ac7b')}});
+ StackShip.batch(group,p=>{if(id==='main'||id==='fore'){const height=id==='main'?241:195;p(x,-10,0,6,6,height,'#794129');p(x,-10,height-2,22,18,2,'#a27c4f');p.line([x-10,1,height-2],[x-10,1,0],1,'#b49d70')}else{p(x,-10,0,6,6,36,'#794129');p.line([x,-10,35],[x,2,29],1,'#c7ac7b');p.line([x,2,29],[x,2,16],1,'#c7ac7b')}});
  return {id,group};
 });
+for(const spot of D.spots.filter(p=>p.pose==='sleep'))StackShip.batch(world.levels[1].base,p=>{p(spot.x,spot.bedZ,spot.height-2,23,11,2,'#e8dfb8');p(spot.x+6,spot.bedZ,spot.height,11,10,1,'#377487');p(spot.x-8,spot.bedZ,spot.height,5,9,2,'#fff4d5');for(const dx of [-11,11])p(spot.x+dx,spot.bedZ,0,1.2,12,spot.height,'#745238')});
 const props=sailors.map(m=>{
  const group=StackShip.group(m.root);group.visible=false;
  const bowl=StackShip.batch(group,p=>{p(0,7,9,7,6,3,'#d7c5a3');p(0,7,12,5,4,.7,'#df9d58')});
@@ -72,14 +70,16 @@ const props=sailors.map(m=>{
  return {group,bowl,spoon,bottle,scope,rag};
 });
 function refresh(){
- const m=s.meeting;$('routine-overview').textContent='船灯 '+s.lamps.filter(l=>l.lit).length+'/4 · 今日早会 '+({waiting:'尚未开始',gathering:'集合中',open:'等待决策',done:'已散会',deferred:'紧急任务延期'})[m.phase]+' · 治疗每次消耗酒 '+s.treatmentCost;
+ const m=s.meeting;$('routine-overview').textContent='船灯 '+s.lamps.filter(l=>l.lit).length+'/'+s.lamps.length+' · 今日早会 '+({waiting:'尚未开始',gathering:'集合中',open:'等待决策',done:'已散会',deferred:'紧急任务延期'})[m.phase]+' · 治疗每次消耗酒 '+s.treatmentCost;
  $('routine-crew').replaceChildren();
  sim.crew.forEach(c=>{const n=s.needs[c.id],t=rescue.state.tasks[c.id],p=document.createElement('p');p.textContent=c.name+' · '+(n.sick?'生病':'健康')+' · 饥饿 '+Math.round(n.hunger)+' / 疲劳 '+Math.round(n.fatigue)+' · '+(t.action||'舵楼值守')+' — '+(t.reason||'');$('routine-crew').append(p)});
- $('rest-locations').textContent=D.spots.map(p=>p.name+'：'+({sit:'坐姿',lean:'倚靠',lie:'躺卧',hang:'挂在桅杆吊带'})[p.pose]).join('；');
+ $('rest-locations').textContent=D.spots.map(p=>p.name+'：'+({sit:'坐姿',lean:'倚靠',lie:'躺卧',hang:'悬索吊环',sleep:'舱内卧铺睡眠'})[p.pose]).join('；');
  $('routine-events').textContent=s.events.join(' / ');
 }
+const swingRope=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3)),new THREE.LineBasicMaterial({color:0xdfbc80}));swingRope.frustumCulled=false;world.root.add(swingRope);
 let ui=0;
 function draw(clock,dt){
+ swingRope.visible=false;
  closeRig.forEach(p=>p.group.visible=!world.rig.visible&&(motion.state.gear?.[p.id]?.hp??100)>0);
  lanterns.forEach((v,i)=>{v.glow.visible=v.pool.visible=v.halo.visible=s.lamps[i].lit;v.light.intensity=s.lamps[i].lit?5:0});
  meetingDraw();
@@ -99,14 +99,21 @@ function draw(clock,dt){
    if(j.pose==='sit'){m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5*f;m.root.rotation.y=c.z>0?0:Math.PI;m.root.position.y-=f}
    if(j.pose==='lean'){m.root.rotation.z=.24*f;m.parts.armL.rotation.x=-.6;m.parts.legR.rotation.x=.3}
    if(j.pose==='lie'){m.root.rotation.z=1.48*f;m.root.position.y+=5*f;m.parts.armL.rotation.x=-1.8;m.parts.armR.rotation.x=-1.8}
-   if(j.pose==='hang'){m.root.position.y+=12*f;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-3*f;m.parts.legL.rotation.x=.3;m.parts.legR.rotation.x=-.3}
+   if(j.pose==='sleep'){m.root.position.x+=(j.x+9-m.root.position.x)*f;m.root.position.z+=(j.bedZ-m.root.position.z)*f;m.root.position.y+=(j.height+4)*f;m.root.rotation.y=0;m.root.rotation.z=Math.PI/2*f;m.parts.armL.rotation.x=m.parts.armR.rotation.x=0;m.parts.legL.rotation.x=m.parts.legR.rotation.x=0;m.parts.body.position.y=Math.sin(clock*1.4)*.12;}
+   if(j.pose==='hang'){m.root.position.x+=(j.x-m.root.position.x)*f;m.root.position.z+=(2-m.root.position.z)*f;m.root.rotation.y=0;m.root.position.y+=20*f;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-3*f;m.parts.legL.rotation.x=.3;m.parts.legR.rotation.x=-.3}
   }
-  if(j.kind==='lookout'){
-   m.root.position.y+=70*f;kit.scope.visible=f===1;
-   if(f<1){m.parts.armL.rotation.x=-2.5+w*.5;m.parts.armR.rotation.x=-2.5-w*.5;m.parts.legL.rotation.x=w*.4;m.parts.legR.rotation.x=-w*.4}
+  const a=D.aerial(j);
+  if(a){
+   m.root.position.x=a.x;m.root.position.z=a.z;m.root.position.y+=a.height;
+   m.root.rotation.y=0;
+   kit.scope.visible=j.kind==='lookout'&&j.elapsed>=6;
+   if(j.kind==='swing'){m.parts.armL.rotation.x=m.parts.armR.rotation.x=-Math.PI;m.parts.legL.rotation.x=.3+w*.2;m.parts.legR.rotation.x=-.3-w*.2;}
+   else if(j.elapsed<6){m.parts.armL.rotation.x=-2.5+w*.5;m.parts.armR.rotation.x=-2.5-w*.5;m.parts.legL.rotation.x=w*.4;m.parts.legR.rotation.x=-w*.4}
    else{m.parts.armR.rotation.x=-1.7;m.root.rotation.y=Math.sin(clock*.25)*1.3}
+   if(a.anchor){swingRope.visible=true;const v=swingRope.geometry.attributes.position.array;v.set([a.anchor.x,m.root.position.y-a.height+a.anchor.y,a.anchor.z,a.x,m.root.position.y+22,a.z]);swingRope.geometry.attributes.position.needsUpdate=true;}
   }
  }
+ for(const fall of s.falls){const m=sailors[fall.id];m.root.position.y+=fall.height;m.root.rotation.z=1-fall.height/20;m.parts.armL.rotation.x=-2.6;m.parts.armR.rotation.x=-2.2;}
  ui+=dt;if(ui>.4){ui=0;if(panel.open)refresh()}
 }
 return {...model,panel,draw,refresh,get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};

@@ -129,7 +129,7 @@ test('Voice queue allows quick battle and ammo commands, firing consumes only lo
 
 test('Cover seeks nearby shelter, side orders return to guns, stand-down secures them and restores all watches',()=>{
   const {sim,state,issue,tasks,ctl,wait,ai}=setup();
-  issue('ready');
+  issue('ready');issue('both');
   const visited=new Set();
   wait(()=>{
     for(const t of tasks)if(t.kind==='load'&&t.working)visited.add([t.deck,t.gunX,t.side].join('/'));
@@ -160,7 +160,7 @@ test('Cover seeks nearby shelter, side orders return to guns, stand-down secures
 
 test('A damaged port blocks fire, sealing it restores its own loading cycle, rescue and trimming preempt battle',()=>{
   const {state,issue,modules,wind,tasks,ctl,ai,wait}=setup();
-  issue('ready');wait(()=>state.loaded===8);
+  issue('ready');issue('both');wait(()=>state.loaded===8);
   const hit=modules.find(m=>m.side===1&&m.section===1&&m.band===0);
   ai.setEnabled(false);
   hit.grade=2;
@@ -184,7 +184,7 @@ test('A damaged port blocks fire, sealing it restores its own loading cycle, res
 
 test('Standing down under cover requires a return to loaded guns before unloading',()=>{
   const {state,issue,tasks,wait}=setup();
-  issue('ready');wait(()=>state.loaded===8);
+  issue('ready');issue('both');wait(()=>state.loaded===8);
   issue('cover');wait(()=>state.covered===6);
   issue('standDown');wait(()=>state.phase==='standDown');
   assert.ok(tasks.some(t=>t.action==='返回炮位'));
@@ -196,7 +196,7 @@ test('Standing down under cover requires a return to loaded guns before unloadin
 
 test('A hurt anchor operator is replaced, then rescued. Abandoning ship clears pending and active assignments',()=>{
   const {state,issue,ai,sim,ctl,tasks,flood,motion,wait,tick}=setup();
-  issue('ready');issue('anchor');
+  issue('ready');issue('both');issue('anchor');
   wait(()=>state.anchorProgress>.2);
   const actor=tasks.findIndex(t=>t.kind==='anchor');
   assert.equal(ai.impact({band:0,x:476,z:24,side:1}),actor);

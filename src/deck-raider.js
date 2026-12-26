@@ -276,7 +276,7 @@ function create(scene,world,sailors){
         sailor.parts.armR.rotation.x=-1.35-.9*sin(time*8+i);
         const h=m.choice==='guard'?16:11+sin(time*8+i)*6;
         lineStart.set(p.x+4,p.y+13,p.z+side*6);lineEnd.set(p.x+6,p.y+h+7,p.z+side*17);
-        bar(lineStart,lineEnd,1.6,2,0xf5e7ca);
+        if(job.weapon!=='musket')bar(lineStart,lineEnd,1.6,2,0xf5e7ca);
       }
     }
     for(let i=0;i<(d.foe.crew?.length||6);i++){

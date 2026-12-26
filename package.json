@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "directories": {
     "doc": "docs"
   },
@@ -11,11 +11,13 @@
     "test:manual": "node tests/duel-manual.cjs",
     "test:life": "node tests/life-browser.cjs",
     "test:decks": "node --test tests/deck-*.test.cjs && node tests/decks-browser.cjs && node tests/nemesis-browser.cjs && node tests/flood-browser.cjs && node tests/wind-browser.cjs && node tests/helm-browser.cjs && node tests/duel-browser.cjs && node tests/duel-manual.cjs",
-    "build": "node build-decks.cjs && node build-crew.cjs && node build-duel.cjs",
+    "build": "node build-decks.cjs && node build-crew.cjs && node build-duel.cjs && node build-changelog.cjs",
     "test": "node --test tests/deck-*.test.cjs",
     "test:routine": "node tests/routine-browser.cjs",
     "test:hud": "node tests/hud-browser.cjs && node tests/hud-gameplay.cjs",
-    "test:adventure": "node --test tests/deck-adventure.test.cjs && node tests/adventure-browser.cjs"
+    "test:adventure": "node --test tests/deck-adventure.test.cjs && node tests/adventure-browser.cjs",
+    "build:changelog": "node build-changelog.cjs",
+    "test:voyage": "node tests/voyage-management-browser.cjs"
   },
   "description": "Aye Aye Captain / 是的，船长 · nemesis 双船海战与接舷试玩版",
   "devDependencies": {

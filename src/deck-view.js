@@ -37,7 +37,7 @@ function clearance(k,x){
   const radius=StackShip.slice(-32*k).beam(x)-10;
   if(k===0)return [[163,286,429].some(n=>abs(x-n)<13)?0:-min(radius,27),min(radius,27)];
   if(k===1){
-    if([178,215,300,381,424].some(n=>abs(x-n)<8))return [-5,6];
+    if([178,215,381,424].some(n=>abs(x-n)<8))return [-5,6];
     return [x<146||x>443?-8:-11,min(radius,17)];
   }
   return [x<184||x>402?-5:-9,min(radius,15)];
@@ -62,6 +62,7 @@ const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
   muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)});
+const voyage=DeckVoyage.create({motion,duel,onEvent:flash}),voyageView=DeckVoyage.view(scene,voyage,motion);
 const combat=duel.state;
 const fx=DeckFloodFX.create(scene,world);
 const visibleDeck=c=>max(0,c.deck);
@@ -85,6 +86,7 @@ const sailors=sim.crew.map(c=>{
 const gear=DeckTools.create(world,sailors);
 const raider=DeckRaider.create(scene,world,sailors);
 const raiders=[raider];
+const crewPresence=DeckCrewPresence({world,sailors,sim,rescue,duel});
 const duty=DeckDuty.create(world,sailors);
 const grips=[6,7].map(id=>DeckWheel.create(world,sailors[id],id));
 const marker=new T.Mesh(new T.RingGeometry(7.4,9,24),new T.MeshBasicMaterial({color:0xffea82,side:T.DoubleSide,depthTest:false,transparent:true}));
@@ -122,7 +124,7 @@ let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
 const feet=p=>new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
-const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving)v.y+=(j.kind==='lookout'?70:j.kind==='rest'&&j.pose==='hang'?12:0)*min(1,j.elapsed/3);return v};
+const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang')v.y+=20*min(1,j.elapsed/3);}return v};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
   return {x:(1+p.x)*w*.5,y:(1-p.y)*h*.5};
@@ -345,7 +347,7 @@ function peopleFrame(){
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
-    m.parts.body.rotation.x=0;
+    m.parts.body.rotation.x=0;m.root.rotation.x=0;
     m.root.visible=allowed(p)&&!flood.sunk;m.root.position.copy(feet(p));
     if(!m.root.visible)continue;
     const t=clock*(p.ordered?12:8)+i*1.5;
@@ -418,11 +420,7 @@ function walk(dt){
 }
 function advance(step){
   const s=motion.state;
-    if(combat.result){
-    duel.update(step);
-    if(flood.sinking&&!flood.sunk)flooding.update(step,s);
-    return;
-  }
+
   if(step>0){
     const goingDown=flood.sinking;
     clock+=step;
@@ -456,6 +454,7 @@ function advance(step){
     rescue.update(step,modules,flood,damage,orders.state.phase==='cover'||duel.locked()?null:wind);
     orders.update(step);
     duel.update(step);
+    voyage.update(step);
     living.update(step);
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);
   }
@@ -490,7 +489,7 @@ function frame(dt,snap=false){
   for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering);
   salvo.draw(step,mode);
   duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
-  living.draw(clock,step);
+  living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);
   hud.draw();
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
@@ -588,7 +587,7 @@ function setSea(level){
   document.querySelectorAll('[data-sea]').forEach(b=>b.setAttribute('aria-pressed',b.classList.toggle('active',+b.dataset.sea===level)));
 }
 setSea(motion.state.sea);
-document.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>setSea(+b.dataset.sea));
+document.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>{voyage.state.autoWeather=false;setSea(+b.dataset.sea)});
 for(const id of ['monitor','helm'])$(id+'-toggle').onclick=()=>fold(id,!$(id).classList.contains('folded'));
 const control=DamageControl({damage,flooding,rescue,crew:sim.crew,nearSide:()=>cos(yaw)>0?1:-1,flash,
   align(){
@@ -632,7 +631,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     fold('helm',w<1000||h<680);
   },
   restore(fresh){
-    duel.reset();
+    if(fresh)duel.reset();else duel.continueVoyage();
     if(fresh){
       if(steering.engaged||steering.approaching)helm.release();
       orders.reset();control.repair();motion.setSail(1);
@@ -646,7 +645,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
   }
 });
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,clearInput:()=>{keys.clear();command.clear()}});
-const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,fold,select,flash,clearInput(){keys.clear();command.clear()}});
+const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
   if(isSolo()&&+mode!==0)view('0');
@@ -753,11 +752,12 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
-window.DeckDemo={sim,view,project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={sim,view,get voyage(){return voyage.state},project:p=>project(feet(p)),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
   get routineVisuals(){return living.routine.visuals},
+  get crewVisuals(){return sailors.map(m=>({position:m.root.position.toArray(),rotation:m.root.rotation.toArray().slice(0,3),visible:m.root.visible}))},
   get physics(){return world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).map(o=>({name:o.name,...o.userData.physics}))},
   get anchorPhysics(){return {drop:world.anchor.userData.drop,broken:world.anchor.broken,haul:world.anchor.haulProgress}},
   get steering(){return steering},get orders(){return orders.state},get salvo(){return salvo.state},

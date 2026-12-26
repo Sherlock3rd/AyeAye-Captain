@@ -1,0 +1,33 @@
+/* Physical props share the actor transforms; all events use the simulation clock. */
+window.DeckCrewPresence=function({world,sailors,sim,rescue,duel}){
+ const T=THREE, kits=sailors.map(m=>{
+  const gun=StackShip.group(m.root),blade=StackShip.group(m.root);
+  StackShip.batch(gun,p=>{p(3,8,11,3,13,3,'#80523c');p(3,16,12,1.5,17,1.5,'#343843');p(3,6,11,3.2,2,3.2,'#ba9454')});
+  StackShip.batch(blade,p=>{p(5,6,10,1.5,1.5,6,'#694337');p(5,6,16,6,2,1,'#bca469');p(5,6,17,2,1,13,'#d0deea')});
+  const flash=new T.Mesh(new T.SphereGeometry(2.5,6,4),new T.MeshBasicMaterial({color:0xffd984}));flash.position.set(3,12,25);gun.add(flash);
+  gun.visible=blade.visible=false;return {gun,blade,flash};
+ });
+ const stretchers=sailors.map(()=>{const g=StackShip.group(world.root);StackShip.batch(g,p=>{p(0,0,8,26,11,1,'#ddd3ac');for(const z of [-6,6])p(0,z,8,38,1.5,1.5,'#937548')});g.visible=false;return g});
+ function draw(clock){
+  kits.forEach((kit,id)=>{
+   const t=rescue.state.tasks[id],m=sailors[id],c=sim.crew[id],active=m.root.visible&&!t?.injured&&['smallarms','boarding'].includes(t?.kind);
+   kit.gun.visible=active&&t.weapon==='musket';kit.blade.visible=active&&t.weapon==='cutlass';kit.flash.visible=(t?.shotFlash||0)>0;
+   if(kit.gun.visible&&!c.moving){m.parts.armL.rotation.x=-1.3;m.parts.armR.rotation.x=-1.5;const side=duel.state.side||1;m.root.rotation.y=side>0?0:Math.PI;kit.gun.position.z=t.shotFlash?-2:0;}
+   if(kit.blade.visible&&t.kind==='boarding'){kit.blade.rotation.x=-.8+Math.sin(clock*8+id)*.5;}
+  });
+  stretchers.forEach(g=>g.visible=false);
+  for(const t of rescue.state.transports){
+   const patient=sailors[t.patient],c=sim.crew[t.patient],visible=patient.root.visible;
+   if(!visible)continue;
+   const origin=patient.root.position.clone();origin.y-=3;
+   patient.root.rotation.set(0,0,Math.PI/2);patient.root.position.x+=10;
+   if(t.mode==='stretcher'&&t.phase==='carry'){
+    const bed=stretchers[t.patient];bed.visible=true;bed.position.copy(origin);patient.root.position.y=origin.y+10;
+    t.helpers.forEach((id,i)=>{const m=sailors[id];m.root.visible=visible;m.root.position.copy(origin);m.root.position.x+=(i?-17:17);m.root.rotation.y=i?Math.PI/2:-Math.PI/2;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-.7;});
+   }else if(t.phase==='carry'){
+    patient.root.position.y=origin.y+4;const m=sailors[t.helpers[0]];m.root.position.copy(origin);m.root.position.x+=22;m.root.rotation.y=-Math.PI/2;m.parts.body.rotation.x=.5;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-1.3;
+   }
+  }
+ }
+ return {draw};
+};

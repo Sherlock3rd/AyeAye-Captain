@@ -75,7 +75,7 @@ window.deckRig = function(parent,group,batch){
         }
         line([x,-10,h-6],[x-42,s*41,10]);
       }
-      const a=round(h*.59);
+      const a=h-5;
       p(x,-10,a-2,19,18,3,tar);p(x,-10,a,23,20,4,oak);
       p(x,-10,a+4,25,22,1.6,gold);
       for(const t of [-1,1])for(const s of [-1,1])p(x+t*10,-10+s*9,a+5,2,2,6,tar);
@@ -85,6 +85,8 @@ window.deckRig = function(parent,group,batch){
     });
   }
   batch(parent,p=>{
+    p.line([163,2,166],[286,2,241],1.1,rope);
+    p.line([286,2,241],[429,2,195],1.1,rope);
     flags.push([82,-32,72,37]);
     p.line([504,0,10],[612,0,59],3,oak);
     line([88,-12,131],[163,-10,159]);

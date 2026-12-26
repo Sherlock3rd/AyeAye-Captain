@@ -82,21 +82,14 @@ window.deckFurnish = function deckFurnish(add) {
   }
 
   // Living deck. Keep the central lane and stair landings open.
-  for(const x of [178,215,300,381,424])partition(x);
-  // Chart table, chair, parchment with islands and a small brass compass.
-  bench(148,-22,28,12,9);
-  bench(127,-22,8,8,6);
-  put(123,-22,0,1,8,14,timber);
-  put(123,-22,14,2,8,1,honey);
-  put(127,-22,6,7,7,1,red);
-  put(147,-22,9,16,9,0.5,ivory);
-  for(const x of [139,155])put(x,-22,9.5,2,10,1.5,brass);
-  put(144,-23,9.5,5,3,0.5,teal);
-  put(146,-21,9.5,3,2,0.5,teal);
-  put(151,-20,9.5,2,2,0.5,red);
-  put(159,-20,9,4,4,1,brass);
-  put(159,-20,10,2,2,1,iron);
-  light(136,-25,9);
+  for(const x of [178,215,381,424])partition(x);
+  // Captain-only cabin, door opening at x=164 and a dedicated berth.
+  bed(148,-24,teal,brass);
+  for(const x of [126,140,154])put(x,-6,0,14,2,24,timber);
+  put(174,-6,0,4,2,24,timber);
+  put(166,-6,23,16,3,2,honey);
+  // Compact desk and chart occupy the other corner.
+  bench(130,24,20,11,9);put(130,24,9,16,9,1,ivory);light(136,-12,17);
   // Bookcase on the far wall.
   put(159,-34,0,23,3,16,timber);
   for(const y of [2,9]){
@@ -106,10 +99,28 @@ window.deckFurnish = function deckFurnish(add) {
   }
   put(159,-32,16,23,7,1,honey);
 
-  bed(233,-24,teal,mint);
-  bed(277,-27,'#376195','#91c5e0');
-  box(255,-28,0,10);
-  light(255,-28,10.5);
+  // Shared bunk fixtures are built from DeckRoutine.spots.
+  // Six sleeping berths replace the two decorative bunks.
+
+
+  // Infirmary. Mark the bed and medicine chest from above and in profile.
+  bed(465,-21.5,white,mint);
+  put(469,-21.5,7,7,2,0.5,red);
+  put(469,-21.5,7.5,2,7,0.5,red);
+  put(438,-27,0,18,13,13,ivory);
+  put(438,-27,13,19,14,1,mint);
+  put(438,-20.25,6,9,0.5,3,red);
+  put(438,-19.75,3,3,0.5,9,red);
+  for(const [i,c] of [green,teal,red].entries())bottle(432+i*6,-27,14,c);
+
+
+  // Hold. Heavy stores aft, repair tools at the bench, round shot forward.
+  deck=2;
+  for(const x of [163,174,226,238,288,371,439])
+    cask(x,x<180||x>410?-17.5:-23);
+  for(const x of [250,262,274])box(x,-23,0,11);
+  for(const x of [256,268])box(x,-23,11.5,10);
+  light(288,-23,10.5);
 
   // Galley. Firebox, broad iron pot, handles, ladle and loaves.
   put(320,-27,0,17,15,8,'#99463a');
@@ -137,42 +148,6 @@ window.deckFurnish = function deckFurnish(add) {
   bottle(361,-30,9,teal);
   bottle(366,-30,9,green);
 
-  // Infirmary. Mark the bed and medicine chest from above and in profile.
-  bed(465,-21.5,white,mint);
-  put(469,-21.5,7,7,2,0.5,red);
-  put(469,-21.5,7.5,2,7,0.5,red);
-  put(438,-27,0,18,13,13,ivory);
-  put(438,-27,13,19,14,1,mint);
-  put(438,-20.25,6,9,0.5,3,red);
-  put(438,-19.75,3,3,0.5,9,red);
-  for(const [i,c] of [green,teal,red].entries())bottle(432+i*6,-27,14,c);
-  for(const x of [242,343])box(x,30,0,7);
-  bench(277,30,9,8,6);
-  bench(365,30,9,8,6);
-
-  // Hold. Heavy stores aft, repair tools at the bench, round shot forward.
-  deck=2;
-  for(const x of [163,174,226,238,288,371,439])
-    cask(x,x<180||x>410?-17.5:-23);
-  for(const x of [250,262,274])box(x,-23,0,11);
-  for(const x of [256,268])box(x,-23,11.5,10);
-  light(288,-23,10.5);
-
-  bench(337,-23,48,13,9);
-  put(333,-30,9,43,2,13,timber);
-  put(333,-30,22,44,2,1,honey);
-  for(const x of [317,326,335]){
-    put(x,-28,12,1.5,2,7,oak);
-    put(x,-28,19,6,2,2,steel);
-  }
-  // Anvil and clamp.
-  put(348,-23,9,11,6,2,iron);
-  put(348,-23,11,6,5,4,iron);
-  put(347,-23,15,14,6,2,steel);
-  put(341,-23,16,3,4,1,steel);
-  put(319,-19,9,7,4,2,iron);
-  for(const x of [316,322])put(x,-19,11,1,4,3,steel);
-  light(358,-24,9);
   for(const x of [425,430])for(const z of [-20,-15])put(x,z,0,4.5,4.5,4.5,iron);
   put(427.5,-17.5,4.5,4.5,4.5,4.5,steel);
   for(const x of [227,236,286,354,376])box(x,26.5,0,8);

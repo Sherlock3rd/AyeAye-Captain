@@ -29,14 +29,14 @@ addEventListener('blur',()=>life.setReeling(false));
 const tools=sailors.map(m=>{
  const root=StackShip.group(m.root);root.visible=false;
  const rod=StackShip.batch(root,p=>{p.line([0,5,8],[0,20,34],1.2,'#c29b65');p.line([0,20,34],[0,20,-6],.45,'#e8e2c9')});
- const brush=StackShip.batch(root,p=>{p(0,8,0,1.3,1.3,17,'#caa173');p(0,8,-1,10,5,2,'#87644e')});
+ const brush=StackShip.batch(root,p=>{p(0,17,1.2,8,5,1.3,'#87644e');p(0,17,2.5,5,2,1.5,'#caa173')});
  const cloth=StackShip.batch(root,p=>p(0,8,9,12,1,8,'#eee2be'));
  return {root,rod,brush,cloth};
 });
 const laundry=StackShip.group(world.levels[0].base);laundry.position.set(210,0,0);
 StackShip.batch(laundry,p=>{for(const x of [0,65])p(x,-19,0,2,2,24,'#a4774b');p.line([0,-19,24],[65,-19,24],.6,'#c8be9b');for(let i=0;i<4;i++)p(9+i*14,-19,13,10,1,10,i%2?'#a4c0ce':'#e7dabb')});laundry.visible=false;
 const kinds=['fishing','deck','clothes','flag'];const labels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜'};
-const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash});
+const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash,captainBusy:()=>!!captainJob||helm.state.engaged||helm.state.approaching});
 // Anchor the fishing prompt to the captain's spot at the rail instead of a
 // fixed corner, clamped inside the viewport and kept clear of the bottom bar.
 const fishBtn=$('captain-fish');let fishAt='';
@@ -62,7 +62,8 @@ function update(dt){
   }
   if(!safe()||urgent||c.captainOrder||(!j&&c.ordered))continue;
   if(!j){
-   const kind=kinds[c.id%4],x=kind==='clothes'?220:kind==='flag'?390:175+(c.id%7)*40,z=kind==='fishing'?26:kind==='clothes'?-18:10;
+   const suggested=kinds[c.id%4],fishers=[...jobs.values()].filter(j=>j.kind==='fishing').length;
+   const kind=suggested==='fishing'&&fishers>=2?'deck':suggested,x=kind==='clothes'?220:kind==='flag'?390:175+(c.id%7)*40,z=kind==='fishing'?26:kind==='clothes'?-18:10;
    sim.order(c.id,0,x,z);j={kind,path:c.path,elapsed:0};jobs.set(c.id,j);
   }
   Object.assign(t,{kind:j.kind,action:c.moving?'前往生活工位':labels[j.kind],reason:'行为树：停船且无紧急任务 → '+labels[j.kind],working:!c.moving,progress:j.elapsed/18});
@@ -88,7 +89,9 @@ function draw(clock,dt){
   const j=i===6&&captainJob?{kind:'fishing'}:jobs.get(i),m=sailors[i];
   kit.root.visible=!!j&&!sim.crew[i].moving;
   if(!j)continue;kit.rod.visible=j.kind==='fishing'&&i!==6;kit.brush.visible=j.kind==='deck';kit.cloth.visible=['clothes','flag'].includes(j.kind);
-  if(kit.root.visible){m.parts.armL.rotation.x=m.parts.armR.rotation.x=-.8+Math.sin(clock*(j.kind==='fishing'?1:6))*.25;kit.root.position.y=j.kind==='deck'?Math.sin(clock*6):0}
+  if(kit.root.visible){m.parts.armL.rotation.x=m.parts.armR.rotation.x=-.8+Math.sin(clock*(j.kind==='fishing'?1:6))*.25;kit.root.position.y=0;
+   if(j.kind==='deck'){const stroke=Math.sin(clock*6);m.root.rotation.x=Math.PI/2;m.root.position.y+=4;m.parts.body.position.y=0;m.parts.armL.rotation.x=-1.35;m.parts.armR.rotation.x=-1.35+stroke*.25;kit.root.rotation.x=-Math.PI/2;kit.root.position.set(0,-4,4);kit.brush.position.z=stroke*2;}else{kit.root.rotation.x=0;kit.root.position.set(0,0,0)}
+  }
  }
  const key=duel.all.map((d,i)=>i+':'+d.state.active+':'+d.state.result).join('|')+duel.active;
  if(key!==targetKey){targetKey=key;$('enemy-targets').replaceChildren();duel.all.forEach((d,i)=>{if(!d.state.active)return;const b=document.createElement('button');b.textContent=(i===duel.active?'目标 ':'选择 ')+(i+1)+'号敌船'+(d.state.result?'（结束）':'');b.onclick=()=>duel.select(i);$('enemy-targets').append(b)})}

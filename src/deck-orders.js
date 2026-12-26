@@ -20,7 +20,7 @@ const shelters=[
 ];
 const points=shelters.map((items,deck)=>items.map(([x,z])=>({x,z,deck})));
 const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
-  [0,467,20],[1,173,-8],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
+  [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
 const rails=[219,244,269,310,348,384,130,175,293,329,366,426,451,479];
 const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
 function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVolley=()=>{},pay=()=>true}){
@@ -49,7 +49,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     delay=reply=0;
     sail=anchor=formation=null;
     Object.assign(state,{pending:null,queue:[],sail:null,anchor:null,sailProgress:0,anchorProgress:0,
-      phase:'watch',count,battle:false,ammo:'solid',side:'both',manualSide:false,loaded:0,stationed:0,covered:0,
+      phase:'watch',count,battle:false,ammo:'solid',side:'starboard',manualSide:false,loaded:0,stationed:0,covered:0,
       blocked:0,summary:'日常值守',stations:[]});
   }
   clear();
@@ -116,7 +116,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   function dispatch(key){
     if(Object.hasOwn(maneuvers,key)){
       if(!duel?.execute(key))return;
-      const automatic=['engage','hold'].includes(key)&&!state.manualSide;
+      const automatic=['engage','hold','chase'].includes(key)&&!state.manualSide;
       if(automatic)state.side=duel.state.side<0?'port':'starboard';
       if(automatic||['engage','hold','chase','board'].includes(key)&&
         (!state.battle||state.phase==='cover'&&['engage','board'].includes(key)))form('ready');
@@ -227,7 +227,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
       const wet=modules.some(m=>m.flow>0&&(m.band===0?1:2)===p.deck&&Math.abs(m.x-p.x)<24);
       return distance(c,p)+(occupied?150:0)+(fire||wet?400:0);
     }
-    return [...points[c.deck]].sort((a,b)=>cost(a)-cost(b))[0];
+    return [...points[c.deck]].filter(p=>!(p.deck===1&&p.x<176&&p.z<-5)).sort((a,b)=>cost(a)-cost(b))[0];
   }
   function cover(i,dt){
     const c=hands[i],p=work[i]?.tag==='cover'?work[i].p:refuge(c);
@@ -244,6 +244,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     const job=take(i,'muster/'+side,p);
     if(arrived(i,job,dt,side))job.progress=Math.min(1,job.progress+dt);
     const ready=job.progress===1;
+    tasks[i].weapon=i%3===0?'musket':'cutlass';
     if(ready)state.stationed++;
     show(i,p,'boarding',ready?'接舷迎战':'赶往舷边',(side<0?'左舷':'右舷')+' · 备好钩索','board',job.progress,ready);
   }
@@ -272,9 +273,17 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   }
   function supply(i,dt){
     const slot=runners.get(i);
+    if(count>=8&&slot>=2){
+      const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1),p={deck:0,x:[135,187,270,310,365,455,480,220][slot-2],z:side*24};
+      const job=take(i,'smallarms/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
+      const weapon=slot<4?'musket':'cutlass';
+      if(at){state.stationed++;job.progress=1;}
+      tasks[i].weapon=weapon;
+      show(i,p,'smallarms',at?(weapon==='musket'?'火枪警戒':'近战警戒'):'前往迎敌舷',weapon==='musket'?'目标接近后瞄准射击':'守住舷边，接舷时拔刀','smallarms',job.progress,at);return;
+    }
     const [deck,x,z]=magazines[slot];
-    const side=count>=8?Math.sign(z):state.side==='both'?(slot?-1:1):state.side==='port'?-1:1;
-    const p=count>=8?{deck,x,z}:{deck:0,x:slot?370:220,z:side*23};
+    const side=count>=8?(state.side==='port'?-1:state.side==='starboard'?1:Math.sign(z)):state.side==='both'?(slot?-1:1):state.side==='port'?-1:1;
+    const p=count>=8?{deck,x,z:Math.abs(z)*side}:{deck:0,x:slot?370:220,z:side*23};
     const job=take(i,'powder/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
     if(at){state.stationed++;job.progress=1}
     show(i,p,'battle',at?'供弹待命':'前往弹箱','弹药补给 · 随时接替炮手',state.ammo,job.progress,false,

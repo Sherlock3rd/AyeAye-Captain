@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
-const labels={light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望'};
+const labels={light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船'};
 const spots=[
  ['艉舷坐席',0,180,-25,'sit'],['左舷小憩',0,235,-25,'sit'],['右舷小憩',0,235,25,'sit'],
  ['前舷坐席',0,465,25,'sit'],['缆绳旁倚靠',0,350,-24,'lean'],['货箱旁坐席',0,350,24,'sit'],
@@ -10,7 +10,10 @@ const spots=[
  ['左铺卧席',1,240,-10,'lie'],['右铺卧席',1,265,16,'lie'],['舱尾靠坐',1,155,10,'lean'],
  ['舱首卧席',1,445,10,'lie'],['背风舷坐席',0,485,-23,'sit'],['底舱安静角',2,345,12,'lean']
 ].map(([name,deck,x,z,pose],id)=>({id,name,deck,x,z,pose}));
-const lamps=[180,245,335,465].map((x,id)=>({id,deck:0,x,z:id%2?24:-24,lit:false}));
+const bunks=[232,264,296,328,360].flatMap(x=>[-1,1].flatMap(side=>[0,1].map(tier=>({name:'寝舱 '+x+' '+(side<0?'左':'右')+(tier?'上铺':'下铺'),deck:1,x,z:side*9,bedZ:side*25,height:5+tier*16,pose:'sleep'}))));
+const captainBed={name:'船长室专用床',deck:1,x:148,z:-9,bedZ:-24,height:6,pose:'sleep',private:true};
+bunks.forEach(p=>spots.push({...p,id:spots.length}));
+const lamps=[...[180,245,335,465].map((x,id)=>({deck:0,x,z:id%2?24:-24})),...[[1,146,-12],[1,194,-9],[1,245,-10],[1,335,-10],[1,405,-9],[1,460,-9],[2,245,-9],[2,335,-9],[2,440,-5]].map(([deck,x,z])=>({deck,x,z}))].map((p,id)=>({...p,id,lit:false}));
 const lines={
  light:['天黑了，我去点亮舷灯。','伸手护住灯芯，把火点起来。'],
  cook:['鲜食送到灶边，我来开锅。','搅匀这锅热食，再给大家盛出来。'],
@@ -21,25 +24,36 @@ const lines={
  meeting:['早会集合，先报今天的情况。','大家听船长安排今日工作。'],
  lookout:['我上去看看海面。','海面巡查中，发现船影就报告。']
 };
-function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},legacyOwned=()=>false,speak=()=>{},random=Math.random}){
+function aerial(j){
+ const t=j.elapsed;
+ if(j.kind==='lookout')return {x:j.x,z:-10,height:j.height*Math.min(1,t/6)};
+ if(j.kind!=='swing')return null;
+ const firstY=(166+241)/2,secondY=(241+195)/2,L=100;
+ const firstH=firstY-22-Math.sqrt(L*L-(286-163)**2/4),secondH=secondY-22-Math.sqrt(L*L-(429-286)**2/4);
+ if(t<4)return {x:163,z:2,height:t/4*firstH};
+ if(t>=13&&t<16)return {x:286,z:2,height:firstH+(secondH-firstH)*(t-13)/3};
+ if(t<25){const second=t>=16,u=(t-(second?16:4))/9,a=second?286:163,b=second?429:286,x=a+(b-a)*u,dx=x-(a+b)/2,anchorY=second?secondY:firstY;return {x,z:2,height:anchorY-22-Math.sqrt(L*L-dx*dx),anchor:{x:(a+b)/2,y:anchorY,z:2}};}
+ return {x:429,z:2,height:secondH*Math.max(0,1-(t-25)/5)};
+}
+function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},legacyOwned=()=>false,speak=()=>{},wound=()=>{},random=Math.random,captainBusy=()=>false}){
  const s=life.state,jobs=new Map(),needs=sim.crew.map(c=>({id:c.id,hunger:25+c.id%5*10,fatigue:18+c.id%6*10,sick:false,immune:0}));
- const state={needs,lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],illnessChance:.035,treatmentCost:1};
+ const state={needs,lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],falls:[],fallChance:.003,illnessChance:.035,treatmentCost:1};
  s.managedNeeds=true;
  let eventBag=[];
- let hourToken=s.day*24+Math.floor(life.hour),now=0,nextReport=0,lastDark=false;
+ let hourToken=s.day*24+Math.floor(life.hour),now=0,nextReport=0,lastDark=false,captainIdle=0,captainSerial=0,patrolIndex=0;
  const ordinary=new Set(['manual','patrol',...Object.keys(labels),'fishing','deck','clothes','flag']);
  const combat=()=>flood.sinking||orders.state.battle||duel.all.some(d=>d.state.active&&!d.state.result);
- const urgent=c=>tasks[c.id]?.injured||!ordinary.has(tasks[c.id]?.kind)||!!c.captainOrder;
+ const urgent=c=>c.id!==6&&(tasks[c.id]?.injured||!ordinary.has(tasks[c.id]?.kind)||!!c.captainOrder);
  const event=(text)=>{state.events.unshift(text);state.events.length=Math.min(30,state.events.length)};
- function cancel(id){const j=jobs.get(id),c=sim.crew[id];if(j&&c.path===j.path&&!c.captainOrder&&!urgent(c))sim.release(id);jobs.delete(id)}
+ function cancel(id){const j=jobs.get(id),c=sim.crew[id];if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等待指令',working:false});if(j&&c.path===j.path&&!c.captainOrder&&!urgent(c))sim.release(id);jobs.delete(id)}
  function assign(c,kind,target,extra={}){
   cancel(c.id);releaseLegacy(c.id);
-  const berth=sim.order(c.id,target.deck,target.x,target.z);
+  const berth=sim.order(c.id,target.deck,target.x,target.z,{berth:target.pose==='sleep',autonomous:true});
   if(!berth)return null;
   const j={kind,...target,...extra,path:c.path,elapsed:0,started:false};jobs.set(c.id,j);
   speak(c.id,kind,0,extra.patient??null);return j;
  }
- function available(c){return c.id!==6&&c.id!==7&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
+ function available(c){return c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
   Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
@@ -67,6 +81,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  function update(dt){
   if(!(dt>0&&Number.isFinite(dt)))return;
   now+=dt;
+  for(const fall of [...state.falls]){fall.v+=70*dt;fall.height=Math.max(0,fall.height-fall.v*dt);if(!fall.height){wound(fall.id,'悬索失足摔伤，等待搬运');state.falls.splice(state.falls.indexOf(fall),1);}}
   const token=s.day*24+Math.floor(life.hour),elapsed=Math.max(0,Math.min(24,token-hourToken));
   if(token!==hourToken){
    for(let h=0;h<elapsed;h++)for(const n of needs){
@@ -76,8 +91,14 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
    }
    hourToken=token;
   }
+  const captain=sim.crew[6],cj=jobs.get(6);
+  if(captain){
+   const serial=captain.inputSerial||0,busy=captainBusy()||combat();
+   if(serial!==captainSerial||busy||cj&&captain.path!==cj.path){cancel(6);captainIdle=0;captainSerial=serial;}
+   else if(!cj&&!captain.moving){captainIdle+=dt;if(captainIdle>12){captainIdle=0;if(needs[6].fatigue>=65||life.daylight<.2)assign(captain,'rest',captainBed,{spot:'captain'});else {const p=[[0,245,8],[0,455,-9],[1,390,0],[2,280,0]][patrolIndex++%4];assign(captain,'captainPatrol',{deck:p[0],x:p[1],z:p[2]});}}}
+  }
   const dark=state.lighting==='on'||state.lighting==='auto'&&life.daylight<.2;
-  if(!dark)state.lamps.forEach(l=>l.lit=false);lastDark=dark;
+  state.lamps.forEach(l=>{if(!dark)l.lit=false;else if(l.deck>0)l.lit=true});lastDark=dark;
   const m=state.meeting;
   if(life.hour>=7&&life.hour<10&&m.day!==s.day&&!combat())beginMeeting();
   if(combat()){
@@ -93,7 +114,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   const mainOk=(motion.state.gear?.main?.hp??100)>0;
   for(const [id,j] of jobs){
    const c=sim.crew[id];
-   if(urgent(c)||c.path!==j.path||j.kind==='lookout'&&!mainOk||j.kind==='rest'&&j.pose==='hang'&&(motion.state.gear?.[j.x===163?'aft':'fore']?.hp??100)<=0||j.kind==='light'&&!dark)cancel(id);
+   if(j.kind==='meeting'&&!['gathering','open'].includes(m.phase)||urgent(c)||c.path!==j.path||['lookout','swing'].includes(j.kind)&&(motion.state.gear?.[j.mast||'main']?.hp??100)<=0||j.kind==='rest'&&j.pose==='hang'&&(motion.state.gear?.[j.x===163?'aft':'fore']?.hp??100)<=0||j.kind==='swing'&&['aft','main','fore'].some(m=>(motion.state.gear?.[m]?.hp??100)<=0)||j.kind==='light'&&!dark)cancel(id);
    else if(['lookout','cook'].includes(j.kind)&&(needs[id].hunger>=85||needs[id].fatigue>=90))cancel(id);
   }
   const candidates=sim.crew.filter(available);
@@ -117,23 +138,29 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
   }else for(const c of candidates){
    const n=needs[c.id];if(jobs.has(c.id))continue;
    const reserved=Array.from(jobs.values());
-   const lamp=dark&&state.lamps.find(l=>!l.lit&&!reserved.some(j=>j.kind==='light'&&j.lamp===l.id));
+   const lamp=dark&&state.lamps.find(l=>l.deck===0&&!l.lit&&!reserved.some(j=>j.kind==='light'&&j.lamp===l.id));
    if(lamp){assign(c,'light',lamp,{lamp:lamp.id});continue}
-   if(c.role==='cook'&&n.hunger<85&&n.fatigue<90&&s.stock.raw>=2&&s.stock.water>=1&&s.stock.food<sim.crew.length*5){assign(c,'cook',{deck:1,x:260,z:10});continue}
+   if(c.role==='cook'&&n.hunger<85&&n.fatigue<90&&s.stock.raw>=2&&s.stock.water>=1&&s.stock.food<sim.crew.length*5){assign(c,'cook',{deck:2,x:335,z:9});continue}
    if(n.hunger>=65){assign(c,'eat',{deck:1,x:225+c.id%6*22,z:c.id%2?-9:15});continue}
-   if(n.fatigue>=75||dark&&n.fatigue>=40){
-    const spot=spots.find(p=>!reserved.some(j=>j.kind==='rest'&&j.spot===p.id)&&!(p.pose==='hang'&&(motion.state.gear?.[p.x===163?'aft':'fore']?.hp??100)<=0));
+   if(n.fatigue>=55||dark&&n.fatigue>=40){
+    const orderedSpots=(dark||n.fatigue>=75)?[...spots.filter(p=>p.pose==='sleep'),...spots.filter(p=>p.pose!=='sleep')]:spots;
+    const spot=orderedSpots.find(p=>!reserved.some(j=>j.kind==='rest'&&j.spot===p.id)&&!(p.pose==='hang'&&(motion.state.gear?.[p.x===163?'aft':'fore']?.hp??100)<=0));
     if(spot)assign(c,'rest',spot,{spot:spot.id});continue;
    }
-   if(c.role==='lookout'&&mainOk)assign(c,'lookout',{deck:0,x:286,z:1});
+   if(c.role==='rigger'&&['aft','main','fore'].every(m=>(motion.state.gear?.[m]?.hp??100)>0)){assign(c,'swing',{deck:0,x:163,z:2},{mast:'main'});continue;}
+   if(['lookout','navigator'].includes(c.role)){const mast=c.role==='navigator'?'main':'fore',x=mast==='main'?286:429;if((motion.state.gear?.[mast]?.hp??100)>0)assign(c,'lookout',{deck:0,x,z:2},{mast,height:mast==='main'?241:195});}
   }
   for(const [id,j] of jobs){
    const c=sim.crew[id],n=needs[id],t=tasks[id];
    const ready=!c.moving;
+   if(ready&&j.kind==='swing'&&j.elapsed>4&&j.elapsed<22&&random()<1-Math.exp(-state.fallChance*(1+(motion.state.roughness||0))*dt)){const a=aerial(j);c.x=a.x;c.z=a.z;state.falls.push({id,height:a.height,v:0});cancel(id);sim.order(id,0,c.x,c.z);event(c.name+'荡索失手，正在下落');continue;}
+   if(ready&&j.kind==='rest'&&j.pose==='hang'&&j.elapsed>3&&random()<1-Math.exp(-state.fallChance*(1+Math.max(0,motion.state.roughness||0))*dt)){state.falls.push({id,height:20,v:0});cancel(id);sim.order(id,c.deck,c.x,c.z);event(c.name+'从悬索失足，正在下落');continue;}
    if(ready){j.elapsed+=dt;if(!j.started){j.started=true;speak(id,j.kind,1,j.patient??null)}}
    Object.assign(t,{kind:j.kind,action:ready?labels[j.kind]:'前往'+labels[j.kind],reason:'行为树：'+(n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+j.pose:labels[j.kind]),working:ready,progress:Math.min(1,j.elapsed/12),targetId:j.lamp??j.spot??j.patient??j.kind,deck:j.deck,x:j.x,z:j.z});
    if(!ready)continue;
-   if(j.kind==='light'&&j.elapsed>=2){state.lamps[j.lamp].lit=true;event(c.name+'点亮船灯');cancel(id)}
+   if(j.kind==='captainPatrol'&&j.elapsed>=7){cancel(id);captainIdle=8;}
+   else if(j.kind==='swing'&&j.elapsed>=30){c.x=429;c.z=2;cancel(id);}
+   else if(j.kind==='light'&&j.elapsed>=2){state.lamps[j.lamp].lit=true;event(c.name+'点亮船灯');cancel(id)}
    else if(j.kind==='cook'&&j.elapsed>=10){if(life.cook())event(c.name+'完成一锅热食');cancel(id)}
    else if(j.kind==='eat'&&j.elapsed>=8){
     if(s.stock.food>=1&&s.stock.water>=1){life.change('food',-1,'船员用餐');life.change('water',-1,'船员饮水');n.hunger=Math.max(0,n.hunger-65);event(c.name+'吃完饭');cancel(id)}
@@ -164,5 +191,5 @@ function create({life,sim,tasks,motion,flood,duel,orders,releaseLegacy=()=>{},le
  }
  return {state,jobs,update,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting};
 }
-const api={create,spots,labels,lines};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
+const api={create,spots,labels,lines,captainBed,aerial};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
 })(typeof window==='undefined'?globalThis:window);

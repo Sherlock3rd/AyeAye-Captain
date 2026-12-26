@@ -84,12 +84,12 @@ window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
   for(const b of document.querySelectorAll('[data-spawn]'))b.onclick=()=>start(b.dataset.spawn,true);
   $('reset-duel').onclick=()=>start(setup,true);
   $('remove-duel').onclick=()=>leave(false);
-  $('rematch').onclick=()=>{rate(1);start(setup,true)};
-  $('leave').onclick=()=>leave(true);
+  $('rematch').hidden=true;
+  $('leave').textContent='继续航行';$('leave').onclick=()=>leave(false);
   $('closer').onclick=()=>duel.setRange(d.hold-10);
   $('farther').onclick=()=>duel.setRange(d.hold+10);
   function sync(mode){
-    const clash=duel.locked()||!!d.melee;
+    const clash=!d.result&&(duel.locked()||!!d.melee);
     if(clash!==tied){
       tied=clash;clearInput();
       if(d.active&&!d.result)setFocus(true);

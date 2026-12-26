@@ -28,6 +28,9 @@ const WALK = 44;
 // Move along x only on the central aisle. Repeated orders on a stair approach
 // may continue straight to the landing instead of turning back to the aisle.
 function acrossDeck(at,to) {
+  const inside=p=>p.deck===1&&p.x<176&&p.z<-5;
+  if(inside(at)&&!inside(to))return [point(1,166,-9),point(1,166,0),...acrossDeck(point(1,166,0),to)];
+  if(!inside(at)&&inside(to))return [...acrossDeck(at,point(1,166,0)),point(1,166,-9),to];
   if (at.x === to.x) return at.z === to.z ? [] : [to];
   const steps = [];
   if (at.z) steps.push(point(at.deck,at.x));
@@ -86,6 +89,7 @@ const watches = [
   {deck:1,home:[334,11],away:[284,-10],wait:.3},
   {deck:1,home:[160,6],away:[238,6],wait:1.7}
 ];
+const privateRoom=(deck,x,z)=>deck===1&&x<176&&z<-5;
 function create(roster, clearance) {
   let captain = null, helmsman = null, steered = false;
   // Optional bounds already account for a person's radius and include z=0.
@@ -98,10 +102,10 @@ function create(roster, clearance) {
     const limit = opening ? 3 : helmSteps ? 6 : d.maxZ;
     return point(deck,x,Math.max(d.minZ,lo,Math.min(limit,hi,z)));
   }
-  function watchkeeper({id,name,role,color,aim}) {
+  function watchkeeper({id,name,role,color,aim,trait,persona}) {
     const {deck,home,away} = watches[id];
     const dir = Math.sign(away[0]-home[0]);
-    return {id,name,role,color,aim,...reachable(deck,...home), dir, dx:dir, dz:0,
+    return {id,name,role,color,aim,trait,persona,...reachable(deck,...home), dir, dx:dir, dz:0,
       moving:false, climbing:false, ordered:false, path:[]};
   }
   const crew=roster.map(watchkeeper);
@@ -135,13 +139,14 @@ function create(roster, clearance) {
 
   // Reserve resting positions, allowing people to pass each other in transit.
   function destination(c,deck,x,z) {
+    if(c.id!==6&&privateRoom(deck,x,z))return null;
     const {min,max} = DECKS[deck];
     x = Math.min(max, Math.max(min,x));
     // The two watchkeepers exchange the same spot via the helm controller.
     const taken = crew.filter(p => p !== c && !(deck===-1 && p===helmsman)).map(p => p.path.at(-1) || p)
       .filter(p => p.deck === deck);
     const target = reachable(deck,x,z);
-    const free = p => taken.every(other => distance(p,other) >= GAP-1e-6);
+    const free = p => (c.id===6||!privateRoom(p.deck,p.x,p.z)) && taken.every(other => distance(p,other) >= GAP-1e-6);
     if (free(target)) return target;
     const alternatives = [min,max,...taken.flatMap(p => [p.x-GAP,p.x+GAP])]
       .filter(n => n >= min && n <= max)
@@ -163,17 +168,20 @@ function create(roster, clearance) {
 
   function send(c,deck,x,z) {
     const target = destination(c,deck,x,z);
+    if(!target)return null;
     c.path = route(c,target);
     facing(c);
     return target;
   }
 
-  function order(id,deck,x,z=0) {
+  function order(id,deck,x,z=0,options={}) {
     const c = crew.find(p => p.id === id);
     if (!c || c===helmsman || !Number.isInteger(deck) || !DECKS[deck] || (deck < 0 && c !== captain) ||
         !Number.isFinite(x) || !Number.isFinite(z)) return null;
-    if (c === captain) steered = false;
+    if(c.id!==6&&privateRoom(deck,x,z))return null;
+    if (c === captain) {steered = false;if(!options.autonomous)c.inputSerial=(c.inputSerial||0)+1;}
     c.ordered = true;
+    if(options.berth){const target=reachable(deck,x,z);c.path=route(c,target);facing(c);return target;}
     return send(c,deck,x,z);
   }
 
@@ -182,6 +190,7 @@ function create(roster, clearance) {
   function takeStair(delta,id=6) {
     const c = crew.find(p => p.id === id);
     if (!c || c===helmsman || (delta !== 1 && delta !== -1)) return null;
+    if(c===captain)c.inputSerial=(c.inputSerial||0)+1;
     const between = c.y !== DECKS[c.deck].y;
     const down = delta === 1, entry = down ? 0 : 1;
     let flight;
@@ -228,6 +237,7 @@ function create(roster, clearance) {
       steered = false;
       return 'idle';
     }
+    c.inputSerial=(c.inputSerial||0)+1;
     if (finishFlight()) return 'stairs';
     c.path = [];
     c.climbing = false;
@@ -310,7 +320,7 @@ function create(roster, clearance) {
   }
   return {crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
 }
-const api = {create,DECKS,STAIRS};
+const api = {create,DECKS,STAIRS,privateRoom};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.DeckRoutes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

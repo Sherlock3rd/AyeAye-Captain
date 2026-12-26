@@ -25,7 +25,7 @@ function create(sim,systems,pay=()=>true) {
   // Tasks use actor IDs as keys. The bridge watch has a dedicated
   // controller and must never be recruited for work elsewhere.
   if(agents.length>6)tasks.splice(6,0,...[6,7].map(()=>({kind:'bridge',action:'',reason:'舵楼值守',progress:0})));
-  const state = {enabled:true,tasks};
+  const state = {enabled:true,tasks,transports:[]};
   // A driven wedge stays in the plank if its worker is wounded or recalled.
   const repairs=new Map();
   let now=0, nextDecision=0, sinking=false;
@@ -63,6 +63,7 @@ function create(sim,systems,pay=()=>true) {
     c.path=[]; c.ordered=true; c.moving=false; c.climbing=false;
   }
   function injure(a,reason) {
+    if(a.ui.injured)return a.c.id;
     remember(a);
     a.job=null; a.manual=0; a.cause=reason; a.hurtAt=now;
     a.where={...point(a.c),y:a.c.y};
@@ -72,6 +73,7 @@ function create(sim,systems,pay=()=>true) {
     nextDecision=now;
     return a.c.id;
   }
+  function wound(id,reason='摔伤，等待救援'){const a=agents.find(a=>a.c.id===id);return a?injure(a,reason):null}
   function impact(m) {
     if (!m) return null;
     const p={deck:levelFor(m),x:m.x,z:m.z??m.side*30};
@@ -86,6 +88,7 @@ function create(sim,systems,pay=()=>true) {
   }
   function reset() {
     repairs.clear();
+    for(const t of state.transports)for(const id of t.helpers){const a=agents.find(v=>v.c.id===id);if(a)resume(a)}state.transports.length=0;tasks.forEach(t=>delete t.transport);
     systems?.reset();
     for (const a of agents) {
       const owned=a.job || a.ui.injured;
@@ -104,7 +107,7 @@ function create(sim,systems,pay=()=>true) {
     if (a.ui.injured) {
       Object.assign(c,a.where);
       if (c.moving || !c.ordered) hold(c);
-      a.ui.reason=a.cause; a.ui.progress=0;
+      if(!state.transports.some(t=>t.patient===c.id)){a.ui.reason=a.cause;a.ui.progress=0;}
       return;
     }
     if (a.job && c.path!==a.path) override(c.id);
@@ -148,7 +151,8 @@ function create(sim,systems,pay=()=>true) {
     // crowded berth pushes it out of reach, keep its previous path untouched
     // and try another crew member, including one already occupying the berth.
     const before=checkBerth?{...c}:null;
-    const berth=sim.order(c.id,j.deck,j.x,j.z);
+    const inCabin=j.deck===1&&j.x<176&&j.z<-5;
+    const berth=sim.order(c.id,j.deck,j.x,inCabin?-4:j.z);
     if (checkBerth && !atHole(berth,j)) {
       Object.assign(c,before);
       return false;
@@ -170,7 +174,8 @@ function create(sim,systems,pay=()=>true) {
   function decide(modules,flood,fires,wind) {
     const {water}=flood;
     const sheltered=[];
-    const free=new Set(agents.filter(a=>!a.ui.injured && a.manual<=now &&
+    const carried=new Set(state.transports.flatMap(t=>t.helpers));
+    const free=new Set(agents.filter(a=>!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
       !(a.manual && !a.job && a.c.ordered && a.c.moving)));
     for (const a of free) {
       const j=a.job;
@@ -210,7 +215,7 @@ function create(sim,systems,pay=()=>true) {
     }
     if (!state.enabled) return sailsAndWatches();
     const current=kind=>agents.find(a=>a.job?.kind===kind)?.job;
-    const patients=agents.filter(a=>a.ui.injured).sort((a,b)=>a.hurtAt-b.hurtAt);
+    const patients=agents.filter(a=>a.ui.injured&&!state.transports.some(t=>t.patient===a.c.id)).sort((a,b)=>a.hurtAt-b.hurtAt);
     const patient=patients.find(a=>a.c.id===current('rescue')?.id) ||
       patients.find(a=>a.c.role==='medic') || patients[0];
     const burningPatient=patient && fires.find(f=>f.deck===patient.c.deck && distance(patient.c,f)<24);
@@ -289,6 +294,13 @@ function create(sim,systems,pay=()=>true) {
       }
       return;
     }
+    if(j.kind==='rescue'){
+      const patient=j.patient,helper=agents.filter(b=>b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
+      const helpers=[a,...(helper?[helper]:[])];
+      const t={patient:patient.c.id,helpers:helpers.map(h=>h.c.id),mode:helper?'stretcher':'drag',elapsed:0,phase:'carry'};state.transports.push(t);
+      for(const h of helpers){remember(h);h.job=null;h.path=null;sim.order(h.c.id,1,445,h===a?5:15);Object.assign(h.ui,{kind:'rescue',action:helper?'担架抬送伤员':'拖送伤员',reason:patient.c.name+' → 医务舱',targetId:patient.c.id,working:true});}
+      return;
+    }
     if (j.kind==='retreat') { ui.action='避险待命'; return; }
     ui.working=true;
     ui.action=labels[j.kind];
@@ -338,6 +350,17 @@ function create(sim,systems,pay=()=>true) {
       return;
     }
     now+=dt;
+    for(const t of [...state.transports]){
+      const patient=agents.find(a=>a.c.id===t.patient),helpers=t.helpers.map(id=>agents.find(a=>a.c.id===id));
+      if(!state.enabled||helpers.some(h=>h.ui.injured)){state.transports.splice(state.transports.indexOf(t),1);for(const h of helpers)if(!h.ui.injured)resume(h);continue;}
+      const lead=helpers[0].c;
+      if(t.phase==='carry'){
+        const p=patient.c,dx=lead.x-p.x,dz=lead.z-p.z,dy=lead.y-p.y,dist=Math.hypot(dx,dy,dz),f=dist?Math.min(1,dt*48/dist):1;
+        Object.assign(patient.where,{x:p.x+dx*f,z:p.z+dz*f,y:p.y+dy*f,deck:lead.deck});
+        patient.ui.transport=t.mode;patient.ui.reason=t.mode==='stretcher'?'两人担架转运':'一人拖送医务舱';
+        if(!lead.moving&&lead.deck===1&&Math.abs(lead.x-445)<30&&dist<5){t.phase='treat';t.elapsed=0;}
+      }else{t.elapsed+=dt;patient.ui.reason='医务舱包扎';if(t.elapsed>=6){if(!pay('rum',-1,'伤员包扎')){patient.ui.reason='缺少治疗用酒';continue;}patient.ui.injured=false;delete patient.ui.transport;patient.burn=patient.soak=0;patient.grace=now+5;state.transports.splice(state.transports.indexOf(t),1);resume(patient);helpers.forEach(resume);}}
+    }
     if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}
     const fires=damage.state.firePoints;
     for (const a of agents) exposure(a,dt,fires,flood.water);
@@ -346,12 +369,12 @@ function create(sim,systems,pay=()=>true) {
       nextDecision=now+.25;
     }
     for (const a of agents) {
-      if (a.ui.injured) continue;
+      if (a.ui.injured||state.transports.some(t=>t.helpers.includes(a.c.id))) continue;
       if (a.job) work(a,dt,flood,damage,fires,wind);
       else idle(a);
     }
   }
-  return {state,update,impact,override,setEnabled,reset};
+  return {state,update,impact,wound,override,setEnabled,reset};
 }
 const api={create};
 if (typeof module!=='undefined' && module.exports) module.exports=api;

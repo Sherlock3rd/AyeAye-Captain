@@ -1,18 +1,21 @@
 /* Each enemy owns a complete encounter, ballistics, repair team and crew. */
 window.DeckFleet={create(options){
- const all=[];let active=0;
+ const all=[],history=[];let active=0;
  const sharedOrders=options.orders;
  function make(){let encounter;encounter=DeckDuel.create({...options,orders:{...sharedOrders,connect(){},cancelQueue(){if(all[active]===encounter)sharedOrders.cancelQueue()},volley:()=>sharedOrders.volley()}});return encounter}
  all.push(make());
  const state=new Proxy({}, {get:(_,key)=>all[active].state[key],set:(_,key,v)=>(all[active].state[key]=v,true),ownKeys:()=>Reflect.ownKeys(all[active].state),getOwnPropertyDescriptor:(_,key)=>Object.hasOwn(all[active].state,key)?{enumerable:true,configurable:true,value:all[active].state[key]}:undefined});
- const api={state,all,get active(){return active},
+ const api={state,all,history,get active(){return active},
   start(preset){for(const d of all)d.reset();active=0;return all[0].start(preset)},
   reset(){for(const d of all)d.reset();active=0},
+  continueVoyage(){for(const d of all)if(d.state.active&&d.state.result){d.state.active=false;d.state.result=null;d.state.phase='idle';d.state.melee=null;d.state.throttle=1;d.state.tactic=d.state.course=null;}if(!all.some(d=>d.state.active)&&sharedOrders.state.battle)sharedOrders.issue('standDown');},
+  encounterAt(ship){let d=all.find(d=>!d.state.active);if(!d){if(all.filter(d=>d.state.active).length>=3)return false;d=make();all.push(d);}if(!d.start('duel'))return false;Object.assign(d.state.foe,{north:ship.north,east:ship.east,heading:ship.heading,course:ship.heading});d.state.worldId=ship.id;active=all.indexOf(d);return true;},
   spawn(){if(all.filter(d=>d.state.active).length>=3)return false;let d=all.find((d,i)=>i!==active&&!d.state.active);if(!d){d=make();all.push(d)}d.start('duel');const i=all.indexOf(d);const pos=DeckTactics.offset(options.motion.state,(-35+i*33)*DeckTactics.metre,(i%2?1:-1)*(58+i*12)*DeckTactics.metre);Object.assign(d.state.foe,pos);return true},
   select(i){if(!all[i]?.state.active||all[active].locked()||all[i].locked())return false;all[active].state.auto=false;sharedOrders.cancelQueue();active=i;return true},
   update(dt){
    const tactic=all[active].state.tactic;
-   for(const d of all)if(d.state.active)d.update(dt);
+   for(const d of all)if(d.state.active){d.update(dt);if(d.state.result&&!d.state.recorded){history.push({seed:d.state.seed,result:d.state.result,worldId:d.state.worldId,elapsed:d.state.elapsed});d.state.recorded=true;d.state.endedAt=options.motion.state.time;}}
+   if(all.some(d=>d.state.active)&&all.filter(d=>d.state.active).every(d=>d.state.result)&&all.filter(d=>d.state.active).every(d=>options.motion.state.time-(d.state.endedAt||0)>4)&&!options.flood.sinking)api.continueVoyage();
    const afloat=all.filter(d=>d.state.active&&!d.state.result&&!d.locked());
    for(let pass=0;pass<2;pass++)for(let i=0;i<afloat.length;i++)for(let j=i+1;j<afloat.length;j++)DeckTactics.separate(afloat[i].state.foe,afloat[j].state.foe);
    for(const d of afloat)Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));
