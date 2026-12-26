@@ -6,9 +6,9 @@ const scripts=['deck-physics','deck-adventure','deck-art','deck-life','deck-rout
   'deck-lines-b','deck-voices','deck-watch','deck-signals','deck-routine-lines','deck-dialogue','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
   'deck-gunnery','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-life-view',
-  'deck-voyage','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-view'];
+  'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-view'];
 const html=read('src/decks.html')
-  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions'].map(s=>read('src/'+s+'.css')).join('\n'))
+  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal'].map(s=>read('src/'+s+'.css')).join('\n'))
   .replace('/*THREE*/',()=>read('vendor/three.min.js'))
   .replace('/*CODE*/',()=>scripts.map(s=>read('src/'+s+'.js')).join('\n;\n'))
   .replace('</body>',()=>'<!--\n'+read('vendor/THREE-LICENSE.txt')+'\n-->\n</body>');

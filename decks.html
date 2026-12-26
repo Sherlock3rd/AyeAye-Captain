@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="app-version" content="0.17.0">
+<meta name="app-version" content="0.18.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
@@ -1076,6 +1076,9 @@ html,body{height:var(--app-height,100dvh);min-height:0;overflow:hidden}#stage{he
 body.station-menu-open #bottom-nav>button:not(#ship-interact){display:none}
 body.station-menu-open #bottom-nav{align-items:center}
 #ship-interact>span{font-size:26px;line-height:1}
+
+#journal-tabs{display:flex;gap:8px;margin:20px 24px;border-bottom:1px solid #666f5b;padding-bottom:12px}#journal-tabs button{flex:1;min-height:46px}#journal-tabs [aria-selected=true]{background:#626552!important;border-color:#e4ce88!important;color:#fff2bb!important}#journal-log,#journal-mission{padding:0 28px 28px;line-height:1.8}#journal-pages{display:flex;justify-content:space-between;gap:10px;align-items:center}#journal-events{list-style:none;padding:0}#journal-events li{display:flex;gap:20px;padding:16px 0;border-bottom:1px solid #515d50}#journal-events time{flex:0 0 52px;color:#b6bd9c;font:13px monospace;padding-top:5px}#journal-events [data-kind=danger]{color:#ffad93}#journal-events [data-kind=mission],#journal-events [data-kind=arrival]{color:#efda9b}#journal-mission h3{font:28px Georgia,serif;color:#efda9b}#mission-state{padding:18px;background:#394638;border-left:3px solid #c4cb88}.journal-actions{display:flex;gap:8px;flex-wrap:wrap}.journal-actions button{min-height:44px;padding:8px 12px}.journal-note{color:#aeb9a6;font-size:12px}#chart-navigation{border-bottom:1px solid #65735d;padding-bottom:16px;margin-bottom:18px}#chart-navigation p{font-size:12px}body.captain-hud #chart{cursor:crosshair;touch-action:manipulation}#navigation-target{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:75vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:13;background:#1d3736e8;color:#f5df9f;border:1px solid #b69e63;border-radius:4px;padding:8px 12px;font-size:12px}#navigation-target[hidden]{display:none}
+@media(max-width:760px){#journal-tabs{margin:14px}#journal-log,#journal-mission{padding:0 15px 20px}#journal-events li{gap:10px;font-size:13px}#journal-pages button{font-size:11px;padding:6px}#journal-mission h3{font-size:24px}#navigation-target{max-width:84vw;font-size:11px}}
 </style></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -1255,7 +1258,7 @@ body.station-menu-open #bottom-nav{align-items:center}
 <div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册与船员志 ↗</a>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <dl><dt>遭遇战</dt><dd>左侧调试中点遭遇战召来赤隼号。点「交战」后船长下令，岑舟带船列舷，炮手装弹并在射界内开火。也可切换「听令开火」后手动齐射。手动选舷会固定炮组，取消战备解除固定。</dd>
-<dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景按钮以连线标记目标，空间不足时请用底部入口。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>昼夜与仓库</dt><dd>v0.17：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看行为树、健康与20个寝舱床位；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.17 修改日志</a></dd>
+<dt>船长日志与运输</dt><dd>底部书册图标打开每日航行与当前任务。默认运送10箱货物从A到B，货物已在仓库内；地图点选B或任意开阔水面可指示舵手航行。抵达并减速自动交货。手动掌舵与战斗优先，近点收帆，迎风折线航行。日志按游戏日翻页，本次航程刷新后重置。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景按钮以连线标记目标，空间不足时请用底部入口。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>昼夜与仓库</dt><dd>v0.18：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看行为树、健康与20个寝舱床位；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.18 修改日志</a></dd>
 <dt>停船钓鱼</dt><dd>无战斗、无战备且航速低于0.2节时出现钓鱼按钮。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>机动</dt><dd>追击会停火逼近，保持距离可调 40 至 90 米并自动交火。避战时拉开到 91 米并坚持 3 秒。敌船也会拦截。船长亲自掌舵时，机动由你执行。</dd>
@@ -10388,7 +10391,7 @@ const style=document.createElement('style');style.textContent=`
 `;document.head.append(style);
 const bar=document.createElement('div');bar.id='life-toolbar';bar.innerHTML='<span id="ship-time"></span><button id="captain-fish" hidden>船长钓鱼</button>';document.body.append(bar);
 const warehouse=document.createElement('button');warehouse.id='warehouse-open';warehouse.textContent='仓库';warehouse.title='船长预览 · 仓库';$('monitor').append(warehouse);
-const panel=document.createElement('dialog');panel.id='life-panel';panel.innerHTML='<h2>船长预览 · 仓库</h2><table id="stock-list"></table><p id="cleanliness"></p><button id="cook-food">烹饪：2 鲜食 + 1 淡水 → 2 熟食</button><small>船员实际用餐消耗加工食物与淡水，船医治疗消耗酒。厨师自动到灶边加工；此按钮为手动补充加工。货物暂为库存。</small><details><summary>最近收支</summary><div id="stock-log"></div></details><p><button id="warehouse-close">返回甲板</button></p>';document.body.append(panel);
+const panel=document.createElement('dialog');panel.id='life-panel';panel.innerHTML='<h2>船长预览 · 仓库</h2><table id="stock-list"></table><p id="cleanliness"></p><button id="cook-food">烹饪：2 鲜食 + 1 淡水 → 2 熟食</button><small>船员实际用餐消耗加工食物与淡水，船医治疗消耗酒。厨师自动到灶边加工；此按钮为手动补充加工。货物可用于当前运输委托，交付时从库存扣除。</small><details><summary>最近收支</summary><div id="stock-log"></div></details><p><button id="warehouse-close">返回甲板</button></p>';document.body.append(panel);
 warehouse.onclick=()=>{refresh();panel.showModal()};$('warehouse-close').onclick=()=>panel.close();$('cook-food').onclick=()=>{flash(life.cook()?'食物已加工入仓':'未加工食物或淡水不足');refresh()};
 const fish=document.createElement('div');fish.id='fish-box';fish.hidden=true;fish.innerHTML='<strong id="fish-status"></strong><div id="fish-meter"><i id="fish-marker"></i></div><button id="reel-fish">提竿</button><button id="quit-fish">结束钓鱼</button>';document.body.append(fish);
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>生活与多舰调试</b></div><button id="spawn-enemy">增加敌船（最多3艘）</button><div id="enemy-targets"></div><button id="debug-night">切到午夜</button><button id="debug-dawn">切到清晨</button><button id="debug-mast">主桅实体破坏</button><button id="debug-anchor">船锚脱落</button><div id="enemy-jobs"></div>';$('debug').append(debug);
@@ -10542,6 +10545,135 @@ function view(scene,model,motion){
 
 const api={regions,regionAt,create,view};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckVoyage=api;
 })(typeof window==='undefined'?globalThis:window);
+
+;
+/* The captain's voyage ledger and cargo contract share the simulation clock. */
+(function(root){
+'use strict';
+const points=[{id:'a',name:'地点 A · 装货地',north:0,east:0},{id:'b',name:'地点 B · 交货地',north:3200,east:1100}];
+const distance=(a,b)=>Math.hypot(a.north-b.north,a.east-b.east);
+const bearing=(a,b)=>(Math.atan2(b.east-a.east,b.north-a.north)*180/Math.PI+360)%360;
+function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}}){
+ const state={days:[],target:null,status:'未指定航行目标',mission:{id:'cargo-ab',title:'首航委托 · A → B',quantity:10,status:'active',from:points[0],to:points[1]},arrivals:0};
+ let day=life.state.day,startDistance=motion.state.distance,lastRegion=voyage.state.region.id,lastAnchor=motion.state.anchored,lastContacts=channel.state.contacts,lastSinking=false,tack=0,tackUntil=0;
+ const seenShips=new Set(),seenResults=new Set();
+ function record(text,kind='voyage'){
+  let page=state.days.find(p=>p.day===life.state.day);
+  if(!page){page={day:life.state.day,events:[]};state.days.unshift(page)}
+  page.events.push({time:life.state.seconds,text,kind,north:motion.state.north,east:motion.state.east});
+ }
+ record('nemesis 从地点 A 启航；运输委托已接取，10 箱货物已在仓储货物中登记。','mission');
+ function blocked(){return flood.sinking?'船体正在下沉':duel.all.some(d=>d.state.active&&!d.state.result)?'交战中，战术航行优先':helm.state.engaged||helm.state.approaching?'船长掌舵中，自动导航暂停':null}
+ function select(point){
+  if(!point||!Number.isFinite(point.north)||!Number.isFinite(point.east)||Math.abs(point.north)>1e7||Math.abs(point.east)>1e7)return false;
+  if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
+  if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
+  state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
+  tack=0;tackUntil=0;
+  state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
+  // Use the normal crew command queue; the anchor and canvas do not teleport.
+  if(motion.state.anchored)orders.issue('weigh');
+  orders.issue('sail100');
+  notify('航向已记下：'+state.target.name+'。舵手按目标航行，近点收帆。');return true;
+ }
+ function cancel(){if(!state.target)return false;record('取消前往'+state.target.name+'的导航。','navigation');state.target=null;state.status='导航已取消，保持当前航向';return true}
+ function update(){
+  if(life.state.day!==day){
+   const previous=state.days.find(p=>p.day===day);if(previous)previous.events.push({time:86400,text:'本日航程 '+(motion.state.distance-startDistance).toFixed(2)+' 海里。',kind:'summary'});
+   day=life.state.day;startDistance=motion.state.distance;record('新的一日开始，继续航行。','day');
+  }
+  if(voyage.state.region.id!==lastRegion){lastRegion=voyage.state.region.id;record('驶入'+voyage.state.region.name+'。','weather')}
+  if(motion.state.anchored!==lastAnchor){lastAnchor=motion.state.anchored;record(lastAnchor?'船锚落定，停泊。':'船锚升起，准备启航。')}
+  if(channel.state.contacts>lastContacts){record('船体触礁，检查船壳与进水！','danger');lastContacts=channel.state.contacts}
+  if(flood.sinking&&!lastSinking)record('进水失控，船体正在下沉！','danger');lastSinking=flood.sinking;
+  for(const ship of voyage.state.ships)if(ship.warned&&!seenShips.has(ship.id)){seenShips.add(ship.id);record('瞭望报告：'+ship.name+'接近。','danger')}
+  for(const result of duel.history){const key=result.worldId||result; if(!seenResults.has(key)){seenResults.add(key);record('海战结束：'+((root.DeckDuel?.results||{})[result.result]||result.result)+'。','battle')}}
+  if(!state.target)return;
+  const reason=blocked();
+  if(reason){state.status=reason;return}
+  if(motion.state.anchored){state.status='等待船员起锚';return}
+  const d=distance(motion.state,state.target);
+  // Brake early enough for the normal sail mechanism and hull inertia.
+  if(d<330){
+   if(orders.planned().sail!==0)orders.issue('sail0');
+   state.status='接近目标，收帆减速';
+  }else if(motion.state.targetSail===0&&!orders.state.sail&&!orders.state.pending&&!orders.state.queue.length){state.status='已停帆，升帆后继续导航';return}
+  else state.status='舵手自动航行';
+  if(d<=240&&motion.state.speed<.7){
+   const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
+   record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
+   if(target.id==='b')deliver();
+  }
+ }
+ function deliver(){
+  const m=state.mission;if(m.status==='completed')return false;
+  if(blocked()){notify('请先结束交战或交还舵手，再完成交货。');return false}
+  if(distance(motion.state,m.to)>240||motion.state.speed>=.7){notify('请先驶抵地点 B，并收帆减速后交货。');return false}
+  if(!life.change('cargo',-m.quantity,'A → B 运输交付')){record('地点 B 交货失败：仓储货物不足 10 箱。','mission');notify('货物不足 10 箱，委托保留，补足后可再次交货。');return false}
+  m.status='completed';m.completedDay=life.state.day;record('完成 A → B 运输委托，交付仓储货物 10 箱。','mission');notify('10 箱货物交接完毕，运输委托完成。');return true;
+ }
+ function course(){
+  if(!state.target||blocked()||motion.state.anchored)return null;
+  const direct=bearing(motion.state,state.target),wind=motion.state.wind?.world;
+  if(Number.isFinite(wind)){
+   const delta=((direct-wind+540)%360)-180;
+   // Square sails cannot make headway directly into the wind. Hold a tack
+   // long enough for the riggers to brace the yards, then re-evaluate.
+   if(Math.abs(delta)<48){
+    if(!tack||motion.state.time>=tackUntil){tack=delta<0?-1:1;tackUntil=motion.state.time+24}
+    state.status='迎风折线航行';return (wind+tack*58+360)%360;
+   }
+  }
+  tack=0;return direct;
+ }
+ return {state,points,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};
+}
+const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
+window.DeckJournalView=function({journal,life,motion,hud,clearInput}){
+ const $=id=>document.getElementById(id),s=journal.state;
+ const make=(tag,id,parent,html='')=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
+ const button=make('button','journal-open',$('bottom-nav'),'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h15v18H4ZM8 3v18M11 7h5M11 11h5M11 15h3"/></svg>');
+ button.className='hud-icon';button.title='船长日志';button.setAttribute('aria-label','船长日志');
+ $('bottom-nav').insertBefore(button,$('tasks-open'));
+ const panel=make('dialog','journal-panel',document.body);panel.className='management';
+ panel.innerHTML='<div class="management-header"><div><small>NEMESIS / CAPTAIN’S LOG</small><h2>船长日志</h2><p>一日一页，把这趟航程记下来。</p></div><button id="captain-log-close" aria-label="关闭船长日志">关闭 ×</button></div><div id="journal-tabs" role="tablist"><button id="journal-tab-log" role="tab" aria-controls="journal-log">每日航行</button><button id="journal-tab-mission" role="tab" aria-controls="journal-mission">当前任务</button></div><section id="journal-log" role="tabpanel" aria-labelledby="journal-tab-log"><div id="journal-pages"><button id="journal-older">← 前一天</button><b id="journal-day"></b><button id="journal-newer">后一天 →</button></div><ol id="journal-events"></ol></section><section id="journal-mission" role="tabpanel" aria-labelledby="journal-tab-mission" hidden><small>运输委托 / TEST VOYAGE</small><h3>首航委托 · A → B</h3><p>从地点 A 运送 10 箱货物至地点 B。货物开局已装入舰船仓储；抵达并减速后自动交货。</p><div id="mission-state"></div><p id="mission-stock"></p><div class="journal-actions"><button id="mission-navigate">导航至地点 B</button><button id="mission-chart">在地图查看任务点</button><button id="mission-deliver">交付货物</button></div><p class="journal-note">本日志记录本次航程；刷新或重新开始会重置。查看日志和地图时暂停航行。</p></section>';
+ let tab='log',pageDay=null;
+ const time=t=>t>=86400?'日终':String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0');
+ function refresh(){
+  $('journal-log').hidden=tab!=='log';$('journal-mission').hidden=tab!=='mission';
+  for(const t of ['log','mission']){$('journal-tab-'+t).setAttribute('aria-selected',String(tab===t));$('journal-tab-'+t).tabIndex=tab===t?0:-1}
+  const page=s.days.find(d=>d.day===pageDay)||s.days[0];pageDay=page.day;
+  const i=s.days.indexOf(page);$('journal-day').textContent='第 '+page.day+' 日';$('journal-older').disabled=i===s.days.length-1;$('journal-newer').disabled=i===0;
+  const events=$('journal-events');events.replaceChildren();
+  for(const row of [...page.events].reverse()){const li=document.createElement('li'),stamp=document.createElement('time'),text=document.createElement('span');stamp.textContent=time(row.time);text.textContent=row.text;li.dataset.kind=row.kind;li.append(stamp,text);events.append(li)}
+  const m=s.mission,done=m.status==='completed';$('mission-state').textContent=done?'委托完成 · 第 '+m.completedDay+' 日交付':'进行中 · 货物已装船 → 航行至 B → 减速交付';
+  $('mission-stock').textContent='仓储货物：'+life.state.stock.cargo+' 箱 / 本任务需 '+m.quantity+' 箱'+(!done&&life.state.stock.cargo<m.quantity?' · 货物不足':'');
+  $('mission-navigate').disabled=done;$('mission-deliver').disabled=done||DeckJournal.distance(motion.state,m.to)>240||motion.state.speed>=.7||life.state.stock.cargo<m.quantity;
+ }
+ button.onclick=()=>{clearInput();pageDay=life.state.day;refresh();panel.showModal()};$('captain-log-close').onclick=()=>panel.close();
+ for(const t of ['log','mission'])$('journal-tab-'+t).onclick=()=>{tab=t;refresh()};
+ $('journal-tabs').onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();tab=e.key==='Home'?'log':e.key==='End'?'mission':tab==='log'?'mission':'log';refresh();$('journal-tab-'+tab).focus()}};
+ $('journal-older').onclick=()=>{pageDay=s.days[s.days.findIndex(d=>d.day===pageDay)+1]?.day||pageDay;refresh()};
+ $('journal-newer').onclick=()=>{pageDay=s.days[s.days.findIndex(d=>d.day===pageDay)-1]?.day||pageDay;refresh()};
+ $('mission-navigate').onclick=()=>{if(journal.select(s.mission.to))panel.close();refresh()};
+ $('mission-chart').onclick=()=>{panel.close();$('map-open').click()};
+ $('mission-deliver').onclick=()=>{journal.deliver();refresh()};
+ const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-to-a">地点 A</button><button id="chart-to-b">地点 B · 任务</button><button id="chart-cancel">取消导航</button></div><p>点击海图上的水面指定目标；点 A / B 标记可直接导航。金色旗帜为当前目标，虚线为目标方向。近点收帆，手动掌舵与海战优先。</p>');
+ $('map-side').prepend(navigation);
+ $('chart-to-a').onclick=()=>{journal.select(journal.points[0]);draw()};$('chart-to-b').onclick=()=>{journal.select(journal.points[1]);draw()};$('chart-cancel').onclick=()=>{journal.cancel();draw()};
+ const manifest=make('p','cargo-contract',$('cargo-detail'));manifest.className='journal-note';
+ const status=make('button','navigation-target',document.body);status.onclick=()=>{$('map-open').click()};
+ function draw(){
+  const d=journal.distance(),label=s.target?s.target.name+' · '+Math.round(d/DeckTactics.metre)+' 米':s.status;
+  $('chart-target').textContent=label+(s.target?' · '+s.status:'');$('chart-cancel').disabled=!s.target;
+  manifest.textContent=s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
+  status.hidden=!s.target;status.textContent='⚑ '+label;status.title=s.status+' · 点击查看海图';
+ }
+ return {draw,refresh,panel};
+};
 
 ;
 /* Non-combat companions use a reserved deck loop, never crew or damage pools. */
@@ -11151,7 +11283,7 @@ const api={icon,supplies,morale};if(typeof module!=='undefined'&&module.exports)
 
 ;
 /* Rearrange existing controls so their original behavior and keyboard actions stay connected. */
-window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,orders,fold,select,flash,clearInput}){
+window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput}){
  const $=id=>document.getElementById(id),data=DeckHudData,r=living.routine;
  document.body.classList.add('captain-hud');
  const make=(tag,id,html,parent=document.body)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
@@ -11227,11 +11359,22 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   if(detail.innerHTML!==html)detail.innerHTML=html;
   $('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }
- const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的附近海图，显示本船、礁石和敌船"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；仅展示当前附近海域。</p>');
+ const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；自动缩放显示任务点与航行目标。</p>');
  mapOpen.onclick=()=>{clearInput();renderMap();map.showModal()};$('chart-close').onclick=()=>map.close();
  for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();draw()});
+ let chartTransform=null;
+ $('chart').onclick=e=>{
+  if(!chartTransform)return;
+  const rect=$('chart').getBoundingClientRect(),x=(e.clientX-rect.left)*700/rect.width,y=(e.clientY-rect.top)*500/rect.height;
+  const {north,east,scale}=chartTransform,point={north:north+(250-y)/scale,east:east+(x-350)/scale};
+  const marker=journal.points.find(p=>Math.hypot((p.east-point.east)*scale,(p.north-point.north)*scale)<22);
+  journal.select(marker||point);renderMap();
+ };
  function renderMap(){
-  const s=motion.state,m=DeckTactics.metre,ctx=$('chart').getContext('2d'),scale=.075;
+  const s=motion.state,m=DeckTactics.metre,ctx=$('chart').getContext('2d');
+  const locations=[...journal.points,...(journal.state.target?[journal.state.target]:[])];
+  const scale=Math.min(.075,...locations.map(p=>Math.min(300/Math.max(1,Math.abs(p.east-s.east)),195/Math.max(1,Math.abs(p.north-s.north)))));
+  chartTransform={north:s.north,east:s.east,scale};
   $('chart-position').textContent='北向 '+(s.north/m).toFixed(0)+' 米 · 东向 '+(s.east/m).toFixed(0)+' 米 · 航向 '+Math.round(helm.state.heading)+'° · 航程 '+s.distance.toFixed(2)+' 海里';
   for(let x=0;x<700;x+=20)for(let y=0;y<500;y+=20){ctx.fillStyle=voyage.regionAt(s.north+(250-y)/scale,s.east+(x-350)/scale).color;ctx.fillRect(x,y,20,20);}ctx.strokeStyle='#37515a';ctx.lineWidth=1;
   for(let x=0;x<700;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}
@@ -11241,6 +11384,9 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   const vessel=(p,color,heading)=>{const q=at(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(heading*Math.PI/180);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,9);ctx.lineTo(0,5);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore()};
   for(const ship of voyage.state.ships)if(ship.status==='patrol'){vessel(ship,'#dfb06b',ship.heading);const p=at(ship);ctx.fillText(ship.name,p.x+10,p.y);}
   for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff947e',d.state.foe.heading||0);
+  const target=journal.state.target;
+  if(target){const p=at(target);ctx.strokeStyle='#f6d486';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(350,250);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe7a5';ctx.fillText('⚑ 目标',p.x+18,p.y-12)}
+  for(const point of journal.points){const p=at(point);ctx.fillStyle=point.id==='b'?'#f6d486':'#b4ddd1';ctx.fillRect(p.x-7,p.y-7,14,14);ctx.font='bold 14px sans-serif';ctx.fillText(point.id.toUpperCase()+(point.id==='b'?' · '+(journal.state.mission.status==='completed'?'已交付':'交货点'):' · 装货地'),Math.min(570,p.x+13),p.y+18)}
   vessel(s,'#94efce',helm.state.heading);ctx.fillStyle='#f6dfa5';ctx.font='16px sans-serif';ctx.fillText('N ↑',18,26);ctx.fillText('本船',365,255);
   ctx.fillRect(24,465,100,2);ctx.fillText(Math.round(100/scale/m)+' 米',24,452);
  }
@@ -11429,6 +11575,7 @@ const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules
 const voyage=DeckVoyage.create({motion,duel,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:text=>{const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6);if(!p)return false;talk.speak(p.id,'sighted',text);flash(p.name+'（瞭望员）警报：'+text,true);return true;}}),voyageView=DeckVoyage.view(scene,voyage,motion);
 const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
+const journal=DeckJournal.create({life,motion,helm,orders,channel,voyage,duel,flood,notify:flash});
 const fx=DeckFloodFX.create(scene,world);
 const visibleDeck=c=>max(0,c.deck);
 const monitor=DeckMonitor.create($('monitor-canvas'),id=>select(id,true),k=>view(k));
@@ -11548,6 +11695,7 @@ function setFollow(){
 }
 let notification;
 function flash(message,alert=false){
+  if(alert&&message.includes('碰撞'))journal.record(message,'danger');
   const warning=alert||/警报|敌舰|敌船|进水失控/.test(message);
   if(!warning&&$('notice').dataset.until>performance.now())return;
   $('notice').textContent=message;$('notice').className=warning?'show alarm':'show';
@@ -11816,7 +11964,7 @@ function advance(step){
     const engaged=steering.engaged;
     const approaching=steering.approaching;
     const health=goingDown?0:damage.state.speedFactor*(1-flood.total)*systems.drive;
-    const targetCourse=channel.guide(s,steering,wind.state,duel.plan(health),duel.locked()||goingDown);
+    const targetCourse=channel.guide(s,steering,wind.state,duel.plan(health)??journal.course(),duel.locked()||goingDown);
     const arc=helm.update(step,turn,s,goingDown,targetCourse);
     if(!approaching&&steering.approaching)keys.clear();
     if(!engaged&&steering.engaged){
@@ -11842,6 +11990,7 @@ function advance(step){
     duel.update(step);
     voyage.update(step);
     living.update(step);pets.update(step,{danger:combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet,speak:talk.speak});
+    journal.update();
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);
   }
 }
@@ -12033,7 +12182,9 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
   }
 });
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,clearInput:()=>{keys.clear();command.clear()}});
-const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
+const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
+const journalView=DeckJournalView({journal,life,motion,hud,clearInput(){keys.clear();command.clear()}});
+const drawHud=hud.draw;hud.draw=()=>{drawHud();journalView.draw()};
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
 const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首绞盘',deck:0,x:465,y:198,z:20}];
 const interactions=DeckInteractions({stations,project:p=>project(feet(p)),
@@ -12169,7 +12320,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 window.DeckDemo={sim,view,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
-  get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
+  get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
   get lighting(){return living.routine.lighting},get routineVisuals(){return living.routine.visuals},

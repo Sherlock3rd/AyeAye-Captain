@@ -1,5 +1,5 @@
 /* Rearrange existing controls so their original behavior and keyboard actions stay connected. */
-window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,orders,fold,select,flash,clearInput}){
+window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput}){
  const $=id=>document.getElementById(id),data=DeckHudData,r=living.routine;
  document.body.classList.add('captain-hud');
  const make=(tag,id,html,parent=document.body)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
@@ -75,11 +75,22 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   if(detail.innerHTML!==html)detail.innerHTML=html;
   $('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }
- const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的附近海图，显示本船、礁石和敌船"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；仅展示当前附近海域。</p>');
+ const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；自动缩放显示任务点与航行目标。</p>');
  mapOpen.onclick=()=>{clearInput();renderMap();map.showModal()};$('chart-close').onclick=()=>map.close();
  for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();draw()});
+ let chartTransform=null;
+ $('chart').onclick=e=>{
+  if(!chartTransform)return;
+  const rect=$('chart').getBoundingClientRect(),x=(e.clientX-rect.left)*700/rect.width,y=(e.clientY-rect.top)*500/rect.height;
+  const {north,east,scale}=chartTransform,point={north:north+(250-y)/scale,east:east+(x-350)/scale};
+  const marker=journal.points.find(p=>Math.hypot((p.east-point.east)*scale,(p.north-point.north)*scale)<22);
+  journal.select(marker||point);renderMap();
+ };
  function renderMap(){
-  const s=motion.state,m=DeckTactics.metre,ctx=$('chart').getContext('2d'),scale=.075;
+  const s=motion.state,m=DeckTactics.metre,ctx=$('chart').getContext('2d');
+  const locations=[...journal.points,...(journal.state.target?[journal.state.target]:[])];
+  const scale=Math.min(.075,...locations.map(p=>Math.min(300/Math.max(1,Math.abs(p.east-s.east)),195/Math.max(1,Math.abs(p.north-s.north)))));
+  chartTransform={north:s.north,east:s.east,scale};
   $('chart-position').textContent='北向 '+(s.north/m).toFixed(0)+' 米 · 东向 '+(s.east/m).toFixed(0)+' 米 · 航向 '+Math.round(helm.state.heading)+'° · 航程 '+s.distance.toFixed(2)+' 海里';
   for(let x=0;x<700;x+=20)for(let y=0;y<500;y+=20){ctx.fillStyle=voyage.regionAt(s.north+(250-y)/scale,s.east+(x-350)/scale).color;ctx.fillRect(x,y,20,20);}ctx.strokeStyle='#37515a';ctx.lineWidth=1;
   for(let x=0;x<700;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}
@@ -89,6 +100,9 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   const vessel=(p,color,heading)=>{const q=at(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(heading*Math.PI/180);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,9);ctx.lineTo(0,5);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore()};
   for(const ship of voyage.state.ships)if(ship.status==='patrol'){vessel(ship,'#dfb06b',ship.heading);const p=at(ship);ctx.fillText(ship.name,p.x+10,p.y);}
   for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff947e',d.state.foe.heading||0);
+  const target=journal.state.target;
+  if(target){const p=at(target);ctx.strokeStyle='#f6d486';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(350,250);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe7a5';ctx.fillText('⚑ 目标',p.x+18,p.y-12)}
+  for(const point of journal.points){const p=at(point);ctx.fillStyle=point.id==='b'?'#f6d486':'#b4ddd1';ctx.fillRect(p.x-7,p.y-7,14,14);ctx.font='bold 14px sans-serif';ctx.fillText(point.id.toUpperCase()+(point.id==='b'?' · '+(journal.state.mission.status==='completed'?'已交付':'交货点'):' · 装货地'),Math.min(570,p.x+13),p.y+18)}
   vessel(s,'#94efce',helm.state.heading);ctx.fillStyle='#f6dfa5';ctx.font='16px sans-serif';ctx.fillText('N ↑',18,26);ctx.fillText('本船',365,255);
   ctx.fillRect(24,465,100,2);ctx.fillText(Math.round(100/scale/m)+' 米',24,452);
  }

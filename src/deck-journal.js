@@ -1,0 +1,83 @@
+/* The captain's voyage ledger and cargo contract share the simulation clock. */
+(function(root){
+'use strict';
+const points=[{id:'a',name:'地点 A · 装货地',north:0,east:0},{id:'b',name:'地点 B · 交货地',north:3200,east:1100}];
+const distance=(a,b)=>Math.hypot(a.north-b.north,a.east-b.east);
+const bearing=(a,b)=>(Math.atan2(b.east-a.east,b.north-a.north)*180/Math.PI+360)%360;
+function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}}){
+ const state={days:[],target:null,status:'未指定航行目标',mission:{id:'cargo-ab',title:'首航委托 · A → B',quantity:10,status:'active',from:points[0],to:points[1]},arrivals:0};
+ let day=life.state.day,startDistance=motion.state.distance,lastRegion=voyage.state.region.id,lastAnchor=motion.state.anchored,lastContacts=channel.state.contacts,lastSinking=false,tack=0,tackUntil=0;
+ const seenShips=new Set(),seenResults=new Set();
+ function record(text,kind='voyage'){
+  let page=state.days.find(p=>p.day===life.state.day);
+  if(!page){page={day:life.state.day,events:[]};state.days.unshift(page)}
+  page.events.push({time:life.state.seconds,text,kind,north:motion.state.north,east:motion.state.east});
+ }
+ record('nemesis 从地点 A 启航；运输委托已接取，10 箱货物已在仓储货物中登记。','mission');
+ function blocked(){return flood.sinking?'船体正在下沉':duel.all.some(d=>d.state.active&&!d.state.result)?'交战中，战术航行优先':helm.state.engaged||helm.state.approaching?'船长掌舵中，自动导航暂停':null}
+ function select(point){
+  if(!point||!Number.isFinite(point.north)||!Number.isFinite(point.east)||Math.abs(point.north)>1e7||Math.abs(point.east)>1e7)return false;
+  if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
+  if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
+  state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
+  tack=0;tackUntil=0;
+  state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
+  // Use the normal crew command queue; the anchor and canvas do not teleport.
+  if(motion.state.anchored)orders.issue('weigh');
+  orders.issue('sail100');
+  notify('航向已记下：'+state.target.name+'。舵手按目标航行，近点收帆。');return true;
+ }
+ function cancel(){if(!state.target)return false;record('取消前往'+state.target.name+'的导航。','navigation');state.target=null;state.status='导航已取消，保持当前航向';return true}
+ function update(){
+  if(life.state.day!==day){
+   const previous=state.days.find(p=>p.day===day);if(previous)previous.events.push({time:86400,text:'本日航程 '+(motion.state.distance-startDistance).toFixed(2)+' 海里。',kind:'summary'});
+   day=life.state.day;startDistance=motion.state.distance;record('新的一日开始，继续航行。','day');
+  }
+  if(voyage.state.region.id!==lastRegion){lastRegion=voyage.state.region.id;record('驶入'+voyage.state.region.name+'。','weather')}
+  if(motion.state.anchored!==lastAnchor){lastAnchor=motion.state.anchored;record(lastAnchor?'船锚落定，停泊。':'船锚升起，准备启航。')}
+  if(channel.state.contacts>lastContacts){record('船体触礁，检查船壳与进水！','danger');lastContacts=channel.state.contacts}
+  if(flood.sinking&&!lastSinking)record('进水失控，船体正在下沉！','danger');lastSinking=flood.sinking;
+  for(const ship of voyage.state.ships)if(ship.warned&&!seenShips.has(ship.id)){seenShips.add(ship.id);record('瞭望报告：'+ship.name+'接近。','danger')}
+  for(const result of duel.history){const key=result.worldId||result; if(!seenResults.has(key)){seenResults.add(key);record('海战结束：'+((root.DeckDuel?.results||{})[result.result]||result.result)+'。','battle')}}
+  if(!state.target)return;
+  const reason=blocked();
+  if(reason){state.status=reason;return}
+  if(motion.state.anchored){state.status='等待船员起锚';return}
+  const d=distance(motion.state,state.target);
+  // Brake early enough for the normal sail mechanism and hull inertia.
+  if(d<330){
+   if(orders.planned().sail!==0)orders.issue('sail0');
+   state.status='接近目标，收帆减速';
+  }else if(motion.state.targetSail===0&&!orders.state.sail&&!orders.state.pending&&!orders.state.queue.length){state.status='已停帆，升帆后继续导航';return}
+  else state.status='舵手自动航行';
+  if(d<=240&&motion.state.speed<.7){
+   const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
+   record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
+   if(target.id==='b')deliver();
+  }
+ }
+ function deliver(){
+  const m=state.mission;if(m.status==='completed')return false;
+  if(blocked()){notify('请先结束交战或交还舵手，再完成交货。');return false}
+  if(distance(motion.state,m.to)>240||motion.state.speed>=.7){notify('请先驶抵地点 B，并收帆减速后交货。');return false}
+  if(!life.change('cargo',-m.quantity,'A → B 运输交付')){record('地点 B 交货失败：仓储货物不足 10 箱。','mission');notify('货物不足 10 箱，委托保留，补足后可再次交货。');return false}
+  m.status='completed';m.completedDay=life.state.day;record('完成 A → B 运输委托，交付仓储货物 10 箱。','mission');notify('10 箱货物交接完毕，运输委托完成。');return true;
+ }
+ function course(){
+  if(!state.target||blocked()||motion.state.anchored)return null;
+  const direct=bearing(motion.state,state.target),wind=motion.state.wind?.world;
+  if(Number.isFinite(wind)){
+   const delta=((direct-wind+540)%360)-180;
+   // Square sails cannot make headway directly into the wind. Hold a tack
+   // long enough for the riggers to brace the yards, then re-evaluate.
+   if(Math.abs(delta)<48){
+    if(!tack||motion.state.time>=tackUntil){tack=delta<0?-1:1;tackUntil=motion.state.time+24}
+    state.status='迎风折线航行';return (wind+tack*58+360)%360;
+   }
+  }
+  tack=0;return direct;
+ }
+ return {state,points,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};
+}
+const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
+})(typeof window==='undefined'?globalThis:window);

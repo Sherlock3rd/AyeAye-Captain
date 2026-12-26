@@ -67,6 +67,7 @@ const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules
 const voyage=DeckVoyage.create({motion,duel,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:text=>{const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6);if(!p)return false;talk.speak(p.id,'sighted',text);flash(p.name+'（瞭望员）警报：'+text,true);return true;}}),voyageView=DeckVoyage.view(scene,voyage,motion);
 const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
+const journal=DeckJournal.create({life,motion,helm,orders,channel,voyage,duel,flood,notify:flash});
 const fx=DeckFloodFX.create(scene,world);
 const visibleDeck=c=>max(0,c.deck);
 const monitor=DeckMonitor.create($('monitor-canvas'),id=>select(id,true),k=>view(k));
@@ -186,6 +187,7 @@ function setFollow(){
 }
 let notification;
 function flash(message,alert=false){
+  if(alert&&message.includes('碰撞'))journal.record(message,'danger');
   const warning=alert||/警报|敌舰|敌船|进水失控/.test(message);
   if(!warning&&$('notice').dataset.until>performance.now())return;
   $('notice').textContent=message;$('notice').className=warning?'show alarm':'show';
@@ -454,7 +456,7 @@ function advance(step){
     const engaged=steering.engaged;
     const approaching=steering.approaching;
     const health=goingDown?0:damage.state.speedFactor*(1-flood.total)*systems.drive;
-    const targetCourse=channel.guide(s,steering,wind.state,duel.plan(health),duel.locked()||goingDown);
+    const targetCourse=channel.guide(s,steering,wind.state,duel.plan(health)??journal.course(),duel.locked()||goingDown);
     const arc=helm.update(step,turn,s,goingDown,targetCourse);
     if(!approaching&&steering.approaching)keys.clear();
     if(!engaged&&steering.engaged){
@@ -480,6 +482,7 @@ function advance(step){
     duel.update(step);
     voyage.update(step);
     living.update(step);pets.update(step,{danger:combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet,speak:talk.speak});
+    journal.update();
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);
   }
 }
@@ -671,7 +674,9 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
   }
 });
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,clearInput:()=>{keys.clear();command.clear()}});
-const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
+const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
+const journalView=DeckJournalView({journal,life,motion,hud,clearInput(){keys.clear();command.clear()}});
+const drawHud=hud.draw;hud.draw=()=>{drawHud();journalView.draw()};
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
 const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首绞盘',deck:0,x:465,y:198,z:20}];
 const interactions=DeckInteractions({stations,project:p=>project(feet(p)),
@@ -807,7 +812,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 window.DeckDemo={sim,view,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
-  get life(){return life.state},get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
+  get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
   get lighting(){return living.routine.lighting},get routineVisuals(){return living.routine.visuals},

@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "directories": {
     "doc": "docs"
   },
@@ -19,7 +19,8 @@
     "build:changelog": "node build-changelog.cjs",
     "test:voyage": "node tests/voyage-management-browser.cjs",
     "test:seafaring": "node --test tests/deck-seafaring*.test.cjs && node tests/seafaring-v016-browser.cjs",
-    "test:interactions": "node tests/interactions-browser.cjs"
+    "test:interactions": "node tests/interactions-browser.cjs",
+    "test:journal": "node --test tests/deck-journal.test.cjs && node tests/journal-browser.cjs && node tests/journal-navigation-browser.cjs"
   },
   "description": "Aye Aye Captain / 是的，船长 · nemesis 双船海战与接舷试玩版",
   "devDependencies": {

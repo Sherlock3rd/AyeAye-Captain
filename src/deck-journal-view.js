@@ -1,0 +1,42 @@
+window.DeckJournalView=function({journal,life,motion,hud,clearInput}){
+ const $=id=>document.getElementById(id),s=journal.state;
+ const make=(tag,id,parent,html='')=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
+ const button=make('button','journal-open',$('bottom-nav'),'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h15v18H4ZM8 3v18M11 7h5M11 11h5M11 15h3"/></svg>');
+ button.className='hud-icon';button.title='船长日志';button.setAttribute('aria-label','船长日志');
+ $('bottom-nav').insertBefore(button,$('tasks-open'));
+ const panel=make('dialog','journal-panel',document.body);panel.className='management';
+ panel.innerHTML='<div class="management-header"><div><small>NEMESIS / CAPTAIN’S LOG</small><h2>船长日志</h2><p>一日一页，把这趟航程记下来。</p></div><button id="captain-log-close" aria-label="关闭船长日志">关闭 ×</button></div><div id="journal-tabs" role="tablist"><button id="journal-tab-log" role="tab" aria-controls="journal-log">每日航行</button><button id="journal-tab-mission" role="tab" aria-controls="journal-mission">当前任务</button></div><section id="journal-log" role="tabpanel" aria-labelledby="journal-tab-log"><div id="journal-pages"><button id="journal-older">← 前一天</button><b id="journal-day"></b><button id="journal-newer">后一天 →</button></div><ol id="journal-events"></ol></section><section id="journal-mission" role="tabpanel" aria-labelledby="journal-tab-mission" hidden><small>运输委托 / TEST VOYAGE</small><h3>首航委托 · A → B</h3><p>从地点 A 运送 10 箱货物至地点 B。货物开局已装入舰船仓储；抵达并减速后自动交货。</p><div id="mission-state"></div><p id="mission-stock"></p><div class="journal-actions"><button id="mission-navigate">导航至地点 B</button><button id="mission-chart">在地图查看任务点</button><button id="mission-deliver">交付货物</button></div><p class="journal-note">本日志记录本次航程；刷新或重新开始会重置。查看日志和地图时暂停航行。</p></section>';
+ let tab='log',pageDay=null;
+ const time=t=>t>=86400?'日终':String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0');
+ function refresh(){
+  $('journal-log').hidden=tab!=='log';$('journal-mission').hidden=tab!=='mission';
+  for(const t of ['log','mission']){$('journal-tab-'+t).setAttribute('aria-selected',String(tab===t));$('journal-tab-'+t).tabIndex=tab===t?0:-1}
+  const page=s.days.find(d=>d.day===pageDay)||s.days[0];pageDay=page.day;
+  const i=s.days.indexOf(page);$('journal-day').textContent='第 '+page.day+' 日';$('journal-older').disabled=i===s.days.length-1;$('journal-newer').disabled=i===0;
+  const events=$('journal-events');events.replaceChildren();
+  for(const row of [...page.events].reverse()){const li=document.createElement('li'),stamp=document.createElement('time'),text=document.createElement('span');stamp.textContent=time(row.time);text.textContent=row.text;li.dataset.kind=row.kind;li.append(stamp,text);events.append(li)}
+  const m=s.mission,done=m.status==='completed';$('mission-state').textContent=done?'委托完成 · 第 '+m.completedDay+' 日交付':'进行中 · 货物已装船 → 航行至 B → 减速交付';
+  $('mission-stock').textContent='仓储货物：'+life.state.stock.cargo+' 箱 / 本任务需 '+m.quantity+' 箱'+(!done&&life.state.stock.cargo<m.quantity?' · 货物不足':'');
+  $('mission-navigate').disabled=done;$('mission-deliver').disabled=done||DeckJournal.distance(motion.state,m.to)>240||motion.state.speed>=.7||life.state.stock.cargo<m.quantity;
+ }
+ button.onclick=()=>{clearInput();pageDay=life.state.day;refresh();panel.showModal()};$('captain-log-close').onclick=()=>panel.close();
+ for(const t of ['log','mission'])$('journal-tab-'+t).onclick=()=>{tab=t;refresh()};
+ $('journal-tabs').onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();tab=e.key==='Home'?'log':e.key==='End'?'mission':tab==='log'?'mission':'log';refresh();$('journal-tab-'+tab).focus()}};
+ $('journal-older').onclick=()=>{pageDay=s.days[s.days.findIndex(d=>d.day===pageDay)+1]?.day||pageDay;refresh()};
+ $('journal-newer').onclick=()=>{pageDay=s.days[s.days.findIndex(d=>d.day===pageDay)-1]?.day||pageDay;refresh()};
+ $('mission-navigate').onclick=()=>{if(journal.select(s.mission.to))panel.close();refresh()};
+ $('mission-chart').onclick=()=>{panel.close();$('map-open').click()};
+ $('mission-deliver').onclick=()=>{journal.deliver();refresh()};
+ const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-to-a">地点 A</button><button id="chart-to-b">地点 B · 任务</button><button id="chart-cancel">取消导航</button></div><p>点击海图上的水面指定目标；点 A / B 标记可直接导航。金色旗帜为当前目标，虚线为目标方向。近点收帆，手动掌舵与海战优先。</p>');
+ $('map-side').prepend(navigation);
+ $('chart-to-a').onclick=()=>{journal.select(journal.points[0]);draw()};$('chart-to-b').onclick=()=>{journal.select(journal.points[1]);draw()};$('chart-cancel').onclick=()=>{journal.cancel();draw()};
+ const manifest=make('p','cargo-contract',$('cargo-detail'));manifest.className='journal-note';
+ const status=make('button','navigation-target',document.body);status.onclick=()=>{$('map-open').click()};
+ function draw(){
+  const d=journal.distance(),label=s.target?s.target.name+' · '+Math.round(d/DeckTactics.metre)+' 米':s.status;
+  $('chart-target').textContent=label+(s.target?' · '+s.status:'');$('chart-cancel').disabled=!s.target;
+  manifest.textContent=s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
+  status.hidden=!s.target;status.textContent='⚑ '+label;status.title=s.status+' · 点击查看海图';
+ }
+ return {draw,refresh,panel};
+};
