@@ -44,7 +44,7 @@ function create(){
   }
   function update(dt,sea,sinking=false){
     if(!(dt>0))return;
-    const s=state,weather=sea.sea;
+    const s=state,weather=sea.sea;if(sea.environment)s.source=sea.environment.source;
     if(s.weather!==weather){time=0;s.weather=weather}
     time+=dt;
     // Passing squalls turn the wind hard for several seconds. The smaller
@@ -59,7 +59,7 @@ function create(){
     const turn=delta(s.source+s.veer,s.world);
     s.world=norm(s.world+step(0,turn,dt*54));
     s.bearing=norm(s.world-s.heading);
-    const k=[14,16.5,24,19,13+20*gust,21][weather]||14;
+    const k=sea.environment?.wind??([14,16.5,24,19,13+20*gust,21][weather]||14);
     const varied=k+sea.roughness*(1.6*sin(sea.time*1.83)+2.4*sin(sea.time*.73));
     s.knots+=(varied-s.knots)*(1-exp(-dt*1.7));
     if(abs(delta(s.bearing,lastShift))>32){lastShift=s.bearing;s.revision++}

@@ -4,7 +4,8 @@ const names={raw:'未加工食物',food:'加工食物',water:'淡水',rum:'酒',
 const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
 function create({random=Math.random}={}){
  const s={seconds:8*3600,day:1,scale:120,stock:{raw:12,food:64,water:96,rum:12,cargo:20,timber:80,ammo:160},ledger:[],clean:70,collection:{},fish:null,consumed:0};
- function change(key,n,why){if(!Object.hasOwn(names,key)||!Number.isFinite(n)||s.stock[key]+n<0)return false;s.stock[key]+=n;s.ledger.unshift({key,n,why,day:s.day,hour:Math.floor(s.seconds/3600)});s.ledger.length=Math.min(30,s.ledger.length);return true}
+ function caught(fish=true){s.catchSerial=(s.catchSerial||0)+1;(s.catchEvents??=[]).push({serial:s.catchSerial,fish,...s.location});if(s.catchEvents.length>100)s.catchEvents.shift();}
+ function change(key,n,why){if(!Object.hasOwn(names,key)||!Number.isFinite(n)||s.stock[key]+n<0)return false;s.stock[key]+=n;if(key==='raw'&&n>0&&why==='船员钓鱼')caught();s.ledger.unshift({key,n,why,day:s.day,hour:Math.floor(s.seconds/3600)});s.ledger.length=Math.min(30,s.ledger.length);return true}
  function update(dt,crew=16){
   if(!(dt>0&&Number.isFinite(dt)))return;
   s.seconds+=dt*s.scale;s.consumed+=dt*s.scale;
@@ -20,7 +21,7 @@ function create({random=Math.random}={}){
     f.progress=Math.max(0,Math.min(1,f.progress+dt*(f.reeling&&f.tension>.12&&f.tension<.88?.19:-.035)));
     f.stress=f.tension>.94||f.tension<.02?f.stress+dt:Math.max(0,f.stress-dt);
     f.result=f.tension>.82?'鱼线绷紧！松开缓一缓':f.tension<.15?'鱼线松了，按住收线':'按住收线 · 松开卸力 · 保持张力在绿色区';
-    if(f.progress>=1){f.reeling=false;const d=A.species.find(v=>v.id===f.catch.id);f.done=true;f.phase='landed';f.record=A.record(s.collection,f.catch,s.day);for(const [k,n] of Object.entries(d.reward))change(k,n,'船长钓鱼');f.result=d.name+' · '+f.catch.kg+' kg · '+f.catch.cm+' cm · '+A.effects(d.reward)+(f.record.first?' · 首次发现':f.record.weight||f.record.length?' · 新纪录':'');}
+    if(f.progress>=1){f.reeling=false;const d=A.species.find(v=>v.id===f.catch.id);f.done=true;f.phase='landed';caught(d.kind==='fish');f.record=A.record(s.collection,f.catch,s.day);for(const [k,n] of Object.entries(d.reward))change(k,n,'船长钓鱼');f.result=d.name+' · '+f.catch.kg+' kg · '+f.catch.cm+' cm · '+A.effects(d.reward)+(f.record.first?' · 首次发现':f.record.weight||f.record.length?' · 新纪录':'');}
     else if(f.stress>=1.2||f.age>50){f.done=true;f.phase='escaped';f.result=f.tension>.94?'鱼线断了，下次试着松手卸力':'鱼脱钩了，下次稳住张力'}
    }
   }

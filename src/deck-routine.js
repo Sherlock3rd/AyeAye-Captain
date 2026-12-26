@@ -61,7 +61,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   if(kind==='rest'&&Rest.target(j))socialSay(c.id,Rest.line(c.id,j,0));
   else if(!extra.social&&kind!=='pet'&&extra.mast!=='deck')speak(c.id,kind,0,extra.patient??null);return j;
  }
- function available(c){return !c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
+ function available(c){return !c.ashore&&!c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||legacyOwned(c.id))}
  const social=Social.create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting:()=>state.meeting,wound,say:socialSay,event,random,captainBusy});
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
@@ -91,11 +91,11 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   if(!(dt>0&&Number.isFinite(dt)))return;
   now+=dt;
   let lookout=sim.crew.find(c=>c.lookoutDuty);
-  if(lookout&&(!jobs.has(lookout.id)||tasks[lookout.id]?.injured||needs[lookout.id].sick||flood.sinking||(motion.state.gear?.[jobs.get(lookout.id)?.mast||'main']?.hp??100)<=0)){
+  if(lookout&&(motion.state.docked||!jobs.has(lookout.id)||tasks[lookout.id]?.injured||needs[lookout.id].sick||flood.sinking||(motion.state.gear?.[jobs.get(lookout.id)?.mast||'main']?.hp??100)<=0)){
    delete lookout.lookoutDuty;cancel(lookout.id);lookout=null;
   }
-  if(!lookout&&!flood.sinking){
-   const candidate=sim.crew.filter(c=>['lookout','navigator'].includes(c.role)&&!c.aerialReturn&&!tasks[c.id]?.injured&&!needs[c.id].sick&&!c.captainOrder).sort((a,b)=>(b.role==='lookout')-(a.role==='lookout'))[0];
+  if(!lookout&&!flood.sinking&&!motion.state.docked){
+   const candidate=sim.crew.filter(c=>!c.ashore&&['lookout','navigator'].includes(c.role)&&!c.aerialReturn&&!tasks[c.id]?.injured&&!needs[c.id].sick&&!c.captainOrder).sort((a,b)=>(b.role==='lookout')-(a.role==='lookout'))[0];
    if(candidate){const mast=(motion.state.gear?.main?.hp??100)>0?'main':(motion.state.gear?.fore?.hp??100)>0?'fore':null,x=mast==='main'?286:429;const j=assign(candidate,'lookout',{deck:0,x:mast?x:455,z:mast?2:-23},{mast: mast||'deck',height:mast==='main'?241:mast==='fore'?195:0,dedicated:true});if(j){candidate.lookoutDuty=true;lookout=candidate;}}
   }
   if(lookout){let j=jobs.get(lookout.id);if(j){
@@ -118,7 +118,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   for(const fall of [...state.falls]){fall.v+=70*dt;fall.height=Math.max(0,fall.height-fall.v*dt);if(!fall.height){wound(fall.id,'悬索失足摔伤，等待搬运');state.falls.splice(state.falls.indexOf(fall),1);}}
   const token=s.day*24+Math.floor(life.hour),elapsed=Math.max(0,Math.min(24,token-hourToken));
   if(token!==hourToken){
-   for(let h=0;h<elapsed;h++)for(const n of needs){
+   for(let h=0;h<elapsed;h++)for(const n of needs){if(sim.crew[n.id]?.ashore)continue;
     n.hunger=Math.min(100,n.hunger+8);n.fatigue=Math.min(100,n.fatigue+6);n.immune=Math.max(0,n.immune-1);
     const p=state.illnessChance*(s.clean<40?2:1)*(state.policy==='care'&&state.policyDay===s.day?.45:1);
     if(n.id!==6&&n.id!==7&&!n.sick&&!n.immune&&random()<p)infect(n.id);

@@ -77,7 +77,7 @@ function create(sim,systems,pay=()=>true) {
   function impact(m) {
     if (!m) return null;
     const p={deck:levelFor(m),x:m.x,z:m.z??m.side*30};
-    const nearest=agents.filter(a=>!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1))
+    const nearest=agents.filter(a=>!a.c.ashore&&!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1))
       .sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
     return nearest ? injure(nearest,'炮击受伤，等待包扎') : null;
   }
@@ -175,7 +175,7 @@ function create(sim,systems,pay=()=>true) {
     const {water}=flood;
     const sheltered=[];
     const carried=new Set(state.transports.flatMap(t=>t.helpers));
-    const free=new Set(agents.filter(a=>!a.c.lookoutDuty&&!a.c.aerialReturn&&!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
+    const free=new Set(agents.filter(a=>!a.c.ashore&&!a.c.lookoutDuty&&!a.c.aerialReturn&&!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
       !(a.manual && !a.job && a.c.ordered && a.c.moving)));
     for (const a of free) {
       const j=a.job;
@@ -215,7 +215,7 @@ function create(sim,systems,pay=()=>true) {
     }
     if (!state.enabled) return sailsAndWatches();
     const current=kind=>agents.find(a=>a.job?.kind===kind)?.job;
-    const patients=agents.filter(a=>a.ui.injured&&!state.transports.some(t=>t.patient===a.c.id)).sort((a,b)=>a.hurtAt-b.hurtAt);
+    const patients=agents.filter(a=>!a.c.ashore&&a.ui.injured&&!state.transports.some(t=>t.patient===a.c.id)).sort((a,b)=>a.hurtAt-b.hurtAt);
     const patient=patients.find(a=>a.c.id===current('rescue')?.id) ||
       patients.find(a=>a.c.role==='medic') || patients[0];
     const burningPatient=patient && fires.find(f=>f.deck===patient.c.deck && distance(patient.c,f)<24);
@@ -295,7 +295,7 @@ function create(sim,systems,pay=()=>true) {
       return;
     }
     if(j.kind==='rescue'){
-      const patient=j.patient,helper=agents.filter(b=>b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
+      const patient=j.patient,helper=agents.filter(b=>!b.c.ashore&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
       const helpers=[a,...(helper?[helper]:[])];
       const t={patient:patient.c.id,helpers:helpers.map(h=>h.c.id),mode:helper?'stretcher':'drag',elapsed:0,phase:'carry'};state.transports.push(t);
       for(const h of helpers){remember(h);h.job=null;h.path=null;sim.order(h.c.id,1,445,h===a?5:15);Object.assign(h.ui,{kind:'rescue',action:helper?'担架抬送伤员':'拖送伤员',reason:patient.c.name+' → 医务舱',targetId:patient.c.id,working:true});}
@@ -363,13 +363,13 @@ function create(sim,systems,pay=()=>true) {
     }
     if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}
     const fires=damage.state.firePoints;
-    for (const a of agents) exposure(a,dt,fires,flood.water);
+    for (const a of agents) if(!a.c.ashore)exposure(a,dt,fires,flood.water);
     if (now>=nextDecision) {
       decide(modules,flood,fires,wind);
       nextDecision=now+.25;
     }
     for (const a of agents) {
-      if (a.ui.injured||state.transports.some(t=>t.helpers.includes(a.c.id))) continue;
+      if (a.c.ashore||a.ui.injured||state.transports.some(t=>t.helpers.includes(a.c.id))) continue;
       if (a.job) work(a,dt,flood,damage,fires,wind);
       else idle(a);
     }

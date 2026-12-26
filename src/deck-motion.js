@@ -32,11 +32,11 @@
       s.sail=move(s.sail,s.targetSail,dt*.58);
       s.weatherTime+=dt;
       s.squall=move(s.squall,s.sea===4?Math.pow(.5+.5*sin(s.weatherTime*.46-.9),2):0,dt*.68);
-      s.rain=move(s.rain,s.sea===4?.25+.75*s.squall:s.sea===2?.22:0,dt*.58);
-      s.cross=move(s.cross,s.sea===3?1:0,dt*.47);
+      s.rain=move(s.rain,s.environment?.rain??(s.sea===4?.25+.75*s.squall:s.sea===2?.22:0),dt*.25);
+      s.cross=move(s.cross,s.environment?.cross??(s.sea===3?1:0),dt*(s.environment?.25:.47));
       s.packet=move(s.packet,s.sea===5?1:0,dt*.72);
       if(s.packet>0)s.packetTime+=dt;
-      const r=s.roughness=move(s.roughness,[0,.5,1,.67,.45+.55*s.squall,.73][s.sea],dt*.52);
+      const r=s.roughness=move(s.roughness,s.environment?.roughness??[0,.5,1,.67,.45+.55*s.squall,.73][s.sea],dt*.25);
       if(s.wind){
         // Long swells rotate slowly with the prevailing wind. Keep phase
         // continuous across north as the wind veers through the bow.
@@ -45,7 +45,7 @@
       }
 
       // Hull inertia slows both sail orders and the resistance of head seas.
-      const target=s.anchored?0:CRUISE*Math.pow(s.sail,.78)*damage*(1-.4*r*Math.sqrt(r))*(s.wind?.drive??1);
+      const target=s.anchored?0:CRUISE*(1+(s.speedBonus||0))*Math.pow(s.sail,.78)*damage*(1-.4*r*Math.sqrt(r))*(s.wind?.drive??1);
       const old=s.speed;
       const tau=s.anchored?.46:old>target?1.32:2.15;
       s.speed=target+(old-target)*exp(-dt/tau);

@@ -4,8 +4,10 @@
 const points=[{id:'a',name:'地点 A · 装货地',north:0,east:0},{id:'b',name:'地点 B · 交货地',north:3200,east:1100}];
 const distance=(a,b)=>Math.hypot(a.north-b.north,a.east-b.east);
 const bearing=(a,b)=>(Math.atan2(b.east-a.east,b.north-a.north)*180/Math.PI+360)%360;
-function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}}){
- const state={days:[],target:null,status:'未指定航行目标',mission:{id:'cargo-ab',title:'首航委托 · A → B',quantity:10,status:'active',from:points[0],to:points[1]},arrivals:0};
+function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{},harborMode=false}){
+ const routePoints=harborMode?root.DeckWorld.ports:points;
+ const state={harborMode,days:[],target:null,status:'未指定航行目标',mission:{id:'cargo-ab',title:'首航委托 · A → B',quantity:10,status:'active',from:points[0],to:points[1]},arrivals:0};
+ if(harborMode)state.mission={status:'inactive'};
  let day=life.state.day,startDistance=motion.state.distance,lastRegion=voyage.state.region.id,lastAnchor=motion.state.anchored,lastContacts=channel.state.contacts,lastSinking=false,tack=0,tackUntil=0;
  const seenShips=new Set(),seenResults=new Set();
  function record(text,kind='voyage'){
@@ -13,12 +15,13 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(!page){page={day:life.state.day,events:[]};state.days.unshift(page)}
   page.events.push({time:life.state.seconds,text,kind,north:motion.state.north,east:motion.state.east});
  }
- record('nemesis 从地点 A 启航；运输委托已接取，10 箱货物已在仓储货物中登记。','mission');
+ record(harborMode?'nemesis 已系泊晨潮港；请在委托所选择首航任务。':'nemesis 从地点 A 启航；运输委托已接取，10 箱货物已在仓储货物中登记。','mission');
  function blocked(){return flood.sinking?'船体正在下沉':duel.all.some(d=>d.state.active&&!d.state.result)?'交战中，战术航行优先':helm.state.engaged||helm.state.approaching?'船长掌舵中，自动导航暂停':null}
  function select(point){
   if(!point||!Number.isFinite(point.north)||!Number.isFinite(point.east)||Math.abs(point.north)>1e7||Math.abs(point.east)>1e7)return false;
   if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
+  if(harborMode&&motion.state.docked){const ports=root.DeckDemo?.ports;if(!ports||!ports.leave())return false;}
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
   tack=0;tackUntil=0;
   state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
@@ -53,10 +56,11 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(d<=240&&motion.state.speed<.7){
    const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
    record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
-   if(target.id==='b')deliver();
+   if(!harborMode&&target.id==='b')deliver();
   }
  }
  function deliver(){
+  if(harborMode)return root.DeckDemo?.ports.deliver()||false;
   const m=state.mission;if(m.status==='completed')return false;
   if(blocked()){notify('请先结束交战或交还舵手，再完成交货。');return false}
   if(distance(motion.state,m.to)>240||motion.state.speed>=.7){notify('请先驶抵地点 B，并收帆减速后交货。');return false}
@@ -77,7 +81,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   tack=0;return direct;
  }
- return {state,points,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};
+ return {state,points:routePoints,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};
 }
 const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
 })(typeof window==='undefined'?globalThis:window);

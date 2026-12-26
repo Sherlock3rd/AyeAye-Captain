@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const tick=n=>p.evaluate(n=>DeckDemo.advance(n),n),settle=()=>p.waitForTimeout(220);
  try{
   await p.goto(process.env.NEAR_PLAY_URL||pathToFileURL(path.resolve('decks.html')).href);await p.waitForFunction(()=>window.DeckDemo?.social);await p.keyboard.press('Space');
-  await p.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.life.seconds=43200;d.life.stock.raw=0;d.voyage.chance=0;d.routine.meeting.phase='done';d.routine.illnessChance=d.routine.fallChance=0;d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;d.advance(.1)});
+  await p.evaluate(()=>{const d=DeckDemo;if(d.ports){d.ports.leave();d.orders.queue.length=0;d.orders.pending=null;}d.life.scale=0;d.life.seconds=43200;d.life.stock.raw=0;d.voyage.chance=0;d.routine.meeting.phase='done';d.routine.illnessChance=d.routine.fallChance=0;d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;d.advance(.1)});
   assert.equal(await p.evaluate(()=>DeckDemo.social.start('cards')),true);
   for(let i=0;i<70;i++){await tick(.5);if(await p.evaluate(()=>DeckDemo.social.state.active?.phase==='play'))break;}
   for(const mode of ['ship','cut','section','1','2']){

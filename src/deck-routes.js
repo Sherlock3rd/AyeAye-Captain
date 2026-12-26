@@ -169,7 +169,7 @@ function create(roster, clearance,{capstan=false}={}) {
     const {min,max} = DECKS[deck];
     x = Math.min(max, Math.max(min,x));
     // The two watchkeepers exchange the same spot via the helm controller.
-    const taken = crew.filter(p => p !== c && !(deck===-1 && p===helmsman)).map(p => p.path.at(-1) || p)
+    const taken = crew.filter(p => !p.ashore && p !== c && !(deck===-1 && p===helmsman)).map(p => p.path.at(-1) || p)
       .filter(p => p.deck === deck);
     const target = reachable(deck,x,z);
     const free = p => (c.id===6||!privateRoom(p.deck,p.x,p.z)) && taken.every(other => distance(p,other) >= GAP-1e-6);
@@ -256,7 +256,7 @@ function create(roster, clearance,{capstan=false}={}) {
   // handles only queued paths. Zero input leaves a click-to-move path intact.
   function steer(dx,dz,dt) {
     const c = captain;
-    if (!c) return 'absent';
+    if (!c || c.ashore) return 'absent';
     const norm = Math.hypot(dx,dz);
     if (!Number.isFinite(norm) || !norm || !Number.isFinite(dt) || dt<=0) {
       if (!c.path.length) c.moving = false;
@@ -307,6 +307,7 @@ function create(roster, clearance,{capstan=false}={}) {
   function update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     for (const c of crew) {
+      if(c.ashore){c.moving=false;continue;}
       if(c===helmsman)continue; // Short handover steps are owned by DeckHelm.
       if (c === captain && !c.path.length) {
         if (!steered) c.moving = false;

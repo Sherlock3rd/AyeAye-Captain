@@ -32,7 +32,7 @@ function create(onSpeak=()=>{}){
     cache.set(key,list);return list;
   }
   function reefs(p){
-    const list=[...fixed,...field(p)];
+    const world=root.DeckWorld;const list=world?world.obstacles():[...fixed,...field(p)];
     if(extra)list.push(extra);
     return list;
   }

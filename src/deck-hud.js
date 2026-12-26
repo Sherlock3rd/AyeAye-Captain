@@ -62,8 +62,8 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  const roles={...DeckRoster.ROLES,captain:'船长',helmsman:'舵手'};
  function renderCrew(){
   const values=sim.crew.map(c=>data.morale(r.state.needs[c.id],rescue.state.tasks[c.id]));
-  overview.textContent='全船生活士气 '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' / 100 · '+sim.crew.length+'人 · 生病 '+r.state.needs.filter(n=>n.sick).length+'人 · 受伤 '+rescue.state.tasks.filter(t=>t.injured).length+'人';
-  for(const c of sim.crew){const b=$('crew-card-'+c.id);const portrait=document.querySelector('#team [data-id="'+c.id+'"] img')?.src;const face=(portrait?'<img alt="" src="'+portrait+'">':'')+'<span><b>'+c.name+'</b><small>'+(roles[c.role]||c.role)+' · 士气 '+values[c.id]+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId)}
+  overview.textContent='全船生活士气 '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' / 100 · '+sim.crew.filter(c=>!c.ashore).length+'人在船 / '+sim.crew.filter(c=>c.ashore).length+'人离船 · 生病 '+r.state.needs.filter(n=>n.sick).length+'人 · 受伤 '+rescue.state.tasks.filter(t=>t.injured).length+'人';
+  for(const c of sim.crew){const b=$('crew-card-'+c.id);const portrait=document.querySelector('#team [data-id="'+c.id+'"] img')?.src;const face=(portrait?'<img alt="" src="'+portrait+'">':'')+'<span><b>'+c.name+'</b><small>'+(roles[c.role]||c.role)+(c.ashore?' · 已离船':' · 士气 ')+values[c.id]+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId);b.title=c.ashore?'已离船，可在港口重新招募':'在船'}
   crewOverview.setAttribute('aria-pressed',crewId===null);
   if(crewId===null){detail.innerHTML='<div class="dossier-kicker">NEMESIS / 人员配置</div><h3>全船正在执行</h3><p>点击左侧任一船员，查看个人档案、实时需求和当前行动。</p><div class="crew-table">'+sim.crew.map(c=>{const n=r.state.needs[c.id],t=rescue.state.tasks[c.id];return '<button data-person="'+c.id+'"><b>'+c.name+'</b><span>'+(roles[c.role]||c.role)+'</span><span>'+(t.injured?'受伤':n.sick?'生病':'健康')+'</span><span>'+(t.action||'值守')+'</span></button>'}).join('')+'</div>';detail.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{crewId=Number(b.dataset.person);renderCrew()});return;}
   const c=sim.crew[crewId],n=r.state.needs[crewId],t=rescue.state.tasks[crewId];
@@ -73,7 +73,7 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   const html='<div class="dossier-kicker">PERSONNEL / 船员 '+String(crewId+1).padStart(2,'0')+'</div><div class="dossier-person">'+(portrait?'<img alt="'+c.name+'" src="'+portrait+'">':'')+'<div><h3>'+c.name+'</h3><p>'+(roles[c.role]||c.role)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',values[c.id])+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('瞄准',c.aim??DeckRoster.aim[c.id])+'</div><h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+(roles[c.role]||c.role)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z)+'</div><button id="crew-locate">定位此船员 →</button>';
 
   if(detail.innerHTML!==html)detail.innerHTML=html;
-  $('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
+  $('crew-locate').disabled=!!c.ashore;$('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }
  const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；自动缩放显示任务点与航行目标。</p>');
  mapOpen.onclick=()=>{clearInput();renderMap();map.showModal()};$('chart-close').onclick=()=>map.close();
@@ -83,27 +83,29 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   if(!chartTransform)return;
   const rect=$('chart').getBoundingClientRect(),x=(e.clientX-rect.left)*700/rect.width,y=(e.clientY-rect.top)*500/rect.height;
   const {north,east,scale}=chartTransform,point={north:north+(250-y)/scale,east:east+(x-350)/scale};
-  const marker=journal.points.find(p=>Math.hypot((p.east-point.east)*scale,(p.north-point.north)*scale)<22);
+  const marker=[...journal.points,...(window.DeckWorld?Object.values(DeckWorld.targets):[])].find(p=>Math.hypot((p.east-point.east)*scale,(p.north-point.north)*scale)<22);
   journal.select(marker||point);renderMap();
  };
  function renderMap(){
   const s=motion.state,m=DeckTactics.metre,ctx=$('chart').getContext('2d');
-  const locations=[...journal.points,...(journal.state.target?[journal.state.target]:[])];
-  const scale=Math.min(.075,...locations.map(p=>Math.min(300/Math.max(1,Math.abs(p.east-s.east)),195/Math.max(1,Math.abs(p.north-s.north)))));
-  chartTransform={north:s.north,east:s.east,scale};
+  const locations=[...(window.DeckWorld?[...DeckWorld.islands,...Object.values(DeckWorld.targets)]:[]),...journal.points,...(journal.state.target?[journal.state.target]:[])];
+  const ext=[...locations,s],minN=Math.min(...ext.map(p=>p.north-(p.r||0))),maxN=Math.max(...ext.map(p=>p.north+(p.r||0))),minE=Math.min(...ext.map(p=>p.east-(p.r||0))),maxE=Math.max(...ext.map(p=>p.east+(p.r||0)));
+  const centerN=(minN+maxN)/2,centerE=(minE+maxE)/2,scale=Math.min(.075,620/Math.max(1,maxE-minE),410/Math.max(1,maxN-minN));
+  chartTransform={north:centerN,east:centerE,scale};
   $('chart-position').textContent='北向 '+(s.north/m).toFixed(0)+' 米 · 东向 '+(s.east/m).toFixed(0)+' 米 · 航向 '+Math.round(helm.state.heading)+'° · 航程 '+s.distance.toFixed(2)+' 海里';
-  for(let x=0;x<700;x+=20)for(let y=0;y<500;y+=20){ctx.fillStyle=voyage.regionAt(s.north+(250-y)/scale,s.east+(x-350)/scale).color;ctx.fillRect(x,y,20,20);}ctx.strokeStyle='#37515a';ctx.lineWidth=1;
+  for(let x=0;x<700;x+=10)for(let y=0;y<500;y+=10){if(window.DeckWorld){const e=DeckWorld.environment(centerN+(250-y)/scale,centerE+(x-350)/scale,s.time);ctx.fillStyle='rgb('+Math.round(25+e.roughness*36)+','+Math.round(84-e.rain*33+e.shelter*20)+','+Math.round(103-e.rain*13)+')';}else ctx.fillStyle=voyage.regionAt(centerN+(250-y)/scale,centerE+(x-350)/scale).color;ctx.fillRect(x,y,10,10);}ctx.strokeStyle='#37515a';ctx.lineWidth=1;
   for(let x=0;x<700;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}
   for(let y=0;y<500;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(700,y);ctx.stroke()}
-  const at=p=>({x:350+(p.east-s.east)*scale,y:250-(p.north-s.north)*scale});
-  for(const rock of channel.state.reefs){const p=at(rock);ctx.fillStyle='#b69a62';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(3,rock.r*scale),0,Math.PI*2);ctx.fill()}
+  const at=p=>({x:350+(p.east-centerE)*scale,y:250-(p.north-centerN)*scale});
+  for(const [i,rock] of (window.DeckWorld?DeckWorld.obstacles():channel.state.reefs).entries()){const p=at(rock),r=Math.max(3,rock.r*scale);ctx.fillStyle=rock.name?'#91a779':'#baa77b';ctx.strokeStyle=rock.name?'#d9c996':'#d2c6a2';ctx.lineWidth=rock.name?2:1;ctx.beginPath();for(let j=0;j<12;j++){const a=j*Math.PI/6,rad=r*(.83+.17*Math.sin(i*3+j*2));const x=p.x+Math.cos(a)*rad,y=p.y+Math.sin(a)*rad;if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();if(rock.name&&!rock.port){ctx.fillStyle='#c6d6bf';ctx.font='10px sans-serif';ctx.fillText(rock.name,p.x+r+3,p.y+3)}}
   const vessel=(p,color,heading)=>{const q=at(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(heading*Math.PI/180);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,9);ctx.lineTo(0,5);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore()};
   for(const ship of voyage.state.ships)if(ship.status==='patrol'){vessel(ship,'#dfb06b',ship.heading);const p=at(ship);ctx.fillText(ship.name,p.x+10,p.y);}
   for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff947e',d.state.foe.heading||0);
   const target=journal.state.target;
-  if(target){const p=at(target);ctx.strokeStyle='#f6d486';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(350,250);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe7a5';ctx.fillText('⚑ 目标',p.x+18,p.y-12)}
-  for(const point of journal.points){const p=at(point);ctx.fillStyle=point.id==='b'?'#f6d486':'#b4ddd1';ctx.fillRect(p.x-7,p.y-7,14,14);ctx.font='bold 14px sans-serif';ctx.fillText(point.id.toUpperCase()+(point.id==='b'?' · '+(journal.state.mission.status==='completed'?'已交付':'交货点'):' · 装货地'),Math.min(570,p.x+13),p.y+18)}
-  vessel(s,'#94efce',helm.state.heading);ctx.fillStyle='#f6dfa5';ctx.font='16px sans-serif';ctx.fillText('N ↑',18,26);ctx.fillText('本船',365,255);
+  if(target){const p=at(target);ctx.strokeStyle='#f6d486';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();const own=at(s);ctx.moveTo(own.x,own.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe7a5';ctx.fillText('⚑ 目标',p.x+18,p.y-12)}
+  for(const point of journal.points){const p=at(point);ctx.fillStyle=point.id==='b'?'#f6d486':'#b4ddd1';ctx.fillRect(p.x-7,p.y-7,14,14);ctx.font='bold 14px sans-serif';ctx.fillText(journal.state.harborMode?point.name:point.id.toUpperCase()+(point.id==='b'?' · '+(journal.state.mission.status==='completed'?'已交付':'交货点'):' · 装货地'),Math.min(570,p.x+13),p.y+18)}
+  if(window.DeckWorld){for(const q of Object.values(DeckWorld.targets)){const p=at(q);ctx.strokeStyle='#f0cf87';ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(p.x,p.y,q.r*scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f5d798';ctx.font='12px sans-serif';ctx.fillText(q.name,p.x+8,p.y);}}
+  vessel(s,'#94efce',helm.state.heading);ctx.fillStyle='#f6dfa5';ctx.font='16px sans-serif';ctx.fillText('N ↑',18,26);const own=at(s);ctx.fillText('本船',own.x+14,own.y-12);
   ctx.fillRect(24,465,100,2);ctx.fillText(Math.round(100/scale/m)+' 米',24,452);
  }
 

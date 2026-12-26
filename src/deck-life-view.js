@@ -47,12 +47,13 @@ function anchorFishing(){
  const at=Math.round(x)+','+Math.round(y);if(at===fishAt)return;fishAt=at;fishBtn.style.left=Math.round(x)+'px';fishBtn.style.top=Math.round(y)+'px';
 }
 function update(dt){
- life.update(dt,sim.crew.length);
+ life.state.location={north:motion.state.north,east:motion.state.east};life.update(dt,sim.crew.filter(c=>!c.ashore).length);
  routine.update(dt);
  if(captainJob){
   const c=sim.crew[6];if(!canFish()||c.path!==captainJob.path){stop()}else if(!c.moving&&!s.fish)life.cast(true);
  }
  for(const c of sim.crew){
+  if(c.ashore){jobs.delete(c.id);continue;}
   if(c.id===6||c.id===7||c.aerialReturn||c.lookoutDuty)continue;
   if(routine.jobs.has(c.id))continue;
   const t=rescue.state.tasks[c.id];let j=jobs.get(c.id);

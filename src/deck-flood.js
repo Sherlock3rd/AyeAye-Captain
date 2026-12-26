@@ -48,7 +48,7 @@ function create(beam){
     capsize:0,critical:0,drain};
   function drain(section,amount){
     if(state.sinking||!Number.isFinite(amount)||amount<=0||water[section]==null)return 0;
-    const before=water[section],d=min(before,amount);
+    const before=water[section],d=min(before,amount*(1+(state.pumpBonus||0)));
     water[section]-=d;
     state.total=water.reduce((v,n)=>v+n,0)/water.length;
     if(before>0)imbalance[section]*=water[section]/before;

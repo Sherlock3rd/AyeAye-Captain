@@ -62,6 +62,7 @@ function create(library){
     now+=dt;
     const idle=[];
     for(let i=0;i<tasks.length;i++){
+      if(crew[i]?.ashore){pending.delete(i);live.delete(i);continue;}
       const t=tasks[i],old=previous[i],kind=t.kind;
       if(kind==='patrol'&&!t.injured)idle.push(i);
       const changed=!old||old.kind!==kind||old.id!==t.targetId;
@@ -91,7 +92,7 @@ function create(library){
       const reporter=()=>{
         for(let n=0;n<crew.length;n++){
           const id=reporterIndex++%crew.length;
-          if(!tasks[id]?.injured&&!['rest','sick','treat','descend'].includes(tasks[id]?.kind)&&library[id])return id;
+          if(!crew[id]?.ashore&&!tasks[id]?.injured&&!['rest','sick','treat','descend'].includes(tasks[id]?.kind)&&library[id])return id;
         }
         return -1;
       };
@@ -113,7 +114,7 @@ function create(library){
     }
     weather=sea.sea;
     const stale=e=>daily.has(e.kind)&&tasks[e.id]?.kind!==(e.kind==='angling'?'fishing':e.kind);
-    for(const [id,e] of live)if(now>=e.until||stale(e)||!crew[id]||crew[id].dead||
+    for(const [id,e] of live)if(now>=e.until||stale(e)||!crew[id]||crew[id].dead||crew[id].ashore||
       (now-e.start>1.2&&(['patch','fire','trim','pump','rescue'].includes(e.kind)&&!tasks[id]?.working||e.kind==='leak'&&tasks[id]?.working)))live.delete(id);
     if(active&&stale(active))active=null;
     for(const [id,e] of pending)if(stale(e))pending.delete(id);
@@ -138,7 +139,7 @@ function create(library){
       const pq=rank[q.kind]??6,answering=active&&active.id===q.to&&q.kind==='reply';
       if(answering||active&&!(pq>priority(active)&&now-active.start>1.3)||[...pending.values()].some(e=>priority(e)>=pq))break;
       replies.splice(r,1);
-      if(!tasks[q.id]||tasks[q.id].injured||!library[q.id]||(!q.text&&(!idle.includes(q.id)||!idle.includes(q.to)||crew[q.id].deck!==crew[q.to].deck||Math.hypot(crew[q.id].x-crew[q.to].x,(crew[q.id].z||0)-(crew[q.to].z||0))>110))){r--;continue}
+      if(crew[q.id]?.ashore||!tasks[q.id]||tasks[q.id].injured||!library[q.id]||(!q.text&&(!idle.includes(q.id)||!idle.includes(q.to)||crew[q.id].deck!==crew[q.to].deck||Math.hypot(crew[q.id].x-crew[q.to].x,(crew[q.id].z||0)-(crew[q.to].z||0))>110))){r--;continue}
       const text=q.text||replyText(q.id,q.to);if(!text){r--;continue}
       const entry={id:q.id,kind:q.kind,time:now,name:library[q.id].name,text,to:library[q.to]?.name||'',toId:q.to,serial:++serial};
       pending.set(q.id,entry);log.unshift({...entry});if(log.length>90)log.pop();
