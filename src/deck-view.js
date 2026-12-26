@@ -5,7 +5,7 @@ const T=THREE, $=id=>document.getElementById(id),stage=$('stage'),manual=$('manu
   {sin,cos,abs,min,max,PI,round,exp}=Math, clamp=(a,b,c)=>max(b,min(a,c));
 let renderer;
 try{
-  renderer=new T.WebGLRenderer({canvas:stage,antialias:false,alpha:true,powerPreference:'high-performance'});
+  renderer=new T.WebGLRenderer({canvas:stage,antialias:true,alpha:true,powerPreference:'high-performance'});
 }catch(error){$('failure').hidden=false;return}
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-300,300,190,-190,.1,5000);
 const world=StackShip.create(scene),sea=deckWater(scene);
@@ -149,8 +149,8 @@ function fold(id,hidden){
 function resize(){
   w=Math.round(visualViewport?.width||innerWidth);h=Math.round(visualViewport?.height||innerHeight);document.documentElement.style.setProperty('--app-height',h+'px');
   fold('helm',true);
-  const f=min(1,1080/w,850/h,matchMedia('(pointer:coarse)').matches?.8:1);
-  renderer.setSize(round(w*f),round(h*f),false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(w,h,false);
 }
 addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
 const isSolo=()=>Number.isInteger(+mode);
@@ -478,6 +478,8 @@ function advance(step){
   if(step>0){
     ports.update(step);if(motion.state.docked){
       clock+=step;shore.update(step);sim.update(step);helm.update(step,0,s,false,null);
+      s.environment=DeckWorld.environment(s.north,s.east,s.time);
+      wind.update(step,s,false);motion.update(step,0,wind.state);
       const timeScale=life.state.scale;
       living.routine.state.meeting.day=life.state.day;
       if(living.routine.state.meeting.phase==='gathering')living.routine.state.meeting.phase='done';
@@ -526,6 +528,8 @@ function advance(step){
 function frame(dt,snap=false){
   const step=paused||document.querySelector('dialog[open]')?0:dt*battle.speed;
   const s=motion.state;
+  // Service conversations pause decisions, not the harbor's water surface.
+  if(step===0&&!paused&&s.docked&&dt>0)motion.update(dt,0,wind.state);
   const ticks=Math.ceil(step/(combat.active?1/30:.13));
   for(let i=0;i<ticks;i++)advance(step/ticks);
   battle.sync(mode);
@@ -561,7 +565,7 @@ function frame(dt,snap=false){
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
   bridge.draw(step);
-  living.fishing.cameraFrame(dt);shoreView.draw(clock);camera.updateMatrixWorld();drawSpeech();renderer.render(scene,camera);
+  living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);camera.updateMatrixWorld();drawSpeech();renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
@@ -722,7 +726,7 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView,focusCards,clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 const portView=DeckPortsView({ports,motion,journal,sim,rescue,clearInput(){keys.clear();command.clear()}});
-const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');}});
+const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onTalk:r=>shoreView.showTalk(r),onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');}});
 const shoreView=DeckShoreView({shore,ports,sim,rescue,scene,camera,islandsView,sailors,person,renderer,stage,view,clearInput(){keys.clear();command.clear()}});
 portView.bindShore(shore);shore.update(0);
 motion.state.harborOrderGate=key=>{
@@ -776,13 +780,13 @@ $('reef-drill').onclick=()=>{
   flash(steering.engaged?'船长掌舵 · 请自行绕礁或交还舵手':'前方有礁石 · 观察岑舟操舵');
 };
 $('up').onclick=()=>stairs(-1);$('down').onclick=()=>stairs(1);
-function magnify(f){if(ports.state.docked){shoreView.magnify(f);return;}zoom=clamp(zoom*f,.66,4)}
+function magnify(f,x,y){if(ports.state.docked){shoreView.magnify(f,x,y);return;}zoom=clamp(zoom*f,.66,4)}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
 $('release').onclick=()=>{};
 $('pause').onclick=setPause;$('follow').onclick=setFollow;
 $('plus').onclick=()=>magnify(1.25);$('minus').onclick=()=>magnify(.8);$('fit').onclick=reset;
 $('help').onclick=()=>{keys.clear();manual.showModal()};
-stage.addEventListener('wheel',e=>{e.preventDefault();magnify(exp(-clamp(e.deltaY,-180,180)*.0018))},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();magnify(exp(-clamp(e.deltaY,-180,180)*.0018),e.clientX,e.clientY)},{passive:false});
 stage.oncontextmenu=e=>e.preventDefault();
 const pointers=new Map();
 // Mouse: drag orbits, right-drag or Shift-drag pans (unchanged).
@@ -813,7 +817,8 @@ stage.onpointermove=e=>{
   if(!p.moved){return}
   if(ports.state.docked){
     p.x=x;p.y=y;
-    if(p.touch&&touches().length>=2){const now=pinchState();if(pinch&&now&&pinch.span>0)shoreView.magnify(now.span/pinch.span);pinch=now;}
+    if(p.touch&&touches().length>=2){const now=pinchState();if(pinch&&now&&pinch.span>0){shoreView.magnify(now.span/pinch.span,now.mx,now.my);shoreView.pan(now.mx-pinch.mx,now.my-pinch.my);}pinch=now;}
+    else if(p.pan)shoreView.pan(dx,dy);
     else if(!p.touch||!touchLock)shoreView.rotate(p.touch?-dx:dx,dy);
     return;
   }

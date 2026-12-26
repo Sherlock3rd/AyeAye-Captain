@@ -39,5 +39,6 @@ function ground(i,x,z){
  const fold=1+.24*Math.sin(u*8+s)*Math.cos(v*6-s*.4);
  return base+ridge*fold*(1-smooth((k-.48)/.36));
 }
-const api={ports,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,coast,ground};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
+const harborRadius=1500,inHarbor=p=>ports.some(q=>dist(p,q)<=harborRadius);
+const api={ports,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
 })(typeof window==='undefined'?globalThis:window);

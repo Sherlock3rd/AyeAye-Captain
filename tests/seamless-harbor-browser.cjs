@@ -11,10 +11,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const models=await page.evaluate(()=>DeckDemo.islandsView.entries.map(e=>e.g.uuid));
   assert.equal((await snap()).docked,'a');assert.ok(await page.locator('#shore-toolbar').isVisible());assert.ok(!await page.locator('#port-open').isVisible());
   await page.screenshot({path:'artifacts/v027-harbor.png'});
-  const base=await page.evaluate(()=>({...DeckDemo.shoreView.orbit}));await page.locator('#shore-higher').click();await page.locator('#shore-near').click();assert.ok(await page.evaluate(b=>DeckDemo.shoreView.orbit.tilt>b.tilt&&DeckDemo.shoreView.orbit.zoom>b.zoom,base));
+  const base=await page.evaluate(()=>({...DeckDemo.shoreView.orbit}));await page.mouse.move(800,350);await page.mouse.wheel(0,-180);assert.ok(await page.evaluate(b=>DeckDemo.shoreView.orbit.zoom>b.zoom,base));
   await page.mouse.move(800,350);await page.mouse.down();await page.mouse.move(950,390,{steps:12});await page.mouse.up();assert.notEqual(await page.evaluate(()=>DeckDemo.shoreView.orbit.yaw),base.yaw);await page.locator('#shore-camera').click();
   report.checks.push('同一岛屿模型、岛心旋转、镜头高度及缩放');
-  await page.locator('#shore-go-market').click();await advance(20);assert.ok(await page.locator('#port-panel').isVisible());await page.locator('#buy-water-1').click();await page.locator('#port-close').click();
+  await page.locator('#shore-places summary').click();await page.locator('#shore-go-market').click();await advance(20);assert.ok(await page.locator('#port-panel').isVisible());await page.locator('#buy-water-1').click();await page.locator('#port-close').click();
   for(const size of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){await page.setViewportSize(size);await page.waitForTimeout(100);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.ok(await page.locator('#shore-recall').isVisible());await page.screenshot({path:'artifacts/v027-harbor-'+size.width+'.png'});}
   await page.setViewportSize({width:1440,height:900});await page.locator('#shore-recall').click();assert.equal((await snap()).docked,'a');await until('awaiting');
   const waiting=await snap();assert.equal(waiting.away,0);assert.equal(waiting.anchor,false);assert.equal(waiting.sail,0);await advance(45);const held=await snap();assert.equal(held.phase,'awaiting');assert.equal(held.north,waiting.north);assert.equal(held.east,waiting.east);assert.equal(held.sail,0);

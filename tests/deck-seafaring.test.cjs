@@ -17,11 +17,11 @@ test('enemy reef damage is applied through the real combat tick',()=>{
  const b=battle('duel'),f=b.d.foe;Object.assign(f,{north:1920,east:26,heading:0,speed:9});b.duel.update(.01);assert.ok(f.hp<100);assert.ok(f.scars.length>0);
 });
 test('lookout warning precedes encounter and patrol approaches continuously',()=>{
- const starts=[],events=[],motion={state:{north:0,east:0,heading:0},setSea(){}},duel={all:[],history:[],encounterAt(s){starts.push({...s});return true}};
- const v=Voyage.create({motion,duel,random:()=>1,onSight:t=>events.push(t)}),s=v.spawn(true);s.north=2000;s.east=100;s.heading=180;
+ const starts=[],events=[],motion={state:{north:-8000,east:-8000,heading:0},setSea(){}},duel={all:[],history:[],encounterAt(s){starts.push({...s});return true}};
+ const v=Voyage.create({motion,duel,random:()=>1,onSight:t=>events.push(t)}),s=v.spawn(true);s.north=-6000;s.east=-7900;s.heading=180;
  v.update(.1);assert.equal(events.length,1);assert.equal(starts.length,0);let prev=s.north;
  for(let i=0;i<600&&!starts.length;i++){v.update(.1);assert.ok(Math.abs(s.north-prev)<6);prev=s.north;}
- assert.equal(starts.length,1);assert.equal(events.length,1);assert.equal(s.status,'engaged');assert.ok(starts[0].north<1250);
+ assert.equal(starts.length,1);assert.equal(events.length,1);assert.equal(s.status,'engaged');assert.ok(starts[0].north-motion.state.north<1250);
 });
 test('cats traverse bounded deck routes, pause, yield, and never join combat',()=>{
  const m=Pets.create(),start=m.cats.map(c=>[c.x,c.z]);

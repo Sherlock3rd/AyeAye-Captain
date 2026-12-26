@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--sand:#ffcf72;--white:#fff4d6;--ink:#102434;--edge:rgba(121,185,195,.46);--frame:linear-gradient(165deg,#193d51f5,#0c2537f7 70%);--margin:clamp(16px,2.3vw,40px)}
 body{margin:0;font:15px/1.45 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;background:#167e98;color:var(--white);overflow:hidden;user-select:none}
 #stage,#shade,#pins{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
-#stage{cursor:grab}#stage:active{cursor:grabbing}
+#stage{cursor:grab;image-rendering:auto}#stage:active{cursor:grabbing}
 #shade,#pins{pointer-events:none}
 #shade{background:linear-gradient(#001d3533,transparent 18%,transparent 74%,#00263d66)}
 #pins span{position:absolute;display:block;width:14px;height:14px;transform:translate(-50%,-110%) rotate(45deg);border-right:4px solid var(--sand);border-bottom:4px solid var(--sand);filter:drop-shadow(1px 2px 0 #572c21)}
