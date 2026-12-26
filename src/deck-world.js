@@ -32,7 +32,7 @@ function coast(i,a){
 function ground(i,x,z){
  const s=landSeed(i),a=Math.atan2(z,x),k=Math.hypot(x,z)/(i.r*coast(i,a));
  if(k>=1)return -72-(k-1)*260;
- if(i.port){if(k<.77)return 1.5;return 1.5-73.5*smooth((k-.77)/.23);}
+ if(i.port){if(k<.90)return 1.5;return 1.5-73.5*smooth((k-.90)/.10);}
  const kind=s%5,base=-61+23*(1-smooth((k-.65)/.35));
  const u=x/i.r,v=z/i.r,dx=u-.19*Math.cos(s),dz=v-.19*Math.sin(s);
  const ridge=Math.exp(-(dx*dx*2.8+dz*dz*5.5))*i.r*(kind===1?.28:kind===2?.61:.43);

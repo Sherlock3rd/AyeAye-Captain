@@ -2,6 +2,8 @@
 (function(root){
 'use strict';
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
+const Pilot=root.DeckBerthing||(typeof require==='function'&&require('./deck-berthing.js'));
+const Geometry=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
 const goods={raw:4,food:6,water:2,rum:12,cargo:18,timber:5,ammo:3};
 const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:180,description:'在银鳞渔场钓获 3 尾鱼，返回本港。',enemies:0},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客去另一港；途中 1 艘袭击船。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货；途中两批共 5 艘袭击船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，返回本港。',enemies:3}];
 function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,onPersonnel=()=>{},notify=()=>{}}){
@@ -17,8 +19,9 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function dock(){
   if(!canDock())return bad('请靠近港口至引航范围，交战或作业中不能申请停靠。');
   const p=nearest();state.phase='approaching';state.berth=p.id;
+  state.approach=W.dist(p,motion.state)<=360&&motion.state.speed<.7?p:{...p,north:p.north-650,east:p.east+(p.id==='a'?300:-300)};
   helm?.release(false);
-  if(!journal.select(p)){state.phase='sailing';state.berth=null;return false;}
+  if(!journal.select(state.approach)){state.phase='sailing';state.berth=null;return false;}
   return log('正在驶向'+p.name+'泊位；到位后抛锚，锚落定才可下船。');
  }
  function leave(){
@@ -32,27 +35,35 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   if(state.docked||state.phase==='weighing')return bad('请先召回全员并完成绞盘收锚，再选择航行地点。');
   if(['berthing','anchoring'].includes(state.phase))return bad('正在靠泊抛锚，请等待靠泊完成。');
   if(state.phase==='approaching'&&point?.id!==state.berth)cancelApproach();
-  if(state.phase==='awaiting'){state.phase='sailing';motion.state.harborHold=false;}
+  if(state.phase==='awaiting'){state.phase='departing';state.departure={north:motion.state.north,east:motion.state.east};motion.state.harborHold=true;}
   return true;
  }
  function maneuver(dt){
+  if(state.phase==='departing'){
+   if(combat()||flood.sinking){state.phase='sailing';motion.state.harborHold=false;return;}
+   const s=motion.state,remaining=500-(s.north-state.departure.north),step=Math.min(Math.max(0,remaining),Math.max(0,dt)*16),next={north:s.north+step,east:s.east,heading:0};
+   if(Geometry.shipHits(next).length){state.phase='awaiting';log('离港航道受阻，保持待命。');return;}
+   Object.assign(s,next,{speed:0});if(helm)Object.assign(helm.state,{heading:0,course:0,rate:0,rudder:0});
+   if(remaining<=step+.001){state.phase='sailing';s.harborHold=false;log('已正向驶离码头，按船长指定航向航行。');}return;
+  }
   if(state.phase==='weighing'&&!motion.state.anchored&&!busyAnchor()){
    state.phase='awaiting';motion.state.harborHold=true;log('船锚已收妥，保持收帆待命。请船长在海图选择地点后扬帆。');
   }
   if(!['approaching','berthing','anchoring'].includes(state.phase))return;
   if(combat()||flood.sinking){state.phase='sailing';state.berth=null;motion.state.harborHold=false;journal.cancel();log('靠泊中止：先处理当前险情。');return;}
   const p=W.ports.find(p=>p.id===state.berth),d=W.dist(p,motion.state);
-  if(state.phase==='approaching'&&d<=360&&motion.state.speed<.7&&!motion.state.anchored&&!busyAnchor()){
+  if(state.phase==='approaching'&&W.dist(state.approach||p,motion.state)<=360&&motion.state.speed<.7&&!motion.state.anchored&&!busyAnchor()){
    state.phase='berthing';journal.cancel();motion.state.harborHold=true;motion.setSail(0);
-   log('进入码头引航段，缓慢靠齐泊位。');
+   state.pilot=Pilot.plan(motion.state,{...p,heading:0});state.pilotDistance=0;
+   if(!state.pilot){state.phase='sailing';state.berth=null;motion.state.harborHold=false;log('当前船位没有安全的前进靠泊路线，请驶向外侧开阔水域后重新申请。');return;}
+   log('进入码头引航段，船首沿安全转弯航线前进靠泊。');
   }
   if(state.phase==='berthing'){
-   const step=Math.min(d,Math.max(0,dt)*16);
-   if(d>0){motion.state.north+=(p.north-motion.state.north)*step/d;motion.state.east+=(p.east-motion.state.east)*step/d;}
-   const angle=((0-motion.state.heading+540)%360)-180;
-   motion.state.heading=(motion.state.heading+Math.max(-dt*12,Math.min(dt*12,angle))+360)%360;
-   if(helm)Object.assign(helm.state,{heading:motion.state.heading,course:0,rate:0,rudder:0});
-   if(d<=.1&&Math.abs(angle)<.1){state.phase='anchoring';orders.issue('anchor');log('船已到位，正在放下船锚；请稍候下船。');}
+   const remaining=state.pilot.total-state.pilotDistance,speed=Math.min(16,Math.max(1,remaining*.4)),travel=Math.min(remaining,Math.max(0,dt)*speed),next=Pilot.pose(state.pilot,state.pilotDistance+travel);
+   if(Geometry.shipHits(next).length){state.phase='sailing';state.berth=null;motion.state.harborHold=false;motion.state.speed=0;log('引航路径受阻，已停止靠泊。请驶向开阔水域后重试。');return;}
+   state.pilotDistance+=travel;Object.assign(motion.state,next,{speed:0});
+   if(helm)Object.assign(helm.state,{heading:next.heading,course:next.heading,rate:0,rudder:0});
+   if(remaining<=travel+.001){state.phase='anchoring';orders.issue('anchor');log('船首正向驶入泊位，正在放下船锚；请稍候下船。');}
   }
   if(state.phase==='anchoring'&&motion.state.anchored&&!busyAnchor()){
    state.docked=p.id;state.phase='moored';motion.state.docked=true;motion.state.harborHold=false;

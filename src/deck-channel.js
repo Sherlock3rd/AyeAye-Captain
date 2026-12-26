@@ -123,6 +123,18 @@ function create(onSpeak=()=>{}){
   function separate(p,brig=false){
     const a=brig?enemyFor(p):own,l=brig?121:181,hull=brig?43:60;
     let collision=false,impact=null;
+    const geometry=root.DeckHarborGeometry,previous=a.previous;
+    if(geometry&&previous&&hypot(p.north-previous.north,p.east-previous.east)<1000){
+      const turn=W.delta(p.heading,previous.heading),steps=Math.max(1,Math.ceil(hypot(p.north-previous.north,p.east-previous.east)/4),Math.ceil(abs(turn)/2));
+      let last=previous;
+      for(let i=1;i<=steps;i++){
+        const q={north:previous.north+(p.north-previous.north)*i/steps,east:previous.east+(p.east-previous.east)*i/steps,heading:previous.heading+turn*i/steps};
+        if(geometry.shipHits(q).length){
+          impact={speed:p.speed,side:1,x:310,rock:geometry.shipHits(q)[0]};Object.assign(p,last,{speed:0});collision=true;
+          if(!brig&&!a.contact){state.contacts++;onSpeak(7,'shoal');}break;
+        }last=q;
+      }
+    }
     for(const rock of reefs(p)){
       const q=local(p,rock),rx=q.x-clamp(q.x,-l,l),distance=hypot(rx,q.z);
       const r=hull+rock.r;
@@ -143,6 +155,7 @@ function create(onSpeak=()=>{}){
       collision=true;
     }
     a.contact=collision;
+    a.previous={north:p.north,east:p.east,heading:p.heading};
     if(!brig)state.contact=collision;
     return impact;
   }

@@ -1,16 +1,16 @@
 /* Walkable harbor graph. Employment and shore leave are separate states. */
 (function(root){
 'use strict';
-const locations={dock:{name:'登船栈桥',x:0,z:580},board:{name:'委托所',x:-130,z:180},market:{name:'补给集市',x:145,z:170},crew:{name:'水手酒馆',x:-150,z:-30},yard:{name:'修船工坊',x:240,z:310},story:{name:'灯塔与传闻',x:100,z:-140}};
-const nodes={ship:{x:0,z:650},pier:{x:0,z:310},square:{x:0,z:100},...locations};
-const edges=[['ship','dock'],['dock','pier'],['pier','square'],['square','board'],['square','market'],['square','crew'],['square','story'],['pier','yard']];
+const G=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
+const locations=G.locations,nodes=G.layout('a').nodes,edges=G.layout('a').edges;
 function route(from,to){const q=[[from]],seen=new Set([from]);while(q.length){const p=q.shift(),last=p.at(-1);if(last===to)return p.slice(1);for(const e of edges){const n=e[0]===last?e[1]:e[1]===last?e[0]:null;if(n&&!seen.has(n)){seen.add(n);q.push([...p,n]);}}}return [];}
 function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},onTalk=()=>{}}){
+ const nodes=structuredClone(G.layout('a').nodes),locations=structuredClone(G.locations);
  const state={port:null,actors:[],residents:[],recalling:false,clock:0,service:null,talking:null};
  const guards=new Set([1,3,4]);
  const random=a=>{a.seed=(Math.imul(a.seed,1664525)+1013904223)>>>0;return a.seed/4294967296};
  function actor(id,node,kind){const p=nodes[node];return {id,...p,node,path:[],kind,action:'歇脚',moving:false,heading:(id*2.4)%(Math.PI*2),seed:(id+31)*7919,speed:29+(id*13%14),stride:0,wait:1+id*.73,lane:(id%3-1)*6};}
- function enter(){state.port=ports.state.docked;nodes.ship.z=state.port==='b'?750:650;state.recalling=false;state.service=null;state.talking=null;onEnter();state.actors=sim.crew.map(c=>actor(c.id,'ship',guards.has(c.id)?'guard':'disembark'));for(const c of sim.crew)c.portAway=false;
+ function enter(){state.port=ports.state.docked;Object.assign(nodes,structuredClone(G.layout(state.port).nodes));locations.dock={...nodes.dock};state.recalling=false;state.service=null;state.talking=null;onEnter();state.actors=sim.crew.map(c=>actor(c.id,'ship',guards.has(c.id)?'guard':'disembark'));for(const c of sim.crew)c.portAway=false;
   const names=state.port==='a'?['米拉','老珀','伊芙','罗恩','阿灯','诺拉','阿洛']:['赛拉','铜胡子','蒂雅','赫克','守灯人','林恩','凯恩'];
   state.residents=['board','market','crew','yard','story','square','dock'].map((node,i)=>Object.assign(actor(100+i,node,'resident'),{name:names[i],home:node,role:['委托官','商贩','酒馆老板','船匠','灯塔守望者','岛民','码头工'][i],stationary:i<5,wait:5+i*2,x:nodes[node].x+20,z:nodes[node].z+10}));go('dock');
  }
@@ -22,7 +22,7 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
  function converse(id){const r=state.residents.find(r=>r.id===id);if(!r)return false;const key=locations[r.home]?r.home:'dock';if(!r.stationary)reroute(r,key);return go(key,id);}
  function dialogue(r){const other=state.port==='a'?'铁湾港':'晨潮港';return {title:r.name+' · '+r.role,lines:['欢迎来到'+ports.port().name+'，船长。',({board:'委托板上有捕鱼、运人、运货和清剿海盗的活。先备足补给，再接适合船员的航程。',market:'淡水、食物和木材都在集市。留点金币发工资，船员才有心情出海。',crew:'海上的人也要歇口气。招募、解雇和补发工资都来酒馆谈。',yard:'船壳、帆装和水泵都能检查。带伤出海可不划算。',story:'港口灯火入夜就亮。旧航海图的故事还没开始，眼下先把船照料好。',square:'我常去'+other+'走商。海峡外可不太平，遇上敌船要先脱离交战才能靠港。',dock:'港口周围是安全水域。召回岸上船员，收妥船锚后，再给舵手下航向。'})[r.home]],service:locations[r.home]&&r.home!=='dock'?r.home:null};}
  function recall(){if(!state.port||!ports.safe())return false;state.recalling=true;state.service=null;state.talking=null;for(const a of state.actors){if(!sim.crew[a.id].portAway)continue;reroute(a,'ship');a.kind='return';a.action='召回 · 沿栈桥返船';}return true;}
- function walk(a,dt){if(!a.path.length){a.moving=false;return;}const key=a.path[0],p=nodes[key],lane=key==='ship'||a.id===6?0:a.lane,tx=p.x+lane,tz=p.z+(key==='square'?a.lane:0),dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),speed=a.id===6?85:a.speed,step=Math.min(d,dt*speed);a.moving=d>.01;if(d>.01){const aim=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(aim-a.heading),Math.cos(aim-a.heading));a.heading+=turn*(1-Math.exp(-dt*8));a.x+=dx/d*step;a.z+=dz/d*step;a.stride+=step*.15;}if(d<=step+.001){a.node=key;a.path.shift();if(!a.path.length)arrive(a,key);}}
+ function walk(a,dt){if(!a.path.length){a.moving=false;return;}const key=a.path[0],p=nodes[key],lane=key==='ship'||key==='gangway'||a.id===6?0:a.lane,tx=p.x+lane,tz=p.z+(key==='square'?a.lane:0),dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),speed=a.id===6?85:a.speed,step=Math.min(d,dt*speed);a.moving=d>.01;let moved=0;if(d>.01){const aim=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(aim-a.heading),Math.cos(aim-a.heading));a.heading+=turn*(1-Math.exp(-dt*8));const next=G.move(state.port,a,{x:a.x+dx/d*step,z:a.z+dz/d*step});moved=Math.hypot(next.x-a.x,next.z-a.z);a.x=next.x;a.z=next.z;a.stride+=moved*.15;a.moving=moved>.001;}if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length)arrive(a,key);}}
  function update(dt){
   if(!ports.state.docked){if(state.port){for(const c of sim.crew)c.portAway=false;state.port=null;onExit();}return;}
   if(state.port!==ports.state.docked)enter();state.clock+=dt;

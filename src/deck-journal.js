@@ -22,6 +22,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
   if(harborMode){const ports=root.DeckDemo?.ports;if(ports&&!ports.authorizeNavigation(point))return false;}
+  if(harborMode){const port=root.DeckWorld.ports.find(p=>p.id===point.id&&distance(p,point)<.01);if(port&&root.DeckDemo?.ports.state.phase!=='approaching')point={...point,north:port.north-650,east:port.east+(port.id==='a'?300:-300)};}
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
   tack=0;tackUntil=0;
   state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');

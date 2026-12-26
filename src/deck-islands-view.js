@@ -30,7 +30,7 @@
    if(j<rings.length-1&&i<segments){const n=j*(segments+1)+i,m=n+segments+1;indices.push(n,n+1,m,m,n+1,m+1);}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(indices);geo.computeVertexNormals();
-  const land=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));land.name='continuous-shoreline';g.add(land);
+  const land=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));land.name='continuous-shoreline';land.userData.collider={type:'terrain',island};g.add(land);
   // Broken strips follow the actual beach, never a perfect decorative circle.
   const surf=new T.Group();surf.name='shore-breakers';g.add(surf);
   const surfMat=new T.MeshBasicMaterial({color:'#c5e2d8',transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide});
@@ -69,11 +69,11 @@
   lamps.push({bulb,pool,point,town:g});
  }
  function building(g,id,p){
-  const q=DeckShore.locations[id],z=q.z-40;
+  const q=DeckHarborGeometry.locations[id],z=q.z-44;
   if(id==='story'){mesh(g,new T.CylinderGeometry(19,30,116,10),'#e2d9b5',q.x,58,z);for(const y of [32,72])mesh(g,new T.CylinderGeometry(24,24,7,10),p.roof,q.x,y,z);mesh(g,new T.CylinderGeometry(21,21,21,8),'#ffe6a1',q.x,121,z);mesh(g,new T.ConeGeometry(33,22,8),p.roof,q.x,143,z);lantern(g,q.x,123,z,90,true);return;}
   const w=id==='crew'?106:id==='yard'?112:82,h=id==='crew'?67:47,color={board:'#d9bc86',market:'#d2ad76',crew:'#c6a17c',yard:'#958979'}[id];
   const house=new T.Group(),roof=new T.Group(),walls=new T.Group(),inside=new T.Group();house.name='house-'+p.id+'-'+id;house.position.set(q.x,2,z);g.add(house);house.add(walls,roof,inside);roof.name='roof';inside.name='interior-'+id;
-  const entry={id,port:p.id,house,roof,walls,inside,open:false,w,h};buildings.push(entry);house.userData.building=entry;
+  const entry={id,port:p.id,house,roof,walls,inside,open:false,w,h};buildings.push(entry);house.userData.building=entry;house.userData.collider=DeckHarborGeometry.layout(p.id).solids.find(s=>s.id===id);
   box(inside,0,0,0,w,3,70,'#ad8255');for(let k=-3;k<=3;k++)box(inside,0,1.7,k*10,w,0.3,.6,'#7c5b3f');
   box(walls,0,h/2,-33,w,h,4,color);for(const x of [-w/2+2,w/2-2])box(walls,x,h/2,0,4,h,70,color);
   for(const side of [-1,1])box(walls,side*(w/4+6),h/2,33,w/2-12,h,4,color);
@@ -90,7 +90,7 @@
   if(id==='market'){table(0,-4,52,18);for(let k=-2;k<=2;k++){box(inside,k*10,18,-4,9,5,12,'#bf985f');mesh(inside,new T.SphereGeometry(3,6,4),k%2?'#c96845':'#bfc969',k*10,22,-4);}shelf(-24,-25);shelf(20,-25);for(const x of [-24,24])box(inside,x,8,20,18,16,15,'#a37d4d');}
   if(id==='yard'){table(10,-7,63,24);box(inside,8,17,-7,36,3,6,'#d3b27e');box(inside,-12,19,-7,5,5,12,'#4e5e5c');shelf(-32,-26);for(let k=0;k<4;k++)box(inside,-28+k*12,6,20,9,10,24,'#ab8658');box(inside,38,15,20,13,30,12,'#50616a');}
   box(g,q.x,35,q.z-1,w+14,4,29,id==='market'?'#e0bb5b':p.roof);for(const x of [-w/2,w/2])box(g,q.x+x,17,q.z+12,3,34,3,'#70583f');
-  for(let i=0;i<3;i++)mesh(g,new T.CylinderGeometry(7,7,15,8),'#8c6744',q.x+w*.65+i*13,7,q.z-14);
+  // Service fronts stay clear; cargo belongs to the shared solid layout.
   lantern(g,q.x-24,30,q.z-5,55,id==='crew');
  }
  function reveal(entry){entry.open=true;entry.roof.visible=false;entry.walls.scale.y=.18;}
@@ -99,28 +99,25 @@
   if(!island.port){wildIsland(g,island);continue;}
   const p=DeckWorld.ports.find(p=>p.id===island.port),town=new T.Group();g.add(town);entry.town=town;if(p.id==='b')town.rotation.y=Math.PI;
   terrain(town,island);
-  // A low rear ridge and vegetation frame the inhabited bay; service paths stay flat.
-  for(let i=0;i<9;i++){const x=-225+i*53,z=-230-Math.sin(i*.6)*28;rock(town,x,z,36+(i%3)*10,44+(i%4)*12,p.id==='a'?'#7f8a77':'#798181');bush(town,x+16,z+17,28);}
-  for(let i=0;i<18;i++){const a=2.8+i*.16;bush(town,Math.cos(a)*255,Math.sin(a)*255,18+i%4*3);}
-  for(let i=0;i<7;i++)rock(town,-220+i*61,-285-Math.sin(i)*15,32+i%3*9,35+i%3*18,p.id==='a'?'#728276':'#717477');
-  for(let i=0;i<5;i++){const patch=mesh(town,new T.CircleGeometry(40+i*4,9),'#75916a',-240+i*100,2,-190);patch.rotation.x=-Math.PI/2;}
-  for(let i=0;i<10;i++){const a=i*2.1;palm(town,Math.cos(a)*290,Math.sin(a)*230,58+i%3*14,DeckWorld.ground(island,Math.cos(a)*290,Math.sin(a)*230));}
+  const layout=DeckHarborGeometry.layout(p.id);entry.collision=layout;
   mesh(town,new T.CylinderGeometry(65,69,3,14),'#bca579',0,3,100);
-  for(const [a,b]of DeckShore.edges)path(town,DeckShore.nodes[a],DeckShore.nodes[b],a==='ship'||a==='dock'?44:30,a==='ship'||a==='dock'?'#a38159':'#c9ad77');
-  if(p.id==='b')path(town,{x:0,z:650},{x:0,z:750},44,'#a38159');
-  box(town,0,-4,570,330,8,54,'#99754f');
-  for(let x=-155;x<=155;x+=13)box(town,x,1,570,10,3,53,'#b08c62');
-  for(const x of [-138,138]){box(town,x,7,550,9,14,9,'#384c4b');box(town,x,14,550,24,4,6,'#384c4b');}
-  for(const x of [-112,106]){box(town,x,10,580,21,20,21,'#9f7950');box(town,x,21,580,24,3,24,'#c1a072');}
-  for(const z of [385,458]){box(town,-82,-3,z,150,8,29,'#98734e');for(const x of [-145,-70])box(town,x,-21,z,7,46,7,'#655440');}
-  for(let i=0;i<4;i++){const x=-110+i*37;box(town,x,15,365,25,30,21,'#a58054');box(town,x,31,365,28,3,24,'#cfad79');}
-  // Slatted market booths and cloth awnings make the waterfront readable from sea.
-  for(let i=0;i<3;i++){const x=200+i*33;box(town,x,14,220,27,28,23,'#a17851');box(town,x,39,220,32,3,34,i%2?'#d4ac59':p.roof);for(const z of [205,235])box(town,x-13,22,z,3,44,3,'#715d42');}
-for(let z=320;z<640;z+=24){box(town,0,4,z,44,3,3,'#b39568');for(const x of [-24,24])box(town,x,-24,z,5,55,5,'#63513f');}
-  for(const x of [-150,-90,90,150])box(town,x,-20,570,9,60,9,'#67523c');
+  for(const [a,b]of layout.edges)if(!['ship','gangway','dock'].includes(a))path(town,layout.nodes[a],layout.nodes[b],30);
+  for(const s of layout.surfaces){
+   const deck=box(town,s.x,s.gangway?1.5:2,s.z,s.w,s.gangway?2:6,s.d,'#a38159');deck.name='surface-'+s.id;deck.userData.collider=s;
+   if(s.gangway){deck.rotation.x=Math.atan2(5,80);entry.gangway=deck;continue;}
+   for(let z=s.z-s.d/2+6;z<s.z+s.d/2;z+=12)box(town,s.x,5.1,z,s.w,.25,.8,'#715039');
+   for(const x of [s.x-s.w/2+3,s.x+s.w/2-3])for(const z of [s.z-s.d/2+5,s.z+s.d/2-5])box(town,x,-31,z,6,72,6,'#63513f');
+  }
+  for(const s of layout.solids){
+   if(s.kind==='house'||s.kind==='tower')continue;
+   const y=s.z>320?5:DeckWorld.ground(island,s.x,s.z),g=new T.Group();g.name='solid-'+s.id;g.position.y=y;g.userData.collider=s;town.add(g);
+   if(s.kind==='rock'){const r=mesh(g,new T.DodecahedronGeometry(1,0),s.color,s.x,s.h*.45,s.z);r.scale.set(s.w/2,s.h*.55,s.d/2);}
+   else if(s.kind==='palm')palm(g,s.x,s.z,s.h);
+   else if(s.kind==='cargo'){box(g,s.x,s.h/2,s.z,s.w,s.h,s.d,s.color);box(g,s.x,s.h+1,s.z,s.w+1,2,s.d+1,'#cfad79');}
+   else if(s.kind==='lamp'){box(g,s.x,26,s.z,6,52,6,s.color);lantern(g,s.x,50,s.z,75,s.id==='lamp-0');mesh(g,new T.ConeGeometry(9,6,4),'#51594c',s.x,60,s.z);}
+  }
   for(const id of ['board','market','crew','yard','story'])building(town,id,p);
-  for(const [x,z]of [[-55,120],[55,80],[-90,260],[70,360]]){box(town,x,26,z,3,52,3,'#5f513f');lantern(town,x,50,z,75,z===120);mesh(town,new T.ConeGeometry(9,6,4),'#51594c',x,60,z);}
  }
- function draw(mode){const night=Math.max(0,Math.min(1,(.55-(motion.state.daylight??1))/.4));for(const l of lamps){l.bulb.material.emissiveIntensity=night*1.8;l.pool.visible=night>0;l.pool.material.opacity=night;if(l.point)l.point.intensity=night*1.8;}for(const e of entries){const surf=e.g.getObjectByName('shore-breakers');if(surf){surf.scale.setScalar(1+Math.sin(motion.state.time*.7)*.006);surf.children.forEach(m=>m.material.opacity=.35+.16*Math.sin(motion.state.time*.8));}}const s=motion.state,a=s.heading*Math.PI/180;for(const {g,island}of entries){const n=island.north-s.north,e=island.east-s.east;g.visible=mode==='ship'&&Math.hypot(n,e)<9500;g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=a;}}
+ function draw(mode){const night=Math.max(0,Math.min(1,(.55-(motion.state.daylight??1))/.4));for(const l of lamps){l.bulb.material.emissiveIntensity=night*1.8;l.pool.visible=night>0;l.pool.material.opacity=night;if(l.point)l.point.intensity=night*1.8;}for(const e of entries){if(e.gangway)e.gangway.visible=!!motion.state.docked;const surf=e.g.getObjectByName('shore-breakers');if(surf){surf.scale.setScalar(1+Math.sin(motion.state.time*.7)*.006);surf.children.forEach(m=>m.material.opacity=.35+.16*Math.sin(motion.state.time*.8));}}const s=motion.state,a=s.heading*Math.PI/180;for(const {g,island}of entries){const n=island.north-s.north,e=island.east-s.east;g.visible=mode==='ship'&&Math.hypot(n,e)<9500;g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=a;}}
  return {draw,entries,buildings,lamps,reveal,resetRoofs};
 };

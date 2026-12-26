@@ -1,0 +1,27 @@
+/* Forward-only bounded-curvature harbor pilot. Every sampled hull pose is checked. */
+(function(root){
+'use strict';
+const G=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
+const tau=Math.PI*2,mod=a=>(a%tau+tau)%tau;
+function candidates(start,end,r){
+ const dx=end.north-start.north,dy=end.east-start.east,d=Math.hypot(dx,dy)/r,theta=Math.atan2(dy,dx),a=mod(start.heading*Math.PI/180-theta),b=mod(end.heading*Math.PI/180-theta),sa=Math.sin(a),sb=Math.sin(b),ca=Math.cos(a),cb=Math.cos(b),cab=Math.cos(a-b),out=[];
+ function add(types,t,p,q){if([t,p,q].every(Number.isFinite))out.push({types,lengths:[mod(t)*r,p*r,mod(q)*r],radius:r,start:{...start}});}
+ let p2=2+d*d-2*cab+2*d*(sa-sb),v=Math.atan2(cb-ca,d+sa-sb);if(p2>=0)add('LSL',-a+v,Math.sqrt(p2),b-v);
+ p2=2+d*d-2*cab+2*d*(sb-sa);v=Math.atan2(ca-cb,d-sa+sb);if(p2>=0)add('RSR',a-v,Math.sqrt(p2),-b+v);
+ p2=-2+d*d+2*cab+2*d*(sa+sb);if(p2>=0){const p=Math.sqrt(p2);v=Math.atan2(-ca-cb,d+sa+sb)-Math.atan2(-2,p);add('LSR',-a+v,p,-b+v);}
+ p2=d*d-2+2*cab-2*d*(sa+sb);if(p2>=0){const p=Math.sqrt(p2);v=Math.atan2(ca+cb,d-sa-sb)-Math.atan2(2,p);add('RSL',a-v,p,b-v);}
+ return out;
+}
+function advance(p,type,length,r){const a=p.heading*Math.PI/180,k=type==='L'?1:type==='R'?-1:0,b=a+k*length/r;return {north:p.north+(k?(Math.sin(b)-Math.sin(a))*r/k:Math.cos(a)*length),east:p.east+(k?(Math.cos(a)-Math.cos(b))*r/k:Math.sin(a)*length),heading:mod(b)*180/Math.PI};}
+function pose(path,distance){if(path.parts){for(const part of path.parts){if(distance<=part.total)return pose(part,distance);distance-=part.total;}return pose(path.parts.at(-1),path.parts.at(-1).total);}let p={...path.start};for(let i=0;i<3;i++){const step=Math.min(Math.max(0,distance),path.lengths[i]);p=advance(p,path.types[i],step,path.radius);distance-=step;}return p;}
+function plan(start,end){
+ if(Math.hypot(start.north-end.north,start.east-end.east)<.05&&Math.abs(Math.atan2(Math.sin(start.heading*Math.PI/180),Math.cos(start.heading*Math.PI/180)))<.001)return {start:{...start},types:'SSS',lengths:[0,0,0],radius:160,total:0};
+ const straight=(start,total)=>({start,types:'SSS',lengths:[total,0,0],radius:160,total});
+ const paths=[160,240,340,480].flatMap(r=>candidates(start,end,r));for(const p of paths)p.total=p.lengths.reduce((a,b)=>a+b,0);
+ const staging={...end,north:end.north-650};
+ for(const prefix of [0,200,400,700]){const first=straight({...start},prefix),from=pose(first,prefix);for(const middle of [160,240,340].flatMap(r=>candidates(from,staging,r))){middle.total=middle.lengths.reduce((a,b)=>a+b,0);paths.push({parts:[first,middle,straight(staging,650)],total:prefix+middle.total+650});}}
+ paths.sort((a,b)=>a.total-b.total);
+ for(const p of paths){let safe=true;for(let d=0;d<=p.total+3;d+=3){if(G.shipHits(pose(p,Math.min(d,p.total)),2).length){safe=false;break;}}if(safe)return p;}return null;
+}
+const api={plan,pose,candidates};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckBerthing=api;
+})(typeof window==='undefined'?globalThis:window);

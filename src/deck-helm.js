@@ -55,6 +55,7 @@ function create(sim,say=()=>{}){
   function update(dt,input,sea,sinking=false,bearing=null){
     if(!(dt>0&&Number.isFinite(dt)))return 0;
     if(sea.docked){s.engaged=s.approaching=false;s.owner=null;s.rudder=s.rate=0;mate.moving=false;return 0;}
+    if(sea.harborHold){s.rudder=s.rate=0;s.heading=sea.heading;s.course=sea.heading;return 0;}
     if(sinking){
       if(s.engaged||s.approaching)release(false);
       s.owner=null;s.rudder=s.rate=0;s.course=s.heading;
