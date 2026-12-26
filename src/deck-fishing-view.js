@@ -66,19 +66,15 @@ function meshFor(d){if(meshId===d.id)return;if(specimen){group.remove(specimen);
   for(const side of [-1,1])sphere(0x102c3b,-5,1,side*2.3,.65,.65,.65);
  }
 }
-const catchWords={fish:'好鱼！今晚厨房可有得忙了。',junk:'船长，这只靴子可不能下锅！',salvage:'一起搭把手，把木箱抬上来。',relic:'慢点擦，这可是远航留下的宝贝。',treasure:'宝匣！大家快来看看船长的收获！'};
-const captainWords={fish:'嘿，劲儿还不小！今晚添道菜。',junk:'……一只靴子？谁要谁拿去。',salvage:'先别拆，抬上来再说。',relic:'都轻点，别碰坏了。',treasure:'宝匣！沉甸甸的，都过来看看！'};
-function audience(d){const r=getRoutine();const crew=sim.crew.filter(c=>c.id!==6&&c.id!==7&&!r.state.needs[c.id].sick&&!rescue.state.tasks[c.id]?.injured&&!c.captainOrder&&['patrol','manual','fishing','deck','clothes','flag','lookout'].includes(rescue.state.tasks[c.id]?.kind)).slice(0,5);
+function audience(d){const r=getRoutine();const crew=sim.crew.filter(c=>c.id!==6&&c.id!==7&&!r.state.needs[c.id].sick&&!rescue.state.tasks[c.id]?.injured&&!c.captainOrder&&!c.lookoutDuty&&!c.aerialReturn&&['patrol','manual','fishing','deck','clothes','flag'].includes(rescue.state.tasks[c.id]?.kind)).slice(0,5);
  const rareCatch=RARE.has(d.id)&&crew.length>=2,cx=sim.crew[6].x;
- crew.forEach((c,i)=>{r.cancel(c.id);const holder=rareCatch&&i<2,x=holder?cx+(i?26:-26):320+i*14,z=holder?-2:i%2?8:-10;if(sim.order(c.id,0,x,z)){rescue.state.tasks[c.id].kind='celebrate';rescue.state.tasks[c.id].action='围观船长鱼获';rescue.state.tasks[c.id].reason='等待鱼获展示结束';attendees.push({id:c.id,path:c.path})}});
+ crew.forEach((c,i)=>{r.cancel(c.id);const holder=rareCatch&&i<2,x=holder?cx+(i?26:-26):320+i*14,z=holder?-2:i%2?8:-10;if(sim.order(c.id,0,x,z,{autonomous:true})){rescue.state.tasks[c.id].kind='celebrate';rescue.state.tasks[c.id].action='围观船长鱼获';rescue.state.tasks[c.id].reason='等待鱼获展示结束';attendees.push({id:c.id,path:c.path})}});
  const banner=rareCatch&&attendees.length>=2&&attendees[0].id===crew[0].id&&attendees[1].id===crew[1].id;
  if(banner){attendees[0].holder=-1;attendees[1].holder=1}
  // The captain speaks first; each onlooker then answers him in turn.
- talk.speak(6,'fishing',captainWords[d.kind]||captainWords.fish);
- const said=[];if(crew[0])said.push([crew[0].id,catchWords[d.kind]||catchWords.fish]);
- if(banner)said.push([attendees[1].id,d.kind==='treasure'?'横幅拉起来！宝匣出水啦！':'快拉横幅！这么大的'+d.name+'！']);
- attendees.filter(a=>!a.holder&&a.id!==crew[0]?.id).slice(0,2).forEach((a,i)=>said.push([a.id,window.DeckDialogue?DeckDialogue.cheer(a.id,d.kind,i):catchWords.fish]));
- said.forEach(([id,text],i)=>talk.respond(id,6,text,'cheer',.4+i*.2,30));
+ talk.speak(6,'fishing',DeckDialogue.cheer(6,d.kind));
+ const speakers=attendees.slice(0,banner?4:3);
+ for(const a of speakers)a.cheer=DeckDialogue.cheer(a.id,d.kind);
 }
 function draw(clock,dt){
  const n=Object.keys(s.collection).length;bookButton.textContent='鱼获图鉴 · '+n+'/30';if(!active)return;
@@ -96,12 +92,14 @@ function draw(clock,dt){
  if(landed)end.set(c.x+(d.kind==='junk'?Math.sin(celebration*8)*2:0),seaY(c.x,fishZ)*(1-lift)+lift*15,fishZ+(36-fishZ)*lift);
  bobber.position.copy(end);bobber.visible=!landed;
  ring.position.set(end.x,seaY(end.x,end.z)+.8,end.z);ring.scale.setScalar(1+(fighting?.4:.1)*Math.sin(clock*7));ring.visible=!landed;
- const hand=new T.Vector3(c.x,15,34),tip=new T.Vector3(c.x,40-28*cast,34+40*cast);
+ const m=sailors[6];m.root.rotation.y=0;DeckPoses.bend(m,.12);
+ m.parts.armR.rotation.x=-1.45+Math.sin(clock*(fighting?9:2))*.19;m.parts.armL.rotation.x=-.8;
+ const hand=DeckPoses.hand(m,6).add(m.root.position),tip=new T.Vector3(c.x,40-28*cast,34+40*cast);
  if(fighting)tip.y+=Math.sin(clock*6)*3;if(landed){tip.y=45;tip.z=42}
  rod.position.copy(hand).lerp(tip,.5);rod.scale.y=hand.distanceTo(tip)/48;rod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),tip.clone().sub(hand).normalize());
  const attr=lineGeo.attributes.position;attr.setXYZ(0,tip.x,tip.y,tip.z);attr.setXYZ(1,end.x,end.y,end.z);attr.needsUpdate=true;lineGeo.computeBoundingSphere();
  specimen.visible=f.age>1.5&&f.phase!=='escaped';specimen.position.copy(end);if(!landed)specimen.position.y=seaY(end.x,end.z)+2;specimen.rotation.set(landed?Math.sin(clock*8)*.12:0,Math.sin(clock*2)*.5,landed&&d.kind==='junk'?Math.sin(clock*7)*.2:0);specimen.scale.setScalar(Math.max(.55,Math.min(1.65,.55+f.catch.cm/120)));
- const m=sailors[6];m.root.rotation.y=0;m.parts.armR.rotation.x=-1+Math.sin(clock*(fighting?9:2))*.2;m.parts.armL.rotation.x=-.8;
+
  // Two crew stand behind the captain and raise a cloth banner between them.
  const holders=attendees.filter(a=>a.holder).map(a=>({a,c:sim.crew[a.id],m:sailors[a.id]}));
  const ready=holders.length===2&&holders.every(h=>h.c.path===h.a.path&&!h.c.moving);
@@ -109,14 +107,18 @@ function draw(clock,dt){
  if(showBanner){
   paintBanner(d.kind==='treasure'?'宝匣出水！':'稀有大鱼！',d.name+' · '+f.catch.kg+' kg');banner.visible=bannerPoles.visible=true;
   const [L,R]=holders[0].a.holder<0?holders:[holders[1],holders[0]];
-  const pl=L.m.root.position,pr=R.m.root.position,up=ease((celebration-.4)/1.2),span=Math.max(20,Math.hypot(pr.x-pl.x,pr.z-pl.z));
-  banner.position.set((pl.x+pr.x)/2,pl.y+14+24*up+Math.sin(clock*1.7)*.6,(pl.z+pr.z)/2);
+  const grip=h=>{h.m.root.rotation.y=0;h.m.parts.armL.rotation.x=h.m.parts.armR.rotation.x=-2.9+Math.sin(clock*4+h.a.id)*.12;return DeckPoses.hand(h.m,h.a.id,-h.a.holder).add(h.m.root.position)};
+  const pl=grip(L),pr=grip(R),up=ease((celebration-.4)/1.2),span=Math.max(20,Math.hypot(pr.x-pl.x,pr.z-pl.z));
+  banner.position.set((pl.x+pr.x)/2,pl.y+4+18*up+Math.sin(clock*1.7)*.6,(pl.z+pr.z)/2);
   banner.rotation.set(0,-Math.atan2(pr.z-pl.z,pr.x-pl.x),Math.sin(clock*2.1)*.03);
   banner.scale.set(span/64,.55+.45*up,1);
-  bannerPoles.children.forEach((pole,i)=>{const p=i?pr:pl;pole.position.set(p.x,p.y+(banner.position.y-p.y+10)/2,p.z);pole.scale.y=(banner.position.y-p.y+10)/46});
+  bannerPoles.children.forEach((pole,i)=>{const p=i?pr:pl;pole.position.set(p.x,p.y+(banner.position.y-p.y+8)/2,p.z);pole.scale.y=(banner.position.y-p.y+12)/46});
   bannerPoles.position.set(0,0,0);bannerPoles.rotation.set(0,0,0);
  }else banner.visible=bannerPoles.visible=false;
  for(const attendee of attendees){const {id,path,holder}=attendee,c=sim.crew[id],m=sailors[id];if(c.path!==path)continue;const task=rescue.state.tasks[id];task.action=c.moving?'前往围观鱼获':holder?'举横幅':'围观船长鱼获';task.reason='鱼获演出：'+d.name;if(c.moving)continue;
+  if(attendee.cheer&&celebration<9&&c.deck===0&&!task.injured&&(!holder||showBanner)){
+   talk.respond(id,6,attendee.cheer,'cheer',.3,9);attendee.cheer=null
+  }
   if(holder&&showBanner){m.root.rotation.y=0;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-2.9+Math.sin(clock*4+id)*.12;m.parts.body.position.y=Math.abs(Math.sin(clock*4+id))*.8;m.parts.legL.rotation.x=m.parts.legR.rotation.x=0;continue}
   m.root.rotation.y=Math.atan2(sim.crew[6].x-c.x,sim.crew[6].z-c.z);const jump=d.kind==='treasure'||d.kind==='fish'&&f.record.first;m.root.position.y+=jump?Math.abs(Math.sin(clock*5+id))*2:0;m.parts.armL.rotation.x=-1.8+Math.sin(clock*6+id)*.4;m.parts.armR.rotation.x=-1.8-Math.sin(clock*6+id)*.4;
   if(d.kind==='junk'){m.parts.body.rotation.x=-.15;m.parts.armL.rotation.x=-.5;m.parts.armR.rotation.x=-1.1+Math.sin(clock*5)*.2}

@@ -2,7 +2,8 @@ window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,
 const $=id=>document.getElementById(id),D=DeckRoutine;
 const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,
  wound:rescue.wound,legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
- speak(id,kind,phase,target=null){talk.speak(id,kind,D.lines[kind]?.[phase]??null,target);
+ speak(id,kind,phase,target=null){const text=DeckSignals.pools[id]?.[kind]?.[phase];
+  if(text)talk.speak(id,kind,text,target);
   // The patient answers the medic once treatment actually begins.
   if(kind==='treat'&&phase===1&&target!==null&&window.DeckDialogue)talk.respond(target,id,DeckDialogue.patientLine(target,id,sim.crew[id].name),'reply',.4)}});
 const s=model.state;
@@ -74,17 +75,20 @@ for(const p of D.spots.filter(p=>p.pose==='hang')){const mast=world.rig.children
 const closeRig=[['main',286],['aft',163],['fore',429]].map(([id,x])=>{
  const group=StackShip.group(world.levels[0].base);
  StackShip.batch(group,p=>{if(id==='main'||id==='fore'){const height=id==='main'?241:195;p(x,-10,0,6,6,height,'#794129');p(x,-10,height-2,22,18,2,'#a27c4f');p.line([x-10,1,height-2],[x-10,1,0],1,'#b49d70')}else{p(x,-10,0,6,6,36,'#794129');p.line([x,-10,35],[x,2,29],1,'#c7ac7b');p.line([x,2,29],[x,2,16],1,'#c7ac7b')}});
- return {id,group};
+ if(id!=='main')StackShip.batch(group,p=>{for(const dx of [-4.5,4.5])p.line([x,-10,35],[x+dx,12,28],.7,'#c7ac7b');p(x,12,28,11,2,1,'#ba925d')});
+ return {id,group,x};
 });
 for(const spot of D.spots.filter(p=>p.pose==='sleep'))StackShip.batch(world.levels[1].base,p=>{p(spot.x,spot.bedZ,spot.height-2,23,11,2,'#e8dfb8');p(spot.x+6,spot.bedZ,spot.height,11,10,1,'#377487');p(spot.x-8,spot.bedZ,spot.height,5,9,2,'#fff4d5');for(const dx of [-11,11])p(spot.x+dx,spot.bedZ,0,1.2,12,spot.height,'#745238')});
 const props=sailors.map(m=>{
  const group=StackShip.group(m.root);group.visible=false;
- const bowl=StackShip.batch(group,p=>{p(0,7,9,7,6,3,'#d7c5a3');p(0,7,12,5,4,.7,'#df9d58')});
- const spoon=StackShip.batch(group,p=>p(4,9,9,1,1,12,'#b99261'));
- const bottle=StackShip.batch(group,p=>{p(0,7,8,3,3,6,'#68b18c');p(0,7,14,1.5,1.5,2,'#bcbd91');p(0,8.7,10,2,.5,2,'#eee3b7')});
- const scope=StackShip.batch(group,p=>{p(4,8,17,3,12,3,'#bba26b');p(4,14,17,4,1.3,4,'#443e36')});
- const rag=StackShip.batch(group,p=>p(-3,7,10,5,1,5,'#e2eddd'));
- return {group,bowl,spoon,bottle,scope,rag};
+ const bowl=StackShip.batch(group,p=>{p(0,0,-2.2,5.5,5,2.3,'#d7c5a3');p(0,0,.1,4.3,4,.4,'#df9d58')});
+ const spoon=StackShip.batch(group,p=>p(0,0,-.5,.85,.85,1,'#b99261'));
+ const bottle=StackShip.batch(group,p=>{p(0,0,-2,2.6,2.6,4,'#68b18c');p(0,0,2,1.4,1.4,1.4,'#bcbd91');p(0,1.35,-1,2,.5,2,'#eee3b7')});
+ const scope=StackShip.batch(group,p=>{p(2,9.6,13.6,2.6,12,2.6,'#bba26b');p(2,15,13.4,3.2,1.3,3.2,'#443e36');p(3,4.4,12.5,2.5,1.8,1.7,'#bba26b')});
+ const rag=StackShip.batch(group,p=>p(0,0,-.5,3,3,1,'#e2eddd'));
+ const taper=StackShip.batch(group,p=>p(0,0,-.5,.7,.7,1,'#dc9b4e'));
+ const ember=StackShip.batch(group,p=>p(0,0,-.8,1.2,1.2,1.6,'#ffdd61'));
+ return {group,bowl,spoon,bottle,scope,rag,taper,ember};
 });
 function refresh(){
  const m=s.meeting;$('routine-overview').textContent='船灯 '+s.lamps.filter(l=>l.lit).length+'/'+s.lamps.length+' · 今日早会 '+({waiting:'尚未开始',gathering:'集合中',open:'等待决策',done:'已散会',deferred:'紧急任务延期'})[m.phase]+' · 治疗每次消耗酒 '+s.treatmentCost;
@@ -97,7 +101,16 @@ const swingRope=new THREE.Line(new THREE.BufferGeometry().setAttribute('position
 let ui=0;
 function draw(clock,dt){
  swingRope.visible=false;
- closeRig.forEach(p=>p.group.visible=!world.rig.visible&&(motion.state.gear?.[p.id]?.hp??100)>0);
+ // In a close follow shot the full-height mast can screen the entire worker.
+ const followed=window.DeckDemo?.pose.follow&&sim.crew[DeckDemo.selection];
+ closeRig.forEach(p=>{
+  p.group.visible=!world.rig.visible&&(motion.state.gear?.[p.id]?.hp??100)>0;
+  if(!p.group.visible||!followed||followed.deck!==0||followed.lookoutDuty||followed.aerialReturn)return;
+  const job=model.jobs.get(followed.id);if(job?.kind==='swing'||job?.pose==='hang')return;
+  const ray=DeckDemo.camera.getWorldDirection(new THREE.Vector3()).transformDirection(world.root.matrixWorld.clone().invert());
+  const dx=p.x-followed.x,dz=-10-followed.z;
+  if(dx*ray.x+dz*ray.z<0&&Math.abs(dx*ray.z-dz*ray.x)<11*Math.hypot(ray.x,ray.z))p.group.visible=false;
+ });
  const night=1-life.daylight;
  lanterns.forEach((v,i)=>{const lit=s.lamps[i].lit&&!flood.sunk;v.glow.visible=v.pool.visible=v.halo.visible=lit;v.light.intensity=lit?4.8:0;v.halo.scale.setScalar(26);});
  motion.state.lampSpill=outlets.map(o=>{const lit=s.lamps[o.lamp].lit&&!flood.sunk,p=o.g.getWorldPosition(new THREE.Vector3()),strength=lit?o.transmission:0;o.paneMaterial.opacity=strength*.9;o.pane.visible=strength>0&&o.material==='glass';return [p.x,p.z,strength*(.3+.7*night),80];});
@@ -108,33 +121,68 @@ function draw(clock,dt){
  meetingDraw();
  for(const [id,kit] of props.entries()){
   kit.group.visible=false;const j=model.jobs.get(id),c=sim.crew[id],m=sailors[id];
-  if(!j||c.moving||!m.root.visible)continue;
+  const task=rescue.state.tasks[id];
+  if(!j||c.moving||!m.root.visible||task.injured||!task.working||task.kind!==j.kind)continue;
+  const {hand,bend,bar}=DeckPoses;
+  const right=()=>hand(m,id),left=()=>hand(m,id,-1);
+  m.parts.armL.rotation.x=m.parts.armR.rotation.x=0;m.parts.body.position.y=0;
   const f=Math.min(1,j.elapsed/3),w=Math.sin(clock*4);
-  for(const part of ['bowl','spoon','bottle','scope','rag'])kit[part].visible=false;
+  for(const part of ['bowl','spoon','bottle','scope','rag','taper','ember'])kit[part].visible=false;
   kit.group.visible=true;
-  if(j.kind==='cook'){kit.spoon.visible=kit.bowl.visible=true;m.parts.armR.rotation.x=-1.1+w*.45;m.parts.body.rotation.x=.12}
-  if(j.kind==='eat'){kit.bowl.visible=true;m.parts.armL.rotation.x=-1.2;m.parts.armR.rotation.x=-1.5+w*.5;m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.3;m.root.position.y-=3}
-  if(j.kind==='treat'){kit.bottle.visible=kit.rag.visible=true;m.parts.armL.rotation.x=-1.3;m.parts.armR.rotation.x=-1.1+w*.3;m.parts.body.rotation.x=.3}
-  if(j.kind==='sick'){m.parts.body.rotation.x=.35;m.parts.armL.rotation.x=-.5;m.root.position.y-=1+Math.abs(w)*.5}
-  if(j.kind==='light'){kit.rag.visible=true;m.parts.armR.rotation.x=-2.4+w*.2;m.root.rotation.y=Math.atan2(j.x-c.x,(j.z>0?38:-38)-c.z)}
-  if(j.kind==='pet'){m.parts.body.rotation.x=.45;m.parts.armR.rotation.x=-1+Math.sin(clock*4)*.25;m.parts.legL.rotation.x=m.parts.legR.rotation.x=-.35;}
-  if(j.kind==='captainWatch'){m.root.rotation.y=Math.PI;m.parts.armR.rotation.x=-1.6;}
-  if(j.kind==='meeting'){m.root.rotation.y=Math.atan2(310-c.x,-c.z);m.parts.armR.rotation.x=-.4}
+  if(j.kind==='cook'||j.kind==='eat'){
+   const cook=j.kind==='cook',bite=.5+.5*w;
+   bend(m,cook?.14:.06);
+   m.parts.armL.rotation.x=cook?-1.25:-1.3-.85*bite;
+   m.parts.armR.rotation.x=cook?-1.65-.35*w:-1.35-.9*bite;
+   kit.bowl.visible=true;kit.bowl.rotation.x=0;kit.bowl.scale.x=1;kit.bowl.position.copy(left()).add(new THREE.Vector3(1.8,.5,1.3));
+   if(cook){
+    const tip=kit.bowl.position.clone().add(new THREE.Vector3(Math.sin(clock*4)*1.2,0,Math.cos(clock*4)));
+    kit.spoon.visible=true;bar(kit.spoon,right(),tip);
+   }else{
+    kit.bowl.position.copy(right().lerp(left(),.5));kit.bowl.position.z+=1.4;
+    kit.bowl.rotation.x=-bite*.38;kit.bowl.scale.x=1.45;
+   }
+  }
+  if(j.kind==='treat'){
+   const patient=sim.crew[j.patient],dx=patient.x-c.x,dz=patient.z-c.z;
+   m.root.rotation.y=Math.atan2(dx,dz);
+   const step=Math.max(0,Math.hypot(dx,dz)-10)*Math.min(1,j.elapsed*2);
+   m.root.position.x+=step*Math.sin(m.root.rotation.y);m.root.position.z+=step*Math.cos(m.root.rotation.y);
+   bend(m,.34,.92);m.parts.armL.rotation.x=-1.1;m.parts.armR.rotation.x=-1.5+w*.16;
+   kit.bottle.visible=kit.rag.visible=true;kit.bottle.position.copy(left());kit.rag.position.copy(right());kit.rag.position.z+=1;
+  }
+  if(j.kind==='sick'){bend(m,.31+.04*w,.88);m.parts.armL.rotation.x=-.5}
+  if(j.kind==='light'){
+   const lamp=lanterns[j.lamp].glow.parent.position,dx=lamp.x-c.x,dz=lamp.z-c.z;
+   m.root.rotation.y=Math.atan2(dx,dz);m.parts.armR.rotation.x=-2.27-w*.1;
+   const wick=new THREE.Vector3(0,24,Math.hypot(dx,dz)-2.4);
+   kit.ember.visible=kit.taper.visible=true;kit.ember.position.copy(right()).lerp(wick,Math.min(1,j.elapsed/.85));
+   bar(kit.taper,right(),kit.ember.position);
+  }
+  if(j.kind==='pet'){
+   const cat=j.companion,dx=cat.x-c.x,dz=cat.z-c.z;
+   if(!cat.moving&&Math.hypot(dx,dz)<=12){
+    m.root.rotation.y=Math.atan2(dx,dz)-.58;
+    bend(m,.38,.91);m.parts.armR.rotation.x=-1.87+.19*w;
+   }
+  }
+  if(j.kind==='captainWatch'){m.root.rotation.y=Math.PI/2+.55*Math.sin(clock*.6);m.parts.armR.rotation.x=-2.75;}
+  if(j.kind==='meeting'){m.root.rotation.y=Math.atan2(310-c.x,-c.z);DeckPoses.gesture(m,id,clock,talk.active,c,sim.crew)}
   if(j.kind==='rest'){
-   if(j.pose==='sit'){m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5*f;m.root.rotation.y=c.z>0?0:Math.PI;m.root.position.y-=f}
+   if(j.pose==='sit'){m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5*f;m.root.rotation.y=c.z>0?0:Math.PI;m.root.position.y+=1.4*f}
    if(j.pose==='lean'){m.root.rotation.z=.24*f;m.parts.armL.rotation.x=-.6;m.parts.legR.rotation.x=.3}
    if(j.pose==='lie'){m.root.rotation.z=1.48*f;m.root.position.y+=5*f;m.parts.armL.rotation.x=-1.8;m.parts.armR.rotation.x=-1.8}
    if(j.pose==='sleep'){m.root.position.x+=(j.x+9-m.root.position.x)*f;m.root.position.z+=(j.bedZ-m.root.position.z)*f;m.root.position.y+=(j.height+4)*f;m.root.rotation.y=0;m.root.rotation.z=Math.PI/2*f;m.parts.armL.rotation.x=m.parts.armR.rotation.x=0;m.parts.legL.rotation.x=m.parts.legR.rotation.x=0;m.parts.body.position.y=Math.sin(clock*1.4)*.12;}
-   if(j.pose==='hang'){m.root.position.x+=(j.x-m.root.position.x)*f;m.root.position.z+=(2-m.root.position.z)*f;m.root.rotation.y=0;m.root.position.y+=20*f;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-3*f;m.parts.legL.rotation.x=.3;m.parts.legR.rotation.x=-.3}
+   if(j.pose==='hang'){m.root.position.x+=(j.x-m.root.position.x)*f;m.root.position.z+=(12-m.root.position.z)*f;m.root.rotation.y=0;m.root.position.y+=14.6*f;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-3*f;m.parts.legL.rotation.x=.3;m.parts.legR.rotation.x=-.3}
   }
   const a=D.aerial(j);
   if(a){
    m.root.position.x=a.x;m.root.position.z=a.z;m.root.position.y+=a.height;
    m.root.rotation.y=0;
-   kit.scope.visible=j.kind==='lookout'&&j.elapsed>=6;
+   kit.scope.visible=j.kind==='lookout'&&(j.mast==='deck'||j.elapsed>=6);
    if(j.kind==='swing'){m.parts.body.rotation.z=a.lean||0;m.parts.armL.rotation.x=-Math.PI+(a.climbing?w*.45:0);m.parts.armR.rotation.x=-Math.PI-(a.climbing?w*.45:0);m.parts.legL.rotation.x=a.climbing?w*.45:.45;m.parts.legR.rotation.x=a.climbing?-w*.45:.35;}
-   else if(j.elapsed<6){m.parts.armL.rotation.x=-2.5+w*.5;m.parts.armR.rotation.x=-2.5-w*.5;m.parts.legL.rotation.x=w*.4;m.parts.legR.rotation.x=-w*.4}
-   else{m.parts.armR.rotation.x=-1.7;m.root.rotation.y=Math.sin(clock*.25)*1.3}
+   else if(j.elapsed<6&&j.mast!=='deck'){m.root.rotation.y=Math.PI;m.parts.armL.rotation.x=-2.5+w*.5;m.parts.armR.rotation.x=-2.5-w*.5;m.parts.legL.rotation.x=w*.4;m.parts.legR.rotation.x=-w*.4}
+   else{m.parts.armR.rotation.x=-2.38;m.root.rotation.y=Math.sin(clock*(id===11?.34:.21))*1.3}
    if(a.anchor){swingRope.visible=true;const v=swingRope.geometry.attributes.position.array;v.set([a.anchor.x,m.root.position.y-a.height+a.anchor.y,a.anchor.z,a.x,m.root.position.y+15,a.z,a.x-3.5,m.root.position.y+15,a.z,a.x+3.5,m.root.position.y+15,a.z]);swingRope.geometry.attributes.position.needsUpdate=true;}
   }
  }

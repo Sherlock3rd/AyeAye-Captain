@@ -15,10 +15,10 @@ function create(){
   if(c.partner!=null){const p=crew.find(p=>p.id===c.partner);if(!p||tasks[p.id]?.kind!=='pet'||danger){c.partner=null;c.path=[];c.wait=1;c.state='让路';}}
   if(c.wait>0){c.wait-=dt;continue;}
   if(!c.path.length){
-   if(c.partner!=null){c.state='蹭手';c.wait=4;c.partner=null;c.cooldown=35;continue;}
+   if(c.partner!=null){c.state='蹭手';const partner=crew.find(p=>p.id===c.partner);if(partner)c.heading=Math.atan2(partner.x-c.x,partner.z-c.z);c.wait=7.2;c.partner=null;c.cooldown=35;continue;}
    if(danger){c.state='避险';c.wait=3;continue;}
    const person=c.cooldown<=0&&crew.find(p=>p.id!==6&&p.id!==7&&!p.moving&&!p.lookoutDuty&&!p.aerialReturn&&p.deck===c.deck&&Math.abs(p.y-c.y)<1&&Math.hypot(p.x-c.x,p.z-c.z)<65&&['patrol','deck','clothes','flag'].includes(tasks[p.id]?.kind));
-   if(person&&interact(person.id,c)){c.partner=person.id;c.state='靠近船员';plan(c,c.deck,person.x,person.z>0?person.z-11:person.z+11);speak(person.id,'chat',c.name+'，过来，给你挠挠下巴。');continue;}
+   if(person&&interact(person.id,c)){c.partner=person.id;c.state='靠近船员';plan(c,c.deck,person.x,person.z>0?person.z-11:person.z+11);continue;}
    c.node=(c.node+c.direction+stops.length)%stops.length;const [d,x,z]=stops[c.node];plan(c,d,x,z);c.state='巡游';
   }
   const p=c.path[0];if(!p)continue;const dx=p.x-c.x,dy=p.y-c.y,dz=p.z-c.z,len=Math.hypot(dx,dy,dz),step=Math.min(len,dt*16);

@@ -108,27 +108,6 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     else if(prev)flash('等待可用船员 · 伤员需先接受救护');
     else sealHold=0;
   };
-  let spoken=-1;
-  function speech(position){
-    const e=talk.active;
-    bubble.hidden=!e||flood.sinking;
-    if(bubble.hidden)return;
-    const p=position(crew[e.id]),w=innerWidth,h=innerHeight;
-    const narrow=w<900&&(!$('debug').hidden||!$('helm').classList.contains('folded'));
-    const right=(!$('debug').hidden&&w>=1000?430:$('helm').classList.contains('folded')?80:210);
-    const fleet=document.body.hasAttribute('data-fleet');
-    const detached=fleet||narrow||!p||p.x<100||p.x>w-94-right||p.y<147||p.y>h-82;
-    if(e.serial!==spoken){
-      spoken=e.serial;
-      label(bubble.firstElementChild,e.to?e.name+' → '+e.to:e.name);
-      label(bubble.lastElementChild,e.text);
-      bubble.style.setProperty('--speaker',crew[e.id].color);
-    }
-    bubble.classList.toggle('radio',detached);
-    const x=detached?w/2:max(110,min(w-110,p.x));
-    const y=detached?(w<570?212:$('notice').classList.contains('show')?164:130):p.y-7;
-    bubble.style.left=round(x)+'px';bubble.style.top=round(y)+'px';
-  }
   const book=$('journal'),bio=$('bios'),profile=$('profile'),quotes=$('quotes'),history=$('talk-history');
   let who=0,category='patrol';
   const topics=Object.entries({...DeckTalk.labels,...DeckSignals.labels});
@@ -136,7 +115,7 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     profile.hidden=false;history.classList.remove('active');
     const c=DeckLines[who],extra=DeckSignals.pools[who];
     if(!c.lines[category]&&!extra[category])category='patrol';
-    const lines=c.lines[category]||extra[category];
+    const lines=c.stageLines?.[category]||c.lines[category]||extra[category];
     const role=who===6?'':(who===7?'舵手':DeckRoster.ROLES[crew[who].role])+' · ';
     const count=Object.values({...c.lines,...extra}).reduce((n,a)=>n+a.length,0);
     const skill=crew[who].aim?' · 瞄准 '+crew[who].aim:'';
@@ -175,5 +154,5 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     category=talk.log.find(e=>e.id===who)?.kind||'patrol';
     showLines();openBook();book.showModal();
   };
-  return {dock,draw(dt,position){compass();dispatch(dt);speech(position)}};
+  return {dock,draw(dt,position){compass();dispatch(dt);}};
 };

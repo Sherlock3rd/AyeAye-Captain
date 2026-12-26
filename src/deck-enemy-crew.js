@@ -1,6 +1,17 @@
 (function(root){
 'use strict';
-function create(){return Array.from({length:8},(_,i)=>({id:i,hp:100,dead:false,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
+// Each position has a recognizable voice and a separate approach call.
+const voices=[
+ ['炮长','炮组归位，等我点火！','炮口压低，打她的腰！','压实了，别给我留哑炮！','守桥头，别放一个上来！'],
+ ['装药手','借道！火药怕碰！','火门清了，就等你一句！','药包送到底，火星离远点！','药箱先锁，刀给我！'],
+ ['老炮手','让老骨头过去！','我等她从浪尖下来。','这门老炮吃得可真多。','来，尝尝老子的刀背！'],
+ ['新兵','给我留个炮位！','我、我瞄住黑旗了！','药、弹、推杆……没漏吧？','别挤，我可不想下海！'],
+ ['索手','先松炮索，我来牵！','扣紧炮索，等她露舷！','绳圈里那只脚，挪开！','钩索一咬，谁也别想跑！'],
+ ['弹药手','铁丸来了，给我让条道！','稳住炮架，我盯弹着！','炮子管够，别省着！','把弹箱推过来堵路！'],
+ ['救火手','火桶边上给我留条路！','火绳有我盯着。','先备湿布，再碰火药！','别让他们碰火药！'],
+ ['木匠','谁又把炮轮撞裂了？','炮床稳着，放心打！','楔块给我，别让炮倒走！','想过跳板？问我这把斧！']
+];
+function create(){return Array.from({length:8},(_,i)=>({id:i,role:voices[i][0],hp:100,dead:false,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
 function update(crew,f,d,dt,systems){
  if(!(dt>0&&Number.isFinite(dt)))return;
  f.voiceClock=(f.voiceClock||0)+dt;if(f.speech)f.speech.ttl-=dt;
@@ -10,7 +21,6 @@ function update(crew,f,d,dt,systems){
   // Selector: survive -> restore offensive ability -> attack player.
   const node=f.fire&&p.id>=6?'fire':job&&p.id===7?'repair':d.phase==='boarding'?'boarding':'attack';
   if(p.node!==node)p.work=0;
-  if(p.node!==node||!p.spoken){if(f.voiceClock>=(f.nextVoice||0)){const lines={fire:'提水上来，先压住火头！',repair:'稳住帆索，我来补这个桅座！',boarding:'抓牢栏杆，准备接舷！',attack:f.reload<3?'目标进入炮口，等我号令！':'装药推弹，手别挡住炮口！'};f.speech={id:p.id,text:lines[node],ttl:5};f.nextVoice=f.voiceClock+8;p.spoken=true;}}
   const side=d.side<0?1:-1;
   const goal=node==='fire'?{x:(p.id-6)*18,z:10}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
    node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:{x:-82+(p.id%4)*54,z:side*(p.id<4?(f.reload<3?29:12):(f.reload<3?14:-4))};
@@ -30,6 +40,16 @@ function update(crew,f,d,dt,systems){
    }
   }
   p.action=p.moving?'前往'+({fire:'火点',repair:'损坏桅座',boarding:'接舷点',attack:'炮位'})[node]:({fire:'扑火',repair:'拉索维修',boarding:'攻击玩家船员',attack:f.reload<3?'瞄准玩家':'装填炮弹'})[node];
+  const stage=node==='attack'?(p.moving?'approach':f.reload<3?'aim':'load'):node+(p.moving?'-walk':'');
+  if(stage!==p.voiceStage){p.voiceStage=stage;p.spoken=false}
+  if(f.speech?.id===p.id&&f.speech.stage!==stage)f.speech.ttl=0;
+  if(!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
+   const v=voices[p.id],lines={approach:v[1],aim:v[2],load:v[3],boarding:v[4],
+    'boarding-walk':'跳板那头有刀，跟紧我！','fire-walk':p.id===6?'火桶让路！':'我去截火，守住舱口！',
+    fire:p.id===6?'水往火根泼！':'湿毯给我，别烧穿船板！',
+    'repair-walk':'让开，木匠带楔子来了！',repair:job?.id==='rudder'?'压住舵链，我上铜箍！':'桅座给我顶住，落锤了！'};
+   f.speech={id:p.id,stage,text:lines[stage],ttl:4};p.spoken=true;f.nextVoice=f.voiceClock+5;
+  }
   if(!p.moving){p.work+=dt;if(node==='repair')systems.work(job.id,dt*.65);if(node==='fire'&&p.work>5){f.fire=Math.max(0,f.fire-1);p.work=0}}
   else p.work=0;
  }

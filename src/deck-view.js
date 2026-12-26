@@ -60,7 +60,7 @@ function fire(shots){
 }
 const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onVolley:fire,pay:life.change});
 const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world);
-const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:talk.speak,onEvent:flash,
+const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:(id,kind,...args)=>{if(kind!=='sighted')talk.speak(id,kind,...args)},onEvent:flash,
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
   muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)});
@@ -128,7 +128,7 @@ let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
 const feet=p=>new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
-const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang')v.y+=20*min(1,j.elapsed/3);}return v};
+const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
   return {x:(1+p.x)*w*.5,y:(1-p.y)*h*.5};
@@ -373,7 +373,7 @@ function peopleFrame(){
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
-    m.parts.body.rotation.x=m.parts.body.rotation.z=0;m.root.rotation.x=0;
+    DeckPoses.reset(m);m.parts.body.rotation.x=m.parts.body.rotation.z=0;m.root.rotation.x=0;
     m.root.visible=allowed(p)&&!flood.sunk;m.root.position.copy(feet(p));
     if(!m.root.visible)continue;
     const t=clock*(p.ordered?12:8)+i*1.5;
@@ -385,9 +385,9 @@ function peopleFrame(){
     const job=tasks[i];
     m.root.rotation.z=job?.injured?1.32:0;
     if(job?.injured)m.root.position.y+=3;
-    if(job?.working){
-      m.parts.armL.rotation.x=m.parts.armR.rotation.x=-.9+.65*sin(clock*10);
-      m.parts.body.position.y-=abs(sin(clock*5))*1.6;
+    if(!p.moving&&!job?.injured&&!job?.working&&(job?.kind==="patrol"||job?.kind==="bridge"&&i===6&&!steering.engaged&&!steering.approaching&&!combat.active&&!living.fishing.stats.active))DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    if(job?.working&&!p.moving&&!job.injured){
+      DeckPoses.emergency(m,i,p,job,clock,damage.state);
     }
   }
   pin.hidden=!allowed(c)||flood.sinking||duel.locked()||!!combat.result;marker.visible=!pin.hidden;
@@ -522,8 +522,8 @@ function frame(dt,snap=false){
   hud.draw();stationDraw();
   current.draw(s,combat,channel,mode,flood.sink);
   updateHud();instruments();
-  bridge.draw(step,c=>allowed(c)?project(visualFeet(c).add(new T.Vector3(0,26,0))):null);
-  living.fishing.cameraFrame(dt);renderer.render(scene,camera);
+  bridge.draw(step);
+  living.fishing.cameraFrame(dt);camera.updateMatrixWorld();drawSpeech();renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
@@ -673,15 +673,14 @@ const battle=DeckBattle({duel,motion,helm,orders,damage,command,bridge,flash,sys
     if(!steering.engaged)steering.course=steering.heading;
   }
 });
-const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,clearInput:()=>{keys.clear();command.clear()}});
+const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView:()=>isSolo()&&+mode===0||mode==='ship'&&zoom>=1.65||mode==='cut',clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
-const journalView=DeckJournalView({journal,life,motion,hud,clearInput(){keys.clear();command.clear()}});
+const journalView=DeckJournalView({journal,life,motion,hud,voyage,clearInput(){keys.clear();command.clear()}});
 const drawHud=hud.draw;hud.draw=()=>{drawHud();journalView.draw()};
 $('spawn-enemy').onclick=()=>{if(!voyage.spawn(true))flash('当前最多同时三艘敌船');};
 const stations=[{id:'sleep',text:'睡觉',place:'船长室',deck:0,x:110,y:198,z:-22},{id:'helm',text:'掌舵',place:'艉楼舵轮',deck:0,x:126,y:144.25,z:-22},{id:'watch',text:'站岗',place:'前甲板',deck:0,x:455,y:198,z:-23},{id:'anchor',text:'抛锚',place:'船首绞盘',deck:0,x:465,y:198,z:20}];
-const interactions=DeckInteractions({stations,project:p=>project(feet(p)),
- avoid(){const p=project(visualFeet(captain)),q=project(visualFeet(captain).add(new T.Vector3(0,28,0))),r=max(12,8*scale);return [{left:min(p.x,q.x)-r,right:max(p.x,q.x)+r,top:min(p.y,q.y)-5,bottom:max(p.y,q.y)+5}]},
- state:()=>({near:isSolo()&&+mode===0||mode==='ship'&&zoom>=1.65||mode==='cut',blocked:duel.locked()||!!combat.result||flood.sinking||living.fishing.stats.active,anchored:motion.state.anchored,anchorBusy:!!orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)),helming:steering.engaged||steering.approaching}),
+const interactions=DeckInteractions({stations,
+ state:()=>({blocked:duel.locked()||!!combat.result||flood.sinking||living.fishing.stats.active,anchored:motion.state.anchored,anchorBusy:!!orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)),helming:steering.engaged||steering.approaching}),
  act(p){
   const currentMode=mode,currentZoom=zoom;select(captain.id,true);if(mode!==currentMode)view(currentMode);zoom=currentZoom;
   if(p.id==='helm'){toggleHelm();return}
@@ -692,16 +691,23 @@ const interactions=DeckInteractions({stations,project:p=>project(feet(p)),
    flash(p.id==='sleep'?'船长前往自己的舱室休息':'船长前往甲板站岗');
   }else flash('当前紧急任务中，暂不能休息或站岗');
  }});
-const enemyBubbles=[];
-let stationLast=0;
-function stationDraw(){
- interactions.draw();
- if(performance.now()-stationLast<140)return;stationLast=performance.now();
- duel.all.forEach((d,i)=>{let b=enemyBubbles[i];if(!b){b=document.createElement('div');b.className='enemy-speech';document.body.append(b);enemyBubbles[i]=b;}
- const f=d.state.foe,voice=f?.speech,p=voice&&f.crew[voice.id];b.hidden=!d.state.active||mode!=='ship'||!voice||voice.ttl<=0||!p||p.dead;if(b.hidden)return;
- const a=(f.heading-motion.state.heading)*PI/180,pt=new T.Vector3(310+d.state.x+p.x*cos(a)-p.z*sin(a),15,d.state.z+p.x*sin(a)+p.z*cos(a)).project(camera),x=(1+pt.x)*w/2,y=(1-pt.y)*h/2;
- b.hidden=x<70||x>w-70||y<110||y>h-150;if(!b.hidden){b.textContent='敌舰船员 '+(p.id+1)+'：'+voice.text;b.style.left=x+'px';b.style.top=y+'px';}
+const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)]});
+function stationDraw(){interactions.draw()}
+function drawSpeech(){
+ scene.updateMatrixWorld(true);
+ const entries=talk.visible.flatMap(e=>{
+  const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
+  const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
+  return [{...e,key:'crew-'+e.id,head:at(0,24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
+   name:e.to?e.name+' → '+e.to:e.name,color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='critical'?30:0)}];
  });
+ duel.all.forEach((d,i)=>{
+  const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);
+  if(!d.state.active||mode!=='ship'||!e||e.ttl<=0||!p||p.dead||!head)return;
+  const urgent=e.stage.startsWith('fire');
+  entries.push({...head,key:'enemy-'+i+'-'+p.id,kind:e.stage,name:'敌舰 · '+p.role,text:e.text,enemy:true,urgent,priority:urgent?100:4,serial:100000+i});
+ });
+ speechView.draw(entries,flood.sinking||!!combat.result||document.querySelector('dialog[open]')!==null);
 }
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
@@ -825,7 +831,7 @@ window.DeckDemo={sim,view,advance(seconds){if(!Number.isFinite(seconds)||seconds
   get wheel(){return project(world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)))},
   get sailing(){return motion.state},get damage(){return damage.state},
   get flood(){return flood},get modules(){return modules},get rescue(){return rescue.state},
-  get wind(){return wind.state},get speech(){return talk.active},get log(){return talk.log},
+  get wind(){return wind.state},get speech(){return talk.active},get speechVisible(){return speechView.shown},say:(id,kind,text)=>talk.speak(id,kind,text),clearSpeech:()=>talk.cancel(),get log(){return talk.log},
   get capstan(){return {angle:world.capstan.rotation.y,position:world.capstan.position.toArray()}},get paused(){return paused},get pose(){return {yaw,tilt,zoom,scale,spread,follow,panX,panY}},get camera(){return camera},get stats(){return renderer.info.render}};
 let prev=performance.now(),contextLost=false;
 stage.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;$('failure').hidden=false;$('failure').textContent='画面资源已暂停，正在恢复；也可刷新页面重试。';});

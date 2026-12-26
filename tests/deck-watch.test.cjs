@@ -7,7 +7,7 @@ const R=require('../src/deck-roster.js');
 
 test('All sixteen portraits match unique, playable 1,000-line books plus combat calls',()=>{
   const ctx=vm.createContext({});ctx.window=ctx;
-  for(const k of ['roster','lines-a','lines-b','voices','watch','signals','talk'])
+  for(const k of ['roster','sea-talk','signals','talk'])
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/deck-'+k+'.js'),'utf8'),ctx);
   const {DeckLines,DeckTalk,DeckSignals}=ctx,already=new Set();
   const b=battle(null);

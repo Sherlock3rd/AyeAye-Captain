@@ -10,14 +10,19 @@ const rank={patrol:0,chat:0,reply:1,cheer:10,manual:5,wind:3,trim:5,storm:2,leak
   critical:14,danger:12,hit:8,takeover:10,helm:9,loaded:4,station:4,
   pump:5,fire:6,rescue:6,injured:7,retreat:5};
 function create(library){
-  const bags=new Map(),log=[],previous=[],pending=new Map();
+  const bags=new Map(),log=[],previous=[],pending=new Map(),live=new Map();
   let active=null,now=0,nextIdle=1.8,nextWeather=12,serial=0,turn=0,windChange=0,weather=0,nextWind=0;
   let hazard=0,impacts=0,nextHit=0,nextHazard=0,reporterIndex=0;
   const forecast=['calm','swell','storm','cross','squall','giant'];
-  const options=(id,k)=>library[id]?.lines[k]||root.DeckSignals?.pools[id]?.[k];
+  const options=(id,k)=>library[id]?.stageLines?.[k]||library[id]?.lines[k]||root.DeckSignals?.pools[id]?.[k];
   const replies=[];
   const replyText=(id,target)=>{const bag=choose(id,'reply');return bag?bag.replace('{to}',library[target]?.name||''):null};
-  const priority=e=>e.command?20:rank[e.kind]??6;
+  const daily=new Set([...Object.keys(root.DeckRoutine?.labels||{}),'deck','flag','clothes','angling']);
+  const priority=e=>urgency(e.kind)+(e.command?20:rank[e.kind]??(daily.has(e.kind)?2:6));
+  function present(entry){
+    const old=live.get(entry.id);
+    if(!old||old.until<=now||priority(entry)>=priority(old))live.set(entry.id,{...entry,start:now,until:now+Math.min(7,Math.max(3,entry.text.length*.18))});
+  }
   function choose(id,kind){
     const key=id+'/'+kind,lines=options(id,kind);
     let bag=bags.get(key);
@@ -30,6 +35,12 @@ function create(library){
       }
       if(bag.items.at(-1)===bag.last)bag.items.push(bag.items.shift());
     }
+    // Avoid another version of the same call while an alternative remains.
+    const beat=s=>s?.split(/[，。！？]/,1)[0];
+    if(bag.last&&beat(bag.items.at(-1))===beat(bag.last)){
+      const alt=bag.items.findIndex(v=>beat(v)!==beat(bag.last));
+      if(alt>=0)bag.items.push(bag.items.splice(alt,1)[0]);
+    }
     return bag.last=bag.items.pop();
   }
   function say(id,kind,command=false,text=null,target=null){
@@ -38,20 +49,21 @@ function create(library){
     if(target!==null&&target!==undefined&&target!==id&&library[target]){entry.to=library[target].name;entry.toId=target}
     log.unshift(entry);
     if(log.length>90)log.pop();
+    present({...entry,command});
     if(command){
       pending.delete(id);
-      active={...entry,command:true,start:now,until:now+Math.max(2.35,entry.text.length*.14)};
+      if(!active||priority({...entry,command:true})>=priority(active))active={...entry,command:true,start:now,until:now+Math.max(2.35,entry.text.length*.14)};
       nextIdle=now+6;
     }else if(!pending.has(id)||priority(pending.get(id))<=priority(entry))pending.set(id,entry);
   }
-  function speak(id,kind,text=null,target=null){say(id,kind,id===6,text,target)}
+  function speak(id,kind,text=null,target=null){say(id,kind,id===6&&!daily.has(kind),text,target)}
   function update(dt,crew,tasks,modules,sea,wind,damage,flood){
     if(!(dt>0))return;
     now+=dt;
     const idle=[];
     for(let i=0;i<tasks.length;i++){
       const t=tasks[i],old=previous[i],kind=t.kind;
-      if(kind==='patrol')idle.push(i);
+      if(kind==='patrol'&&!t.injured)idle.push(i);
       const changed=!old||old.kind!==kind||old.id!==t.targetId;
       if(changed||old.working!==t.working){
         const sealed=old?.kind==='patch'&&modules.some(m=>m.id===old.id&&m.patched);
@@ -59,13 +71,13 @@ function create(library){
           !(pending.get(i)?.kind in (root.DeckSignals?.labels||{})))pending.delete(i);
         if(sealed)say(i,'sealed');
         if(kind==='patch'&&(changed||t.working))say(i,t.working?'patch':'leak');
-        else if(changed&&['manual','injured','retreat'].includes(kind))say(i,kind,false,null,kind==='manual'&&i!==6?6:null);
+        else if(changed&&(['injured','retreat'].includes(kind)||kind==='manual'&&!crew[i]?.autonomousOrder))say(i,kind,false,null,kind==='manual'&&i!==6?6:null);
         else if(t.working&&['pump','trim','rescue','fire','refit'].includes(kind))say(i,kind);
       }
       previous[i]={kind,id:t.targetId,working:t.working};
     }
     const full=!!library[7];
-    if(full&&idle.length)idle.push(6,7);
+    if(full&&idle.length)for(const id of [6,7])if(tasks[id]?.kind==='bridge'&&!tasks[id].injured&&!idle.includes(id))idle.push(id);
     if(windChange!==wind.revision){
       windChange=wind.revision;
       const speaker=tasks.findIndex(t=>t.kind==='trim'&&!t.working);
@@ -79,7 +91,7 @@ function create(library){
       const reporter=()=>{
         for(let n=0;n<crew.length;n++){
           const id=reporterIndex++%crew.length;
-          if(!tasks[id]?.injured&&library[id])return id;
+          if(!tasks[id]?.injured&&!['rest','sick','treat','descend'].includes(tasks[id]?.kind)&&library[id])return id;
         }
         return -1;
       };
@@ -100,14 +112,19 @@ function create(library){
       say(idle[turn++%idle.length],'storm');nextWeather=now+21;
     }
     weather=sea.sea;
+    const stale=e=>daily.has(e.kind)&&tasks[e.id]?.kind!==(e.kind==='angling'?'fishing':e.kind);
+    for(const [id,e] of live)if(now>=e.until||stale(e)||!crew[id]||crew[id].dead||
+      (now-e.start>1.2&&(['patch','fire','trim','pump','rescue'].includes(e.kind)&&!tasks[id]?.working||e.kind==='leak'&&tasks[id]?.working)))live.delete(id);
+    if(active&&stale(active))active=null;
+    for(const [id,e] of pending)if(stale(e))pending.delete(id);
     if(active&&(now>=active.until||now-active.start>1.2&&
       (active.kind==='leak'&&tasks[active.id].working||
        ['patch','fire','trim','pump','rescue'].includes(active.kind)&&!tasks[active.id].working)))active=null;
     for(const [id,e] of pending)if(now-e.time>(e.kind==='reply'?6:4.4))pending.delete(id);
     if(!active&&!pending.size&&now>=nextIdle&&idle.length){
       const id=idle[turn++%idle.length],p=crew[id];
-      const friend=idle.find(j=>j!==id&&crew[j].deck===p.deck&&Math.abs(crew[j].x-p.x)<110);
-      const chat=friend!==undefined||turn%3===0;
+      const friend=idle.find(j=>j!==id&&crew[j].deck===p.deck&&Math.hypot(crew[j].x-p.x,(crew[j].z||0)-(p.z||0))<110);
+      const chat=friend!==undefined;
       say(id,chat?'chat':'patrol',false,null,chat&&friend!==undefined?friend:null);
       if(chat&&friend!==undefined&&options(friend,'reply')?.length)replies.push({at:now+1.2,id:friend,to:id,kind:'reply',ttl:6});
       nextIdle=now+8;
@@ -121,25 +138,27 @@ function create(library){
       const pq=rank[q.kind]??6,answering=active&&active.id===q.to&&q.kind==='reply';
       if(answering||active&&!(pq>priority(active)&&now-active.start>1.3)||[...pending.values()].some(e=>priority(e)>=pq))break;
       replies.splice(r,1);
-      if(!tasks[q.id]||tasks[q.id].injured||!library[q.id]){r--;continue}
+      if(!tasks[q.id]||tasks[q.id].injured||!library[q.id]||(!q.text&&(!idle.includes(q.id)||!idle.includes(q.to)||crew[q.id].deck!==crew[q.to].deck||Math.hypot(crew[q.id].x-crew[q.to].x,(crew[q.id].z||0)-(crew[q.to].z||0))>110))){r--;continue}
       const text=q.text||replyText(q.id,q.to);if(!text){r--;continue}
       const entry={id:q.id,kind:q.kind,time:now,name:library[q.id].name,text,to:library[q.to]?.name||'',toId:q.to,serial:++serial};
       pending.set(q.id,entry);log.unshift({...entry});if(log.length>90)log.pop();
+      present(entry);
       break;
     }
     const first=[...pending.values()].sort((a,b)=>priority(b)-priority(a)||a.time-b.time)[0];
     if(first&&(!active||priority(first)>priority(active)&&
-       (priority(active)<3||now-active.start>1.3))){
+       (urgency(first.kind)>urgency(active.kind)||priority(active)<3||now-active.start>1.3))){
       active={...first,start:now,until:now+Math.max(2.55,first.text.length*.2)};
       pending.delete(first.id);
       nextIdle=Math.max(nextIdle,now+6);
     }
   }
-  function cancel(){active=null;pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
+  function cancel(){active=null;live.clear();pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
   // Queue an answer from `id` to `to` once the current line has finished.
   function respond(id,to,text=null,kind='reply',delay=1,ttl=6){if(library[id]&&id!==to)replies.push({at:now+delay,id,to,text,kind,ttl})}
-  return {update,cancel,speak,respond,log,get active(){return active}};
+  return {update,cancel,speak,respond,log,get active(){return active},get visible(){return [...live.values()].sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial)}};
 }
-const api={create,labels};
+function urgency(kind){return ['critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
+const api={create,labels,urgency};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTalk=api;
 })(typeof window==='undefined'?globalThis:window);

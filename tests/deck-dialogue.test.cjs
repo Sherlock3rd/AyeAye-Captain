@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const ctx={};ctx.window=ctx;
-for(const key of ['roster','lines-a','lines-b','voices','watch','signals','routine','routine-lines','dialogue','talk'])
+for(const key of ['roster','sea-talk','signals','routine','routine-lines','dialogue','talk'])
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','src','deck-'+key+'.js'),'utf8'),ctx,{filename:key});
 const {DeckLines,DeckTalk,DeckDialogue}=ctx;
 const A=require('../src/deck-adventure.js');

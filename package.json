@@ -1,12 +1,13 @@
 {
   "name": "captaindemo",
-  "version": "0.18.0",
+  "version": "0.21.0",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
     "build:decks": "node build-decks.cjs",
     "build:manual": "node build-crew.cjs && node build-duel.cjs",
+    "test:poses": "node tests/voices-poses-browser.cjs",
     "test:duel": "node tests/duel-browser.cjs",
     "test:manual": "node tests/duel-manual.cjs",
     "test:life": "node tests/life-browser.cjs",
@@ -20,7 +21,9 @@
     "test:voyage": "node tests/voyage-management-browser.cjs",
     "test:seafaring": "node --test tests/deck-seafaring*.test.cjs && node tests/seafaring-v016-browser.cjs",
     "test:interactions": "node tests/interactions-browser.cjs",
-    "test:journal": "node --test tests/deck-journal.test.cjs && node tests/journal-browser.cjs && node tests/journal-navigation-browser.cjs"
+    "test:journal": "node --test tests/deck-journal.test.cjs && node tests/journal-browser.cjs && node tests/journal-navigation-browser.cjs",
+    "test:ui": "node tests/ui-consolidation-browser.cjs",
+    "test:speech": "node --test tests/deck-speech.test.cjs && node tests/speech-browser.cjs"
   },
   "description": "Aye Aye Captain / 是的，船长 · nemesis 双船海战与接舷试玩版",
   "devDependencies": {

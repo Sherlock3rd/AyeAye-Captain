@@ -5,12 +5,12 @@ const ctx={};ctx.window=ctx;
 const load=key=>vm.runInNewContext(fromRoot('src','deck-'+key+'.js'),ctx,{filename:key});
 load('roster');load('lines-a');load('lines-b');
 const source=structuredClone(ctx.window.DeckLines);
-load('voices');load('watch');load('signals');load('routine');load('routine-lines');load('talk');
+load('sea-talk');load('signals');load('routine');load('routine-lines');load('dialogue');load('talk');
 const {DeckLines:crew,DeckVoiceLabels:extra,DeckTalk:talk}=ctx.window;
 const {labels}=talk;
 const normalize=t=>t.replace(/[\p{P}\s]/gu,'');
 
-test('The offline book preserves all 672 original lines, 16 × 1,000 distinct lines plus battle calls',()=>{
+test('The offline book checks the revised watch, 16 × 1,000 distinct lines plus battle calls',()=>{
   assert.deepEqual(Array.from(crew,c=>c.name),[...source.map(c=>c.name),'船长','岑舟',...Array.from(ctx.DeckRoster.reserve(),c=>c.name)]);
   assert.equal(Object.keys(labels).length,41);
   assert.equal(Object.keys(extra).length,27);
@@ -21,7 +21,7 @@ test('The offline book preserves all 672 original lines, 16 × 1,000 distinct li
     const before=unique.size;
     for(const [category,group] of Object.entries(person.lines)){
       const original=source[id]?.lines[category];
-      if(original)assert.deepEqual(Array.from(group.slice(0,8)),original);
+      if(original)assert.ok(original.every(text=>!group.includes(text)),category);
       const short=['patrol','chat','manual','wind','trim'].includes(category);
       assert.equal(group.length,short?20:25);
       for(const line of group){
@@ -37,10 +37,12 @@ test('The offline book preserves all 672 original lines, 16 × 1,000 distinct li
   const book=fromRoot('docs','crew.md').split(/\r?\n/).filter(l=>l.startsWith('- '));
   const topics=Object.keys({...labels,...ctx.DeckSignals.labels});
   const expected=Array.from(crew,(c,i)=>topics.flatMap(key=>
-    Array.from(c.lines[key]||ctx.DeckSignals.pools[i][key]||[],line=>'- '+line))).flat();
-  assert.equal(expected.length,16488);
+    Array.from(c.stageLines?.[key]||c.lines[key]||ctx.DeckSignals.pools[i][key]||[],line=>'- '+line))).flat();
+  assert.equal(expected.length,14680);
   for(let id=0;id<16;id++)assert.equal(ctx.DeckSignals.pools[id].fishing.length,5);
-  for(const [kind,lines] of Object.entries(ctx.DeckRoutine.lines))for(let id=0;id<16;id++)assert.deepEqual(Array.from(ctx.DeckSignals.pools[id][kind]),Array.from(lines));
+  for(const kind of ['light','eat','rest','sick','meeting','deck','pet','clothes','angling','flag','treat','reply','fishing','patient']){
+    for(const phase of ctx.DeckSignals.pools[0][kind].keys())assert.equal(new Set(ctx.DeckSignals.pools.map(p=>p[kind][phase])).size,16,kind);
+  }
   assert.equal(book.length,expected.length);
   assert.deepEqual(book,expected);
 });
@@ -66,7 +68,7 @@ test('Every captain order names its actual action and the opposite battery is ne
 
 test('The running speech selector can exhaust every new group without repeats',()=>{
   const player=talk.create(crew);
-  for(const [id,c] of crew.entries())for(const [kind,lines] of Object.entries(c.lines)){
+  for(const [id,c] of crew.entries())for(const [kind,lines] of Object.entries({...c.lines,...c.stageLines})){
     const emitted=new Set();
     for(let i=0;i<lines.length;i++){
       player.speak(id,kind);

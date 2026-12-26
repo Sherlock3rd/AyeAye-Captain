@@ -182,7 +182,7 @@ function create(roster, clearance) {
         !Number.isFinite(x) || !Number.isFinite(z)) return null;
     if(c.id!==6&&privateRoom(deck,x,z))return null;
     if (c === captain) {steered = false;if(!options.autonomous)c.inputSerial=(c.inputSerial||0)+1;}
-    c.ordered = true;
+    c.ordered = true;c.autonomousOrder=!!options.autonomous;
     if(options.berth){const target=reachable(deck,x,z);c.path=route(c,target);facing(c);return target;}
     return send(c,deck,x,z);
   }
@@ -208,7 +208,7 @@ function create(roster, clearance) {
     const target = destination(c,exit.deck,exit.deck === -1 ? 116 : exit.x,0);
     const approach = between ? [] : acrossDeck(c,flight[entry]);
     c.path = [...approach,exit,...acrossDeck(exit,target)];
-    c.ordered = true;
+    c.ordered = true;c.autonomousOrder=false;
     if (c === captain) steered = false;
     facing(c);
     return target;
@@ -274,7 +274,7 @@ function create(roster, clearance) {
       facing(c);
       return point(c.deck,c.x,c.z);
     }
-    c.ordered = false;
+    c.ordered = false;c.autonomousOrder=false;
     duty.set(c,{wait:1,away:false});
     const {deck,home} = watches[id];
     return send(c,deck,...home);

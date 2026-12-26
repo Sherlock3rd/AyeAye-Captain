@@ -5,12 +5,13 @@ const {crew,labels,total}=require('./build-crew.cjs');
 const escape=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const inline=t=>escape(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<code>$1</code>');
 const image=p=>'data:image/png;base64,'+read('docs/'+p,'base64');
-let html='',table=false,index=0;
+let html='',table=false,index=0;const headings={};
 for(const line of read('docs/duel.md').split(/\r?\n/)){
   if(table&&!line.startsWith('|')){table=false;html+='</table></div>'}
   if(!line||line.startsWith('# ')||line.startsWith('['))continue;
   if(line.startsWith('## 构建'))break;
   if(line.startsWith('## ')){
+    headings[line.slice(3)]=index+1;
     html+='<h2 id="part-'+(++index)+'"><small>'+String(index).padStart(2,'0')+'</small>'+escape(line.slice(3))+'</h2>';
   }else if(line.startsWith('|')){
     if(/^\|[ :|-]+$/.test(line))continue;
@@ -47,10 +48,10 @@ main>h2:first-child{border:0;margin-top:0;padding-top:0}
 @media(max-width:480px){header strong{font-size:19px}nav{gap:10px}td,th{min-width:120px}}
 @media(max-width:560px){.filters{grid-template-columns:1fr 1fr}input{grid-column:span 2}#results article{grid-template-columns:70px 1fr}article div{grid-column:span 2}}
 </style></head><body>
-<header><div><strong>Aye Aye Captain &nbsp; / &nbsp; nemesis</strong><h1>双船海战手册与船员志</h1><nav><a href="../decks.html">开始试玩</a><a href="#part-3">瞄准与炮击</a><a href="#part-5">接舷战</a><a href="#voice">检索 16 人台词 ↓</a></nav></div></header>
+<header><div><strong>Aye Aye Captain &nbsp; / &nbsp; nemesis</strong><h1>双船海战手册与船员志</h1><nav><a href="../decks.html">开始试玩</a><a href="#part-1">认认船员</a><a href="#part-${headings['火炮、瞄准与落点']}">瞄准与炮击</a><a href="#part-${headings['接舷战']}">接舷战</a><a href="#voice">检索 16 人台词 ↓</a></nav></div></header>
 <main>${html}
 <h2 id="voice"><small>${String(index+1).padStart(2,'0')}</small>船员志</h2>
-<p>按人物、情境和关键词筛选，查看同一口令下船长如何发令、水手如何应答。16 人各有 1000 句基础台词，另有 ${total-16000} 条海战、避礁和抢修用语。部分台词由角色短句与场景短句组合，游戏内按实际分工触发。</p>
+<p>按人物、情境和关键词筛选，查看同一口令下船长如何发令、水手如何应答。16 人当前使用 ${total} 句台词，六类常用情境改用 192 句逐角色编写的完整对白。气泡锚定人物头顶，不可见时隐藏；紧急气泡红金高亮并优先显示。同屏上限在调试面板设置。</p>
 <div class="filters"><select id="person" aria-label="人物"><option value="">全部人物</option></select>
 <select id="topic" aria-label="情境"><option value="">全部情境</option></select><input type="search" id="find" placeholder="搜索台词，例如「链弹」" aria-label="搜索台词"></div>
 <p id="bio"></p><div class="count"><b id="total"></b><div><button id="prev">上一页</button> <button id="next">下一页</button></div></div>

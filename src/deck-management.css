@@ -34,3 +34,10 @@ body.captain-hud #chart{display:block;width:100%;height:auto;border:1px solid #7
 }
 
 #crew-detail{scroll-margin-top:160px}
+
+#crew-detail progress{width:100%;accent-color:#b7c393}
+#behavior-body{margin:20px 24px;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+#behavior-body .behavior-row{padding:10px 14px;margin:10px 0;background:#303831;border:1px solid #5e6659}
+#behavior-body h4{margin:0;color:#e8d6a2}#behavior-body p{margin:6px 0}
+#journal-voyage{margin:18px 24px;color:#c6cebd;font-size:13px}
+#journal-encounters{margin:20px 24px;padding-top:12px;border-top:1px solid #5e6659;font-size:13px}

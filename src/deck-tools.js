@@ -124,7 +124,7 @@ function haul(gear,puppet,clock,station,crew){
   body.position.y=-pull*1.46;
   // Match the moving grip to the hands, extending the line to the actual
   // capstan even if an occupied station left the worker one space to the side.
-  const height=10-4.08*cos(angle),reach=4.08*sin(angle);
+  const height=10-4*cos(angle),reach=4*sin(angle);
   const rise=7-height,run=hypot(dx,dz)-reach;
   const {grip,line}=gear;
   grip.visible=line.visible=true;
@@ -171,15 +171,11 @@ function create(world,sailors){
       const puppet=sailors[i],gear=tools[i],job=tasks[i];
       if(gear.hammer)gear.hammer.chips.visible=gear.hammer.slats.visible=gear.hammer.mallet.visible=false;
       if(gear.rope)gear.rope.grip.visible=gear.rope.line.visible=false;
-      if(!puppet.root.visible||!job?.working||job.injured)continue;
+      if(!puppet.root.visible||!job?.working||job.injured||crew[i].moving)continue;
       if(job.kind==='refit'){
-        const c=crew[i],arm=puppet.parts.armR;
+        const c=crew[i];
         gear.hammer??=makeHammer(puppet);
-        gear.hammer.mallet.visible=true;
-        puppet.root.rotation.y=atan2(job.x-c.x,(job.targetId==='rudder'?0:-10)-c.z);
-        arm.rotation.x=-1.8+.78*sin(clock*10);
-        puppet.parts.armL.rotation.x=-.95;
-        puppet.parts.body.position.y=-.8+.8*sin(clock*10);
+        hammer(gear.hammer,puppet,clock,i,{x:job.x,z:job.targetId==='rudder'?0:-10},c,matrix);
       }else if(job.kind==='patch'){
         const plank=modules.find(m=>m.id===job.targetId);
         if(!plank||plank.patched)continue;

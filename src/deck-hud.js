@@ -65,19 +65,19 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   overview.textContent='全船生活士气 '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' / 100 · '+sim.crew.length+'人 · 生病 '+r.state.needs.filter(n=>n.sick).length+'人 · 受伤 '+rescue.state.tasks.filter(t=>t.injured).length+'人';
   for(const c of sim.crew){const b=$('crew-card-'+c.id);const portrait=document.querySelector('#team [data-id="'+c.id+'"] img')?.src;const face=(portrait?'<img alt="" src="'+portrait+'">':'')+'<span><b>'+c.name+'</b><small>'+(roles[c.role]||c.role)+' · 士气 '+values[c.id]+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId)}
   crewOverview.setAttribute('aria-pressed',crewId===null);
-  if(crewId===null){detail.innerHTML='<div class="dossier-kicker">NEMESIS / 人员配置</div><h3>船员总览</h3><p>点击左侧任一船员，查看个人档案、实时需求和当前行动。</p><div class="crew-table">'+sim.crew.map(c=>{const n=r.state.needs[c.id],t=rescue.state.tasks[c.id];return '<button data-person="'+c.id+'"><b>'+c.name+'</b><span>'+(roles[c.role]||c.role)+'</span><span>'+(t.injured?'受伤':n.sick?'生病':'健康')+'</span><span>'+(t.action||'值守')+'</span></button>'}).join('')+'</div>';detail.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{crewId=Number(b.dataset.person);renderCrew()});return;}
+  if(crewId===null){detail.innerHTML='<div class="dossier-kicker">NEMESIS / 人员配置</div><h3>全船正在执行</h3><p>点击左侧任一船员，查看个人档案、实时需求和当前行动。</p><div class="crew-table">'+sim.crew.map(c=>{const n=r.state.needs[c.id],t=rescue.state.tasks[c.id];return '<button data-person="'+c.id+'"><b>'+c.name+'</b><span>'+(roles[c.role]||c.role)+'</span><span>'+(t.injured?'受伤':n.sick?'生病':'健康')+'</span><span>'+(t.action||'值守')+'</span></button>'}).join('')+'</div>';detail.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{crewId=Number(b.dataset.person);renderCrew()});return;}
   const c=sim.crew[crewId],n=r.state.needs[crewId],t=rescue.state.tasks[crewId];
   const portrait=document.querySelector('#team [data-id="'+crewId+'"] img')?.src;
   const meter=(name,value)=>'<div class="crew-meter"><span>'+name+'</span><b>'+Math.round(value)+' / 100</b><meter max="100" value="'+value+'"></meter></div>';
   const j=r.jobs.get(crewId),job=j?.kind==='rest'&&j.pose==='sleep'?j.name:t?.action||'舵楼值守';
-  const html='<div class="dossier-kicker">PERSONNEL / 船员 '+String(crewId+1).padStart(2,'0')+'</div><div class="dossier-person">'+(portrait?'<img alt="'+c.name+'" src="'+portrait+'">':'')+'<div><h3>'+c.name+'</h3><p>'+(roles[c.role]||c.role)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',values[c.id])+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('瞄准',c.aim??DeckRoster.aim[c.id])+'</div><h4>当前任务</h4><p>'+job+'</p><p class="muted">'+(t?.reason||'保持岗位')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+(roles[c.role]||c.role)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z)+'</div><button id="crew-locate">定位此船员 →</button>';
+  const html='<div class="dossier-kicker">PERSONNEL / 船员 '+String(crewId+1).padStart(2,'0')+'</div><div class="dossier-person">'+(portrait?'<img alt="'+c.name+'" src="'+portrait+'">':'')+'<div><h3>'+c.name+'</h3><p>'+(roles[c.role]||c.role)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',values[c.id])+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('瞄准',c.aim??DeckRoster.aim[c.id])+'</div><h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+(roles[c.role]||c.role)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z)+'</div><button id="crew-locate">定位此船员 →</button>';
 
   if(detail.innerHTML!==html)detail.innerHTML=html;
   $('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }
  const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；自动缩放显示任务点与航行目标。</p>');
  mapOpen.onclick=()=>{clearInput();renderMap();map.showModal()};$('chart-close').onclick=()=>map.close();
- for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();draw()});
+ for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();if(id==='routine-open')renderCrew();draw()});
  let chartTransform=null;
  $('chart').onclick=e=>{
   if(!chartTransform)return;
@@ -123,15 +123,24 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
  mapSide.append($('chart-position'));const weatherControl=make('button','weather-auto','海域天气：自动',mapSide);weatherControl.onclick=()=>{voyage.state.autoWeather=!voyage.state.autoWeather;draw()};
  const mapLegend=make('div','map-regions',voyage.regions.map(r=>'<p><i style="background:'+r.color+'"></i><b>'+r.name+'</b><small>'+DeckMotion.profiles[r.sea]+'</small></p>').join(''),mapSide);
  const encounterList=make('div','map-encounters','',mapSide);
- const tasksOpen=make('button','tasks-open','任务',nav);iconButton(tasksOpen,'任务预览',icon('<path d="M5 3h14v18H5ZM8 8h8M8 12h8M8 16h5"/>'));
- const taskPanel=make('dialog','tasks-panel','');workspace(taskPanel,'任务预览','当前航行 / 全船岗位 / 战斗记录');
- const taskLayout=make('div','task-layout','',taskPanel),taskList=make('div','task-list','',taskLayout),taskDetail=make('aside','task-detail','',taskLayout);let taskActor=null;
- tasksOpen.onclick=()=>{clearInput();renderTasks();taskPanel.showModal()};
- function renderTasks(){
-  taskList.innerHTML='<h3>全船正在执行</h3>'+sim.crew.map(c=>'<button data-task="'+c.id+'"><b>'+c.name+'</b><span>'+(rescue.state.tasks[c.id]?.action||'值守')+'</span></button>').join('');
-  taskList.querySelectorAll('button').forEach(b=>b.onclick=()=>{taskActor=Number(b.dataset.task);renderTasks()});
-  const c=sim.crew[taskActor],t=rescue.state.tasks[taskActor];
-  taskDetail.innerHTML='<small>VOYAGE / 第 '+life.state.day+' 日</small><h3>'+voyage.state.region.name+'</h3><p>航程 '+motion.state.distance.toFixed(2)+' 海里 · '+motion.state.speed.toFixed(1)+' 节</p>'+(c?'<h4>'+c.name+' · '+(roles[c.role]||c.role)+'</h4><p>'+(t?.action||'值守')+'</p><p>'+(t?.reason||'保持岗位')+'</p><progress max="1" value="'+(t?.progress||0)+'"></progress>':'<p>选择一个岗位查看当前行动与执行原因。</p>')+'<h4>海域遭遇记录</h4>'+(voyage.state.history.map(h=>'<p>'+h.name+'：'+(DeckDuel.results[h.result]||h.result)+'</p>').join('')||'<p>暂无已结算遭遇</p>');
+ const behaviorOpen=make('button','behavior-open','行为树调试',$('debug-menu'));
+ const behaviorPanel=make('dialog','behavior-panel','');workspace(behaviorPanel,'行为树调试','当前执行节点 / 触发原因 / 工作进度');
+ behaviorOpen.setAttribute('aria-controls','behavior-panel');behaviorOpen.setAttribute('aria-haspopup','dialog');
+ const behaviorBody=make('div','behavior-body','<p>显示实际任务状态。窗口打开时航行暂停，关闭后继续运行。</p><h3>本船船员</h3>',behaviorPanel);
+ behaviorBody.append($('routine-crew'));$('routine-crew').hidden=false;
+ make('h3','enemy-behavior-title','敌船船员',behaviorBody);behaviorBody.append($('enemy-jobs'));
+ behaviorOpen.onclick=()=>{clearInput();renderBehavior();behaviorPanel.showModal()};
+ function renderBehavior(){
+  const root=$('routine-crew');root.replaceChildren();
+  for(const c of sim.crew){const t=rescue.state.tasks[c.id]||{},row=make('section','behavior-crew-'+c.id,'',root);row.className='behavior-row';
+   const title=make('h4','behavior-name-'+c.id,'',row);title.textContent=c.name+' · '+(roles[c.role]||c.role);
+   const node=make('p','behavior-node-'+c.id,'',row);node.textContent='执行节点：'+(t.kind||'bridge')+' → '+(t.action||'值守');
+   const reason=make('p','behavior-reason-'+c.id,'',row);reason.textContent='原因：'+(t.reason||'保持岗位');
+   const state=make('p','behavior-state-'+c.id,'',row);state.textContent=(c.moving?'移动中':t.working?'执行中':'等待 / 值守')+' · 进度 '+Math.round(Math.max(0,Math.min(1,t.progress||0))*100)+'%';
+  }
+  $('enemy-jobs').replaceChildren();
+  for(const d of duel.all)if(d.state.active&&d.state.foe){const title=document.createElement('h4');title.textContent=d.state.foe.name||'敌船';$('enemy-jobs').append(title);for(const c of d.state.foe.crew){const p=document.createElement('p');p.textContent='敌员'+(c.id+1)+'：'+(c.action||'值守');$('enemy-jobs').append(p)}}
+  if(!$('enemy-jobs').childElementCount)$('enemy-jobs').textContent='当前没有可查看的敌船';
  }
  let selectedStock='food';
  $('stock-list').onclick=e=>{const row=e.target.closest('[data-stock]');if(row){selectedStock=row.dataset.stock;renderStock()}};
@@ -149,7 +158,7 @@ window.DeckHud=function({life,living,sim,motion,helm,rescue,duel,channel,flood,v
   if(performance.now()-last<200)return;last=performance.now();
   if(living.panel.open)$('stock-list').innerHTML='<thead><tr><th>物资</th><th>储量</th><th>预计可用</th></tr></thead><tbody>'+Object.entries(DeckLife.names).map(([key,label])=>{const v=data.supplies(key,life.state.stock);return '<tr data-stock="'+key+'" data-level="'+v.level+'"><td>'+data.icon(key)+label+'</td><td>'+v.count+'</td><td>'+v.remaining+(v.level==='low'?' · 不足':'')+'</td></tr>'}).join('')+'</tbody>';
   if(living.panel.open)renderStock();
-  if(panel.open)renderCrew();if(taskPanel.open)renderTasks();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+({patrol:'巡逻中',engaged:'交战中',resolved:'已结束'})[s.status]+'</small></p>').join('');}
+  if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+({patrol:'巡逻中',engaged:'交战中',resolved:'已结束'})[s.status]+'</small></p>').join('');}
  }
  return {draw,map};
 };

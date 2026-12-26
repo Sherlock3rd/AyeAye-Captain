@@ -1,14 +1,17 @@
-window.DeckJournalView=function({journal,life,motion,hud,clearInput}){
+window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  const $=id=>document.getElementById(id),s=journal.state;
  const make=(tag,id,parent,html='')=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
  const button=make('button','journal-open',$('bottom-nav'),'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h15v18H4ZM8 3v18M11 7h5M11 11h5M11 15h3"/></svg>');
  button.className='hud-icon';button.title='船长日志';button.setAttribute('aria-label','船长日志');
- $('bottom-nav').insertBefore(button,$('tasks-open'));
  const panel=make('dialog','journal-panel',document.body);panel.className='management';
- panel.innerHTML='<div class="management-header"><div><small>NEMESIS / CAPTAIN’S LOG</small><h2>船长日志</h2><p>一日一页，把这趟航程记下来。</p></div><button id="captain-log-close" aria-label="关闭船长日志">关闭 ×</button></div><div id="journal-tabs" role="tablist"><button id="journal-tab-log" role="tab" aria-controls="journal-log">每日航行</button><button id="journal-tab-mission" role="tab" aria-controls="journal-mission">当前任务</button></div><section id="journal-log" role="tabpanel" aria-labelledby="journal-tab-log"><div id="journal-pages"><button id="journal-older">← 前一天</button><b id="journal-day"></b><button id="journal-newer">后一天 →</button></div><ol id="journal-events"></ol></section><section id="journal-mission" role="tabpanel" aria-labelledby="journal-tab-mission" hidden><small>运输委托 / TEST VOYAGE</small><h3>首航委托 · A → B</h3><p>从地点 A 运送 10 箱货物至地点 B。货物开局已装入舰船仓储；抵达并减速后自动交货。</p><div id="mission-state"></div><p id="mission-stock"></p><div class="journal-actions"><button id="mission-navigate">导航至地点 B</button><button id="mission-chart">在地图查看任务点</button><button id="mission-deliver">交付货物</button></div><p class="journal-note">本日志记录本次航程；刷新或重新开始会重置。查看日志和地图时暂停航行。</p></section>';
+ panel.innerHTML='<div class="management-header"><div><small>NEMESIS / CAPTAIN’S LOG</small><h2>船长日志</h2><p>每日航行 / 当前任务 / 遭遇记录</p></div><button id="captain-log-close" aria-label="关闭船长日志">关闭 ×</button></div><p id="journal-voyage"></p><div id="journal-tabs" role="tablist"><button id="journal-tab-log" role="tab" aria-controls="journal-log">每日航行</button><button id="journal-tab-mission" role="tab" aria-controls="journal-mission">当前任务</button></div><section id="journal-log" role="tabpanel" aria-labelledby="journal-tab-log"><div id="journal-pages"><button id="journal-older">← 前一天</button><b id="journal-day"></b><button id="journal-newer">后一天 →</button></div><ol id="journal-events"></ol><section id="journal-encounters"><h3>海域遭遇记录</h3><div id="journal-encounter-list"></div></section></section><section id="journal-mission" role="tabpanel" aria-labelledby="journal-tab-mission" hidden><small>运输委托 / TEST VOYAGE</small><h3>首航委托 · A → B</h3><p>从地点 A 运送 10 箱货物至地点 B。货物开局已装入舰船仓储；抵达并减速后自动交货。</p><div id="mission-state"></div><p id="mission-stock"></p><div class="journal-actions"><button id="mission-navigate">导航至地点 B</button><button id="mission-chart">在地图查看任务点</button><button id="mission-deliver">交付货物</button></div><p class="journal-note">本日志记录本次航程；刷新或重新开始会重置。查看日志和地图时暂停航行。</p></section>';
  let tab='log',pageDay=null;
  const time=t=>t>=86400?'日终':String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0');
  function refresh(){
+  $('journal-voyage').textContent='第 '+life.state.day+' 日 · '+voyage.state.region.name+' · 航程 '+motion.state.distance.toFixed(2)+' 海里 · '+motion.state.speed.toFixed(1)+' 节';
+  const encounters=$('journal-encounter-list');encounters.replaceChildren();
+  for(const h of voyage.state.history){const p=document.createElement('p');p.textContent=h.name+'：'+(DeckDuel.results[h.result]||h.result);encounters.append(p)}
+  if(!encounters.childElementCount)encounters.textContent='暂无已结算遭遇';
   $('journal-log').hidden=tab!=='log';$('journal-mission').hidden=tab!=='mission';
   for(const t of ['log','mission']){$('journal-tab-'+t).setAttribute('aria-selected',String(tab===t));$('journal-tab-'+t).tabIndex=tab===t?0:-1}
   const page=s.days.find(d=>d.day===pageDay)||s.days[0];pageDay=page.day;

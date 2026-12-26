@@ -108,7 +108,12 @@ function create(world,sailors){
       const haul=job.kind==='anchor';
       if(!haul&&!['load','battle','standDown'].includes(job.kind))continue;
       if(!job.working&&job.kind!=='battle')continue;
-      if(haul&&job.working){const a=(orders.anchor==='weigh'?1-f:f)*8*PI+PI; m.root.position.x=465+Math.sin(a)*13;m.root.position.z=20+Math.cos(a)*13;m.root.rotation.y=a+Math.PI/2;m.parts.armL.rotation.x=m.parts.armR.rotation.x=-1.2;m.parts.body.rotation.x=.2;m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
+      if(haul&&job.working){const a=(orders.anchor==='weigh'?1-f:f)*8*PI+PI; const dir=orders.anchor==='weigh'?-1:1;
+        const reach=Math.sqrt(12);
+        m.root.position.x=465+Math.sin(a)*10-dir*Math.cos(a)*reach;
+        m.root.position.z=20+Math.cos(a)*10+dir*Math.sin(a)*reach;
+        m.root.rotation.y=a+dir*Math.PI/2;
+        m.parts.armL.rotation.x=m.parts.armR.rotation.x=-Math.PI/3;m.parts.body.position.y=0;m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
       const z=haul?33:job.side*(StackShip.slice(job.deck?-16:0).beam(job.gunX)-13);
       m.root.rotation.y=atan2((haul?476:job.gunX)-c.x,z-c.z);
       if(job.kind==='battle')continue;

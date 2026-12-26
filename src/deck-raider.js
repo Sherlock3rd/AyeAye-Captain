@@ -241,6 +241,7 @@ function create(scene,world,sailors){
   }
   const lineStart=new T.Vector3(),lineEnd=new T.Vector3();
   const blue=sailors.map(()=>new T.Vector3());
+  const speechHeads=new Map();
   function boarding(d,s,crew,tasks){
     const tied=d.melee||d.phase==='grapple';
     const time=s.time,side=d.side;
@@ -282,9 +283,7 @@ function create(scene,world,sailors){
         sailor.root.position.copy(p).applyMatrix4(inverse);
         sailor.root.rotation.y=side>0?0:PI;
         sailor.parts.armR.rotation.x=-1.35-.9*sin(time*8+i);
-        const h=m.choice==='guard'?16:11+sin(time*8+i)*6;
-        lineStart.set(p.x+4,p.y+13,p.z+side*6);lineEnd.set(p.x+6,p.y+h+7,p.z+side*17);
-        if(job.weapon!=='musket')bar(lineStart,lineEnd,1.6,2,0xf5e7ca);
+        // DeckCrewPresence renders the single wrist-bound weapon.
       }
     }
     for(let i=0;i<(d.foe.crew?.length||6);i++){
@@ -293,14 +292,25 @@ function create(scene,world,sailors){
       const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;
       const z=tied?side*(row?4:15)+side*retreat:actor?.z??(row?26:-26);
-      const p=onBrig(x,z,-18+abs(sin(time*(tied?7:2)+i))*1.3);
+      const p=onBrig(x,z,-18+(actor?.moving||tied?abs(sin(time*7+i))*1.3:0));
       const {x:u,y,z:v}=p;
+      speechHeads.set(i,{head:new T.Vector3(u,y+24,v),samples:[new T.Vector3(u,y+19,v),new T.Vector3(u-3,y+16,v),new T.Vector3(u+3,y+16,v)]});
       const stride=actor?.moving?sin(time*11+i)*3:actor?.node==='repair'||actor?.node==='fire'?sin(time*6+i)*2:actor?.node==='attack'?sin(time*3+i)*1.4:0;
-      box(u-2,y+3,v+stride,3,6,4,0x282434);box(u+2,y+3,v-stride,3,6,4,0x282434);
+      const step=actor?.moving?stride:0;box(u-2,y+3,v+step,3,6,4,0x282434);box(u+2,y+3,v-step,3,6,4,0x282434);
       box(u,y+9,v,8,8,6,0x952138);box(u,y+7,v,9,2,7,0x222438);
       box(u,y+16,v,7,6,7,0xe6a466);box(u,y+20,v,9,3,8,0x542230);
       box(u+4,y+18,v,3,4,4,0xe03139);
       box(u-5,y+10,v-stride,3,7,3,0xe6a466);box(u+5,y+10,v+stride,3,7,3,0xe6a466);
+      if(!actor?.moving&&!tied){
+       if(actor?.node==='repair'){
+        lineStart.set(u+5,y+9,v+stride);lineEnd.set(u+5,y+13+stride*2,v+5);
+        bar(lineStart,lineEnd,1.6,1.6,0x965729);box(lineEnd.x,lineEnd.y,lineEnd.z,5,3,3,0x535054);
+       }else if(actor?.node==='fire'){
+        box(u+5,y+5,v+stride,5,5,5,0x995532);box(u+5,y+7.6,v+stride,4,1,4,0x64b9c5);
+       }else if(actor?.node==='attack'&&d.foe.reload>=3){
+        box(u+5,y+8,v+stride,4,4,4,0x222438);
+       }
+      }
       if(tied){
         const a=sin(time*7+i)*8;
         lineStart.set(u-4,y+11,v-side*5);lineEnd.set(u-6,y+16+a,v-side*14);
@@ -316,7 +326,7 @@ function create(scene,world,sailors){
   let lastTime=0,lastFoe=null,scarCount=-1,lastScar=null;
   const rudderPhysics=DeckPhysics.create();
   function draw(d,s,mode,crew,tasks){
-    n=0;mesh.visible=false;anchor.visible=d.active&&mode==='ship';
+    n=0;speechHeads.clear();mesh.visible=false;anchor.visible=d.active&&mode==='ship';
     if(!anchor.visible)return;
     const f=d.foe,r=(f.heading-s.heading)*rad,t=s.time;
     const dt=Math.max(0,Math.min(.13,t-lastTime));lastTime=t;
@@ -376,7 +386,7 @@ function create(scene,world,sailors){
     mesh.count=n;mesh.visible=!!n;
     if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
   }
-  return {draw,anchor};
+  return {draw,anchor,speechHeads};
 }
 return {create,brig};
 })();

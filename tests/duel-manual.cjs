@@ -62,6 +62,6 @@ fs.mkdirSync(artifacts,{recursive:true});
     assert.ok((await sel('#profile').innerText()).includes('隼尾'));
     await tab.screenshot({path:path.join(artifacts,(base?'live':'duel')+'-mobile-journal.png')});
     assert.deepEqual(errors,[]);
-    console.log('Handbook & game OK',base?'Pages':'offline',crew.length,'crew,',total,'lines, 7 screenshots, desktop + mobile');
+    console.log('Handbook & game OK',base?'Pages':'offline',crew.length,'crew,',total,'lines, 9 screenshots, desktop + mobile');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
