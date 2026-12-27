@@ -7,11 +7,11 @@ const indoor=key=>['board','market','crew','yard','story'].includes(key)?key+'In
 function route(from,to){const q=[[from]],seen=new Set([from]);while(q.length){const p=q.shift(),last=p.at(-1);if(last===to)return p.slice(1);for(const e of edges){const n=e[0]===last?e[1]:e[1]===last?e[0]:null;if(n&&!seen.has(n)){seen.add(n);q.push([...p,n]);}}}return [];}
 function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},onTalk=()=>{}}){
  const nodes=structuredClone(G.layout('a').nodes),locations=structuredClone(G.locations);
- const state={port:null,actors:[],residents:[],recalling:false,clock:0,service:null,talking:null,conversations:[],socialWait:3};
+ const state={port:null,actors:[],residents:[],recalling:false,urgent:false,recallSpeech:[],clock:0,service:null,talking:null,conversations:[],socialWait:3};
  const guards=new Set([1,3,4]);
  const random=a=>{a.seed=(Math.imul(a.seed,1664525)+1013904223)>>>0;return a.seed/4294967296};
  function actor(id,node,kind){const p=nodes[node];return {id,...p,node,path:[],kind,action:'歇脚',moving:false,heading:(id*2.4)%(Math.PI*2),seed:(id+31)*7919,speed:29+(id*13%14),stride:0,wait:1+id*.73,lane:(id%3-1)*6};}
- function enter(){state.port=ports.state.docked;Object.assign(nodes,structuredClone(G.layout(state.port).nodes));locations.dock={...nodes.dock};state.recalling=false;state.service=null;state.talking=null;state.conversations=[];state.socialWait=3;onEnter();state.actors=sim.crew.map(c=>actor(c.id,'ship',guards.has(c.id)?'guard':'disembark'));for(const c of sim.crew)c.portAway=false;
+ function enter(){state.port=ports.state.docked;Object.assign(nodes,structuredClone(G.layout(state.port).nodes));locations.dock={...nodes.dock};state.recalling=false;state.urgent=false;state.recallSpeech=[];state.service=null;state.talking=null;state.conversations=[];state.socialWait=3;onEnter();state.actors=sim.crew.map(c=>actor(c.id,'ship',guards.has(c.id)?'guard':'disembark'));for(const c of sim.crew)c.portAway=false;
   const names=state.port==='a'?['米拉','老珀','伊芙','罗恩','阿灯','诺拉','阿洛']:['赛拉','铜胡子','蒂雅','赫克','守灯人','林恩','凯恩'];
   state.residents=['board','market','crew','yard','story','square','dock'].map((node,i)=>Object.assign(actor(100+i,node,'resident'),{name:names[i],home:node,role:['委托官','商贩','酒馆老板','船匠','灯塔守望者','岛民','码头工'][i],stationary:i<5,wait:5+i*2,x:nodes[node].x+20,z:nodes[node].z+10}));for(const r of state.residents)if(indoor(r.home)!==r.home){r.node=indoor(r.home);r.x=nodes[r.home].x+(r.home==='crew'?-42:0);r.z=nodes[r.home].z+(r.home==='crew'?-57:-68);r.heading=r.home==='crew'?Math.PI/2:0;r.action=({board:'整理委托账册',market:'清点货架',crew:'擦拭吧台',yard:'打磨船板',story:'整理航海图'})[r.home];}go('dock');
  }
@@ -22,15 +22,26 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
  function canUse(key){const a=state.actors[6];return !!state.port&&!state.recalling&&ports.safe()&&a&&!a.moving&&serviceKey(a.node)===key;}
  function converse(id){const r=state.residents.find(r=>r.id===id);if(!r)return false;const key=locations[r.home]?r.home:'dock';if(!r.stationary)reroute(r,key);return go(key,id);}
  function dialogue(r){const other=state.port==='a'?'铁湾港':'晨潮港';return {title:r.name+' · '+r.role,lines:['欢迎来到'+ports.port().name+'，船长。',({board:'委托板上有捕鱼、运人、运货和清剿海盗的活。先备足补给，再接适合船员的航程。',market:'淡水、食物和木材都在集市。留点金币发工资，船员才有心情出海。',crew:'海上的人也要歇口气。招募、解雇和补发工资都来酒馆谈。',yard:'船壳、帆装和水泵都能检查。带伤出海可不划算。',story:'港口灯火入夜就亮。旧航海图的故事还没开始，眼下先把船照料好。',square:'我常去'+other+'走商。海峡外可不太平，遇上敌船要先脱离交战才能靠港。',dock:'港口周围是安全水域。召回岸上船员，收妥船锚后，再给舵手下航向。'})[r.home]],service:locations[r.home]&&r.home!=='dock'?r.home:null};}
- function recall(){if(!state.port||!ports.safe())return false;state.recalling=true;state.conversations=[];state.service=null;state.talking=null;for(const a of state.actors){if(!sim.crew[a.id].portAway)continue;reroute(a,'ship');a.kind='return';a.action='召回 · 沿栈桥返船';}return true;}
- function walk(a,dt){if(!a.path.length){a.moving=false;return;}const key=a.path[0],p=nodes[key],lane=key==='ship'||key==='gangway'||key.endsWith('Inside')||a.node.endsWith('Inside')||a.id===6?0:a.lane,tx=p.x+lane+(key.endsWith('Inside')&&a.id!==6?(a.id%3-1)*2:0),tz=p.z+(key==='square'?a.lane:key.endsWith('Inside')&&a.id!==6?a.id%3*3:0),dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),speed=a.id===6?85:a.speed,step=Math.min(d,dt*speed);a.moving=d>.01;let moved=0;if(d>.01){const aim=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(aim-a.heading),Math.cos(aim-a.heading));a.heading+=turn*(1-Math.exp(-dt*8));const next=G.move(state.port,a,{x:a.x+dx/d*step,z:a.z+dz/d*step});moved=Math.hypot(next.x-a.x,next.z-a.z);a.x=next.x;a.z=next.z;a.stride+=moved*.15;a.moving=moved>.001;}if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length)arrive(a,key);}}
+ function recall(){
+  if(!state.port||!ports.safe()||state.urgent)return false;
+  const urgent=state.recalling;state.recalling=true;state.urgent=urgent;state.conversations=[];state.service=null;state.talking=null;
+  const pending=state.actors.filter(a=>sim.crew[a.id].portAway&&!sim.crew[a.id].ashore&&!rescue.state.tasks[a.id]?.injured);
+  state.recallSpeech=[{id:6,text:urgent?'别磨蹭了！所有人立刻跑回船上！':'收拾东西，回船集合！',start:state.clock,until:state.clock+4.5}];
+  const replies=urgent?['是，船长！这就跑！','酒杯放下了！马上到！','收到！别落下，跟我跑！','来了来了，栈桥上让一让！']:['收到，沿原路回船。','这就收拾，船上见。','告辞了，下次靠港再聊！'];
+  for(const [i,a]of pending.entries()){
+   if(!urgent)reroute(a,'ship');a.kind='return';a.action=urgent?'加急召回 · 跑步登船':'召回 · 沿栈桥返船';a.wait=0;
+   if(a.id!==6){const start=state.clock+1.2+(i%4)*1.3;state.recallSpeech.push({id:a.id,text:urgent?(({crew:'酒杯放下了！马上到！',market:'东西拿齐了，这就跑！',yard:'工具收好了，马上归队！',board:'告示不看了，立刻回船！',story:'不看风景了！这就下去！'})[serviceKey(a.node)]||replies[i%replies.length]):replies[i%replies.length],start,until:start+3.5});}
+  }
+  return true;
+ }
+ function walk(a,dt){if(!a.path.length){a.moving=false;return;}const key=a.path[0],p=nodes[key],lane=key==='ship'||key==='gangway'||key.endsWith('Inside')||a.node.endsWith('Inside')||a.id===6?0:a.lane,tx=p.x+lane+(key.endsWith('Inside')&&a.id!==6?(a.id%3-1)*2:0),tz=p.z+(key==='square'?a.lane:key.endsWith('Inside')&&a.id!==6?a.id%3*3:0),dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),speed=(a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1),step=Math.min(d,dt*speed);a.moving=d>.01;let moved=0;if(d>.01){const aim=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(aim-a.heading),Math.cos(aim-a.heading));a.heading+=turn*(1-Math.exp(-dt*8));const next=G.move(state.port,a,{x:a.x+dx/d*step,z:a.z+dz/d*step});moved=Math.hypot(next.x-a.x,next.z-a.z);a.x=next.x;a.z=next.z;a.stride+=moved*.15;a.moving=moved>.001;}if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length)arrive(a,key);}}
  function update(dt){
   if(!ports.state.docked){if(state.port){for(const c of sim.crew)c.portAway=false;state.port=null;onExit();}return;}
   if(state.port!==ports.state.docked)enter();state.clock+=dt;
   for(const a of state.actors){const c=sim.crew[a.id],t=rescue.state.tasks[c.id];if(c.ashore||t?.injured){c.portAway=false;a.moving=false;a.path=[];a.action=c.ashore?'已解雇':'留船接受治疗';continue;}
    if(guards.has(a.id)){if(t?.working&&!['patrol','bridge','harbor'].includes(t.kind)){a.kind='emergency';a.action=t.action;continue;}if(!state.recalling&&!c.moving){a.wait-=dt;if(a.wait<=0){a.watch=((a.watch||0)+1)%3;a.wait=5+random(a)*14;const stops=a.id===3?[[1,320,0],[1,365,12],[1,290,0]]:a.id===1?[[2,250,0],[0,440,20],[1,210,-8]]:[[0,200,20],[0,390,-20],[0,290,0]];sim.order?.(c.id,...stops[a.watch]);}}a.kind='guard';a.action=a.id===1?'留船 · 巡查舱底与缆绳':a.id===3?'留船 · 照看医务舱':'留船 · 巡视甲板';if(t){t.action=a.action;t.reason='靠泊留守：巡查 → 检查 → 歇脚';}continue;}
    if(a.path.length){c.portAway=true;walk(a,dt);}else if(a.id!==6&&!state.recalling){a.wait-=dt;if(a.wait<=0){const spots=['market','crew','story','board','yard','dock'].filter(k=>k!==serviceKey(a.node)),dest=spots[Math.floor(random(a)*spots.length)];assign(a,dest);a.action='前往'+locations[dest].name;}}
-   if(t&&c.portAway){t.action=a.action;t.reason=state.recalling?'召回返船':a.id===6?'船长地点交互':a.moving?'沿路散步':'岸上休息';}
+   if(t&&c.portAway){t.action=a.action;t.reason=state.recalling?(state.urgent?'船长催促 · 加速返船':'召回返船'):a.id===6?'船长地点交互':a.moving?'沿路散步':'岸上休息';}
   }
   for(const a of state.residents){if(a.stationary)continue;if(a.path.length)walk(a,dt);else if(state.talking!==a.id){a.wait-=dt;if(a.wait<=0){const spots=['dock','square','market','crew','board'].filter(k=>k!==a.node);assign(a,spots[Math.floor(random(a)*spots.length)]);}}}
   state.conversations=state.conversations.filter(c=>c.until>state.clock);state.socialWait-=dt;
@@ -38,7 +49,7 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
    if(visitor){const r=state.residents.find(r=>!r.moving&&Math.hypot(r.x-visitor.x,r.z-visitor.z)<65),key=serviceKey(visitor.node),lines=({market:['老板，淡水和鲜果还够吗？','够的，上船前记得清点补给。'],crew:['这一趟风浪可真不小。','坐下来歇歇，热汤刚端上桌。'],board:['今天有什么适合我们的委托？','新告示在桌上，先看看航程。'],yard:['这块船板要顺着纹理修吗？','对，补缝之前先量好尺寸。'],story:['昨晚的灯火隔着雾也看得见。','我会一直守着灯塔，放心出海。']})[key]||['你们刚靠港？一路辛苦了。','多谢，等船长办完事再出航。'];visitor.socialAt=state.clock+35;visitor.heading=Math.atan2(r.x-visitor.x,r.z-visitor.z);r.heading=visitor.heading+Math.PI;visitor.wait=Math.max(visitor.wait,7);r.wait=Math.max(r.wait,7);state.conversations.push({a:visitor.id,b:r.id,start:state.clock,until:state.clock+6.5,lines,place:key});}
   }
   if(state.talking!=null&&!state.talkShown){const r=state.residents.find(r=>r.id===state.talking),a=state.actors[6];if(r&&!a.moving&&!r.moving&&Math.hypot(r.x-a.x,r.z-a.z)<65){state.talkShown=true;a.heading=Math.atan2(r.x-a.x,r.z-a.z);r.heading=a.heading+Math.PI;onTalk(r);}}
-  if(state.recalling&&state.actors.every(a=>!sim.crew[a.id].portAway)){state.recalling=false;ports.leave();}
+  if(state.recalling&&state.actors.every(a=>!sim.crew[a.id].portAway)){state.recalling=false;state.urgent=false;state.recallSpeech=[];ports.leave();}
  }
  return {state,update,go,recall,canUse,converse,dialogue,locations,nodes,edges};
 }

@@ -13,7 +13,7 @@ const crew=DeckLines.map((c,i)=>({...c,role:roles[i],aim:aim[i],lines:{...DeckSi
 const total=crew.reduce((n,c)=>n+Object.values(c.lines).flat().length,0);
 module.exports={crew,labels,total};
 if(require.main===module){
-const lines=['# nemesis 船员志','','[离线试玩](../decks.html) · [海战手册](duel.md)','',
+const lines=['# nemesis 对白语料附录','','[离线试玩](../decks.html) · [海战手册](duel.md)','',
   '船上 16 人，当前运行台词库共 '+total+' 句。巡视、领命、灭火、濒危、赶去堵漏和闲聊使用 192 句逐角色编写的完整台词，替代这些场景原先的组合句。','',
   '这里导出游戏实际使用的台词。人物的判断、口气与牵挂随岗位区分；同组台词轮换，避免连续重复。其他情境保留原有台词。','',
   '| 船员 | 岗位 | 瞄准 | 性格 | 经历与习惯 |','| --- | --- | --- | --- | --- |'];

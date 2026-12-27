@@ -23,7 +23,7 @@ for(const line of read('docs/duel.md').split(/\r?\n/)){
     html+='<figure><img src="'+image(p)+'" alt="'+caption+'"><figcaption>'+caption+'</figcaption></figure>';
   }else html+='<p>'+inline(line)+'</p>';
 }
-const page=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>nemesis · 船长手册与船员志</title>
+const page=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>nemesis · 船长手册与对白语料附录</title>
 <link rel="icon" href="data:,"><style>
 *{box-sizing:border-box}body{margin:0;color:#173541;background:#faf8f0;font:16px/1.8 "Microsoft YaHei",sans-serif}
 main,header>div{max-width:970px;margin:auto;padding:22px clamp(16px,5vw,48px)}
@@ -50,7 +50,7 @@ main>h2:first-child{border:0;margin-top:0;padding-top:0}
 </style></head><body>
 <header><div><strong>Aye Aye Captain &nbsp; / &nbsp; nemesis</strong><h1>港口、远航与船员手册</h1><nav><a href="../decks.html">开始试玩</a><a href="#part-1">认认船员</a><a href="#part-${headings['火炮、瞄准与落点']}">瞄准与炮击</a><a href="#part-${headings['接舷战']}">接舷战</a><a href="#voice">检索 16 人台词 ↓</a></nav></div></header>
 <main><p><a href="harbors-design.html">阅读完整双港与群岛策划案 →</a></p>${html}
-<h2 id="voice"><small>${String(index+1).padStart(2,'0')}</small>船员志</h2>
+<h2 id="voice"><small>${String(index+1).padStart(2,'0')}</small>对白语料附录</h2>
 <p>按人物、情境和关键词筛选，查看同一口令下船长如何发令、水手如何应答。16 人当前使用 ${total} 句台词，六类常用情境改用 192 句逐角色编写的完整对白。气泡锚定人物头顶，不可见时隐藏；紧急气泡红金高亮并优先显示。同屏上限在调试面板设置。</p>
 <div class="filters"><select id="person" aria-label="人物"><option value="">全部人物</option></select>
 <select id="topic" aria-label="情境"><option value="">全部情境</option></select><input type="search" id="find" placeholder="搜索台词，例如「链弹」" aria-label="搜索台词"></div>

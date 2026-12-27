@@ -158,7 +158,6 @@ body[data-end] :is(#team,#helm,#focus,#controls,#dispatch,nav,#guide,#debug-togg
  #pilot-strip>div{min-width:124px}
 }
 @media(max-width:1040px){
- #log-open span{display:none}
  #brand b{font-size:17px}
  #sim-badge{top:0}
  nav button{min-width:75px}
@@ -201,7 +200,7 @@ body[data-end] :is(#team,#helm,#focus,#controls,#dispatch,nav,#guide,#debug-togg
  nav button{min-width:42px;font-size:12px;padding:0 4px}
  nav button svg{display:none}
  nav{left:35%}
- .tools button,.tools #log-open{padding:0 3px;min-width:24px}
+ .tools button{padding:0 3px;min-width:24px}
  #brand svg{width:28px}
  #helm:not(.folded){width:218px}
  #helm-menu .row button{height:34px}

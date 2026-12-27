@@ -108,51 +108,5 @@ window.DeckBridge=function({motion,wind,rescue,crew,portraits,flood,modules,talk
     else if(prev)flash('等待可用船员 · 伤员需先接受救护');
     else sealHold=0;
   };
-  const book=$('journal'),bio=$('bios'),profile=$('profile'),quotes=$('quotes'),history=$('talk-history');
-  let who=0,category='patrol';
-  const topics=Object.entries({...DeckTalk.labels,...DeckSignals.labels});
-  function showLines(){
-    profile.hidden=false;history.classList.remove('active');
-    const c=DeckLines[who],extra=DeckSignals.pools[who];
-    if(!c.lines[category]&&!extra[category])category='patrol';
-    const lines=c.stageLines?.[category]||c.lines[category]||extra[category];
-    const role=who===6?'':(who===7?'舵手':DeckRoster.ROLES[crew[who].role])+' · ';
-    const count=Object.values({...c.lines,...extra}).reduce((n,a)=>n+a.length,0);
-    const skill=crew[who].aim?' · 瞄准 '+crew[who].aim:'';
-    label(profile.firstElementChild,c.name+' · '+role+c.trait+skill+' · '+count+' 句');
-    label(profile.children[1],c.persona);
-    [...bio.children].forEach((b,i)=>b.classList.toggle('active',i===who));
-    [...$('topics').children].forEach(b=>{
-      b.hidden=!c.lines[b.dataset.topic]&&!extra[b.dataset.topic];
-      b.classList.toggle('active',b.dataset.topic===category);
-    });
-    quotes.replaceChildren(...lines.map(line=>el('p',line)));quotes.scrollTop=0;
-  }
-  for(const [id,c] of DeckLines.entries()){
-    const b=el('button',c.name);b.dataset.actor=id;
-    b.prepend(portraits[id].querySelector('img').cloneNode());
-    b.onclick=()=>{who=id;showLines()};bio.append(b);
-  }
-  for(const [kind,title] of topics){
-    const b=el('button',title);b.dataset.topic=kind;
-    b.onclick=()=>{category=kind;showLines()};$('topics').append(b);
-  }
-  history.onclick=()=>{
-    profile.hidden=true;history.classList.add('active');
-    for(const b of bio.children)b.classList.remove('active');
-    quotes.replaceChildren(...talk.log.map(e=>{
-      const p=el('p',e.text);
-      const kindLabel=DeckTalk.labels[e.kind]||DeckSignals.labels[e.kind]||window.DeckDialogue?.label(e.kind)||'说话';
-      p.prepend(el('b',(e.to?e.name+' → '+e.to:e.name)+' · '+kindLabel+'　'));return p;
-    }));
-    if(!talk.log.length)quotes.append(el('p','船员还没开口。'));
-    quotes.scrollTop=0;
-  };
-  $('journal-close').onclick=()=>book.close();
-  $('log-open').onclick=()=>{
-    const id=selected();who=id;
-    category=talk.log.find(e=>e.id===who)?.kind||'patrol';
-    showLines();openBook();book.showModal();
-  };
   return {dock,draw(dt,position){compass();dispatch(dt);}};
 };

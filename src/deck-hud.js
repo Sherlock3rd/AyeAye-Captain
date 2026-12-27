@@ -54,8 +54,8 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  const list=make('div','crew-roster','',panel);panel.insertBefore(list,$('routine-crew'));
  const detail=make('section','crew-detail','',panel);panel.insertBefore(detail,$('routine-crew'));
  $('routine-crew').hidden=true;
- const controls=make('section','crew-controls','',panel);controls.append($('team'),$('focus'),$('log-open'));
- $('log-open').addEventListener('click',()=>panel.close());
+ const controls=make('section','crew-controls','',panel);controls.append($('team'),$('focus'));
+
  let crewId=null,personnelBoard=null;
  const crewOverview=make('button','crew-overview','全员总览',list);crewOverview.onclick=()=>{crewId=null;renderCrew()};
  for(const c of sim.crew){const b=make('button','crew-card-'+c.id,'',list);b.dataset.crew=String(c.id);b.onclick=()=>{crewId=c.id;renderCrew();if(innerWidth<=760)detail.scrollIntoView({block:'start'});else panel.scrollTop=0}}
@@ -90,7 +90,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  function renderMap(){
   const s=motion.state,m=DeckTactics.metre,ctx=$('chart').getContext('2d');
   const locations=[...(window.DeckWorld?[...DeckWorld.islands,...Object.values(DeckWorld.targets)]:[]),...journal.points,...(journal.state.target?[journal.state.target]:[])];
-  const ext=[...locations,s],minN=Math.min(...ext.map(p=>p.north-(p.r||0))),maxN=Math.max(...ext.map(p=>p.north+(p.r||0))),minE=Math.min(...ext.map(p=>p.east-(p.r||0))),maxE=Math.max(...ext.map(p=>p.east+(p.r||0)));
+  const ext=[...locations,s,...voyage.state.ships.filter(q=>q.status!=='resolved').flatMap(q=>[q,...(q.route||[])])],minN=Math.min(...ext.map(p=>p.north-(p.r||0))),maxN=Math.max(...ext.map(p=>p.north+(p.r||0))),minE=Math.min(...ext.map(p=>p.east-(p.r||0))),maxE=Math.max(...ext.map(p=>p.east+(p.r||0)));
   const centerN=(minN+maxN)/2,centerE=(minE+maxE)/2,scale=Math.min(.075,620/Math.max(1,maxE-minE),410/Math.max(1,maxN-minN));
   chartTransform={north:centerN,east:centerE,scale};
   $('chart-position').textContent='北向 '+(s.north/m).toFixed(0)+' 米 · 东向 '+(s.east/m).toFixed(0)+' 米 · 航向 '+Math.round(helm.state.heading)+'° · 航程 '+s.distance.toFixed(2)+' 海里';
@@ -107,7 +107,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
    if(rock.name&&!rock.port){ctx.fillStyle='#dce4c6';ctx.font='10px sans-serif';ctx.fillText(rock.name,p.x+r+3,p.y+3);}
   }
   const vessel=(p,color,heading)=>{const q=at(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(heading*Math.PI/180);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,9);ctx.lineTo(0,5);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore()};
-  for(const ship of voyage.state.ships)if(ship.status==='patrol'){vessel(ship,'#dfb06b',ship.heading);const p=at(ship);ctx.fillText(ship.name,p.x+10,p.y);}
+  for(const ship of voyage.state.ships)if(ship.status==='patrol'){if(ship.route){ctx.strokeStyle='#879c70';ctx.setLineDash([3,5]);ctx.beginPath();ship.route.forEach((q,i)=>{const p=at(q);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.stroke();ctx.setLineDash([]);}vessel(ship,'#dfb06b',ship.heading);const p=at(ship);ctx.fillText(ship.name,p.x+10,p.y);}
   for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff947e',d.state.foe.heading||0);
   const target=journal.state.target;
   if(target){const p=at(target);ctx.strokeStyle='#f6d486';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();const own=at(s);ctx.moveTo(own.x,own.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe7a5';ctx.fillText('⚑ 目标',p.x+18,p.y-12)}
@@ -122,7 +122,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  panel.querySelector(':scope > h2').hidden=true;$('routine-close').hidden=true;
  const crewLayout=make('div','crew-layout','',panel);crewLayout.append(list,detail);panel.insertBefore(crewLayout,$('routine-overview'));
  $('routine-overview').hidden=true;controls.hidden=true;
- list.insertBefore($('log-open'),crewOverview.nextSibling);
+
  workspace(living.panel,'舰船仓库','物资目录 / 储备评估 / 收支记录');
  living.panel.querySelector(':scope > h2').hidden=true;$('warehouse-close').hidden=true;
  const cargoLayout=make('div','cargo-layout','',living.panel),cargoMain=make('div','cargo-main','',cargoLayout),cargoDetail=make('aside','cargo-detail','',cargoLayout);
@@ -168,7 +168,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   if(performance.now()-last<200)return;last=performance.now();
   if(living.panel.open)$('stock-list').innerHTML='<thead><tr><th>物资</th><th>储量</th><th>预计可用</th></tr></thead><tbody>'+Object.entries(DeckLife.names).map(([key,label])=>{const v=data.supplies(key,life.state.stock);return '<tr data-stock="'+key+'" data-level="'+v.level+'"><td>'+data.icon(key)+label+'</td><td>'+v.count+' / '+DeckLife.capacities[key]+'</td><td>'+v.remaining+(v.level==='low'?' · 不足':'')+'</td></tr>'}).join('')+'</tbody>';
   if(living.panel.open)renderStock();
-  if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+({patrol:'巡逻中',engaged:'交战中',resolved:'已结束'})[s.status]+'</small></p>').join('');}
+  if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+(s.status==='patrol'?s.intent:({engaged:'交战中',resolved:'已结束'})[s.status])+'</small></p>').join('');}
  }
  return {draw,map};
 };

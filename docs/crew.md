@@ -1,4 +1,4 @@
-# nemesis 船员志
+# nemesis 对白语料附录
 
 [离线试玩](../decks.html) · [海战手册](duel.md)
 
