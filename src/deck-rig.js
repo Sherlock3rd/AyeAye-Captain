@@ -186,25 +186,25 @@ window.deckRig = function(parent,group,batch){
     });
     return o;
   });
-  let snapped=0,lastTime=0;
+  let snapped=-1,lastTime=0;
   return state=>{
     if(state.gear){
       let mask=0;
       for(const [x,pivot] of pivots){
-        const part=state.gear[pivot.id];
+        const part=state.gear[pivot.id],absent=state.shipMasts&&!state.shipMasts.includes(pivot.id);pivot.fall.visible=!absent;
         const dt=Math.max(0,Math.min(.13,state.time-lastTime));
         if(window.DeckPhysics)DeckPhysics.step(pivot.body,part.hp,part.progress,dt);
         pivot.fall.rotation.z=-pivot.body.angle;
         pivot.fall.userData.physics=pivot.body;
         pivot.hinge.visible=pivot.column.visible=true;
-        pivot.repair.visible=part.hp<100;
-        pivot.broken.visible=part.hp===0;
-        if(!part.hp)mask|=x===163?1:x===286?2:4;
+        pivot.repair.visible=!absent&&part.hp<100;
+        pivot.broken.visible=!absent&&part.hp===0;
+        if(!part.hp||absent)mask|=x===163?1:x===286?2:4;
       }
       if(mask!==snapped){
         const index=[];
         ties.forEach((ends,i)=>{
-          if(ends.every(x=>!state.gear[pivots.get(x).id]||state.gear[pivots.get(x).id].hp>0))index.push(i*2,i*2+1);
+          if(ends.every(x=>(!state.shipMasts||state.shipMasts.includes(pivots.get(x).id))&&(!state.gear[pivots.get(x).id]||state.gear[pivots.get(x).id].hp>0)))index.push(i*2,i*2+1);
         });
         geo.setIndex(index);snapped=mask;
       }

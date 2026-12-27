@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "directories": {
     "doc": "docs"
   },
@@ -38,7 +38,8 @@
     "test:patrol-recall": "node --test tests/deck-patrol-recall.test.cjs && node tests/patrol-recall-browser.cjs",
     "test:port-conversations": "node --test tests/deck-camera-director.test.cjs tests/deck-ports.test.cjs && node tests/port-conversations-browser.cjs",
     "test:art-flow": "node tests/art-flow-browser.cjs",
-    "test:docking": "node --test tests/deck-ports.test.cjs tests/deck-harbor-collision.test.cjs && node tests/docking-range-browser.cjs"
+    "test:docking": "node --test tests/deck-ports.test.cjs tests/deck-harbor-collision.test.cjs && node tests/docking-range-browser.cjs",
+    "test:ships": "node --test tests/deck-ships.test.cjs && node tests/ships-browser.cjs"
   },
   "description": "Aye Aye Captain / 是的，船长 · nemesis 双船海战与接舷试玩版",
   "devDependencies": {

@@ -69,7 +69,7 @@ function create(){
     // hysteresis lets a small gust pass without a new order.
     off=sinking||sea.targetSail===0||sea.sail<.06;
     for(const y of yards){
-      y.broken=sea.gear?.[y.id]?.hp===0;
+      y.broken=sea.gear?.[y.id]?.hp===0||(sea.shipMasts&&!sea.shipMasts.includes(y.id));
       if(y.broken){y.unfinished=false;continue}
       if(abs(y.target-target)>.25||abs(turn)<.5)y.target=target;
       const dist=abs(y.angle-y.target);

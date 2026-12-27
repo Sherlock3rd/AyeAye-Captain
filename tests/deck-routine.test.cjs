@@ -7,6 +7,14 @@ function fixture(){
  function run(seconds){for(let t=0;t<seconds;t+=.1){sim.update(.1);life.update(.1);r.update(.1)}}
  return {r,life,sim,tasks,motion,flood,orders,run};
 }
+
+test('harbor descent completes independently of offshore routine scheduling',()=>{
+ const {r,sim,tasks}=fixture(),c=sim.crew[0];c.moving=false;
+ r.jobs.set(0,{kind:'lookout',x:286,z:2,height:241,mast:'main',elapsed:20,started:true});
+ r.cancel(0);assert.equal(c.aerialReturn,true);assert.equal(r.state.descents.length,1);
+ r.advanceDescents(1);assert.equal(c.aerialReturn,true);assert.equal(tasks[0].kind,'descend');
+ r.advanceDescents(10);assert.equal(c.aerialReturn,undefined);assert.equal(r.state.descents.length,0);assert.equal(tasks[0].kind,'patrol');assert.equal(r.jobs.size,0);
+});
 test('night lights require movement and work; dawn resets; no paused progress',()=>{
  const {r,life,run}=fixture();life.state.seconds=0;r.update(.1);assert.ok(r.jobs.size);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.x>=140&&l.lit).length,0);r.update(0);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.x>=140&&l.lit).length,0);run(35);assert.equal(r.state.lamps.filter(l=>l.lit).length,14);life.state.seconds=12*3600;run(.1);assert.ok(r.state.lamps.every(l=>!l.lit));
 });

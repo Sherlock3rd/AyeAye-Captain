@@ -48,7 +48,7 @@ function clearance(k,x){
 const sim=DeckRoutes.create(DeckRoster.fresh().crew,clearance,{capstan:true});
 const captain=sim.addCaptain(),helm=DeckHelm.create(sim,talk.speak),steering=helm.state;
 sim.enlist(DeckRoster.reserve());
-const mate=sim.crew[7],role=p=>p===captain?'主控':p===mate?'舵手':DeckRoster.ROLES[p.role];
+const mate=sim.crew[7],role=p=>p===captain?'船长':p===mate?'大副 · 舵手':DeckRoster.ROLES[p.role];
 const systems=DeckSystems.create(false,talk.speak,life.change);
 const rudderPhysics=DeckPhysics.create();
 motion.state.gear=systems.parts;
@@ -120,10 +120,11 @@ function makeRoster(){
   }
 }
 makeRoster();
+const rankedCrew=[...sim.crew].sort(DeckShips.compare);for(const c of rankedCrew)$('team').append(portraits[c.id]);
 let watch=0;
 function manifest(group){
   watch=group;
-  portraits.forEach((b,i)=>b.hidden=Math.floor(i/8)!==watch);
+  portraits.forEach((b,i)=>b.hidden=Math.floor(rankedCrew.findIndex(c=>c.id===i)/8)!==watch);
   $('other-watch').innerHTML=(watch?'乙班':'甲班')+'<small>'+(watch?'2/2':'1/2')+' ›</small>';
   $('other-watch').title=(watch?'切换到甲班':'切换到乙班')+' · V';
 }
@@ -485,7 +486,7 @@ function advance(step){
 
   if(step>0){
     ports.update(step);if(motion.state.docked){
-      clock+=step;shore.update(step);sim.update(step);helm.update(step,0,s,false,null);
+      clock+=step;living.routine.advanceDescents(step);shore.update(step);sim.update(step);helm.update(step,0,s,false,null);
       s.environment=DeckWorld.environment(s.north,s.east,s.time);
       wind.update(step,s,false);motion.update(step,0,wind.state);
       const timeScale=life.state.scale;
@@ -514,7 +515,7 @@ function advance(step){
     // close inspection it stays attached to the deck for stable picking.
     // Orbit remains attached to our ship through turns and target changes.
     s.heading=steering.heading;s.turnRate=steering.rate;
-    wind.update(step,s,goingDown);
+    wind.update(step,s,goingDown);ships.update(step);
     motion.update(step,health*combat.throttle*(s.beltDrive??1),wind.state);
     if(!duel.locked()&&!goingDown){const hit=channel.separate(s);if(hit&&hit.speed>.7){const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('触礁警报：船壳受损，立即检查进水！',true);}}
     current.update(s);
@@ -546,7 +547,8 @@ function frame(dt,snap=false){
   // Keep the sea in world space. Apply one rigid transform to every level,
   // crew member and stair, then invert it for pointer input.
   world.root.rotation.set(pose.roll,0,pose.pitch);
-  world.root.position.copy(pivot).applyQuaternion(world.root.quaternion).negate().add(pivot);
+  world.root.scale.set(...(motion.state.shipScale||[1,1,1]));
+  world.root.position.copy(pivot).multiply(world.root.scale).applyQuaternion(world.root.quaternion).negate().add(pivot);
   world.root.position.y+=pose.heave;
   world.root.updateMatrixWorld(true);inverseRoot.copy(world.root.matrixWorld).invert();
   world.trim(s);
@@ -738,6 +740,16 @@ const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flo
 const hud=DeckHud({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 const portView=DeckPortsView({ports,motion,journal,sim,rescue,clearInput(){keys.clear();command.clear()}});
 const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onTalk:r=>shoreView.showTalk(r),onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');}});
+const ships=DeckShips.create({ports,sim,rescue,motion,orders,wind,notify:flash,onChange(ship){
+ living.routine.social.finish('换船');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id)}talk.cancel();
+ shore.state.port=null;shore.update(0);$('aboard').textContent=sim.crew.filter(c=>!c.ashore).length+' 人';
+ $('monitor-toggle').querySelector('span').textContent=ship.name;
+ $('wreck').querySelector('strong').textContent=ship.name+' 已沉没';
+ const art=$('game-loading').querySelector('img');art.src=DeckShipImages[ship.id];art.alt=ship.name+'船只立绘';
+ $('game-loading').querySelector('small').textContent=ship.name+' / 东行航程';
+ document.title='Aye Aye Captain / 是的，船长 · '+ship.name;
+}});
+const shipView=DeckShipsView({ships,ports,sim,clearInput(){keys.clear();command.clear()}});
 const shoreView=DeckShoreView({shore,ports,sim,rescue,scene,camera,islandsView,sailors,person,renderer,stage,view,clearInput(){keys.clear();command.clear()}});
 portView.bindShore(shore);shore.update(0);
 motion.state.harborOrderGate=key=>{
@@ -896,7 +908,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
-window.DeckDemo={sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},

@@ -196,8 +196,17 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
       deck:p.deck,x:p.x,z:p.z,gunX:gun?.x,side:gun?.side,yardId:p.id});
   }
   function service(order,free,dt){
-    if(!order||!free.size)return;
+    if(!order)return;
     const {key}=order,isAnchor=order===anchor;
+    if(motion.state.compactRig){
+      if(!motion.state.compactRigReady)return;
+      const kind=isAnchor?'anchor':'sail',progress=kind+'Progress';
+      state[progress]=Math.min(1,state[progress]+dt/(key==='weigh'?6:isAnchor?3:2));
+      if(state[progress]<1)return;
+      if(isAnchor){motion.setAnchor(key==='anchor');anchor=null}else{motion.setSail(canvas[key]);sail=null}
+      state[kind]=null;state[progress]=0;return;
+    }
+    if(!free.size)return;
     const kind=isAnchor?'anchor':'sail',progress=kind+'Progress';
     if(!free.has(order.id)){
       const routes=isAnchor?[anchorPoint]:wind.state.yards;

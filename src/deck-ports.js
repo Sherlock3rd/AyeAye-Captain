@@ -34,6 +34,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function leave(){
   if(sim.crew.some(c=>c.portAway&&!c.ashore))return bad('船员仍在岸上，请先召回全员。');
   if(!safe())return bad('当前不能离港。');
+  if(sim.crew.filter(c=>!c.ashore&&!rescue.state.tasks[c.id]?.injured).length<(api.minCrew||6))return bad('健康船员不足，当前船只不能离港。');
   const name=port().name;state.docked=null;motion.state.docked=false;state.phase='weighing';state.berth=null;
   journal.cancel();orders.issue('weigh');return log('全员已登船，绞盘收锚；收妥后等待船长选择航行地点。');
  }
@@ -111,15 +112,15 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   for(const c of sim.crew)if(!c.ashore)needs[c.id].fatigue=Math.max(0,needs[c.id].fatigue-8);
   return log('这一轮算船长的！支出60金币，现役船员疲劳降低8；本港今日不再重复请客。');
  }
- function personnelCheck(id,hire){if(!service('crew'))return '请船长前往水手酒馆。';const c=sim.crew[id];if(!safe())return '请在安全港办理人事变更。';if(!c||Boolean(c.ashore)!==hire)return '此人员状态已变化，请重新选择。';if([6,7].includes(id))return '船长与舵手为固定岗位，不可解雇。';if(hire&&state.gold<120)return '招募需要 120 金币，当前金币不足。';if(!hire&&(state.wages?.owed[id]||0)>0)return '请先结清该船员欠薪。';if(!hire&&sim.crew.filter(p=>!p.ashore).length<=6)return '全船至少保留 6 人，当前不能继续解雇。';if(!hire&&(rescue.state.tasks[id]?.injured||rescue.state.transports?.some(t=>t.patient===id||t.helpers.includes(id))||c.aerialReturn||c.lookoutDuty||c.captainOrder))return '请先让伤员、值守和作业人员安全归岗。';return '';}
+ function personnelCheck(id,hire){if(!service('crew'))return '请船长前往水手酒馆。';const c=sim.crew[id];if(!safe())return '请在安全港办理人事变更。';if(!c||Boolean(c.ashore)!==hire)return '此人员状态已变化，请重新选择。';if([6,7].includes(id))return '船长与舵手为固定岗位，不可解雇。';if(c.shipReserve)return '该船员保留契约，请在船只检查中免费编入出航队伍。';if(hire&&sim.crew.filter(p=>!p.ashore).length>=(api.maxCrew||16))return '当前船只编制已满，请先调整出航编制。';if(hire&&state.gold<120)return '招募需要 120 金币，当前金币不足。';if(!hire&&(state.wages?.owed[id]||0)>0)return '请先结清该船员欠薪。';if(!hire&&sim.crew.filter(p=>!p.ashore).length<=(api.minCrew||6))return '当前船只至少保留 '+(api.minCrew||6)+' 人，不能继续解雇。';if(!hire&&(rescue.state.tasks[id]?.injured||rescue.state.transports?.some(t=>t.patient===id||t.helpers.includes(id))||c.aerialReturn||c.lookoutDuty||c.captainOrder))return '请先让伤员、值守和作业人员安全归岗。';return '';}
  function personnel(id,hire){const reason=personnelCheck(id,hire);if(reason)return bad(reason);const c=sim.crew[id];onPersonnel(c,hire);c.ashore=!hire;c.path=[];c.moving=false;c.ordered=!hire;delete c.lookoutDuty;delete c.captainOrder;rescue.override(id);Object.assign(rescue.state.tasks[id],{kind:hire?'patrol':'ashore',action:hire?'重新入列':'已离船',working:false});if(hire)state.gold-=120;return log(c.name+(hire?'重新受雇上船。':'已办理解雇并离船。'));}
  function repairCost(){return Math.ceil((damage.state.health<100?(100-damage.state.health)*2:0)+Object.values(systems.parts).reduce((a,p)=>a+(100-p.hp)*.5,0)+(flood.total||0)*200);}
  function repair(){if(!service('yard'))return bad('请船长前往修船工坊。');const cost=repairCost();if(!safe()||!cost||state.gold<cost)return bad(cost?'维修资金不足或当前不在安全港。':'船体及设备完好，无需维修。');state.gold-=cost;damage.repair();systems.reset();flooding.reset();return log('船厂修复船壳、桅杆、船舵并排空积水，花费 '+cost+' 金币。');}
  function upgrade(key){if(!service('yard'))return bad('请船长前往修船工坊。');if(!safe()||!Object.hasOwn(state.upgrades,key))return false;const level=state.upgrades[key],cost=180*(level+1);if(level>=3||state.gold<cost)return bad('已达改造上限或资金不足。');state.gold-=cost;state.upgrades[key]++;update();return log((key==='sails'?'帆装':'排水泵')+'改造达到 '+(level+1)+' 级。');}
  const wages=state.wages={lastDay:life.state.day,owed:{},ledger:[],paid:0};
  function wage(c){return c.id===6?0:({helmsman:10,medic:12,engineer:12,navigator:10,boatswain:10,carpenter:9}[c.role]||6);}
- function dailyWages(){return sim.crew.filter(c=>!c.ashore).reduce((n,c)=>n+wage(c),0);}
- function accrueWages(){if(!state.wages)return;while(wages.lastDay<life.state.day){wages.lastDay++;for(const c of sim.crew)if(!c.ashore)wages.owed[c.id]=(wages.owed[c.id]||0)+wage(c);payWages(true);}}
+ function dailyWages(){return sim.crew.filter(c=>!c.ashore||c.shipReserve).reduce((n,c)=>n+wage(c),0);}
+ function accrueWages(){if(!state.wages)return;while(wages.lastDay<life.state.day){wages.lastDay++;for(const c of sim.crew)if(!c.ashore||c.shipReserve)wages.owed[c.id]=(wages.owed[c.id]||0)+wage(c);payWages(true);}}
  function debt(){return Object.values(wages.owed).reduce((a,b)=>a+b,0);}
  function payWages(auto=false){if(!auto&&!service('crew'))return bad('请船长前往水手酒馆补发工资。');const total=debt();if(!total)return auto?true:bad('当前没有欠薪。');if(state.gold<total){if(auto)log('金币不足：欠薪 '+total+'，补足后在酒馆补发。');return auto?false:bad('金币不足以结清欠薪。');}state.gold-=total;wages.paid+=total;wages.ledger.unshift({day:life.state.day,amount:total});wages.ledger.length=Math.min(20,wages.ledger.length);wages.owed={};return log('发放船员工资 '+total+' 金币。');}
  api={inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,price,trade,refill,refillQuote,refillTargets,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
