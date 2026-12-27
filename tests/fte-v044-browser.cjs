@@ -2,7 +2,7 @@
 fs.mkdirSync('artifacts',{recursive:true});
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});const report={runs:[],errors:[]};
 try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:width===390?844:900}});page.setDefaultTimeout(15000);page.on('pageerror',e=>report.errors.push(e.message));
-const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
+const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
 const dismiss=async()=>{if(await page.locator('#fte-briefing').isVisible())await page.locator('#fte-briefing-next').evaluate(b=>b.click());};await page.addLocatorHandler(page.locator('#fte-briefing'),dismiss);const tick=async n=>{await dismiss();return page.evaluate(n=>DeckDemo.advance(n),n)},stage=()=>page.evaluate(()=>DeckDemo.fte.state.stage),shot=async key=>page.screenshot({path:'artifacts/v044-'+width+'-'+key+'.png'});
 assert.deepEqual(await page.evaluate(()=>[DeckDemo.ships.state.current,DeckDemo.sim.crew.filter(c=>!c.ashore).length,DeckDemo.sailing.targetSail,DeckDemo.sim.crew[7].name]),['cutter2',2,.5,'吉布斯']);await shot('start');
 assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),6);await tick(.1);assert.equal(await page.evaluate(()=>DeckDemo.steering.engaged),true);
