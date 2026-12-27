@@ -86,7 +86,7 @@ window.deckWater=function(scene){
         float trail=smoothstep(-35.,3.,rear)*(1.-smoothstep(0.,45.+420.*run,rear));
         float churn=step(aftSide,38.+rear*.12)*step(.58,rip)*.28;
         float edge=step(abs(crest),3.+rough*6.+rip*8.)*step(.55-rough*.08,rip);
-        float aft=trail*max(churn,edge)*run;
+        float aft=trail*max(churn,edge)*run*(1.-smoothstep(0.,80.,rear));
         float bowWave=step(abs(side-16.-(.23+.19*run+.09*rough)*(486.-q.x)+bend),2.+5.*rip+6.*rough)
           *smoothstep(420.-run*87.,458.,q.x)*step(q.x,487.)*step(.52-.13*rough,rip)*run;
         float froth=step(40.,radius)*step(radius,48.+rip*(5.+8.*run+6.*rough))*step(.54,rip);
@@ -98,14 +98,14 @@ window.deckWater=function(scene){
          vec4 enemy=vessels[vessel];float foeWake=vesselMotion[vessel].x,foeSpeed=vesselMotion[vessel].y;
          if(foeWake<=0.)continue;
           vec2 p=mat2(enemy.z,-enemy.w,enemy.w,enemy.z)*(q-enemy.xy);
-          float hull=length(vec2((p.x-clamp(p.x,-96.,102.))*.67,p.y-6.));
+          float hull=length(vec2((p.x-clamp(p.x,-157.,170.))*.67,p.y-6.));
           sea=mix(sea,abyss*.54,.86*foeWake*(1.-smoothstep(17.,56.,hull+6.*rip)));
-          float stern=-p.x-96.;
-          float crest2=abs(p.y)-31.-.2*stern+4.*sin(.055*p.x+clock);
+          float stern=-p.x-157.;
+          float crest2=abs(p.y)-38.-.2*stern+4.*sin(.055*p.x+clock);
           float trail2=smoothstep(-20.,12.,stern)*(1.-smoothstep(0.,30.+275.*foeSpeed,stern));
-          float waves=trail2*max(step(abs(crest2),6.+rip*9.),.36*step(abs(p.y),33.+stern*.16));
+          float waves=(1.-smoothstep(0.,80.,stern))*trail2*max(step(abs(crest2),6.+rip*9.),.36*step(abs(p.y),33.+stern*.16));
           float rim2=step(28.,hull)*step(hull,38.+rip*9.);
-          sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)),foeSpeed*step(abs(abs(p.y)-10.-.4*(150.-p.x)),9.+rip*6.)*step(85.,p.x)*step(p.x,155.)));
+          sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)),foeSpeed*step(abs(abs(p.y)-10.-.4*(170.-p.x)),9.+rip*6.)*step(105.,p.x)*step(p.x,173.)));
         }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
@@ -171,9 +171,9 @@ window.deckWater=function(scene){
     // In inspection views the outer sea is a backdrop. Only compartment
     // water occludes the deck, even when the ship rolls below a high crest.
     material.depthWrite=!inspect;
-    u.wake.value=Math.max(0,1-sink*3);u.hullScale.value.set(state.shipId==='cutter2'?.65:(state.shipScale?.[0]||1),state.shipId==='cutter2'?.62:1);
+    u.wake.value=Math.max(0,1-sink*3);u.hullScale.value.set(state.shipId==='cutter2'?.60:(state.shipScale?.[0]||1),state.shipId==='cutter2'?.68:1);
     const traffic=[...(state.trafficWakes||[])];
-    if(duel?.active)traffic.push({...duel.foe,wake:duel.result==='sunk'?Math.max(0,1-duel.after/4):1});
+    if(duel?.active)traffic.push({...duel.foe,id:duel.worldId||'combat-main',wake:duel.result==='sunk'?Math.max(0,1-duel.after/4):1});
     u.vesselMotion.value.forEach(v=>v.set(0,0));
     if(!inspect)traffic.slice(0,12).forEach((ship,i)=>{const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
       u.vessels.value[i].set(310+n*Math.cos(bearing)+e*Math.sin(bearing),e*Math.cos(bearing)-n*Math.sin(bearing),Math.cos(a),Math.sin(a));u.vesselMotion.value[i].set(ship.wake??1,Math.max(0,Math.min(1,(ship.speed||0)/6.6)));

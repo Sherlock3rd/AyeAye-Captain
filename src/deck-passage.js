@@ -14,7 +14,7 @@ const stages=[
 ];
 const nodes=stages.flat(),halfWidth=x=>2350-1100*Math.max(0,1-Math.abs(x-4100)/1550);
 const titles=['晨潮群岛','双灯海峡','风暴外海','铁湾引航','铁湾港'];
-const extent={left:-1000,right:length+950};
+const extent={left:-2400,right:length+950};
 function create({motion,ports,life,journal,notify}){
  const state={stage:0,path:['a'],edge:'',notice:''};
  const next=()=>stages[state.stage+1]||[];

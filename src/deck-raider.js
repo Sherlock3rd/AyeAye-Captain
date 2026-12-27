@@ -158,7 +158,9 @@ function brig(parent,blackSails=false){
   for(const x of [-124,100])for(const z of [-30,30]){const lantern=new T.Mesh(new T.BoxGeometry(4,7,4),lampMat);lantern.position.set(x,-3,z);enemyLamps.add(lantern);const pool=new T.Mesh(new T.PlaneGeometry(32,18),new T.MeshBasicMaterial({color:'#ffbc63',transparent:true,opacity:.18,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(x,-17,z*.7);enemyLamps.add(pool);}
   cabinLight.userData.lamps=enemyLamps;
   const originals=Array.from({length:hull.count},(_,i)=>{const m=new T.Matrix4();hull.getMatrixAt(i,m);return m});
-  return {body,mast,flags,yards,posts,stubs,cross,tiller,falls,hull,originals,cabinLight,shipAnchor,door};
+  const floor=x=>x<-100?8:x<-82?-18+26*(-82-x)/18:-18;const people=Array.from({length:8},(_,i)=>{const m=DeckPerson(body,[4,1,13,2,8,11,14,5][i]);m.sword=group(m.parts.armR);batch(m.sword,p=>{p(0,3,-5,2,10,2,'#705135');p(0,11,-5,2,12,1,'#d2d5c6');});return m;});
+  function crewDraw(actors,time,side=1,tied=false){for(let i=0;i<people.length;i++){const m=people[i],a=actors?.[i];m.root.visible=!a?.dead;const moving=!!a?.moving,step=moving?Math.sin(time*10+i)*.55:0;const x=a?.x??(-100+(i%4)*62),z=a?.z??(i<4?-22:22);m.root.position.set(x,floor(x),z);m.sword.visible=tied;m.root.rotation.y=a?.heading??(z>0?0:Math.PI);for(const p of Object.values(m.parts))p.rotation.set(0,0,0);m.parts.legL.rotation.x=step;m.parts.legR.rotation.x=-step;m.parts.armL.rotation.x=-step*.7;m.parts.armR.rotation.x=step*.7;if(tied||['repair','fire','attack'].includes(a?.node)){m.parts.armR.rotation.x=-.8+Math.sin(time*7+i)*.4;m.parts.armL.rotation.x=-.5;}}}
+  return {body,mast,flags,yards,posts,stubs,cross,tiller,falls,hull,originals,cabinLight,shipAnchor,door,people,crewDraw,floor};
 }
 function create(scene,world,sailors){
   const anchor=group(scene),boat=brig(anchor);
@@ -292,34 +294,10 @@ function create(scene,world,sailors){
       const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;
       const z=tied?side*(row?4:15)+side*retreat:actor?.z??(row?26:-26);
-      const p=onBrig(x,z,-18+(actor?.moving||tied?abs(sin(time*7+i))*1.3:0));
+      const p=onBrig(x,z,boat.floor(x)+(actor?.moving||tied?abs(sin(time*7+i))*1.3:0));
       const {x:u,y,z:v}=p;
       speechHeads.set(i,{head:new T.Vector3(u,y+24,v),samples:[new T.Vector3(u,y+19,v),new T.Vector3(u-3,y+16,v),new T.Vector3(u+3,y+16,v)]});
-      const stride=actor?.moving?sin(time*11+i)*3:actor?.node==='repair'||actor?.node==='fire'?sin(time*6+i)*2:actor?.node==='attack'?sin(time*3+i)*1.4:0;
-      const step=actor?.moving?stride:0;box(u-2,y+3,v+step,3,6,4,0x282434);box(u+2,y+3,v-step,3,6,4,0x282434);
-      box(u,y+9,v,8,8,6,0x952138);box(u,y+7,v,9,2,7,0x222438);
-      box(u,y+16,v,7,6,7,0xe6a466);box(u,y+20,v,9,3,8,0x542230);
-      box(u+4,y+18,v,3,4,4,0xe03139);
-      box(u-5,y+10,v-stride,3,7,3,0xe6a466);box(u+5,y+10,v+stride,3,7,3,0xe6a466);
-      if(!actor?.moving&&!tied){
-       if(actor?.node==='repair'){
-        lineStart.set(u+5,y+9,v+stride);lineEnd.set(u+5,y+13+stride*2,v+5);
-        bar(lineStart,lineEnd,1.6,1.6,0x965729);box(lineEnd.x,lineEnd.y,lineEnd.z,5,3,3,0x535054);
-       }else if(actor?.node==='fire'){
-        box(u+5,y+5,v+stride,5,5,5,0x995532);box(u+5,y+7.6,v+stride,4,1,4,0x64b9c5);
-       }else if(actor?.node==='attack'&&d.foe.reload>=3){
-        box(u+5,y+8,v+stride,4,4,4,0x222438);
-       }
-      }
-      if(tied){
-        const a=sin(time*7+i)*8;
-        lineStart.set(u-4,y+11,v-side*5);lineEnd.set(u-6,y+16+a,v-side*14);
-        bar(lineStart,lineEnd,2,2,0xc2c3c2);
-        if(d.melee?.strike>.75){
-          const r=1.2-d.melee.strike;
-          box(u+4,y+12+r*21,v-side*10,2,9,2,0xffe584,i,time,i);
-        }
-      }
+
     }
   }
   const clamp01=x=>max(0,min(1,x));
@@ -342,11 +320,7 @@ function create(scene,world,sailors){
     }
     const sink=Math.max(d.foe.sink||0,d.result==='sunk'?clamp01(d.after/4.4):0);
     anchor.position.set(310+d.x,0,d.z);anchor.rotation.y=-r;
-    const sample=(x,z)=>DeckWaves.surface(s,310+d.x+x*cos(r)-z*sin(r),d.z+x*sin(r)+z*cos(r))+72;
-    const heave=(sample(-95,0)+sample(95,0)+sample(0,-35)+sample(0,35))*.25;
-    boat.body.position.y=10*Math.tanh(heave/10)-sink*sink*195;
-    boat.body.rotation.set(.125*Math.tanh((sample(0,-35)-sample(0,35))/24)+1.35*sink+
-      f.flash*.09*sin(35*t),0,.043*Math.tanh((sample(95,0)-sample(-95,0))/24)-.36*sink);
+    boat.pose=DeckVesselPose(s,f,boat.pose,dt);boat.body.position.y=boat.pose.heave-sink*sink*195;boat.body.rotation.set(boat.pose.roll+1.35*sink+(f.flash||0)*.09*sin(35*t),0,boat.pose.pitch-.36*sink);
     boat.cabinLight.intensity=(1-(s.daylight??1))*5;boat.cabinLight.userData.lamps.visible=(s.daylight??1)<.4;
     boat.mast.visible=!d.melee;
     for(const id of ['main','fore']){
@@ -366,6 +340,9 @@ function create(scene,world,sailors){
     }
     for(const flag of boat.flags)flag.rotation.y=sin(t*4)*.17;
     anchor.updateMatrixWorld(true);
+    const muzzleWorld={},bearing=s.heading*rad;
+    for(const gun of DeckGuns.ship){const m=DeckGuns.enemyMuzzle(gun),p=new T.Vector3(m.x,m.y,m.z).applyMatrix4(boat.body.matrixWorld),x=p.x-310,z=p.z;muzzleWorld[gun.key]={north:s.north+x*cos(bearing)-z*sin(bearing),east:s.east+x*sin(bearing)+z*cos(bearing),y:p.y};}
+    Object.defineProperty(f,'renderMuzzles',{value:muzzleWorld,writable:true,configurable:true,enumerable:false});
     for(const scar of f.scars||[]){
       if(scar.age>8)continue;
       for(let j=0;j<6;j++){
@@ -373,7 +350,7 @@ function create(scene,world,sailors){
         box(p.x,p.y,p.z,8,3,3,j%2?0x9b613d:0xe4b27a,age+j,age*.8,j);
       }
     }
-    if(sink<.92)boarding(d,s,crew,tasks);
+    boat.crewDraw(f.crew,t,d.side,!!d.melee);if(sink<.92)boarding(d,s,crew,tasks);else for(const p of boat.people)p.root.visible=false;
     for(let j=0;j<f.fire;j++){
       const v=b.set(-85+j*90,-17,18).applyMatrix4(boat.body.matrixWorld);
       for(let i=0;i<30;i++){
@@ -386,7 +363,7 @@ function create(scene,world,sailors){
     mesh.count=n;mesh.visible=!!n;
     if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
   }
-  return {draw,anchor,speechHeads};
+  return {draw,anchor,speechHeads,boat};
 }
 return {create,brig};
 })();

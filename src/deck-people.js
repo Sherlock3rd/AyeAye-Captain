@@ -191,3 +191,6 @@ window.crewModel = function crewModel(id, add) {
     box(1,-3.35,7.3,2.8,2.2,1,leather);
   }
 };
+
+// One articulated person factory for player, shore and enemy decks.
+window.DeckPerson=function(parent,id){const root=StackShip.group(parent),parts={},vox={};crewModel(id,(part,...args)=>(vox[part]??=[]).push(args));for(const [key,cubes]of Object.entries(vox)){const pivot=key.startsWith('arm')?10:key.startsWith('leg')?6:0,g=parts[key]=StackShip.group(root);g.position.y=pivot;StackShip.batch(g,p=>cubes.forEach(([x,z,y,...dims])=>p(x,z,y-pivot,...dims)));}return {root,parts};};

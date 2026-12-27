@@ -151,7 +151,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const t=clamp(d.range*metre/cal.speed,.46,2.65);
     const other=relative(target,source),seq=++serial;
     const from=ours?(muzzle?muzzle(g):Guns.playerMuzzle(g,58)):Guns.enemyMuzzle(g);
-    const start=offset(source,from.x-(ours?310:0),from.z);
+    const rendered=ours?null:d.foe.renderMuzzles?.[g.key];
+    const start=rendered?{north:rendered.north,east:rendered.east}:offset(source,from.x-(ours?310:0),from.z);
     const shooter=ours?crew[g.id]:Gunnery.enemy[g.post+(g.side===1?4:0)];
     const aim=Gunnery.aim({ours,ammo,side:other.side,crew:shooter,distance:d.range,
       limit:cal.range,roughness:s.roughness,rate:ours?h.rate:d.foe.rate,
@@ -159,7 +160,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const predicted=predict(target,t);
     const {column,lateral,band,y,part}=aim;
     const end=offset(predicted,column,lateral);
-    const q={start,end,y0:from.y,y,ours,ammo,id:seq,age:0,duration:t,band,part,
+    const q={start,end,y0:rendered?.y??from.y,y,ours,ammo,id:seq,age:0,duration:t,band,part,
       lift:cal.lift*(.7+t*.35),index,burst,side:g.side,gun:g.key,aim};
     d.shots.push(q);
     if(ours)d.fired++;else d.incoming++;

@@ -160,15 +160,15 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
   else if(state.stage==='escape'){state.countdown=Math.max(0,10-state.elapsed);if(state.elapsed>=10-1e-7){state.countdown=0;cinematic('escapeCG');}}
   if(enemy&&enemy.status==='patrol'){
    const a=s.heading*Math.PI/180;
-   if(state.stage==='cruise'&&!state.entry&&state.elapsed>=1){camera.updateMatrixWorld();const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(-1.6,0),camera);const p=new THREE.Vector3();ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p);const distance=Math.hypot(p.x-310,p.z),padding=Math.max(1,2600/distance),x=(p.x-310)*padding,z=p.z*padding;enemy.north=s.north+x*Math.cos(a)-z*Math.sin(a);enemy.east=s.east+x*Math.sin(a)+z*Math.cos(a);state.entry={north:enemy.north-s.north,east:enemy.east-s.east};}
+   if(state.stage==='cruise'&&!state.entry&&state.elapsed>=1){const x=-2800,z=-900;enemy.north=s.north+x*Math.cos(a)-z*Math.sin(a);enemy.east=s.east+x*Math.sin(a)+z*Math.cos(a);enemy.heading=s.heading;state.entry={north:enemy.north-s.north,east:enemy.east-s.east};}
    if(!state.entry)return;
-   const u=Math.max(0,Math.min(1,(state.elapsed-1)/10));const destination={north:-360*Math.cos(a)-170*Math.sin(a),east:-360*Math.sin(a)+170*Math.cos(a)};
+   const u=Math.max(0,Math.min(1,(state.elapsed-1)/10));const destination={north:-360*Math.cos(a)+170*Math.sin(a),east:-360*Math.sin(a)-170*Math.cos(a)};
    const target=state.stage==='cruise'?{north:s.north+state.entry.north*(1-u)+destination.north*u,east:s.east+state.entry.east*(1-u)+destination.east*u}:{north:s.north+destination.north,east:s.east+destination.east};
    if(state.stage==='escape'){const chase=performance.tick(dt,s,enemy,state.elapsed);state.range=chase.range;return;}
     const dn=target.north-enemy.north,de=target.east-enemy.east,d=Math.hypot(dn,de),step=Math.min(d,dt*260);
    if(d>0){enemy.north+=dn/d*step;enemy.east+=de/d*step;}
    const bearing=Math.atan2(de,dn)*180/Math.PI;
-   enemy.speed=step/Math.max(dt,.001)/5.4;enemy.heading+=Math.max(-dt*12,Math.min(dt*12,DeckWind.delta(bearing,enemy.heading)));enemy.age+=dt;
+   enemy.speed=step/Math.max(dt,.001)/5.4;enemy.heading=bearing;enemy.age+=dt;
   }
  }
  function update(dt){

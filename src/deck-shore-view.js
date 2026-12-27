@@ -23,7 +23,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   orbit.zoom=next;if(next<=.651){islandsView.resetRoofs(ports.state.docked);orbit.panX=orbit.panZ=0;}
  }
  function pan(dx,dy){const size=Math.max(1260,1200*stage.clientHeight/stage.clientWidth)/orbit.zoom,k=size/stage.clientHeight,a=orbit.yaw-(town()?.parent.rotation.y||0)-(town()?.rotation.y||0);orbit.panX=clamp(orbit.panX-dx*k*Math.cos(a)+dy*k*Math.sin(a)/Math.max(.3,Math.sin(orbit.tilt)),-550,550);orbit.panZ=clamp(orbit.panZ+dx*k*Math.sin(a)+dy*k*Math.cos(a)/Math.max(.3,Math.sin(orbit.tilt)),-400,800);}
- function reset(){Object.assign(orbit,{yaw:.46+(ports.state.docked==='b'?Math.PI:0),tilt:.79,zoom:.65,panX:0,panZ:0});islandsView.resetRoofs(ports.state.docked);}
+ function reset(){const start=ports.state.docked==='a';Object.assign(orbit,{yaw:.46+(start?0:Math.PI),tilt:.79,zoom:start&&stage.clientWidth<600?.53:.65,panX:start?-180:0,panZ:start?220:0});islandsView.resetRoofs(ports.state.docked);}
  function showTalk(r){const d=shore.dialogue(r);const art=$('shore-talk-art');art.hidden=false;art.innerHTML='<img class="shore-talk-background" src="'+(DeckPortArt[r.home]||DeckFTEHarborArt)+'" alt="港口场景">'+DeckCharacterArt.html(r.id,'resident-standing',r.name);$('shore-talk-title').textContent=d.title;$('shore-talk-lines').replaceChildren(...d.lines.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));$('shore-talk-service').hidden=!d.service;$('shore-talk-service').onclick=()=>{chat.close();shore.go(d.service)};if(!chat.open)chat.showModal();}
  $('shore-talk-close').onclick=()=>chat.close();chat.addEventListener('close',()=>shore.state.talking=null);
  $('shore-transfer').onclick=()=>window.DeckDemo.fte.startTransfer();
@@ -36,12 +36,12 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const active=!!ports.state.docked,dt=Math.max(0,Math.min(.1,frameDt));document.body.classList.toggle('in-harbor',active);bar.hidden=!active;labels.hidden=bubbles.hidden=captainTag.hidden=!active;
   gold.textContent='金币 '+ports.state.gold+' · 日薪 '+ports.dailyWages()+(ports.debt()?' · 欠薪 '+ports.debt():'');
   puppets.forEach(m=>m.root.visible=false);locals.forEach(m=>m.root.visible=false);marker.visible=active&&window.DeckDemo?.fte?.state.stage!=='transfer';
-  if(active!==wasActive){if(window.DeckDemo)DeckLoading.show(active?'正在驶入港湾…':'正在扬帆起航…');wasActive=active;if(active){const inherited=window.DeckDemo?.fte?.active()&&ports.state.docked==='a';Object.assign(orbit,{yaw:.46+(ports.state.docked==='b'?Math.PI:0),tilt:.79,zoom:inherited?.78:1,panX:inherited?-180:0,panZ:inherited?100:0});Object.assign(smooth,orbit);islandsView.resetRoofs(ports.state.docked);}else {chat.close();$('shore-places').open=false;}}
+  if(active!==wasActive){wasActive=active;if(active){const inherited=window.DeckDemo?.fte?.active()&&ports.state.docked==='a';Object.assign(orbit,{yaw:.46+(ports.state.docked==='b'?Math.PI:0),tilt:.79,zoom:inherited?.78:1,panX:inherited?-180:0,panZ:inherited?100:0});Object.assign(smooth,orbit);islandsView.resetRoofs(ports.state.docked);}else {chat.close();$('shore-places').open=false;}}
   const fte=window.DeckDemo?.fte,step=fte?.state.stage;const transferring=step==='transfer';$('shore-transfer').hidden=step!=='switch';$('shore-ship-overview').hidden=!!fte?.active();
   if(active&&fte?.active()){
-   const dock=['switch','transfer','transferCG','nemesisCG','returnDock','welcome','crewCG'].includes(step),target=dock?{panX:-300,panZ:610,zoom:1.25,tilt:.68}:['landing','tavern','crew','world','mission'].includes(step)?{panX:-90,panZ:160,zoom:1.25,tilt:.58}:null;
-   if(step==='welcome')Object.assign(target,{panX:0,panZ:450,zoom:2,tilt:.7});
-   if(transferring)Object.assign(target,{panX:-250,panZ:650,zoom:2.8,tilt:.72,yaw:Math.PI+.12});else if(target)target.yaw=.46;
+   const quay=DeckHarborGeometry.layout(ports.state.docked).quayZ,dock=['switch','transfer','transferCG','nemesisCG','returnDock','welcome','crewCG'].includes(step),target=dock?{panX:-260,panZ:quay+80,zoom:1.1,tilt:.68}:['landing','tavern','crew','world','mission'].includes(step)?{panX:-90,panZ:160,zoom:1.25,tilt:.58}:null;
+   if(step==='welcome')Object.assign(target,{panX:0,panZ:quay,zoom:2,tilt:.7});
+   if(transferring)Object.assign(target,{panX:-250,panZ:quay+20,zoom:2.8,tilt:.72,yaw:Math.PI+.12});else if(target)target.yaw=.46;
    if(step!==bar.dataset.cameraStep&&target){Object.assign(orbit,target);bar.dataset.cameraStep=step;}
   }
   const t=active?town():null;

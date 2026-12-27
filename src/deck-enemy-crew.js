@@ -36,7 +36,7 @@ function update(crew,f,d,dt,systems){
    for(const turn of [0,.65,-.65,1.25,-1.25,1.7,-1.7]){
     const nx=p.x+Math.cos(heading+turn)*walk,nz=p.z+Math.sin(heading+turn)*walk;
     if(Math.abs(nz)>33||crew.some(q=>q!==p&&!q.dead&&Math.hypot(q.x-nx,q.z-nz)<5))continue;
-    p.x=nx;p.z=nz;break;
+    p.heading=Math.atan2(nx-p.x,nz-p.z);p.x=nx;p.z=nz;break;
    }
   }
   p.action=p.moving?'前往'+({fire:'火点',repair:'损坏桅座',boarding:'接舷点',attack:'炮位'})[node]:({fire:'扑火',repair:'拉索维修',boarding:'攻击玩家船员',attack:f.reload<3?'瞄准玩家':'装填炮弹'})[node];

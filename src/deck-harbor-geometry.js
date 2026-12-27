@@ -29,7 +29,7 @@ function layout(id){
  const gangwayLength=shipZ-quayZ;
  nodes.gangway.z=quayZ+26;
  const surfaces=[{id:'board-apron',x:-65,z:300,w:180,d:84,y:5},{id:'pier',x:0,z:(300+quayZ)/2,w:44,d:quayZ-300,y:5}, {id:'quay',x:0,z:quayZ,w:330,d:54,y:5},{id:'finger',x:-72,z:385,w:145,d:30,y:5},{id:'gangway',x:0,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true}];
- if(id==='a'){surfaces.push({id:'fleet-quay',x:-650,z:quayZ,w:1000,d:54,y:5});surfaces.push(...[-520,-1040].map(x=>({id:'gangway-'+x,x,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true})));}
+ if(id==='a'){surfaces.push({id:'fleet-quay',x:-260,z:quayZ,w:850,d:54,y:5});surfaces.push(...[-520].map(x=>({id:'gangway-'+x,x,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true})));}
  const value={nodes,edges,solids,surfaces,shipZ,quayZ};cache.set(id,value);return value;
 }
 function local(port,p){const sign=port.id==='b'?-1:1;return {x:(p.north-port.islandNorth)*sign,z:(p.east-port.islandEast)*sign};}

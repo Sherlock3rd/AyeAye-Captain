@@ -105,7 +105,7 @@
    for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){const x=s.x-s.w/2+3+(s.w-6)*ix/nx,z=s.z-s.d/2+5+(s.d-10)*iz/nz;box(town,x,-34,z,8,82,8,'#63513f');}
    box(town,s.x,-5,s.z,s.w,9,7,'#69523c');
   }
-  if(p.id==='a'&&typeof document!=='undefined')for(const [i,x]of [0,-520,-1040].entries()){
+  if(p.id==='a'&&typeof document!=='undefined')for(const [i,x]of [0,-520].entries()){
    const c=document.createElement('canvas');c.width=128;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='#173942';ctx.fillRect(0,0,128,96);ctx.strokeStyle='#dcc78f';ctx.lineWidth=7;ctx.strokeRect(4,4,120,88);ctx.fillStyle='#f5e0ac';ctx.font='bold 64px Georgia';ctx.textAlign='center';ctx.fillText('ABC'[i],64,72);
    const sign=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:true}));sign.position.set(x,32,layout.quayZ-12);sign.scale.set(26,20,1);town.add(sign);box(town,x,13,layout.quayZ-12,3,26,3,'#665240');
   }

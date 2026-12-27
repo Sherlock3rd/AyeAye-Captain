@@ -53,7 +53,7 @@ const systems=DeckSystems.create(false,talk.speak,life.change);
 const rudderPhysics=DeckPhysics.create();
 motion.state.gear=systems.parts;
 const rescue=DeckRescue.create(sim,systems,life.change),tasks=rescue.state.tasks;
-const salvo=DeckSalvo.create(world,(x,z)=>DeckWaves.surface(motion.state,x,z));
+const salvo=DeckSalvo.create(world,(x,z)=>DeckWaves.surface(motion.state,x,z),()=>motion.state);
 function fire(shots){
   if(!shots.length)return flash('暂无可用炮位，请检查装填、受损和隐蔽状态');
   if(duel.state.active)duel.launch(shots);else salvo.launch(shots);
@@ -78,16 +78,8 @@ const ports=DeckPorts.create({motion,helm,life,journal,orders,voyage,duel,flood,
 const fx=DeckFloodFX.create(scene,world);
 const visibleDeck=c=>max(0,c.deck);
 const monitor=DeckMonitor.create($('monitor-canvas'),id=>select(id,true),k=>view(k));
-function person(parent,id){
-  const root=StackShip.group(parent),parts={},vox={};
-  crewModel(id,(part,...args)=>(vox[part]??=[]).push(args));
-  for(const [key,cubes] of Object.entries(vox)){
-    const pivot=key.startsWith('arm')?10:key.startsWith('leg')?6:0;
-    const group=parts[key]=StackShip.group(root);group.position.y=pivot;
-    StackShip.batch(group,p=>cubes.forEach(([x,z,y,...dims])=>p(x,z,y-pivot,...dims)));
-  }
-  return {root,parts};
-}
+function person(parent,id){return DeckPerson(parent,id);}
+
 const sailors=sim.crew.map(c=>{
   const m=person(world.root,c.id);
   const shade=new T.Mesh(new T.CircleGeometry(7,12),new T.MeshBasicMaterial({color:0x3f1c22,transparent:true,opacity:.36,depthWrite:false}));
@@ -577,7 +569,7 @@ function frame(dt,snap=false){
   world.rudder.rotation.y=-steering.rudder*PI/180;
   world.brokenHelm.visible=systems.steer<1;
   s.enemyLampSpill=duel.all.filter(d=>d.state.active&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
-  s.trafficWakes=[...voyage.state.ships.filter(q=>q.status==='patrol'),...duel.all.filter(d=>d.state!==combat&&d.state.active).map(d=>({...d.state.foe,wake:d.state.result==='sunk'?Math.max(0,1-d.state.after/4):1}))];sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
+  s.trafficWakes=[...voyage.state.ships.filter(q=>q.status==='patrol'),...duel.all.filter(d=>d.state!==combat&&d.state.active).map(d=>({...d.state.foe,id:d.state.worldId||'combat-'+duel.all.indexOf(d),wake:d.state.result==='sunk'?Math.max(0,1-d.state.after/4):1}))];sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   cameraFrame(dt,snap);fx.draw(step,modules,flood,s,mode);
   peopleFrame();gear.draw(clock,sim.crew,tasks,modules,wind.state,mode);
@@ -970,7 +962,7 @@ addEventListener('visibilitychange',()=>{prev=performance.now();keys.clear();com
 function loop(now){
   if(matchMedia('(pointer:coarse)').matches&&now-prev<32){requestAnimationFrame(loop);return}
   const dt=clamp((now-prev)/1000,0,.13);prev=now;
-  if(!document.hidden&&!contextLost)frame(dt);requestAnimationFrame(loop);
+  if(!document.hidden&&!contextLost)frame(dt);window.DeckAudio?.update(window.DeckDemo);requestAnimationFrame(loop);
 }
 frame(0,true);requestAnimationFrame(loop);window.DeckLoading?.ready();
 })();

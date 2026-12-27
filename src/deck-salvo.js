@@ -16,7 +16,7 @@ function muzzle(x,side,deck){
   const p=DeckGuns.playerMuzzle({x,side,deck},beam);
   return new THREE.Vector3(p.x,p.y,p.z);
 }
-function create(world,surfaceAt=()=>-72){
+function create(world,surfaceAt=()=>-72,getState=()=>({heading:0,north:0,east:0})){
   const T=THREE,shots=[];
   const state={fired:0,active:0,lastAmmo:null,lastVolley:0,splashes:0};
   // All ammunition shares one draw call. Room for several overlapping
@@ -35,6 +35,8 @@ function create(world,surfaceAt=()=>-72){
     body.updateMatrix();fx.setMatrixAt(count,body.matrix);
     fx.setColorAt(count++,ink.set(c));
   }
+  function toWorld(p,velocity=false){const s=getState(),a=s.heading*PI/180,x=p.x-(velocity?0:310),z=p.z;return new T.Vector3(x*cos(a)-z*sin(a)+(velocity?0:s.north),p.y,x*sin(a)+z*cos(a)+(velocity?0:s.east));}
+  function toView(p){const s=getState(),a=s.heading*PI/180,n=p.x-s.north,e=p.z-s.east;return new T.Vector3(310+n*cos(a)+e*sin(a),p.y,e*cos(a)-n*sin(a));}
   function launch(volley){
     if(!Array.isArray(volley))return 0;
     world.root.updateWorldMatrix(true,false);
@@ -49,7 +51,7 @@ function create(world,surfaceAt=()=>-72){
       const {speed,lift}=rounds[ammo];
       const start=muzzle(x,side,deck).applyMatrix4(world.root.matrixWorld);
       const velocity=new T.Vector3(0,lift,speed*side).applyQuaternion(world.root.quaternion);
-      shots.push({deck,side,ammo,start,velocity,age:0,impact:null,seed:(state.fired+1)*2.4});
+      shots.push({deck,side,ammo,start:toWorld(start),velocity:toWorld(velocity,true),age:0,impact:null,seed:(state.fired+1)*2.4});
       state.fired++;state.active++;state.lastAmmo=ammo;n++;
     }
     if(n)state.lastVolley=n;
@@ -58,7 +60,7 @@ function create(world,surfaceAt=()=>-72){
   function at(s,t){
     spot.copy(s.start).addScaledVector(s.velocity,t);
     spot.y-=gravity*t*t*.5;
-    return spot;
+    return spot.copy(toView(spot));
   }
   function advance(s,dt){
     const end=s.age+dt;
@@ -73,7 +75,7 @@ function create(world,surfaceAt=()=>-72){
           const mid=(lo+hi)/2,q=at(s,mid);
           if(q.y>surfaceAt(q.x,q.z))lo=mid;else hi=mid;
         }
-        s.impact={at:hi,point:at(s,hi).clone()};
+        s.impact={at:hi,point:toWorld(at(s,hi))};
         state.active--;state.splashes++;
       }
       s.age=t;
@@ -82,7 +84,7 @@ function create(world,surfaceAt=()=>-72){
   }
   function flash(s){
     const {age:t,seed,side,ammo}=s;
-    const {x,y,z}=spot.copy(s.start).add(offset);
+    const {x,y,z}=spot.copy(toView(s.start)).add(offset);
     if(t<.24){
       const k=1-t/.24,reach=12+56*t;
       box(x,y,z+side*reach,13*k,13*k,reach*2,0xfff6ce);
@@ -139,7 +141,7 @@ function create(world,surfaceAt=()=>-72){
     }
   }
   function splash(s){
-    const {point:{x,z}}=s.impact;
+    const {x,z}=toView(s.impact.point);
     const t=s.age-s.impact.at,y=surfaceAt(x,z);
     const fire=s.ammo==='fireball',chain=s.ammo==='chain';
     const u=t/1.08;
@@ -191,7 +193,7 @@ function create(world,surfaceAt=()=>-72){
     state.active=max(0,state.active-1);
     if(!hit&&!cancelled)state.splashes++;
   }
-  return {state,launch,draw,reset,track,resolve};
+  return {state,launch,draw,reset,track,resolve,mesh:fx};
 }
 return {create,muzzle};
 })();
