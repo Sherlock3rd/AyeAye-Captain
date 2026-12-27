@@ -103,7 +103,7 @@ function draw(clock,dt){
  document.body.style.backgroundColor=new THREE.Color('#10263b').lerp(new THREE.Color('#b8dae5'),light).getStyle();
  $('stage').style.filter='brightness('+(.92+.08*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
- $('captain-fish').hidden=!showFishing();anchorFishing();
+ $('captain-fish').hidden=!showFishing();
  if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}
  laundry.visible=false;
  for(const [i,kit] of tools.entries()){
@@ -118,5 +118,5 @@ function draw(clock,dt){
  uiTick+=dt;if(uiTick>.4){uiTick=0;if(panel.open)refresh()}
 }
 const legacyDraw=draw;
-return {update,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);socialView.draw(clock);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
+return {update,projectOverlays:anchorFishing,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);socialView.draw(clock);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};
 };

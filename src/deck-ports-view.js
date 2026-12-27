@@ -3,6 +3,7 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
  const open=make('button','port-open',$('bottom-nav'),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M5 10h14M3 14c0 8 18 8 18 0M8 5a4 4 0 0 1 8 0Z"/></svg>');open.className='hud-icon';open.title='港口与委托';open.setAttribute('aria-label','港口与委托');
  const panel=make('dialog','port-panel',document.body);panel.className='management';
  panel.innerHTML='<div class="management-header"><div><small>ARCHIPELAGO / 港口事务</small><h2 id="port-title"></h2><p id="port-subtitle"></p></div><button id="port-close" aria-label="关闭港口">返回港口 ×</button></div><div id="port-overview"></div><div id="port-tabs" aria-label="港口服务"></div><div id="port-content"></div><p id="port-feedback" role="status"></p><footer id="port-actions"></footer>';
+ const conversations=DeckPortConversations({ports,shore:()=>shore,sim});
  const tabs={board:'委托所',market:'集市',crew:'招募所',yard:'船厂',story:'港口传闻'};let tab='board',shore=null;
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
  function button(parent,text,action,disabled=false,id){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;if(id)b.id=id;b.onclick=()=>{action();render()};parent.append(b);return b;}
@@ -13,6 +14,7 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
   const s=ports.state,p=ports.port(),m=s.mission,safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
   $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
   for(const id of Object.keys(tabs))$('port-tab-'+id).setAttribute('aria-pressed',String(tab===id));$('port-content').classList.remove('personnel-content');$('port-content').replaceChildren();$('port-actions').replaceChildren();
+  conversations.render(tab,safe);
   if(tab==='board'){
    const current=card('当前委托',missionText(m));
    if(m){const destination=ports.ready()?DeckWorld.ports.find(p=>p.id===(['fish','pirates'].includes(m.id)?m.from:m.to)):m.target;
@@ -30,7 +32,7 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
   }else if(tab==='yard'){
    const cost=ports.repairCost(),r=card('船坞维修','修复船壳、桅杆、船舵并排水。当前报价 '+cost+' 金币。');button(r,'确认维修',()=>ports.repair(),!safe||!cost,'port-repair');
    for(const [key,name,desc]of [['sails','帆装','每级增加 6% 驱动力'],['pumps','排水泵','每级增加 20% 工作排水量']]){const level=s.upgrades[key],c=card(name+' '+level+'/3',desc+'；'+(level>=3?'已达上限':'下级 '+180*(level+1)+' 金币'));button(c,'改造',()=>ports.upgrade(key),!safe||level>=3,'upgrade-'+key);}
-  }else for(const [id,title,desc]of [['letter','灯塔来信','一封尚未拆封的信，等待后续主线开启。'],['customs','封存海关','关门后的账册留给未来的势力与走私故事。'],['chart','旧航海图','缺失的航路留给后续探索章节。']]){const c=card(title,desc);c.dataset.storySlot=(p?.id||'sea')+'-'+id;make('small','',c,'尚未开放 · 叙事预留');}
+  }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
   if(p)button($('port-actions'),'召回登船 · 收锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {button($('port-actions'),'申请靠泊',()=>ports.dock(),false,'port-dock');for(const p of DeckWorld.ports)button($('port-actions'),'前往'+p.name,()=>navigate(p));}
  }
  open.onclick=()=>{clearInput();if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}render();panel.showModal()};$('port-close').onclick=()=>panel.close();
@@ -43,5 +45,5 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
   badge.title=phase==='awaiting'?'打开海图，下达航向':'到位后抛锚，再沿栈桥下船';
  }
 
- return {draw,render,panel,openCrew(){tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){tab=key;render();if(!panel.open)panel.showModal()}};
+ return {draw,render,panel,openCrew(){tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){conversations.reset();tab=key;render();if(!panel.open)panel.showModal()}};
 };

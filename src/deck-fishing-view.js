@@ -1,13 +1,11 @@
 window.DeckFishingView=function({life,sim,motion,world,sailors,camera,view,getMode,clearInput,safe,flash,talk,rescue,getRoutine}){
 const T=THREE,A=DeckAdventure,$=id=>document.getElementById(id),s=life.state,saveKey='ayeaye-catch-journal-v1';
-let active=false,oldMode='ship',lastFish=null,celebration=0,saveWarning='',lastPhase='',specimen=null,meshId='',attendees=[],blend=0,exit=null,entry=null,lastDt=0;
+let active=false,oldMode='ship',lastFish=null,celebration=0,saveWarning='',lastPhase='',specimen=null,meshId='',attendees=[];
 try{s.collection=A.cleanBook(JSON.parse(localStorage.getItem(saveKey)||'{}'))}catch{saveWarning='图鉴存储不可用，本次捕获仅在当前页面保留。'}
 const group=new T.Group();world.root.add(group);group.visible=false;group.name='Captain fishing';
-// Camera blend: the fishing shot eases out of whatever view the player was
-// looking at, and eases back to the ship camera when fishing ends.
-const cloneCam=()=>({position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoom:camera.zoom,left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom});
-function applyCam(c){camera.position.copy(c.position);camera.quaternion.copy(c.quaternion);camera.zoom=c.zoom;camera.left=c.left;camera.right=c.right;camera.top=c.top;camera.bottom=c.bottom;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+// The camera director owns transitions; this module supplies a target shot.
+function applyCam(c){camera.userData.focusDistance=c.distance||1700;camera.position.copy(c.position);camera.quaternion.copy(c.quaternion);camera.zoom=c.zoom;camera.left=c.left;camera.right=c.right;camera.top=c.top;camera.bottom=c.bottom;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
 // A cloth banner carried by two crew when a rare catch comes aboard.
 const bannerCanvas=document.createElement('canvas');bannerCanvas.width=640;bannerCanvas.height=200;
 const bannerTex=new T.CanvasTexture(bannerCanvas);bannerTex.colorSpace=T.SRGBColorSpace;
@@ -41,8 +39,8 @@ function renderBook(){const n=Object.keys(s.collection).length;$('catch-book-cou
 function save(){try{localStorage.setItem(saveKey,JSON.stringify(s.collection));saveWarning=''}catch{saveWarning='浏览器无法保存图鉴；关闭页面后本次新记录可能丢失。';flash(saveWarning)}}
 function releaseAudience(){for(const {id,path} of attendees){const c=sim.crew[id];if(c.path===path&&!c.captainOrder)sim.release(id);if(rescue.state.tasks[id]?.kind==='celebrate')rescue.state.tasks[id].kind='patrol'}attendees=[]}
 function reset(){releaseAudience();lastFish=null;celebration=0;result.innerHTML='';hideBanner()}
-function stop(){if(!active)return;active=false;reset();hideBanner();life.setReeling(false);group.visible=false;caption.hidden=true;document.body.classList.remove('fishing-mode');clearInput();if(book.open)book.close();view(oldMode);exit={t:0,from:cloneCam()}}
-function start(){oldMode=getMode();entry=cloneCam();blend=0;exit=null;active=true;reset();hideBanner();view('ship');clearInput();document.body.classList.add('fishing-mode');caption.hidden=false}
+function stop(){if(!active)return;active=false;reset();hideBanner();life.setReeling(false);group.visible=false;caption.hidden=true;document.body.classList.remove('fishing-mode');clearInput();if(book.open)book.close();view(oldMode)}
+function start(){oldMode=getMode();active=true;reset();hideBanner();view('ship');clearInput();document.body.classList.add('fishing-mode');caption.hidden=false}
 function meshFor(d){if(meshId===d.id)return;if(specimen){group.remove(specimen);specimen.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}meshId=d.id;specimen=new T.Group();group.add(specimen);specimen.name=d.name;
  const mat=color=>new T.MeshLambertMaterial({color});
  const add=(geo,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new T.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);specimen.add(m);return m};
@@ -133,17 +131,12 @@ function draw(clock,dt){
 function targetPose(landed){const c=sim.crew[6],target=new T.Vector3(c.x,landed?9:-25,landed?25:102).applyMatrix4(world.root.matrixWorld),pos=new T.Vector3(c.x-80,landed?80:100,landed?140:180).applyMatrix4(world.root.matrixWorld);
  const aspect=innerWidth/innerHeight,half=innerHeight<500?115:innerWidth<600?110:105;
  const q=new T.Quaternion();const m=new T.Matrix4().lookAt(pos,target,camera.up);q.setFromRotationMatrix(m);
- return {position:pos,quaternion:q,zoom:1,left:-half*aspect,right:half*aspect,top:half,bottom:-half}}
-const lerpPose=(a,b,t)=>({position:a.position.clone().lerp(b.position,t),quaternion:a.quaternion.clone().slerp(b.quaternion,t),zoom:a.zoom+(b.zoom-a.zoom)*t,left:a.left+(b.left-a.left)*t,right:a.right+(b.right-a.right)*t,top:a.top+(b.top-a.top)*t,bottom:a.bottom+(b.bottom-a.bottom)*t});
+ return {distance:pos.distanceTo(target),position:pos,quaternion:q,zoom:1,left:-half*aspect,right:half*aspect,top:half,bottom:-half}}
 // Called after the ship camera has been placed for this frame. dt is real
 // elapsed time, so the glide keeps moving while the simulation is paused.
 function cameraFrame(dt){
- const step=Math.min(.05,dt||lastDt||.016);lastDt=step;
- if(exit){exit.t=Math.min(1,exit.t+step/1.0);const t=ease(exit.t);const goal={position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoom:camera.zoom,left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom};applyCam(lerpPose(exit.from,goal,t));if(exit.t>=1)exit=null;return}
- if(!active){lastDt=0;return}
- const landed=s.fish?.phase==='landed';const goal=targetPose(landed);
- if(entry){blend=Math.min(1,blend+step/1.15);const t=ease(blend);applyCam(lerpPose(entry,goal,t));if(blend>=1)entry=null;return}
- applyCam(goal);
+ if(!active)return;
+ applyCam(targetPose(s.fish?.phase==='landed'));
 }
-return {start,stop,reset,draw,cameraFrame,get stats(){return {active,blending:!!entry,returning:!!exit,phase:s.fish?.phase,visible:!!specimen?.visible,species:meshId,audience:attendees.map(v=>v.id),celebration,banner:banner.visible,bannerText,saveWarning,camera:camera.position.toArray()}}};
+return {start,stop,reset,draw,cameraFrame,get stats(){return {active,blending:active&&!!window.DeckDemo?.cameraDirector.transitioning,returning:!active&&!!window.DeckDemo?.cameraDirector.transitioning,phase:s.fish?.phase,visible:!!specimen?.visible,species:meshId,audience:attendees.map(v=>v.id),celebration,banner:banner.visible,bannerText,saveWarning,camera:camera.position.toArray()}}};
 };

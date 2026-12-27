@@ -31,3 +31,13 @@ test('anchor queued and active phases never permit early shore entry; final appr
 test('cancel and combat interruption release an approaching harbor without docking',()=>{
  const f=fixture(),p=f.ports;p.leave();finishDeparture(f);move(f,{north:500,east:0});assert.ok(p.dock());p.cancelApproach();assert.equal(p.state.phase,'sailing');assert.equal(p.state.berth,null);assert.ok(p.dock());f.duel.all=[{state:{active:true}}];p.update();assert.equal(p.state.phase,'sailing');assert.equal(p.state.docked,null);assert.equal(f.motion.state.harborHold,false);
 });
+
+ test('tavern round is atomic, gated, per port/day and changes only employed crew fatigue',()=>{
+ const f=fixture(),p=f.ports,needs=f.sim.crew.map((c,id)=>({fatigue:20}));f.sim.crew[2].ashore=true;
+ p.locationGate=()=>false;assert.equal(p.buyRound(needs),false);assert.equal(p.state.gold,900);
+ p.locationGate=()=>true;p.state.gold=59;assert.equal(p.buyRound(needs),false);assert.equal(p.state.gold,59);
+ p.state.gold=900;assert.equal(p.buyRound([]),false);assert.equal(p.state.gold,900);
+ assert.equal(p.buyRound(needs),true);assert.equal(p.state.gold,840);assert.equal(needs[0].fatigue,12);assert.equal(needs[2].fatigue,20);
+ assert.equal(p.buyRound(needs),false);assert.equal(p.state.gold,840);f.life.state.day++;assert.equal(p.buyRound(needs),true);assert.equal(needs[0].fatigue,4);
+ f.life.state.day++;f.duel.all=[{state:{active:true}}];assert.equal(p.buyRound(needs),false);assert.equal(p.state.gold,780);
+});

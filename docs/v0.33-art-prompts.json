@@ -1,0 +1,30 @@
+{
+  "provider": "built-in image_gen",
+  "assets": [
+    {
+      "key": "crew",
+      "path": "assets/harbor/crew-v033.png",
+      "prompt": "Use case: stylized-concept. Asset type: landscape game building dialogue illustration for original pirate game Aye Aye Captain. Create a confident adult female pirate tavern keeper with auburn hair, naval waistcoat, apron, leather belts and a tankard; behind her a richly detailed sailor tavern with oak bar, rum barrels, nautical maps and warm lanterns. Original character artwork, visual inspiration from Arknights promotional character illustrations: refined anime facial drawing, intricate layered functional costume, painterly textured shading, restrained navy and ivory with brass accents, dramatic rim light. Compose landscape 3:2, character waist-up on RIGHT THIRD with full head unobstructed, richly drawn architectural environment on left two thirds. No text, no logo, no UI, no watermark. Strong silhouette, polished production quality, distinct pirate identity, no existing game characters."
+    },
+    {
+      "key": "market",
+      "path": "assets/harbor/market-v033.png",
+      "prompt": "Use case: stylized-concept. Asset type: landscape game building dialogue illustration for original pirate game Aye Aye Captain. Create an older bearded pirate quartermaster merchant with spectacles, striped shirt, navy coat and brass scale; behind him a port supply market with food, water barrels, rope and ship supplies. Original character artwork, visual inspiration from Arknights promotional character illustrations: refined anime facial drawing, intricate layered functional costume, painterly textured shading, restrained navy and ivory with brass accents, dramatic rim light. Compose landscape 3:2, character waist-up on RIGHT THIRD with full head unobstructed, richly drawn architectural environment on left two thirds. No text, no logo, no UI, no watermark. Strong silhouette, polished production quality, distinct pirate identity, no existing game characters."
+    },
+    {
+      "key": "board",
+      "path": "assets/harbor/board-v033.png",
+      "prompt": "Use case: stylized-concept. Asset type: landscape game building dialogue illustration for original pirate game Aye Aye Captain. Create an adult female maritime commission officer with silver hair, tricorne hat, tailored navy officer coat and sealed contracts; behind her a harbor commission office with map desk, charts and pinned contracts. Original character artwork, visual inspiration from Arknights promotional character illustrations: refined anime facial drawing, intricate layered functional costume, painterly textured shading, restrained navy and ivory with brass accents, dramatic rim light. Compose landscape 3:2, character waist-up on RIGHT THIRD with full head unobstructed, richly drawn architectural environment on left two thirds. No text, no logo, no UI, no watermark. Strong silhouette, polished production quality, distinct pirate identity, no existing game characters."
+    },
+    {
+      "key": "yard",
+      "path": "assets/harbor/yard-v033.png",
+      "prompt": "Use case: stylized-concept. Asset type: landscape game building dialogue illustration for original pirate game Aye Aye Captain. Create a muscular adult shipwright with dark hair tied back, weathered leather apron, rolled sleeves and repair tools; behind him a pirate drydock workshop with ribs of a wooden ship, pulleys and workbenches. Original character artwork, visual inspiration from Arknights promotional character illustrations: refined anime facial drawing, intricate layered functional costume, painterly textured shading, restrained navy and ivory with brass accents, dramatic rim light. Compose landscape 3:2, character waist-up on RIGHT THIRD with full head unobstructed, richly drawn architectural environment on left two thirds. No text, no logo, no UI, no watermark. Strong silhouette, polished production quality, distinct pirate identity, no existing game characters."
+    },
+    {
+      "key": "story",
+      "path": "assets/harbor/story-v033.png",
+      "prompt": "Use case: stylized-concept. Asset type: landscape game building dialogue illustration for original pirate game Aye Aye Captain. Create an adult female lighthouse keeper with long dark hair, blue cloak, brass telescope and navigation charts; behind her a lighthouse chart room overlooking pirate islands, glowing lens, turquoise ocean and storm clouds. Original character artwork, visual inspiration from Arknights promotional character illustrations: refined anime facial drawing, intricate layered functional costume, painterly textured shading, restrained navy and ivory with brass accents, dramatic rim light. Compose landscape 3:2, character waist-up on RIGHT THIRD with full head unobstructed, richly drawn architectural environment on left two thirds. No text, no logo, no UI, no watermark. Strong silhouette, polished production quality, distinct pirate identity, no existing game characters."
+    }
+  ]
+}
