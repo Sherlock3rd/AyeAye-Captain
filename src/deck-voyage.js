@@ -8,7 +8,7 @@ function regionAt(north,east){if(root.DeckWorld)return root.DeckWorld.environmen
 function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},random=Math.random,isVisible=()=>false}){
  const ships=[];
  const state={autoWeather:true,region:regions[0],ships,history:[],time:0,nextCheck:120,checks:0,chance:.08,grace:120,interval:30};
- let serial=0;
+ // The serial belongs to the voyage, including departure checkpoint restores.
  const obstacles=[...World.obstacles().map(q=>({...q,r:q.r+240})),...World.ports.map(q=>({...q,r:World.harborRadius+260}))];
  const clearPoint=p=>obstacles.every(q=>World.dist(p,q)>q.r);
  function clearLeg(a,b){const n=b.north-a.north,e=b.east-a.east,len=n*n+e*e;return obstacles.every(q=>{const t=Math.max(0,Math.min(1,((q.north-a.north)*n+(q.east-a.east)*e)/(len||1)));return Math.hypot(q.north-a.north-t*n,q.east-a.east-t*e)>q.r;});}
@@ -24,7 +24,7 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
    const p=route[0];if(hunt&&!clearLeg(p,destination))continue;
    if(World.dist(s,p)<6000||isVisible(p,600))continue;
    if([...ships.filter(q=>q.status!=='resolved'),...duel.all.filter(d=>d.state.active).map(d=>d.state.foe)].some(q=>World.dist(p,q)<1000))continue;
-   const ship={id:'patrol-'+(++serial),name:'远海巡逻舰 '+serial,...p,heading:Traffic.bearing((hunt?destination:route[1]).north-p.north,(hunt?destination:route[1]).east-p.east),status:'patrol',speed:5,age:0,route,waypoint:1,behavior:'patrol',intent:'沿航路巡逻',spawnNorth:p.north,spawnEast:p.east};ships.push(ship);return ship;
+   state.serial=(state.serial||0)+1;const ship={id:'patrol-'+state.serial,name:'远海巡逻舰 '+state.serial,...p,heading:Traffic.bearing((hunt?destination:route[1]).north-p.north,(hunt?destination:route[1]).east-p.east),status:'patrol',speed:5,age:0,route,waypoint:1,behavior:'patrol',intent:'沿航路巡逻',spawnNorth:p.north,spawnEast:p.east};ships.push(ship);return ship;
   }
   return false;
  }

@@ -549,6 +549,7 @@ function advance(step){
   }
 }
 function frame(dt,snap=false){
+  if(flood.sunk&&checkpoint?.available){recoverDeparture();return;}
   cutter.restore();
   fte?.update(0);
   const step=paused||document.querySelector('dialog[open]')?0:dt*battle.speed;
@@ -927,7 +928,25 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 const fte=DeckFTE({camera,scene,world,cutter,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput(){keys.clear();command.clear()}});
-window.DeckDemo={cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+const checkpoint=DeckCheckpoint.create({storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},notify:flash,
+ capture:()=>({ports:ports.state,ships:ships.state,motion:motion.state,crew:sim.crew,life:life.state,journal:journal.state,passage:journal.passage.state,voyage:voyage.state,fleetHistory:duel.history,fte:fte.state,systems:systems.parts,wind:wind.state,flood,modules,damage:damage.snapshot(),rescue:rescue.state,steering:helm.state,routine:living.routine.state}),
+ apply(d){
+  const put=DeckCheckpoint.hydrate;orders.reset();duel.reset();talk.cancel();salvo.reset();damage.repair();flooding.reset();
+  for(const [target,source]of [[ports.state,d.ports],[ships.state,d.ships],[motion.state,d.motion],[sim.crew,d.crew],[life.state,d.life],[journal.state,d.journal],[journal.passage.state,d.passage],[voyage.state,d.voyage],[duel.history,d.fleetHistory],[systems.parts,d.systems],[wind.state,d.wind],[flood,d.flood],[modules,d.modules],[rescue.state,d.rescue],[helm.state,d.steering],[living.routine.state,d.routine]])put(target,source);
+  motion.state.gear=systems.parts;damage.restoreSnapshot(d.damage);ports.minCrew=ships.current().min;ports.maxCrew=ships.current().crew;
+  helm.state.engaged=false;helm.state.approaching=false;helm.state.rudder=helm.state.rate=0;
+  fte.restore(d.fte);shore.state.port=null;shore.update(0);view('ship');reset();
+  $('monitor-toggle').querySelector('span').textContent=ships.current().name;
+  $('wreck').querySelector('strong').textContent=ships.current().name+' 已沉没';
+  document.title='Aye Aye Captain / 是的，船长 · '+ships.current().name;
+  flash('已回到'+ports.port().name+'，恢复离岛前的出航存档。');
+ }});
+ports.beforeLeave=()=>checkpoint.save(ports.state.docked);
+let recovering=false;
+function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();command.clear();location.reload();}
+$('restart').textContent='返回上次出航点';$('restart').onclick=recoverDeparture;
+checkpoint.restore();
+window.DeckDemo={checkpoint,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},

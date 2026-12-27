@@ -9,7 +9,7 @@ const scripts=['deck-ships','deck-ships-view','deck-character-art','deck-world',
   'deck-rescue','deck-flood-fx','deck-control','deck-monitor','deck-wind','deck-sea-talk','deck-signals','deck-routine-lines','deck-dialogue','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
   'deck-gunnery','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-social-view','deck-life-view',
-  'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-camera-director','deck-fte-chase','deck-fte','deck-cutter','deck-view'];
+  'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-camera-director','deck-fte-chase','deck-fte','deck-cutter','deck-checkpoint','deck-view'];
 const html=read('src/decks.html')
   .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte'].map(s=>read('src/'+s+'.css')).join('\n'))
   .replace('/*LOADING_ART*/',()=>'data:image/webp;base64,'+fs.readFileSync(path.join(__dirname,'assets/characters/loading-v035.webp')).toString('base64'))

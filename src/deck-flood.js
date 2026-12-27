@@ -44,7 +44,7 @@ function sampleOpening(m,sea,p,waterAt=waves.surface){
 function create(beam){
   const modules=modulesFor(beam);
   const water=[0,0,0,0,0], imbalance=[0,0,0,0,0];
-  const state={water,total:0,rate:0,draft:0,list:0,trim:0,sinking:false,sink:0,sunk:false,
+  const state={water,imbalance,total:0,rate:0,draft:0,list:0,trim:0,sinking:false,sink:0,sunk:false,
     capsize:0,critical:0,drain};
   function drain(section,amount){
     if(state.sinking||!Number.isFinite(amount)||amount<=0||water[section]==null)return 0;

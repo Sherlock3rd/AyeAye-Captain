@@ -527,7 +527,10 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
   }
   for(const p of modules)if(p.grade)refresh(p);
   stats();
-  return {aim,hit,patch,ignite,extinguish,repair,update,state};
+  return {aim,hit,patch,ignite,extinguish,repair,update,state,
+    snapshot:()=>({health:state.health,fires:fires.map(f=>({...f})),elapsed,spread,seed,serial}),
+    restoreSnapshot(saved){fires.splice(0,fires.length,...saved.fires);({elapsed,spread,seed,serial}=saved);state.health=saved.health;for(const p of modules)if(p.grade)refresh(p);stats();paintFire();}
+  };
 }
 root.DeckDamage={create,repairCourses};
 })(typeof window==='undefined'?globalThis:window);

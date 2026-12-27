@@ -35,8 +35,9 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   if(sim.crew.some(c=>c.portAway&&!c.ashore))return bad('船员仍在岸上，请先召回全员。');
   if(!safe())return bad('当前不能离港。');
   if(sim.crew.filter(c=>!c.ashore&&!rescue.state.tasks[c.id]?.injured).length<(api.minCrew||6))return bad('健康船员不足，当前船只不能离港。');
+  if(api.beforeLeave&&api.beforeLeave(state.docked)===false)return bad('出航存档未保存，船只保持停靠。请允许浏览器本地存储或释放空间后重试。');
   const name=port().name;state.docked=null;motion.state.docked=false;state.phase='weighing';state.berth=null;
-  journal.cancel();orders.issue('weigh');return log('全员已登船，绞盘收锚；收妥后等待船长选择航行地点。');
+  journal.cancel();orders.issue('weigh');return log('全员已登船，'+(api.beforeLeave?'出航存档已保存；':'')+'绞盘收锚，收妥后等待船长选择航行地点。');
  }
  function cancelApproach(){if(state.phase!=='approaching')return;state.phase='sailing';state.berth=null;state.pilot=null;motion.state.harborHold=false;log('已取消港口引航。');}
  function authorizeNavigation(point){
