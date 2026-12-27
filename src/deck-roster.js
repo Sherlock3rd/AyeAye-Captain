@@ -23,7 +23,15 @@ const extra=[
 const aim=[78,72,56,62,96,75,86,72,69,76,93,87,83,80,65,91];
 const fresh=()=>({crew:watch.map(([name,role,color],id)=>({id,name,role,color,aim:aim[id],trait:traits[id]}))});
 const reserve=()=>extra.map(([name,role,color,trait,persona],i)=>({id:i+8,name,role,color,aim:aim[i+8],trait,persona}));
-const api={ROLES,fresh,reserve,aim};
+const professions={sailor:'水手',cook:'厨师',medic:'医生',carpenter:'木匠',lookout:'瞭望员'};
+const axes=['维修','战斗','医术','视野','掌舵','日常维护'];
+const bases={sailor:[36,36,36,36,36,36],cook:[34,30,38,35,32,86],medic:[30,28,89,40,32,58],carpenter:[89,40,29,36,35,65],lookout:[30,37,28,91,57,42]};
+function profession(c){return c.profession||({engineer:'carpenter',navigator:'lookout'}[c.role])||(professions[c.role]?c.role:'sailor');}
+function stats(c){return c.skills||bases[profession(c)].map((v,i)=>Math.max(1,Math.min(100,v+((c.id*7+i*3)%9)-4)));}
+function factor(c,axis){return .65+stats(c)[axis]/100;}
+function title(c){return (c.id===6?'船长 · ':c.id===7?'大副 / 舵手 · ':'')+professions[profession(c)];}
+for(const key of Object.keys(ROLES))ROLES[key]=professions[profession({role:key})];
+const api={ROLES,fresh,reserve,aim,professions,axes,profession,stats,factor,title};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckRoster=api;
 })(typeof window==='undefined'?globalThis:window);

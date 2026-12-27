@@ -35,7 +35,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const active=!!ports.state.docked,dt=Math.max(0,Math.min(.1,frameDt));document.body.classList.toggle('in-harbor',active);bar.hidden=!active;labels.hidden=bubbles.hidden=captainTag.hidden=!active;
   gold.textContent='金币 '+ports.state.gold+' · 日薪 '+ports.dailyWages()+(ports.debt()?' · 欠薪 '+ports.debt():'');
   puppets.forEach(m=>m.root.visible=false);locals.forEach(m=>m.root.visible=false);marker.visible=active;
-  if(active!==wasActive){if(window.DeckDemo)DeckLoading.show(active?'正在驶入港湾…':'正在扬帆起航…');wasActive=active;if(active){Object.assign(orbit,{yaw:.46+(ports.state.docked==='b'?Math.PI:0),tilt:.79,zoom:1,panX:0,panZ:0});Object.assign(smooth,orbit);islandsView.resetRoofs(ports.state.docked);}else {chat.close();$('shore-places').open=false;}}
+  if(active!==wasActive){if(window.DeckDemo)DeckLoading.show(active?'正在驶入港湾…':'正在扬帆起航…');wasActive=active;if(active){const inherited=window.DeckDemo?.fte?.active()&&ports.state.docked==='a';Object.assign(orbit,{yaw:.46+(ports.state.docked==='b'?Math.PI:0),tilt:.79,zoom:inherited?.78:1,panX:inherited?-180:0,panZ:inherited?100:0});Object.assign(smooth,orbit);islandsView.resetRoofs(ports.state.docked);}else {chat.close();$('shore-places').open=false;}}
   const t=active?town():null;
   if(active&&t){
    if(lastPort!==ports.state.docked){lastPort=ports.state.docked;populate();}

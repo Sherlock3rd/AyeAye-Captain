@@ -8,6 +8,7 @@ window.DeckCharacterArt=(()=>{
  }
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function entry(id){
+  if(id===102)return {key:'eve',col:0,row:0,cols:1,rows:1};
   if(id===6)return {key:'captain',col:0,row:0,cols:1,rows:1};
   if(id===7)return {key:'helm',col:0,row:0,cols:1,rows:1};
   const local=id>=100,n=local?id-100:id;

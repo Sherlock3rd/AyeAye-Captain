@@ -304,6 +304,7 @@ function create(sim,systems,pay=()=>true) {
     if (j.kind==='retreat') { ui.action='避险待命'; return; }
     ui.working=true;
     ui.action=labels[j.kind];
+    dt*=root.DeckRoster?.factor(c,['patch','refit'].includes(j.kind)?0:j.kind==='rescue'?2:5)||1;
     j.elapsed+=dt;
     if(j.kind==='refit'){
       ui.action='修'+j.part.name;

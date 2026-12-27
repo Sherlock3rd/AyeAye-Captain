@@ -1,0 +1,12 @@
+{
+  "tool": "imagegen built-in",
+  "asset": "assets/fte/reunion-v040.webp",
+  "source": "generated original",
+  "prompt": "Wide hand-painted nautical game CG: a young captain receives father’s ship deed from familiar tavern keeper; veteran crew with sea bags rejoin; single-mast two-person cutter and three-masted frigate visible through open doorway; warm amber lanterns and teal sea; no text, logos or modern objects.",
+  "usage": "giftCG · 酒馆重逢与老船员归队",
+  "portrait": {
+    "asset": "assets/characters/eve-v040.webp",
+    "tool": "imagegen built-in",
+    "prompt": "Isolated standing portrait matching the female tavern keeper on the left of reunion CG: chestnut wavy hair, burgundy kerchief, ivory blouse, brown bodice, apron, rolled ship deed, hand-painted nautical game style. Requested transparent background."
+  }
+}

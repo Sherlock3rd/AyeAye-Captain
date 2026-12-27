@@ -70,7 +70,7 @@ function patrolVisible(p,margin=600){
  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  return frustum.intersectsSphere(new T.Sphere(new T.Vector3(310+n*Math.cos(a)+e*Math.sin(a),70,e*Math.cos(a)-n*Math.sin(a)),margin));
 }
-const voyage=DeckVoyage.create({motion,duel,isVisible:patrolVisible,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:text=>{const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6);if(!p)return false;talk.speak(p.id,'sighted',text);flash(p.name+'（瞭望员）警报：'+text,true);return true;}}),voyageView=DeckVoyage.view(scene,voyage,motion);
+const voyage=DeckVoyage.create({motion,duel,isVisible:patrolVisible,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:(text,distance)=>{const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6/(DeckRoster.factor(c,3)));if(!p||distance>1800+DeckRoster.stats(p)[3]*12)return false;talk.speak(p.id,'sighted',text);flash(p.name+'（瞭望员）警报：'+text,true);return true;}}),voyageView=DeckVoyage.view(scene,voyage,motion);
 const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
 const journal=DeckJournal.create({life,motion,helm,orders,channel,voyage,duel,flood,notify:flash,harborMode:true});
@@ -245,7 +245,7 @@ function updateHud(){
     b.toggleAttribute('data-hurt',!!task?.injured);
     if(job)b.dataset.job=task.action;else delete b.dataset.job;
     const actor=sim.crew[i];
-    b.title=actor.name+' · '+role(actor)+(actor.aim?' · 瞄准 '+actor.aim:'')+(task?' · '+task.reason:'');
+    b.title=actor.name+' · '+role(actor)+(' · 战斗 '+DeckRoster.stats(actor)[1])+(task?' · '+task.reason:'');
     b.setAttribute('aria-pressed',i===selected);
   });
   $('name').textContent=c.name;$('role').textContent=c===captain?
@@ -374,7 +374,7 @@ function cameraFrame(dt,snap){
   const height=hh*u+(ll*(boat?.73:.82)*abs(s)+106*abs(c))*v+10;
   const fit=max(.1,min(max(100,spaceX)/max(width,320),spaceY/height));
   let framing=null;
-  if(motion.state.fteOcean){const chase=['cruise','sail','escape'].includes(motion.state.fteStage);const portrait=w<700;framing={x:chase?150:305,y:-8,z:chase?45:0,fit:Math.min((w-(portrait?30:helmOpen?280:100))/(chase?1100:320),(h-280)/(chase?650:260)),dx:portrait?0:helmOpen?80:0,dy:portrait&&helmOpen?-120:25};}
+  if(motion.state.fteOcean){const chase=!['helm','handover'].includes(motion.state.fteStage);const portrait=w<700;framing={x:chase?150:305,y:-8,z:chase?45:0,fit:Math.min((w-(portrait?30:helmOpen?280:100))/(chase?1100:320),(h-280)/(chase?650:260)),dx:portrait?0:helmOpen?80:0,dy:portrait&&helmOpen?-120:25};}
   const cards=living.routine.social.state.active;
   if(cardCamera&&cards?.captain){
     const a=sim.crew[cards.actors[0]],b=sim.crew[cards.actors[1]];
@@ -924,7 +924,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
-const fte=DeckFTE({sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput(){keys.clear();command.clear()}});
+const fte=DeckFTE({camera,scene,world,cutter,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput(){keys.clear();command.clear()}});
 window.DeckDemo={cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},

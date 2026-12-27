@@ -25,10 +25,10 @@ function chance(skill,distance,limit,roughness=0,rate=0,off=0){
   return clamp(.48+.0053*clamp(skill,0,100)-.26*range**1.45-.13*roughness-.08*swing-.04*off/42,.18,.97);
 }
 function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules}){
-  const chanceOfHit=chance(crew.aim,distance,limit,roughness,rate,off);
+  const chanceOfHit=chance(ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,distance,limit,roughness,rate,off);
   const roll=random(),ship=ours?1:0,b=beam[ship],length=half[ship];
   const pick=n=>Math.floor(random()*n);
-  const base={shooter:crew.id,name:crew.name,skill:crew.aim,chance:chanceOfHit,roll};
+  const base={shooter:crew.id,name:crew.name,skill:ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,chance:chanceOfHit,roll};
   if(roll>=chanceOfHit){
     // Short rounds splash on the inward side. A shot which runs long
     // crosses the deck or passes the bow/stern before hitting water.

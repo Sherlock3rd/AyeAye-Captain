@@ -282,7 +282,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     for(const group of jobs){
       if(group[0]?.id!=null||!group.length||!spare.size)continue;
       const point=gunPost(group[0]);
-      const cost=id=>distance(hands[id],point)-(count>=8?hands[id].aim*8:0);
+      const cost=id=>distance(hands[id],point)-(count>=8?(root.DeckRoster?root.DeckRoster.stats(hands[id])[1]:hands[id].aim)*8:0);
       const id=[...spare].sort((a,b)=>cost(a)-cost(b))[0];
       spare.delete(id);
       for(const g of group)g.id=id;
@@ -330,7 +330,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     }
     if(at&&!g.ammo){
       const seconds={solid:2.3,chain:2.8,fireball:3.1}[state.ammo];
-      job.progress=Math.min(1,job.progress+dt*(c.role==='guard'?1.25:1)/seconds);
+      job.progress=Math.min(1,job.progress+dt*(root.DeckRoster?.factor(c,1)||(c.role==='guard'?1.25:1))/seconds);
       if(job.progress===1){
         g.ammo=state.ammo;
         if(!formation.loaded){formation.loaded=true;onSpeak(i,'loaded')}

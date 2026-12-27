@@ -3,6 +3,12 @@ function fixture(){const motion=Motion.create(),life=Life.create({random:()=>.1}
 const ports=P.create({motion,life,duel,flood,sim,rescue,systems,damage,flooding,journal,orders,voyage});return {ports,motion,life,duel,flood,sim,rescue,systems,damage,voyage,queued,orders};}
 function finishDeparture(f){const {north,east}=f.motion.state;f.motion.setAnchor(false);f.ports.update();f.ports.authorizeNavigation();f.ports.update(32);Object.assign(f.motion.state,{north,east});}
 function dock(f){finishDeparture(f);assert.ok(f.ports.dock());assert.equal(f.ports.state.docked,null);f.ports.update(.1);f.ports.update(.1);f.motion.setAnchor(true);f.ports.update(.1);assert.ok(f.ports.state.docked);}
+test('batch recruitment validates the entire selection before charging and cannot duplicate hires',()=>{
+ const f=fixture(),p=f.ports;for(const id of [0,1,2])assert.ok(p.personnel(id,false));
+ const cash=p.state.gold;p.state.gold=239;assert.equal(p.recruitBatch([0,1]),false);assert.equal(p.state.gold,239);assert.ok(f.sim.crew[0].ashore&&f.sim.crew[1].ashore);
+ p.state.gold=cash;assert.equal(p.recruitBatch([0,0]),false);assert.equal(p.recruitBatch([0,99]),false);p.maxCrew=14;assert.equal(p.recruitBatch([0,1]),false);assert.equal(p.state.gold,cash);
+ p.maxCrew=16;assert.ok(p.recruitBatch([0,1]));assert.equal(p.state.gold,cash-240);assert.equal(p.recruitBatch([0,1]),false);assert.equal(p.state.gold,cash-240);assert.ok(f.sim.crew[2].ashore);
+});
 function move(f,p){Object.assign(f.motion.state,{north:p.north,east:p.east,speed:0});}
 
 test('refill is an atomic quoted purchase, respects gate, market availability and existing surplus',()=>{const f=fixture(),p=f.ports,s=f.life.state.stock;p.locationGate=()=>false;assert.equal(p.refill(),false);p.locationGate=()=>true;s.food=0;s.water=10;s.cargo=33;Object.keys(p.state.markets.a).forEach(k=>p.state.markets.a[k]=300);const before=structuredClone(s);p.state.gold=0;assert.equal(p.refill(),false);assert.deepEqual(s,before);p.state.gold=10000;p.state.markets.a.food=2;assert.equal(p.refill(),false);assert.deepEqual(s,before);p.state.markets.a.food=300;const q=p.refillQuote(),cash=p.state.gold;assert.ok(p.refill());assert.equal(p.state.gold,cash-q.cost);for(const [k,target]of Object.entries(p.refillTargets))assert.ok(s[k]>=target);assert.equal(s.cargo,33);const done=structuredClone(s),paid=p.state.gold;assert.equal(p.refill(),false);assert.deepEqual(s,done);assert.equal(p.state.gold,paid);s.water=Life.capacities.water;assert.equal(p.trade('water',1),false);assert.equal(p.state.gold,paid);});

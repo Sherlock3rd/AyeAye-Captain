@@ -76,7 +76,7 @@ function create(sim,say=()=>{}){
       const order=sea.anchored?0:s.engaged?input||0:auto;
       const rudder=(sea.gear?.rudder.hp??100)/100;
       const target=max(-1,min(1,order))*35*rudder;
-      s.rudder+=max(-68*h,min(68*h,target-s.rudder));
+      const response=68*(root.DeckRoster?.factor(s.owner===6?captain:mate,4)||1);s.rudder+=max(-response*h,min(response*h,target-s.rudder));
       // A small amount of steering under raised sails frees a ship in irons.
       const way=sea.anchored?0:min(1,max(.28*sea.sail,sea.speed/7.2));
       const rate=rudder===0?0:way*19*s.rudder/35,old=s.rate;
