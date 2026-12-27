@@ -12,7 +12,7 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['weather','现在海上天气怎样？'],['routes','请教附近航路'],['departure','怎样安全离港？']]}
  };
  function facts(key){const d=DeckDemo,s=ports.state;
-  if(key==='rumor')return (s.mission?'你接了“'+s.mission.name+'”。先按契约目标走，别把普通货物当封存货箱。':'委托所现在有捕鱼、载客、运货和清剿海盗的活。')+' 港口近海是安全水域，外海仍有巡逻船，别以为海面安静就没人盯着。';
+  if(key==='rumor')return (s.mission?'你接了 '+s.missions.length+' 份委托，可以同时推进，分别交付。别把普通货物当封存货箱。':'委托所现在有捕鱼、载客、运货和清剿海盗的活。')+' 港口近海是安全水域，外海仍有巡逻船，别以为海面安静就没人盯着。';
   if(key==='stock'||key==='prepare')return '船上加工食物 '+d.life.stock.food+'/'+DeckLife.capacities.food+'，淡水 '+d.life.stock.water+'/'+DeckLife.capacities.water+'，修复材料 '+d.life.stock.timber+'/'+DeckLife.capacities.timber+'。'+(key==='stock'?'本港现存食物 '+s.markets[s.docked].food+'、淡水 '+s.markets[s.docked].water+'、修复材料 '+s.markets[s.docked].timber+'。':'')+(ports.debt()?'还有欠薪 '+ports.debt()+' 金币，出航前记得结清。':'记得为下一日的船员薪资留足金币。');
   if(key==='quote')return '当前维修报价 '+ports.repairCost()+' 金币。维修包括船壳、桅杆、船舵和排水；改造另外计价。';
   if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'请查看顶部天气仪表')+'。海上天气会变化，出发前再看一眼风向。';
@@ -32,11 +32,11 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
    if(id==='round'){const used=ports.state.rounds?.[p.id]===DeckDemo.life.day;b.disabled=!safe||used||ports.state.gold<60;b.textContent=used?'今日已请过一轮':label+' · 疲劳 −8';}
    if(id==='refill'){const q=ports.refillQuote();b.textContent='一键补给 · '+q.cost+' 金币';b.disabled=!safe||!q.ready;}
    if(id==='repair')b.disabled=!safe||!ports.repairCost()||ports.state.gold<ports.repairCost();
-   if(id==='deliver')b.disabled=!safe||!ports.ready();
+   if(id==='deliver')b.disabled=!safe||p.id!=='b'||!ports.contracts().some(m=>ports.ready(m.id));
    b.onclick=()=>{
     if(!ports.safe()||!readShore()?.canUse(tab))return;
     if(id==='world'){fte.worldIntro();return;}if(id==='reunion'){fte.reunion();return;}if(id==='inheritance'){fte.inherit();return;}
-    if(id==='service'){service=true;reply=({crew:'人手和薪资簿已为你备好。看清本领与日薪，再签契约。',market:'货物账本已打开，船舱装满了可不能硬塞。',board:'这里是现有工作和你手头的契约。',yard:'这里是维修报价和改造项目。'})[tab];}
+    if(id==='service'||id==='deliver'){service=true;reply=({crew:'人手和薪资簿已为你备好。看清本领与日薪，再签契约。',market:'货物账本已打开，船舱装满了可不能硬塞。',board:'这里是现有工作和你手头的契约。',yard:'这里是维修报价和改造项目。'})[tab];}
     else if(['round','refill','deliver','repair'].includes(id)){if(id==='round')ports.buyRound(DeckDemo.routine.needs);else ports[id]();reply=ports.state.message;}
     else reply=facts(id);
     DeckDemo.portView.render();if(id==='service'){$('port-content').scrollIntoView({behavior:'smooth',block:'start'});$('port-content').setAttribute('tabindex','-1');$('port-content').focus({preventScroll:true});}

@@ -35,15 +35,27 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
   return true;
  }
  function walk(a,dt){if(!a.path.length){a.moving=false;return;}const key=a.path[0],p=nodes[key],lane=key==='ship'||key==='gangway'||key.endsWith('Inside')||a.node.endsWith('Inside')||a.id===6?0:a.lane,tx=p.x+lane+(key.endsWith('Inside')&&a.id!==6?(a.id%3-1)*2:0),tz=p.z+(key==='square'?a.lane:key.endsWith('Inside')&&a.id!==6?a.id%3*3:0),dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),speed=(a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1),step=Math.min(d,dt*speed);a.moving=d>.01;let moved=0;if(d>.01){const aim=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(aim-a.heading),Math.cos(aim-a.heading));a.heading+=turn*(1-Math.exp(-dt*8));const next=G.move(state.port,a,{x:a.x+dx/d*step,z:a.z+dz/d*step});moved=Math.hypot(next.x-a.x,next.z-a.z);a.x=next.x;a.z=next.z;a.stride+=moved*.15;a.moving=moved>.001;}if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length)arrive(a,key);}}
+ function welcome(){
+  const party=[state.residents.find(r=>r.home==='crew'),...state.actors.filter(a=>![6,7].includes(a.id))];
+  for(const [i,a]of party.entries()){a.welcomeSpot={x:-70+(i%8)*20,z:G.layout(state.port).quayZ-8+Math.floor(i/8)*18};Object.assign(a,{x:nodes.crew.x,z:nodes.crew.z,node:'crew',path:[],welcome:true,wait:999,action:'前往码头迎接船长'});assign(a,'dock');}
+  return true;
+ }
+ function welcomeWalk(a,dt){
+  if(a.path.length){walk(a,dt);return;}
+  const p=a.welcomeSpot,dx=p.x-a.x,dz=p.z-a.z,d=Math.hypot(dx,dz),step=Math.min(d,dt*36);
+  a.moving=d>1;if(d>1){const next=G.move(state.port,a,{x:a.x+dx/d*step,z:a.z+dz/d*step});a.heading=Math.atan2(dx,dz);a.stride+=step*.15;a.x=next.x;a.z=next.z;}else{a.heading=Math.PI;a.action='在码头迎接船长';}
+ }
+ function welcomeReady(){return [...state.residents,...state.actors].filter(a=>a.welcome).every(a=>!a.path.length&&Math.hypot(a.x-a.welcomeSpot.x,a.z-a.welcomeSpot.z)<=1)&&canUse('dock');}
+ function finishWelcome(){for(const a of [...state.residents,...state.actors])if(a.welcome){a.welcome=false;if(a.id>=100){assign(a,'crew');a.path.unshift('dock');}else if(!guards.has(a.id)){sim.crew[a.id].portAway=true;assign(a,'ship');a.path.unshift('dock');}else sim.crew[a.id].portAway=false;}}
  function update(dt){
   if(!ports.state.docked){if(state.port){for(const c of sim.crew)c.portAway=false;state.port=null;onExit();}return;}
   if(state.port!==ports.state.docked)enter();state.clock+=dt;
-  for(const a of state.actors){const c=sim.crew[a.id],t=rescue.state.tasks[c.id];if(c.ashore||t?.injured){c.portAway=false;a.moving=false;a.path=[];a.action=c.shipReserve?'留港待命':c.ashore?'已解雇':'留船接受治疗';continue;}
+  for(const a of state.actors){const c=sim.crew[a.id],t=rescue.state.tasks[c.id];if(a.welcome){welcomeWalk(a,dt);continue;}if(c.ashore||t?.injured){c.portAway=false;a.moving=false;a.path=[];a.action=c.shipReserve?'留港待命':c.ashore?'已解雇':'留船接受治疗';continue;}
    if(guards.has(a.id)){if(t?.working&&!['patrol','bridge','harbor'].includes(t.kind)){a.kind='emergency';a.action=t.action;continue;}if(!state.recalling&&!c.moving){a.wait-=dt;if(a.wait<=0){a.watch=((a.watch||0)+1)%3;a.wait=5+random(a)*14;const stops=a.id===3?[[1,320,0],[1,365,12],[1,290,0]]:a.id===1?[[2,250,0],[0,440,20],[1,210,-8]]:[[0,200,20],[0,390,-20],[0,290,0]];sim.order?.(c.id,...stops[a.watch]);}}a.kind='guard';a.action=a.id===1?'留船 · 巡查舱底与缆绳':a.id===3?'留船 · 照看医务舱':'留船 · 巡视甲板';if(t){t.action=a.action;t.reason='靠泊留守：巡查 → 检查 → 歇脚';}continue;}
    if(a.path.length){c.portAway=true;walk(a,dt);}else if(a.id!==6&&!state.recalling){a.wait-=dt;if(a.wait<=0){const spots=['market','crew','story','board','yard','dock'].filter(k=>k!==serviceKey(a.node)),dest=spots[Math.floor(random(a)*spots.length)];assign(a,dest);a.action='前往'+locations[dest].name;}}
    if(t&&c.portAway){t.action=a.action;t.reason=state.recalling?(state.urgent?'船长催促 · 加速返船':'召回返船'):a.id===6?'船长地点交互':a.moving?'沿路散步':'岸上休息';}
   }
-  for(const a of state.residents){if(a.stationary)continue;if(a.path.length)walk(a,dt);else if(state.talking!==a.id){a.wait-=dt;if(a.wait<=0){const spots=['dock','square','market','crew','board'].filter(k=>k!==a.node);assign(a,spots[Math.floor(random(a)*spots.length)]);}}}
+  for(const a of state.residents){if(a.welcome){welcomeWalk(a,dt);continue;}if(a.path.length){walk(a,dt);continue;}if(a.stationary||a.welcome)continue;else if(state.talking!==a.id){a.wait-=dt;if(a.wait<=0){const spots=['dock','square','market','crew','board'].filter(k=>k!==a.node);assign(a,spots[Math.floor(random(a)*spots.length)]);}}}
   state.conversations=state.conversations.filter(c=>c.until>state.clock);state.socialWait-=dt;
   if(!root.DeckDemo?.fte?.active()&&!state.recalling&&state.socialWait<=0){state.socialWait=7;const visitor=state.actors.find(a=>a.id!==6&&(a.socialAt||0)<=state.clock&&sim.crew[a.id].portAway&&!a.moving&&!state.conversations.some(c=>c.a===a.id||c.b===a.id)&&state.residents.some(r=>!r.moving&&Math.hypot(r.x-a.x,r.z-a.z)<65));
    if(visitor){const r=state.residents.find(r=>!r.moving&&Math.hypot(r.x-visitor.x,r.z-visitor.z)<65),key=serviceKey(visitor.node),lines=({market:['老板，淡水和鲜果还够吗？','够的，上船前记得清点补给。'],crew:['这一趟风浪可真不小。','坐下来歇歇，热汤刚端上桌。'],board:['今天有什么适合我们的委托？','新告示在桌上，先看看航程。'],yard:['这块船板要顺着纹理修吗？','对，补缝之前先量好尺寸。'],story:['昨晚的灯火隔着雾也看得见。','我会一直守着灯塔，放心出海。']})[key]||['你们刚靠港？一路辛苦了。','多谢，等船长办完事再出航。'];visitor.socialAt=state.clock+35;visitor.heading=Math.atan2(r.x-visitor.x,r.z-visitor.z);r.heading=visitor.heading+Math.PI;visitor.wait=Math.max(visitor.wait,7);r.wait=Math.max(r.wait,7);state.conversations.push({a:visitor.id,b:r.id,start:state.clock,until:state.clock+6.5,lines,place:key});}
@@ -51,7 +63,7 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
   if(state.talking!=null&&!state.talkShown){const r=state.residents.find(r=>r.id===state.talking),a=state.actors[6];if(r&&!a.moving&&!r.moving&&Math.hypot(r.x-a.x,r.z-a.z)<65){state.talkShown=true;a.heading=Math.atan2(r.x-a.x,r.z-a.z);r.heading=a.heading+Math.PI;onTalk(r);}}
   if(state.recalling&&state.actors.every(a=>!sim.crew[a.id].portAway)){state.recalling=false;state.urgent=false;state.recallSpeech=[];ports.leave();}
  }
- return {state,update,go,recall,canUse,converse,dialogue,locations,nodes,edges};
+ return {welcome,welcomeReady,finishWelcome,state,update,go,recall,canUse,converse,dialogue,locations,nodes,edges};
 }
 const api={create,locations,nodes,edges,route};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckShore=api;
 })(typeof window==='undefined'?globalThis:window);

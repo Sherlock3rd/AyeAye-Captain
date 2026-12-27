@@ -125,7 +125,7 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
   const n=A.nodes.find(p=>{const [u,v]=at(p);return Math.hypot(x-u,y-v)<34||Math.abs(x-u)<54&&Math.abs(y-v-(v<290?-44:46))<17});
   choose(n||A.world(x/scale+A.extent.left,(height/2-y)/scale));
  };
- $('passage-release').onclick=()=>{if(!armed){armed=true;$('passage-release').textContent='确认放弃本次委托';return;}ports.abandon();armed=false;message='已放弃委托，航线限制已解除';draw()};
+ $('passage-release').onclick=()=>{if(!armed){armed=true;$('passage-release').textContent='确认放弃本次委托';return;}const target=ports.contracts().find(m=>m.target.id===r.required()?.id)||ports.state.mission;ports.abandon(target?.id);armed=false;message='已放弃该委托，其他委托保留';draw()};
  map.addEventListener('close',()=>{armed=false;message='';$('passage-release').textContent='放弃委托'});
  function draw(){
   g.setTransform(2,0,0,2,0,0);drawSea();drawRoutes();
@@ -141,9 +141,9 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
     button.disabled=!!ports.state.docked;button.onclick=()=>choose(p);$('passage-choices').append(button);
    }
   }
-  $('passage-note').textContent=message||(ports.state.docked?(stage===4?'航程完成 · '+r.state.path.map(id=>A.nodes.find(p=>p.id===id).name).join(' → '):'靠港预览 · 召回船员并收锚后可选择航线'):r.pending()?(m.id==='fish'?'抛锚后到甲板近景钓鱼，收齐 3 尾再出发。':'在锚地迎击黑鳍海盗，击沉或俘获 3 艘。'):(r.state.notice&&!r.state.notice.includes('当地委托')?r.state.notice:'')||'点击金色航标导航，或点亮区水面自由航行。抵达后锁定分支。');
-  $('passage-job').textContent=m?window.DeckDemo.portView.missionText(m):'';
-  $('passage-release').hidden=!m||!!ports.state.docked;
+  $('passage-note').textContent=message||(ports.state.docked?(stage===4?'航程完成 · '+r.state.path.map(id=>A.nodes.find(p=>p.id===id).name).join(' → '):'靠港预览 · 召回船员并收锚后可选择航线'):r.pending()?(r.required()?.id===DeckWorld.targets.fish.id?'抛锚后到甲板近景钓鱼，收齐 3 尾再出发。':'在锚地迎击黑鳍海盗，击沉或俘获 3 艘。'):(r.state.notice&&!r.state.notice.includes('当地委托')?r.state.notice:'')||'点击金色航标导航，或点亮区水面自由航行。抵达后锁定分支。');
+  $('passage-job').textContent=m?window.DeckDemo.portView.missionText(ports.contracts()):'';
+  $('passage-release').hidden=!m||!!ports.state.docked;const target=ports.contracts().find(q=>q.target.id===r.required()?.id)||m;if(target&&!armed)$('passage-release').textContent='放弃「'+target.name+'」';
   $('chart-position').textContent='航向 '+Math.round(helm.state.heading)+'° · 航程 '+a.distance.toFixed(2)+' 海里 · '+voyage.state.region.name;
  }
  return {draw};

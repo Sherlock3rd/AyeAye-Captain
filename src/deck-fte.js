@@ -26,12 +26,12 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
  giftCG:{art:()=>DeckFTETavernArt,title:'老位置还空着',lines:[[102,'门一响，我还以为又是你父亲。你连推门的样子都像他。'],[6,'伊芙，好久不见。我来接 Nemesis，也来接他留下的伙伴。'],[102,'船籍替你收着呢。她就在隔壁泊位，老伙计们也一个不少。先把行李安顿好，我叫他们过来。']]},
  transferCG:{cg:true,art:()=>DeckFTETransferArt,title:'把航程搬上新船',lines:[[7,'小船上最后一箱也搬过来了。粮水、工具，还有你的行李，一样没落。'],[6,'这只箱子小时候怎么也抬不动。现在倒觉得……有点轻了。']]},
  nemesisCG:{cg:true,art:()=>DeckFTENemesisArt,title:'Nemesis · 交到你手里',lines:[[7,'她一直在等这一天。船舱收拾好了，船长。'],[6,'父亲，我接住她了。接下来的航程，我会自己走。']]},
- crewCG:{cg:true,art:()=>DeckFTERecruitArt,title:'全员归位',lines:[[8,'厨房的火已经点着了，药箱和工具也归位了。十六个人，一个不少，等你下令，船长。'],[6,'欢迎回来。今后这条船上，每个人都要平安归航。'],[7,'粮水已经装好。去见见米拉吧，港里的第一份工作正等着我们。']]},
- worldCG:{art:()=>DeckPortArt.board,title:'灯塔之间的海',lines:[[100,'晨潮港靠来往的船活着。有人送粮，有人带药，也有人替远方捎一句平安。'],[6,'父亲也是这样走过这些岛的？'],[100,'是啊。先沿航标去银鳞渔场或沉钟浅滩，两条路在双灯海峡会合。远处的港口，会给你下一段消息。'],[7,'两侧无风，别离航标太远。沿途选哪条路，听你的，船长。']]}
+ crewCG:{art:()=>DeckFTENemesisArt,title:'码头上的老伙伴',lines:[[102,'看见你把行李搬好了，我就带大家过来了。老伙计们，船长在这儿呢！'],[8,'厨房、药箱和工具都准备好了。十六个人，一个不少，随时可以归队，船长。'],[6,'欢迎回来。今后这条船上，每个人都要平安归航。'],[7,'粮水已经装好。去见见米拉吧，港里的第一份工作正等着我们。']]},
+ worldCG:{art:()=>DeckPortArt.board,title:'灯塔之间的海',lines:[[100,'晨潮港靠来往的船活着。有人送粮，有人带药，也有人替远方捎一句平安。'],[6,'父亲也是这样走过这些岛的？'],[100,'是啊。先替我去银鳞渔场钓三尾鲜鱼，带到铁湾港。这份委托我给你留好了。其他工作也在旁边，想顺路多接几份，就自己挑。'],[7,'两侧无风，别离航标太远。沿途选哪条路，听你的，船长。']]}
  };
  function cinematic(kind){portView.panel.close();stage(kind);clearInput();let page=0;const def=story[kind];cg.className=def.cg?'illustration-cg':'scene-dialogue';
  function render(){const [id,line]=def.lines[page];cg.innerHTML='<div class="fte-scene-art"><img src="'+def.art()+'" alt="'+def.title+'"></div><div class="fte-scene-heading"><small>序航 / '+(def.cg?'CG':'剧情')+'</small><h1>'+def.title+'</h1></div><div class="story-dialogue">'+(def.cg?'':DeckCharacterArt.html(id,'story-bust'))+'<div class="story-copy"><b>'+actorNames[id]+'</b><p>'+line+'</p><button id="fte-cg-next">'+(page<def.lines.length-1?'继续':kind==='giftCG'?'领取船籍':kind==='crewCG'?'接受伙伴归队':'继续航程')+' ▸</button><small>'+(page+1)+' / '+def.lines.length+'</small></div></div>';document.getElementById('fte-cg-next').onclick=next;}
- function next(){if(++page<def.lines.length){render();return;}cg.close();if(kind==='escapeCG'){arrive();stage('landing');}else if(kind==='worldCG'){stage('mission');}else if(kind==='giftCG'){grant();portView.panel.close();shore.go('dock');stage('returnDock');}else if(kind==='transferCG')cinematic('nemesisCG');else if(kind==='nemesisCG')stage('crew');else{joinCrew();portView.panel.close();stage('world');}}
+ function next(){if(++page<def.lines.length){render();return;}cg.close();if(kind==='escapeCG'){arrive();stage('landing');}else if(kind==='worldCG'){stage('mission');ports.accept('fish');if(ports.contracts().some(m=>m.id==='fish'))stage('depart');}else if(kind==='giftCG'){grant();portView.panel.close();shore.go('dock');stage('returnDock');}else if(kind==='transferCG')cinematic('nemesisCG');else if(kind==='nemesisCG'){shore.welcome();stage('welcome');}else{joinCrew();shore.finishWelcome();portView.panel.close();stage('world');}}
  cg.oncancel=e=>e.preventDefault();render();cg.showModal();}
  let harborPair=null;
  function harborShips(){if(!harborPair){const dockShip=StackShip.create(scene),flagship=dockShip.root;dockShip.trim({...s,shipMasts:['aft','main','fore'],sail:0,time:0,roughness:0});flagship.name='Nemesis · 等待继承';for(const child of [...flagship.children])if(child.name==='Two-person open cutter'||child.type==='PointLight')flagship.remove(child);flagship.scale.set(1,1,1);flagship.position.set(-210,0,-20);flagship.rotation.set(0,0,0);scene.add(flagship);const small=cutter.root.clone(true);small.name='初始双人小船 · 保留泊位';small.position.set(-410,0,-20);small.scale.set(1,1,1);scene.add(small);harborPair={flagship,small};}
@@ -56,12 +56,12 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
  escape:['06 / 冲向灯火','船长：稳住，别回头！灯塔就在前面，我们一定能冲过去。'],
  tavern:['07 / 去水手酒馆','吉布斯：脚踩在岸上，心才放下来。看，蓝屋顶的水手酒馆。去见伊芙吧，她等你很久了。'],
  switch:['08 / 搬上 Nemesis','吉布斯：行李都在栈桥边了。你抬那一头，我抬这头，咱们搬去隔壁的 Nemesis。'],
- crew:['09 / 迎接老伙伴','吉布斯：新船收拾妥当了。回酒馆吧，别让老伙计们等得太久。'],
+ welcome:['09 / 码头迎接','吉布斯：看，伊芙带着老伙伴们过来了。就在码头等他们吧。'],
  world:['10 / 第一份委托','吉布斯：这回甲板上总算热闹起来了。米拉在委托所，去听听她有什么好消息。'],
  mission:['11 / 接下工作','船长：先从眼前这段海路开始。把委托拿来吧，我们会把事情办好。'],
- depart:['12 / 准备出航','船长：该走了。叫大家回船，收锚；吉布斯，我们沿航标出发。'],
+ depart:['12 / 首份委托已接取','吉布斯：三尾鲜鱼，送到铁湾港，记下了。还想接别的工作，就看看旁边的委托；准备好了再叫大家回船。'],
  done:['首航完成','吉布斯：是，船长。下一段航程，听你的。']};
- const actions={helm:'按 A / D 或左右舵键，调整船头方向',handover:'点击「交舵」',cruise:'观察海面与后方来船',sail:'点击「船长命令」→「全帆」',pull:'等待船长完成拉索',battle:'点击「全员战斗准备」→「避战逃离」',escape:'保持全帆，冲出追击',tavern:'点击场景中的「水手酒馆」',switch:'点击「搬运行李 · 登上 Nemesis」',crew:'点击「水手酒馆」，迎接老船员',world:'点击「委托所」',mission:'点击「看看有什么工作」，接受一份委托',depart:'点击「召回登船 · 收锚」，随后在海图选择航点'};
+ const actions={helm:'按 A / D 或左右舵键，调整船头方向',handover:'点击「交舵」',cruise:'观察海面与后方来船',sail:'点击「船长命令」→「全帆」',pull:'等待船长完成拉索',battle:'点击「全员战斗准备」→「避战逃离」',escape:'保持全帆，冲出追击',tavern:'点击场景中的「水手酒馆」',switch:'点击「搬运行李 · 登上 Nemesis」',welcome:'等待伊芙与老船员抵达码头',world:'点击「委托所」',mission:'点击「看看有什么工作」，接受一份委托',depart:'可在委托所追加其他委托，或召回登船出航'};
  let cargo=[];
  function startTransfer(){
   if(state.stage!=='switch'||!shore.canUse('dock')||ships.state.transfer?.complete)return false;
@@ -142,8 +142,8 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
  function wrap(object,name,allow,after){const old=object[name];object[name]=function(...args){if(active()&&!allow(...args)){ports.state.message='请先完成当前教学目标，首航后开放此操作。';return false;}const result=old(...args);if(result&&active())after?.(...args);return result;};}
  wrap(ports,'personnel',(id,hire)=>state.stage==='recruit'&&hire&&sim.crew.filter(p=>!p.ashore).length<8);
  wrap(ports,'trade',(key,n,sell)=>state.stage==='supply'&&!sell&&['food','water'].includes(key),()=>{state.bought=true});
- wrap(shore,'go',key=>key==='dock'||key===({tavern:'crew',crew:'crew',world:'board',mission:'board'})[state.stage]);wrap(shore,'recall',()=>state.stage==='depart');
- wrap(ports,'refill',()=>false);wrap(ports,'accept',()=>state.stage==='mission');wrap(ports,'leave',()=>state.stage==='depart');
+ wrap(shore,'go',key=>key==='dock'||state.stage==='depart'&&key==='board'||key===({tavern:'crew',crew:'crew',world:'board',mission:'board'})[state.stage]);wrap(shore,'recall',()=>state.stage==='depart');
+ wrap(ports,'refill',()=>false);wrap(ports,'accept',()=>['mission','depart'].includes(state.stage));wrap(ports,'leave',()=>state.stage==='depart');
  for(const name of ['buyRound','upgrade','repair','abandon'])wrap(ports,name,()=>false);
  wrap(ships,'buy',()=>false);wrap(ships,'equip',(id)=>state.stage==='transfer'&&id==='nemesis'&&ships.state.transfer?.moved.length===4);
  for(const name of ['start','spawn','encounterAt'])wrap(duel,name,()=>false);
@@ -177,6 +177,7 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
   if(state.stage==='landing'&&shore.canUse('dock'))stage('tavern');
   else if(state.stage==='returnDock'&&shore.canUse('dock'))stage('switch');
   else if(state.stage==='transfer')transferTick();
+  else if(state.stage==='welcome'&&shore.welcomeReady())cinematic('crewCG');
   else if(state.stage==='mission'&&ports.state.mission){portView.panel.close();stage('depart');}
   else if(state.stage==='depart'&&ports.state.phase==='sailing'&&journal.state.target){life.state.scale=oldScale;talk.setScripted(false);stage('done');journal.record('完成初次航行教学，Nemesis 正式启航。','harbor');}
   draw();

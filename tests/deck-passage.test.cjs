@@ -3,6 +3,7 @@ const A=require('../src/deck-passage.js'),W=require('../src/deck-world.js'),V=re
 function fixture(id){
  const motion={state:{north:0,east:0}},journal={record(){}},life={state:{stock:{water:95,timber:0,raw:0}},capacities:{water:96,timber:40,raw:20},change(k,q){this.state.stock[k]+=q}};
  const ports={state:{phase:'sailing',gold:0,mission:id?{id,status:'active'}:null},ready:()=>false,inBattle:()=>false,sinking:()=>false};
+ ports.contracts=()=>ports.state.mission?[ports.state.mission]:[];
  const r=A.create({motion,life,ports,journal,notify(){}});
  const move=p=>{Object.assign(motion.state,{north:p.north,east:p.east});r.update()};
  return {motion,ports,r,life,move};
@@ -54,4 +55,9 @@ test('hunt patrols enter from beyond sight and reach the anchorage under their o
  const ship=v.spawn(p);assert.ok(ship&&W.dist(ship,p)>=6000);ship.rendezvous=p;
  for(let t=0;t<650&&W.dist(ship,p)>1250;t+=.25)v.update(.25);
  assert.ok(W.dist(ship,p)<=1250);assert.ok(ship.warned);
+});
+test('parallel fish and pirate jobs lock their own stages independently of acceptance order',()=>{
+ const {ports,r,move}=fixture();let jobs=[{id:'cargo',status:'active'},{id:'pirates',status:'active'},{id:'fish',status:'active'}];const done=new Set();ports.contracts=()=>jobs;ports.ready=id=>done.has(id);
+ assert.deepEqual(r.choices().map(p=>p.id),[W.targets.fish.id]);move(W.targets.fish);assert.ok(r.pending());done.add('fish');assert.equal(r.pending(),false);move(A.stages[2][0]);
+ assert.deepEqual(r.choices().map(p=>p.id),[W.targets.pirate.id]);move(W.targets.pirate);assert.ok(r.pending());jobs=jobs.filter(m=>m.id!=='pirates');assert.equal(r.pending(),false);assert.deepEqual(jobs.map(m=>m.id),['cargo','fish']);
 });

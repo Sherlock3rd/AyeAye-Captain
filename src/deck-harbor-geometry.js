@@ -2,14 +2,15 @@
 (function(root){
 'use strict';
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
-const locations={dock:{name:'登船栈桥',x:0,z:530},board:{name:'委托所',x:-130,z:180},market:{name:'补给集市',x:145,z:170},crew:{name:'水手酒馆',x:-150,z:-30},yard:{name:'修船工坊',x:235,z:40},story:{name:'灯塔与传闻',x:100,z:-140}};
+const locations={dock:{name:'登船栈桥',x:0,z:530},board:{name:'委托所',x:-100,z:240},market:{name:'补给集市',x:145,z:170},crew:{name:'水手酒馆',x:-150,z:-30},yard:{name:'修船工坊',x:235,z:40},story:{name:'灯塔与传闻',x:100,z:-140}};
 const cache=new Map(),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function layout(id){
  if(cache.has(id))return cache.get(id);
  const port=W.ports.find(p=>p.id===id),shipZ=Math.abs(port.east-port.islandEast),quayZ=shipZ-220;
  const nodes={ship:{x:0,z:shipZ},gangway:{x:0,z:shipZ-80},pier:{x:0,z:300},square:{x:0,z:100},...locations,dock:{...locations.dock,z:quayZ}};
  const edges=[['ship','gangway'],['gangway','dock'],['dock','pier'],['pier','promenade']];
- for(const id of ['board','market','crew','story','yard']){nodes[id+'Front']={x:nodes[id].x,z:nodes[id].z+70};edges.push([id==='yard'?'yardTurn':['board','market'].includes(id)?'promenade':'square',id+'Front'],[id+'Front',id]);}
+ for(const id of ['board','market','crew','story','yard']){nodes[id+'Front']={x:nodes[id].x,z:nodes[id].z+70};edges.push([id==='board'?'boardTurn':id==='yard'?'yardTurn':id==='market'?'promenade':'square',id+'Front'],[id+'Front',id]);}
+ nodes.boardTurn={x:0,z:310};edges.push(['pier','boardTurn']);
  nodes.promenade={x:0,z:240};nodes.yardBend={x:60,z:30};nodes.yardTurn={x:210,z:80};edges.push(['square','promenade'],['square','yardBend'],['yardBend','yardTurn']);
  const solids=[],add=(id,kind,x,z,w,d,h,color)=>solids.push({id,kind,x,z,w,d,h,color});
  for(const [id,q]of Object.entries(locations))if(id!=='dock')add(id,id==='story'?'tower':'house',q.x,q.z-44,id==='crew'?106:id==='yard'?112:id==='story'?60:82,id==='story'?60:70,id==='story'?154:id==='crew'?105:85);
@@ -23,11 +24,11 @@ function layout(id){
  // Rocks, trees and cargo deliberately leave the service paths and foundations clear.
  for(let i=0;i<7;i++)add('ridge-'+i,'rock',-180+i*60,-270,42,34,32+i%3*6,'#7f8a77');
  for(const [i,x,z]of [[0,-250,50],[1,-240,190],[2,-70,-200],[3,210,-150],[4,-270,-80]])add('palm-'+i,'palm',x,z,12,12,65,'#886347');
- for(const [i,x,z]of [[0,-100,quayZ],[1,100,quayZ],[2,-105,385],[3,-140,385]])add('cargo-'+i,'cargo',x,z,24,24,25,'#a58054');
- for(const [i,x,z]of [[0,-55,120],[1,55,80],[2,-70,260],[3,18,410]])add('lamp-'+i,'lamp',x,z,6,6,58,'#5f513f');
+ for(const [i,x,z]of [[0,-100,quayZ],[1,100,quayZ],[2,-190,385],[3,-225,385]])add('cargo-'+i,'cargo',x,z,24,24,25,'#a58054');
+ for(const [i,x,z]of [[0,-55,120],[1,55,80],[2,-150,240],[3,18,410]])add('lamp-'+i,'lamp',x,z,6,6,58,'#5f513f');
  const gangwayLength=shipZ-quayZ;
  nodes.gangway.z=quayZ+26;
- const surfaces=[{id:'pier',x:0,z:(300+quayZ)/2,w:44,d:quayZ-300,y:5}, {id:'quay',x:0,z:quayZ,w:330,d:54,y:5},{id:'finger',x:-72,z:385,w:145,d:30,y:5},{id:'gangway',x:0,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true}];
+ const surfaces=[{id:'board-apron',x:-65,z:300,w:180,d:84,y:5},{id:'pier',x:0,z:(300+quayZ)/2,w:44,d:quayZ-300,y:5}, {id:'quay',x:0,z:quayZ,w:330,d:54,y:5},{id:'finger',x:-72,z:385,w:145,d:30,y:5},{id:'gangway',x:0,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true}];
  if(id==='a'){surfaces.push({id:'fleet-quay',x:-650,z:quayZ,w:1000,d:54,y:5});surfaces.push(...[-520,-1040].map(x=>({id:'gangway-'+x,x,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true})));}
  const value={nodes,edges,solids,surfaces,shipZ,quayZ};cache.set(id,value);return value;
 }

@@ -39,7 +39,8 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   if(active!==wasActive){if(window.DeckDemo)DeckLoading.show(active?'正在驶入港湾…':'正在扬帆起航…');wasActive=active;if(active){const inherited=window.DeckDemo?.fte?.active()&&ports.state.docked==='a';Object.assign(orbit,{yaw:.46+(ports.state.docked==='b'?Math.PI:0),tilt:.79,zoom:inherited?.78:1,panX:inherited?-180:0,panZ:inherited?100:0});Object.assign(smooth,orbit);islandsView.resetRoofs(ports.state.docked);}else {chat.close();$('shore-places').open=false;}}
   const fte=window.DeckDemo?.fte,step=fte?.state.stage;const transferring=step==='transfer';$('shore-transfer').hidden=step!=='switch';$('shore-ship-overview').hidden=!!fte?.active();
   if(active&&fte?.active()){
-   const dock=['switch','transfer','transferCG','nemesisCG','returnDock'].includes(step),target=dock?{panX:-300,panZ:610,zoom:1.25,tilt:.68}:['landing','tavern','crew','world','mission'].includes(step)?{panX:-90,panZ:160,zoom:1.25,tilt:.58}:null;
+   const dock=['switch','transfer','transferCG','nemesisCG','returnDock','welcome','crewCG'].includes(step),target=dock?{panX:-300,panZ:610,zoom:1.25,tilt:.68}:['landing','tavern','crew','world','mission'].includes(step)?{panX:-90,panZ:160,zoom:1.25,tilt:.58}:null;
+   if(step==='welcome')Object.assign(target,{panX:0,panZ:450,zoom:2,tilt:.7});
    if(transferring)Object.assign(target,{panX:-250,panZ:650,zoom:2.8,tilt:.72,yaw:Math.PI+.12});else if(target)target.yaw=.46;
    if(step!==bar.dataset.cameraStep&&target){Object.assign(orbit,target);bar.dataset.cameraStep=step;}
   }
@@ -55,7 +56,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   if(!active||!t)return;
   const captain=shore.state.actors[6];if(!captain)return;
-  for(const a of shore.state.actors){const c=sim.crew[a.id];if(!c.portAway||c.ashore)continue;sailors[a.id].root.visible=false;poseActor(puppets[a.id],a);}
+  for(const a of shore.state.actors){const c=sim.crew[a.id];if(!a.welcome&&(!c.portAway||c.ashore))continue;sailors[a.id].root.visible=false;poseActor(puppets[a.id],a);}
   shore.state.residents.forEach((a,i)=>poseActor(locals[i],a));
   if(marker.parent!==t)t.add(marker);marker.position.set(captain.x,4.4,captain.z);
   marker.scale.setScalar(1.3+Math.sin(clock*3)*.12);marker.material.depthTest=false;marker.renderOrder=30;

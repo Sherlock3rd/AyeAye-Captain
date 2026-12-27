@@ -20,8 +20,8 @@ function create({motion,ports,life,journal,notify}){
  const next=()=>stages[state.stage+1]||[];
  const current=()=>nodes.find(n=>n.id===state.path.at(-1));
  function required(){
-  const m=ports.state.mission;
-  if(!m||m.status!=='active'||ports.ready())return null;
+  const m=ports.contracts().filter(m=>m.status==='active'&&!ports.ready(m.id)&&['fish','pirates'].includes(m.id)).sort((a,b)=>(a.id==='fish'?0:1)-(b.id==='fish'?0:1))[0];
+  if(!m)return null;
   return m.id==='fish'?W.targets.fish:m.id==='pirates'?W.targets.pirate:null;
  }
  function pending(){return required()?.id===current().id;}
