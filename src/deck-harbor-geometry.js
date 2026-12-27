@@ -6,7 +6,7 @@ const locations={dock:{name:'登船栈桥',x:0,z:530},board:{name:'委托所',x:
 const cache=new Map(),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function layout(id){
  if(cache.has(id))return cache.get(id);
- const port=W.ports.find(p=>p.id===id),shipZ=Math.abs(port.east-port.islandEast),quayZ=shipZ-120;
+ const port=W.ports.find(p=>p.id===id),shipZ=Math.abs(port.east-port.islandEast),quayZ=shipZ-220;
  const nodes={ship:{x:0,z:shipZ},gangway:{x:0,z:shipZ-80},pier:{x:0,z:300},square:{x:0,z:100},...locations,dock:{...locations.dock,z:quayZ}};
  const edges=[['ship','gangway'],['gangway','dock'],['dock','pier'],['pier','promenade']];
  for(const id of ['board','market','crew','story','yard']){nodes[id+'Front']={x:nodes[id].x,z:nodes[id].z+70};edges.push([id==='yard'?'yardTurn':['board','market'].includes(id)?'promenade':'square',id+'Front'],[id+'Front',id]);}
@@ -25,8 +25,10 @@ function layout(id){
  for(const [i,x,z]of [[0,-250,50],[1,-240,190],[2,-70,-200],[3,210,-150],[4,-270,-80]])add('palm-'+i,'palm',x,z,12,12,65,'#886347');
  for(const [i,x,z]of [[0,-100,quayZ],[1,100,quayZ],[2,-105,385],[3,-140,385]])add('cargo-'+i,'cargo',x,z,24,24,25,'#a58054');
  for(const [i,x,z]of [[0,-55,120],[1,55,80],[2,-70,260],[3,18,410]])add('lamp-'+i,'lamp',x,z,6,6,58,'#5f513f');
- const surfaces=[{id:'pier',x:0,z:(300+shipZ-80)/2,w:44,d:shipZ-80-300,y:5}, {id:'quay',x:0,z:quayZ,w:330,d:54,y:5},{id:'finger',x:-72,z:385,w:145,d:30,y:5},{id:'gangway',x:0,z:shipZ-40,w:26,d:80,y:5,gangway:true}];
- if(id==='a'){surfaces.push({id:'fleet-quay',x:-650,z:quayZ,w:1000,d:54,y:5});surfaces.push(...[-520,-1040].map(x=>({id:'gangway-'+x,x,z:shipZ-40,w:26,d:80,y:5,gangway:true})));}
+ const gangwayLength=shipZ-quayZ;
+ nodes.gangway.z=quayZ+26;
+ const surfaces=[{id:'pier',x:0,z:(300+quayZ)/2,w:44,d:quayZ-300,y:5}, {id:'quay',x:0,z:quayZ,w:330,d:54,y:5},{id:'finger',x:-72,z:385,w:145,d:30,y:5},{id:'gangway',x:0,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true}];
+ if(id==='a'){surfaces.push({id:'fleet-quay',x:-650,z:quayZ,w:1000,d:54,y:5});surfaces.push(...[-520,-1040].map(x=>({id:'gangway-'+x,x,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true})));}
  const value={nodes,edges,solids,surfaces,shipZ,quayZ};cache.set(id,value);return value;
 }
 function local(port,p){const sign=port.id==='b'?-1:1;return {x:(p.north-port.islandNorth)*sign,z:(p.east-port.islandEast)*sign};}

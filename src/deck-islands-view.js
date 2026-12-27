@@ -99,7 +99,7 @@
   for(const [a,b]of layout.edges)if(!['ship','gangway','dock'].includes(a))path(town,layout.nodes[a],layout.nodes[b],30);
   for(const s of layout.surfaces){
    const deck=box(town,s.x,s.gangway?1.5:2,s.z,s.w,s.gangway?2:6,s.d,'#a38159');deck.name='surface-'+s.id;deck.userData.collider=s;
-   if(s.gangway){deck.rotation.x=Math.atan2(5,80);entry.gangway=deck;continue;}
+   if(s.gangway){deck.rotation.x=Math.atan2(5,s.d);(entry.gangways??=[]).push(deck);continue;}
    for(let z=s.z-s.d/2+6;z<s.z+s.d/2;z+=12)box(town,s.x,5.1,z,s.w,.25,.8,'#715039');
    const nx=Math.max(1,Math.ceil(s.w/80)),nz=Math.max(1,Math.ceil(s.d/80));
    for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){const x=s.x-s.w/2+3+(s.w-6)*ix/nx,z=s.z-s.d/2+5+(s.d-10)*iz/nz;box(town,x,-34,z,8,82,8,'#63513f');}
@@ -119,6 +119,6 @@
   }
   for(const id of ['board','market','crew','yard','story'])building(town,id,p);
  }
- function draw(mode){const night=Math.max(0,Math.min(1,(.55-(motion.state.daylight??1))/.4));for(const l of lamps){l.bulb.material.emissiveIntensity=night*1.8;l.pool.visible=night>0;l.pool.material.opacity=night;if(l.point)l.point.intensity=night*1.8;}for(const e of entries){if(e.gangway)e.gangway.visible=!!motion.state.docked;const surf=e.g.getObjectByName('shore-breakers');if(surf){surf.scale.setScalar(1+Math.sin(motion.state.time*.7)*.006);surf.children.forEach(m=>m.material.opacity=.35+.16*Math.sin(motion.state.time*.8));}}const s=motion.state,a=s.heading*Math.PI/180;for(const {g,island}of entries){const n=island.north-s.north,e=island.east-s.east;g.visible=!s.fteOcean&&mode==='ship'&&Math.hypot(n,e)<9500;g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=a;}}
+ function draw(mode){const night=Math.max(0,Math.min(1,(.55-(motion.state.daylight??1))/.4));for(const l of lamps){l.bulb.material.emissiveIntensity=night*1.8;l.pool.visible=night>0;l.pool.material.opacity=night;if(l.point)l.point.intensity=night*1.8;}for(const e of entries){for(const ramp of e.gangways||[])ramp.visible=!!motion.state.docked;const surf=e.g.getObjectByName('shore-breakers');if(surf){surf.scale.setScalar(1+Math.sin(motion.state.time*.7)*.006);surf.children.forEach(m=>m.material.opacity=.35+.16*Math.sin(motion.state.time*.8));}}const s=motion.state,a=s.heading*Math.PI/180;for(const {g,island}of entries){const n=island.north-s.north,e=island.east-s.east;g.visible=!s.fteOcean&&mode==='ship'&&Math.hypot(n,e)<9500;g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=a;}}
  return {draw,entries,buildings,lamps,reveal,resetRoofs};
 };

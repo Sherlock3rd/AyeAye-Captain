@@ -30,5 +30,18 @@ function plan(start,end){
  paths.sort((a,b)=>a.total-b.total);
  for(const p of paths){let safe=true;for(let d=0;d<=p.total+3;d+=3){if(G.shipHits(pose(p,Math.min(d,p.total)),2).length){safe=false;break;}}if(safe)return p;}return null;
 }
-const api={plan,pose,candidates};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckBerthing=api;
+function depart(start,port,target){
+ // Stay under pilot control through the turn, until the entire hull is seaward
+ // of every quay. The endpoint faces the selected voyage, never back at a berth.
+ const side=port.id==='a'?1:-1,paths=[];
+ for(const offset of [550,750,950]){
+  const end={north:port.north+300,east:port.east+side*offset};
+  end.heading=target?mod(Math.atan2(target.east-end.east,target.north-end.north))*180/Math.PI:0;
+  for(const r of [160,240,340])for(const p of candidates(start,end,r)){p.total=p.lengths.reduce((a,b)=>a+b,0);paths.push(p);}
+ }
+ paths.sort((a,b)=>a.total-b.total);
+ for(const p of paths){let safe=true;for(let d=0;d<=p.total+3;d+=3)if(G.shipHits(pose(p,Math.min(d,p.total)),8).length){safe=false;break;}if(safe)return p;}
+ return null;
+}
+const api={plan,depart,pose,candidates};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckBerthing=api;
 })(typeof window==='undefined'?globalThis:window);

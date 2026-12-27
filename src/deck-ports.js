@@ -42,15 +42,19 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function authorizeNavigation(point){
   if(state.docked||state.phase==='weighing')return bad('请先召回全员并完成绞盘收锚，再选择航行地点。');
   if(['approaching','berthing','anchoring'].includes(state.phase))return bad('引航员正在自动靠泊，请等待靠泊完成。');
-  if(state.phase==='awaiting'){state.phase='departing';state.departure={north:motion.state.north,east:motion.state.east,heading:motion.state.heading};motion.state.harborHold=true;}
+  if(state.phase==='awaiting'){
+   const pilot=Pilot.depart(motion.state,nearest(),point);
+   if(!pilot)return bad('离港航道没有足够净空，请保持待命。');
+   state.phase='departing';state.departure=pilot;state.departureDistance=0;motion.state.harborHold=true;
+  }
   return true;
  }
  function maneuver(dt){
   if(state.phase==='departing'){
    if(combat()||flood.sinking){state.phase='sailing';motion.state.harborHold=false;return;}
-   const s=motion.state,a=(state.departure.heading||0)*Math.PI/180,remaining=500-((s.north-state.departure.north)*Math.cos(a)+(s.east-state.departure.east)*Math.sin(a)),step=Math.min(Math.max(0,remaining),Math.max(0,dt)*16),next={north:s.north+step*Math.cos(a),east:s.east+step*Math.sin(a),heading:state.departure.heading||0};
+   const s=motion.state,remaining=state.departure.total-state.departureDistance,step=Math.min(Math.max(0,remaining),Math.max(0,dt)*16),next=Pilot.pose(state.departure,state.departureDistance+step);
    if(Geometry.shipHits(next).length){state.phase='awaiting';log('离港航道受阻，保持待命。');return;}
-   Object.assign(s,next,{speed:0});if(helm)Object.assign(helm.state,{heading:next.heading,course:next.heading,rate:0,rudder:0});
+   state.departureDistance+=step;Object.assign(s,next,{speed:0});if(helm)Object.assign(helm.state,{heading:next.heading,course:next.heading,rate:0,rudder:0});
    if(remaining<=step+.001){state.phase='sailing';s.harborHold=false;log('已正向驶离码头，按船长指定航向航行。');}return;
   }
   if(state.phase==='weighing'&&!motion.state.anchored&&!busyAnchor()){
@@ -72,7 +76,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
    if(remaining<=travel+.001){state.phase='anchoring';orders.issue('anchor');log('船首正向驶入泊位，正在放下船锚；请稍候下船。');}
   }
   if(state.phase==='anchoring'&&motion.state.anchored&&!busyAnchor()){
-   state.docked=p.id;state.phase='moored';motion.state.docked=true;motion.state.harborHold=false;
+   state.docked=p.id;state.phase='moored';state.fleetOffset=0;motion.state.docked=true;motion.state.harborHold=false;
    Object.assign(motion.state,{speed:0,sail:0,targetSail:0});log('船锚落定，已系泊'+p.name+'，开始沿栈桥下船。');
   }
  }
