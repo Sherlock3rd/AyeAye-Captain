@@ -19,16 +19,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.setViewportSize({width:1440,height:900});await page.locator('#shore-recall').click();assert.equal((await snap()).docked,'a');await until('awaiting');
   const waiting=await snap();assert.equal(waiting.away,0);assert.equal(waiting.anchor,false);assert.equal(waiting.sail,0);await advance(45);const held=await snap();assert.equal(held.phase,'awaiting');assert.equal(held.north,waiting.north);assert.equal(held.east,waiting.east);assert.equal(held.sail,0);
   report.checks.push('召回全员 → 实际绞盘收锚 → 不自动升帆，原位等待船长');
-  await page.locator('#harbor-badge').click();await page.locator('#chart-to-b').click();await page.keyboard.press('Escape');await advance(20);assert.equal((await snap()).phase,'sailing');assert.ok((await snap()).sail>0);report.checks.push('选定航点才扬帆航行');
+  await page.locator('#harbor-badge').click();await page.locator('[data-route=fishing]').click();await advance(40);assert.equal((await snap()).phase,'sailing');assert.ok((await snap()).sail>0);report.checks.push('选定航点才扬帆航行');
   // Controlled approach setup isolates the harbor procedure from random sea encounters.
-  await page.evaluate(()=>{const d=DeckDemo;d.journal.cancel();Object.assign(d.sailing,{north:7200,east:4000,speed:0,sail:0,targetSail:0});});await advance(.1);
+  await page.evaluate(()=>{const d=DeckDemo;d.journal.cancel();for(const i of [1,2,3]){Object.assign(d.sailing,DeckPassage.stages[i][0]);d.ports.update();}Object.assign(d.sailing,{north:7200,east:4000,speed:0,sail:0,targetSail:0});});await advance(.1);
   assert.ok(await page.locator('#harbor-badge').isVisible());await page.locator('#harbor-badge').click();assert.ok(['approaching','berthing'].includes((await snap()).phase));assert.equal((await snap()).docked,null);assert.ok((await snap()).east<4300);
   await until('moored',240);assert.equal((await snap()).docked,'b');assert.equal((await snap()).anchor,true);await advance(18);assert.ok((await snap()).away>5);
   for(let i=0;i<12;i++){await page.waitForTimeout(100);assert.ok(await page.evaluate(()=>DeckDemo.camera.projectionMatrix.elements.every(Number.isFinite)));}
   assert.deepEqual(await page.evaluate(()=>DeckDemo.islandsView.entries.map(e=>e.g.uuid)),models,'must reuse the same world models');
   await page.screenshot({path:'artifacts/v027-ironbay.png'});report.checks.push('临近港口按钮 → 自动驶抵 → 靠齐泊位 → 实际抛锚 → 船员下船，跨状态复用同一模型');
   await page.locator('#shore-recall').click();await until('awaiting');
-  assert.ok(await page.evaluate(()=>{const d=DeckDemo;const ok=d.journal.select(DeckWorld.targets.fish);Object.assign(d.sailing,{north:2000,east:-800,speed:0});return ok;}));await advance(.1);assert.ok(!await page.locator('#harbor-badge').isVisible());assert.ok(!await page.locator('#port-open').isVisible());report.checks.push('离港远海隐藏停靠及常驻港口委托入口');
+  assert.ok(await page.evaluate(()=>{const d=DeckDemo;return !d.journal.select(DeckWorld.targets.fish)&&d.journal.select(DeckPassage.world(7800,1100));}));await advance(60);assert.ok(!await page.locator('#harbor-badge').isVisible());assert.ok(!await page.locator('#port-open').isVisible());report.checks.push('离港远海隐藏停靠及常驻港口委托入口');
   assert.deepEqual(errors,[]);report.ok=true;
  }finally{report.errors=errors;fs.writeFileSync('artifacts/v027-browser.json',JSON.stringify(report,null,2));await browser.close();}
  console.log(JSON.stringify(report));

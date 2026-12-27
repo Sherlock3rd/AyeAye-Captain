@@ -8,8 +8,8 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
  function button(parent,text,action,disabled=false,id){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;if(id)b.id=id;b.onclick=()=>{action();render()};parent.append(b);return b;}
  function card(title,text){const c=make('section','',$('port-content'));c.className='port-card';make('h3','',c,title);make('p','',c,text);return c;}
- function missionText(m){if(!m)return '暂无委托。到港后选择航程，采购补给再出发。';if(m.status==='failed')return m.name+' · 失败：'+m.reason;return m.name+' · '+(m.id==='fish'?'目标渔场鱼获 '+m.caught+'/3':m.id==='pirates'?'已歼灭 '+m.defeated.length+'/3':'已遭遇 '+m.spawned+'/'+m.enemies+' 艘 · '+(m.sealed?'封存货物 '+m.sealed+' 箱':'旅客 '+m.passengers+' 人'));}
- function navigate(target){if(ports.state.docked){panel.close();shore.recall();return;}if(journal.select(target))panel.close();}
+ function missionText(m){if(!m)return '暂无委托。到港后选择航程，采购补给再出发。';if(m.status==='failed')return m.name+' · 失败：'+m.reason;return m.name+' → 铁湾港 · '+(m.id==='fish'?'目标渔场鱼获 '+m.caught+'/3':m.id==='pirates'?'已歼灭 '+m.defeated.length+'/3':'已发现 '+m.spawned+'/'+m.enemies+' 艘 · '+(m.sealed?'封存货物 '+m.sealed+' 箱':'旅客 '+m.passengers+' 人'));}
+ function navigate(){panel.close();if(ports.state.docked)shore.recall();else $('map-open').click();}
  function render(){
   const s=ports.state,p=ports.port(),m=s.mission,safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
   $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
@@ -17,10 +17,10 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
   conversations.render(tab,safe);
   if(tab==='board'){
    const current=card('当前委托',missionText(m));
-   if(m){const destination=ports.ready()?DeckWorld.ports.find(p=>p.id===(['fish','pirates'].includes(m.id)?m.from:m.to)):m.target;
-    make('p','',current,'目标：'+destination.name+' · 奖励 '+m.reward+' 金币');if(m.id==='fish')make('p','',current,'到达渔场后抛锚，切到甲板近景钓鱼；船员在目标区域的鱼获也计数。');button(current,(p?'登船收锚，准备前往':'导航至')+destination.name,()=>navigate(destination),m.status==='failed','port-navigate');button(current,'交付并领奖',()=>ports.deliver(),!safe||!ports.ready(),'port-deliver');button(current,'放弃委托',()=>ports.abandon(),false,'port-abandon');
+   if(m){const destination=journal.passage.choices().map(q=>q.name).join(' / ')||'铁湾港';
+    make('p','',current,'下一程：'+destination+' · 奖励 '+m.reward+' 金币');if(m.id==='fish')make('p','',current,'到达渔场后抛锚，切到甲板近景钓鱼；船员在目标区域的鱼获也计数。');if(p?.id!=='b')button(current,p?'登船收锚，选择东行航线':'打开海图选路',navigate,m.status==='failed','port-navigate');button(current,'交付并领奖',()=>ports.deliver(),!safe||!ports.ready(),'port-deliver');button(current,'放弃委托',()=>ports.abandon(),false,'port-abandon');
    }
-   for(const o of ports.offers){const c=card(o.name,o.description+' 奖励 '+o.reward+' 金币。');button(c,'接取委托',()=>ports.accept(o.id),!safe||!!m,'accept-'+o.id);}
+   if(p?.id==='b')card('航程终点','铁湾港只办理东行委托结算。');else for(const o of ports.offers){const c=card(o.name,o.description+' 奖励 '+o.reward+' 金币。');button(c,'接取委托',()=>ports.accept(o.id),!safe||!!m,'accept-'+o.id);}
    if(s.completed.length)card('已完成航程',s.completed.map(q=>q.name+' +'+q.reward+' 金币').join(' / '));
   }else if(tab==='market'){
    if(!safe)card('集市未开放','靠泊后可买卖商品及补给。任务封存货物不参与普通库存交易。');
@@ -33,7 +33,8 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
    const cost=ports.repairCost(),r=card('船坞维修','修复船壳、桅杆、船舵并排水。当前报价 '+cost+' 金币。');button(r,'确认维修',()=>ports.repair(),!safe||!cost,'port-repair');
    for(const [key,name,desc]of [['sails','帆装','每级增加 6% 驱动力'],['pumps','排水泵','每级增加 20% 工作排水量']]){const level=s.upgrades[key],c=card(name+' '+level+'/3',desc+'；'+(level>=3?'已达上限':'下级 '+180*(level+1)+' 金币'));button(c,'改造',()=>ports.upgrade(key),!safe||level>=3,'upgrade-'+key);}
   }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
-  if(p)button($('port-actions'),'召回登船 · 收锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {button($('port-actions'),'申请靠泊',()=>ports.dock(),false,'port-dock');for(const p of DeckWorld.ports)button($('port-actions'),'前往'+p.name,()=>navigate(p));}
+  if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
+  if(p)button($('port-actions'),'召回登船 · 收锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {button($('port-actions'),'申请靠泊',()=>ports.dock(),false,'port-dock');button($('port-actions'),'查看航线',navigate);}
  }
  open.onclick=()=>{clearInput();if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}render();panel.showModal()};$('port-close').onclick=()=>panel.close();
  const badge=make('button','harbor-badge',document.body);badge.onclick=()=>{clearInput();if(ports.state.phase==='awaiting')$('map-open').click();else ports.dock()};

@@ -19,9 +19,14 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  function blocked(){return flood.sinking?'船体正在下沉':duel.all.some(d=>d.state.active&&!d.state.result)?'交战中，战术航行优先':helm.state.engaged||helm.state.approaching?'船长掌舵中，自动导航暂停':null}
  function select(point){
   if(!point||!Number.isFinite(point.north)||!Number.isFinite(point.east)||Math.abs(point.north)>1e7||Math.abs(point.east)>1e7)return false;
+  const ports=root.DeckDemo?.ports,passage=api.passage;
+  if(passage&&!(ports.state.phase==='approaching'&&point===ports.state.approach)){
+   const reason=passage.restriction(point);
+   if(reason){notify(reason);return false;}
+  }
   if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
-  if(harborMode){const ports=root.DeckDemo?.ports;if(ports&&!ports.authorizeNavigation(point))return false;}
+  if(harborMode){if(ports&&!ports.authorizeNavigation(point))return false;}
   if(harborMode){const port=root.DeckWorld.ports.find(p=>p.id===point.id&&distance(p,point)<.01);if(port&&root.DeckDemo?.ports.state.phase!=='approaching')point={...point,north:port.north-650,east:port.east+(port.id==='a'?300:-300)};}
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
   tack=0;tackUntil=0;
@@ -54,7 +59,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
    state.status='接近目标，收帆减速';
   }else if(motion.state.targetSail===0&&!orders.state.sail&&!orders.state.pending&&!orders.state.queue.length){state.status='已停帆，升帆后继续导航';return}
   else state.status='舵手自动航行';
-  if(d<=240&&motion.state.speed<.7){
+  if(d<=(api.passage?360:240)&&motion.state.speed<.7){
    const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
    record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
    if(!harborMode&&target.id==='b')deliver();
@@ -82,7 +87,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   tack=0;return direct;
  }
- return {state,points:routePoints,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};
+ const api={state,points:routePoints,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};return api;
 }
 const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
 })(typeof window==='undefined'?globalThis:window);

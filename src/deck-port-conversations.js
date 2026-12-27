@@ -16,7 +16,7 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   if(key==='stock'||key==='prepare')return '船上加工食物 '+d.life.stock.food+'/'+DeckLife.capacities.food+'，淡水 '+d.life.stock.water+'/'+DeckLife.capacities.water+'，修复材料 '+d.life.stock.timber+'/'+DeckLife.capacities.timber+'。'+(key==='stock'?'本港现存食物 '+s.markets[s.docked].food+'、淡水 '+s.markets[s.docked].water+'、修复材料 '+s.markets[s.docked].timber+'。':'')+(ports.debt()?'还有欠薪 '+ports.debt()+' 金币，出航前记得结清。':'记得为下一日的船员薪资留足金币。');
   if(key==='quote')return '当前维修报价 '+ports.repairCost()+' 金币。维修包括船壳、桅杆、船舵和排水；改造另外计价。';
   if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'请查看顶部天气仪表')+'。海上天气会变化，出发前再看一眼风向。';
-  if(key==='routes')return '已知目的地：'+DeckWorld.ports.map(p=>p.name).join('、')+'；银鳞渔场可捕鱼，黑帆锚地是清剿目标。敌船会在外海巡逻，交战时不能靠港。';
+  if(key==='routes')return '晨潮港出发，走银鳞渔场或沉钟浅滩，到双灯海峡会合。再选黑帆锚地或白帆商道，最后到铁湾港交差。两侧无风，跟紧航标。';
   return '先召回岸上船员；再次点击召回可催他们跑回船。全员上船后收锚，等到待命，再打开海图选择航行地点。船首会先沿安全航道驶离码头。';
  }
  function render(tab,safe){

@@ -1,0 +1,43 @@
+body.captain-hud #chart-panel.management{height:auto;max-height:94dvh;width:min(1220px,96vw)!important}
+#chart-panel #map-layout{grid-template-columns:minmax(0,1fr) 265px;gap:18px;margin:18px}
+#map-main{min-width:0}
+body.captain-hud #chart{box-sizing:border-box;border:1px solid #8aa69a}
+#chart-panel #map-side{padding:15px;background:#253536;line-height:1.45}
+#chart-panel #map-side p{margin:6px 0;font-size:12px}
+#map-side h3{margin:0 0 6px;font-size:16px;color:#f0dba3}
+#map-side #chart-navigation{margin-bottom:10px;padding-bottom:10px}
+#map-side #map-regions p,#map-side #map-encounters p{padding:5px 0}
+#passage-head,#passage-choices{display:flex;align-items:center;gap:12px;margin:12px 0}
+#passage-head{justify-content:space-between;color:#f2dfaa;font-size:16px}
+#passage-head span{color:#9fcac1;font-size:13px}
+#passage-choices button{flex:1;text-align:left;min-height:60px;padding:10px 14px;background:#244444!important;border-color:#bcab77!important}
+#passage-choices button:hover,#passage-choices button:focus-visible{background:#326261!important}
+#passage-choices b,#passage-choices span{display:block}
+#passage-choices b{font-size:16px;color:#ffde91;letter-spacing:1px}
+#passage-choices span,#passage-job,#passage-note{font-size:13px;line-height:1.6;margin-top:3px;color:#c3d8cd}
+#passage-job{color:#ebca91}#passage-note{color:#ede4c8}
+#passage-release{margin-top:5px;font-size:12px}
+#passage-release[hidden]{display:none}
+@media(max-width:900px){
+ #chart-panel #map-layout{grid-template-columns:1fr;margin:10px;gap:10px}
+ #chart-panel .management-header{padding:10px 14px}
+ #chart-panel .management-header h2{font-size:19px;letter-spacing:1px}
+ #chart-panel .management-header p{display:none}
+ #passage-head,#passage-choices{gap:7px;margin:8px 0}
+ #passage-head,#passage-choices b{font-size:14px}
+ #passage-choices button{padding:8px;min-width:0}
+ #passage-choices span,#passage-note,#passage-job,#passage-head span{font-size:12px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #chart-panel #map-layout{grid-template-columns:minmax(0,1fr) 235px}
+ #chart-panel .management-header small{display:none}
+ #chart-panel .management-header{padding:4px 12px}
+}
+#chart-panel #passage-choices button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:normal}
+@media(min-width:901px){
+ #chart-panel .management-header{padding:12px 20px}
+ #chart-panel .management-header h2{margin:1px 0;font-size:23px}
+ #chart-panel .management-header p{display:none}
+ #chart-panel #map-layout{margin:14px}
+}
+#chart-panel #passage-choices button:disabled{opacity:.82;cursor:default}

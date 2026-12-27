@@ -7,9 +7,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForTimeout(2700);await page.screenshot({path:'artifacts/v030-harbor-a.png'});
   for(const key of ['board','market','crew','yard','story']){await page.locator('#shore-places summary').click();await page.locator('#shore-go-'+key).click();await page.evaluate(()=>DeckDemo.advance(30));assert.ok(await page.evaluate(key=>DeckDemo.shore.canUse(key),key));if(await page.locator('#port-panel').isVisible())await page.locator('#port-close').click();}
   await page.evaluate(()=>Object.assign(DeckDemo.shoreView.orbit,{panX:230,panZ:30,zoom:3.5,tilt:.65}));await page.waitForTimeout(600);await page.screenshot({path:'artifacts/v030-yard-close.png'});
-  for(const id of ['b','a']){
+  for(const id of ['b']){
    await page.locator('#shore-recall').click();await page.evaluate(()=>DeckDemo.advance(100));assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
-   assert.ok(await page.evaluate(id=>DeckDemo.journal.select(DeckWorld.ports.find(p=>p.id===id)),id));
+   await page.evaluate(()=>{const d=DeckDemo;for(const i of [1,2,3]){
+    if(!d.journal.select(DeckPassage.stages[i][0]))throw Error('cannot choose '+i);
+    for(let k=0;k<24&&d.journal.state.target;k++)d.advance(15);
+    if(d.journal.passage.state.stage!==i||d.navigation.contacts)throw Error('failed leg '+i);
+  }});
+  assert.ok(await page.evaluate(id=>DeckDemo.journal.select(DeckWorld.ports.find(p=>p.id===id)),id));
    let done=false,samples=0;
    for(let n=0;n<60;n++){
     const data=await page.evaluate(id=>{const d=DeckDemo;let reversed=0,hits=0,samples=0;const original=d.ports.update;

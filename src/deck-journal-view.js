@@ -18,7 +18,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   const i=s.days.indexOf(page);$('journal-day').textContent='第 '+page.day+' 日';$('journal-older').disabled=i===s.days.length-1;$('journal-newer').disabled=i===0;
   const events=$('journal-events');events.replaceChildren();
   for(const row of [...page.events].reverse()){const li=document.createElement('li'),stamp=document.createElement('time'),text=document.createElement('span');stamp.textContent=time(row.time);text.textContent=row.text;li.dataset.kind=row.kind;li.append(stamp,text);events.append(li)}
-  if(s.harborMode){$('journal-mission').innerHTML='<h3>港口委托</h3><p>'+window.DeckDemo.portView.missionText(window.DeckDemo.ports.state.mission)+'</p><button id="journal-contracts">打开委托所</button>';$('journal-contracts').onclick=()=>{panel.close();window.DeckDemo.portView.open()};return;}
+  if(s.harborMode){$('journal-mission').innerHTML='<h3>东行航程 · '+journal.passage.state.stage+'/4</h3><p>'+journal.passage.state.path.map(id=>DeckPassage.nodes.find(p=>p.id===id).name).join(' → ')+'</p><h3>港口委托</h3><p>'+window.DeckDemo.portView.missionText(window.DeckDemo.ports.state.mission)+'</p><button id="journal-contracts">查看东行海图</button>';$('journal-contracts').onclick=()=>{panel.close();$('map-open').click()};return;}
   const m=s.mission,done=m.status==='completed';$('mission-state').textContent=done?'委托完成 · 第 '+m.completedDay+' 日交付':'进行中 · 货物已装船 → 航行至 B → 减速交付';
   $('mission-stock').textContent='仓储货物：'+life.state.stock.cargo+' 箱 / 本任务需 '+m.quantity+' 箱'+(!done&&life.state.stock.cargo<m.quantity?' · 货物不足':'');
   $('mission-navigate').disabled=done;$('mission-deliver').disabled=done||DeckJournal.distance(motion.state,m.to)>240||motion.state.speed>=.7||life.state.stock.cargo<m.quantity;
@@ -31,17 +31,19 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  $('mission-navigate').onclick=()=>{if(journal.select(s.mission.to))panel.close();refresh()};
  $('mission-chart').onclick=()=>{panel.close();$('map-open').click()};
  $('mission-deliver').onclick=()=>{journal.deliver();refresh()};
- const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-to-a">地点 A</button><button id="chart-to-b">地点 B · 任务</button><button id="chart-cancel">取消导航</button></div><p>点击海图上的水面指定目标；点 A / B 标记可直接导航。金色旗帜为当前目标，虚线为目标方向。近点收帆，手动掌舵与海战优先。</p>');
+
+ const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-cancel">取消导航</button></div><p>青色为本船与已走航线，金色为可选航标。点亮区内可自由选点，抵达航标后向右推进。两侧无风带不可穿越。</p>');
  $('map-side').prepend(navigation);
- if(s.harborMode){$('chart-to-a').textContent='晨潮港';$('chart-to-b').textContent='铁湾港';navigation.querySelector('p:last-child').textContent='点击海图水面规划航路。靠近港口时点击停靠，船只到位抛锚后下船。离港先召回、收锚，再选地点扬帆。';}
- $('chart-to-a').onclick=()=>{journal.select(journal.points[0]);draw()};$('chart-to-b').onclick=()=>{journal.select(journal.points[1]);draw()};$('chart-cancel').onclick=()=>{journal.cancel();draw()};
+ $('chart-cancel').onclick=()=>{journal.cancel();draw()};
  const manifest=make('p','cargo-contract',$('cargo-detail'));manifest.className='journal-note';
  const status=make('button','navigation-target',document.body);status.onclick=()=>{$('map-open').click()};
  function draw(){
   const d=journal.distance(),label=s.target?s.target.name+' · '+Math.round(d/DeckTactics.metre)+' 米':s.status;
   $('chart-target').textContent=label+(s.target?' · '+s.status:'');$('chart-cancel').disabled=!s.target;
   manifest.textContent=s.harborMode?'委托封存货物与旅客登记在港口事务，不参与普通贸易。':s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
-  status.hidden=!s.target;status.textContent='⚑ '+label;status.title=s.status+' · 点击查看海图';
+  const r=journal.passage,phase=window.DeckDemo?.ports.state.phase;
+  const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&r.state.stage<4&&(r.pending()?'处理委托 · '+r.current().name:r.state.stage===3&&window.DeckDemo.ports.canDock()?'':'打开海图 · '+DeckPassage.titles[r.state.stage])));
+  status.hidden=!s.target&&!hint;status.textContent='⚑ '+(hint||label);status.title=s.status+' · 点击查看海图';
  }
  return {draw,refresh,panel};
 };
