@@ -189,12 +189,11 @@ function create(scene,world){
     Object.assign(stats,{foam:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0});
     if(mode!=='ship')return;
     const r=min(1,s.speed/7.2)*max(0,1-sink*3);
-    if(r>.045)rollers(s,r);
-    foam(s);stats.foam=n;
+    if(r>.045&&s.shipId!=='cutter2')rollers(s,r);
+    if(s.shipId!=='cutter2')foam(s);stats.foam=n;
     if(!d.melee&&d.phase!=='grapple')lines(s,r);
     stats.streaks=a;
-    landmarks(s,d);
-    for(const q of channel.state.reefs)rock(s,q);
+    if(!s.fteOcean){landmarks(s,d);for(const q of channel.state.reefs)rock(s,q);}
     for(const m of [particles,air,reefRocks]){
       m.count=m===reefRocks?rockCount:m===air?a:n;m.visible=!!m.count;
       if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}

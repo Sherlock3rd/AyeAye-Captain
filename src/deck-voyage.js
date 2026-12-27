@@ -74,7 +74,7 @@ function view(scene,model,motion){
  return {draw(mode){const s=motion.state,a=s.heading*Math.PI/180;
   for(const [id,{g}] of boats)if(!model.state.ships.some(q=>q.id===id&&q.status==='patrol')){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose()});boats.delete(id);}
   for(const ship of model.state.ships){if(ship.status!=='patrol')continue;
-   let entry=boats.get(ship.id);if(!entry){const g=new T.Group();g.name=ship.name;scene.add(g);entry={g,boat:root.DeckRaider.brig(g)};boats.set(ship.id,entry);}
+   let entry=boats.get(ship.id);if(!entry){const g=new T.Group();g.name=ship.name;scene.add(g);entry={g,boat:root.DeckRaider.brig(g,ship.id==='fte-pirate')};boats.set(ship.id,entry);}
    const {g,boat}=entry,n=ship.north-s.north,e=ship.east-s.east;g.visible=mode==='ship';g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=-(ship.heading-s.heading)*Math.PI/180;
    boat.cabinLight.userData.lamps.visible=(s.daylight??1)<.4;
    for(const yard of boat.yards)yard.rotation.y=.875-Math.max(0,Math.min(1,.5+root.DeckWind.delta(s.wind?.world??225,ship.heading+180)/180))*1.75;

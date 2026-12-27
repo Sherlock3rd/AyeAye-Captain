@@ -1,5 +1,6 @@
 window.DeckLoading=(()=>{
  const panel=document.getElementById('game-loading'),label=document.getElementById('loading-label');let generation=0;
+ if(!new URLSearchParams(location.search).has('sandbox')){panel.querySelector('img').hidden=true;panel.querySelector('small').textContent='序航 / 船长与吉布斯';label.textContent='正在准备双人小船与大海…';}
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function show(text,job){const token=++generation;panel.hidden=false;panel.classList.remove('loaded');label.textContent=text;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));try{await job?.();await wait(450);if(token===generation){panel.classList.add('loaded');await wait(250);if(token===generation)panel.hidden=true;}}catch(e){fail('加载未完成，请刷新后重试。');throw e;}}
  async function ready(){const token=++generation;label.textContent='船只与港口已就绪';const images=Object.values(window.DeckCharacterImages||{}).map(src=>{const i=new Image();i.src=src;return i.decode().catch(()=>{});});await Promise.all(images);await wait(650);if(token===generation){panel.classList.add('loaded');await wait(250);if(token===generation)panel.hidden=true;}}

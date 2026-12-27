@@ -3,7 +3,7 @@ window.deckWater=function(scene){
   const T=THREE;
   const u={
     daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
-    bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},
+    bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},
     track:{value:new T.Vector4()},curve:{value:0},
     enemy:{value:new T.Vector4()},foeWake:{value:0},foeSpeed:{value:0}
   };
@@ -36,7 +36,7 @@ window.deckWater=function(scene){
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
-      uniform float clock,drift,run,rough,wake,curve,daylight;
+      uniform float clock,drift,run,rough,wake,curve,daylight;uniform vec2 hullScale;
       uniform vec4 lampSpill[8];
       uniform vec4 track;
       uniform vec4 enemy;
@@ -71,6 +71,7 @@ window.deckWater=function(scene){
         float cap=step(1.27-.59*rough,swell.x+.36*(rip-.42)+.24*swell.y)*step(.40,rip)*rough;
         vec3 foamTint=mix(vec3(.74,1.,.95),vec3(.63,.846,.89),rough);
         sea=mix(sea,foamTint,cap*(.32+.49*rip));
+        vec2 originalQ=q;q=(q-vec2(310.,0.))/hullScale+vec2(310.,0.);
         float side=abs(q.y);
         float dx=clamp(q.x,164.,404.);
         float radius=length(vec2((q.x-dx)*.57,q.y));
@@ -92,6 +93,7 @@ window.deckWater=function(scene){
         float rim=froth*min(1.,.13+rough*.32+run*.7);
         float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
         sea=mix(sea,foamTint,foam*wake);
+        q=originalQ;
         if(foeWake>0.){
           vec2 p=mat2(enemy.z,-enemy.w,enemy.w,enemy.z)*(q-enemy.xy);
           float hull=length(vec2((p.x-clamp(p.x,-96.,102.))*.67,p.y-6.));
@@ -167,7 +169,7 @@ window.deckWater=function(scene){
     // In inspection views the outer sea is a backdrop. Only compartment
     // water occludes the deck, even when the ship rolls below a high crest.
     material.depthWrite=!inspect;
-    u.wake.value=Math.max(0,1-sink*3);
+    u.wake.value=Math.max(0,1-sink*3);u.hullScale.value.set(state.shipId==='cutter2'?.48:1,state.shipId==='cutter2'?.62:1);
     u.foeWake.value=0;
     if(duel?.active&&!inspect){
       const a=(duel.foe.heading-state.heading)*Math.PI/180;

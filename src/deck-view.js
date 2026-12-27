@@ -94,6 +94,7 @@ const sailors=sim.crew.map(c=>{
   shade.rotation.x=-PI/2;shade.position.y=.25;shade.scale.y=.78;m.root.add(shade);
   return m;
 });
+const cutter=DeckCutter(world,sailors);
 const gear=DeckTools.create(world,sailors);
 const raider=DeckRaider.create(scene,world,sailors);
 const raiders=[raider];
@@ -101,11 +102,11 @@ const crewPresence=DeckCrewPresence({world,sailors,sim,rescue,duel});
 const duty=DeckDuty.create(world,sailors);
 const grips=[6,7].map(id=>DeckWheel.create(world,sailors[id],id));
 const marker=new T.Mesh(new T.RingGeometry(7.4,9,24),new T.MeshBasicMaterial({color:0xffea82,side:T.DoubleSide,depthTest:false,transparent:true}));
-marker.rotation.x=-PI/2;marker.renderOrder=3;world.root.add(marker);
+marker.rotation.x=-PI/2;marker.renderOrder=3;world.root.add(marker);marker.userData.cutterKeep=true;
 const pin=document.createElement('span');$('pins').append(pin);
 const dots=new T.InstancedMesh(new T.BoxGeometry(2.4,1.5,2.4),
   new T.MeshBasicMaterial({color:0xfff2a7,depthTest:false,transparent:true,opacity:.93}),140);
-dots.frustumCulled=false;dots.renderOrder=2;world.root.add(dots);
+dots.frustumCulled=false;dots.renderOrder=2;world.root.add(dots);dots.userData.cutterKeep=true;
 const portraits=[];
 function makeRoster(){
   const studio=new T.Scene(),cam=new T.OrthographicCamera(-8.8,8.8,8.8,-8.8,.1,150);
@@ -136,7 +137,7 @@ let cameraRevision=0;
 let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
-const feet=p=>new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
+const feet=p=>{const v=new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);return motion.state.shipId==='cutter2'?cutter.point(v):v;};
 const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
@@ -177,6 +178,7 @@ function focusCards(active){
 }
 function allowed(c){
   if(c.ashore||c.portAway)return false;
+  if(motion.state.shipId==='cutter2')return true;
   if(c.deck===-1&&!world.levels[0].base.getObjectByName('Captain cabin roof').visible)return false;
   return mode==='cut'||mode==='section'||(mode==='ship'?visibleDeck(c)===0:+mode===visibleDeck(c));
 }
@@ -372,6 +374,7 @@ function cameraFrame(dt,snap){
   const height=hh*u+(ll*(boat?.73:.82)*abs(s)+106*abs(c))*v+10;
   const fit=max(.1,min(max(100,spaceX)/max(width,320),spaceY/height));
   let framing=null;
+  if(motion.state.fteOcean){const chase=['cruise','sail','escape'].includes(motion.state.fteStage);const portrait=w<700;framing={x:chase?150:305,y:-8,z:chase?45:0,fit:Math.min((w-(portrait?30:helmOpen?280:100))/(chase?1100:320),(h-280)/(chase?650:260)),dx:portrait?0:helmOpen?80:0,dy:portrait&&helmOpen?-120:25};}
   const cards=living.routine.social.state.active;
   if(cardCamera&&cards?.captain){
     const a=sim.crew[cards.actors[0]],b=sim.crew[cards.actors[1]];
@@ -452,6 +455,7 @@ function peopleFrame(){
   dots.count=n;dots.instanceMatrix.needsUpdate=true;
 }
 function toggleHelm(){
+  if(motion.state.fteOcean&&motion.state.fteStage!=='handover')return;
   if(flood.sinking||duel.locked()||combat.result)return;
   if(['approaching','berthing','anchoring'].includes(ports.state.phase))return flash('引航员正在自动停靠，请等待靠泊完成。');
   keys.clear();command.clear();
@@ -467,6 +471,7 @@ function toggleHelm(){
   updateHud();
 }
 function walk(dt){
+  if(motion.state.fteOcean){if(!steering.engaged)return 0;return Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))||command.turn;}
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   const dx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
   const dz=down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
@@ -543,6 +548,7 @@ function advance(step){
   }
 }
 function frame(dt,snap=false){
+  cutter.restore();
   fte?.update(0);
   const step=paused||document.querySelector('dialog[open]')?0:dt*battle.speed;
   const s=motion.state;
@@ -556,7 +562,7 @@ function frame(dt,snap=false){
   // Keep the sea in world space. Apply one rigid transform to every level,
   // crew member and stair, then invert it for pointer input.
   world.root.rotation.set(pose.roll,0,pose.pitch);
-  world.root.scale.set(...(motion.state.shipScale||[1,1,1]));
+  world.root.scale.set(...(motion.state.shipId==='cutter2'?[1,1,1]:motion.state.shipScale||[1,1,1]));
   world.root.position.copy(pivot).multiply(world.root.scale).applyQuaternion(world.root.quaternion).negate().add(pivot);
   world.root.position.y+=pose.heave;
   world.root.updateMatrixWorld(true);inverseRoot.copy(world.root.matrixWorld).invert();
@@ -570,7 +576,7 @@ function frame(dt,snap=false){
   world.brokenHelm.visible=systems.steer<1;
   s.enemyLampSpill=duel.all.filter(d=>d.state.active&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
   sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
-  if(follow)mode=String(visibleDeck(sim.crew[selected]));
+  if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   cameraFrame(dt,snap);fx.draw(step,modules,flood,s,mode);
   peopleFrame();gear.draw(clock,sim.crew,tasks,modules,wind.state,mode);
   world.anchor.haulProgress=Math.max(0,...tasks.filter(t=>t.kind==='patch'&&t.x>430&&t.z>0).map(t=>t.progress||0));
@@ -587,7 +593,7 @@ function frame(dt,snap=false){
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   const cameraOwner=ports.state.docked?'harbor:'+ports.state.docked:living.fishing.stats.active?'fishing:'+(living.fishing.stats.phase==='landed'):cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result),dt,{modal:!!document.querySelector('dialog[open]'),harbor:!!ports.state.docked});
-  camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();renderer.render(scene,camera);
+  camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();s.helmOwner=steering.owner;s.helmRudder=steering.rudder;cutter.draw(s);fte?.controls();renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
@@ -620,7 +626,7 @@ function hit(x,y){
   return hits.sort((a,b)=>abs(a.z)-abs(b.z))[0];
 }
 function tap(x,y){
-  if(ports.state.docked){shoreView.tap(x,y);return;}
+  if(ports.state.docked){shoreView.tap(x,y);return;}if(motion.state.fteOcean)return;
   if(flood.sinking||duel.locked()||combat.result)return;
   if(cardCamera)return;
   if(isCloseView()&&world.levels[0].base.visible){
@@ -919,7 +925,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 const fte=DeckFTE({sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput(){keys.clear();command.clear()}});
-window.DeckDemo={fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},

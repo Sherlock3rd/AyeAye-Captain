@@ -10,6 +10,7 @@ const rank={patrol:0,chat:0,reply:1,cheer:10,manual:5,wind:3,trim:5,storm:2,leak
   critical:14,danger:12,hit:8,takeover:10,helm:9,loaded:4,station:4,
   pump:5,fire:6,rescue:6,injured:7,retreat:5};
 function create(library){
+  let scripted=false;
   const bags=new Map(),log=[],previous=[],pending=new Map(),live=new Map();
   let active=null,now=0,nextIdle=1.8,nextWeather=12,serial=0,turn=0,windChange=0,weather=0,nextWind=0;
   let hazard=0,impacts=0,nextHit=0,nextHazard=0,reporterIndex=0;
@@ -44,6 +45,7 @@ function create(library){
     return bag.last=bag.items.pop();
   }
   function say(id,kind,command=false,text=null,target=null){
+    if(scripted&&!text)return;
     if(!options(id,kind)?.length)return;
     const entry={id,kind,time:now,name:library[id].name,text:text??choose(id,kind),serial:++serial};
     if(target!==null&&target!==undefined&&target!==id&&library[target]){entry.to=library[target].name;entry.toId=target}
@@ -157,7 +159,7 @@ function create(library){
   function cancel(){active=null;live.clear();pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
   // Queue an answer from `id` to `to` once the current line has finished.
   function respond(id,to,text=null,kind='reply',delay=1,ttl=6){if(library[id]&&id!==to)replies.push({at:now+delay,id,to,text,kind,ttl})}
-  return {update,cancel,speak,respond,log,get active(){return active},get visible(){return [...live.values()].sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial)}};
+  return {setScripted(value){scripted=value;cancel()},update,cancel,speak,respond,log,get active(){return active},get visible(){return [...live.values()].sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial)}};
 }
 function urgency(kind){return ['critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
 const api={create,labels,urgency};

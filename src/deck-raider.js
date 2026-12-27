@@ -7,7 +7,7 @@ const {sin,cos,abs,min,max,PI,round,hypot}=Math;
 const paint=['#172537','#253344','#303947','#213042'];
 const brass='#e3a249',black='#211d2a',oak='#8a4530',copper='#ad5438';
 const beam=x=>max(1,min(40,(172-x)*.68,30+(x+157)*.23));
-function brig(parent){
+function brig(parent,blackSails=false){
   const body=group(parent),mast=group(body),yards=[],flags=[];
   const posts={main:group(mast),fore:group(mast)},stubs={};
   const tiller=group(body);
@@ -98,7 +98,7 @@ function brig(parent){
           const mark=logo&&abs(u)<.66&&abs(t-(.64-abs(u)*.53))<.107;
           const c=mark?'#fff0c5':edge?'#601c2c':abs(u)>.77?'#a11f2c':
             (abs(z+6)%22)<5?'#d13632':top?'#c42636':'#b52232';
-          p(xx,z,-a-3+round(u*u*3),4,5.1,3.2,c);
+          p(xx,z,-a-3+round(u*u*3),4,5.1,3.2,blackSails?(mark?'#a6afa5':edge?'#111b25':'#25333c'):c);
         }
       }
     });

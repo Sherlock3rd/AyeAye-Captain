@@ -1,0 +1,22 @@
+{
+  "provider": "Built-in image_gen",
+  "silent": true,
+  "assets": [
+    {
+      "path": "assets/fte/escape-v039.webp",
+      "brief": "双人单桅开放木船；吉布斯掌舵、船长主桅拉索；远处黑帆被巨浪与雨幕遮住；纯大海。"
+    },
+    {
+      "path": "assets/fte/arrival-v039.webp",
+      "brief": "同一双人小船驶近晨潮港，灯塔与待交付三桅Nemesis，尚未靠泊或交船。"
+    },
+    {
+      "path": "assets/fte/gift-v039.webp",
+      "brief": "船长、吉布斯和港务官三人码头交接船籍；双人小船靠旁；三桅Nemesis甲板空置，尚待招人。"
+    },
+    {
+      "path": "assets/ships/cutter2-v039.webp",
+      "brief": "无人物单桅开放双人小船立绘；无舱楼、炮层或第二桅杆。"
+    }
+  ]
+}

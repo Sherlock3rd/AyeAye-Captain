@@ -24,7 +24,7 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   const identity=p.id+':'+tab;if(identity!==current){current=identity;reply='';service=false;}
   const resident=shore?.state.residents.find(r=>r.home===tab),art=$('port-scene-art');art.src=DeckPortArt[tab];art.alt=shore.locations[tab].name+'场景与'+(resident?.role||'驻店人物')+'立绘';
   $('port-building').textContent=p.name+' / '+shore.locations[tab].name;$('port-speaker-name').textContent=resident?resident.name+' · '+resident.role:shore.locations[tab].name;
-  $('port-npc-line').textContent=reply||def.intro;
+  const fte=window.DeckDemo?.fte;const teaching=fte?.active()?({crew:'欢迎，Nemesis 的新船长。吉布斯已经在船上，你还需要四位伙伴。点击招募人手，查看候选人的本领与日薪，再逐一确认契约。',market:'你的第一趟东行航程需要粮水。点看看货物，买入食物或淡水；至少备齐24份食物、32份淡水。',board:'人手和粮水齐了，来接第一份东行工作吧。点看看有什么工作，核对目标后接受委托。'})[tab]:null;$('port-npc-line').textContent=reply||teaching||def.intro;
   root.hidden=service; $('port-content').hidden=!service; $('port-service-back').hidden=!service; $('port-actions').hidden=!service; $('port-feedback').hidden=!service;
   $('port-npc-portrait').innerHTML=DeckCharacterArt.html(resident?.id??100,'npc-standing');
   const choices=$('port-choices');choices.replaceChildren();
