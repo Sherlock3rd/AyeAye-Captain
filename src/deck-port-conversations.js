@@ -24,17 +24,18 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   const identity=p.id+':'+tab;if(identity!==current){current=identity;reply='';service=false;}
   const resident=shore?.state.residents.find(r=>r.home===tab),art=$('port-scene-art');art.src=DeckPortArt[tab];art.alt=shore.locations[tab].name+'场景与'+(resident?.role||'驻店人物')+'立绘';
   $('port-building').textContent=p.name+' / '+shore.locations[tab].name;$('port-speaker-name').textContent=resident?resident.name+' · '+resident.role:shore.locations[tab].name;
-  const fte=window.DeckDemo?.fte;const teaching=fte?.active()?({crew:'欢迎，Nemesis 的新船长。吉布斯已经在船上，你还需要四位伙伴。点击招募人手，查看候选人的本领与日薪，再逐一确认契约。',market:'你的第一趟东行航程需要粮水。点看看货物，买入食物或淡水；至少备齐24份食物、32份淡水。',board:'人手和粮水齐了，来接第一份东行工作吧。点看看有什么工作，核对目标后接受委托。'})[tab]:null;$('port-npc-line').textContent=reply||teaching||def.intro;
+  const fte=window.DeckDemo?.fte;const teaching=fte?.active()?({crew:'欢迎，Nemesis 的新船长。老船员已归队，你还需要两位伙伴。点击招募人手，查看候选人的本领与日薪，可以勾选多人统一确认契约。',market:'你的第一趟东行航程需要粮水。点看看货物，买入食物或淡水；至少备齐24份食物、32份淡水。',board:'人手和粮水齐了，来接第一份东行工作吧。点看看有什么工作，核对目标后接受委托。'})[tab]:null;$('port-npc-line').textContent=fte?.state.stage==='tavern'&&tab==='crew'?'伊芙：你终于来了！小时候你总坐在窗边等父亲返港，还记得吗？他把 Nemesis 的船籍和老伙伴托付给我，就等你亲自来。':reply||teaching||def.intro;
   root.hidden=service; $('port-content').hidden=!service; $('port-service-back').hidden=!service; $('port-actions').hidden=!service; $('port-feedback').hidden=!service;
   $('port-npc-portrait').innerHTML=DeckCharacterArt.html(resident?.id??100,'npc-standing');
   const choices=$('port-choices');choices.replaceChildren();
-  for(const [id,label]of def.choices){const b=document.createElement('button');b.id='port-choice-'+id;b.textContent=label;b.disabled=!safe;
+  for(const [id,label]of (fte?.state.stage==='tavern'&&tab==='crew'?[['inheritance','与伊芙叙旧 · 领取父亲的船']]:def.choices)){const b=document.createElement('button');b.id='port-choice-'+id;b.textContent=label;b.disabled=!safe;
    if(id==='round'){const used=ports.state.rounds?.[p.id]===DeckDemo.life.day;b.disabled=!safe||used||ports.state.gold<60;b.textContent=used?'今日已请过一轮':label+' · 疲劳 −8';}
    if(id==='refill'){const q=ports.refillQuote();b.textContent='一键补给 · '+q.cost+' 金币';b.disabled=!safe||!q.ready;}
    if(id==='repair')b.disabled=!safe||!ports.repairCost()||ports.state.gold<ports.repairCost();
    if(id==='deliver')b.disabled=!safe||!ports.ready();
    b.onclick=()=>{
     if(!ports.safe()||!readShore()?.canUse(tab))return;
+    if(id==='inheritance'){fte.inherit();return;}
     if(id==='service'){service=true;reply=({crew:'人手和薪资簿已为你备好。看清本领与日薪，再签契约。',market:'货物账本已打开，船舱装满了可不能硬塞。',board:'这里是现有工作和你手头的契约。',yard:'这里是维修报价和改造项目。'})[tab];}
     else if(['round','refill','deliver','repair'].includes(id)){if(id==='round')ports.buyRound(DeckDemo.routine.needs);else ports[id]();reply=ports.state.message;}
     else reply=facts(id);
