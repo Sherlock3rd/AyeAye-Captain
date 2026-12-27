@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="app-version" content="0.34.0">
+<meta name="app-version" content="0.35.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
 <style>/*CSS*/</style></head>
 <body>
+<section id="game-loading" role="status" aria-live="polite"><img src="/*LOADING_ART*/" alt="nemesis 驶向晨光中的港湾"><div class="loading-copy"><small>NEMESIS / 东行航程</small><h1>Aye Aye Captain</h1><p id="loading-label">正在准备船只与港口…</p><div class="loading-track"><span></span></div><p>是的，船长。下一段冒险就在海平线之外。</p></div></section>
+<script>/*LOADING_CODE*/</script>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-hull" viewBox="0 0 24 24"><path d="M12 3v11M5 13l5-8v8ZM15 5v8h6ZM2 16h20l-4 5H6Z"/></symbol>
 <symbol id="i-peel" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -207,5 +209,8 @@
 <form method="dialog"><button>返回船上</button></form>
 </dialog>
 <div id="failure" hidden>当前浏览器无法启动 WebGL。请使用开启硬件加速的 Chrome 或 Edge 打开此文件。</div>
-<script>/*THREE*/</script><script>/*CODE*/</script>
+<script>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+/*THREE*/
+;/*CODE*/
+}));</script>
 </body></html>

@@ -12,8 +12,8 @@ window.crewModel = function crewModel(id, add) {
     ['#23b481','#135950','#91ffcb','#362642','#785051','#e99a6a','#ce6e48'],
     ['#e43536','#792637','#ff7842','#322235','#613633','#bf673c','#923725'],
     ['#9760e5','#4a326d','#d29aff','#362346','#794588','#ffd299','#eb9068'],
-    ['#173866','#101f40','#ffdc62','#42252d','#71392e','#fac38b','#cc734e'],
-    ['#157e88','#153853','#8fe8cf','#c7c5ad','#f7e8c7','#cf875f','#a9503a'],
+    ['#60402d','#35291e','#bd9860','#241a16','#503527','#d9a777','#ab7050'],
+    ['#ece0c5','#253b50','#b8a07a','#96948a','#d1cfc4','#c9926e','#a76c4e'],
     ['#189c90','#134351','#7aecdc','#4c3029','#996140','#e59e64','#ae5232'],
     ['#df7036','#873134','#ffe18e','#7c392c','#d77a38','#ffe0ae','#ed8f5b'],
     ['#387fc6','#233465','#89e3ff','#d9ccab','#fff2ce','#be7a55','#9a4536'],
@@ -24,11 +24,11 @@ window.crewModel = function crewModel(id, add) {
     ['#c3923f','#5b3426','#ffe398','#37242a','#794736','#d6976c','#933938']
   ][id];
   const box = (x,z,y,w,d,h,c) => add('body',x,z,y,w,d,h,c);
-  const broad = [1,4,6,8,10,13].includes(id);
+  const broad = [1,4,7,8,10,13].includes(id);
   const chest = broad ? 7 : 6;
   const half = chest/2;
   const cuffs = [brass, leather, linen, linen, ink, brass, brass, linen][id%8];
-  const scarf = [red, brass, red, linen, ink, '#54dddf', red, sun][id%8];
+  const scarf = [red, brass, red, linen, ink, '#54dddf', red, linen][id%8];
 
   for (const side of [-1,1]) {
     const leg = side<0 ? 'legL' : 'legR', arm = side<0 ? 'armL' : 'armR';
@@ -36,7 +36,7 @@ window.crewModel = function crewModel(id, add) {
     add(leg,hip,.5,0,2.6,4.2,.7,ink);
     add(leg,hip,.5,.7,2.5,4.05,1.3,boot);
     add(leg,hip,0,2,2.45,3,.65,leather);
-    add(leg,hip,0,2.65,2.2,2.7,3.35,'#253253');
+    add(leg,hip,0,2.65,2.2,2.7,3.35,id===6||id===7?'#4c392c':'#253253');
     add(arm,x,0,5.1,2,2.35,1.8,skin);
     add(arm,x,0,6.9,2.3,3,.9,cuffs);
     add(arm,x,0,7.8,2.35,3.25,2.7,coat);
@@ -144,56 +144,38 @@ window.crewModel = function crewModel(id, add) {
     box(4.7,1,12.4,.6,1.5,1.5,brass);
     for (let i=0;i<4;i++) box(i*1.4-2,2.8,6.9+i*.8,1.6,.8,1.2,leather);
   } else if (id===7) {
-    box(0,0,17.7,10,9,1.5,dark);
-    box(0,0,19.2,9,8,2.1,linen);
-    box(0,3.9,17.8,8,4,1,dark);
-    box(0,4.2,19,1.9,1,2,brass);
+    // Gibbs reference: bare grey hair, sideburns, navy waistcoat, ivory sleeves.
     for(const side of [-1,1]){
-      box(1.4*side,3.85,11.9,3.25,1.1,1.25,hair);
-      box(3.4*side,2.3,11.8,1.1,2.8,2.4,hair);
+      box(side*2.3,2.55,6.6,2.3,.7,3.6,dark);
+      box(side*3.6,2.5,11.6,1.8,2.3,4.2,hair);
+      box(side*1.6,3.75,11.5,2.7,1,1.4,hair);
     }
-    box(0,2.8,10.4,4,2,1.3,hair);
+    box(0,3.3,10.6,4,1.1,1.5,lock);
+    box(0,0,5.4,7.6,4.9,1.4,'#766044');
+    box(0,-1,19.1,7,6,1.6,hair);
   } else if (id===6) {
-    // The captain's cape fans out behind the boots. Keep the gold device
-    // visible when viewed from behind and the flared brim visible from above.
-    const crimson='#a41329', scarlet='#f22b29', white='#fffefa';
-    box(0,-2.9,8,9.5,1.6,3.4,crimson);
-    box(0,-3.7,5,10.1,1.65,4.9,scarlet);
-    box(0,-4.6,2.9,10.8,1.7,3.2,scarlet);
-    box(0,-4.65,2.4,10.9,1.8,.7,brass);
-    box(0,-4.67,6.2,1,1,4,sun);
-    box(0,-4.69,7.7,3.4,1,.9,sun);
-    for (const s of [-1,1]) {
-      const arm=s<0?'armL':'armR';
-      add(arm,4.65*s,0,9.93,3.5,4.2,1.45,brass);
-      add(arm,4.65*s,0,11.38,3,3.55,.55,sun);
-      add(arm,5.97*s,0,9.1,.8,3.65,1.7,'#db8827');
-      box(4.5*s,-4.68,3.2,1.1,1.9,4.1,crimson);
-      box(s*1.95,2.4,7.1,.8,.65,3.15,brass);
-      box(s*2.6,3.65,15.95,1.9,.65,.6,hair);
-      box(s*2.1,3.82,12.5,3,.74,.83,lock);
+    // Jack reference: brown tricorn, red bandanna, beaded locks and twin beard.
+    box(0,-2.8,3,8.7,1.5,7,coat);
+    for(const side of [-1,1]){
+      box(side*3.5,1.4,3.2,1.5,3,5.7,coat);
+      box(side*3.8,-1.8,8.8,1.5,2,8.5,hair);
+      box(side*4.1,3.5,9.3,1.1,1.2,7.3,hair);
+      box(side*4.1,3.5,10,1.3,1.4,.8,brass);
+      box(side*4.1,3.5,13,1.3,1.4,.7,'#9e3430');
+      box(side*1.4,3.8,9.6,.8,1,2.2,hair);
+      box(side*1.4,3.8,9.5,1,1,.5,brass);
+      box(side*1.5,3.8,12.3,2.6,.5,.7,hair);
     }
-    box(0,3.1,11.1,4.1,1.2,1.3,hair);
-    box(0,2.85,9.9,1.5,1,1.5,sun);
-    box(0,0,18.15,13.5,8.8,1.05,ink);
-    box(0,.25,19.2,9.2,7,2.7,dark);
-    box(0,3.95,18.95,7,2.4,2.4,coat);
-    box(0,3.95,21.35,6.5,2.4,.85,brass);
-    box(0,5.3,19.1,1.3,.65,2.6,sun);
-    box(0,5.32,20.05,3.5,.7,.85,sun);
-    box(0,-3.85,19.2,8.2,1.8,1.9,coat);
-    box(0,-3.85,21.1,8.2,1.8,.8,brass);
-    for (const s of [-1,1]) {
-      box(4.3*s,3.3,18.8,2,2.2,1.9,dark);
-      box(4.3*s,3.32,20.7,2,2.3,.8,brass);
-      box(5.6*s,-.5,19.2,2.9,6.4,2,coat);
-      box(5.6*s,-.5,21.2,2.9,6.4,.8,brass);
-      box(6.6*s,-1.05,21.9,1.45,4.7,.85,sun);
-    }
-    box(-3.4,1.75,21.4,2.2,2,1.7,'#dc2934');
-    box(-4.55,.1,22.75,2.1,3.25,1.55,white);
-    box(-5.5,-2,23.45,2.7,3.4,1.05,white);
-    box(-6.2,-4.3,22.85,2.2,2.2,1.1,linen);
+    box(0,0,17.1,8.8,7.9,1.3,'#9e3430');
+    box(0,0,18.5,12.5,9.7,.9,dark);
+    box(0,-.6,19.3,8.3,7,2.3,coat);
+    box(0,3.7,19,7.2,1.2,2.6,coat);
+    for(const side of [-1,1]){box(side*5,-.5,19.2,2,6,1.7,coat);box(side*5.8,-1,20.7,1.8,3.8,1.1,coat);}
+    box(0,-4,19.4,4,2,2.2,coat);box(0,-4.7,21.2,2.2,1.5,1.1,coat);
+    box(0,0,5.9,7.6,4.8,1.2,'#9e3430');
+    box(2,2.8,3.7,1.6,.7,3,'#9e3430');
+    for(let i=0;i<5;i++)box(-2+i,2.8,6.7+i*.65,1.4,.6,1.1,leather);
+    box(-2.5,3,5.5,1.7,.7,1.7,brass);
   } else {
     box(0,-3.45,9,5.5,2.3,5,hair);
     box(0,-.45,18,10.6,9.45,1.3,dark);

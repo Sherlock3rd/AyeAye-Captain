@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const go=async(code)=>{await page.goto(process.env.GAME_URL||require('url').pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;d.advance(15)});
  if(code==='11'||code==='10'){
   await page.locator('#shore-places summary').click();await page.locator('#shore-go-board').click();await page.evaluate(()=>DeckDemo.advance(35));
-  await page.locator(code==='11'?'#accept-cargo':'#accept-fish').click();
+  await page.locator('#port-choice-service').click();await page.locator(code==='11'?'#accept-cargo':'#accept-fish').click();
   await page.locator('#port-map').click();
   assert.ok(await page.locator('#passage-choices button').first().isDisabled());
   if(code==='10')assert.equal(await page.locator('#passage-choices button').count(),1);
@@ -51,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     return {path:r.state.path,contacts:d.navigation.contacts,phase:d.ports.state.phase,stage:r.state.stage,status:d.journal.state.status};
    },i);
    console.log(code,id,state.stage,state.status);assert.equal(state.contacts,0);assert.equal(state.stage,i+1);assert.equal(state.path.at(-1),id);
-   if(i===3){assert.equal(state.phase,'moored');report.routes.push(state.path);if(code==="11"){await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#shore-places summary").click();await page.locator("#shore-go-board").click();await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#port-deliver").click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.completed[0]?.id),"cargo");report.cargoDelivered=true}}
+   if(i===3){assert.equal(state.phase,'moored');report.routes.push(state.path);if(code==="11"){await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#shore-places summary").click();await page.locator("#shore-go-board").click();await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#port-choice-service").click();await page.locator("#port-deliver").click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.completed[0]?.id),"cargo");report.cargoDelivered=true}}
   }
  }
  await go();await chart();

@@ -3,7 +3,7 @@ window.DeckPersonnel=(()=>{
  const roles={...DeckRoster.ROLES,captain:'船长',helmsman:'舵手'};
  const duties={captain:'航线决策与全船指挥',helmsman:'舵楼操舵与航向执行',navigator:'航海与瞭望',engineer:'设备维修与损管',cook:'烹饪与食物供给',medic:'诊治与伤员救护',guard:'火炮与战斗',scholar:'学识与日常协作',rigger:'帆缆与桅间作业',carpenter:'船体修补与损管',lookout:'桅顶警戒与敌情观察',sailor:'甲板协作与搬运',loader:'弹药搬运与装填',boatswain:'甲板值守与船员协作'};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const portrait=c=>{const src=document.querySelector('#team [data-id="'+c.id+'"] img')?.src;return src?'<img class="person-face" alt="" src="'+src+'">':'<span class="person-face">'+esc(c.name[0])+'</span>'};
+ const portrait=c=>DeckCharacterArt.html(c.id,'person-face',c.name);
  function status(c,rescue){return c.ashore?'离船候补':rescue.state.tasks[c.id]?.injured?'负伤':c.portAway?'上岸活动':'在船服役'}
  const badge=(text,warn=false)=>'<span class="person-badge'+(warn?' warning':'')+'">'+esc(text)+'</span>';
  function metrics(sim,ports,rescue){const active=sim.crew.filter(c=>!c.ashore);return [['服役船员',active.length+' / 16'],['岗位空缺',Object.keys(roles).filter(role=>sim.crew.some(c=>c.role===role)&&!active.some(c=>c.role===role)).length],['每日工资',ports.dailyWages()+' 金币'],['未付工资',ports.debt()+' 金币']].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')}
@@ -46,7 +46,7 @@ window.DeckPersonnel=(()=>{
    rows.sort((a,b)=>sort==='aim'?(b.aim||0)-(a.aim||0):sort==='wage'?ports.wage(a)-ports.wage(b):Object.keys(roles).indexOf(a.role)-Object.keys(roles).indexOf(b.role));
    if(!rows.some(c=>c.id===selected))selected=rows[0]?.id??null;
    $('contract-candidates').innerHTML=rows.map(c=>'<button id="candidate-'+c.id+'" class="position-person" aria-pressed="'+(selected===c.id)+'">'+portrait(c)+'<span><b>'+esc(c.name)+'</b><small>'+roles[c.role]+' · '+ports.wage(c)+' 金币 / 日</small><small>'+status(c,rescue)+' · 瞄准 '+(c.aim??DeckRoster.aim[c.id])+'</small></span></button>').join('')||'<div class="person-empty">'+(filter==='reserve'?'暂无离船候补。现有船员全部在职；本版沿用原船员名单。':'没有符合条件的人选。')+'</div>';
-   for(const c of rows)$('candidate-'+c.id).onclick=()=>{selected=c.id;pending=false;render();if(innerWidth<=760)$('contract-detail').scrollIntoView({block:'start'})};
+   for(const c of rows)$('candidate-'+c.id).onclick=()=>{selected=c.id;pending=false;render();$('contract-detail').scrollIntoView({block:'start'})};
    const c=sim.crew.find(c=>c.id===selected),detail=$('contract-detail');
    $('payroll-balance').textContent='现有金币 '+ports.state.gold+' · 欠薪 '+ports.debt();$('pay-wages').disabled=!safe()||!ports.debt()||ports.state.gold<ports.debt();
    if(!c){detail.innerHTML='<div class="person-empty">从左侧名单选择一位船员，查看契约详情。</div>';return;}

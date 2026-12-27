@@ -1,0 +1,9 @@
+window.DeckLoading=(()=>{
+ const panel=document.getElementById('game-loading'),label=document.getElementById('loading-label');let generation=0;
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ async function show(text,job){const token=++generation;panel.hidden=false;panel.classList.remove('loaded');label.textContent=text;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));try{await job?.();await wait(450);if(token===generation){panel.classList.add('loaded');await wait(250);if(token===generation)panel.hidden=true;}}catch(e){fail('加载未完成，请刷新后重试。');throw e;}}
+ async function ready(){const token=++generation;label.textContent='船只与港口已就绪';const images=Object.values(window.DeckCharacterImages||{}).map(src=>{const i=new Image();i.src=src;return i.decode().catch(()=>{});});await Promise.all(images);await wait(650);if(token===generation){panel.classList.add('loaded');await wait(250);if(token===generation)panel.hidden=true;}}
+ function fail(text){generation++;panel.hidden=false;label.textContent=text;panel.classList.add('loading-error');}
+ addEventListener('error',()=>{if(!window.DeckDemo)fail('加载遇到错误，请刷新页面重试。');});
+ return {show,ready,fail};
+})();

@@ -1,9 +1,9 @@
 /* Building-specific dialogue layered over the existing validated services. */
 window.DeckPortConversations=function({ports,shore:readShore,sim}){
  const $=id=>document.getElementById(id),root=document.createElement('section');root.id='port-conversation';
- root.innerHTML='<div class="port-scene"><img id="port-scene-art" alt=""><div class="port-scene-shade"></div><div class="port-speaker"><small id="port-building"></small><h3 id="port-speaker-name"></h3><p id="port-npc-line" role="status"></p></div></div><div id="port-choices" aria-label="对话选项"></div>';
+ root.innerHTML='<div class="port-scene"><img id="port-scene-art" alt=""><div class="port-scene-shade"></div><div id="port-npc-portrait"></div><div class="port-speaker"><small id="port-building"></small><h3 id="port-speaker-name"></h3><p id="port-npc-line" role="status"></p></div></div><div id="port-choices" aria-label="对话选项"></div>';
  $('port-overview').after(root);
- let current=null,reply='';
+ let current=null,reply='',service=false;
  const definitions={
   crew:{intro:'船长，靴子上的盐还没干呢。想喝一杯，听点风声，还是找几个靠得住的人？',choices:[['round','请所有人喝一杯 · 60 金币'],['rumor','打听消息'],['service','招募人手与结清薪资']]},
   market:{intro:'淡水、干粮、木材都在这里。先看船舱缺什么，别把金币都花在漂亮的酒瓶上。',choices:[['service','看看货物'],['refill','一键补给'],['stock','询问补给储量']]},
@@ -20,11 +20,13 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   return '先召回岸上船员；再次点击召回可催他们跑回船。全员上船后收锚，等到待命，再打开海图选择航行地点。船首会先沿安全航道驶离码头。';
  }
  function render(tab,safe){
-  const shore=readShore(),p=ports.port(),def=definitions[tab];root.hidden=!p||!def;if(root.hidden)return;
-  const identity=p.id+':'+tab;if(identity!==current){current=identity;reply='';}
+  const shore=readShore(),p=ports.port(),def=definitions[tab];root.hidden=!p||!def;if(root.hidden){service=false;$('port-content').hidden=false;$('port-service-back').hidden=true;$('port-actions').hidden=false;$('port-feedback').hidden=false;return;}
+  const identity=p.id+':'+tab;if(identity!==current){current=identity;reply='';service=false;}
   const resident=shore?.state.residents.find(r=>r.home===tab),art=$('port-scene-art');art.src=DeckPortArt[tab];art.alt=shore.locations[tab].name+'场景与'+(resident?.role||'驻店人物')+'立绘';
   $('port-building').textContent=p.name+' / '+shore.locations[tab].name;$('port-speaker-name').textContent=resident?resident.name+' · '+resident.role:shore.locations[tab].name;
   $('port-npc-line').textContent=reply||def.intro;
+  root.hidden=service; $('port-content').hidden=!service; $('port-service-back').hidden=!service; $('port-actions').hidden=!service; $('port-feedback').hidden=!service;
+  $('port-npc-portrait').innerHTML=DeckCharacterArt.html(resident?.id??100,'npc-standing');
   const choices=$('port-choices');choices.replaceChildren();
   for(const [id,label]of def.choices){const b=document.createElement('button');b.id='port-choice-'+id;b.textContent=label;b.disabled=!safe;
    if(id==='round'){const used=ports.state.rounds?.[p.id]===DeckDemo.life.day;b.disabled=!safe||used||ports.state.gold<60;b.textContent=used?'今日已请过一轮':label+' · 疲劳 −8';}
@@ -33,12 +35,12 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
    if(id==='deliver')b.disabled=!safe||!ports.ready();
    b.onclick=()=>{
     if(!ports.safe()||!readShore()?.canUse(tab))return;
-    if(id==='service'){reply=({crew:'人手和薪资簿都在下面。看清本领与日薪，再签契约。',market:'货物都列在下面，船舱装满了可不能硬塞。',board:'下面是现有工作和你手头的契约。',yard:'下面是维修报价和改造项目。'})[tab];}
+    if(id==='service'){service=true;reply=({crew:'人手和薪资簿已为你备好。看清本领与日薪，再签契约。',market:'货物账本已打开，船舱装满了可不能硬塞。',board:'这里是现有工作和你手头的契约。',yard:'这里是维修报价和改造项目。'})[tab];}
     else if(['round','refill','deliver','repair'].includes(id)){if(id==='round')ports.buyRound(DeckDemo.routine.needs);else ports[id]();reply=ports.state.message;}
     else reply=facts(id);
     DeckDemo.portView.render();if(id==='service'){$('port-content').scrollIntoView({behavior:'smooth',block:'start'});$('port-content').setAttribute('tabindex','-1');$('port-content').focus({preventScroll:true});}
    };choices.append(b);
   }
  }
- return {render,reset(){current=null;reply=''}};
+ return {render,back(){service=false;DeckDemo.portView.render();$('port-choice-service')?.focus()},get service(){return service},reset(){current=null;reply='';service=false}};
 };

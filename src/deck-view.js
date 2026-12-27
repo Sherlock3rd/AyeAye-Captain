@@ -6,7 +6,7 @@ const T=THREE, $=id=>document.getElementById(id),stage=$('stage'),manual=$('manu
 let renderer;
 try{
   renderer=new T.WebGLRenderer({canvas:stage,antialias:true,alpha:true,powerPreference:'high-performance'});
-}catch(error){$('failure').hidden=false;return}
+}catch(error){$('failure').hidden=false;window.DeckLoading?.fail('当前浏览器无法启动 3D 画面，请启用硬件加速后重试。');return}
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-300,300,190,-190,.1,5000);
 const cameraDirector=DeckCameraDirector(camera);
 const world=StackShip.create(scene),sea=deckWater(scene);
@@ -114,7 +114,7 @@ function makeRoster(){
     const puppet=person(studio,c.id);renderer.render(studio,cam);
     const b=document.createElement('button'),image=new Image();
     image.src=stage.toDataURL();image.draggable=false;image.alt='';
-    b.append(image,c.name);b.dataset.id=c.id;b.title=c.name+' · '+role(c);
+    b.innerHTML=DeckCharacterArt.html(c.id,'roster-art',c.name);b.append(c.name);b.dataset.id=c.id;b.title=c.name+' · '+role(c);
     b.onclick=()=>select(c.id,true);$('team').append(b);portraits.push(b);
     studio.remove(puppet.root);puppet.root.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
   }
@@ -919,5 +919,5 @@ function loop(now){
   const dt=clamp((now-prev)/1000,0,.13);prev=now;
   if(!document.hidden&&!contextLost)frame(dt);requestAnimationFrame(loop);
 }
-frame(0,true);requestAnimationFrame(loop);
+frame(0,true);requestAnimationFrame(loop);window.DeckLoading?.ready();
 })();
