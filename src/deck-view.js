@@ -452,6 +452,7 @@ function peopleFrame(){
 }
 function toggleHelm(){
   if(flood.sinking||duel.locked()||combat.result)return;
+  if(['approaching','berthing','anchoring'].includes(ports.state.phase))return flash('引航员正在自动停靠，请等待靠泊完成。');
   keys.clear();command.clear();
   if(steering.engaged||steering.approaching){
     const cancel=steering.approaching;
@@ -740,6 +741,7 @@ const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.f
 const shoreView=DeckShoreView({shore,ports,sim,rescue,scene,camera,islandsView,sailors,person,renderer,stage,view,clearInput(){keys.clear();command.clear()}});
 portView.bindShore(shore);shore.update(0);
 motion.state.harborOrderGate=key=>{
+ if(['approaching','berthing','anchoring'].includes(ports.state.phase)&&['sail50','sail100','anchor','weigh'].includes(key))return key==='anchor'&&ports.state.phase==='anchoring'||key==='weigh'&&ports.state.phase==='approaching';
  if(ports.state.docked&&['sail50','sail100','weigh'].includes(key))return false;
  if(['weighing','awaiting','berthing','anchoring'].includes(ports.state.phase)&&['sail50','sail100'].includes(key))return false;
  return true;

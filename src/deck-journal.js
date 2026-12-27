@@ -20,14 +20,13 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  function select(point){
   if(!point||!Number.isFinite(point.north)||!Number.isFinite(point.east)||Math.abs(point.north)>1e7||Math.abs(point.east)>1e7)return false;
   const ports=root.DeckDemo?.ports,passage=api.passage;
-  if(passage&&!(ports.state.phase==='approaching'&&point===ports.state.approach)){
+  if(passage){
    const reason=passage.restriction(point);
    if(reason){notify(reason);return false;}
   }
   if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
   if(harborMode){if(ports&&!ports.authorizeNavigation(point))return false;}
-  if(harborMode){const port=root.DeckWorld.ports.find(p=>p.id===point.id&&distance(p,point)<.01);if(port&&root.DeckDemo?.ports.state.phase!=='approaching')point={...point,north:port.north-650,east:port.east+(port.id==='a'?300:-300)};}
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
   tack=0;tackUntil=0;
   state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
@@ -53,13 +52,15 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(reason){state.status=reason;return}
   if(motion.state.anchored){state.status='等待船员起锚';return}
   const d=distance(motion.state,state.target);
+  const harborArrival=harborMode&&root.DeckWorld.ports.some(p=>p.id===state.target.id&&distance(p,state.target)<.01);
   // Brake early enough for the normal sail mechanism and hull inertia.
-  if(d<330){
+  if(d<(harborArrival?500:330)){
    if(orders.planned().sail!==0)orders.issue('sail0');
+   if(harborArrival)motion.setSail(0);
    state.status='接近目标，收帆减速';
   }else if(motion.state.targetSail===0&&!orders.state.sail&&!orders.state.pending&&!orders.state.queue.length){state.status='已停帆，升帆后继续导航';return}
   else state.status='舵手自动航行';
-  if(d<=(api.passage?360:240)&&motion.state.speed<.7){
+  if(d<=(harborArrival?500:api.passage?360:240)&&motion.state.speed<.7){
    const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
    record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
    if(!harborMode&&target.id==='b')deliver();

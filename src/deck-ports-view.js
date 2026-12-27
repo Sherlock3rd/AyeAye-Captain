@@ -37,7 +37,7 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
    for(const [key,name,desc]of [['sails','帆装','每级增加 6% 驱动力'],['pumps','排水泵','每级增加 20% 工作排水量']]){const level=s.upgrades[key],c=card(name+' '+level+'/3',desc+'；'+(level>=3?'已达上限':'下级 '+180*(level+1)+' 金币'));button(c,'改造',()=>ports.upgrade(key),!safe||level>=3,'upgrade-'+key);}
   }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
-  if(p)button($('port-actions'),'召回登船 · 收锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {button($('port-actions'),'申请靠泊',()=>ports.dock(),false,'port-dock');button($('port-actions'),'查看航线',navigate);}
+  if(p)button($('port-actions'),'召回登船 · 收锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {if(ports.canDock())button($('port-actions'),'自动停靠',()=>{panel.close();clearInput();ports.dock()},false,'port-dock');button($('port-actions'),'查看航线',navigate);}
  }
  open.onclick=()=>{clearInput();if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}conversations.reset();render();panel.showModal()};$('port-close').onclick=()=>panel.close();panel.addEventListener('close',()=>{if(!panel.open)conversations.reset()});
  panel.addEventListener('cancel',e=>{if(conversations.service){e.preventDefault();conversations.back();panel.scrollTop=0;}});
@@ -46,8 +46,8 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
   open.hidden=true;
   const phase=ports.state.phase,working=['approaching','berthing','anchoring','weighing'].includes(phase);
   badge.hidden=!!ports.state.docked||(!working&&phase!=='awaiting'&&!ports.canDock());badge.disabled=working;
-  badge.textContent=({approaching:'正在驶向泊位',berthing:'码头引航 · 靠齐泊位',anchoring:'正在抛锚 · 落定后下船',weighing:'绞盘收锚中',awaiting:'船锚已收妥 · 选择航行地点'})[phase]||'停靠 · '+ports.nearest().name;
-  badge.title=phase==='awaiting'?'打开海图，下达航向':'到位后抛锚，再沿栈桥下船';
+  badge.textContent=({approaching:'自动停靠 · 收帆接管中',berthing:'自动停靠 · 靠齐泊位',anchoring:'正在抛锚 · 落定后下船',weighing:'绞盘收锚中',awaiting:'船锚已收妥 · 选择航行地点'})[phase]||'停靠 · '+ports.nearest().name;
+  badge.title=phase==='awaiting'?'打开海图，下达航向':'点击后由引航员自动收帆、靠泊和抛锚';
  }
 
  return {draw,render,panel,openCrew(){tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){conversations.reset();tab=key;render();if(!panel.open)panel.showModal()}};

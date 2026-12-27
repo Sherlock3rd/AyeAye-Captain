@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),P=require('../src/deck-ports.js'),W=require('../src/deck-world.js'),Life=require('../src/deck-life.js'),Motion=require('../src/deck-motion.js'),Flood=require('../src/deck-flood.js');
 function fixture(){const motion=Motion.create(),life=Life.create({random:()=>.1}),duel={all:[],history:[]},flood={total:0},sim={crew:Array.from({length:16},(_,id)=>({id,name:'crew'+id,path:[]}))},rescue={state:{tasks:Array.from({length:16},()=>({})),transports:[]},override(){}},systems={parts:{main:{hp:100}},reset(){this.parts.main.hp=100}},damage={state:{health:100},repair(){this.state.health=100}},flooding={reset(){flood.total=0}},queued=[],journal={record(){},cancel(){},select(){return true}},orders={state:{queue:[],pending:null,anchor:null},issue(k){queued.push(k)},cancelQueue(){}},voyage={state:{ships:[],time:0},spawn(){if(this.state.ships.filter(s=>s.status!=='resolved').length>=3)return false;const ship={id:'s'+(this.state.ships.length+1),status:'patrol'};this.state.ships.push(ship);return ship;}};
 const ports=P.create({motion,life,duel,flood,sim,rescue,systems,damage,flooding,journal,orders,voyage});return {ports,motion,life,duel,flood,sim,rescue,systems,damage,voyage,queued,orders};}
-function finishDeparture(f){f.motion.setAnchor(false);f.ports.update();f.ports.authorizeNavigation();}
+function finishDeparture(f){const {north,east}=f.motion.state;f.motion.setAnchor(false);f.ports.update();f.ports.authorizeNavigation();f.ports.update(32);Object.assign(f.motion.state,{north,east});}
 function dock(f){finishDeparture(f);assert.ok(f.ports.dock());assert.equal(f.ports.state.docked,null);f.ports.update(.1);f.ports.update(.1);f.motion.setAnchor(true);f.ports.update(.1);assert.ok(f.ports.state.docked);}
 function move(f,p){Object.assign(f.motion.state,{north:p.north,east:p.east,speed:0});}
 
@@ -25,11 +25,36 @@ test('shared geography and environment: berth clearance, richer terrain, smooth 
 test('daily payroll is once per day, insufficient funds accrue debt and dismissed crew stop accruing',()=>{const f=fixture(),p=f.ports,daily=p.dailyWages();f.life.state.day++;p.update();assert.equal(p.state.gold,900-daily);p.update();assert.equal(p.state.gold,900-daily);p.state.gold=0;f.life.state.day+=2;p.update();assert.equal(p.debt(),2*daily);assert.equal(p.personnel(8,false),false);p.state.gold=1000;assert.ok(p.payWages());assert.equal(p.state.gold,1000-2*daily);assert.equal(p.debt(),0);assert.equal(p.payWages(),false);assert.ok(p.personnel(8,false));assert.equal(p.dailyWages(),daily-p.wage(f.sim.crew[8]));});
 
 test('anchor queued and active phases never permit early shore entry; final approach remains continuous',()=>{
- const f=fixture(),p=f.ports;p.leave();f.motion.setAnchor(false);p.update();p.authorizeNavigation();move(f,{north:300,east:0});assert.ok(p.dock());p.update(.05);assert.equal(p.state.phase,'berthing');assert.ok(f.motion.state.north>300&&f.motion.state.north<301);assert.equal(p.state.docked,null);
+ const f=fixture(),p=f.ports;p.leave();finishDeparture(f);move(f,{north:300,east:0});assert.ok(p.dock());p.update(.05);assert.equal(p.state.phase,'berthing');assert.ok(f.motion.state.north>300&&f.motion.state.north<301);assert.equal(p.state.docked,null);
  for(let i=0;i<5000&&p.state.phase==='berthing';i++)p.update(.05);assert.equal(p.state.phase,'anchoring');f.motion.setAnchor(true);f.orders.state.pending='anchor';p.update();assert.equal(p.state.docked,null);f.orders.state.pending=null;f.orders.state.anchor='anchor';p.update();assert.equal(p.state.docked,null);f.orders.state.anchor=null;p.update();assert.equal(p.state.docked,'a');
 });
 test('cancel and combat interruption release an approaching harbor without docking',()=>{
  const f=fixture(),p=f.ports;p.leave();finishDeparture(f);move(f,{north:500,east:0});assert.ok(p.dock());p.cancelApproach();assert.equal(p.state.phase,'sailing');assert.equal(p.state.berth,null);assert.ok(p.dock());f.duel.all=[{state:{active:true}}];p.update();assert.equal(p.state.phase,'sailing');assert.equal(p.state.docked,null);assert.equal(f.motion.state.harborHold,false);
+});
+
+test('docking is offered only within 500 units of the actual berth in open water',()=>{
+ for(const port of W.ports){
+  const f=fixture(),p=f.ports;p.leave();finishDeparture(f);
+  move(f,{north:port.north-501,east:port.east});assert.equal(p.canDock(),false);assert.equal(p.dock(),false);
+  move(f,{north:port.north-500,east:port.east});assert.equal(p.canDock(),true);
+  p.update(.1);assert.equal(p.state.phase,'sailing','entering range must not commandeer the ship');
+  move(f,{north:port.islandNorth,east:port.islandEast});assert.equal(p.canDock(),false);
+  move(f,port);f.flood.sinking=true;assert.equal(p.canDock(),false);f.flood.sinking=false;
+  f.orders.state.pending='anchor';assert.equal(p.canDock(),false);f.orders.state.pending=null;
+  p.state.phase='departing';assert.equal(p.canDock(),false);
+ }
+});
+
+test('nearby docking takes control immediately, rejects duplicate/navigation orders and waits for real anchor work',()=>{
+ const f=fixture(),p=f.ports;p.leave();finishDeparture(f);move(f,{north:-450,east:0});
+ f.motion.state.speed=4;f.motion.setSail(1);const before={north:f.motion.state.north,east:f.motion.state.east,heading:f.motion.state.heading};
+ assert.ok(p.dock());assert.equal(f.motion.state.harborHold,true);assert.equal(f.motion.state.targetSail,0);
+ assert.deepEqual({north:f.motion.state.north,east:f.motion.state.east,heading:f.motion.state.heading},before);
+ assert.equal(p.dock(),false);assert.equal(p.authorizeNavigation(W.ports[1]),false);p.update(.1);assert.equal(p.state.phase,'approaching');
+ f.motion.state.speed=0;f.motion.setAnchor(true);p.update(.1);assert.equal(p.state.phase,'approaching');
+ f.motion.setAnchor(false);f.orders.state.anchor='weigh';p.update(.1);assert.equal(p.state.phase,'approaching');
+ f.orders.state.anchor=null;for(let i=0;i<2000&&p.state.phase!=='anchoring';i++)p.update(.05);
+ assert.equal(p.state.phase,'anchoring');assert.equal(p.state.docked,null);f.motion.setAnchor(true);p.update(.1);assert.equal(p.state.docked,'a');
 });
 
  test('tavern round is atomic, gated, per port/day and changes only employed crew fatigue',()=>{

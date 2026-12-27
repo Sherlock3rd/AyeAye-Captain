@@ -5,6 +5,7 @@ const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-pa
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const Pilot=root.DeckBerthing||(typeof require==='function'&&require('./deck-berthing.js'));
 const Geometry=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
+const dockingRange=500;
 const goods={raw:4,food:6,water:2,rum:12,cargo:18,timber:5,ammo:3};
 const Life=root.DeckLife||(typeof require==='function'&&require('./deck-life.js'));
 const refillTargets={raw:12,food:64,water:96,rum:16,timber:80,ammo:160};
@@ -18,14 +19,17 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function moor(p){state.docked=p.id;motion.state.docked=true;journal.cancel();if(orders.reset)orders.reset();else orders.cancelQueue();Object.assign(motion.state,{north:p.north,east:p.east,speed:0,sail:0,targetSail:0,anchored:true});}
  moor(W.ports[0]);
  const busyAnchor=()=>!!orders.state?.anchor||['anchor','weigh'].includes(orders.state?.pending)||(orders.state?.queue||[]).some(k=>['anchor','weigh'].includes(k));
- function canDock(){if(journal.passage?.pending())return false;if(journal.passage&&nearest().id!==(journal.passage.state.stage===0?"a":journal.passage.state.stage>=3?"b":null))return false;return !state.docked&&!['approaching','berthing','anchoring','weighing'].includes(state.phase)&&!combat()&&!flood.sinking&&W.dist(nearest(),motion.state)<=1000;}
+ function canDock(){if(journal.passage?.pending())return false;if(journal.passage&&nearest().id!==(journal.passage.state.stage===0?"a":journal.passage.state.stage>=3?"b":null))return false;return !state.docked&&state.phase==='sailing'&&!busyAnchor()&&!combat()&&!flood.sinking&&W.dist(nearest(),motion.state)<=dockingRange&&!Geometry.shipHits(motion.state).length;}
  function dock(){
   if(!canDock())return bad('请靠近港口至引航范围，交战或作业中不能申请停靠。');
-  const p=nearest();state.phase='approaching';state.berth=p.id;
-  state.approach=W.dist(p,motion.state)<=360&&motion.state.speed<.7?p:{...p,north:p.north-650,east:p.east+(p.id==='a'?300:-300)};
+  const p=nearest(),pilot=Pilot.plan(motion.state,{...p,heading:0});
+  if(!pilot)return bad('当前船位没有安全的前进靠泊路线，请驶向外侧开阔水域后重新申请。');
+  journal.cancel();orders.cancelQueue();
+  state.phase='approaching';state.berth=p.id;state.pilot=pilot;state.pilotDistance=0;
+  motion.state.harborHold=true;motion.setSail(0);
   helm?.release(false);
-  if(!journal.select(state.approach)){state.phase='sailing';state.berth=null;return false;}
-  return log('正在驶向'+p.name+'泊位；到位后抛锚，锚落定才可下船。');
+  orders.issue('sail0');if(motion.state.anchored)orders.issue('weigh');
+  return log('引航员已接管，自动收帆并驶入'+p.name+'泊位；到位后抛锚，锚落定才可下船。');
  }
  function leave(){
   if(sim.crew.some(c=>c.portAway&&!c.ashore))return bad('船员仍在岸上，请先召回全员。');
@@ -33,11 +37,10 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   const name=port().name;state.docked=null;motion.state.docked=false;state.phase='weighing';state.berth=null;
   journal.cancel();orders.issue('weigh');return log('全员已登船，绞盘收锚；收妥后等待船长选择航行地点。');
  }
- function cancelApproach(){if(state.phase!=='approaching')return;state.phase='sailing';state.berth=null;log('已取消港口引航。');}
+ function cancelApproach(){if(state.phase!=='approaching')return;state.phase='sailing';state.berth=null;state.pilot=null;motion.state.harborHold=false;log('已取消港口引航。');}
  function authorizeNavigation(point){
   if(state.docked||state.phase==='weighing')return bad('请先召回全员并完成绞盘收锚，再选择航行地点。');
-  if(['berthing','anchoring'].includes(state.phase))return bad('正在靠泊抛锚，请等待靠泊完成。');
-  if(state.phase==='approaching'&&point?.id!==state.berth)cancelApproach();
+  if(['approaching','berthing','anchoring'].includes(state.phase))return bad('引航员正在自动靠泊，请等待靠泊完成。');
   if(state.phase==='awaiting'){state.phase='departing';state.departure={north:motion.state.north,east:motion.state.east};motion.state.harborHold=true;}
   return true;
  }
@@ -54,11 +57,10 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   }
   if(!['approaching','berthing','anchoring'].includes(state.phase))return;
   if(combat()||flood.sinking){state.phase='sailing';state.berth=null;motion.state.harborHold=false;journal.cancel();log('靠泊中止：先处理当前险情。');return;}
-  const p=W.ports.find(p=>p.id===state.berth),d=W.dist(p,motion.state);
-  if(state.phase==='approaching'&&W.dist(state.approach||p,motion.state)<=360&&motion.state.speed<.7&&!motion.state.anchored&&!busyAnchor()){
+  const p=W.ports.find(p=>p.id===state.berth);
+  motion.setSail(0);
+  if(state.phase==='approaching'&&motion.state.speed<.7&&!motion.state.anchored&&!busyAnchor()){
    state.phase='berthing';journal.cancel();motion.state.harborHold=true;motion.setSail(0);
-   state.pilot=Pilot.plan(motion.state,{...p,heading:0});state.pilotDistance=0;
-   if(!state.pilot){state.phase='sailing';state.berth=null;motion.state.harborHold=false;log('当前船位没有安全的前进靠泊路线，请驶向外侧开阔水域后重新申请。');return;}
    log('进入码头引航段，船首沿安全转弯航线前进靠泊。');
   }
   if(state.phase==='berthing'){
