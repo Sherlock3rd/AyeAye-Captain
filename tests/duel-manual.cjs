@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const {pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('node:fs');
 const assert=require('node:assert/strict'),{crew,total}=require('../build-crew.cjs');
 const root=path.join(__dirname,'..'),base=process.env.DUEL_URL;
-const game=base?new URL('./',base).href:pathToFileURL(path.join(root,'decks.html')).href;
+const game=base?new URL('index.html',base).href:pathToFileURL(path.join(root,'decks.html')).href;
 const book=base?new URL('manual.html',game).href:pathToFileURL(path.join(root,'docs/duel.html')).href;
 const artifacts=path.join(root,'artifacts');
 fs.mkdirSync(artifacts,{recursive:true});
