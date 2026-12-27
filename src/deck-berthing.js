@@ -20,6 +20,13 @@ function plan(start,end){
  const paths=[160,240,340,480].flatMap(r=>candidates(start,end,r));for(const p of paths)p.total=p.lengths.reduce((a,b)=>a+b,0);
  const staging={...end,north:end.north-650};
  for(const prefix of [0,200,400,700]){const first=straight({...start},prefix),from=pose(first,prefix);for(const middle of [160,240,340].flatMap(r=>candidates(from,staging,r))){middle.total=middle.lengths.reduce((a,b)=>a+b,0);paths.push({parts:[first,middle,straight(staging,650)],total:prefix+middle.total+650});}}
+ // Wide three-berth quays require the turn to stay on the seaward side.
+ for(const prefix of [0,400,800,1800,2500])for(const distance of [2100,2600])for(const radius of [160,240]){
+  const sign=end.east>0?-1:1,way={north:end.north-distance,east:end.east+sign*900,heading:180},staging={...end,north:end.north-2100},lead=straight({...start},prefix);
+  for(const first of candidates(pose(lead,prefix),way,radius))for(const second of candidates(way,staging,radius)){
+   first.total=first.lengths.reduce((a,b)=>a+b,0);second.total=second.lengths.reduce((a,b)=>a+b,0);const last=straight(staging,2100);paths.push({parts:[lead,first,second,last],total:prefix+first.total+second.total+2100});
+  }
+ }
  paths.sort((a,b)=>a.total-b.total);
  for(const p of paths){let safe=true;for(let d=0;d<=p.total+3;d+=3){if(G.shipHits(pose(p,Math.min(d,p.total)),2).length){safe=false;break;}}if(safe)return p;}return null;
 }

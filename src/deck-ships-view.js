@@ -13,8 +13,20 @@ window.DeckShipsView=function({ships,ports,sim,clearInput}){
  function confirm(){const s=DeckShips.byId(chosen),buy=pending==='buy';$('ship-confirmation').innerHTML='<section class="ship-confirm"><h4>'+(buy?'确认购买 '+s.name:'确认换船与编制')+'</h4><p>'+(buy?'支出 '+s.price+' 金币 · 余额 '+ports.state.gold+' → '+(ports.state.gold-s.price):ships.current().name+' → '+s.name+' · 出航 '+selected.length+' 人，留港 '+(ships.employed().length-selected.length)+' 人；不解雇、不重复收取招募费。')+'</p><button id="ship-confirm">'+(buy?'确认购买':'确认启用')+'</button><button id="ship-cancel">取消</button></section>';
   $('ship-confirm').onclick=()=>{if(buy)ships.buy(chosen);else ships.equip(chosen,[...selected]);pending=null;render()};$('ship-cancel').onclick=()=>{pending=null;render()};$('ship-confirmation').scrollIntoView({block:'nearest'});
  }
- function open(){if(!ships.ready())return;clearInput();chosen=ships.state.current;selected=sim.crew.filter(c=>!c.ashore).map(c=>c.id);pending=null;render();panel.showModal();}
+ let moving=false;
+ function dockMode(){return window.DeckDemo?.fte?.state.stage==='switch';}
+ function renderDock(){
+  const d=DeckDemo,transfer=ships.state.transfer??={from:'A',to:'B',moved:[],complete:false,inventory:{...d.life.stock}};
+  const manifest=[['food','食物 '+d.life.stock.food+' / 生鲜 '+d.life.stock.raw,1],['water','淡水 '+d.life.stock.water+' / 朗姆酒 '+d.life.stock.rum,1],['timber','修材 '+d.life.stock.timber+' / 弹药 '+d.life.stock.ammo,1],['luggage','货物 '+d.life.stock.cargo+' / 两人行李',1]];
+  const ready=transfer.moved.length===manifest.length;
+  panel.innerHTML='<div class="management-header"><div><small>晨潮港 / 三泊位码头</small><h2>A → B · 迁移到 Nemesis</h2><p>两条船都已系泊，沿同一条码头搬运。</p></div><button id="ship-close">暂时返回</button></div><div class="dock-backdrop"><img src="'+DeckFTEHarborArt+'" alt="三泊位港口背景"></div><div class="dock-berths">'+[['A','cutter2','原船 · 保留在港'],['B','nemesis','目的船 · 已领取船籍'],['C',null,'空泊位']].map(([id,ship,label])=>'<button data-ship="'+(ship||'empty')+'" '+(!ship?'disabled':'')+' aria-pressed="'+(chosen===ship)+'"><b>'+id+' 泊位</b>'+(ship?picture(DeckShips.byId(ship)):'<span class="empty-berth">空泊位</span>')+'<span>'+label+'</span></button>').join('')+'</div><div class="dock-transfer"><h3>物资清点 <span>'+transfer.moved.length+' / '+manifest.length+'</span></h3><p>迁移保留金币、契约及全部物资；此时船上仍只有船长和吉布斯。</p><div class="cargo-route"><span>A 泊位</span><span id="cargo-crate" class="'+(moving?'moving':'')+'">物资箱</span><span>B 泊位</span></div><div class="cargo-manifest">'+manifest.map(([key,name,n])=>'<div><span>'+name+'</span><b>'+(transfer.moved.includes(key)?'已搬到 B':'待搬运')+'</b></div>').join('')+'</div><button id="ship-equip" '+(chosen!=='nemesis'||moving||ready?'disabled':'')+'>清点下一批物资</button><div id="ship-confirmation"></div>'+(ready?'<button id="ship-complete-transfer">迁移完成 · 使用 B 泊位的 Nemesis</button>':'')+'<p id="ship-feedback" role="status">'+(moving?'正在沿码头搬运…':chosen!=='nemesis'?'选择 B 泊位作为迁移目的地。':ready?'物资已全部送达，请确认交接。':'先清点，再搬运。原船保留在 A 泊位。')+'</p></div>';
+  $('ship-close').disabled=moving;$('ship-close').onclick=()=>panel.close();
+  panel.querySelectorAll('[data-ship]').forEach(b=>b.onclick=()=>{if(moving)return;chosen=b.dataset.ship;renderDock()});
+  $('ship-equip').onclick=()=>{const row=manifest.find(([key])=>!transfer.moved.includes(key));$('ship-confirmation').innerHTML='<p>'+row[1]+'：从 A 泊位搬到 B 泊位。</p><button id="ship-confirm">沿码头搬运这一批</button>';$('ship-confirm').onclick=()=>{if(moving)return;moving=true;renderDock();setTimeout(()=>{if(!transfer.moved.includes(row[0]))transfer.moved.push(row[0]);moving=false;renderDock()},1100)};$('ship-confirm').scrollIntoView({block:'nearest'});};
+  if(ready)$('ship-complete-transfer').onclick=()=>{if(transfer.complete)return;if(ships.equip('nemesis',[6,7])){transfer.complete=true;panel.close();}};
+ }
+ function open(){if(!ships.ready())return;if(dockMode()){clearInput();chosen='cutter2';renderDock();panel.showModal();return;}clearInput();chosen=ships.state.current;selected=sim.crew.filter(c=>!c.ashore).map(c=>c.id);pending=null;render();panel.showModal();}
  panel.addEventListener('cancel',e=>{if(pending){e.preventDefault();pending=null;render()}});
- setInterval(()=>{if(panel.open&&!pending&&lastCheck!==ships.check(chosen,selected))render()},500);
+ setInterval(()=>{if(panel.open&&!dockMode()&&!pending&&lastCheck!==ships.check(chosen,selected))render()},500);
  return {open,panel,render};
 };

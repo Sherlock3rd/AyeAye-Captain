@@ -1,0 +1,22 @@
+{
+  "provider": "built-in imagegen",
+  "assets": [
+    "assets/fte/tavern-v041.webp",
+    "assets/fte/harbor-v041.webp",
+    "assets/fte/recruit-v041.webp",
+    "assets/harbor/crew-v041.webp",
+    "assets/harbor/market-v041.webp",
+    "assets/harbor/board-v041.webp",
+    "assets/harbor/yard-v041.webp",
+    "assets/harbor/story-v041.webp"
+  ],
+  "prompts": {
+    "tavern": "Empty wooden maritime tavern at Mediterranean fantasy harbor; painterly anime environment, warm gold and teal; no people/text/UI.",
+    "harbor": "Three adjacent berths, tiny single-mast boat at A, navy-gold three-masted flagship at B, C empty; no people/UI.",
+    "recruit": "Captain welcomes four veteran crew on dock beside navy-gold flagship; emotional painterly anime CG, no text/UI.",
+    "market": "Empty provisions shop, barrels, dried food, water jars, merchant counter; no people/text/UI.",
+    "board": "Empty commission office, nautical maps and blank sealed parchment; no people/text/UI.",
+    "yard": "Empty shipwright workshop, workbench and ship frame; no people/text/UI.",
+    "story": "Empty lighthouse keeper room, lantern and nautical maps; no people/text/UI."
+  }
+}

@@ -32,7 +32,7 @@ test('daily payroll is once per day, insufficient funds accrue debt and dismisse
 
 test('anchor queued and active phases never permit early shore entry; final approach remains continuous',()=>{
  const f=fixture(),p=f.ports;p.leave();finishDeparture(f);move(f,{north:300,east:0});assert.ok(p.dock());p.update(.05);assert.equal(p.state.phase,'berthing');assert.ok(f.motion.state.north>300&&f.motion.state.north<301);assert.equal(p.state.docked,null);
- for(let i=0;i<5000&&p.state.phase==='berthing';i++)p.update(.05);assert.equal(p.state.phase,'anchoring');f.motion.setAnchor(true);f.orders.state.pending='anchor';p.update();assert.equal(p.state.docked,null);f.orders.state.pending=null;f.orders.state.anchor='anchor';p.update();assert.equal(p.state.docked,null);f.orders.state.anchor=null;p.update();assert.equal(p.state.docked,'a');
+ for(let i=0;i<15000&&p.state.phase==='berthing';i++)p.update(.05);assert.equal(p.state.phase,'anchoring');f.motion.setAnchor(true);f.orders.state.pending='anchor';p.update();assert.equal(p.state.docked,null);f.orders.state.pending=null;f.orders.state.anchor='anchor';p.update();assert.equal(p.state.docked,null);f.orders.state.anchor=null;p.update();assert.equal(p.state.docked,'a');
 });
 test('cancel and combat interruption release an approaching harbor without docking',()=>{
  const f=fixture(),p=f.ports;p.leave();finishDeparture(f);move(f,{north:500,east:0});assert.ok(p.dock());p.cancelApproach();assert.equal(p.state.phase,'sailing');assert.equal(p.state.berth,null);assert.ok(p.dock());f.duel.all=[{state:{active:true}}];p.update();assert.equal(p.state.phase,'sailing');assert.equal(p.state.docked,null);assert.equal(f.motion.state.harborHold,false);

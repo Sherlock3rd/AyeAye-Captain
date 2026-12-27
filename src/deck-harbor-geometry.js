@@ -26,6 +26,7 @@ function layout(id){
  for(const [i,x,z]of [[0,-100,quayZ],[1,100,quayZ],[2,-105,385],[3,-140,385]])add('cargo-'+i,'cargo',x,z,24,24,25,'#a58054');
  for(const [i,x,z]of [[0,-55,120],[1,55,80],[2,-70,260],[3,18,410]])add('lamp-'+i,'lamp',x,z,6,6,58,'#5f513f');
  const surfaces=[{id:'pier',x:0,z:(300+shipZ-80)/2,w:44,d:shipZ-80-300,y:5}, {id:'quay',x:0,z:quayZ,w:330,d:54,y:5},{id:'finger',x:-72,z:385,w:145,d:30,y:5},{id:'gangway',x:0,z:shipZ-40,w:26,d:80,y:5,gangway:true}];
+ if(id==='a'){surfaces.push({id:'fleet-quay',x:-850,z:quayZ,w:1400,d:54,y:5});surfaces.push(...[-720,-1440].map(x=>({id:'gangway-'+x,x,z:shipZ-40,w:26,d:80,y:5,gangway:true})));}
  const value={nodes,edges,solids,surfaces,shipZ,quayZ};cache.set(id,value);return value;
 }
 function local(port,p){const sign=port.id==='b'?-1:1;return {x:(p.north-port.islandNorth)*sign,z:(p.east-port.islandEast)*sign};}

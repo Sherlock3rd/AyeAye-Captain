@@ -16,7 +16,9 @@ window.DeckCharacterArt=(()=>{
  }
  function html(id,cls='',name='人物'){
   const e=entry(id),x=e.cols===1?0:e.col/(e.cols-1)*100,y=e.rows===1?0:e.row/(e.rows-1)*100;
-  return '<span role="img" aria-label="'+esc(name)+'原画" class="character-art '+cls+'" data-art-id="'+id+'" style="--art-image:var(--character-'+e.key+');--art-ratio:'+(e.cols===1?'2 / 3':'1')+';--art-size:'+e.cols*100+'% '+e.rows*100+'%;--art-x:'+x+'%;--art-y:'+y+'%"></span>';
+  const bust=['story-bust','fte-guide-portrait','npc-standing','resident-standing'].includes(cls);
+  const markup='<span role="img" aria-label="'+esc(name)+'原画" class="character-art '+(bust?'bust-source':cls)+'" data-art-id="'+id+'" style="--art-image:var(--character-'+e.key+');--art-ratio:'+(e.cols===1?'2 / 3':'1')+';--art-size:'+e.cols*100+'% '+e.rows*100+'%;--art-x:'+x+'%;--art-y:'+y+'%"></span>';
+  return bust?'<span class="character-bust '+cls+'" data-art-id="'+id+'">'+markup+'</span>':markup;
  }
  return {entry,html,urls};
 })();

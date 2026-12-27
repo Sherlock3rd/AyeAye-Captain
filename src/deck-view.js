@@ -575,7 +575,7 @@ function frame(dt,snap=false){
   world.rudder.rotation.y=-steering.rudder*PI/180;
   world.brokenHelm.visible=systems.steer<1;
   s.enemyLampSpill=duel.all.filter(d=>d.state.active&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
-  sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
+  s.trafficWakes=[...voyage.state.ships.filter(q=>q.status==='patrol'),...duel.all.filter(d=>d.state!==combat&&d.state.active).map(d=>({...d.state.foe,wake:d.state.result==='sunk'?Math.max(0,1-d.state.after/4):1}))];sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   cameraFrame(dt,snap);fx.draw(step,modules,flood,s,mode);
   peopleFrame();gear.draw(clock,sim.crew,tasks,modules,wind.state,mode);

@@ -1,11 +1,11 @@
 // Orthographic sea. Geometry, foam and lighting share the hull's local coordinates.
 window.deckWater=function(scene){
-  const T=THREE;
+  const T=THREE,foamRibbons=DeckWake(scene);
   const u={
     daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},
     track:{value:new T.Vector4()},curve:{value:0},
-    enemy:{value:new T.Vector4()},foeWake:{value:0},foeSpeed:{value:0}
+    vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
   };
   const material=new T.ShaderMaterial({
     uniforms:u, side:T.DoubleSide,
@@ -39,8 +39,8 @@ window.deckWater=function(scene){
       uniform float clock,drift,run,rough,wake,curve,daylight;uniform vec2 hullScale;
       uniform vec4 lampSpill[8];
       uniform vec4 track;
-      uniform vec4 enemy;
-      uniform float foeWake,foeSpeed;
+      uniform vec4 vessels[12];
+      uniform vec2 vesselMotion[12];
       varying vec2 pos,swell;
       float hash(vec2 p) {
         vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -94,7 +94,9 @@ window.deckWater=function(scene){
         float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
         sea=mix(sea,foamTint,foam*wake);
         q=originalQ;
-        if(foeWake>0.){
+        for(int vessel=0;vessel<12;vessel++){
+         vec4 enemy=vessels[vessel];float foeWake=vesselMotion[vessel].x,foeSpeed=vesselMotion[vessel].y;
+         if(foeWake<=0.)continue;
           vec2 p=mat2(enemy.z,-enemy.w,enemy.w,enemy.z)*(q-enemy.xy);
           float hull=length(vec2((p.x-clamp(p.x,-96.,102.))*.67,p.y-6.));
           sea=mix(sea,abyss*.54,.86*foeWake*(1.-smoothstep(17.,56.,hull+6.*rip)));
@@ -103,7 +105,7 @@ window.deckWater=function(scene){
           float trail2=smoothstep(-20.,12.,stern)*(1.-smoothstep(0.,30.+275.*foeSpeed,stern));
           float waves=trail2*max(step(abs(crest2),6.+rip*9.),.36*step(abs(p.y),33.+stern*.16));
           float rim2=step(28.,hull)*step(hull,38.+rip*9.);
-          sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)));
+          sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)),foeSpeed*step(abs(abs(p.y)-10.-.4*(150.-p.x)),9.+rip*6.)*step(85.,p.x)*step(p.x,155.)));
         }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
@@ -169,14 +171,14 @@ window.deckWater=function(scene){
     // In inspection views the outer sea is a backdrop. Only compartment
     // water occludes the deck, even when the ship rolls below a high crest.
     material.depthWrite=!inspect;
-    u.wake.value=Math.max(0,1-sink*3);u.hullScale.value.set(state.shipId==='cutter2'?.48:1,state.shipId==='cutter2'?.62:1);
-    u.foeWake.value=0;
-    if(duel?.active&&!inspect){
-      const a=(duel.foe.heading-state.heading)*Math.PI/180;
-      u.enemy.value.set(310+duel.x,duel.z,Math.cos(a),Math.sin(a));
-      u.foeSpeed.value=Math.min(1,duel.foe.speed/6.6);
-      u.foeWake.value=duel.result==='sunk'?Math.max(0,1-duel.after/4):1;
-    }
+    u.wake.value=Math.max(0,1-sink*3);u.hullScale.value.set(state.shipId==='cutter2'?.65:(state.shipScale?.[0]||1),state.shipId==='cutter2'?.62:1);
+    const traffic=[...(state.trafficWakes||[])];
+    if(duel?.active)traffic.push({...duel.foe,wake:duel.result==='sunk'?Math.max(0,1-duel.after/4):1});
+    u.vesselMotion.value.forEach(v=>v.set(0,0));
+    if(!inspect)traffic.slice(0,12).forEach((ship,i)=>{const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
+      u.vessels.value[i].set(310+n*Math.cos(bearing)+e*Math.sin(bearing),e*Math.cos(bearing)-n*Math.sin(bearing),Math.cos(a),Math.sin(a));u.vesselMotion.value[i].set(ship.wake??1,Math.max(0,Math.min(1,(ship.speed||0)/6.6)));
+    });
+    foamRibbons.draw({...state,trafficWakes:traffic},inspect||sink>.5);
     streaks.visible=state.rain>.025;
     streaks.material.uniforms.rain.value=state.rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);
