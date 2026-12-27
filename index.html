@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="app-version" content="0.25.0">
+<meta name="app-version" content="0.34.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
@@ -1129,6 +1129,50 @@ body.captain-hud #port-panel #port-tabs[hidden]{display:none!important}
  .port-scene img{height:170px;object-position:70% 0%}.port-speaker{padding:2px 12px 12px}.port-speaker h3{font-size:18px;margin:5px 0}.port-speaker p{font-size:13px;line-height:1.55}
  #port-conversation{margin:8px 0 12px}#port-choices{gap:5px;margin-top:6px}#port-choices button{font-size:12px;min-height:38px;padding:8px 10px}
 }
+
+body.captain-hud #chart-panel.management{height:auto;max-height:94dvh;width:min(1220px,96vw)!important}
+#chart-panel #map-layout{grid-template-columns:minmax(0,1fr) 265px;gap:18px;margin:18px}
+#map-main{min-width:0}
+body.captain-hud #chart{box-sizing:border-box;border:1px solid #8aa69a}
+#chart-panel #map-side{padding:15px;background:#253536;line-height:1.45}
+#chart-panel #map-side p{margin:6px 0;font-size:12px}
+#map-side h3{margin:0 0 6px;font-size:16px;color:#f0dba3}
+#map-side #chart-navigation{margin-bottom:10px;padding-bottom:10px}
+#map-side #map-regions p,#map-side #map-encounters p{padding:5px 0}
+#passage-head,#passage-choices{display:flex;align-items:center;gap:12px;margin:12px 0}
+#passage-head{justify-content:space-between;color:#f2dfaa;font-size:16px}
+#passage-head span{color:#9fcac1;font-size:13px}
+#passage-choices button{flex:1;text-align:left;min-height:60px;padding:10px 14px;background:#244444!important;border-color:#bcab77!important}
+#passage-choices button:hover,#passage-choices button:focus-visible{background:#326261!important}
+#passage-choices b,#passage-choices span{display:block}
+#passage-choices b{font-size:16px;color:#ffde91;letter-spacing:1px}
+#passage-choices span,#passage-job,#passage-note{font-size:13px;line-height:1.6;margin-top:3px;color:#c3d8cd}
+#passage-job{color:#ebca91}#passage-note{color:#ede4c8}
+#passage-release{margin-top:5px;font-size:12px}
+#passage-release[hidden]{display:none}
+@media(max-width:900px){
+ #chart-panel #map-layout{grid-template-columns:1fr;margin:10px;gap:10px}
+ #chart-panel .management-header{padding:10px 14px}
+ #chart-panel .management-header h2{font-size:19px;letter-spacing:1px}
+ #chart-panel .management-header p{display:none}
+ #passage-head,#passage-choices{gap:7px;margin:8px 0}
+ #passage-head,#passage-choices b{font-size:14px}
+ #passage-choices button{padding:8px;min-width:0}
+ #passage-choices span,#passage-note,#passage-job,#passage-head span{font-size:12px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #chart-panel #map-layout{grid-template-columns:minmax(0,1fr) 235px}
+ #chart-panel .management-header small{display:none}
+ #chart-panel .management-header{padding:4px 12px}
+}
+#chart-panel #passage-choices button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:normal}
+@media(min-width:901px){
+ #chart-panel .management-header{padding:12px 20px}
+ #chart-panel .management-header h2{margin:1px 0;font-size:23px}
+ #chart-panel .management-header p{display:none}
+ #chart-panel #map-layout{margin:14px}
+}
+#chart-panel #passage-choices button:disabled{opacity:.82;cursor:default}
 </style></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -1303,7 +1347,7 @@ body.captain-hud #port-panel #port-tabs[hidden]{display:none!important}
 <div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册 ↗</a>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <dl><dt>遭遇战</dt><dd>左侧调试中点遭遇战召来赤隼号。点「交战」后船长下令，岑舟带船列舷，炮手装弹并在射界内开火。也可切换「听令开火」后手动齐射。手动选舷会固定炮组，取消战备解除固定。</dd>
-<dt>船员议事厅与人事契约</dt><dd>港口底栏或海上船员图标打开职位总览；查看头像、岗位空缺、在职 / 候补、日薪和欠薪。名册可搜索、筛选与排序。酒馆选择人选后预览余额、工资及人员变化，确认后才招募或解雇；取消不改变状态。</dd><dt>建筑会客与对话</dt><dd>每座功能建筑有对应场景人物立绘和三项对白选择。酒馆可请客、打听消息、招募；请客消耗60金币，现役船员疲劳降低8，每港每日一次。其他建筑分别提供委托、补给、维修和灯塔航路指引。人物到场后才能办理服务，返回港口或Esc关闭界面。</dd><dt>港口、上岸与工资</dt><dd>点击港口建筑或地点按钮，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。停靠入口只在靠近港口时出现，到位落锚后再下船。港口镜头以岛心旋转，可调高度和距离。右上角显示金币、日薪和欠薪，每日零点结算，在酒馆补发。服务窗口暂停事务，海面继续运动。海上恢复原航行与战斗操作；刷新重开。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘保留前甲板中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于船首中轴，可直接点击收放锚。露天休息改为爬上护栏、绳网或撞角。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，敌舰至少在 6000 世界单位外且镜头之外生成，沿固定航路巡逻，发现玩家后才拦截；靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.33 修改日志</a></dd>
+<dt>船员议事厅与人事契约</dt><dd>港口底栏或海上船员图标打开职位总览；查看头像、岗位空缺、在职 / 候补、日薪和欠薪。名册可搜索、筛选与排序。酒馆选择人选后预览余额、工资及人员变化，确认后才招募或解雇；取消不改变状态。</dd><dt>建筑会客与对话</dt><dd>每座功能建筑有对应场景人物立绘和三项对白选择。酒馆可请客、打听消息、招募；请客消耗60金币，现役船员疲劳降低8，每港每日一次。其他建筑分别提供委托、补给、维修和灯塔航路指引。人物到场后才能办理服务，返回港口或Esc关闭界面。</dd><dt>东行航海图</dt><dd>召回收锚后打开地图。点击金色航标导航，也可在高亮水域自由选点。经渔场或浅滩抵达双灯海峡，再走锚地或商道到铁湾港。抵达节点锁定选择，两侧无风带不可穿越。捕鱼、清剿需在任务区完成，再到铁湾港交付。</dd><dt>港口、上岸与工资</dt><dd>点击港口建筑或地点按钮，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。停靠入口只在靠近港口时出现，到位落锚后再下船。港口镜头以岛心旋转，可调高度和距离。右上角显示金币、日薪和欠薪，每日零点结算，在酒馆补发。服务窗口暂停事务，海面继续运动。海上恢复原航行与战斗操作；刷新重开。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘保留前甲板中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于船首中轴，可直接点击收放锚。露天休息改为爬上护栏、绳网或撞角。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，敌舰至少在 6000 世界单位外且镜头之外生成，沿固定航路巡逻，发现玩家后才拦截；靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.34 修改日志</a></dd>
 <dt>停船钓鱼</dt><dd>仅甲板近景、剖面或拉近的全船视角，抛锚完成、无收放锚作业、无战斗或战备、航速低于0.2节且船长健康可用时出现钓鱼按钮。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>机动</dt><dd>追击会停火逼近，保持距离可调 40 至 90 米并自动交火。避战时拉开到 91 米并坚持 3 秒。敌船也会拦截。船长亲自掌舵时，机动由你执行。</dd>
@@ -1350,11 +1394,21 @@ const rows=[[-1700,-2400,340],[-2400,1400,270],[1300,-2100,320],[2300,1600,250],
 const names=['燕尾岛','贝壳洲','棕榈岛','双牙岛','绿脊岛','龟背岛','月湾岛','断帆岛','灰鸥岛','望潮岛','赤岩岛','雾松岛','小锚岛','沉钟岛','碎冠岛','风笛岛','黑塔岛','归鸟岛'];
 const islands=[...ports.map(p=>({id:'island-'+p.id,name:p.name,north:p.islandNorth,east:p.islandEast,r:p.r,port:p.id,color:p.color})),...rows.map(([north,east,r],i)=>({id:'island-'+i,name:names[i],north,east,r,color:i%3?'#cebe8b':'#b6aaa0'}))];
 const reefs=[];for(let i=0;i<42;i++){const north=-2300+i*300,east=(i%3===0?-3100:i%3===1?2700:5900)+Math.sin(i*1.7)*400;const r=30+(i%5)*9;if(!islands.some(p=>Math.hypot(north-p.north,east-p.east)<p.r+400)&&!ports.some(p=>Math.hypot(north-p.north,east-p.east)<800))reefs.push({id:'chain-'+i,north,east,r});}
-const targets={fish:{id:'fishing',name:'银鳞渔场',north:2000,east:-800,r:700},pirate:{id:'pirates',name:'黑帆锚地',north:9200,east:-2600,r:1000}};
+// Align the fishing ground and the anchorage with the two outbound forks.
+const axis=Math.hypot(ports[1].north,ports[1].east),c=ports[1].north/axis,s=ports[1].east/axis;
+function lane(x,y){return {north:x*c+y*s,east:x*s-y*c};}
+function project(p){return {x:p.north*c+p.east*s,y:p.north*s-p.east*c};}
+// Leave the four passages clear of the bow's full turning envelope.
+for(const [i,x,y] of [[3,2870,-2010],[5,5000,-1900],[6,5310,1910]])Object.assign(islands[i+2],lane(x,y));
+for(const q of reefs){
+ const {x,y}=project(q);
+ if(x>0&&x<8400&&Math.abs(y)<1850)Object.assign(q,lane(x,Math.sign(y)*(1950+Number(q.id.slice(6))%4*110)));
+}
+const targets={fish:{id:'fishing',name:'银鳞渔场',...lane(2050,1150),r:650},pirate:{id:'pirates',name:'黑帆锚地',...lane(6150,1120),r:850}};
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},dist=(a,b)=>Math.hypot(a.north-b.north,a.east-b.east);
 const regions=[{id:'bay',name:'背风港湾',sea:0,color:'#427d7e'},{id:'swell',name:'群岛长涌',sea:1,color:'#275c72'},{id:'cross',name:'东部交叉浪',sea:3,color:'#4f7b87'},{id:'storm',name:'北境风暴',sea:2,color:'#514963'},{id:'squall',name:'西部阵飑',sea:4,color:'#536778'}];
 function environment(north,east,time=0){
- const p={north,east},storm=smooth((north-5500)/3500),cross=smooth((east-1500)/3000),squall=smooth((-east-1300)/2800),bay=Math.max(...ports.map(q=>1-smooth((dist(p,q)-450)/1250)));
+ const p={north,east},storm=Math.max(smooth((north-5500)/3500),.84*smooth(1-dist(p,targets.pirate)/1400)),cross=smooth((east-1500)/3000),squall=smooth((-east-1300)/2800),bay=Math.max(...ports.map(q=>1-smooth((dist(p,q)-450)/1250)));
  let shelter=0,shoal=0;for(const i of islands){const d=dist(p,i),near=1-smooth((d-i.r)/700);shoal=Math.max(shoal,near*.2);if(north>i.north&&east>i.east)shelter=Math.max(shelter,near*.55);}
  const pulse=.5+.5*Math.sin(time*.06+north*.0004+east*.0007),roughness=clamp((.38+.57*storm+.2*cross+.25*squall*pulse+shoal)*(1-.92*bay)*(1-shelter));
  const region=bay>.5?regions[0]:storm>.6?regions[3]:squall>.5?regions[4]:cross>.5?regions[2]:regions[1];
@@ -1381,9 +1435,247 @@ function ground(i,x,z){
  return base+ridge*fold*(1-smooth((k-.48)/.36));
 }
 const harborRadius=1500,inHarbor=p=>ports.some(q=>dist(p,q)<=harborRadius);
-const api={ports,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
+const api={lane,project,ports,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
 })(typeof window==='undefined'?globalThis:window);
 
+;
+/* Chart space is aligned with the two real berths. Navigation stays in world coordinates. */
+(function(root){
+'use strict';
+const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
+const [start,end]=W.ports,length=W.dist(start,end);
+const {project,lane:world}=W;
+const node=(id,name,x,y,hint,bonus)=>({id,name,...world(x,y),hint,bonus});
+const stages=[
+ [start],
+ [{...W.targets.fish,hint:'渔船接济 · 鲜食 +6',bonus:['raw',6]},node('wreck','沉钟浅滩',2050,-1150,'回收浮木 · 修材 +8',['timber',8])],
+ [node('gate','双灯海峡',4100,0,'两路汇合 · 取得东段海图')],
+ [{...W.targets.pirate,hint:'风暴航道 · 赏金 +90',bonus:['gold',90]},node('trade','白帆商道',6150,-1120,'商船接济 · 淡水 +12',['water',12])],
+ [end]
+];
+const nodes=stages.flat(),halfWidth=x=>2350-1100*Math.max(0,1-Math.abs(x-4100)/1550);
+const titles=['晨潮群岛','双灯海峡','风暴外海','铁湾引航','铁湾港'];
+const extent={left:-1000,right:length+950};
+function create({motion,ports,life,journal,notify}){
+ const state={stage:0,path:['a'],edge:'',notice:''};
+ const next=()=>stages[state.stage+1]||[];
+ const current=()=>nodes.find(n=>n.id===state.path.at(-1));
+ function required(){
+  const m=ports.state.mission;
+  if(!m||m.status!=='active'||ports.ready())return null;
+  return m.id==='fish'?W.targets.fish:m.id==='pirates'?W.targets.pirate:null;
+ }
+ function pending(){return required()?.id===current().id;}
+ function choices(){
+  if(pending())return [current()];
+  const lock=required();
+  return next().some(p=>p.id===lock?.id)?next().filter(p=>p.id===lock.id):next();
+ }
+ function bounds(){
+  const x=project(current()).x;
+  return {left:state.stage?x-(state.stage===4?1550:950):extent.left,
+   right:pending()?x+800:state.stage>=3?extent.right:Math.max(...next().map(p=>project(p).x))+460};
+ }
+ function restriction(p){
+  const {x,y}=project(p),b=bounds();
+  if(Math.abs(y)>halfWidth(x))return '无风带无法通航，请沿边线内侧航行';
+  if(x<b.left)return '上一航段已封航';
+  if(x>b.right)return pending()?'先完成本处委托，或在海图放弃':'先抵达本段航标，不能跨段航行';
+  if(nodes.some(n=>n.id===p.id)&&!choices().some(n=>n.id===p.id))return '这条航线未开放，请选择点亮的航标';
+  return '';
+ }
+ function advance(n){
+  state.stage++;state.path.push(n.id);
+  let gain='';
+  if(n.bonus){
+   const [key,qty]=n.bonus;
+   if(key==='gold'){ports.state.gold+=qty;gain=' · 金币 +'+qty;}
+   else{
+    const amount=Math.min(qty,(life.capacities||root.DeckLife.capacities)[key]-life.state.stock[key]);
+    if(amount>0)life.change(key,amount,n.name);
+    gain=amount>0?' · '+({raw:'鲜食',timber:'修材',water:'淡水'})[key]+' +'+amount:' · 船仓已满';
+   }
+  }
+  state.notice=n.id==='b'?'抵达铁湾港，航程完成'+(ports.state.mission?' · 请到委托所交付':''):'通过'+n.name+gain+(pending()?' · 完成当地委托后继续':' · 打开海图选择下一程');
+  journal.record(state.notice,'navigation');notify(state.notice);
+ }
+ function update(){
+  const a=motion.state;
+  if(ports.state.docked){state.edge="";a.beltDrive=1;if(ports.state.docked==='b'&&state.stage===3)advance(end);return;}
+  if(!['sailing','approaching'].includes(ports.state.phase))return;
+  const q=project(a),b=bounds(),x=Math.max(b.left,Math.min(b.right,q.x)),width=halfWidth(x),y=Math.max(-width,Math.min(width,q.y));
+  const edge=q.y!==y?'无风带 · 转向航道内侧':q.x!==x?'航段边界 · 请查看海图':'';
+  if(edge){
+   Object.assign(a,world(x,y));
+   if(!state.edge)notify(edge);
+  }
+  state.edge=edge;
+  a.beltDrive=.32+.68*Math.max(0,Math.min(1,(width-Math.abs(y))/330));
+  if(ports.state.phase!=='sailing'||state.stage>=3||pending()||ports.inBattle()||a.anchored||ports.sinking())return;
+  const n=choices().find(p=>W.dist(p,a)<=360);
+  if(n){
+   advance(n);
+   const target=journal.state?.target;
+   if(target&&target.id!==n.id&&restriction(target))journal.cancel();
+  }
+ }
+ return {state,current,next,choices,required,pending,bounds,restriction,update};
+}
+const api={create,stages,nodes,project,world,halfWidth,titles,extent,length};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPassage=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
+/* Fixed sailing chart. The same projection drives hull limits, drawing and picking. */
+window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
+ const $=id=>document.getElementById(id),A=DeckPassage,r=journal.passage,canvas=$('chart');
+ const axis=Math.atan2(DeckWorld.ports[1].east,DeckWorld.ports[1].north);
+ const width=1000,height=600,scale=width/(A.extent.right-A.extent.left);
+ canvas.width=2*width;canvas.height=2*height;
+ canvas.setAttribute('aria-label','东行海图。由晨潮港向右航行，经双灯海峡抵达铁湾港。下方按钮可选择本段航标。');
+ const g=canvas.getContext('2d'),px=x=>(x-A.extent.left)*scale,py=y=>height/2-y*scale;
+ const at=p=>{const {x,y}=A.project(p);return [px(x),py(y)]};
+ const panel=document.createElement('section');panel.id='passage';
+ panel.innerHTML='<div id="passage-head"><b></b><span></span></div><div id="passage-choices"></div><div id="passage-note" role="status"></div><div id="passage-job"></div><button id="passage-release" hidden>放弃委托</button>';
+ $('map-main').append(panel);
+ const gold='#ffdc87',mint='#80f2d0',ink='#092b36',paper='#e1e6cf';
+ function line(points,color,w=1,dash=[],fill){
+  g.beginPath();for(const [i,[x,y]] of points.entries())i?g.lineTo(x,y):g.moveTo(x,y);
+  if(fill){g.closePath();g.fillStyle=fill;g.fill()}
+  if(color){g.setLineDash(dash);g.lineWidth=w;g.strokeStyle=color;g.stroke();g.setLineDash([])}
+ }
+ function circle(x,y,r,fill,stroke,w=1){
+  g.beginPath();g.arc(x,y,r,0,2*Math.PI);
+  if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke()}
+ }
+ function label(t,x,y,color,size=19,align='center'){
+  g.font='600 '+size+'px "Microsoft YaHei",sans-serif';g.textAlign=align;g.textBaseline='middle';
+  g.lineWidth=5;g.strokeStyle='#0c2833';g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y);
+ }
+ function vessel(p,color){
+  const [x,y]=at(p),outside=x<0||x>width||y<0||y>height;
+  g.save();g.translate(Math.min(width-18,Math.max(18,x)),Math.min(height-18,Math.max(18,y)));
+  if(outside)circle(0,0,15,ink,color,1);
+  g.rotate(outside?Math.atan2(y-height/2,x-width/2):(p.heading||0)*Math.PI/180-axis);
+  line([[17,0],[-12,9],[-7,0],[-12,-9]],ink,2,[],color);g.restore();
+ }
+ function drawSea(){
+  const sea=g.createLinearGradient(0,0,width,0);
+  for(const [i,color]of ['#1c696a','#16515e','#103547','#24495a','#203849'].entries())sea.addColorStop(i/4,color);
+  g.fillStyle=sea;g.fillRect(0,0,width,height);
+  const [sx,sy]=at(DeckWorld.targets.pirate),storm=g.createRadialGradient(sx,sy,0,sx,sy,140);
+  storm.addColorStop(0,'#9f7c9788');storm.addColorStop(1,'#725a8000');g.fillStyle=storm;g.fillRect(sx-140,sy-140,280,280);
+  const b=r.bounds(),l=px(b.left),h=px(b.right);
+  g.fillStyle='#0b1d2b77';g.fillRect(0,0,l,height);g.fillRect(h,0,width-h,height);
+  for(let x=0;x<=width;x+=50)line([[x,0],[x,height]],'#b5e5e915');
+  for(let y=0;y<=height;y+=50)line([[0,y],[width,y]],'#b5e5e915');
+  for(let i=0;i<96;i++){
+   const x=(i*317)%1000,y=(i*257)%600;
+   line([[x-9,y],[x-4,y+2],[x,y],[x+4,y+2],[x+9,y]],'#a0e0db31',1.4);
+  }
+  for(const x of [l,h])line([[x,0],[x,height]],'#f4cd7da3',2,[6,6]);
+  for(const rock of DeckWorld.obstacles()){
+   const [x,y]=at(rock),rad=rock.r*scale;
+   if(x<-50||x>1050||y<-50||y>650)continue;
+   if(!rock.name){circle(x,y,Math.max(3,rad),'#baae84','#8dc2b3');continue;}
+   for(const [f,color]of [[1.23,'#7dd1ba42'],[1,'#d2bc86'],[.8,'#769a72'],[.5,'#416c59']]){
+    const knots=Array.from({length:56},(_,i)=>{const a=Math.PI*i/28,k=DeckWorld.coast(rock,a)*rad*f*(rock.port==='b'?-1:1),theta=a-axis;
+     return [x+k*Math.cos(theta),y+k*Math.sin(theta)]});
+    line(knots,null,0,[],color);
+   }
+  }
+  for(const side of [1,-1]){
+   const y=side>0?0:height;
+   const edge=Array.from({length:201},(_,i)=>[i*5,py(side*A.halfWidth(i*5/scale+A.extent.left))]);
+   line([[0,y],...edge,[width,y]],null,0,[],'#102935');
+   for(let i=1;i<6;i++)line(edge.map(([x,v])=>[x,v-side*(i*10+Math.sin(x*.034+i*.5)*4)]),'#53858a55',1.6);
+   line(edge,'#84bdbf',2,[12,5]);
+   label('无  风  带',500,y+side*37,'#96babc',20);
+  }
+  for(const [x,y] of [[sx+87,sy-38],[sx-94,sy+26]]){
+   line([[x+4,y-13],[x-6,y+1],[x,y+1],[x-4,y+12],[x+7,y-3],[x+1,y-3]],null,0,[],'#efd48cb3');
+  }
+  label('01   晨潮群岛',28,36,paper,18,'left');label('02   风暴外海',972,36,paper,18,'right');
+  label('航程方向   →',972,565,gold,18,'right');
+  const bar=50*DeckTactics.metre*scale;line([[29,570],[29,564],[29+bar,564],[29+bar,570]],paper,2);
+  label('50 m',40+bar,566,paper,16,'left');
+  const {x:nx,y:ny}=A.project({north:1,east:0});
+  line([[189,573],[189+nx*36,573-ny*36]],paper,2);label('N',233,547,paper,17);
+ }
+ function drawRoutes(){
+  const {stage,path}=r.state;
+  for(let i=1;i<A.stages.length;i++)for(const from of A.stages[i-1])for(const to of A.stages[i]){
+   const sailed=path[i-1]===from.id&&path[i]===to.id,open=stage===i-1&&from.id===path[stage]&&r.choices().includes(to);
+   const color=sailed?mint:open?gold:'#90a7ae99';
+   const [x,y]=at(from),[u,v]=at(to);
+   line([[x,y],[u,v]],color,sailed||open?3.3:2,sailed?[]:open?[11,6]:[4,7]);
+   g.save();g.translate((x+u)/2,(y+v)/2);g.rotate(Math.atan2(v-y,u-x));line([[-6,-6],[2,0],[-6,6]],color,3);g.restore();
+  }
+  for(const p of A.nodes){
+   const [x,y]=at(p),open=r.choices().includes(p),done=path.includes(p.id),color=open?gold:done?mint:'#a3b7bb';
+   if(p.r&&['fishing','pirates'].includes(p.id)){g.setLineDash([5,7]);circle(x,y,p.r*scale,color+'12',color+'99',1.6);g.setLineDash([]);}
+   if(open)circle(x,y,28,'#f8ce721d',color,1.5);
+   if(p.id==='gate')line([[x,y-18],[x+18,y],[x,y+18],[x-18,y]],color,3,[],ink);
+   else circle(x,y,17,ink,color,3);
+   if(p.islandEast!==undefined){line([[x,y-10],[x,y+9]],color,3);line([[x-10,y+2],[x-6,y+8],[x,y+10],[x+6,y+8],[x+10,y+2]],color,2.5);circle(x,y-7,3,ink,color,2)}
+   else if(done)line([[x-8,y],[x-2,y+6],[x+8,y-6]],mint,3);
+   else if(p.id==='fishing'){
+    line([[x-10,y-5],[x-4,y],[x-10,y+5]],color,2);g.beginPath();g.ellipse(x+2,y,7,4,0,0,Math.PI*2);g.fillStyle=color;g.fill();
+    circle(x+5,y-1,1.3,ink);
+   }else if(p.id==='pirates'){
+    line([[x-6,y+10],[x-6,y-10],[x+8,y-6],[x-6,y]],color,2,[],color);
+   }else if(p.id==='trade'){
+    line([[x-8,y+5],[x,y-10],[x+1,y+5]],color,1,[],color);line([[x-10,y+8],[x+10,y+8]],color,2);
+   }else if(p.id==='wreck'){
+    line([[x-9,y+4],[x-5,y-6],[x+5,y-6],[x+9,y+4],[x-9,y+4]],color,2);circle(x,y+8,2,color);
+   }else circle(x,y,5,color);
+   label(p.name,x,y+(y<290?-44:46),open?gold:done?mint:paper,canvas.clientWidth<490?30:23);
+  }
+  for(const ship of voyage.state.ships)if(ship.status==='patrol'){
+   const route=ship.rendezvous?[ship,ship.rendezvous]:ship.route||[];if(route.length)line([...route,route[0]].map(at),'#ffac78',1.8,[5,6]);
+   vessel(ship,'#ffaf71');
+  }
+  for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff8777');
+  const target=journal.state.target;
+  if(target){const [x,y]=at(target);line([at(motion.state),[x,y]],'#fff5c0',2,[4,7]);circle(x,y,23,null,'#fff5c0',2)}
+  const [x,y]=at(motion.state);circle(x,y,20,'#113b48',mint,2);vessel(motion.state,mint);
+ }
+ let signature='',message='',armed=false;
+ function choose(p){
+  if(ports.state.docked){message='靠港预览 · 召回船员并收锚后才能启航';draw();return;}
+  const reason=r.restriction(p);
+  if(reason){message=reason;draw();return;}
+  if(journal.select(p)){message='';map.close();}
+  else {message=ports.state.docked?'请先召回船员并收锚':'无法设定航点，请避开岛礁和泊位作业区';draw();}
+ }
+ canvas.onclick=e=>{
+  const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*width/rect.width,y=(e.clientY-rect.top)*height/rect.height;
+  const n=A.nodes.find(p=>{const [u,v]=at(p);return Math.hypot(x-u,y-v)<34||Math.abs(x-u)<54&&Math.abs(y-v-(v<290?-44:46))<17});
+  choose(n||A.world(x/scale+A.extent.left,(height/2-y)/scale));
+ };
+ $('passage-release').onclick=()=>{if(!armed){armed=true;$('passage-release').textContent='确认放弃本次委托';return;}ports.abandon();armed=false;message='已放弃委托，航线限制已解除';draw()};
+ map.addEventListener('close',()=>{armed=false;message='';$('passage-release').textContent='放弃委托'});
+ function draw(){
+  g.setTransform(2,0,0,2,0,0);drawSea();drawRoutes();
+  const a=motion.state,m=ports.state.mission,options=r.choices(),stage=r.state.stage;
+  $('passage-head').firstChild.textContent='第 '+Math.min(stage+1,4)+' / 4 程 · '+A.titles[stage];
+  $('passage-head').lastChild.textContent=r.pending()?'委托进行中':stage===4?'航程完成':options.length===2?'选择一条航线':'下一航标';
+  const key=ports.state.docked+'-'+options.map(p=>p.id).join()+'-'+r.pending();
+  if(key!==signature){
+   signature=key;$('passage-choices').replaceChildren();
+   for(const p of options){
+    const button=document.createElement('button');button.dataset.route=p.id;
+    button.innerHTML='<b>'+p.name+' →</b><span>'+(r.pending()?'返回任务区':p.hint||'终点 · 靠泊后交付委托')+'</span>';
+    button.disabled=!!ports.state.docked;button.onclick=()=>choose(p);$('passage-choices').append(button);
+   }
+  }
+  $('passage-note').textContent=message||(ports.state.docked?(stage===4?'航程完成 · '+r.state.path.map(id=>A.nodes.find(p=>p.id===id).name).join(' → '):'靠港预览 · 召回船员并收锚后可选择航线'):r.pending()?(m.id==='fish'?'抛锚后到甲板近景钓鱼，收齐 3 尾再出发。':'在锚地迎击黑鳍海盗，击沉或俘获 3 艘。'):(r.state.notice&&!r.state.notice.includes('当地委托')?r.state.notice:'')||'点击金色航标导航，或点亮区水面自由航行。抵达后锁定分支。');
+  $('passage-job').textContent=m?window.DeckDemo.portView.missionText(m):'';
+  $('passage-release').hidden=!m||!!ports.state.docked;
+  $('chart-position').textContent='航向 '+Math.round(helm.state.heading)+'° · 航程 '+a.distance.toFixed(2)+' 海里 · '+voyage.state.region.name;
+ }
+ return {draw};
+};
 ;
 /* Shared harbor solids and walkable surfaces. Coordinates are town-local. */
 (function(root){
@@ -1617,13 +1909,14 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
 /* Harbor economy and contracts operate on existing simulation systems. */
 (function(root){
 'use strict';
+const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const Pilot=root.DeckBerthing||(typeof require==='function'&&require('./deck-berthing.js'));
 const Geometry=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
 const goods={raw:4,food:6,water:2,rum:12,cargo:18,timber:5,ammo:3};
 const Life=root.DeckLife||(typeof require==='function'&&require('./deck-life.js'));
 const refillTargets={raw:12,food:64,water:96,rum:16,timber:80,ammo:160};
-const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:180,description:'在银鳞渔场钓获 3 尾鱼，返回本港。',enemies:0},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客去另一港；途中 1 艘袭击船。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货；途中两批共 5 艘袭击船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，返回本港。',enemies:3}];
+const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:180,description:'在银鳞渔场钓获 3 尾鱼，到铁湾港交付。',enemies:0},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客去铁湾港；途中 1 艘袭击船。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货到铁湾港；途中最多两批、共 5 艘袭击船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
 function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,onPersonnel=()=>{},notify=()=>{}}){
  let api;
  const service=key=>!api?.locationGate||api.locationGate(key);
@@ -1633,7 +1926,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function moor(p){state.docked=p.id;motion.state.docked=true;journal.cancel();if(orders.reset)orders.reset();else orders.cancelQueue();Object.assign(motion.state,{north:p.north,east:p.east,speed:0,sail:0,targetSail:0,anchored:true});}
  moor(W.ports[0]);
  const busyAnchor=()=>!!orders.state?.anchor||['anchor','weigh'].includes(orders.state?.pending)||(orders.state?.queue||[]).some(k=>['anchor','weigh'].includes(k));
- function canDock(){return !state.docked&&!['approaching','berthing','anchoring','weighing'].includes(state.phase)&&!combat()&&!flood.sinking&&W.dist(nearest(),motion.state)<=1000;}
+ function canDock(){if(journal.passage?.pending())return false;if(journal.passage&&nearest().id!==(journal.passage.state.stage===0?"a":journal.passage.state.stage>=3?"b":null))return false;return !state.docked&&!['approaching','berthing','anchoring','weighing'].includes(state.phase)&&!combat()&&!flood.sinking&&W.dist(nearest(),motion.state)<=1000;}
  function dock(){
   if(!canDock())return bad('请靠近港口至引航范围，交战或作业中不能申请停靠。');
   const p=nearest();state.phase='approaching';state.berth=p.id;
@@ -1692,11 +1985,12 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function refillQuote(){const items=Object.entries(refillTargets).map(([key,target])=>({key,target,quantity:Math.max(0,Math.min(target,(root.DeckLife||Life).capacities[key])-life.state.stock[key])}));const cost=items.reduce((n,i)=>n+i.quantity*(price(i.key)||0),0),short=items.filter(i=>i.quantity>(state.markets[state.docked]?.[i.key]||0));return {items,cost,ready:cost>0&&safe()&&service('market')&&state.gold>=cost&&!short.length,short};}
  function refill(){if(!safe()||!service('market'))return bad('请船长前往安全港的补给集市。');const q=refillQuote();if(!q.cost)return bad('基础补给已达到整备目标。');if(!q.ready)return bad(q.short.length?'港存不足，整单未成交。':'金币不足，整单未成交。');for(const i of q.items)if(i.quantity){life.change(i.key,i.quantity,'港口一键补给');state.markets[state.docked][i.key]-=i.quantity;}state.gold-=q.cost;return log('基础补给已补齐，支出 '+q.cost+' 金币。');}
  function trade(key,quantity,sell=false){if(!service('market'))return bad('请船长前往补给集市。');if(!safe()||!Object.hasOwn(goods,key)||![1,5].includes(quantity))return bad('请在安全港按 1 或 5 单位交易。');const n=price(key,sell)*quantity,stock=state.markets[state.docked];if(sell?life.state.stock[key]<quantity:state.gold<n||stock[key]<quantity)return bad('资金或库存不足，本次没有成交。');if(!life.change(key,sell?-quantity:quantity,port().name+(sell?'出售':'购入')))return bad('该货物已达储量上限，本次没有成交。');state.gold+=sell?n:-n;stock[key]+=sell?quantity:-quantity;return log((sell?'卖出':'购入')+quantity+' 单位物资，'+(sell?'收入':'支出')+n+' 金币。');}
- function accept(id){if(!service('board'))return bad('请船长前往委托所。');if(!safe()||state.mission)return bad('请在港口接单；先交付或放弃当前委托。');const o=offers.find(q=>q.id===id);if(!o)return false;const to=id==='fish'?W.targets.fish:id==='pirates'?W.targets.pirate:W.ports.find(p=>p.id!==state.docked);state.mission={...o,run:++state.serial,status:'active',from:state.docked,to:to.id,target:to,spawned:0,shipIds:[],defeated:[],caught:0,seenCatch:life.state.catchSerial||0,passengers:id==='passengers'?3:0,sealed:id==='cargo'?10:0};return log('接取委托：'+o.name+'。');}
- function abandon(){if(!state.mission)return false;state.mission=null;return log('委托已放弃，专属旅客与封存货物已清退；已出现的敌舰仍留在海上。');}
- function spawnOne(m){const ship=voyage.spawn();if(!ship)return false;ship.name=(m.id==='pirates'?'黑鳍海盗团':'委托袭击船')+' '+(m.spawned+1);ship.contract=m.run;ship.age=0;m.shipIds.push(ship.id);m.spawned++;journal.record(ship.name+'已在远海航路巡逻。','danger');notify(ship.name+'已在远海航路巡逻。');return true;}
+ function accept(id){if(state.docked!=="a")return bad("铁湾港是终点，请在晨潮港接取东行委托。");if(!service('board'))return bad('请船长前往委托所。');if(!safe()||state.mission)return bad('请在港口接单；先交付或放弃当前委托。');const o=offers.find(q=>q.id===id);if(!o)return false;const to=id==='fish'?W.targets.fish:id==='pirates'?W.targets.pirate:W.ports.find(p=>p.id!==state.docked);voyage.state.reserveHunt=id==='pirates';state.mission={...o,run:++state.serial,status:'active',from:state.docked,to:to.id,target:to,spawned:0,shipIds:[],defeated:[],caught:0,seenCatch:life.state.catchSerial||0,passengers:id==='passengers'?3:0,sealed:id==='cargo'?10:0};return log('接取委托：'+o.name+'。');}
+ function abandon(){if(!state.mission)return false;voyage.state.reserveHunt=false;state.mission=null;return log('委托已放弃，专属旅客与封存货物已清退；已出现的敌舰仍留在海上。');}
+ function spawnOne(m){const ship=voyage.spawn(m.id==='pirates'?m.target:undefined);if(!ship)return false;ship.name=(m.id==='pirates'?'黑鳍海盗团':'委托袭击船')+' '+(m.spawned+1);ship.contract=m.run;ship.rendezvous=m.id==='pirates'?m.target:Passage.world(m.spawned<2?4100:6150,0);ship.age=0;m.shipIds.push(ship.id);m.spawned++;journal.record(ship.name+'已在远海航路巡逻。','danger');notify(ship.name+'已在远海航路巡逻。');return true;}
  function update(dt=0){
   maneuver(dt);
+  journal.passage?.update();
   accrueWages();
   motion.state.speedBonus=state.upgrades.sails*.06;flood.pumpBonus=state.upgrades.pumps*.2;
   if(state.docked){const p=port();Object.assign(motion.state,{north:p.north,east:p.east,speed:0,sail:0,targetSail:0,anchored:true});}
@@ -1708,12 +2002,12 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   if(state.docked)return;
   const from=W.ports.find(p=>p.id===m.from),travel=W.dist(from,motion.state),total=W.dist(from,m.target);
   let want=0;if(m.id==='passengers'&&travel>1000)want=1;
-  if(m.id==='cargo')want=travel>total*.6?5:travel>1000?2:0;
+  if(m.id==='cargo')want=(journal.passage?journal.passage.state.stage>=2:travel>total*.6)?5:travel>1000?2:0;
   if(m.id==='pirates'&&W.dist(motion.state,m.target)<m.target.r)want=3;
   if(m.spawned<want&&W.ports.every(p=>W.dist(p,motion.state)>800))spawnOne(m);
  }
- function ready(){const m=state.mission;if(!m||m.status!=='active')return false;return m.id==='fish'?m.caught>=3:m.id==='pirates'?m.defeated.length>=3:m.spawned>=m.enemies;}
- function deliver(){if(!service('board'))return bad('请船长前往委托所交付。');const m=state.mission;if(!safe()||!m||!ready()||state.docked!==(['fish','pirates'].includes(m.id)?m.from:m.to))return bad('尚未满足目标、遭遇进度或交付港条件。');state.gold+=m.reward;state.completed.push({...m,status:'completed',day:life.state.day});state.mission=null;return log('委托完成：'+m.name+'，领取 '+m.reward+' 金币。');}
+ function ready(){const m=state.mission;if(!m||m.status!=='active')return false;return m.id==='fish'?m.caught>=3:m.id==='pirates'?m.defeated.length>=3:state.docked==='b';}
+ function deliver(){if(!service('board'))return bad('请船长前往委托所交付。');const m=state.mission;if(!safe()||!m||!ready()||state.docked!=='b'||(journal.passage&&journal.passage.state.stage!==4))return bad('请先完成任务目标，再到铁湾港委托所交付。');state.gold+=m.reward;state.completed.push({...m,status:'completed',day:life.state.day});voyage.state.reserveHunt=false;state.mission=null;return log('委托完成：'+m.name+'，领取 '+m.reward+' 金币。');}
  function buyRound(needs){
   if(!safe()||!service('crew'))return bad('请船长前往安全港的水手酒馆。');
   const rounds=state.rounds??={};if(rounds[state.docked]===life.state.day)return bad('今天已经请过一轮了，船员也需要清醒着出航。');
@@ -1734,7 +2028,9 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function accrueWages(){if(!state.wages)return;while(wages.lastDay<life.state.day){wages.lastDay++;for(const c of sim.crew)if(!c.ashore)wages.owed[c.id]=(wages.owed[c.id]||0)+wage(c);payWages(true);}}
  function debt(){return Object.values(wages.owed).reduce((a,b)=>a+b,0);}
  function payWages(auto=false){if(!auto&&!service('crew'))return bad('请船长前往水手酒馆补发工资。');const total=debt();if(!total)return auto?true:bad('当前没有欠薪。');if(state.gold<total){if(auto)log('金币不足：欠薪 '+total+'，补足后在酒馆补发。');return auto?false:bad('金币不足以结清欠薪。');}state.gold-=total;wages.paid+=total;wages.ledger.unshift({day:life.state.day,amount:total});wages.ledger.length=Math.min(20,wages.ledger.length);wages.owed={};return log('发放船员工资 '+total+' 金币。');}
- return api={buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,price,trade,refill,refillQuote,refillTargets,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
+ api={inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,price,trade,refill,refillQuote,refillTargets,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
+ if(journal.state?.harborMode)journal.passage=Passage.create({motion,ports:api,life,journal,notify});
+ return api;
 }
 const api={create,offers,goods};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPorts=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -1886,7 +2182,7 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   if(key==='stock'||key==='prepare')return '船上加工食物 '+d.life.stock.food+'/'+DeckLife.capacities.food+'，淡水 '+d.life.stock.water+'/'+DeckLife.capacities.water+'，修复材料 '+d.life.stock.timber+'/'+DeckLife.capacities.timber+'。'+(key==='stock'?'本港现存食物 '+s.markets[s.docked].food+'、淡水 '+s.markets[s.docked].water+'、修复材料 '+s.markets[s.docked].timber+'。':'')+(ports.debt()?'还有欠薪 '+ports.debt()+' 金币，出航前记得结清。':'记得为下一日的船员薪资留足金币。');
   if(key==='quote')return '当前维修报价 '+ports.repairCost()+' 金币。维修包括船壳、桅杆、船舵和排水；改造另外计价。';
   if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'请查看顶部天气仪表')+'。海上天气会变化，出发前再看一眼风向。';
-  if(key==='routes')return '已知目的地：'+DeckWorld.ports.map(p=>p.name).join('、')+'；银鳞渔场可捕鱼，黑帆锚地是清剿目标。敌船会在外海巡逻，交战时不能靠港。';
+  if(key==='routes')return '晨潮港出发，走银鳞渔场或沉钟浅滩，到双灯海峡会合。再选黑帆锚地或白帆商道，最后到铁湾港交差。两侧无风，跟紧航标。';
   return '先召回岸上船员；再次点击召回可催他们跑回船。全员上船后收锚，等到待命，再打开海图选择航行地点。船首会先沿安全航道驶离码头。';
  }
  function render(tab,safe){
@@ -1924,8 +2220,8 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
  function button(parent,text,action,disabled=false,id){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;if(id)b.id=id;b.onclick=()=>{action();render()};parent.append(b);return b;}
  function card(title,text){const c=make('section','',$('port-content'));c.className='port-card';make('h3','',c,title);make('p','',c,text);return c;}
- function missionText(m){if(!m)return '暂无委托。到港后选择航程，采购补给再出发。';if(m.status==='failed')return m.name+' · 失败：'+m.reason;return m.name+' · '+(m.id==='fish'?'目标渔场鱼获 '+m.caught+'/3':m.id==='pirates'?'已歼灭 '+m.defeated.length+'/3':'已遭遇 '+m.spawned+'/'+m.enemies+' 艘 · '+(m.sealed?'封存货物 '+m.sealed+' 箱':'旅客 '+m.passengers+' 人'));}
- function navigate(target){if(ports.state.docked){panel.close();shore.recall();return;}if(journal.select(target))panel.close();}
+ function missionText(m){if(!m)return '暂无委托。到港后选择航程，采购补给再出发。';if(m.status==='failed')return m.name+' · 失败：'+m.reason;return m.name+' → 铁湾港 · '+(m.id==='fish'?'目标渔场鱼获 '+m.caught+'/3':m.id==='pirates'?'已歼灭 '+m.defeated.length+'/3':'已发现 '+m.spawned+'/'+m.enemies+' 艘 · '+(m.sealed?'封存货物 '+m.sealed+' 箱':'旅客 '+m.passengers+' 人'));}
+ function navigate(){panel.close();if(ports.state.docked)shore.recall();else $('map-open').click();}
  function render(){
   const s=ports.state,p=ports.port(),m=s.mission,safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
   $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
@@ -1933,10 +2229,10 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
   conversations.render(tab,safe);
   if(tab==='board'){
    const current=card('当前委托',missionText(m));
-   if(m){const destination=ports.ready()?DeckWorld.ports.find(p=>p.id===(['fish','pirates'].includes(m.id)?m.from:m.to)):m.target;
-    make('p','',current,'目标：'+destination.name+' · 奖励 '+m.reward+' 金币');if(m.id==='fish')make('p','',current,'到达渔场后抛锚，切到甲板近景钓鱼；船员在目标区域的鱼获也计数。');button(current,(p?'登船收锚，准备前往':'导航至')+destination.name,()=>navigate(destination),m.status==='failed','port-navigate');button(current,'交付并领奖',()=>ports.deliver(),!safe||!ports.ready(),'port-deliver');button(current,'放弃委托',()=>ports.abandon(),false,'port-abandon');
+   if(m){const destination=journal.passage.choices().map(q=>q.name).join(' / ')||'铁湾港';
+    make('p','',current,'下一程：'+destination+' · 奖励 '+m.reward+' 金币');if(m.id==='fish')make('p','',current,'到达渔场后抛锚，切到甲板近景钓鱼；船员在目标区域的鱼获也计数。');if(p?.id!=='b')button(current,p?'登船收锚，选择东行航线':'打开海图选路',navigate,m.status==='failed','port-navigate');button(current,'交付并领奖',()=>ports.deliver(),!safe||!ports.ready(),'port-deliver');button(current,'放弃委托',()=>ports.abandon(),false,'port-abandon');
    }
-   for(const o of ports.offers){const c=card(o.name,o.description+' 奖励 '+o.reward+' 金币。');button(c,'接取委托',()=>ports.accept(o.id),!safe||!!m,'accept-'+o.id);}
+   if(p?.id==='b')card('航程终点','铁湾港只办理东行委托结算。');else for(const o of ports.offers){const c=card(o.name,o.description+' 奖励 '+o.reward+' 金币。');button(c,'接取委托',()=>ports.accept(o.id),!safe||!!m,'accept-'+o.id);}
    if(s.completed.length)card('已完成航程',s.completed.map(q=>q.name+' +'+q.reward+' 金币').join(' / '));
   }else if(tab==='market'){
    if(!safe)card('集市未开放','靠泊后可买卖商品及补给。任务封存货物不参与普通库存交易。');
@@ -1949,7 +2245,8 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
    const cost=ports.repairCost(),r=card('船坞维修','修复船壳、桅杆、船舵并排水。当前报价 '+cost+' 金币。');button(r,'确认维修',()=>ports.repair(),!safe||!cost,'port-repair');
    for(const [key,name,desc]of [['sails','帆装','每级增加 6% 驱动力'],['pumps','排水泵','每级增加 20% 工作排水量']]){const level=s.upgrades[key],c=card(name+' '+level+'/3',desc+'；'+(level>=3?'已达上限':'下级 '+180*(level+1)+' 金币'));button(c,'改造',()=>ports.upgrade(key),!safe||level>=3,'upgrade-'+key);}
   }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
-  if(p)button($('port-actions'),'召回登船 · 收锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {button($('port-actions'),'申请靠泊',()=>ports.dock(),false,'port-dock');for(const p of DeckWorld.ports)button($('port-actions'),'前往'+p.name,()=>navigate(p));}
+  if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
+  if(p)button($('port-actions'),'召回登船 · 收锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {button($('port-actions'),'申请靠泊',()=>ports.dock(),false,'port-dock');button($('port-actions'),'查看航线',navigate);}
  }
  open.onclick=()=>{clearInput();if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}render();panel.showModal()};$('port-close').onclick=()=>panel.close();
  const badge=make('button','harbor-badge',document.body);badge.onclick=()=>{clearInput();if(ports.state.phase==='awaiting')$('map-open').click();else ports.dock()};
@@ -11250,16 +11547,18 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
  const clearPoint=p=>obstacles.every(q=>World.dist(p,q)>q.r);
  function clearLeg(a,b){const n=b.north-a.north,e=b.east-a.east,len=n*n+e*e;return obstacles.every(q=>{const t=Math.max(0,Math.min(1,((q.north-a.north)*n+(q.east-a.east)*e)/(len||1)));return Math.hypot(q.north-a.north-t*n,q.east-a.east-t*e)>q.r;});}
  function patrolRoute(center){const points=Array.from({length:4},(_,i)=>({north:center.north+Math.cos(i*Math.PI/2)*850,east:center.east+Math.sin(i*Math.PI/2)*850}));return points.every((p,i)=>clearPoint(p)&&clearLeg(p,points[(i+1)%4]))?points:null;}
- function spawn(){
+ function spawn(destination){
   if(motion.state.docked||World.inHarbor(motion.state))return false;
   if(ships.filter(s=>s.status!=='resolved').length+duel.all.filter(d=>d.state.active&&!d.state.worldId).length>=3)return false;
   const s=motion.state,base=((s.heading||0)+random()*360)*Math.PI/180;
-  for(let attempt=0;attempt<48;attempt++){
-   const angle=base+attempt*2.399963,distance=7000+Math.floor(attempt/12)*2500;
+  const hunt=destination===World.targets.pirate;
+  for(let attempt=0;attempt<(hunt?144:48);attempt++){
+   const angle=base+attempt*2.399963,distance=7000+Math.floor((attempt%48)/12)*2500;
    const center={north:s.north+Math.cos(angle)*distance,east:s.east+Math.sin(angle)*distance},route=patrolRoute(center);if(!route)continue;
-   const p=route[0];if(World.dist(s,p)<6000||isVisible(p,600))continue;
+   const p=route[0];if(hunt&&!clearLeg(p,destination))continue;
+   if(World.dist(s,p)<6000||isVisible(p,600))continue;
    if([...ships.filter(q=>q.status!=='resolved'),...duel.all.filter(d=>d.state.active).map(d=>d.state.foe)].some(q=>World.dist(p,q)<1000))continue;
-   const ship={id:'patrol-'+(++serial),name:'远海巡逻舰 '+serial,...p,heading:Traffic.bearing(route[1].north-p.north,route[1].east-p.east),status:'patrol',speed:5,age:0,route,waypoint:1,behavior:'patrol',intent:'沿航路巡逻',spawnNorth:p.north,spawnEast:p.east};ships.push(ship);return ship;
+   const ship={id:'patrol-'+(++serial),name:'远海巡逻舰 '+serial,...p,heading:Traffic.bearing((hunt?destination:route[1]).north-p.north,(hunt?destination:route[1]).east-p.east),status:'patrol',speed:5,age:0,route,waypoint:1,behavior:'patrol',intent:'沿航路巡逻',spawnNorth:p.north,spawnEast:p.east};ships.push(ship);return ship;
   }
   return false;
  }
@@ -11267,11 +11566,13 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   const range=World.dist(ship,s),refuge=World.inHarbor(s);
   if(!ship.route){ship.route=patrolRoute(ship)||[{north:ship.north+2000,east:ship.east+2000}];ship.waypoint=0;}
   const sees=!refuge&&range<2600&&clearLeg(ship,s);
+  if(ship.rendezvous&&World.dist(ship,ship.rendezvous)<500)delete ship.rendezvous;
   if(sees){ship.behavior='intercept';ship.lostSight=0;}else ship.lostSight=(ship.lostSight||0)+dt;
   if(refuge||range>3600||ship.lostSight>15)ship.behavior='patrol';
   let target=ship.route[ship.waypoint];if(World.dist(ship,target)<220){ship.waypoint=(ship.waypoint+1)%ship.route.length;target=ship.route[ship.waypoint];}
+  if(ship.rendezvous)target=ship.rendezvous;
   if(ship.behavior==='intercept')target=s;
-  ship.intent=ship.behavior==='intercept'?'发现目标 · 接近拦截':'沿航路巡逻';
+  ship.intent=ship.behavior==='intercept'?'发现目标 · 接近拦截':ship.rendezvous?'正沿委托航路接近':'沿航路巡逻';
   let desired=Traffic.bearing(target.north-ship.north,target.east-ship.east);
   // Predict the whole turn, not just a point at the bow. Unsafe motion waits
   // while turning in open water; it never projects/teleports a hull off land.
@@ -11280,7 +11581,7 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   if(!safe(desired)){ship.intent='绕开岛礁与安全水域';const choices=[45,-45,90,-90,135,-135,180].map(d=>Traffic.norm(ship.heading+d));desired=choices.find(safe)??Traffic.norm(ship.heading+90);}
   return desired;
  }
- function update(dt){if(!(dt>0))return;state.time+=dt; if(state.time>=state.nextCheck){state.nextCheck=state.time+state.interval;state.checks++;if(random()<state.chance)spawn();}const s=motion.state,next=regionAt(s.north,s.east);if(next.id!==state.region.id){state.region=next;onEvent('进入'+next.name+' · '+(state.autoWeather?'海况随海域渐变':'手动海况'));}if(state.autoWeather){motion.setSea(next.sea);if(root.DeckWorld)s.environment=root.DeckWorld.environment(s.north,s.east,s.time);}else delete s.environment;
+ function update(dt){if(!(dt>0))return;state.time+=dt; if(state.time>=state.nextCheck){state.nextCheck=state.time+state.interval;state.checks++;if(!state.reserveHunt&&random()<state.chance)spawn();}const s=motion.state,next=regionAt(s.north,s.east);if(next.id!==state.region.id){state.region=next;onEvent('进入'+next.name+' · '+(state.autoWeather?'海况随海域渐变':'手动海况'));}if(state.autoWeather){motion.setSea(next.sea);if(root.DeckWorld)s.environment=root.DeckWorld.environment(s.north,s.east,s.time);}else delete s.environment;
   for(const ship of ships){
    const live=duel.all.find(d=>d.state.active&&d.state.worldId===ship.id);
    const result=duel.history.find(h=>h.worldId===ship.id);
@@ -11340,9 +11641,14 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  function blocked(){return flood.sinking?'船体正在下沉':duel.all.some(d=>d.state.active&&!d.state.result)?'交战中，战术航行优先':helm.state.engaged||helm.state.approaching?'船长掌舵中，自动导航暂停':null}
  function select(point){
   if(!point||!Number.isFinite(point.north)||!Number.isFinite(point.east)||Math.abs(point.north)>1e7||Math.abs(point.east)>1e7)return false;
+  const ports=root.DeckDemo?.ports,passage=api.passage;
+  if(passage&&!(ports.state.phase==='approaching'&&point===ports.state.approach)){
+   const reason=passage.restriction(point);
+   if(reason){notify(reason);return false;}
+  }
   if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
-  if(harborMode){const ports=root.DeckDemo?.ports;if(ports&&!ports.authorizeNavigation(point))return false;}
+  if(harborMode){if(ports&&!ports.authorizeNavigation(point))return false;}
   if(harborMode){const port=root.DeckWorld.ports.find(p=>p.id===point.id&&distance(p,point)<.01);if(port&&root.DeckDemo?.ports.state.phase!=='approaching')point={...point,north:port.north-650,east:port.east+(port.id==='a'?300:-300)};}
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
   tack=0;tackUntil=0;
@@ -11375,7 +11681,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
    state.status='接近目标，收帆减速';
   }else if(motion.state.targetSail===0&&!orders.state.sail&&!orders.state.pending&&!orders.state.queue.length){state.status='已停帆，升帆后继续导航';return}
   else state.status='舵手自动航行';
-  if(d<=240&&motion.state.speed<.7){
+  if(d<=(api.passage?360:240)&&motion.state.speed<.7){
    const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
    record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
    if(!harborMode&&target.id==='b')deliver();
@@ -11403,7 +11709,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   tack=0;return direct;
  }
- return {state,points:routePoints,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};
+ const api={state,points:routePoints,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};return api;
 }
 const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -11429,7 +11735,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   const i=s.days.indexOf(page);$('journal-day').textContent='第 '+page.day+' 日';$('journal-older').disabled=i===s.days.length-1;$('journal-newer').disabled=i===0;
   const events=$('journal-events');events.replaceChildren();
   for(const row of [...page.events].reverse()){const li=document.createElement('li'),stamp=document.createElement('time'),text=document.createElement('span');stamp.textContent=time(row.time);text.textContent=row.text;li.dataset.kind=row.kind;li.append(stamp,text);events.append(li)}
-  if(s.harborMode){$('journal-mission').innerHTML='<h3>港口委托</h3><p>'+window.DeckDemo.portView.missionText(window.DeckDemo.ports.state.mission)+'</p><button id="journal-contracts">打开委托所</button>';$('journal-contracts').onclick=()=>{panel.close();window.DeckDemo.portView.open()};return;}
+  if(s.harborMode){$('journal-mission').innerHTML='<h3>东行航程 · '+journal.passage.state.stage+'/4</h3><p>'+journal.passage.state.path.map(id=>DeckPassage.nodes.find(p=>p.id===id).name).join(' → ')+'</p><h3>港口委托</h3><p>'+window.DeckDemo.portView.missionText(window.DeckDemo.ports.state.mission)+'</p><button id="journal-contracts">查看东行海图</button>';$('journal-contracts').onclick=()=>{panel.close();$('map-open').click()};return;}
   const m=s.mission,done=m.status==='completed';$('mission-state').textContent=done?'委托完成 · 第 '+m.completedDay+' 日交付':'进行中 · 货物已装船 → 航行至 B → 减速交付';
   $('mission-stock').textContent='仓储货物：'+life.state.stock.cargo+' 箱 / 本任务需 '+m.quantity+' 箱'+(!done&&life.state.stock.cargo<m.quantity?' · 货物不足':'');
   $('mission-navigate').disabled=done;$('mission-deliver').disabled=done||DeckJournal.distance(motion.state,m.to)>240||motion.state.speed>=.7||life.state.stock.cargo<m.quantity;
@@ -11442,17 +11748,19 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  $('mission-navigate').onclick=()=>{if(journal.select(s.mission.to))panel.close();refresh()};
  $('mission-chart').onclick=()=>{panel.close();$('map-open').click()};
  $('mission-deliver').onclick=()=>{journal.deliver();refresh()};
- const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-to-a">地点 A</button><button id="chart-to-b">地点 B · 任务</button><button id="chart-cancel">取消导航</button></div><p>点击海图上的水面指定目标；点 A / B 标记可直接导航。金色旗帜为当前目标，虚线为目标方向。近点收帆，手动掌舵与海战优先。</p>');
+
+ const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-cancel">取消导航</button></div><p>青色为本船与已走航线，金色为可选航标。点亮区内可自由选点，抵达航标后向右推进。两侧无风带不可穿越。</p>');
  $('map-side').prepend(navigation);
- if(s.harborMode){$('chart-to-a').textContent='晨潮港';$('chart-to-b').textContent='铁湾港';navigation.querySelector('p:last-child').textContent='点击海图水面规划航路。靠近港口时点击停靠，船只到位抛锚后下船。离港先召回、收锚，再选地点扬帆。';}
- $('chart-to-a').onclick=()=>{journal.select(journal.points[0]);draw()};$('chart-to-b').onclick=()=>{journal.select(journal.points[1]);draw()};$('chart-cancel').onclick=()=>{journal.cancel();draw()};
+ $('chart-cancel').onclick=()=>{journal.cancel();draw()};
  const manifest=make('p','cargo-contract',$('cargo-detail'));manifest.className='journal-note';
  const status=make('button','navigation-target',document.body);status.onclick=()=>{$('map-open').click()};
  function draw(){
   const d=journal.distance(),label=s.target?s.target.name+' · '+Math.round(d/DeckTactics.metre)+' 米':s.status;
   $('chart-target').textContent=label+(s.target?' · '+s.status:'');$('chart-cancel').disabled=!s.target;
   manifest.textContent=s.harborMode?'委托封存货物与旅客登记在港口事务，不参与普通贸易。':s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
-  status.hidden=!s.target;status.textContent='⚑ '+label;status.title=s.status+' · 点击查看海图';
+  const r=journal.passage,phase=window.DeckDemo?.ports.state.phase;
+  const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&r.state.stage<4&&(r.pending()?'处理委托 · '+r.current().name:r.state.stage===3&&window.DeckDemo.ports.canDock()?'':'打开海图 · '+DeckPassage.titles[r.state.stage])));
+  status.hidden=!s.target&&!hint;status.textContent='⚑ '+(hint||label);status.title=s.status+' · 点击查看海图';
  }
  return {draw,refresh,panel};
 };
@@ -12081,47 +12389,10 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   if(detail.innerHTML!==html)detail.innerHTML=html;
   $('crew-locate').disabled=!!c.ashore||!!c.portAway;$('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }
- const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>北朝上 · 青色为本船，珊瑚色为敌船，土黄色为礁石。坐标相对本次出航原点；自动缩放显示任务点与航行目标。</p>');
+ const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>两侧无风带限制通行。</p>');
  mapOpen.onclick=()=>{clearInput();renderMap();map.showModal()};$('chart-close').onclick=()=>map.close();
  for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();if(id==='routine-open')renderCrew();draw()});
- let chartTransform=null;
- $('chart').onclick=e=>{
-  if(!chartTransform)return;
-  const rect=$('chart').getBoundingClientRect(),x=(e.clientX-rect.left)*700/rect.width,y=(e.clientY-rect.top)*500/rect.height;
-  const {north,east,scale}=chartTransform,point={north:north+(250-y)/scale,east:east+(x-350)/scale};
-  const marker=[...journal.points,...(window.DeckWorld?Object.values(DeckWorld.targets):[])].find(p=>Math.hypot((p.east-point.east)*scale,(p.north-point.north)*scale)<22);
-  journal.select(marker||point);renderMap();
- };
- function renderMap(){
-  const s=motion.state,m=DeckTactics.metre,ctx=$('chart').getContext('2d');
-  const locations=[...(window.DeckWorld?[...DeckWorld.islands,...Object.values(DeckWorld.targets)]:[]),...journal.points,...(journal.state.target?[journal.state.target]:[])];
-  const ext=[...locations,s,...voyage.state.ships.filter(q=>q.status!=='resolved').flatMap(q=>[q,...(q.route||[])])],minN=Math.min(...ext.map(p=>p.north-(p.r||0))),maxN=Math.max(...ext.map(p=>p.north+(p.r||0))),minE=Math.min(...ext.map(p=>p.east-(p.r||0))),maxE=Math.max(...ext.map(p=>p.east+(p.r||0)));
-  const centerN=(minN+maxN)/2,centerE=(minE+maxE)/2,scale=Math.min(.075,620/Math.max(1,maxE-minE),410/Math.max(1,maxN-minN));
-  chartTransform={north:centerN,east:centerE,scale};
-  $('chart-position').textContent='北向 '+(s.north/m).toFixed(0)+' 米 · 东向 '+(s.east/m).toFixed(0)+' 米 · 航向 '+Math.round(helm.state.heading)+'° · 航程 '+s.distance.toFixed(2)+' 海里';
-  for(let x=0;x<700;x+=10)for(let y=0;y<500;y+=10){if(window.DeckWorld){const e=DeckWorld.environment(centerN+(250-y)/scale,centerE+(x-350)/scale,s.time);ctx.fillStyle='rgb('+Math.round(25+e.roughness*36)+','+Math.round(84-e.rain*33+e.shelter*20)+','+Math.round(103-e.rain*13)+')';}else ctx.fillStyle=voyage.regionAt(centerN+(250-y)/scale,centerE+(x-350)/scale).color;ctx.fillRect(x,y,10,10);}ctx.strokeStyle='#37515a';ctx.lineWidth=1;
-  for(let x=0;x<700;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}
-  for(let y=0;y<500;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(700,y);ctx.stroke()}
-  const at=p=>({x:350+(p.east-centerE)*scale,y:250-(p.north-centerN)*scale});
-  for(const [i,rock] of (window.DeckWorld?DeckWorld.obstacles():channel.state.reefs).entries()){
-   const p=at(rock),r=Math.max(3,rock.r*scale),land=!!rock.name;
-   const outline=f=>{ctx.beginPath();for(let j=0;j<48;j++){const a=j*Math.PI/24,rad=r*f*(land?DeckWorld.coast(rock,a):.65+.18*Math.sin(j*1.7+i));const flip=rock.port==='b'?-1:1,x=p.x+Math.sin(a)*rad*flip,y=p.y-Math.cos(a)*rad*flip;if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();};
-   ctx.fillStyle=land?'#6bafa4':'#82aba0';outline(1.14);ctx.fill();
-   ctx.fillStyle=land?'#e0ca92':'#aaa68c';outline(1);ctx.fill();
-   if(land){ctx.fillStyle='#7c9967';outline(.76);ctx.fill();ctx.fillStyle='#627b58';outline(.43);ctx.fill();}
-   if(rock.name&&!rock.port){ctx.fillStyle='#dce4c6';ctx.font='10px sans-serif';ctx.fillText(rock.name,p.x+r+3,p.y+3);}
-  }
-  const vessel=(p,color,heading)=>{const q=at(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(heading*Math.PI/180);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,9);ctx.lineTo(0,5);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore()};
-  for(const ship of voyage.state.ships)if(ship.status==='patrol'){if(ship.route){ctx.strokeStyle='#879c70';ctx.setLineDash([3,5]);ctx.beginPath();ship.route.forEach((q,i)=>{const p=at(q);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.stroke();ctx.setLineDash([]);}vessel(ship,'#dfb06b',ship.heading);const p=at(ship);ctx.fillText(ship.name,p.x+10,p.y);}
-  for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff947e',d.state.foe.heading||0);
-  const target=journal.state.target;
-  if(target){const p=at(target);ctx.strokeStyle='#f6d486';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();const own=at(s);ctx.moveTo(own.x,own.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe7a5';ctx.fillText('⚑ 目标',p.x+18,p.y-12)}
-  for(const point of journal.points){const p=at(point);ctx.fillStyle=point.id==='b'?'#f6d486':'#b4ddd1';ctx.fillRect(p.x-7,p.y-7,14,14);ctx.font='bold 14px sans-serif';ctx.fillText(journal.state.harborMode?point.name:point.id.toUpperCase()+(point.id==='b'?' · '+(journal.state.mission.status==='completed'?'已交付':'交货点'):' · 装货地'),Math.min(570,p.x+13),p.y+18)}
-  if(window.DeckWorld){for(const q of Object.values(DeckWorld.targets)){const p=at(q);ctx.strokeStyle='#f0cf87';ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(p.x,p.y,q.r*scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f5d798';ctx.font='12px sans-serif';ctx.fillText(q.name,p.x+8,p.y);}}
-  vessel(s,'#94efce',helm.state.heading);ctx.fillStyle='#f6dfa5';ctx.font='16px sans-serif';ctx.fillText('N ↑',18,26);const own=at(s);ctx.fillText('本船',own.x+14,own.y-12);
-  ctx.fillRect(24,465,100,2);ctx.fillText(Math.round(100/scale/m)+' 米',24,452);
- }
-
+ function renderMap(){atlas.draw()}
  function workspace(dialog,title,subtitle){dialog.classList.add('management');const header=make('div',dialog.id+'-header','<div><small>NEMESIS / 航行管理</small><h2>'+title+'</h2><p>'+subtitle+'</p></div><button aria-label="关闭'+title+'">关闭 ×</button>',dialog);header.className='management-header';header.querySelector('button').onclick=()=>dialog.close();dialog.prepend(header);return header;}
  workspace(panel,'船员议事厅','职位部署 / 全员名册 / 人物档案');
  panel.querySelector(':scope > h2').hidden=true;$('routine-close').hidden=true;
@@ -12133,11 +12404,12 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  const cargoLayout=make('div','cargo-layout','',living.panel),cargoMain=make('div','cargo-main','',cargoLayout),cargoDetail=make('aside','cargo-detail','',cargoLayout);
  cargoMain.append($('stock-list'));cargoDetail.append(stockHelp,$('cleanliness'),$('cook-food'));cargoDetail.append(make('div','cargo-selected',''));
  const cargoHistory=living.panel.querySelector('details');if(cargoHistory)cargoDetail.append(cargoHistory);
- workspace(map,'海域航图','世界坐标 / 海况分区 / 可见船只');map.querySelector('.chart-heading').hidden=true;
+ workspace(map,'东行航海图','晨潮港 → 双灯海峡 → 铁湾港');map.querySelector('.chart-heading').hidden=true;
  const mapLayout=make('div','map-layout','',map),mapMain=make('div','map-main','',mapLayout),mapSide=make('aside','map-side','',mapLayout);mapMain.append($('chart'));
  mapSide.append($('chart-position'));const weatherControl=make('button','weather-auto','海域天气：自动',mapSide);weatherControl.onclick=()=>{voyage.state.autoWeather=!voyage.state.autoWeather;draw()};
  const mapLegend=make('div','map-regions',voyage.regions.map(r=>'<p><i style="background:'+r.color+'"></i><b>'+r.name+'</b><small>'+DeckMotion.profiles[r.sea]+'</small></p>').join(''),mapSide);
  const encounterList=make('div','map-encounters','',mapSide);
+ const atlas=DeckAtlas({map,journal,ports,motion,helm,voyage,duel});
  const behaviorOpen=make('button','behavior-open','行为树调试',$('debug-menu'));
  const behaviorPanel=make('dialog','behavior-panel','');workspace(behaviorPanel,'行为树调试','当前执行节点 / 触发原因 / 工作进度');
  behaviorOpen.setAttribute('aria-controls','behavior-panel');behaviorOpen.setAttribute('aria-haspopup','dialog');
@@ -12173,7 +12445,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   if(performance.now()-last<200)return;last=performance.now();
   if(living.panel.open)$('stock-list').innerHTML='<thead><tr><th>物资</th><th>储量</th><th>预计可用</th></tr></thead><tbody>'+Object.entries(DeckLife.names).map(([key,label])=>{const v=data.supplies(key,life.state.stock);return '<tr data-stock="'+key+'" data-level="'+v.level+'"><td>'+data.icon(key)+label+'</td><td>'+v.count+' / '+DeckLife.capacities[key]+'</td><td>'+v.remaining+(v.level==='low'?' · 不足':'')+'</td></tr>'}).join('')+'</tbody>';
   if(living.panel.open)renderStock();
-  if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+(s.status==='patrol'?s.intent:({engaged:'交战中',resolved:'已结束'})[s.status])+'</small></p>').join('');}
+  if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+(s.status==='patrol'?s.intent+' · '+Math.round(DeckWorld.dist(s,motion.state)/DeckTactics.metre)+' 米':({engaged:'交战中',resolved:'已结束'})[s.status])+'</small></p>').join('');}
  }
  return {draw,map};
 };
@@ -12751,7 +13023,7 @@ function advance(step){
     // Orbit remains attached to our ship through turns and target changes.
     s.heading=steering.heading;s.turnRate=steering.rate;
     wind.update(step,s,goingDown);
-    motion.update(step,health*combat.throttle,wind.state);
+    motion.update(step,health*combat.throttle*(s.beltDrive??1),wind.state);
     if(!duel.locked()&&!goingDown){const hit=channel.separate(s);if(hit&&hit.speed>.7){const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('触礁警报：船壳受损，立即检查进水！',true);}}
     current.update(s);
     flooding.update(step,s);
