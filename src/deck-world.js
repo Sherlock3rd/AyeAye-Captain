@@ -2,8 +2,8 @@
 (function(root){
 'use strict';
 const ports=[
- {id:'a',name:'晨潮港',north:0,east:0,islandNorth:0,islandEast:-650,r:370,color:'#e4c790',roof:'#409ca0',subtitle:'背风湾 / 补给与启航'},
- {id:'b',name:'铁湾港',north:7200,east:4300,islandNorth:7200,islandEast:5050,r:400,color:'#b9aba0',roof:'#b8664e',subtitle:'东部商路 / 船厂与远航'}
+ {id:'a',name:'晨潮港',north:0,east:0,islandNorth:0,islandEast:-750,r:450,color:'#e4c790',roof:'#409ca0',subtitle:'背风湾 / 补给与启航'},
+ {id:'b',name:'铁湾港',north:7200,east:4300,islandNorth:7200,islandEast:5050,r:470,color:'#b9aba0',roof:'#b8664e',subtitle:'东部商路 / 船厂与远航'}
 ];
 const rows=[[-1700,-2400,340],[-2400,1400,270],[1300,-2100,320],[2300,1600,250],[3600,-700,380],[4300,3000,270],[5400,1600,310],[6300,-2300,440],[8600,1900,290],[9700,4800,420],[8100,7100,320],[4800,6500,360],[1600,4900,280],[-1500,5200,350],[3100,-4200,300],[7800,-4600,370],[10800,-900,450],[-3600,-4200,390]];
 const names=['燕尾岛','贝壳洲','棕榈岛','双牙岛','绿脊岛','龟背岛','月湾岛','断帆岛','灰鸥岛','望潮岛','赤岩岛','雾松岛','小锚岛','沉钟岛','碎冠岛','风笛岛','黑塔岛','归鸟岛'];
@@ -35,14 +35,14 @@ function obstacles(){return [...islands,...reefs]}
 function landSeed(i){return i.port?(i.port==='a'?2:5):Number(i.id.slice(7))+11;}
 function coast(i,a){
  const s=landSeed(i);
- if(i.port)return .97+.025*Math.sin(a*3+s)+.018*Math.cos(a*7+s*.3);
+ if(i.port)return .94+.035*Math.sin(a*3+s)+.025*Math.cos(a*5+s*.3)-.035*Math.max(0,Math.cos(a-1.2))**6;
  const kind=s%5,bay=Math.pow(Math.max(0,Math.cos(a-s*.7)),8);
  return .77+.13*Math.sin(a*2+s)+.055*Math.cos(a*5+s*.4)-bay*(kind===0?.30:.12);
 }
 function ground(i,x,z){
  const s=landSeed(i),a=Math.atan2(z,x),k=Math.hypot(x,z)/(i.r*coast(i,a));
  if(k>=1)return -72-(k-1)*260;
- if(i.port){if(k<.90)return 1.5;return 1.5-73.5*smooth((k-.90)/.10);}
+ if(i.port){const hill=90*smooth((-z-215)/110)*(1-smooth((k-.72)/.28));if(k<.78)return 1.5+hill;return 1.5-73.5*smooth((k-.78)/.22)+hill;}
  const kind=s%5,base=-61+23*(1-smooth((k-.65)/.35));
  const u=x/i.r,v=z/i.r,dx=u-.19*Math.cos(s),dz=v-.19*Math.sin(s);
  const ridge=Math.exp(-(dx*dx*2.8+dz*dz*5.5))*i.r*(kind===1?.28:kind===2?.61:.43);

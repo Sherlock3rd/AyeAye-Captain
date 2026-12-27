@@ -19,7 +19,7 @@
    const a=i/segments*Math.PI*2,k=rings[j],r=island.r*DeckWorld.coast(island,a);
    const x=Math.cos(a)*r*k,z=Math.sin(a)*r*k,y=DeckWorld.ground(island,x,z);
    pos.push(x,y,z);
-   const beach=port?.83:.83+.09*Math.sin(a*2+seed);
+   const beach=port?.74:.83+.09*Math.sin(a*2+seed);
    const c=k>beach?sand.clone():grass.clone();
    if(k>=1)c.set('#8aada3');
    else if(k>beach-.07)c.lerp(sand,.6);
@@ -48,16 +48,8 @@
    if(i%3===0)palm(group,0,0,42+rand(i+100)*35);
    else{const m=mesh(group,new T.IcosahedronGeometry(16+rand(i+200)*14,1),i%2?'#487957':'#56855c',0,10,0);m.scale.set(1,.7,1);}
   }
-  // Stratified shoulders occupy only part of the island; beaches and planted slopes remain dominant.
-  const ridge=new T.Group();ridge.name='weathered-ridge';g.add(ridge);
-  for(let i=0;i<5;i++){
-   const x=(i-2)*island.r*.105,z=-island.r*(.20+.055*Math.sin(i+seed)),y=DeckWorld.ground(island,x,z);
-   const width=island.r*(.10+rand(i+300)*.06),height=island.r*(.07+rand(i+400)*.12);
-   const geo=new T.CylinderGeometry(width*.66,width,height,7,2);const p=geo.attributes.position;
-   for(let j=0;j<p.count;j++){const px=p.getX(j),py=p.getY(j),pz=p.getZ(j);p.setXYZ(j,px+Math.sin(py*.07+seed)*width*.12,py,pz+Math.cos(px*.09)*width*.08);}geo.computeVertexNormals();
-   const m=mesh(ridge,geo,i%2?'#8c8d77':'#a19b81',x,y+height*.27,z);m.rotation.y=seed+i*.23;
-   const cap=mesh(ridge,new T.IcosahedronGeometry(width*.7,1),'#617b52',x,y+height*.8,z);cap.scale.set(1,.17,.9);
-  }
+  // Terrain itself supplies the hill silhouettes; no stacked stone pillars.
+
  }
  function bush(g,x,z,r){const m=mesh(g,new T.IcosahedronGeometry(r,1),'#477e58',x,r*.45,z);m.scale.y=.6;}
  function lantern(g,x,y,z,r=65,light=false){
@@ -78,10 +70,12 @@
   box(walls,0,h/2,-33,w,h,4,color);for(const x of [-w/2+2,w/2-2])box(walls,x,h/2,0,4,h,70,color);
   for(const side of [-1,1])box(walls,side*(w/4+6),h/2,33,w/2-12,h,4,color);
   box(walls,0,h-6,33,24,12,4,color);
-  for(const x of [-w*.32,w*.32]){box(walls,x,27,36,17,18,2,'#345a60');box(walls,x,27,38,2,18,2,'#d1bc8f');}
+  box(walls,0,5,0,w+5,7,74,'#9c947e');
+  for(const x of [-w*.32,w*.32]){box(walls,x,27,36,17,18,2,'#345a60');box(walls,x,27,38,2,18,2,'#d1bc8f');box(walls,x,27,38,17,2,2,'#d1bc8f');for(const side of [-1,1])box(walls,x+side*11,27,37,5,20,2,p.roof);}
   const shape=new T.Shape();shape.moveTo(-w*.61,0);shape.lineTo(0,35);shape.lineTo(w*.61,0);shape.closePath();
   mesh(roof,new T.ExtrudeGeometry(shape,{depth:86,bevelEnabled:false}),p.roof,0,h-3,-43);box(roof,0,h+33,0,5,5,90,'#c5b58b');
   for(const side of [-1,1]){const fascia=box(roof,side*w*.3,h+14,44,w*.68,4,4,'#dec89a');fascia.rotation.z=-side*Math.atan2(35,w*.61);}
+  for(const side of [-1,1])for(let row=1;row<=3;row++){const x=side*w*.61*row/4,y=h-3+35*(1-row/4);box(roof,x,y+1,0,2,2,86,'#365e5c');}
   const table=(x,z,ww=26,dd=17)=>{box(inside,x,14,z,ww,3,dd,'#725038');for(const dx of [-ww*.35,ww*.35])for(const dz of [-dd*.3,dd*.3])box(inside,x+dx,7,z+dz,3,14,3,'#573f31');};
   const stool=(x,z)=>{mesh(inside,new T.CylinderGeometry(6,6,3,8),'#c3a06d',x,9,z);box(inside,x,4,z,4,8,4,'#725038');};
   const shelf=(x,z)=>{for(const y of [9,22,35]){box(inside,x,y,z,25,3,9,'#77573d');for(let i=0;i<4;i++)box(inside,x-9+i*6,y+5,z,4,7,6,['#d0b06d','#758e7b','#bf795c'][i%3]);}};
@@ -107,7 +101,13 @@
    const deck=box(town,s.x,s.gangway?1.5:2,s.z,s.w,s.gangway?2:6,s.d,'#a38159');deck.name='surface-'+s.id;deck.userData.collider=s;
    if(s.gangway){deck.rotation.x=Math.atan2(5,80);entry.gangway=deck;continue;}
    for(let z=s.z-s.d/2+6;z<s.z+s.d/2;z+=12)box(town,s.x,5.1,z,s.w,.25,.8,'#715039');
-   for(const x of [s.x-s.w/2+3,s.x+s.w/2-3])for(const z of [s.z-s.d/2+5,s.z+s.d/2-5])box(town,x,-31,z,6,72,6,'#63513f');
+   const nx=Math.max(1,Math.ceil(s.w/80)),nz=Math.max(1,Math.ceil(s.d/80));
+   for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){const x=s.x-s.w/2+3+(s.w-6)*ix/nx,z=s.z-s.d/2+5+(s.d-10)*iz/nz;box(town,x,-34,z,8,82,8,'#63513f');}
+   box(town,s.x,-5,s.z,s.w,9,7,'#69523c');
+  }
+  if(p.id==='a'&&typeof document!=='undefined')for(const [i,x]of [0,-520,-1040].entries()){
+   const c=document.createElement('canvas');c.width=128;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='#173942';ctx.fillRect(0,0,128,96);ctx.strokeStyle='#dcc78f';ctx.lineWidth=7;ctx.strokeRect(4,4,120,88);ctx.fillStyle='#f5e0ac';ctx.font='bold 64px Georgia';ctx.textAlign='center';ctx.fillText('ABC'[i],64,72);
+   const sign=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:true}));sign.position.set(x,32,layout.quayZ-12);sign.scale.set(26,20,1);town.add(sign);box(town,x,13,layout.quayZ-12,3,26,3,'#665240');
   }
   for(const s of layout.solids){
    if(s.kind==='house'||s.kind==='tower')continue;

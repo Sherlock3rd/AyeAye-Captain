@@ -491,6 +491,7 @@ function advance(step){
 
   if(step>0){
     if(fte?.cinematic)return;
+    if(fte?.state.stage==='transfer'){fte.update(step);return;}
     if(fte?.atSea()){
       clock+=step;const turn=walk(step);sim.update(step);
       helm.update(step,turn,s,false,null);s.heading=steering.heading;s.turnRate=steering.rate;
@@ -756,6 +757,7 @@ const hud=DeckHud({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,v
 const portView=DeckPortsView({ports,motion,journal,sim,rescue,clearInput(){keys.clear();command.clear()}});
 const shore=DeckShore.create({ports,sim,rescue,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onTalk:r=>shoreView.showTalk(r),onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');}});
 const ships=DeckShips.create({ports,sim,rescue,motion,orders,wind,notify:flash,onChange(ship){
+ if(motion.state.fteStage==='transfer')Object.assign(helm.state,{heading:180,course:180,rate:0,rudder:0});
  living.routine.social.finish('换船');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id)}talk.cancel();
  shore.state.port=null;shore.update(0);$('aboard').textContent=sim.crew.filter(c=>!c.ashore).length+' 人';
  $('monitor-toggle').querySelector('span').textContent=ship.name;

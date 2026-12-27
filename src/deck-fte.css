@@ -35,3 +35,12 @@ body:has(#fte-briefing[open])>:not(#fte-briefing):not(#stage):not(#game-loading)
 #port-panel .port-speaker{position:relative;inset:auto;grid-column:2;grid-row:1;box-sizing:border-box;width:100%;min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px){#port-panel .port-scene{grid-template-columns:1fr;gap:10px;padding:14px;min-height:0}#port-panel #port-npc-portrait{width:90px;justify-self:center}#port-panel .npc-standing{height:120px}#port-panel .port-speaker{grid-column:1;grid-row:2;padding:12px}}
 @media(max-height:500px) and (min-width:651px){#port-panel .port-scene{min-height:180px;padding:14px;grid-template-columns:90px minmax(0,1fr)}#port-panel .npc-standing{height:120px}}
+
+body[data-fte-stage="transfer"] #shore-toolbar,body[data-fte-stage="transfer"] #shore-building-labels,body[data-fte-stage="transfer"] #shore-captain-marker,body[data-fte-stage="transfer"] #shore-conversations{visibility:hidden!important}
+#shore-transfer{background:#dfc281!important;color:#15313b!important;font-weight:700}
+
+#duel-result[hidden]{display:none!important}
+#fte-cg.illustration-cg[open]{grid-template-columns:minmax(0,1fr)}
+#fte-cg.illustration-cg .fte-scene-art,#fte-cg.illustration-cg .story-dialogue{min-width:0}
+#fte-cg.illustration-cg .story-copy{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:600px) and (min-height:501px){#fte-cg.illustration-cg{height:fit-content;max-height:92dvh}#fte-cg.illustration-cg[open]{grid-template-rows:auto auto auto;align-content:start}#fte-cg.illustration-cg .fte-scene-art{aspect-ratio:16/9}#fte-cg.illustration-cg .fte-scene-art img{height:auto;max-height:100%}}
