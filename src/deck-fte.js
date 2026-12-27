@@ -179,7 +179,12 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
   else if(state.stage==='transfer')transferTick();
   else if(state.stage==='welcome'&&shore.welcomeReady())cinematic('crewCG');
   else if(state.stage==='mission'&&ports.state.mission){portView.panel.close();stage('depart');}
-  else if(state.stage==='depart'&&ports.state.phase==='sailing'&&journal.state.target){life.state.scale=oldScale;talk.setScripted(false);stage('done');journal.record('完成初次航行教学，Nemesis 正式启航。','harbor');}
+  else if(state.stage==='depart'&&ports.state.phase==='sailing'&&journal.state.target){
+   life.state.seconds=8*3600;life.state.scale=oldScale;talk.setScripted(false);stage('done');
+   // Docking suppressed today's meeting; release the guard at tutorial handover.
+   Object.assign(living.routine.state.meeting,{day:-1,phase:'waiting',decision:null,event:null,eventResult:null});
+   living.routine.beginMeeting();journal.record('完成初次航行教学，早上八点启航，船员开始第一次早会。','harbor');
+  }
   draw();
  }
  function init(){if(!enabled)return;
@@ -187,7 +192,7 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
   ships.state.owned=['cutter2'];model('cutter2');Object.assign(ports.state,{docked:null,phase:'sailing',gold:900,berth:null});shore.state.port=null;
   Object.assign(s,{docked:false,harborHold:false,anchored:false,north:0,east:0,heading:0,sail:.5,targetSail:.5,speed:4,sea:0});
   Object.assign(helm.state,{heading:0,course:0,engaged:true,approaching:false,owner:6});Object.assign(c,{x:118,z:-22,deck:-1,y:159.25,path:[],moving:false,ordered:true});Object.assign(mate,{x:96,z:-22,deck:-1,y:159.25,path:[],moving:false,ordered:true});
-  life.state.scale=0;Object.assign(life.state.stock,{food:24,water:32});voyage.state.ships.length=0;enemy={id:'fte-pirate',name:'远处的黑帆',status:'patrol',heading:0,north:-3400,east:190,age:0};voyage.state.ships.push(enemy);voyage.state.region={id:'prologue',name:'序航 · 无垠大海',sea:0,color:'#386d70'};s.environment={roughness:0,rain:0,cross:0,wind:14,source:225};talk.cancel();talk.setScripted(true);view('ship');draw(true);brief();
+  life.state.seconds=8*3600;life.state.scale=0;Object.assign(life.state.stock,{food:24,water:32});voyage.state.ships.length=0;enemy={id:'fte-pirate',name:'远处的黑帆',status:'patrol',heading:0,north:-3400,east:190,age:0};voyage.state.ships.push(enemy);voyage.state.region={id:'prologue',name:'序航 · 无垠大海',sea:0,color:'#386d70'};s.environment={roughness:0,rain:0,cross:0,wind:14,source:225};talk.cancel();talk.setScripted(true);view('ship');draw(true);brief();
  }
- init();return {restore(saved){cg.close();briefing.close();Object.assign(state,saved);s.fteActive=active();s.fteOcean=false;s.fteStage=state.stage;talk.cancel();talk.setScripted(active());model(ships.state.current);draw(true);},startTransfer,worldIntro(){if(state.stage!=='world'||!shore.canUse('board'))return false;cinematic('worldCG');return true;},performance,reunion(){if(state.stage!=='crew'||!shore.canUse('crew'))return false;cinematic('crewCG');return true;},inherit(){if(state.stage!=='tavern'||!shore.canUse('crew'))return false;cinematic('giftCG');return true;},get harborPair(){return harborPair},state,active,atSea,update,draw,controls,get cinematic(){return cg.open||briefing.open}};
+ init();return {restore(saved){cg.close();briefing.close();Object.assign(state,saved);if(active()){life.state.seconds=8*3600;life.state.scale=0;}s.fteActive=active();s.fteOcean=false;s.fteStage=state.stage;talk.cancel();talk.setScripted(active());model(ships.state.current);draw(true);},startTransfer,worldIntro(){if(state.stage!=='world'||!shore.canUse('board'))return false;cinematic('worldCG');return true;},performance,reunion(){if(state.stage!=='crew'||!shore.canUse('crew'))return false;cinematic('crewCG');return true;},inherit(){if(state.stage!=='tavern'||!shore.canUse('crew'))return false;cinematic('giftCG');return true;},get harborPair(){return harborPair},state,active,atSea,update,draw,controls,get cinematic(){return cg.open||briefing.open}};
 };

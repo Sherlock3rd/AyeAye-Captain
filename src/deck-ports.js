@@ -54,11 +54,19 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   return true;
  }
  function maneuver(dt){
+  if(!['departing','berthing'].includes(state.phase))motion.state.pilotSpeed=0;
+  const pilotMove=(next,travel)=>{
+   const s=motion.state,dn=next.north-s.north,de=next.east-s.east,a=s.windTurn||0;
+   s.travel+=travel;s.distance+=travel/5.4/3600;
+   s.waveX+=dn*Math.cos(a)+de*Math.sin(a);s.waveZ+=de*Math.cos(a)-dn*Math.sin(a);
+   Object.assign(s,next,{speed:travel/dt/5.4,pilotSpeed:travel/dt/5.4});
+  };
   if(state.phase==='departing'){
+   if(!(dt>0))return;
    if(combat()||flood.sinking){state.phase='sailing';motion.state.harborHold=false;return;}
    const s=motion.state,remaining=state.departure.total-state.departureDistance,step=Math.min(Math.max(0,remaining),Math.max(0,dt)*16),next=Pilot.pose(state.departure,state.departureDistance+step);
-   if(Geometry.shipHits(next).length){state.phase='awaiting';log('离港航道受阻，保持待命。');return;}
-   state.departureDistance+=step;Object.assign(s,next,{speed:0});if(helm)Object.assign(helm.state,{heading:next.heading,course:next.heading,rate:0,rudder:0});
+   if(Geometry.shipHits(next).length){state.phase='awaiting';motion.state.speed=motion.state.pilotSpeed=0;log('离港航道受阻，保持待命。');return;}
+   state.departureDistance+=step;pilotMove(next,step);if(helm)Object.assign(helm.state,{heading:next.heading,course:next.heading,rate:0,rudder:0});
    if(remaining<=step+.001){state.phase='sailing';s.harborHold=false;log('已正向驶离码头，按船长指定航向航行。');}return;
   }
   if(state.phase==='weighing'&&!motion.state.anchored&&!busyAnchor()){
@@ -73,9 +81,10 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
    log('进入码头引航段，船首沿安全转弯航线前进靠泊。');
   }
   if(state.phase==='berthing'){
+   if(!(dt>0))return;
    const remaining=state.pilot.total-state.pilotDistance,speed=Math.min(16,Math.max(1,remaining*.4)),travel=Math.min(remaining,Math.max(0,dt)*speed),next=Pilot.pose(state.pilot,state.pilotDistance+travel);
    if(Geometry.shipHits(next).length){state.phase='sailing';state.berth=null;motion.state.harborHold=false;motion.state.speed=0;log('引航路径受阻，已停止靠泊。请驶向开阔水域后重试。');return;}
-   state.pilotDistance+=travel;Object.assign(motion.state,next,{speed:0});
+   state.pilotDistance+=travel;pilotMove(next,travel);
    if(helm)Object.assign(helm.state,{heading:next.heading,course:next.heading,rate:0,rudder:0});
    if(remaining<=travel+.001){state.phase='anchoring';orders.issue('anchor');log('船首正向驶入泊位，正在放下船锚；请稍候下船。');}
   }

@@ -137,7 +137,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   const dark=state.lighting==='on'||state.lighting==='auto'&&life.daylight<.2;
   state.lamps.forEach(l=>{if(!dark)l.lit=false;else if(l.deck>0||l.x<140)l.lit=true});lastDark=dark;
   const m=state.meeting;
-  if(life.hour>=7&&life.hour<10&&m.day!==s.day&&!combat())beginMeeting();
+  if(!motion.state.fteActive&&life.hour>=7&&life.hour<10&&m.day!==s.day&&!combat())beginMeeting();
   if(combat()){
    social.finish('警报响起，立即归岗');
    if(state.lighting==='auto'&&dark)state.lamps.forEach(l=>l.lit=true);

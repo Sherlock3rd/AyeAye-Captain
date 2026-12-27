@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),P=require('../src/deck-ports.js'),W=require('../src/deck-world.js'),Life=require('../src/deck-life.js'),Motion=require('../src/deck-motion.js'),Flood=require('../src/deck-flood.js');
 function fixture(){const motion=Motion.create(),life=Life.create({random:()=>.1}),duel={all:[],history:[]},flood={total:0},sim={crew:Array.from({length:16},(_,id)=>({id,name:'crew'+id,path:[]}))},rescue={state:{tasks:Array.from({length:16},()=>({})),transports:[]},override(){}},systems={parts:{main:{hp:100}},reset(){this.parts.main.hp=100}},damage={state:{health:100},repair(){this.state.health=100}},flooding={reset(){flood.total=0}},queued=[],journal={record(){},cancel(){},select(){return true}},orders={state:{queue:[],pending:null,anchor:null},issue(k){queued.push(k)},cancelQueue(){}},voyage={state:{ships:[],time:0},spawn(){if(this.state.ships.filter(s=>s.status!=='resolved').length>=3)return false;const ship={id:'s'+(this.state.ships.length+1),status:'patrol'};this.state.ships.push(ship);return ship;}};
 const ports=P.create({motion,life,duel,flood,sim,rescue,systems,damage,flooding,journal,orders,voyage});return {ports,motion,life,duel,flood,sim,rescue,systems,damage,voyage,queued,orders};}
-function finishDeparture(f){const {north,east}=f.motion.state;f.motion.setAnchor(false);f.ports.update();f.ports.authorizeNavigation();for(let i=0;i<1000&&f.ports.state.phase==='departing';i++)f.ports.update(.5);Object.assign(f.motion.state,{north,east});}
+function finishDeparture(f){const {north,east}=f.motion.state;f.motion.setAnchor(false);f.ports.update();f.ports.authorizeNavigation();for(let i=0;i<1000&&f.ports.state.phase==='departing';i++)f.ports.update(.5);Object.assign(f.motion.state,{north,east,speed:0});}
 function dock(f){finishDeparture(f);assert.ok(f.ports.dock());assert.equal(f.ports.state.docked,null);f.ports.update(.1);f.ports.update(.1);f.motion.setAnchor(true);f.ports.update(.1);assert.ok(f.ports.state.docked);}
 test('batch recruitment validates the entire selection before charging and cannot duplicate hires',()=>{
  const f=fixture(),p=f.ports;for(const id of [0,1,2])assert.ok(p.personnel(id,false));
@@ -71,4 +71,11 @@ test('nearby docking takes control immediately, rejects duplicate/navigation ord
  assert.equal(p.buyRound(needs),true);assert.equal(p.state.gold,840);assert.equal(needs[0].fatigue,12);assert.equal(needs[2].fatigue,20);
  assert.equal(p.buyRound(needs),false);assert.equal(p.state.gold,840);f.life.state.day++;assert.equal(p.buyRound(needs),true);assert.equal(needs[0].fatigue,4);
  f.life.state.day++;f.duel.all=[{state:{active:true}}];assert.equal(p.buyRound(needs),false);assert.equal(p.state.gold,780);
+});
+
+test('pilot movement publishes speed and wave travel without double physics movement',()=>{
+ const f=fixture(),s=f.motion.state;f.ports.leave();f.motion.setAnchor(false);f.ports.update();f.ports.authorizeNavigation();
+ const before={...s};f.ports.update(.1);assert.ok(s.speed>2);assert.ok(s.travel>before.travel);assert.ok(s.waveX!==before.waveX||s.waveZ!==before.waveZ);
+ const pose={north:s.north,east:s.east,distance:s.distance};f.motion.update(.1,1);assert.equal(s.north,pose.north);assert.equal(s.east,pose.east);assert.equal(s.distance,pose.distance);assert.ok(s.speed>2);
+ f.ports.update();assert.ok(s.speed>2,'zero-time bookkeeping preserves pilot speed');
 });

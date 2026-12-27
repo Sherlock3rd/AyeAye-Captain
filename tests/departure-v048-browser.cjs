@@ -1,0 +1,16 @@
+﻿const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});const report={runs:[],errors:[]};try{for(const width of [1440,390]){
+ const page=await browser.newPage({viewport:{width,height:900}});page.on('pageerror',e=>report.errors.push(e.message));
+ const save=JSON.parse(fs.readFileSync('tests/fixtures/fte-departure.json'));await page.addInitScript(save=>localStorage.setItem('ayeaye-departure-v1',JSON.stringify(save)),save);
+ await page.goto(require('url').pathToFileURL(path.resolve('decks.html')).href,{waitUntil:'domcontentloaded',timeout:90000});await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
+ await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click();DeckDemo.shore.recall();});
+ for(let i=0;i<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';i++)await page.evaluate(()=>DeckDemo.advance(10));
+ assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
+ await page.locator('#harbor-badge').click();await page.locator('#passage-choices button').first().click();
+ await page.evaluate(()=>DeckDemo.advance(1));
+ const departure=await page.evaluate(()=>({phase:DeckDemo.ports.state.phase,speed:DeckDemo.sailing.speed,foam:DeckDemo.spray.foam,trail:DeckDemo.spray.trail,travel:DeckDemo.sailing.travel,hour:DeckDemo.life.seconds/3600}));assert.equal(departure.phase,'departing');assert.ok(departure.speed>2);assert.ok(departure.foam+departure.trail>0);assert.equal(departure.hour,8);
+ await page.screenshot({path:'artifacts/v048-'+width+'-departure.png'});
+ for(let i=0;i<120&&await page.evaluate(()=>DeckDemo.fte.state.stage)!=='done';i++)await page.evaluate(()=>DeckDemo.advance(1));
+ const meeting=await page.evaluate(()=>({stage:DeckDemo.fte.state.stage,hour:DeckDemo.life.seconds/3600,meeting:DeckDemo.routine.meeting,contacts:DeckDemo.navigation.contacts}));assert.equal(meeting.stage,'done');assert.ok(meeting.hour>=8&&meeting.hour<8.05);assert.equal(meeting.meeting.phase,'gathering');assert.equal(meeting.contacts,0);
+ for(let i=0;i<40&&await page.evaluate(()=>DeckDemo.routine.meeting.phase)!=='open';i++)await page.evaluate(()=>DeckDemo.advance(1));assert.equal(await page.evaluate(()=>DeckDemo.routine.meeting.phase),'open');await page.locator('#morning-box').waitFor({state:'visible'});await page.screenshot({path:'artifacts/v048-'+width+'-meeting.png'});await page.locator('#morning-box [data-policy]:not(:disabled)').first().click();await page.evaluate(()=>DeckDemo.advance(0));await page.locator('#morning-box [data-event="no"]').click();assert.equal(await page.evaluate(()=>DeckDemo.routine.meeting.phase),'done');report.runs.push({width,departure,meeting});await page.close();}
+ assert.deepEqual(report.errors,[]);report.ok=true;}finally{fs.writeFileSync('artifacts/v048-browser.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});
