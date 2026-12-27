@@ -11,7 +11,7 @@ const {labels}=talk;
 const normalize=t=>t.replace(/[\p{P}\s]/gu,'');
 
 test('The offline book checks the revised watch, 16 × 1,000 distinct lines plus battle calls',()=>{
-  assert.deepEqual(Array.from(crew,c=>c.name),[...source.map(c=>c.name),'船长','岑舟',...Array.from(ctx.DeckRoster.reserve(),c=>c.name)]);
+  assert.deepEqual(Array.from(crew,c=>c.name),[...source.map(c=>c.name),'船长','吉布斯',...Array.from(ctx.DeckRoster.reserve(),c=>c.name)]);
   assert.equal(Object.keys(labels).length,41);
   assert.equal(Object.keys(extra).length,27);
   const unique=new Set();
@@ -53,7 +53,7 @@ test('Every captain order names its actual action and the opposite battery is ne
     ready:/战/,standDown:/取消|解除|撤|停止|结束/,anchor:/抛锚|下锚|落锚|放.*锚|锚放下/,
     weigh:/起.*锚|收.*锚|绞锚|锚绞|锚起/,solid:/实心弹/,fireball:/燃烧弹/,chain:/链弹/,
     cover:/隐蔽|躲好|躲藏|掩护/,port:/左/,starboard:/右/,both:/两|双|左右/,volley:/齐|同时开炮/,
-    helm:/舵|岑舟/,takeover:/舵/
+    helm:/舵|吉布斯/,takeover:/舵/
   };
   for(const [kind,pattern] of Object.entries(actions)){
     for(const text of crew[6].lines[kind]){

@@ -65,6 +65,7 @@ window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
     if(value)focus(duel.locked());else closeCamera();
   }
   function start(preset='duel',fresh=false){
+    if(s.fteActive)return flash('请先完成序航教学，再进行自由遭遇战。');
     if(fresh)restore(true);
     if(!duel.start(preset))return flash('请先修复船体或重新试航');
     if(!fresh&&preset==='duel'){

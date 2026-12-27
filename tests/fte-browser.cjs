@@ -1,0 +1,28 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
+fs.mkdirSync('artifacts',{recursive:true});
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});const report={runs:[],errors:[]};
+try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:width===390?844:900}});page.setDefaultTimeout(15000);page.on('pageerror',e=>report.errors.push(e.message));
+const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
+const tick=n=>page.evaluate(n=>DeckDemo.advance(n),n),stage=()=>page.evaluate(()=>DeckDemo.fte.state.stage),shot=async key=>page.screenshot({path:'artifacts/v038-'+width+'-'+key+'.png'});
+assert.deepEqual(await page.evaluate(()=>[DeckDemo.ships.state.current,DeckDemo.sim.crew.filter(c=>!c.ashore).length,DeckDemo.sailing.targetSail,DeckDemo.sim.crew[7].name]),['cutter2',2,.5,'吉布斯']);await shot('start');
+await page.locator('#fte-action').click();await tick(3);assert.equal(await page.evaluate(()=>DeckDemo.steering.engaged),true);
+await page.keyboard.down('d');await tick(4);await page.keyboard.up('d');assert.equal(await stage(),'handover');await shot('helm');
+await page.locator('#fte-action').click();await tick(3);assert.equal(await stage(),'cruise');assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),7);await tick(8);assert.equal(await stage(),'sail');assert.equal(await page.evaluate(()=>DeckDemo.sailing.sea),5);await shot('pursuit');
+await page.locator('#fte-action').click();await tick(2);assert.equal(await stage(),'pull');assert.equal(await page.evaluate(()=>DeckDemo.sailing.targetSail),.5);let working=false;
+for(let i=0;i<60&&await stage()==='pull';i++){await tick(.3);const now=await page.evaluate(()=>DeckDemo.rescue.tasks[6].kind==='sail'&&DeckDemo.rescue.tasks[6].working);if(now&&!working){working=true;await shot('pull');}}
+assert.ok(working,'captain visibly worked the sail');assert.equal(await stage(),'battle');assert.equal(await page.evaluate(()=>DeckDemo.sailing.targetSail),1);
+await page.locator('#fte-action').click();assert.equal(await page.locator('.fte-tactics button:disabled').count(),2);
+await page.evaluate(()=>{document.querySelector('#pause').click()});await page.locator('#fte-evade').click();
+await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>DeckDemo.fte.state.countdown),10,'pause freezes countdown');
+await tick(9.9);assert.equal(await stage(),'escape');await tick(.1);assert.equal(await stage(),'escapeCG');assert.equal(await page.evaluate(()=>DeckDemo.fte.state.countdown),0);await shot('escape-cg');
+await page.locator('#fte-cg-next').click();assert.equal(await stage(),'worldCG');await page.locator('#fte-cg-next').click();assert.equal(await stage(),'giftCG');await shot('gift-cg');await page.locator('#fte-cg-next').click();assert.equal(await stage(),'recruit');
+assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'nemesis');assert.equal(await page.evaluate(()=>DeckDemo.ships.state.owned.filter(x=>x==='nemesis').length),1);
+await page.evaluate(()=>{if(DeckDemo.paused)document.querySelector('#pause').click()});await page.locator('#fte-action').click();await tick(30);await page.locator('#port-choice-service').click();
+for(let i=0;i<4;i++){await page.locator('[data-contract-tab="reserve"]').click();await page.locator('#contract-candidates button').first().click();await page.locator('[id^="personnel-"]').filter({hasText:'招募 ·'}).first().click();await page.locator('#personnel-confirm').click();await page.evaluate(()=>DeckDemo.fte.update(0));}
+assert.equal(await stage(),'supply');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),420);
+await page.locator('#fte-action').click();await tick(30);await page.locator('#port-choice-service').click();await shot('supply');await page.locator('#buy-water-1').click();await page.evaluate(()=>DeckDemo.fte.update(0));assert.equal(await stage(),'mission');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),418);
+await page.locator('#fte-action').click();await tick(30);await page.locator('#port-choice-service').click();await page.locator('#accept-fish').click();await page.evaluate(()=>DeckDemo.fte.update(0));assert.equal(await stage(),'depart');
+await page.locator('#fte-action').click();for(let i=0;i<30&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';i++)await tick(10);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
+assert.equal(await page.evaluate(()=>DeckDemo.journal.select(DeckPassage.stages[1][0])),true);await tick(45);assert.equal(await stage(),'done');assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),6);await shot('complete');report.runs.push({width,history:await page.evaluate(()=>DeckDemo.fte.state.history),gold:await page.evaluate(()=>DeckDemo.ports.state.gold)});await page.close();}
+assert.deepEqual(report.errors,[]);report.ok=true;
+}catch(e){report.failure=e.stack;const p=browser.contexts().flatMap(c=>c.pages()).at(-1);if(p){report.state=await p.evaluate(()=>({fte:DeckDemo?.fte.state,crew:DeckDemo?.sim.crew[6],orders:DeckDemo?.orders,port:DeckDemo?.ports.state.phase})).catch(()=>null);await p.screenshot({path:'artifacts/v038-failure.png'});}throw e;}finally{fs.writeFileSync('artifacts/v038-fte'+(process.env.FTE_URL?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,7 @@
+{
+  "generator": "built-in image_gen",
+  "asset": "assets/fte/escape-v038.webp",
+  "prompt": "Use case: illustration-story. Create a wide cinematic hand painted pirate adventure game CG illustration, no text. A tiny wooden single-mast two-person cutter with one triangular cream sail fully raised escapes a distant black-sailed pirate ship in enormous storm waves. Exactly two small human sailors on the tiny cutter: captain in dark navy coat holding a sail rope at the mast, bearded first mate at stern wheel. The cutter surfs down a huge luminous turquoise wave into a break of warm sunlight, pursuing ship fading in dark rain behind. Rich painterly storybook pirate concept art, detailed ropes and wood, teal blue ocean, cinematic composition, adventurous relief rather than horror. Entire small boat visible, wide landscape 16:9. Original characters, no logos, no words.",
+  "source": "Original illustration generated for this version",
+  "arrival": "Existing project asset assets/ships/nemesis-v037.webp animated with CSS"
+}

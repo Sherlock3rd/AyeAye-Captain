@@ -201,9 +201,16 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     if(motion.state.compactRig){
       if(!motion.state.compactRigReady)return;
       const kind=isAnchor?'anchor':'sail',progress=kind+'Progress';
+      if(!isAnchor&&motion.state.fteCaptainSail){
+        const p={id:'main',deck:0,x:286,z:18,name:'主桅拉索'},id=6;
+        const job=take(id,key,p),working=arrived(id,job,dt);
+        show(id,p,'sail',working?'拉紧主帆索':'前往主桅','吉布斯掌舵 · 船长拉帆',key,state[progress],working);
+        if(!working)return;
+      }
       state[progress]=Math.min(1,state[progress]+dt/(key==='weigh'?6:isAnchor?3:2));
       if(state[progress]<1)return;
       if(isAnchor){motion.setAnchor(key==='anchor');anchor=null}else{motion.setSail(canvas[key]);sail=null}
+      if(!isAnchor&&motion.state.fteCaptainSail)forget(6,true);
       state[kind]=null;state[progress]=0;return;
     }
     if(!free.size)return;

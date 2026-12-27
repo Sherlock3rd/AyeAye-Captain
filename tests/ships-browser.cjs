@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 fs.mkdirSync('artifacts',{recursive:true});
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:900}}),report={ships:[],errors:[],screens:[],online:!!process.env.SHIPS_URL};
 page.on('pageerror',e=>report.errors.push(e.message));page.setDefaultTimeout(12000);
-const url=process.env.SHIPS_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;
+const url=process.env.SHIPS_URL||require('url').pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1';
 const snap=async name=>{await page.locator('#game-loading').waitFor({state:'hidden'});const f='artifacts/v037-'+name+(report.online?'-online':'')+'.png';await page.screenshot({path:f});report.screens.push(f)};
 async function start(){await page.goto(url);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.social.state.enabled=false;d.advance(18)});}
 try{

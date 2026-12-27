@@ -4,7 +4,7 @@ fs.mkdirSync('artifacts',{recursive:true});
  const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:900}}),report={ports:[],screens:[],errors:[]};
  page.on('pageerror',e=>report.errors.push(e.message));page.setDefaultTimeout(15000);
  try{
-  await page.goto(process.env.DOCKING_URL||require('url').pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
+  await page.goto(process.env.DOCKING_URL||require('url').pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1');await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
   await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.social.state.enabled=false;d.advance(35);d.shore.recall();d.advance(100)});
   assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
   // Fixture placement isolates threshold and handover; full natural routes are tested separately.
@@ -34,7 +34,7 @@ fs.mkdirSync('artifacts',{recursive:true});
    await page.waitForTimeout(150);assert.ok(await page.locator('#harbor-badge').isHidden());
   }
   // Sail a real route and deliberately wait after arrival before clicking dock.
-  await page.goto(require('url').pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
+  await page.goto(require('url').pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1');await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
   const waiting=await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.social.state.enabled=false;d.advance(35);d.shore.recall();d.advance(100);
    for(const i of [1,2,3,4]){if(!d.journal.select(DeckPassage.stages[i][0]))throw Error('route '+i);for(let k=0;k<40&&d.journal.state.target;k++)d.advance(12);if(d.journal.state.target)throw Error('route stalled '+i);}
    d.advance(30);return{contacts:d.navigation.contacts,phase:d.ports.state.phase,canDock:d.ports.canDock(),distance:DeckWorld.dist(d.sailing,DeckWorld.ports[1])};});

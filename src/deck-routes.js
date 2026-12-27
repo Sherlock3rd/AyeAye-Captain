@@ -157,7 +157,7 @@ function create(roster, clearance,{capstan=false}={}) {
   function addHelmsman(x=118,z=-22) {
     if (helmsman) return helmsman;
     if (!captain) addCaptain();
-    helmsman = {id:7,name:'岑舟',role:'helmsman',color:'#88deda',...point(-1,x,z),
+    helmsman = {id:7,name:'吉布斯',role:'helmsman',color:'#88deda',...point(-1,x,z),
       dir:1,dx:1,dz:0,moving:false,climbing:false,ordered:true,path:[]};
     crew.push(helmsman);
     return helmsman;
