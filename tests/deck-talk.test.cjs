@@ -185,3 +185,12 @@ test('Storm reports are tied to sea conditions and do not fire every simulation 
   sea.sea=0;tick(24);
   assert.equal(talk.log.filter(e=>e.kind==='storm').length,2);
 });
+
+test('Scripted tutorial blocks idle replies while retaining explicit teaching and restoring sandbox chatter',()=>{
+ const library=[0,1].map(id=>({name:'crew'+id,lines:{patrol:['patrol'],chat:['chat'],reply:['random reply']}}));
+ const talk=DeckTalk.create(library),crew=[0,1].map(id=>({id,deck:0,x:150+id,z:0})),tasks=crew.map(()=>({kind:'patrol'}));
+ const tick=()=>talk.update(.1,crew,tasks,[],{sea:0},{revision:0});
+ talk.setScripted(true);talk.respond(1,0);for(let i=0;i<300;i++)tick();assert.equal(talk.log.length,0);
+ talk.speak(0,'chat','teaching');talk.respond(1,0,'acknowledged');for(let i=0;i<100;i++)tick();assert.deepEqual(talk.log.map(e=>e.text).sort(),['acknowledged','teaching']);
+ talk.setScripted(false);for(let i=0;i<150;i++)tick();assert.ok(talk.log.some(e=>e.text==='random reply'));
+});

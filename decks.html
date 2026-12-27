@@ -8314,7 +8314,7 @@ function create(library){
       (active.kind==='leak'&&tasks[active.id].working||
        ['patch','fire','trim','pump','rescue'].includes(active.kind)&&!tasks[active.id].working)))active=null;
     for(const [id,e] of pending)if(now-e.time>(e.kind==='reply'?6:4.4))pending.delete(id);
-    if(!active&&!pending.size&&now>=nextIdle&&idle.length){
+    if(!scripted&&!active&&!pending.size&&now>=nextIdle&&idle.length){
       const id=idle[turn++%idle.length],p=crew[id];
       const friend=idle.find(j=>j!==id&&crew[j].deck===p.deck&&Math.hypot(crew[j].x-p.x,(crew[j].z||0)-(p.z||0))<110);
       const chat=friend!==undefined;
@@ -8326,6 +8326,7 @@ function create(library){
     // Queued answers play in order, one at a time.
     for(let r=0;r<replies.length;r++){
       const q=replies[r];
+      if(scripted&&!q.text){replies.splice(r--,1);continue;}
       if(now>q.at+q.ttl){replies.splice(r--,1);continue}
       if(now<q.at)break;
       const pq=rank[q.kind]??6,answering=active&&active.id===q.to&&q.kind==='reply';
@@ -8348,7 +8349,7 @@ function create(library){
   }
   function cancel(){active=null;live.clear();pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
   // Queue an answer from `id` to `to` once the current line has finished.
-  function respond(id,to,text=null,kind='reply',delay=1,ttl=6){if(library[id]&&id!==to)replies.push({at:now+delay,id,to,text,kind,ttl})}
+  function respond(id,to,text=null,kind='reply',delay=1,ttl=6){if(scripted&&!text)return;if(library[id]&&id!==to)replies.push({at:now+delay,id,to,text,kind,ttl})}
   return {setScripted(value){scripted=value;cancel()},update,cancel,speak,respond,log,get active(){return active},get visible(){return [...live.values()].sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial)}};
 }
 function urgency(kind){return ['critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
