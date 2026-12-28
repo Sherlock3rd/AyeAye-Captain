@@ -39,6 +39,15 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
  function recall(){
   if(!state.port||!ports.safe()||state.urgent)return false;
   const urgent=state.recalling;state.recalling=true;state.urgent=urgent;state.conversations=[];state.service=null;state.talking=null;
+  // An idle sailor can have just received a shore route at the end of
+  // update(), before walk() marks them ashore on the following frame.
+  // Cancel the plan while still on the ship; otherwise preserve the current
+  // walkway and turn back at its next junction.
+  for(const a of state.actors){
+   if(a.node==='ship'&&!sim.crew[a.id].portAway&&a.path.length){
+    a.path=[];a.destination='ship';a.moving=false;a.action='留船待命';
+   }
+  }
   const pending=state.actors.filter(a=>sim.crew[a.id].portAway&&!sim.crew[a.id].ashore&&!rescue.state.tasks[a.id]?.injured);
   state.recallSpeech=[{id:6,text:urgent?'别磨蹭了！所有人立刻跑回船上！':'收拾东西，回船集合！',start:state.clock,until:state.clock+4.5}];
   const replies=urgent?['是，船长！这就跑！','酒杯放下了！马上到！','收到！别落下，跟我跑！','来了来了，栈桥上让一让！']:['收到，沿原路回船。','这就收拾，船上见。','告辞了，下次靠港再聊！'];

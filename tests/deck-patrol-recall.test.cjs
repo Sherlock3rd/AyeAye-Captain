@@ -14,6 +14,20 @@ test('nearby contact changes patrol to intercept; safe harbor cancels pursuit wi
  const {v,motion}=fleet(),s=v.spawn();Object.assign(motion.state,{north:s.north+1800,east:s.east});v.update(.1);assert.equal(s.behavior,'intercept');Object.assign(motion.state,{north:0,east:0});const prev={...s};v.update(.1);assert.equal(s.behavior,'patrol');assert.ok(W.dist(prev,s)<3);
 });
 function shoreAt(port){const sim={crew:Array.from({length:16},(_,id)=>({id,name:'crew'+id})),order(){}},rescue={state:{tasks:sim.crew.map(()=>({}))}},ports={state:{docked:port},safe:()=>true,leave(){this.state.docked=null}},shore=S.create({sim,rescue,ports});shore.update(0);for(let i=0;i<1400;i++)shore.update(.05);return {shore,sim,ports,rescue};}
+test('recall cancels a scheduled walk on the exact frame shore leave starts after restoring departure',()=>{
+ for(const fleetOffset of [0,-520])for(const delay of [0,1,1.05,1.73,4.65]){
+  const sim={crew:Array.from({length:16},(_,id)=>({id})),order(){}},rescue={state:{tasks:sim.crew.map(()=>({}))}};
+  const ports={state:{docked:'a',fleetOffset},safe:()=>true,leave(){this.state.docked=null}};
+  const shore=S.create({sim,rescue,ports});
+  shore.update(0);
+  if(delay)shore.update(delay);
+  if(delay===1)assert.ok(shore.state.actors[0].path.length,'the trip was just assigned');
+  assert.ok(shore.recall());
+  for(let t=0;ports.state.docked&&t<2400;t++)shore.update(.05);
+  assert.equal(ports.state.docked,null,'departure at '+delay+' seconds, offset '+fleetOffset);
+  assert.ok(sim.crew.every(c=>!c.portAway));
+ }
+});
 test('second recall keeps current path, accelerates return, delivers reactions and boards everyone in both ports',()=>{
  for(const port of ['a','b']){let normal=0,urgent=0;for(const fast of [false,true]){const {shore,sim,ports}=shoreAt(port);assert.ok(shore.recall());const positions=shore.state.actors.map(a=>[a.x,a.z,JSON.stringify(a.path)]);assert.equal(shore.state.urgent,false);if(fast){assert.ok(shore.recall());assert.equal(shore.recall(),false);assert.deepEqual(shore.state.actors.map(a=>[a.x,a.z,JSON.stringify(a.path)]),positions);assert.ok(shore.state.recallSpeech.some(q=>q.id!==6&&q.text.includes('！')));}
  let t=0;for(;t<100&&ports.state.docked;t+=.05){shore.update(.05);for(const a of shore.state.actors)assert.ok(G.walkable(port,a));}assert.equal(ports.state.docked,null);assert.ok(sim.crew.every(c=>!c.portAway));assert.equal(shore.state.urgent,false);if(fast)urgent=t;else normal=t;}assert.ok(urgent<normal*.6,JSON.stringify({port,normal,urgent}));}
