@@ -16,25 +16,172 @@ function muzzle(x,side,deck){
   const p=DeckGuns.playerMuzzle({x,side,deck},beam);
   return new THREE.Vector3(p.x,p.y,p.z);
 }
+// Reusable iron, smoke and brine. One instanced solid pass and one soft
+// camera-facing pass service a whole battery, including overlapping volleys.
+function effects(parent,name,capacity=2304){
+  const T=THREE;
+  const solid=new T.InstancedMesh(new T.IcosahedronGeometry(.5,1),new T.MeshBasicMaterial(),capacity);
+  const mist=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 vUv;
+      varying vec4 tint;
+      void main(){
+        vUv=uv;
+        tint=vec4(instanceColor,instanceMatrix[2].z);
+        vec4 center=modelViewMatrix*vec4(instanceMatrix[3].xyz,1.);
+        center.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader:`
+      varying vec2 vUv;
+      varying vec4 tint;
+      void main(){
+        vec2 p=(vUv-.5)*2.;
+        float r=dot(p,p);
+        float feather=1.-smoothstep(.03,1.,r);
+        gl_FragColor=vec4(tint.rgb,feather*feather*tint.a);
+        #include <colorspace_fragment>
+      }`
+  }),Math.max(96,capacity>>2));
+  solid.name=name;mist.name=name+' · mist';
+  for(const m of [solid,mist]){
+    m.frustumCulled=false;m.count=0;m.visible=false;
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(m);
+  }
+  const ink=new T.Color(),stamp=new T.Object3D(),matrix=new T.Matrix4(),yAxis=new T.Vector3(0,1,0);
+  const vec=new T.Vector3(),base=new T.Vector3(),trail=new T.Vector3(),normal=new T.Vector3();
+  function begin(){solid.count=mist.count=0;solid.visible=mist.visible=false;}
+  function end(){
+    for(const m of [solid,mist]){
+      m.visible=m.count>0;
+      if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
+    }
+  }
+  function puff(x,y,z,w,h,c,alpha){
+    if(alpha<.005||w<.02||h<.02||mist.count>=mist.instanceMatrix.count)return;
+    mist.setMatrixAt(mist.count,matrix.makeScale(w,h,alpha).setPosition(x,y,z));
+    mist.setColorAt(mist.count++,ink.set(c));
+  }
+  function oval(x,y,z,w,h,d,c,dx=0,dy=1,dz=0){
+    if(solid.count>=solid.instanceMatrix.count||min(w,h,d)<.05)return;
+    stamp.position.set(x,y,z);stamp.scale.set(w,h,d);
+    stamp.quaternion.setFromUnitVectors(yAxis,vec.set(dx,dy,dz).normalize());
+    stamp.updateMatrix();solid.setMatrixAt(solid.count,stamp.matrix);
+    solid.setColorAt(solid.count++,ink.set(c));
+  }
+  function streak(p,q,width,col){
+    const l=p.distanceTo(q);
+    oval((p.x+q.x)*.5,(p.y+q.y)*.5,(p.z+q.z)*.5,width,l+width*.6,width,col,q.x-p.x,q.y-p.y,q.z-p.z);
+  }
+  function flash(p,d,t,seed){
+    if(t>.94)return;
+    const k=max(0,1-t/.205);
+    if(k){
+      const len=17+105*t;
+      oval(p.x+d.x*len*.46,p.y+d.y*len*.46,p.z+d.z*len*.46,14*k,len,14*k,0xffe2a1,d.x,d.y,d.z);
+      for(let i=0;i<15;i++){
+        const a=i*2.4+seed,rad=k*4.4,reach=(.22+.047*i)*len;
+        oval(p.x+d.x*reach+cos(a)*rad,p.y+d.y*reach+sin(a)*rad,p.z+d.z*reach+sin(a*2)*rad,
+          3.5*k,12*k,3.5*k,i%2?0xff8025:0xfff598,d.x+.3*cos(a),d.y+.3*sin(a),d.z+.28*sin(a*2));
+      }
+      puff(p.x,p.y,p.z,80,80,0xff933c,.9*k);
+      puff(p.x+d.x*len,p.y+d.y*len,p.z+d.z*len,45,45,0xffd465,.85*k);
+    }
+    for(let i=0;i<13;i++){
+      const a=i*2.4+seed,u=t/(.62+(i%6)*.06);
+      if(u>=1)continue;
+      const r=(2+u*15),along=(2+u*(21+i%4*6)),size=11+u*36;
+      const x=p.x+d.x*along+cos(a)*r,y=p.y+d.y*along+u*u*24+sin(a)*r,z=p.z+d.z*along+sin(1.6*a)*r;
+      puff(x,y,z,size,size*1.12,i%3?0xd7d4c5:0x746965,.49*(1-u));
+      if(t<.29){
+        const l=3+95*t;
+        oval(p.x+d.x*l+cos(a)*r*1.6,p.y+d.y*l+sin(a)*r*1.6,p.z+d.z*l+sin(1.6*a)*r*1.6,
+          2*(1-u),7*(1-u),2*(1-u),i%3?0xffab38:0xfff4bf,d.x+cos(a)*.55,d.y+sin(a)*.55,d.z+sin(1.6*a)*.55);
+      }
+    }
+  }
+  function projectile(ammo,t,seed,at){
+    const fire=ammo==='fireball',chain=ammo==='chain';
+    const p=base.copy(at(t)),a=t*15+seed;
+    function iron(x,y,z,w){
+      oval(x,y,z,w,w,w,fire?0xff6223:0x141928);
+      oval(x-w*.13,y+w*.34,z+w*.05,w*.74,w*.31,w*.73,fire?0xffdc62:0x536572);
+      oval(x-w*.19,y+w*.44,z+w*.06,w*.4,w*.13,w*.4,fire?0xfff3c2:0xaba899);
+    }
+    if(chain){
+      const r=min(10,t*70);
+      normal.copy(at(max(0,t-.025))).sub(p);normal.y=0;normal.normalize();
+      const dx=r*cos(a)*normal.z,dy=r*sin(a),dz=-r*cos(a)*normal.x;
+      for(const k of [-1,1])iron(p.x+k*dx,p.y+k*dy,p.z+k*dz,6.6);
+      if(r>.01)oval(p.x,p.y,p.z,1.85,2*r,1.85,0xa9bec6,dx,dy,dz);
+    }else iron(p.x,p.y,p.z,fire?9.1:8.3);
+    if(fire)puff(p.x,p.y,p.z,32,32,0xff8b1c,.9);
+    // Short, fading trail along earlier samples of this same flight.
+    trail.copy(p);
+    for(let i=1;i<=10;i++){
+      const k=i/10,back=t-(fire?.018:.011)*i;
+      if(back<0)break;
+      const q=at(back),w=(fire?11:3.4)*(1-k*.91);
+      if(fire){
+        puff(q.x,q.y+5*k,q.z,w*3,w*3,k<.4?0xffbe40:0xe95025,.79*(1-k));
+        streak(trail,q,w,k<.4?0xffdc65:k<.75?0xff8028:0xb73d2d);
+      }else if(i<=5)streak(trail,q,w*.72,i<3?0xe0cc9c:0xacb5b0);
+      else puff(q.x,q.y,q.z,8,8,0xd0dfde,.46*(1-k));
+      trail.copy(q);
+    }
+    if(t<.94){
+      p.copy(at(0));normal.copy(at(.002)).sub(p).normalize();
+      flash(p,normal,t,seed);
+    }
+  }
+  function splash(x,z,t,seed,surfaceAt,ammo='solid',scale=1){
+    if(t<0||t>=1.07)return;
+    const u=t/1.07,y=surfaceAt(x,z),fire=ammo==='fireball';
+    const ring=(5+44*Math.sqrt(u))*scale,fade=(1-u)**1.25;
+    // The broken foam perimeter conforms to the wave triangles individually.
+    for(let i=0;i<24;i++){
+      const a=seed+2*PI*i/24,c=cos(a),s=sin(a),r=ring*(1+.065*sin(i*7+seed));
+      const px=x+c*r,pz=z+s*r,level=surfaceAt(px,pz);
+      oval(px,level+1,pz,(3+i%3)*fade*scale,r*.31*(.7+.3*sin(i*3))+1,2*fade*scale,
+        i%3?0xe5fffc:0x86d9eb,-s,0,c);
+      if(i%3===0)puff(px,level+2,pz,17*scale,9*scale,0xc9f6ef,.55*fade);
+    }
+    // Primary jet, tilted crown, ballistic droplets and soft vapour.
+    for(let i=0;i<34;i++){
+      const a=i*2.4+seed,c=cos(a),s=sin(a),lifetime=.54+(i%8)*.065,v=t/lifetime;
+      if(v>=1)continue;
+      const tight=i<9,r=(3+v*(tight?12:21+9*(i%4)))*scale;
+      const h=(tight?47+(i%5)*7:17+i%7*5)*4*v*(1-v)*scale;
+      const w=(tight?9:4.3)*(1-v*.88)*scale;
+      const col=i%4?0xf0fffe:0x92e4f2;
+      const px=x+r*c,pz=z+r*s;
+      oval(px,y+2+h,pz,w,w*(tight?2.8:1.8),w,col,c*.45,1-1.55*v,s*.45);
+      if(i%2===0)puff(px,y+h*.83,pz,24*scale,33*scale,col,.54*(1-v));
+      if(i%3===0&&v<.68){
+        const l=h*.8+6;
+        oval(x+c*r*.46,y+l*.46,z+s*r*.46,w*1.4,l,w*1.45,0xc2f1f4,c*.29,1,s*.29);
+      }
+    }
+    puff(x,y+6,z,scale*(52+u*44),36*scale,0xddffff,fade);
+    if(fire)puff(x,y+u*45,z,78,78,u<.17?0xffb255:0xdfddd3,fade);
+  }
+  function seaPoint(s,p){
+    const a=s.heading*PI/180,n=p.north-s.north,e=p.east-s.east;
+    return new T.Vector3(310+n*cos(a)+e*sin(a),p.y,e*cos(a)-n*sin(a));
+  }
+  function flight(s,q){projectile(q.ammo,q.age,q.id*2.4,t=>seaPoint(s,DeckGuns.point(q,t)));}
+  function hitWater(s,p,age,seed,ammo,scale){
+    const q=seaPoint(s,p);
+    splash(q.x,q.z,age,seed,(x,z)=>DeckWaves.surface(s,x,z),ammo,scale);
+  }
+  return {begin,end,solid,mist,projectile,flight,splash,hitWater,puff,oval,streak};
+}
 function create(world,surfaceAt=()=>-72,getState=()=>({heading:0,north:0,east:0})){
   const T=THREE,shots=[];
   const state={fired:0,active:0,lastAmmo:null,lastVolley:0,splashes:0};
-  // All ammunition shares one draw call. Room for several overlapping
-  // two-sided volleys, even when the previous water columns are still up.
-  const fx=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),4096);
-  fx.name='Outgoing broadside';fx.frustumCulled=false;
-  fx.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  fx.visible=false;fx.count=0;
-  world.root.parent.add(fx);
-  const body=new T.Object3D(),ink=new T.Color();
+  const plume=effects(world.root.parent,'Outgoing broadside',4096),fx=plume.solid;
   const spot=new T.Vector3(),offset=new T.Vector3(),up=new T.Vector3();
-  let count=0;
-  function box(x,y,z,w,h,d,c,a=0,b=0,r=0){
-    if(count>=fx.instanceMatrix.count||min(w,h,d)<.06)return;
-    body.position.set(x,y,z);body.rotation.set(a,b,r);body.scale.set(w,h,d);
-    body.updateMatrix();fx.setMatrixAt(count,body.matrix);
-    fx.setColorAt(count++,ink.set(c));
-  }
   function toWorld(p,velocity=false){const s=getState(),a=s.heading*PI/180,x=p.x-(velocity?0:310),z=p.z;return new T.Vector3(x*cos(a)-z*sin(a)+(velocity?0:s.north),p.y,x*sin(a)+z*cos(a)+(velocity?0:s.east));}
   function toView(p){const s=getState(),a=s.heading*PI/180,n=p.x-s.north,e=p.z-s.east;return new T.Vector3(310+n*cos(a)+e*sin(a),p.y,e*cos(a)-n*sin(a));}
   function launch(volley){
@@ -82,105 +229,25 @@ function create(world,surfaceAt=()=>-72,getState=()=>({heading:0,north:0,east:0}
     }
     s.age=end;
   }
-  function flash(s){
-    const {age:t,seed,side,ammo}=s;
-    const {x,y,z}=spot.copy(toView(s.start)).add(offset);
-    if(t<.24){
-      const k=1-t/.24,reach=12+56*t;
-      box(x,y,z+side*reach,13*k,13*k,reach*2,0xfff6ce);
-      for(let i=0;i<8;i++){
-        const a=i*PI/4+seed,r=5+32*t;
-        box(x+r*cos(a),y+r*sin(a),z+side*(reach+i%3*5),
-          7*k,7*k,(30-4*(i%4))*k,i%2?rounds[ammo].flash:0xff8425,
-          -side*.34*sin(a),side*.34*cos(a),a);
-      }
-    }
-    for(let i=0;i<15;i++){
-      const a=i*2.4+seed,u=t/(.8+.115*(i%6));
-      if(u>=1)continue;
-      const r=4+u*20,w=(6+18*u)*(1-u*u);
-      const c=u<.14?0x725a4e:i%3?0xb0aeab:0xe1dac6;
-      box(x-17*t+r*cos(a),y+27*t+r*sin(a),z+side*(6+u*(16+i%6*7)),
-        w,w,w,c,u,a,a+u);
-      if(t<.44){
-        const d=4+82*t;
-        box(x+d*cos(a),y+d*sin(a)-80*t*t,z+side*(11+t*(40+i%5*19)),
-          2,2,7*(1-t/.44),i%3?0xffad38:0xfff4be,-side*.5*sin(a),side*.5*cos(a));
-      }
-    }
-  }
-  function airborne(s){
-    const {age:t,ammo,seed}=s;
-    const {x,y,z}=at(s,t).addScaledVector(offset,max(0,1-t*t));
-    function iron(dx,dy,w){
-      box(x+dx,y+dy,z,w,w,w,0x161823,t*4,seed,t*5);
-      box(x+dx,y+dy+.41*w,z,w*.68,w*.42,w*.68,0x657587,0,t*6);
-    }
-    if(ammo==='chain'){
-      // The two weights leave the muzzle together and unfold as they spin.
-      const span=min(13,1+84*t),a=seed+12*t,dx=span*cos(a),dy=span*sin(a);
-      iron(dx,dy,5.3);iron(-dx,-dy,5.3);
-      for(let j=-4;j<=4;j++)
-        box(x+dx*j/5,y+dy*j/5,z,span*.23,1.65,1.65,j%2?0x3f424d:0xffdc92,0,0,a);
-      return;
-    }
-    const fire=ammo==='fireball';
-    if(fire){
-      box(x,y,z,8.3,8.3,8.3,0xff6217,t*4,seed,t*7);
-      box(x,y,z,9.4,6,9.4,0xffefa0,t*7,seed,t*5);
-    }else iron(0,0,7.1);
-    const n=fire?18:9;
-    for(let i=1;i<=n;i++){
-      const u=i/n,a=t-i*.014;
-      if(a<0)break;
-      const p=at(s,a).addScaledVector(offset,max(0,1-a*a));
-      const w=(fire?8:3)*(1-u*.85);
-      const c=fire?(u<.3?0xffffaf:u<.54?0xffac24:u<.8?0xff491b:0x723734):
-        (u<.45?0xffda8b:0xd3e2e0);
-      box(p.x,p.y+(fire?u*5*sin(seed+i+t*16):0),p.z,w,w,fire?w:3.7,c,0,0,i+t);
-    }
-  }
-  function splash(s){
-    const {x,z}=toView(s.impact.point);
-    const t=s.age-s.impact.at,y=surfaceAt(x,z);
-    const fire=s.ammo==='fireball',chain=s.ammo==='chain';
-    const u=t/1.08;
-    for(let i=0;i<24;i++){
-      const a=i*2.4+s.seed,r=5+u*40;
-      const dx=chain?(i%2?10:-10):0;
-      const v=t/(.62+.083*(i%6));
-      if(v<1){
-        const w=(1-v)*(4+i%4),height=4*v*(1-v)*(22+(i%5)*7);
-        box(x+dx+cos(a)*24*v,y+height,z+sin(a)*24*v,
-          w,w*2.2,w,fire&&v<.23?0xffcb64:i%3?0x94efef:0xfffff2,0,0,-.5*cos(a));
-      }
-      const b=i*PI/12;
-      box(x+cos(b)*r,y+.8,z+sin(b)*r,3*(1-u),2*(1-u),r*.22,0xbef6fa,0,-b);
-      if(fire&&i<9){
-        const w=11*(1-u*u);
-        box(x+cos(a)*r*.5,y+6+u*54,z+sin(a)*r*.5,w,w,w,0xdddcd4,u,a,u+a);
-      }
-    }
-  }
   function draw(dt,mode){
     const step=Number.isFinite(dt)&&dt>0?dt:0;
-    count=0;
-    up.set(0,1,0).applyQuaternion(world.root.quaternion);
+    plume.begin();up.set(0,1,0).applyQuaternion(world.root.quaternion);
     for(let i=shots.length-1;i>=0;i--){
       const s=shots[i];
       if(step)advance(s,step);
       if(s.impact&&s.age-s.impact.at>=1.08){shots.splice(i,1);continue}
       if(+mode>s.deck)continue;
-      // The exploded inspection view lifts decks without changing the arc.
       offset.copy(up).multiplyScalar(world.levels[s.deck].base.position.y+32*s.deck);
-      if(!s.impact)airborne(s);else splash(s);
-      if(s.age<1.38)flash(s);
+      if(!s.impact)plume.projectile(s.ammo,s.age,s.seed,t=>at(s,t).addScaledVector(offset,max(0,1-t*t)));
+      else{
+        const p=toView(s.impact.point);
+        plume.splash(p.x,p.z,s.age-s.impact.at,s.seed,surfaceAt,s.ammo);
+      }
     }
-    fx.visible=count>0;fx.count=count;
-    if(count){fx.instanceMatrix.needsUpdate=true;fx.instanceColor.needsUpdate=true}
+    plume.end();
   }
   function reset(){
-    shots.length=0;fx.count=0;fx.visible=false;
+    shots.length=0;plume.begin();
     Object.assign(state,{fired:0,active:0,lastAmmo:null,lastVolley:0,splashes:0});
   }
   // Aimed shots are integrated by the two-ship simulation. Keep the
@@ -195,5 +262,5 @@ function create(world,surfaceAt=()=>-72,getState=()=>({heading:0,north:0,east:0}
   }
   return {state,launch,draw,reset,track,resolve,mesh:fx};
 }
-return {create,muzzle};
+return {create,muzzle,effects};
 })();

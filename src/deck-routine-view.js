@@ -24,7 +24,7 @@ vote.oncancel=e=>{e.preventDefault();foldMeeting()};
 function meetingDraw(){
  const m=s.meeting,active=['gathering','open'].includes(m.phase);
  // A pending vote belongs on deck. Keep it intact while visiting a port.
- const away=motion.state.docked||document.body.classList.contains('fishing-mode');
+ const away=motion.state.docked||!!motion.state.vortex||document.body.classList.contains('fishing-mode');
  morningOpen.hidden=!active||away;morningOpen.textContent=m.phase==='open'?'朝会 · '+(m.decision?'事件抉择':'抽今日安排'):'朝会 '+(m.present||0)+'/'+(m.expected||0);
  if(m.phase==='open'&&seenDay!==m.day&&!away){seenDay=m.day;meetingExpanded=true}
  meeting.hidden=!meetingExpanded||away||!active&&!m.eventResult;

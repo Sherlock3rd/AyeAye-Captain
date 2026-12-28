@@ -186,13 +186,50 @@ function brig(parent,blackSails=false){
   for(const x of [-124,100])for(const z of [-30,30]){const lantern=new T.Mesh(new T.BoxGeometry(4,7,4),lampMat);lantern.position.set(x,-3,z);enemyLamps.add(lantern);const pool=new T.Mesh(new T.PlaneGeometry(32,18),new T.MeshBasicMaterial({color:'#ffbc63',transparent:true,opacity:.18,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(x,-17,z*.7);enemyLamps.add(pool);}
   cabinLight.userData.lamps=enemyLamps;
   const originals=Array.from({length:hull.count},(_,i)=>{const m=new T.Matrix4();hull.getMatrixAt(i,m);return m});
+  // Identify the dark bore by its actual instance. Its outer face, not
+  // the centre of the decorative frame, is the launch anchor.
+  const barrels={};
+  for(const gun of DeckGuns.ship){
+    const tip=DeckGuns.enemyMuzzle(gun);
+    const part=(z,d)=>originals.findIndex(({elements:e})=>
+      e[12]===tip.x&&e[13]===tip.y&&e[14]===z&&e[10]===d);
+    const index=part(tip.z-gun.side,2);
+    if(index<0)throw Error('Missing bore '+gun.key);
+    barrels[gun.key]={index,gun,tip,tube:gun.deck?-1:part(gun.side*38,24)};
+  }
+  const bore=new T.Matrix4(),muzzlePoint=new T.Vector3(),boreAxis=new T.Vector3();
+  function muzzle(gun,s){
+    const {index}=barrels[gun.key];
+    hull.getMatrixAt(index,bore);bore.premultiply(hull.matrixWorld);
+    muzzlePoint.set(0,0,gun.side*.5).applyMatrix4(bore);
+    boreAxis.set(0,0,gun.side).transformDirection(bore);
+    const p=DeckTactics.offset(s,muzzlePoint.x-310,muzzlePoint.z),a=s.heading*rad;
+    return {...p,y:muzzlePoint.y,axis:{north:boreAxis.x*cos(a)-boreAxis.z*sin(a),
+      east:boreAxis.x*sin(a)+boreAxis.z*cos(a),y:boreAxis.y}};
+  }
+  // The two exposed pursuit guns pivot on deck. Transform both the tube
+  // and the bore about the same trunnion, preserving all eight ports.
+  function train(gun,aim,amount){
+    const {index,tube,tip}=barrels[gun.key];
+    if(tube<0||gun.deck)return;
+    const joint=new T.Vector3(tip.x,tip.y,tip.z-gun.side*12);
+    const forward=new T.Vector3(0,0,gun.side),goal=joint.clone();
+    goal.z+=gun.side*6*amount;goal.y+=4*amount;
+    const dir=hull.worldToLocal(aim.clone()).sub(goal).normalize();
+    const q=new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(forward,dir),amount);
+    const swivel=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(goal)
+      .multiply(new T.Matrix4().makeTranslation(-joint.x,-joint.y,-joint.z));
+    for(const i of [index,tube])hull.setMatrixAt(i,new T.Matrix4().multiplyMatrices(swivel,originals[i]));
+    hull.instanceMatrix.needsUpdate=true;
+  }
   const floor=x=>x<-100?8:x<-82?-18+26*(-82-x)/18:-18;const people=Array.from({length:8},(_,i)=>{const m=DeckPerson(body,[4,1,13,2,8,11,14,5][i]);m.sword=group(m.parts.armR);batch(m.sword,p=>{p(0,3,-5,2,10,2,'#705135');p(0,11,-5,2,12,1,'#d2d5c6');});return m;});
   function crewDraw(actors,time,side=1,tied=false){for(let i=0;i<people.length;i++){const m=people[i],a=actors?.[i];m.root.visible=!a?.dead;const moving=!!a?.moving,step=moving?Math.sin(time*10+i)*.55:0;const x=a?.x??(-100+(i%4)*62),z=a?.z??(i<4?-22:22);m.root.position.set(x,floor(x),z);m.sword.visible=tied;m.root.rotation.y=a?.heading??(z>0?0:Math.PI);for(const p of Object.values(m.parts))p.rotation.set(0,0,0);m.parts.legL.rotation.x=step;m.parts.legR.rotation.x=-step;m.parts.armL.rotation.x=-step*.7;m.parts.armR.rotation.x=step*.7;if(tied||['repair','fire','attack'].includes(a?.node)){m.parts.armR.rotation.x=-.8+Math.sin(time*7+i)*.4;m.parts.armL.rotation.x=-.5;}}}
-  return {body,mast,flags,yards,panels,posts,stubs,cross,tiller,falls,hull,originals,cabinLight,shipAnchor,door,people,crewDraw,floor};
+  return {body,mast,flags,yards,panels,posts,stubs,cross,tiller,falls,hull,originals,barrels,muzzle,train,cabinLight,shipAnchor,door,people,crewDraw,floor};
 }
 function create(scene,world,sailors){
   const anchor=group(scene),boat=brig(anchor);
   anchor.name='赤隼号';anchor.visible=false;
+  const ordnance=DeckSalvo.effects(scene,'Duel cannonballs');
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),2500);
   mesh.frustumCulled=false;mesh.visible=false;mesh.name='Duel effects';
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);
@@ -214,40 +251,11 @@ function create(scene,world,sailors){
     stamp.quaternion.setFromUnitVectors(forward,v.copy(b).sub(a).normalize());emit(c);
   }
   function clouds(d,s){
-    for(const q of d.shots){
-      const a=local(s,q.start),e=local(s,q.end),t=q.age/q.duration;
-      const fire=q.ammo==='fireball',chain=q.ammo==='chain';
-      const bright=fire?0xff7b28:chain?0x95f2ff:q.ours?0xffd575:0xff8f55;
-      if(q.age<.92){
-        const k=q.age/.92;
-        for(let j=0;j<13;j++){
-          const r=(5+25*k),w=(1-k)*(9+j%5*2);
-          const col=k<.18?(j%2?bright:0xfffbe8):j%2?0x989394:0xd1c9bc;
-          box(310+a.x+cos(j*2.4)*r,q.y0+sin(j*2.4)*r+32*k,a.z+q.side*(8+17*k),w,w,w,col,j*k,k,j);
-        }
-      }
-      for(let j=0;j<16;j++){
-        const u=t-j*.014/q.duration;if(u<0)break;
-        const x=310+a.x+(e.x-a.x)*u,z=a.z+(e.z-a.z)*u,y=q.y0+(q.y-q.y0)*u+4*u*(1-u)*q.lift;
-        if(j===0&&chain){
-          const off=cos(q.age*14)*11,h=sin(q.age*14)*11;
-          for(const sign of [-1,1])box(x+off*sign,y+h*sign,z,7,7,7,0x202432,q.age,0,sign);
-          box(x,y,z,23,2,2,0xc0e4e9,0,0,q.age*14);
-        }else{
-          const k=j===0?11:(fire?9:7)*(1-j/16);
-          box(x,y,z,k,k,k,!j?(fire?0xfff0a0:0x211d31):j<=6?bright:fire?0xf53d16:0xcbe8e9,j,t*4,j);
-        }
-        if(j){
-          lineEnd.set(x,y,z);
-          const radius=(fire?6:4.2)*(1-j/16);
-          bar(lineStart,lineEnd,radius,radius,j<3?0xfff6c1:j<10?bright:0xdcf3ff);
-        }
-        lineStart.set(x,y,z);
-      }
-    }
+    for(const q of d.shots)ordnance.flight(s,q);
     for(const e of d.effects){
-      const p=local(s,e),u=e.age/1.07,splash=e.kind==='splash';
-      if(!splash&&u<.36){
+      if(e.kind==='splash'){ordnance.hitWater(s,e,e.age,e.seed,e.ammo);continue;}
+      const p=local(s,e),u=e.age/1.07;
+      if(u<.36){
         // Hot timber splinters radiate from the exact last point of the
         // ballistic arc. Only a missed shot throws up a water column.
         const k=1-u/.36;
@@ -262,10 +270,10 @@ function create(scene,world,sailors){
       for(let j=0;j<25;j++){
         const t=j*2.4+e.seed,k=1-u,r=5+u*(30+j%7*5);
         const y=4*u*k*(24+j%7*8);
-        const size=(splash?7:12)*k;
-        const c=splash?(j%2?0x7bddec:0xe1ffff):u<.18?(j%3?0xff9723:0xfff4b0):
+        const size=12*k;
+        const c=u<.18?(j%3?0xff9723:0xfff4b0):
           j%3?0x6f5551:j%2?0x3c2629:0xac997e;
-        box(310+p.x+r*cos(t),e.y+y,p.z+r*sin(t),size,size*(splash?1.7:1),size,c,j,t,u);
+        box(310+p.x+r*cos(t),e.y+y,p.z+r*sin(t),size,size,size,c,j,t,u);
       }
     }
   }
@@ -332,6 +340,7 @@ function create(scene,world,sailors){
   let lastTime=0,lastFoe=null,scarCount=-1,lastScar=null;
   const rudderPhysics=DeckPhysics.create();
   function draw(d,s,mode,crew,tasks){
+    ordnance.begin();
     n=0;speechHeads.clear();mesh.visible=false;anchor.visible=d.active&&mode==='ship';
     if(!anchor.visible)return;
     const f=d.foe,r=(f.heading-s.heading)*rad,t=s.time;
@@ -368,8 +377,11 @@ function create(scene,world,sailors){
     }
     for(const flag of boat.flags)flag.rotation.y=sin(t*4)*.17;
     anchor.updateMatrixWorld(true);
-    const muzzleWorld={},bearing=s.heading*rad;
-    for(const gun of DeckGuns.ship){const m=DeckGuns.enemyMuzzle(gun),p=new T.Vector3(m.x,m.y,m.z).applyMatrix4(boat.body.matrixWorld),x=p.x-310,z=p.z;muzzleWorld[gun.key]={north:s.north+x*cos(bearing)-z*sin(bearing),east:s.east+x*sin(bearing)+z*cos(bearing),y:p.y};}
+    const muzzleWorld={};
+    for(const gun of DeckGuns.ship){
+      const m=boat.muzzle(gun,s),p=local(f,m);
+      muzzleWorld[gun.key]={...m,fore:p.x,beam:p.z};
+    }
     Object.defineProperty(f,'renderMuzzles',{value:muzzleWorld,writable:true,configurable:true,enumerable:false});
     for(const scar of f.scars||[]){
       if(scar.age>8)continue;
@@ -387,7 +399,7 @@ function create(scene,world,sailors){
         box(v.x+cos(i*4)*12-u*27,v.y+u*95,v.z+sin(i)*9,w,w*1.36,w,c,i,u,i+u);
       }
     }
-    clouds(d,s);
+    clouds(d,s);ordnance.end();
     mesh.count=n;mesh.visible=!!n;
     if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
   }

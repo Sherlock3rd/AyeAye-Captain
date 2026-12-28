@@ -42,7 +42,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const d=shore.dialogue(r);
   clearInput();
   DeckDialogueWindow.mount(chat,{kind:'shore',id:r.id,name:d.title,title:ports.port().name,
-    text:d.lines.join(''),art:DeckPortArt[r.home]||DeckPortArt.harbor,
+    text:d.lines.join(''),
     label:d.service?'办理事务':'结束交谈',showLabel:!!d.service,tap:!d.service,
     onNext(){chat.close();if(d.service)shore.go(d.service)}
   });
@@ -70,7 +70,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const fte=window.DeckDemo?.fte,step=fte?.state.stage;const transferring=step==='transfer';$('shore-transfer').hidden=step!=='switch';$('shore-ship-overview').hidden=!!fte?.active();
   if(active&&fte?.active()){
    const quay=DeckHarborGeometry.layout(ports.state.docked).quayZ,dock=['switch','transfer','transferCG','nemesisCG','returnDock','welcome','crewCG'].includes(step),target=dock?{panX:-260,panZ:quay-66,zoom:stage.clientWidth<600?.99:1.12,tilt:.6}:['landing','tavern','crew','world','mission'].includes(step)?{panX:-38,panZ:137,zoom:stage.clientWidth<600?1.08:1.32,tilt:stage.clientWidth<600?.73:.54}:null;
-   if(step==='welcome')Object.assign(target,{panX:0,panZ:quay,zoom:2,tilt:.7});
+   if(step==='welcome')Object.assign(target,{panX:-352,panZ:quay-6,zoom:stage.clientWidth<600?2.68:3.45,tilt:.79});
    if(transferring)Object.assign(target,{panX:-250,panZ:quay+20,zoom:2.8,tilt:.72,yaw:Math.PI+.12});else if(target)target.yaw=harborYaw()+(dock?.32:.26);
    if(step!==bar.dataset.cameraStep&&target){Object.assign(orbit,target);bar.dataset.cameraStep=step;}
   }
@@ -96,12 +96,14 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   if(!ports.state.docked||!town()||!shore.state.actors[6])return;
   const captain=shore.state.actors[6],clock=shore.state.clock;
   const w=stage.clientWidth,h=stage.clientHeight,project=(x,z,y)=>{const p=point(x,z,y).project(camera);return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1}};
+  const recalling=shore.state.recalling;
+  captainTag.hidden=recalling;
   const cp=project(captain.x,captain.z,38);captainTag.style.left=clamp(cp.x,42,w-42)+'px';captainTag.style.top=clamp(cp.y,110,h-155)+'px';captainTag.classList.toggle('offscreen',!cp.visible);captainTag.textContent=cp.visible?'▼ 船长':'◎ 船长';
   const occupied=[{x:clamp(cp.x,42,w-42)-38,y:clamp(cp.y,110,h-155)-28,w:76,h:28}],overlap=(a,b)=>a.x<b.x+b.w+4&&a.x+a.w+4>b.x&&a.y<b.y+b.h+4&&a.y+a.h+4>b.y;
   const compact=w<600&&smooth.zoom<1.66,centre=project(0,100,7);
   for(const {id,b,line}of signs){
    const q=shore.locations[id],p=project(q.x,q.z+24,7);
-   b.hidden=!p.visible||p.y<100||p.y>h-150;line.style.display='none';if(b.hidden)continue;
+   b.hidden=recalling||!p.visible||p.y<100||p.y>h-150;line.style.display='none';if(b.hidden)continue;
    const bw=b.offsetWidth,bh=b.offsetHeight;let placed=null;
    // At phone scale place signs outside the skyline, with a fine leader to
    // the real door. The direction follows the rotated town, not its map axes.
@@ -134,6 +136,22 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const lines=shore.state.recallSpeech.filter(q=>q.start<=shore.state.clock&&q.until>shore.state.clock),line=lines.at(-1);
   $('shore-recall-line').hidden=!line;$('shore-recall-line').textContent=line?(sim.crew[line.id]?.name||'船长')+'：'+line.text:'';
   if(shore.state.recalling){speechNodes.forEach(e=>e.hidden=true);lines.slice(-2).forEach((q,i)=>{const a=shore.state.actors[q.id];if(!sim.crew[q.id].portAway)return;const p=project(a.x,a.z,44);if(!p.visible||p.y<120||p.y>h-170)return;const house=islandsView.buildings.find(b=>b.port===ports.state.docked&&b.id===a.node.replace(/Inside$/,''));if(a.node.endsWith('Inside')&&!house?.open)return;speak(speechNodes[i],p,w,sim.crew[q.id].name,q.text);});}
+  // Test the final sizes of the speech balloons against the sign layout,
+  // including the captain, the preceding reply and the bottom action bar.
+  for(const node of speechNodes){
+   if(node.hidden)continue;
+   const r=node.getBoundingClientRect();
+   let spot=null;
+   for(const dz of [0,-r.height-8,r.height+12,-2*r.height-14]){
+    for(const dx of [0,r.width*.65,-r.width*.65]){
+     const t={x:clamp(r.x+dx,6,w-r.width-6),y:r.y+dz,w:r.width,h:r.height};
+     if(t.y>112&&t.y+t.h<h-bar.offsetHeight-20&&!occupied.some(b=>overlap(t,b))){spot=t;break;}
+    }
+    if(spot)break;
+   }
+   if(!spot){node.hidden=true;continue;}
+   node.style.left=spot.x+spot.w/2+'px';node.style.top=spot.y+spot.h+'px';occupied.push(spot);
+  }
   $('shore-title').textContent=ports.port().name;$('shore-status').textContent=shore.state.recalling?(shore.state.urgent?'正在跑步登船':'正在召回')+' · 岸上剩余 '+remaining+' 人':captain.action;
   $('shore-recall').textContent=shore.state.urgent?'全速返船中':shore.state.recalling?'立刻回船！':'召回登船 · 收锚';$('shore-recall').disabled=shore.state.urgent;
   $('shore-recall').classList.toggle('urgent',shore.state.urgent);

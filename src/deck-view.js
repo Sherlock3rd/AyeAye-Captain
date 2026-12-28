@@ -146,6 +146,7 @@ function manifest(group){
 $('other-watch').onclick=()=>manifest(1-watch);
 $('aboard').textContent=sim.crew.filter(c=>!c.ashore).length+' 人';
 manifest(0);
+let kraken,krakenView;
 let w,h,viewportChanged=false,clock=0,selected=captain.id,mode='ship',follow=false,paused=false,cardCamera=null;
 let cameraRevision=0;
 let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
@@ -529,6 +530,19 @@ function advance(step){
       talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);fte.update(step);return;
     }
     fte?.update(step);
+    if(!practice&&!kraken.active())kraken.natural(krakenAvailable());
+    if(kraken.active()){
+      kraken.update(step);krakenView.sea();
+      if(['lift','tear','lost'].includes(kraken.state.phase))return;
+      // The whirlpool drags the ship. The helm holds its bearing and the
+      // crew continue to patch the exact boards struck by the tentacles.
+      clock+=step;living.routine.advanceDescents(step);sim.update(step);wind.update(step,s,false);
+      motion.update(step,systems.drive*damage.state.speedFactor*.16,wind.state);
+      channel.separate(s);current.update(s);damage.update(step);
+      flooding.update(step,s);
+      rescue.update(step,modules,flood,damage,wind);orders.update(step);
+      return;
+    }
     ports.update(step);if(motion.state.docked){
       clock+=step;living.routine.advanceDescents(step);shore.update(step);sim.update(step);helm.update(step,0,s,false,null);
       s.environment=DeckWorld.environment(s.north,s.east,s.time);
@@ -592,15 +606,16 @@ function advance(step){
   }
 }
 function frame(dt,snap=false){
-  if(flood.sunk&&checkpoint?.available){recoverDeparture();return;}
+  if(flood.sunk&&checkpoint?.available&&!kraken.active()){recoverDeparture();return;}
   cutter.restore();
   fte?.update(0);
-  const step=paused||document.querySelector('dialog[open]')?0:dt*battle.speed;
+  const step=paused||DeckLoading.opening||document.querySelector('dialog[open]')?0:dt*(kraken.active()||fte.active()?1:battle.speed);
   const s=motion.state;
   // Service conversations pause decisions, not the harbor's water surface.
   if(step===0&&!paused&&s.docked&&dt>0)motion.update(dt,0,wind.state);
-  const ticks=Math.ceil(step/(combat.active?1/30:.13));
+  const ticks=Math.ceil(step/(combat.active||kraken.active()?1/30:.13));
   for(let i=0;i<ticks;i++)advance(step/ticks);
+  krakenView.sea();
   battle.sync(mode);
   flooding.syncSurface(s);
   const pose=flooding.pose(s);
@@ -641,49 +656,11 @@ function frame(dt,snap=false){
   updateHud();instruments();
   bridge.draw(step);
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
-  const cameraOwner=ports.state.docked?'harbor:'+ports.state.docked:living.fishing.stats.active?'fishing:'+(living.fishing.stats.phase==='landed'):cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
+  krakenView.cameraFrame(w,h);
+  const cameraOwner=kraken.active()?'kraken':ports.state.docked?'harbor:'+ports.state.docked:living.fishing.stats.active?'fishing:'+(living.fishing.stats.phase==='landed'):cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result),dt,{modal:!!document.querySelector('dialog[open]'),harbor:!!ports.state.docked});
-  camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();
-  // Use a separate camera for the dialogue backdrop so picking and helm
-  // control still use the player's own view when the paper is dismissed.
-  const marker=fte?.atSea()&&document.getElementById('fte-briefing').open
-    ?document.getElementById('dialogue-indicator'):null;
-  renderer.render(scene,marker?briefingCamera(marker):camera);
-}
-const dialogueCamera=new T.OrthographicCamera(),dialogueHead=new T.Vector3();
-function briefingCamera(marker){
- const portrait=w<h,cam=dialogueCamera;
- cam.copy(camera,false);
- const cutterClose=['helm','handover'].includes(fte.state.stage);
- if(cutterClose){
-  // In short landscape windows the helm controls normally reserve most
-  // of the height. The paused scene can use the space above the sheet.
-  const fit=portrait?min(w/417,h/576):min(w/495,h/388);
-  cam.zoom=fit*(cam.right-cam.left)/w;
- }else if(portrait)cam.zoom*=.82;
- const dx=(cam.right-cam.left)*(portrait ? .145 : .095)/cam.zoom;
- const dy=(cam.top-cam.bottom)*(portrait ? .28 : .148)/cam.zoom;
- // Keep the cutter in the same place when the underlying gameplay view
- // has just made space for its controls.
- if(cutterClose){
-  cam.updateProjectionMatrix();cam.updateMatrixWorld();
-  const ship=cutter.root.localToWorld(dialogueHead.set(305,-6,0)).project(cam);
-  const left=ship.x*(cam.right-cam.left)/(2*cam.zoom);
-  const up=ship.y*(cam.top-cam.bottom)/(2*cam.zoom);
-  cam.left+=left;cam.right+=left;cam.bottom+=up;cam.top+=up;
- }
- cam.left-=dx;cam.right-=dx;cam.bottom-=dy;cam.top-=dy;
- cam.updateProjectionMatrix();cam.updateMatrixWorld();
- const actor=sailors[Number(marker.dataset.actorId)];
- marker.hidden=true;
- if(actor?.root.visible){
-  const p=actor.parts.body.localToWorld(dialogueHead.set(0,25,0)).project(cam);
-  const x=(p.x+1)*w/2,y=(1-p.y)*h/2-7;
-  if(Math.abs(p.z)<=1&&x>Math.max(28,w*(portrait ? .40 : .33))&&x<w-30&&y>58&&y<h*.60){
-   marker.style.left=x+'px';marker.style.top=y+'px';marker.hidden=false;
-  }
- }
- return cam;
+  camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();krakenView.controls(w,h);
+  renderer.render(scene,camera);
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
@@ -721,6 +698,7 @@ function hit(x,y){
   return hits.sort((a,b)=>abs(a.z)-abs(b.z))[0];
 }
 function tap(x,y){
+  if(krakenView?.tap(x,y))return;
   if(ports.state.docked){shoreView.tap(x,y);return;}if(motion.state.fteOcean)return;
   if(flood.sinking||duel.locked()||combat.result)return;
   if(cardCamera)return;
@@ -856,8 +834,7 @@ const ships=DeckShips.create({ports,sim,rescue,motion,orders,wind,notify:flash,o
  shore.state.port=null;shore.update(0);$('aboard').textContent=sim.crew.filter(c=>!c.ashore).length+' 人';
  $('monitor-toggle').querySelector('span').textContent=ship.name;
  $('wreck').querySelector('strong').textContent=ship.name+' 已沉没';
- const art=$('game-loading').querySelector('img');art.src=DeckShipImages[ship.id];art.alt=ship.name+'船只立绘';
- $('game-loading').querySelector('small').textContent=ship.name+' / 东行航程';
+ DeckLoading.ship(ship.id,ship.name);
  document.title='Aye Aye Captain / 是的，船长 · '+ship.name;
 }});
 const shipView=DeckShipsView({ships,ports,sim,clearInput(){keys.clear();command.clear()}});
@@ -921,7 +898,7 @@ $('release').onclick=()=>{};
 $('pause').onclick=setPause;$('follow').onclick=setFollow;
 $('plus').onclick=()=>magnify(1.25);$('minus').onclick=()=>magnify(.8);$('fit').onclick=reset;
 $('help').onclick=()=>{keys.clear();manual.showModal()};
-stage.addEventListener('wheel',e=>{e.preventDefault();magnify(exp(-clamp(e.deltaY,-180,180)*.0018),e.clientX,e.clientY)},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();if(kraken.active())return;magnify(exp(-clamp(e.deltaY,-180,180)*.0018),e.clientX,e.clientY)},{passive:false});
 stage.oncontextmenu=e=>e.preventDefault();
 const pointers=new Map();
 // Mouse: drag orbits, right-drag or Shift-drag pans (unchanged).
@@ -949,7 +926,7 @@ stage.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
   if(Math.hypot(x-p.sx,y-p.sy)>4)p.moved=true;
-  if(!p.moved){return}
+  if(!p.moved||kraken.active()){return}
   if(ports.state.docked){
     p.x=x;p.y=y;
     if(p.touch&&touches().length>=2){const now=pinchState();if(pinch&&now&&pinch.span>0){shoreView.magnify(now.span/pinch.span,now.mx,now.my);shoreView.pan(now.mx-pinch.mx,now.my-pinch.my);}pinch=now;}
@@ -991,6 +968,12 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=touches().length>=2?pinchState():null;if(!touches().length)touchLock=false};
 addEventListener('keydown',e=>{
+ if(kraken.active()){
+  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target.closest?.('button')&&['Space','Enter'].includes(e.code))return;
+  if(!kraken.state.scripted&&/^[1-8]$/.test(e.key)){e.preventDefault();krakenView.shoot(+e.key-1);}
+  if(e.code==='Space'&&kraken.state.phase!=='lost'){e.preventDefault();setPause();}
+  return;
+ }
  if(motion.state.fteActive&&['KeyB','KeyR'].includes(e.code))return;
  if(ports.state.docked&&e.key!==' '&&e.key!=='Escape')return;
   if(cardCamera&&e.code==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();living.routine.social.leaveCaptain();focusCards(false);return}
@@ -1020,7 +1003,64 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
-const fte=DeckFTE({camera,scene,world,cutter,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput(){keys.clear();command.clear()}});
+const encounterURL=new URLSearchParams(location.search);
+const practice=encounterURL.has('sandbox')&&encounterURL.has('kraken');
+function krakenAvailable(){
+ return !fte.active()&&!kraken.active()&&!ports.state.docked&&ports.state.phase==='sailing'&&
+  motion.state.shipId!=='cutter2'&&!flood.sinking&&!cardCamera&&!living.fishing.stats.active&&
+
+  !duel.all.some(d=>d.state.active)&&!document.querySelector('dialog[open]')&&life.state.stock.ammo>=16;
+}
+kraken=DeckKraken.create({motion,modules,
+ muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld),
+ canUse:g=>life.state.stock.ammo>0&&!(g.deck===1&&modules.some(p=>p.side===g.side&&p.x===g.x&&p.band===0&&p.grade===2&&!p.patched)),
+ onFire(g,q){life.change('ammo',-1,'炮击克拉肯');DeckAudio.effect('cannon');},
+ onStrike(part){
+  damage.hit(part.side,part,2);rescue.impact(part);DeckAudio.effect('cannon');
+ },
+ onHit(arm){if(!arm.hp)DeckAudio.effect('splash');},
+ onPhase(phase,k){
+  if(phase==='warning'){
+   keys.clear();command.clear();pointers.clear();pinch=null;touchLock=false;
+   if(!k.scripted){
+    if(mode!=='ship'||follow)view('ship');
+    command.debug(false);talk.cancel();
+    // Stop off-duty movement before a breach can dispatch these same
+    // sailors to a repair. Suspended crew descend before accepting work.
+    living.routine.social.finish('克拉肯逼近，立即归岗');
+    for(const id of [...living.routine.jobs.keys()])living.routine.cancel(id);
+    journal.record('海面出现漩涡，克拉肯逼近。','danger');
+   }
+  }else if(phase==='tear')DeckAudio.effect('cannon');
+  else if(phase==='rise'||phase==='retreat'||phase==='lift')DeckAudio.effect('splash');
+ },
+ onEnd(result,scripted){
+  if(scripted)return;
+  if(result==='escaped'){
+   journal.record('击退克拉肯的 '+kraken.state.total+' 根触手，成功脱险。','combat');
+   flash('克拉肯退入深海 · 恢复航行');
+  }else if(result==='lost'){
+   motion.state.speed=0;journal.record('克拉肯折断了龙骨，船只沉没。','danger');
+  }
+ }
+});
+krakenView=DeckKrakenView({scene,camera,world,motion,kraken,paused:()=>paused,pause:setPause,retry:recoverDeparture});
+$('spawn-kraken').onclick=()=>{
+ if(krakenAvailable())kraken.start({practice});
+ else flash('需在海上自由航行并备有 16 发炮弹。也可选择海怪练习。',true);
+};
+$('practice-kraken').onclick=()=>{location.search='?sandbox=1&kraken=6';};
+function practiceStart(){
+ const number=Number(encounterURL.get('kraken'));
+ Object.assign(ports.state,{docked:null,phase:'sailing',berth:null});
+ Object.assign(motion.state,DeckWorld.lane(3920,0),{heading:31,docked:false,anchored:false,harborHold:false,sail:1,targetSail:1,speed:7});
+ Object.assign(helm.state,{heading:31,course:31});shore.state.port=null;
+ for(const p of sim.crew)p.portAway=false;
+ life.state.seconds=12*3600;Object.assign(living.routine.state.meeting,{day:life.state.day,phase:'done'});
+ voyage.state.ships.length=0;shore.update(0);
+ kraken.start({practice:true,count:number||undefined});
+}
+const fte=DeckFTE({camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput(){keys.clear();command.clear()}});
 const checkpoint=DeckCheckpoint.create({storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},notify:flash,
  capture:()=>({ports:ports.state,ships:ships.state,motion:motion.state,crew:sim.crew,life:life.state,journal:journal.state,passage:journal.passage.state,voyage:voyage.state,fleetHistory:duel.history,fte:fte.state,systems:systems.parts,wind:wind.state,flood,modules,damage:damage.snapshot(),rescue:rescue.state,steering:helm.state,routine:living.routine.state}),
  apply(d){
@@ -1035,12 +1075,13 @@ const checkpoint=DeckCheckpoint.create({storage:{getItem:k=>localStorage.getItem
   document.title='Aye Aye Captain / 是的，船长 · '+ships.current().name;
   flash('已回到'+ports.port().name+'，恢复离岛前的出航存档。');
  }});
-ports.beforeLeave=()=>checkpoint.save(ports.state.docked);
+ports.beforeLeave=()=>practice||checkpoint.save(ports.state.docked);
 let recovering=false;
 function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();command.clear();location.reload();}
 $('restart').textContent='返回上次出航点';$('restart').onclick=recoverDeparture;
-checkpoint.restore();
-window.DeckDemo={checkpoint,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+if(practice)practiceStart();else checkpoint.restore();
+if(!fte.atSea())DeckLoading.ship(ships.current().id,ships.current().name);
+window.DeckDemo={checkpoint,kraken,krakenView,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
@@ -1065,5 +1106,6 @@ function loop(now){
   const dt=clamp((now-prev)/1000,0,.13);prev=now;
   if(!document.hidden&&!contextLost)frame(dt);window.DeckAudio?.update(window.DeckDemo);requestAnimationFrame(loop);
 }
-frame(0,true);requestAnimationFrame(loop);window.DeckLoading?.ready();
+frame(0,true);requestAnimationFrame(loop);
+DeckLoading.ready().then(()=>fte.begin());
 })();

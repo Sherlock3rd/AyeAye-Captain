@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 fs.mkdirSync('artifacts',{recursive:true});
 const executable=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const prefix='artifacts/v049-fte'+(process.env.FTE_URL?'-online':'');
+const prefix='artifacts/v050-fte'+(process.env.FTE_URL?'-online':'');
 const sequence={escapeCG:[7,6],giftCG:[102,6,102],transferCG:[7,6],nemesisCG:[7,6],crewCG:[102,8,6,7],worldCG:[100,6,100,7]};
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(executable)?executable:undefined,args:['--enable-unsafe-swiftshader']});const report={runs:[],illustrations:[],errors:[]};
 try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:width===390?844:900},reducedMotion:'reduce'});page.setDefaultTimeout(30000);page.on('pageerror',e=>report.errors.push(e.message));
@@ -9,15 +9,40 @@ const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.
 const dismiss=async()=>{if(await page.locator('#fte-briefing').isVisible())await page.locator('#fte-briefing-next').evaluate(b=>b.click());};await page.addLocatorHandler(page.locator('#fte-briefing'),dismiss);const tick=async n=>{await dismiss();return page.evaluate(n=>DeckDemo.advance(n),n)},stage=()=>page.evaluate(()=>DeckDemo.fte.state.stage),shot=async key=>page.screenshot({path:prefix+'-'+width+'-'+key+'.png'});
 assert.deepEqual(await page.evaluate(()=>[DeckDemo.ships.state.current,DeckDemo.sim.crew.filter(c=>!c.ashore).length,DeckDemo.sailing.targetSail,DeckDemo.sim.crew[7].name]),['cutter2',2,.5,'吉布斯']);await shot('start');
 assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),6);await tick(.1);assert.equal(await page.evaluate(()=>DeckDemo.steering.engaged),true);
-await dismiss();await page.keyboard.down('d');await tick(4);await page.keyboard.up('d');assert.equal(await stage(),'handover');await shot('helm');
-await page.locator('#handover').click();await tick(3);assert.equal(await stage(),'cruise');assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),7);await tick(12);assert.equal(await stage(),'sail');assert.equal(await page.evaluate(()=>DeckDemo.sailing.sea),5);await shot('pursuit');
-await page.locator('#helm-toggle').click();await page.locator('[data-order="sail100"]').click();await tick(2);assert.equal(await stage(),'pull');assert.equal(await page.evaluate(()=>DeckDemo.sailing.targetSail),.5);let working=false;
+const noGuide=async()=>{assert.equal(await page.locator('.fte-target').count(),0);assert.ok(await page.locator('#fte-focus').isHidden());};
+await dismiss();await page.keyboard.down('d');await tick(3.2);assert.equal(await stage(),'helm');await tick(2);await page.keyboard.up('d');assert.equal(await stage(),'handover');await noGuide();await shot('helm');
+await page.locator('#handover').click();await tick(2);assert.equal(await stage(),'handover');await noGuide();await tick(3.1);assert.equal(await stage(),'cruise');assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),7);await tick(12.1);assert.equal(await stage(),'sail');assert.equal(await page.evaluate(()=>DeckDemo.sailing.sea),5);await shot('pursuit');
+await page.locator('#helm-toggle').click();await page.locator('[data-order="sail100"]').click();
+await tick(1);assert.equal(await stage(),'sail');await noGuide();assert.equal(await page.evaluate(()=>DeckDemo.sailing.targetSail),.5);let working=false;
+for(let i=0;i<18&&await stage()==='sail';i++){
+ await tick(.3);
+ if(await page.evaluate(()=>DeckDemo.rescue.tasks[6].kind==='sail'&&DeckDemo.rescue.tasks[6].working))working=true;
+}
+assert.equal(await stage(),'pull');await noGuide();
 for(let i=0;i<60&&await stage()==='pull';i++){await tick(.3);const now=await page.evaluate(()=>DeckDemo.rescue.tasks[6].kind==='sail'&&DeckDemo.rescue.tasks[6].working);if(now&&!working){working=true;await shot('pull');}}
 assert.ok(working,'captain visibly worked the sail');assert.equal(await stage(),'battle');assert.equal(await page.evaluate(()=>DeckDemo.sailing.targetSail),1);
+await dismiss();if(!await page.locator('#combat').isVisible())await page.locator('#helm-toggle').click();
 await page.locator('#combat').click();assert.ok(await page.locator('#maneuvers [data-order="engage"]').isDisabled());
 await page.evaluate(()=>{document.querySelector('#pause').click()});await page.locator('#maneuvers [data-order="evade"]').click();
+await tick(2);assert.equal(await stage(),'battle');await noGuide();await tick(3.1);assert.equal(await stage(),'escape');
 await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>DeckDemo.fte.state.countdown),10,'pause freezes countdown');
-await tick(3.5);assert.ok(await page.evaluate(()=>{const d=DeckDemo,p=DeckTactics.local(d.sailing,d.voyage.ships.find(q=>q.id==='fte-pirate'));return p.x<0&&p.z<0;}),'FTE enemy remains behind port quarter');await shot('cannon');await tick(3);await shot('pursuit-gap');await tick(3.4);assert.equal(await stage(),'escape');const chase=await page.evaluate(()=>{const q=DeckDemo.fte.performance.state;return {history:q.history,shots:q.shots.map(p=>({result:p.result})),range:q.range,startRange:q.startRange}});assert.ok(chase.range>chase.startRange+30,'full sail opens distance');assert.equal(chase.shots.length,3);assert.ok(chase.shots.every(p=>p.result==='miss'));report.chase=chase;await tick(.1);assert.equal(await stage(),'escapeCG');assert.equal(await page.evaluate(()=>DeckDemo.fte.state.countdown),0);await shot('escape-cg');
+await tick(3.5);assert.ok(await page.evaluate(()=>{const d=DeckDemo,p=DeckTactics.local(d.sailing,d.voyage.ships.find(q=>q.id==='fte-pirate'));return p.x<0&&p.z<0;}),'FTE enemy remains behind port quarter');await shot('cannon');await tick(3);await shot('pursuit-gap');await tick(3.4);assert.equal(await stage(),'escape');const chase=await page.evaluate(()=>{const q=DeckDemo.fte.performance.state;return {history:q.history,shots:q.shots.map(p=>({result:p.result})),range:q.range,startRange:q.startRange}});assert.ok(chase.range>chase.startRange+30,'full sail opens distance');assert.equal(chase.shots.length,3);assert.ok(chase.shots.every(p=>p.result==='miss'));report.chase=chase;await tick(.1);assert.equal(await stage(),'kraken');
+const phase=()=>page.evaluate(()=>DeckDemo.kraken.state.phase);
+assert.equal(await phase(),'warning');await noGuide();await page.waitForTimeout(1200);
+await tick(3);await shot('whirlpool');assert.ok(await page.evaluate(()=>DeckDemo.sailing.vortex.amount>.95));
+await tick(2.3);assert.equal(await phase(),'rise');await shot('arms');
+await tick(2.55);assert.equal(await phase(),'lift');await shot('hoist');
+await tick(1.23);assert.equal(await phase(),'tear');await shot('tear');
+assert.ok(await page.evaluate(()=>{
+ const d=DeckDemo,m=d.krakenView.model.hull;
+ return d.kraken.state.scripted&&d.world.root.visible&&!m.source.visible&&m.parts.length===2&&
+  m.parts.every(p=>p.visible&&p.children.length>0&&Math.abs(p.position.x)>100);
+}),'only the pursuing brig breaks apart in the first voyage');
+await tick(2.3);assert.equal(await stage(),'escapeCG');
+assert.equal(await page.evaluate(()=>DeckDemo.kraken.state.result),'pursuer');
+assert.equal(await page.evaluate(()=>DeckDemo.fte.state.countdown),0);
+await page.locator('#fte-cg .dialogue-stage:not(.waiting-for-art)').waitFor();
+await noGuide();await shot('escape-cg');
 const finishCG=async()=>{
  const key=await stage(),actors=sequence[key];
  const intro=await page.evaluate(()=>Object.values(DeckCinematicArt).map(p=>p.src).every((s,i,a)=>
@@ -25,6 +50,7 @@ const finishCG=async()=>{
  assert.ok(intro,'all six paintings are distinct and playable offline');
  for(const [index,actor] of actors.entries()){
   assert.equal(await stage(),key);
+  await page.locator('#fte-cg .dialogue-stage:not(.waiting-for-art)').waitFor();await noGuide();
   // Rotate and resize with the current line still on screen. Returning to
   // 390 x 844 before clicking keeps the second voyage a phone-only run.
   const sizes=width===390?[[320,568],[844,390],[667,375],[768,1024],[390,844]]:[[1440,900]];
@@ -37,19 +63,18 @@ const finishCG=async()=>{
     const p=DeckCinematicArt[key],line=DeckDialogueWindow.spoken(),action=find('#fte-cg-next');
     const inside=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1&&e.scrollWidth<=e.clientWidth+1};
     const art=image.getBoundingClientRect(),sheet=find('.story-copy').getBoundingClientRect(),button=action.getBoundingClientRect();
-    const title=find('.dialogue-caption').getBoundingClientRect();
-    const verified=image.getAttribute('src')===p.src&&image.alt===p.alt&&find('.fte-scene-heading span').textContent===p.title;
+    const verified=image.getAttribute('src')===p.src&&image.alt===p.alt&&el.getAttribute('aria-label')===p.title;
     // The skewed ribbon projects past its text box by design. Check its actual words.
     const controls=[...el.querySelectorAll('.story-copy,.story-copy p,.dialogue-caption,.dialogue-ribbon>*,#fte-cg-next')];
     return {key,width:innerWidth,actor:+el.dataset.actorId,voice:line?.id,artWidth:image.naturalWidth,artHeight:image.naturalHeight,
-     label:action.textContent,verified,tip:find('.dialogue-caption small').textContent,words:!!line&&line.text===find('.dialogue-words').textContent,
-     portrait:+find('.dialogue-actor').dataset.artId,clear:art.top>=title.bottom-1&&art.height>=innerHeight*.17&&art.bottom<=sheet.top+1&&art.width>=innerWidth*.55&&getComputedStyle(image).objectFit==='contain',
+     label:action.textContent,verified,tip:!!find('.dialogue-caption'),words:!!line&&line.text===find('.dialogue-words').textContent,
+     portrait:+find('.dialogue-actor').dataset.artId,clear:Math.abs(art.top)<1&&Math.abs(art.left)<1&&art.height>=innerHeight-1&&art.width>=innerWidth-1&&getComputedStyle(image).objectFit==='cover'&&sheet.bottom<=innerHeight+1,
      scroll:find('.dialogue-words').scrollHeight>find('.dialogue-words').clientHeight+1,fits:inside(image)&&controls.every(inside),missed:[image,...controls].filter(e=>!inside(e)).map(e=>[e.className||e.tagName,e.scrollWidth,e.clientWidth]),
      active:action.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2))};
    },key);
    const why=JSON.stringify(view);
    assert.equal(view.actor,actor,why);assert.equal(view.portrait,actor,why);assert.equal(view.voice,actor,why);
-   assert.equal(view.tip,(index+1)+' / '+actors.length,why);
+    assert.equal(view.tip,false,why);
    assert.ok(view.artWidth>=1280&&view.artWidth/view.artHeight>1.68&&view.artWidth/view.artHeight<1.86,why);
    assert.ok(view.words&&view.verified&&view.clear&&view.fits&&view.active,why);
    report.illustrations.push(view);
@@ -66,7 +91,7 @@ const finishCG=async()=>{
  }
  assert.notEqual(await stage(),key);
 };
-await finishCG();assert.equal(await stage(),'landing');await tick(4);assert.equal(await stage(),'tavern');
+await finishCG();assert.equal(await stage(),'landing');await tick(4);assert.equal(await stage(),'landing');await tick(1.2);assert.equal(await stage(),'tavern');
 await page.evaluate(()=>{if(DeckDemo.paused)document.querySelector('#pause').click()});await tick(3);await page.locator('#game-loading').waitFor({state:'hidden'});await page.locator('#shore-camera').click();await page.waitForTimeout(1000);await shot('two-ships');
 assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'cutter2');assert.equal(await page.evaluate(()=>DeckDemo.fte.harborPair.flagship.visible),true);
 await page.locator('#shore-places summary').click();await page.locator('#shore-go-crew').click();await tick(30);await page.locator('#port-choice-inheritance').click();assert.equal(await stage(),'giftCG');await shot('gift');await finishCG();assert.equal(await stage(),'returnDock');
@@ -76,7 +101,7 @@ const inventory=await page.evaluate(()=>({...DeckDemo.life.stock}));await page.l
 assert.equal(await page.evaluate(()=>DeckDemo.fte.startTransfer()),false,'repeat transfer rejected');await tick(3);await page.waitForTimeout(180);await shot('transfer');report.transfer=await page.evaluate(()=>({actors:DeckDemo.shore.state.actors.slice(6,8),crew:DeckDemo.sim.crew.slice(6,8).map(c=>({ashore:c.ashore,portAway:c.portAway})),puppets:DeckDemo.shoreView.puppets.slice(6,8).map(m=>({visible:m.root.visible,position:m.root.position.toArray(),children:m.root.children.map(c=>({visible:c.visible,scale:c.scale.toArray()}))}))}));assert.equal(await stage(),'transfer');
 const halfway=await page.evaluate(()=>DeckDemo.shore.state.actors[6].x);assert.ok(halfway < -200&&halfway > -400,'crate carrier traverses real quay');
 await tick(3.1);assert.equal(await stage(),'transferCG');assert.equal(await page.evaluate(()=>DeckDemo.sailing.north),-520,'actual ship occupies B berth');assert.equal(await page.evaluate(()=>DeckDemo.sailing.heading),180,'Nemesis faces open departure water');assert.deepEqual(await page.evaluate(()=>({...DeckDemo.life.stock})),inventory,'transfer preserves every resource');await shot('transfer-cg');await finishCG();assert.equal(await stage(),'nemesisCG');await shot('nemesis-cg');await finishCG();assert.equal(await stage(),'welcome');
-assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),2);await dismiss();await tick(4);await page.waitForTimeout(1000);await shot('welcome-walking');
+assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),2);await dismiss();await tick(2.6);await page.waitForTimeout(180);await shot('welcome-walking');
 assert.ok(await page.evaluate(()=>DeckDemo.shore.state.residents.find(r=>r.home==='crew').welcome));
 for(let i=0;i<20&&await stage()==='welcome';i++)await tick(5);assert.equal(await stage(),'crewCG');await shot('crew-cg');await finishCG();assert.equal(await stage(),'world');
 assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),900);
@@ -93,18 +118,32 @@ assert.equal(await stage(),'depart');assert.equal(await page.evaluate(()=>DeckDe
 await page.locator('#shore-recall').click();for(let i=0;i<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';i++)await tick(10);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');await page.locator('#game-loading').waitFor({state:'hidden'});await page.locator('#harbor-badge').click();await page.locator('#passage-choices button').first().click();for(let i=0;i<40&&await stage()!=='done';i++)await tick(10);assert.equal(await stage(),'done');
 const departure=[];for(let k=0;k<40;k++){await tick(10);const p=await page.evaluate(()=>({north:DeckDemo.sailing.north,east:DeckDemo.sailing.east,heading:DeckDemo.sailing.heading,speed:DeckDemo.sailing.speed,contacts:DeckDemo.navigation.contacts,hits:DeckHarborGeometry.shipHits(DeckDemo.sailing),stage:DeckDemo.journal.passage.state.stage}));departure.push(p);assert.equal(p.contacts,0,'first voyage must not hit the quay');assert.deepEqual(p.hits,[]);if(p.stage===1)break;}assert.equal(departure.at(-1).stage,1,'must reach actual first waypoint');await shot('first-waypoint');
 await page.evaluate(()=>{const d=DeckDemo;for(const m of [...d.ports.contracts()])d.ports.abandon(m.id);for(const ship of d.voyage.ships)ship.status='resolved';d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;});
-const legs=[];
+const legs=[],encounters=[];
+async function playEncounter(){
+ const total=await page.evaluate(()=>DeckDemo.kraken.active()&&DeckDemo.kraken.state.total);
+ if(!total)return;
+ assert.ok(total>=4&&total<=8);
+ for(let j=0;j<4&&await phase()!=='fight';j++)await tick(1.5);
+ assert.equal(await phase(),'fight');
+ for(let i=0;i<total;i++){
+  await page.keyboard.press(String(i+1));await page.keyboard.press(String(i+1));await tick(2.3);
+ }
+ await tick(3);
+ assert.equal(await phase(),'idle');assert.equal(await page.evaluate(()=>DeckDemo.kraken.state.result),'escaped');
+ encounters.push(total);
+}
 for(const nextStage of [2,3,4]){
  await page.locator('#map-open').click();await page.locator('#passage-choices button').first().click();
  let arrived=false;
  for(let k=0;k<120;k++){
-  await tick(10);const q=await page.evaluate(()=>({stage:DeckDemo.journal.passage.state.stage,contacts:DeckDemo.navigation.contacts,hits:DeckHarborGeometry.shipHits(DeckDemo.sailing),docked:DeckDemo.ports.state.docked,canDock:DeckDemo.ports.canDock(),phase:DeckDemo.ports.state.phase}));
+  await tick(10);await playEncounter();const q=await page.evaluate(()=>({stage:DeckDemo.journal.passage.state.stage,contacts:DeckDemo.navigation.contacts,hits:DeckHarborGeometry.shipHits(DeckDemo.sailing),docked:DeckDemo.ports.state.docked,canDock:DeckDemo.ports.canDock(),phase:DeckDemo.ports.state.phase}));
   assert.equal(q.contacts,0,JSON.stringify(q));assert.deepEqual(q.hits,[]);
   if(nextStage===4&&q.canDock)await page.evaluate(()=>DeckDemo.ports.dock());
   if(nextStage<4?q.stage===nextStage:q.docked==='b'){arrived=true;legs.push({...q,seconds:(k+1)*10});break;}
  }
  assert.ok(arrived,'next stage '+nextStage+' must be reached');
 }
+assert.equal(encounters.length,1,'one free-sea encounter across the passage');
 await tick(35);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.fleetOffset),0);assert.equal(await page.evaluate(()=>DeckDemo.shore.state.actors[6].node),'dock');
 await page.locator('#game-loading').waitFor({state:'hidden'});await page.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);await shot('iron-bay');
 await page.locator('#shore-places summary').click();await page.locator('#shore-go-crew').click();await tick(35);assert.ok(await page.evaluate(()=>DeckDemo.shore.canUse('crew')));
@@ -113,6 +152,6 @@ await page.locator('#shore-recall').click();for(let k=0;k<40&&await page.evaluat
 const ironDepart=await page.evaluate(()=>DeckDemo.journal.select({id:'harbor-clearance',name:'铁湾港外水域',north:7500,east:3800}));assert.ok(ironDepart);
 for(let k=0;k<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='sailing';k++)await tick(10);
 await tick(20);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'sailing');assert.equal(await page.evaluate(()=>DeckDemo.navigation.contacts),0);
-await shot('iron-departure');report.runs.push({width,departure,legs,history:await page.evaluate(()=>DeckDemo.fte.state.history),gold:await page.evaluate(()=>DeckDemo.ports.state.gold)});await page.close();}
+await shot('iron-departure');report.runs.push({width,departure,legs,encounters,history:await page.evaluate(()=>DeckDemo.fte.state.history),gold:await page.evaluate(()=>DeckDemo.ports.state.gold)});await page.close();}
 assert.deepEqual(report.errors,[]);assert.equal(report.illustrations.length,102);report.ok=true;
 }catch(e){report.failure=e.stack;const p=browser.contexts().flatMap(c=>c.pages()).at(-1);if(p){report.state=await p.evaluate(()=>({fte:DeckDemo?.fte.state,crew:DeckDemo?.sim.crew[6],shore:DeckDemo?.shore.state,crewAll:DeckDemo?.sim.crew.map(c=>({id:c.id,portAway:c.portAway,ashore:c.ashore})),portState:DeckDemo?.ports.state,orders:DeckDemo?.orders,port:DeckDemo?.ports.state.phase})).catch(()=>null);await p.screenshot({path:prefix+'-failure.png'});}throw e;}finally{fs.writeFileSync(prefix+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify({ok:report.ok,lines:report.illustrations.length,runs:report.runs.map(r=>r.width),errors:report.errors}));})().catch(e=>{console.error(e);process.exitCode=1});

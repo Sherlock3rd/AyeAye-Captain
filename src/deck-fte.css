@@ -1,12 +1,55 @@
 /* Only the current task stays on the HUD between conversations. */
 #fte-guide{position:fixed;z-index:40;left:50%;color:#fff2da;pointer-events:none;background:linear-gradient(110deg,#102936f2,#163b46ed);border:1px solid #d6bc7e;box-shadow:0 12px 36px #0007}
-#fte-guide[hidden]{display:none}#fte-guide>div:first-child{display:flex;justify-content:space-between;gap:8px;color:#e7cf8e;font-size:12px}
-.fte-target{outline:3px solid #ffe098!important;outline-offset:3px;box-shadow:0 0 0 6px #ffd67444,0 0 22px #fc5!important;position:relative}#fte-port-note{padding:9px 12px;background:#143a43;color:#f4d99b;font-size:12px;line-height:1.5;margin:0}body[data-fte=sea] #debug-toggle,body[data-fte=sea] #map-open,body[data-fte=sea] #spawn-enemy,body[data-fte=sea] #monitor,body[data-fte=sea] #other-watch,body[data-fte=sea] #navigation-target,body[data-fte=sea] #harbor-badge,body[data-fte=sea] #view-dock,body[data-fte=sea] #lighting-commands,body[data-fte=sea] #morning-open{display:none!important}body[data-fte=sea] #team button:disabled{display:none!important}body[data-fte=sea] #battle{display:none!important}body[data-fte=sea] #maneuvers[hidden]{display:none!important}body[data-fte=sea] #helm-menu [data-order]:disabled,body[data-fte=sea] #maneuvers button:disabled{opacity:.35}body:has(#fte-cg[open]) #game-loading{visibility:hidden}body[data-fte=sea] #game-loading img{visibility:hidden}body[data-fte=sea] #economy-summary{visibility:hidden}
+#fte-guide[hidden]{display:none}#fte-guide>div:first-child{display:flex;align-items:center;gap:13px;color:#fff0c7;font:600 14px/1.35 system-ui}
+#fte-guide small{font-size:inherit}#fte-guide strong:empty{display:none}
+#fte-port-note{padding:9px 12px;background:#143a43;color:#f4d99b;font-size:12px;line-height:1.5;margin:0}body[data-fte=sea] #debug-toggle,body[data-fte=sea] #map-open,body[data-fte=sea] #spawn-enemy,body[data-fte=sea] #monitor,body[data-fte=sea] #other-watch,body[data-fte=sea] #navigation-target,body[data-fte=sea] #harbor-badge,body[data-fte=sea] #view-dock,body[data-fte=sea] #lighting-commands,body[data-fte=sea] #morning-open{display:none!important}body[data-fte=sea] #team button:disabled{display:none!important}body[data-fte=sea] #battle{display:none!important}body[data-fte=sea] #maneuvers[hidden]{display:none!important}body[data-fte=sea] #helm-menu [data-order]:disabled,body[data-fte=sea] #maneuvers button:disabled{opacity:.35}body[data-fte=sea] #economy-summary{visibility:hidden}
 #fte-enemy-speech{position:fixed;z-index:41;transform:translate(-50%,-110%);max-width:210px;background:#fff1cf;color:#542e21;border:2px solid #874836;border-radius:12px;padding:9px 13px;font-size:13px;box-shadow:0 5px 14px #0006;pointer-events:none}#fte-enemy-speech[hidden]{display:none}#fte-enemy-speech:after{content:'';position:absolute;bottom:-9px;left:50%;border-width:8px 7px 0;border-style:solid;border-color:#fff1cf transparent transparent}
-#fte-guide,body[data-fte-stage=escape] #fte-guide,body[data-fte-stage=pull] #fte-guide{top:92px;transform:translateX(-50%);width:min(470px,calc(100vw - 28px));padding:9px 14px;border-radius:8px}
-@media(max-width:600px){#fte-guide{top:80px}}
+#fte-guide{top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:8px 15px;border-radius:20px}
+@media(max-width:1100px){#fte-guide{top:max(76px,calc(env(safe-area-inset-top) + 65px))}}
+@media(max-height:490px){#fte-guide{top:8px;padding:5px 12px}#fte-guide>div:first-child{font-size:12px}}
 body:has(#fte-briefing[open])>:not(#fte-briefing):not(#stage):not(#game-loading):not(svg),body:has(#fte-cg[open])>:not(#fte-cg):not(#stage):not(#game-loading):not(svg){visibility:hidden!important}
 body[data-fte-stage="transfer"] #shore-toolbar,body[data-fte-stage="transfer"] #shore-building-labels,body[data-fte-stage="transfer"] #shore-captain-marker,body[data-fte-stage="transfer"] #shore-conversations{visibility:hidden!important}
+body[data-fte-stage=welcome] :is(#shore-toolbar,#shore-building-labels,#shore-conversations),
+body[data-fte=port] #shore-toolbar:has(#shore-transfer:not([hidden])) :is(#shore-recall,#shore-places,#shore-crew-overview,#shore-ship-overview){display:none!important}
 #shore-transfer{background:#dfc281!important;color:#15313b!important;font-weight:700}
+
+/* Compact the real commands on the unarmed boat. Keep the selected order in view. */
+body.captain-hud[data-fte=sea] #helm:not(.folded){
+ right:max(12px,env(safe-area-inset-right));left:auto;max-height:calc(100dvh - 136px);
+}
+body.captain-hud[data-fte=sea] #helm-menu>:is(#steer,.legend:not(.separator),#ship-status,#order-progress,.row:has([data-order=anchor])),
+body.captain-hud[data-fte=sea]:not([data-fte-stage=sail]) #helm-menu>:is(.separator,.row:has([data-order=sail100])),
+body.captain-hud[data-fte=sea]:not([data-fte-stage=battle]) #helm-menu>.row:has(#combat),
+body.captain-hud.fte-maneuvers #helm-menu>.row:has(#combat),
+body.captain-hud.fte-maneuvers #maneuvers :is(button:disabled,#instruction),
+body.captain-hud.fte-maneuvers #maneuvers>.row:not(:has([data-order=evade])){display:none!important}
+body.captain-hud.fte-maneuvers #maneuvers .tactical-grid{grid-template-columns:1fr}
+body.captain-hud.fte-maneuvers #maneuvers button[data-order=evade],
+body.captain-hud[data-fte-stage=battle] #combat{width:100%;min-height:39px}
+body.captain-hud[data-fte=port] #passage-choices,
+body.captain-hud[data-fte=port] #port-choices:has(:is(#port-choice-inheritance,#port-choice-world)){padding-left:clamp(58px,8vw,98px)}
+body.captain-hud[data-fte=port] #port-choices :is(#port-choice-inheritance,#port-choice-world){white-space:normal}
+body[data-fte=sea] #gold-resource,body[data-fte=port]:not(.in-harbor) :is(#gold-resource,#view-dock,#debug-toggle),
+body[data-fte=port]:has(#harbor-badge:not([hidden]),#shore-recall-line:not([hidden])) #notice:not(.alarm),
+body[data-fte=sea] #notice:not(.alarm){display:none!important}
+@media(max-height:510px),(min-width:700px) and (max-height:780px){
+ body.captain-hud[data-fte=port] #map-main{display:flex;flex-direction:column}
+ body.captain-hud[data-fte=port] #passage{display:contents}
+ body.captain-hud[data-fte=port] #passage-choices{order:-1;margin:7px 0 11px}
+ body.captain-hud[data-fte=port] #chart{flex-shrink:0}
+}
+@media(max-height:490px){
+ body[data-fte=port] #fte-guide{top:66px}
+ body.captain-hud[data-fte=sea] #helm:not(.folded){bottom:12px;width:196px}
+ body.captain-hud[data-fte=sea] #helm-menu #maneuvers .legend{display:none}
+ body.captain-hud[data-fte=sea]:has(#helm:not(.folded)) #bottom-nav{visibility:hidden}
+}
+@media(max-height:490px) and (max-width:745px){
+ body.captain-hud[data-fte=sea] #fte-guide{top:66px}
+}
+@media(max-width:600px){
+ body.captain-hud[data-fte=port] #shore-places[open] #shore-destinations{padding-left:54px}
+}
+
 
 #duel-result[hidden]{display:none!important}

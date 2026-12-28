@@ -57,7 +57,7 @@ function layout(id){
  const stalls=east?[[-220,322,60],[-152,326,56],[128,315,62]]:
   [[-238,323,58],[137,353,57],[211,331,54]];
  for(const [i,[x,z,w]]of stalls.entries())add('stall-'+i,'stall',x,z,w,32,37);
- const racks=east?[[-231,372],[104,409],[-77,525]]:[[-610,817],[-388,816],[-212,816],[147,491],[-58,386]];
+ const racks=east?[[-231,372],[104,409],[-77,525]]:[[-610,817],[-309,760],[-172,760],[147,491],[-58,386]];
  for(const [i,[x,z]]of racks.entries())add('cask-'+i,'casks',x,z,24,18,21);
  if(east){
   add('mill-pool','pool',-88,-196,49,39,8);
@@ -89,10 +89,16 @@ function layout(id){
    {id:'watch-quay',x:249,z:290,w:111,d:78,y:5});
  }else{
   surfaces.push({id:'fleet-quay',x:-260,z:quayZ,w:850,d:54,y:5},
+   {id:'dock-plaza',x:-240,z:quayZ-56,w:170,d:58,y:5},
    {id:'gangway--520',x:-520,z:(shipZ+quayZ)/2,w:26,d:gangwayLength,y:5,gangway:true},
    {id:'fishers-wharf',x:-276,z:481,w:130,d:68,y:5},
    {id:'fishers-hut',x:-371,z:484,w:84,d:77,y:5},
    {id:'fishers-pier',x:-314,z:548,w:26,d:100,y:5});
+ }
+ if(!east){
+  const plaza=surfaces.find(s=>s.id==='dock-plaza');
+  nodes.dockPlaza={x:plaza.x,z:plaza.z};
+  nodes.quayPass={x:plaza.x,z:quayZ+24};
  }
  const value={locations,nodes,edges,solids,surfaces,shipZ,quayZ};cache.set(id,value);return value;
 }

@@ -45,7 +45,12 @@ function sample(s,x,z){
   // Stokes-like asymmetric crests, keeping troughs broad.
   const d=(x+.38*z-front[0])/46;
   const crest=front[1]?front[1]*(49*Math.exp(-d*d)-13*Math.exp(-.20*(d-1.7)**2)):0;
-  return amp*(h+.21*s.roughness*(h*h-.17))+crest;
+  let depression=0;
+  if(s.vortex){
+    const r=Math.hypot(x+310-s.vortex.x,z-s.vortex.z),curl=(r-262)/51;
+    depression=s.vortex.amount*(6.5*Math.exp(-curl*curl)-12*Math.exp(-r*r/26000));
+  }
+  return amp*(h+.21*s.roughness*(h*h-.17))+crest+depression;
 }
 function cell(array,v){
   let l=0,r=array.length-1;

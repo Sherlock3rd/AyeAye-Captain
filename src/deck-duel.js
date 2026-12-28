@@ -152,7 +152,9 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const other=relative(target,source),seq=++serial;
     const from=ours?(muzzle?muzzle(g):Guns.playerMuzzle(g,58)):Guns.enemyMuzzle(g);
     const rendered=ours?null:d.foe.renderMuzzles?.[g.key];
-    const start=rendered?{north:rendered.north,east:rendered.east}:offset(source,from.x-(ours?310:0),from.z);
+    // Rendered bore offsets already include heel and pitch. Rebase on this
+    // simulation tick, so skipped display frames cannot move the origin.
+    const start=rendered?offset(source,rendered.fore,rendered.beam):offset(source,from.x-(ours?310:0),from.z);
     const shooter=ours?crew[g.id]:Gunnery.enemy[g.post+(g.side===1?4:0)];
     const aim=Gunnery.aim({ours,ammo,side:other.side,crew:shooter,distance:d.range,
       limit:cal.range,roughness:s.roughness,rate:ours?h.rate:d.foe.rate,
@@ -202,11 +204,11 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     f.reload=12.8+(100-f.hp)*.027+f.fire*1.6;
     event('赤隼号开火 · 注意隐蔽');
   }
-  function land(q){
+  function land(q,water){
     const f=d.foe,target=q.ours?f:s,p=local(target,q.end);
-    const hit=Gunnery.lands(q,p);
+    const hit=!water;
     const side=p.z<0?-1:1;
-    const point=q.end,part=hit?q.part:'miss';
+    const point=water||q.end,part=hit?q.part:'miss';
     let y=q.y;
     const section=clamp(Math.round((p.x+(q.ours?130:162))/(q.ours?65:78)),0,4);
     const place=part==='hull'?Gunnery.positions[section]:Gunnery.label[part];
@@ -232,7 +234,6 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       if(m&&part==='hull'){
         // The nearest structural panel takes the damage. Keep the burst
         // at the final projectile coordinate, even across a panel seam.
-        y=m.y;
         const heavy=q.index===0;
         damage.hit(side,m,heavy?2:1);
         if(heavy&&q.burst%2===0)rescue.impact(m);
@@ -240,7 +241,9 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         if(heavy)event(shotSide({side})+'中弹 · '+(q.ammo==='fireball'?'甲板起火':q.band===2?'水下破口':'船板击穿'));
       }
     }
-    d.effects.push({...point,y:hit?y:-72,kind:hit?'burst':'splash',age:0,seed:q.id,ammo:q.ammo,part});
+    d.effects.push({north:point.north,east:point.east,y:hit?y:point.y,kind:hit?'burst':'splash',
+      age:Math.max(0,q.age-(water?.at??q.duration)),seed:q.id,ammo:q.ammo,part});
+    if(!hit)root.DeckAudio?.effect('splash');
   }
   function fireControl(dt){
     const f=d.foe;
@@ -253,10 +256,13 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const parts=new Set();
     for(let i=d.shots.length-1;i>=0;i--){
       const q=d.shots[i];
-      q.age+=dt;
-      if(q.age<q.duration)continue;
+      const previous=q.age;q.age+=dt;
+      if(!q.overrun&&q.age>=q.duration)q.overrun=!Gunnery.lands(q,local(q.ours?f:s,q.end));
+      const missed=q.part==='miss'||q.overrun;
+      const water=missed&&Guns.waterContact(q,s,previous,q.age);
+      if(missed?!water:q.age<q.duration)continue;
       const before=d.hits;
-      land(q);d.shots.splice(i,1);
+      land(q,water);d.shots.splice(i,1);
       if(q.ours){
         arrived++;strikes+=d.hits-before;
         if(d.hits>before)parts.add(Gunnery.label[q.part]);

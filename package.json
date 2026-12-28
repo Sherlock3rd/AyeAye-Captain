@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "directories": {
     "doc": "docs"
   },
@@ -44,6 +44,7 @@
     "test:art-flow": "node tests/art-flow-browser.cjs",
     "test:docking": "node --test tests/deck-ports.test.cjs tests/deck-harbor-collision.test.cjs && node tests/docking-range-browser.cjs",
     "test:ships": "node --test tests/deck-ships.test.cjs && node tests/ships-browser.cjs",
+    "test:kraken": "node --test tests/deck-kraken.test.cjs && node tests/kraken-browser.cjs",
     "test:fte": "node tests/fte-v049-browser.cjs",
     "test:harbor-departure": "node --test tests/deck-harbor-departure.test.cjs && node tests/fte-v044-browser.cjs",
     "test:checkpoint": "node --test tests/deck-checkpoint.test.cjs && node tests/checkpoint-v046-browser.cjs && node tests/fte-v046-browser.cjs",

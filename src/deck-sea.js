@@ -13,7 +13,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
     daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},
-    track:{value:new T.Vector4()},curve:{value:0},
+    track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
     vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
   };
   const material=new T.ShaderMaterial({
@@ -21,6 +21,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     vertexShader:`
       uniform vec4 bands[${DeckWaves.count}];
       uniform float rough,amp;
+      uniform vec4 vortex;
       uniform vec2 front;
       varying vec2 pos;
       varying vec2 swell;
@@ -42,6 +43,11 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float peak=exp(-d*d)*front.y;
         w.y+=49.*peak-13.*front.y*exp(-.20*(d-1.7)*(d-1.7));
         swell+=vec2(peak*1.65,-d*peak*3.);
+        if(vortex.z>0.){
+          float r=length(pos-vortex.xy);
+          float curl=(r-262.)/51.;
+          w.y+=vortex.z*(6.5*exp(-curl*curl)-12.*exp(-r*r/26000.));
+        }
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
@@ -49,7 +55,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform sampler2D coast;
       uniform vec4 bays[5];
       uniform vec4 lampSpill[8];
-      uniform vec4 track;
+      uniform vec4 track,vortex;
       uniform vec4 vessels[12];
       uniform vec2 vesselMotion[12];
       varying vec2 pos,swell;
@@ -138,6 +144,23 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
           float rim2=step(28.,hull)*step(hull,38.+rip*9.);
           sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)),foeSpeed*step(abs(abs(p.y)-10.-.4*(170.-p.x)),9.+rip*6.)*step(105.,p.x)*step(p.x,173.)));
         }
+        if(vortex.z>0.){
+          vec2 rel=q-vortex.xy;
+          float r=length(rel),u=vortex.w;
+          float angle=atan(rel.y,rel.x+.0001);
+          float fade=vortex.z*(1.-smoothstep(310.,438.,r));
+          float spiral=angle*6.+r*.061-u*3.7;
+          vec2 curl=vec2(r*.034-u*.52,sin(spiral)*.68+u*.27);
+          float noise=field(curl+rel*.006);
+          float strand=cos(spiral+noise*2.4+.46*sin(3.*spiral-u*4.));
+          float limb=smoothstep(.34,.92,strand)*smoothstep(.14,.65,noise+(.6-rip)*.37);
+          float crest=smoothstep(.62,.98,sin(r*.073+3.*angle-u*2.8+noise*4.));
+          float salt=clamp(limb*.8+crest*step(.49,noise)*.66,0.,1.);
+          vec3 deep=mix(vec3(.014,.068,.116),sea*.86,smoothstep(50.,375.,r));
+          deep+=vec3(.01,.17,.21)*(.3+.65*noise)*smoothstep(.18,.87,strand);
+          vec3 edge=mix(vec3(.05,.46,.53),vec3(.84,1.,.95),smoothstep(.4,.86,salt));
+          sea=mix(sea,mix(deep,edge,salt*smoothstep(38.,162.,r)),fade);
+        }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
           vec4 lamp=lampSpill[i];
@@ -191,6 +214,9 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.daylight.value=state.daylight??1;
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
     u.clock.value=state.time;
+    const whirl=state.vortex;
+    if(whirl)u.vortex.value.set(whirl.x,whirl.z,whirl.amount,whirl.time);
+    else u.vortex.value.z=0;
     const bearing=state.heading*Math.PI/180;
     u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));
     const nearest=state.fteOcean?[]:islands.map((q,i)=>({q,i,n:q.north-state.north,e:q.east-state.east}))

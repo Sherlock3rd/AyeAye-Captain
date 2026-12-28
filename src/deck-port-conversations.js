@@ -15,9 +15,9 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   if(key==='rumor')return (s.mission?'你接了 '+s.missions.length+' 份委托，可以同时推进，分别交付。别把普通货物当封存货箱。':'委托所现在有捕鱼、载客、运货和清剿海盗的活。')+' 港口近海是安全水域，外海仍有巡逻船，别以为海面安静就没人盯着。';
   if(key==='stock'||key==='prepare')return '船上加工食物 '+d.life.stock.food+'/'+DeckLife.capacities.food+'，淡水 '+d.life.stock.water+'/'+DeckLife.capacities.water+'，修复材料 '+d.life.stock.timber+'/'+DeckLife.capacities.timber+'。'+(key==='stock'?'本港现存食物 '+s.markets[s.docked].food+'、淡水 '+s.markets[s.docked].water+'、修复材料 '+s.markets[s.docked].timber+'。':'')+(ports.debt()?'还有欠薪 '+ports.debt()+' 金币，出航前记得结清。':'记得为下一日的船员薪资留足金币。');
   if(key==='quote')return '当前维修报价 '+ports.repairCost()+' 金币。维修包括船壳、桅杆、船舵和排水；改造另外计价。';
-  if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'请查看顶部天气仪表')+'。海上天气会变化，出发前再看一眼风向。';
+  if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'这阵风还没定下来')+'。海上天气会变化，出发前再看一眼风向。';
   if(key==='routes')return '晨潮港出发，走银鳞渔场或沉钟浅滩，到双灯海峡会合。再选黑帆锚地或白帆商道，最后到铁湾港交差。两侧无风，跟紧航标。';
-  return '先召回岸上船员；再次点击召回可催他们跑回船。全员上船后收锚，等到待命，再打开海图选择航行地点。船首会先沿安全航道驶离码头。';
+  return '人齐了才能起锚。要是那帮醉鬼还赖在岸上，我就替你再喊一嗓子。出了栈桥，领航员会带你们绕过浅滩。';
  }
  function render(tab,safe){
   const shore=readShore(),p=ports.port(),def=definitions[tab];root.hidden=!p||!def;if(root.hidden){service=false;$('port-content').hidden=false;$('port-service-back').hidden=true;$('port-actions').hidden=false;$('port-feedback').hidden=false;return;}
@@ -30,7 +30,7 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
     isStage('world')&&tab==='board'?'你就是那位新船长？你父亲也曾在这张桌前接过第一份工作。坐吧，我们聊聊这片海。':
     isStage('crew')&&tab==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':def.intro;
   const place=shore.locations[tab].name;
-  DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,art:DeckPortArt[tab],
+  DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,
    page:fte?.active()?'':ports.state.gold+' 金币',
    id:resident?.id??100,name:resident?resident.name+' · '+resident.role:place,text:reply||greeting});
   const choices=$('port-choices');

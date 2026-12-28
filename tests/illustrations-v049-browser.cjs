@@ -6,8 +6,8 @@ const {createHash}=require('node:crypto');
 const {chromium}=require('playwright');
 const art=require('../illustrations.cjs');
 const game=new URL(process.env.FTE_URL||pathToFileURL(path.resolve('decks.html')));
-const guide=new URL(process.env.GALLERY_URL||pathToFileURL(path.resolve('docs/fte-design-v049.html')));
-const prefix='artifacts/v049-gallery'+(guide.protocol.startsWith('http')?'-online':'');
+const guide=new URL(process.env.GALLERY_URL||pathToFileURL(path.resolve('docs/fte-design-v050.html')));
+const prefix='artifacts/v050-gallery'+(guide.protocol.startsWith('http')?'-online':'');
 const report={pictures:[],views:[],errors:[]};
 fs.mkdirSync('artifacts',{recursive:true});
 

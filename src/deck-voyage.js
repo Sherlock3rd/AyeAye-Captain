@@ -71,13 +71,32 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
 }
 function view(scene,model,motion){
  const T=root.THREE,boats=new Map();
- return {draw(mode){const s=motion.state,a=s.heading*Math.PI/180;
+ function pose(entry,ship,s){
+  const {g,boat}=entry,p=DeckTactics.local(s,ship);
+  g.position.set(310+p.x,0,p.z);g.rotation.y=-(ship.heading-s.heading)*Math.PI/180;
+  const dt=Math.max(0,Math.min(.13,s.time-(entry.lastTime??s.time-.016)));entry.lastTime=s.time;
+  entry.pose=DeckVesselPose(s,ship,entry.pose,dt);
+  boat.body.position.y=entry.pose.heave;boat.body.rotation.set(entry.pose.roll,0,entry.pose.pitch);
+  // Updating only the child used the previous render's parent transform.
+  boat.hull.updateWorldMatrix(true,false);
+ }
+ function aim(entry,ship,s,gun,trajectory,weight){
+  pose(entry,ship,s);
+  const q=DeckTactics.local(s,trajectory.end);
+  entry.boat.train(gun,new T.Vector3(310+q.x,trajectory.y+4*trajectory.lift,q.z),weight);
+  return entry.boat.muzzle(gun,s);
+ }
+ return {draw(mode){const s=motion.state;
   for(const [id,{g}] of boats)if(!model.state.ships.some(q=>q.id===id&&q.status==='patrol')){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}});boats.delete(id);}
   for(const ship of model.state.ships){if(ship.status!=='patrol')continue;
    let entry=boats.get(ship.id);if(!entry){const g=new T.Group();g.name=ship.name;scene.add(g);entry={g,boat:root.DeckRaider.brig(g,ship.id==='fte-pirate')};boats.set(ship.id,entry);}
-   const {g,boat}=entry,n=ship.north-s.north,e=ship.east-s.east;g.visible=mode==='ship';g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=-(ship.heading-s.heading)*Math.PI/180;
-   const dt=Math.max(0,Math.min(.13,s.time-(entry.lastTime??s.time-.016)));entry.lastTime=s.time;entry.pose=DeckVesselPose(s,ship,entry.pose,dt);boat.body.position.y=entry.pose.heave;boat.body.rotation.set(entry.pose.roll,0,entry.pose.pitch);boat.crewDraw(ship.crew,s.time);
-   boat.body.updateMatrixWorld(true);ship.renderMuzzles=DeckGuns.row(0,1).map(gun=>{const m=DeckGuns.enemyMuzzle(gun),v=new T.Vector3(m.x,m.y,m.z).applyMatrix4(boat.body.matrixWorld),x=v.x-310,z=v.z;return {north:s.north+x*Math.cos(a)-z*Math.sin(a),east:s.east+x*Math.sin(a)+z*Math.cos(a),y:v.y};});
+   const {g,boat}=entry;g.visible=mode==='ship';
+   pose(entry,ship,s);boat.crewDraw(ship.crew,s.time);
+   if(ship.id==='fte-pirate'&&!ship.aimGun){
+    Object.defineProperty(ship,'vessel',{value:boat.body,configurable:true});
+    Object.defineProperty(ship,'aimGun',{value:(gun,q,weight)=>aim(entry,ship,s,gun,q,weight),configurable:true});
+   }
+   ship.renderMuzzles=DeckGuns.row(0,1).map(gun=>boat.muzzle(gun,s));
    boat.cabinLight.userData.lamps.visible=(s.daylight??1)<.4;
    for(const yard of boat.yards)yard.rotation.y=.875-Math.max(0,Math.min(1,.5+root.DeckWind.delta(s.wind?.world??225,ship.heading+180)/180))*1.75;
    for(const panel of boat.panels)panel.trim(s);

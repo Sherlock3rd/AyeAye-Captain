@@ -45,14 +45,12 @@ window.DeckDialogueWindow=(()=>{
   stage.innerHTML=
    '<div class="dialogue-scenery'+(story?' fte-scene-art':'')+'"></div>'+
    '<div class="dialogue-cast"'+attr(atPort?'port-npc-portrait':kind==='shore'?'shore-talk-art':null)+'>'+art+'</div>'+
-   (atSea?'<i id="dialogue-indicator" data-actor-id="'+id+'" aria-hidden="true" hidden><span></span></i>':'')+
-   '<div class="dialogue-caption'+(story?' fte-scene-heading':'')+'"'+attr(spec.title)+'>'+
-    '<span>'+esc(o.title)+'</span>'+(o.page?'<small>'+esc(o.page)+'</small>':'')+'</div>'+
+   (!atSea&&!story?'<div class="dialogue-caption"'+attr(spec.title)+'><span>'+esc(o.title)+'</span>'+
+    (o.page?'<small>'+esc(o.page)+'</small>':'')+'</div>':'')+
    '<div class="dialogue-sheet '+(spec.copy||'')+(story?' story-dialogue':'')+'">'+
     '<div class="dialogue-ribbon"'+attr(spec.name)+'><b>'+esc(name)+'</b>'+(role?'<span>'+esc(role)+'</span>':'')+'</div>'+
     '<p class="dialogue-words"'+attr(spec.line)+' role="status" aria-live="polite" aria-atomic="true">'+words(o.text,o.focus)+'</p>'+
     '<footer class="dialogue-foot">'+
-     (o.tip?'<span class="dialogue-tip">'+esc(o.tip)+'</span>':'')+
      (select?'<div class="dialogue-options"'+attr(spec.actions)+' role="group" aria-label="对话选项"></div>':'')+
      (hasNext?'<button type="button" class="dialogue-next"'+attr(spec.next)+' aria-label="'+esc(label)+'"'+(atSea?' autofocus':'')+'>'+
        (o.showLabel?'<span>'+esc(label)+'</span>':'')+
@@ -60,19 +58,26 @@ window.DeckDialogueWindow=(()=>{
        '<path d="M17 6 36 20 17 34" fill="none" stroke="#d39846" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>'+
        '<path d="M17 4 36 18" fill="none" stroke="#f4c776" stroke-width="5" stroke-linecap="round"/></svg></button>':'')+
     '</footer></div>';
-  if(o.art){
+  if(story&&o.art){
     const layer=stage.querySelector('.dialogue-scenery');
-    const old=host.querySelector('.dialogue-scenery img:last-child');
+    const old=host.querySelector('.dialogue-scenery img');
     const img=old&&old.getAttribute('src')===o.art?old:new Image();
-    if(img!==old)img.src=o.art;
-    img.alt=o.artAlt||o.title;
-    if(atPort)img.id='port-scene-art';
-    if(kind==='shore')img.className='shore-talk-background';
-    if(o.illustration){
-      const wash=old===img&&img.previousElementSibling||img.cloneNode();
-      wash.className='dialogue-wash';wash.alt='';layer.append(wash);
+    img.alt=o.artAlt||o.title;layer.append(img);
+    if(img!==old){
+      // The first line waits for the full-bleed plate. Following lines reuse
+      // the same decoded image and never replay the reveal.
+      stage.classList.add('waiting-for-art');
+      img.fetchPriority='high';img.src=o.art;
+      const decode=img.decode?img.decode().catch(()=>{}):Promise.resolve();
+      const delay=ms=>new Promise(r=>setTimeout(r,ms));
+      Promise.race([decode,delay(2400)]).then(async()=>{
+        if(!stage.isConnected)return;
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await delay(320);
+        stage.classList.remove('waiting-for-art');
+        if(stage.isConnected&&host.open)stage.querySelector('.dialogue-next')?.focus({preventScroll:true});
+      });
     }
-    layer.append(img);
   }
   if(hasNext){
     const next=stage.querySelector('.dialogue-next');

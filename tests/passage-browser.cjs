@@ -8,6 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const go=async(code)=>{
   if(page)await page.close();
   page=await browser.newPage({viewport:{width:1440,height:900}});
+  await page.addInitScript(require('./kraken-passage.cjs'));
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});page.setDefaultTimeout(30000);
   await page.goto(url.href,{timeout:180000,waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
@@ -57,7 +58,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    assert.equal(await page.locator('#chart-panel').isVisible(),false);
    const state=await page.evaluate(i=>{const d=DeckDemo,r=d.journal.passage;
     for(let k=0;k<35;k++){
-     d.advance(12);if(i===3&&d.ports.canDock())d.ports.dock();
+     d.advance(12);window.finishSeaEncounter();if(i===3&&d.ports.canDock())d.ports.dock();
      if(i===3?d.ports.state.docked==='b':!d.journal.state.target)break;
     }
     const observations=d.log.filter(e=>e.kind.startsWith('coast-')).map(e=>[e.serial,e.kind,e.name,e.text]);
@@ -65,7 +66,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    },i);
    for(const [serial,kind,name,text] of state.observations)if(!report.observations.some(e=>e.code===code&&e.serial===serial))report.observations.push({code,serial,kind,name,text});
    console.log(code,id,state.stage,state.status);assert.equal(state.contacts,0);assert.equal(state.stage,i+1);assert.equal(state.path.at(-1),id);
-   if(i===3){assert.equal(state.phase,'moored');report.routes.push(state.path);if(code==="11"){await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#shore-places summary").click();await page.locator("#shore-go-board").click();await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#port-choice-service").click();await page.locator("#port-deliver").click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.completed[0]?.id),"cargo");report.cargoDelivered=true}}
+   if(i===3){assert.equal(await page.evaluate(()=>window.passageEncounters.length),1,'one Kraken per passage');assert.equal(state.phase,'moored');report.routes.push(state.path);if(code==="11"){await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#shore-places summary").click();await page.locator("#shore-go-board").click();await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#port-choice-service").click();await page.locator("#port-deliver").click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.completed[0]?.id),"cargo");report.cargoDelivered=true}}
   }
  }
  await go();await chart();

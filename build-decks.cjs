@@ -5,11 +5,10 @@ const media=(name,mime)=>'data:'+mime+';base64,'+fs.readFileSync(path.join(__dir
 const index=(keys,load)=>Object.fromEntries(keys.map(k=>[k,load(k)]));
 const music=['harbor','voyage','battle','storm','tavern','story','ironharbor','market','workshop','commission','lighthouse','fishing','chart'];
 const inject=(name,values)=>'window.'+name+'='+JSON.stringify(values)+';\n';
-// The first loading screen and the shipyard share the flagship. Keep just
-// one copy in the offline document, even when the intro hides that image.
+// Start loading the selected ship before Three.js. Reuse these same three
+// sources for shipyard cards, including the single-file offline build.
+const shipImages=inject('DeckShipImages',index(Object.keys(art.vessels),key=>art.image(art.vessels[key])));
 const prelude={
-  'deck-ships':inject('DeckShipImages',index(Object.keys(art.vessels).filter(key=>key!=='nemesis'),key=>art.image(art.vessels[key])))+
-    'window.DeckShipImages.nemesis=document.querySelector("#game-loading img").src;\n',
   'deck-character-art':inject('DeckCast',art.cast)+inject('DeckCharacterImages',index(Object.values(art.cast),art.image)),
   'deck-port-art':inject('DeckPortArt',index(Object.keys(art.places),key=>art.image(art.places[key]))),
   'deck-fte':inject('DeckCinematicArt',art.plates()),
@@ -20,11 +19,10 @@ const scripts=['deck-ships','deck-ships-view','deck-character-art','deck-portrai
   'deck-rescue','deck-flood-fx','deck-control','deck-monitor','deck-wind','deck-sea-talk','deck-signals','deck-routine-lines','deck-dialogue','deck-landfalls','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
   'deck-gunnery','deck-vessel-pose','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-social-view','deck-life-view',
-  'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-camera-director','deck-fte-chase','deck-fte','deck-cutter','deck-checkpoint','deck-audio','deck-view'];
+  'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-camera-director','deck-tutorial','deck-fte-chase','deck-kraken','deck-kraken-model','deck-kraken-view','deck-fte','deck-cutter','deck-checkpoint','deck-audio','deck-view'];
 const output=read('src/decks.html')
-  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte','deck-dialogue-window'].map(s=>read('src/'+s+'.css')).join('\n'))
-  .replace('/*LOADING_ART*/',()=>art.image(art.vessels.nemesis))
-  .replace('/*LOADING_CODE*/',()=>read('src/deck-loading.js'))
+  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte','deck-dialogue-window','deck-tutorial','deck-kraken'].map(s=>read('src/'+s+'.css')).join('\n'))
+  .replace('/*LOADING_CODE*/',()=>shipImages+read('src/deck-loading.js'))
   .replace('/*THREE*/',()=>read('vendor/three.min.js'))
   .replace('/*CODE*/',()=>scripts.map(s=>(prelude[s]||'')+read('src/'+s+'.js')).join('\n;\n'))
   .replace('</body>',()=>'<!--\n'+read('vendor/THREE-LICENSE.txt')+'\n-->\n</body>');

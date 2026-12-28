@@ -676,7 +676,8 @@ function docks(parent,l,island){
    for(let j=0;j<=count;j++){
     const f=j/count-.5;
     const u=x+side*dx+(wide?(w-8)*f:0),v=z+side*dz+(wide?0:(d-8)*f);
-    const blocked=abs(u)<21||abs(u+520)<25||abs(v-l.quayZ)<17||(!east&&abs(v-l.quayZ-20)<13);
+    const shared=!east&&abs(u-l.nodes.dockPlaza.x)<84&&abs(v-l.quayZ+27)<7;
+    const blocked=shared||abs(u)<21||abs(u+520)<25||abs(v-l.quayZ)<17||(!east&&abs(v-l.quayZ-20)<13);
     const cap=blocked?4.5:16;
     a.post(u,-83,v,6.5,83+cap,east?'#756b60':'#65442f');
     if(!east&&v>426){

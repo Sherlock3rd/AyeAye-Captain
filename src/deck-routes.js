@@ -289,7 +289,7 @@ function create(roster, clearance,{capstan=false}={}) {
 
   function release(id) {
     const c = crew.find(p => p.id === id);
-    if (!c || c===helmsman) return;
+    if (!c || c===helmsman || c.aerialReturn) return;
     if (c === captain) {
       steered = false;
       const exit = finishFlight();
@@ -307,7 +307,7 @@ function create(roster, clearance,{capstan=false}={}) {
   function update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     for (const c of crew) {
-      if(c.ashore){c.moving=false;continue;}
+      if(c.ashore||c.aerialReturn){c.moving=false;continue;}
       if(c===helmsman)continue; // Short handover steps are owned by DeckHelm.
       if (c === captain && !c.path.length) {
         if (!steered) c.moving = false;

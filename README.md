@@ -1,6 +1,22 @@
-# Aye Aye Captain / 是的，船长 · v0.49
+# Aye Aye Captain / 是的，船长 · v0.50
 
-[开始试玩](https://sherlock3rd.github.io/AyeAye-Captain/) · [首航图册](https://sherlock3rd.github.io/AyeAye-Captain/fte.html#gallery) · [首航引导](docs/fte-design-v049.md) · [本版改动](docs/v0.49-changes.md) · [直接进入晨潮港](https://sherlock3rd.github.io/AyeAye-Captain/?sandbox=1) · [双港与群岛实景](https://sherlock3rd.github.io/AyeAye-Captain/manual.html#part-2)
+[开始试玩](https://sherlock3rd.github.io/AyeAye-Captain/) · [海怪练习](https://sherlock3rd.github.io/AyeAye-Captain/?sandbox=1&kraken=6) · [首航图册](https://sherlock3rd.github.io/AyeAye-Captain/fte.html#gallery) · [首航引导](docs/fte-design-v050.md) · [本版改动](docs/v0.50-changes.md) · [直接进入晨潮港](https://sherlock3rd.github.io/AyeAye-Captain/?sandbox=1) · [双港与群岛实景](https://sherlock3rd.github.io/AyeAye-Captain/manual.html#part-2)
+
+## 克拉肯海战
+
+双人小船逃离黑帆时，先看追兵周围的海水。漩涡收紧，六根触手会把敌船举出浪头，撕成两截。船长和吉布斯趁乱驶向晨潮港。
+
+![漩涡中的黑帆追兵被举起、撕开](docs/screenshots/v050-kraken-tear.png)
+
+换上有炮的船，带足 16 发炮弹驶过双灯海峡。海面旋转约 4 秒，触手随后出水。战斗开始时出现 60 秒倒计时，4 到 8 根触手会跟着船移动。
+
+![编号准星和两格耐久标记随触手移动](docs/screenshots/v050-kraken.png)
+
+**点触手或准星开一炮**，键盘也可按对应的 1 到 8。每根触手需命中两次。每门炮独立装填，装填期间只保留最后一次瞄准。损坏的下层炮口要先修复。
+
+**每 5 秒有一根触手挥击**。红色准星标出正在蓄力的触手，挨打的船板会破损。60 秒内全部击退即可脱险，弹药消耗和船体损伤保留。超时后克拉肯会举起船只并折断龙骨，沉船后可回到上次出航点。
+
+想随时试打，打开调试台选择“海怪练习”。练习默认六根触手，独立于出航存档。正常航行时也能用“召唤克拉肯”开始一场消耗本船物资的战斗。
 
 ## 双港与群岛
 
@@ -22,11 +38,13 @@
 
 ## 首航插画
 
-风暴突围、酒馆领船籍、搬运行李、交接 Nemesis、伙伴归队和首份委托各有一幅插画。六幕沿用船长和吉布斯的服装与配色。港口交谈背景和三种船只的立绘也采用同一套画风。
+克拉肯撕碎黑帆、酒馆领船籍、搬运行李、交接 Nemesis、伙伴归队和首份委托各有一幅插画。船长、吉布斯和伙伴们沿用统一的服装与配色。
 
 [人物立绘](https://sherlock3rd.github.io/AyeAye-Captain/fte.html#cast)收录全船 16 人和两港居民的 7 种职业造型。船长、吉布斯和伊芙保留原有立绘。
 
 ## 读对白和做选择
+
+普通对白沿用当前镜头并虚化背景，操作交给海盗钩和光圈提示。首航每步操作预留约 5 秒。剧情先全屏展示插画，再出现立绘和对白框。
 
 ![砚青和伙伴们在码头迎接船长](docs/screenshots/v049-dialogue.png)
 
@@ -42,7 +60,7 @@
 
 ## 本地验证
 
-运行 `npm run build` 生成离线试玩页、图册和手册。运行 `npm test` 检查游戏逻辑，运行 `npm run test:dialogue` 检查对话、事务和早会。运行 `npm run test:marine` 检查船模、尾迹、海岸、泊位和三个尺寸下的港口界面。运行 `npm run test:fte` 检查六幕插画、存档和双港往返，运行 `npm run test:illustrations` 比对游戏与图册中的 38 张图并测试放大翻页。浏览器测试支持用 `CHROME_PATH` 指定本机 Chrome 路径。
+运行 `npm run build` 生成离线试玩页、图册和手册。运行 `npm test` 检查游戏逻辑，运行 `npm run test:dialogue` 检查对话、事务和早会。运行 `npm run test:marine` 检查船模、尾迹、海岸、泊位和三个尺寸下的港口界面。运行 `npm run test:kraken` 检查触屏和鼠标瞄准、击退与终结，运行 `npm run test:fte` 检查六幕插画、存档和双港往返，运行 `npm run test:illustrations` 比对游戏与图册中的 38 张图并测试放大翻页。浏览器测试支持用 `CHROME_PATH` 指定本机 Chrome 路径。
 
 运行 `npm run build:pages` 会同时生成 `artifacts/pages/` 和发布文件清单 `artifacts/pages-files.json`。把清单中的文件及 `media` 子目录按原路径放在同一站点，保留原有的历史手册。网页按场景加载图片和音频，离线试玩仍只需打开 `decks.html`。
 

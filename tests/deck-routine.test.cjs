@@ -8,6 +8,20 @@ function fixture(){
  return {r,life,sim,tasks,motion,flood,orders,run};
 }
 
+test('an alarm owns a descending crew member until a safe landing, even after a stair order',()=>{
+ const {r,sim}=fixture(),c=sim.crew[4];
+ Object.assign(c,{x:286,y:Routes.DECKS[0].y,z:0,deck:0,moving:false,path:[]});
+ r.jobs.set(4,{kind:'lookout',x:286,z:2,height:241,mast:'main',elapsed:20,started:true,path:c.path});
+ sim.order(4,2,400,0);
+ for(let n=0;n<200&&c.y===Routes.DECKS[0].y;n++)sim.update(.05);
+ assert.notEqual(c.y,Routes.DECKS[0].y);
+ r.cancel(4);assert.equal(c.aerialReturn,true);sim.release(4);
+ for(let n=0;n<5;n++){r.advanceDescents(1);sim.update(1);assert.equal(c.moving,false);}
+ r.advanceDescents(5);assert.equal(c.y,Routes.DECKS[0].y);assert.equal(c.deck,0);
+ assert.equal(c.aerialReturn,undefined);assert.ok(c.path.length);
+ sim.update(20);assert.equal(c.deck,2);
+});
+
 test('harbor descent completes independently of offshore routine scheduling',()=>{
  const {r,sim,tasks}=fixture(),c=sim.crew[0];c.moving=false;
  r.jobs.set(0,{kind:'lookout',x:286,z:2,height:241,mast:'main',elapsed:20,started:true});

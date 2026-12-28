@@ -23,7 +23,7 @@ for(const line of read('docs/duel.md').split(/\r?\n/)){
     html+='<figure><img src="'+image(p)+'" alt="'+caption+'"><figcaption>'+caption+'</figcaption></figure>';
   }else html+='<p>'+inline(line)+'</p>';
 }
-const page=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>nemesis · 船长手册与对白语料附录 · v0.49</title>
+const page=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>nemesis · 船长手册与对白语料附录 · v0.50</title>
 <link rel="icon" href="data:,"><style>
 *{box-sizing:border-box}body{margin:0;color:#173541;background:#faf8f0;font:16px/1.8 "Microsoft YaHei",sans-serif}
 main,header>div{max-width:970px;margin:auto;padding:22px clamp(16px,5vw,48px)}
@@ -48,7 +48,7 @@ main>h2:first-child{border:0;margin-top:0;padding-top:0}
 @media(max-width:480px){header strong{font-size:19px}nav{gap:10px}td,th{min-width:120px}}
 @media(max-width:560px){.filters{grid-template-columns:1fr 1fr}input{grid-column:span 2}#results article{grid-template-columns:70px 1fr}article div{grid-column:span 2}}
 </style></head><body>
-<header><div><strong>Aye Aye Captain &nbsp; / &nbsp; nemesis &nbsp; · &nbsp; v0.49</strong><h1>港口、远航与船员手册</h1><nav><a href="../decks.html">开始试玩</a><a href="fte-design-v049.html#gallery">首航图册</a><a href="#part-${headings['双港与群岛']}">双港实景</a><a href="#part-${headings['认岛与避岸']}">外岛总览</a><a href="#part-${headings['船体与破浪']}">船体与破浪</a><a href="#part-${headings['读对白和做选择']}">对话与选择</a><a href="#part-${headings['在甲板上认人']}">认认船员</a><a href="#part-${headings['火炮、瞄准与落点']}">瞄准与炮击</a><a href="#part-${headings['接舷战']}">接舷战</a><a href="#voice">检索 16 人台词 ↓</a></nav></div></header>
+<header><div><strong>Aye Aye Captain &nbsp; / &nbsp; nemesis &nbsp; · &nbsp; v0.50</strong><h1>港口、远航与船员手册</h1><nav><a href="../decks.html">开始试玩</a><a href="fte-design-v050.html#gallery">首航图册</a><a href="#part-${headings['克拉肯海战']}">克拉肯海战</a><a href="#part-${headings['双港与群岛']}">双港实景</a><a href="#part-${headings['认岛与避岸']}">外岛总览</a><a href="#part-${headings['船体与破浪']}">船体与破浪</a><a href="#part-${headings['读对白和做选择']}">对话与选择</a><a href="#part-${headings['在甲板上认人']}">认认船员</a><a href="#part-${headings['火炮、瞄准与落点']}">瞄准与炮击</a><a href="#part-${headings['接舷战']}">接舷战</a><a href="#voice">检索 16 人台词 ↓</a></nav></div></header>
 <main><p><a href="harbors-design.html">阅读完整双港与群岛策划案 →</a></p>${html}
 <h2 id="voice"><small>${String(index+1).padStart(2,'0')}</small>对白语料附录</h2>
 <p>按人物、情境和关键词筛选，查看船长如何发令、水手如何应答。全船 16 人各有 1,000 句，共 ${total} 句。其中 1,320 句与沿途岛屿有关，另有 192 句用于六种常见情境。气泡跟随人物，紧急消息优先显示并以红金色标出。同屏上限可在调试面板设置。</p>

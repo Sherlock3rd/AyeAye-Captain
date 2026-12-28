@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const url=new URL(process.env.FTE_URL||pathToFileURL(path.resolve('decks.html')));
 const sizes=[[1440,900],[390,844],[320,568],[844,390],[667,375]];
-const prefix='artifacts/v049-dialogue'+(process.env.FTE_URL?'-online':'');
+const prefix='artifacts/v050-dialogue'+(process.env.FTE_URL?'-online':'');
 const evidence={sizes,checks:[],errors:[]};
 fs.mkdirSync('artifacts',{recursive:true});
 
@@ -40,18 +40,14 @@ async function open(browser,mode){
     const name=$('.dialogue-ribbon'),person=$('.dialogue-actor');
     const inside=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=-1&&b.top>=-1&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1&&e.scrollWidth<=e.clientWidth+1};
     await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
-    const important=[box,words,...name.children,$('.dialogue-caption'),...el.querySelectorAll('button')];
-    if(el.classList.contains('dialogue-brief'))important.push($('#dialogue-indicator'));
+    const important=[box,words,...name.children,...el.querySelectorAll('.dialogue-caption,button')];
     const missed=important.filter(e=>!inside(e)).map(e=>[e.id||e.className,e.scrollWidth,e.clientWidth,e.getBoundingClientRect().toJSON()]);
     const blocked=[...el.querySelectorAll('button')].filter(b=>{
      const r=b.getBoundingClientRect();return !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     }).map(b=>b.textContent||b.id);
     const a=person.getBoundingClientRect(),b=box.getBoundingClientRect(),n=name.getBoundingClientRect();
     const line=DeckDialogueWindow.spoken();
-    const resident=DeckDemo.shore.state.residents.find(r=>r.id===Number(el.dataset.actorId));
-    const source=resident&&(el.classList.contains('dialogue-shore')||el.classList.contains('dialogue-port'))?
-      (DeckPortArt[resident.home]||DeckPortArt.harbor):null;
-    const backdrop=!source||$('.dialogue-scenery img:last-child')?.getAttribute('src')===source;
+    const backdrop=!$('.dialogue-scenery img')&&getComputedStyle(el.closest('dialog'),'::backdrop').backdropFilter.includes('blur(');
     const cue=$('.dialogue-next .page-cue'),arrow=!$('.dialogue-next')||!!cue&&cue.getBoundingClientRect().width>24;
     return {missed,blocked,backdrop,arrow,id:+el.dataset.actorId,voice:line?.id,exact:words.textContent===line?.text,title:name.textContent,
       portrait:+person.dataset.artId===Number(el.dataset.actorId)&&a.width>45&&a.top<b.top-40&&a.left<innerWidth*.5&&getComputedStyle(person).backgroundImage!=='none',
@@ -75,11 +71,31 @@ async function open(browser,mode){
 async function firstLine(browser){
  const {page,click,check,tick}=await open(browser,'brief');
  await check('brief','first',7,true);
- assert.equal(await page.locator('#fte-briefing mark').textContent(),'轻轻带一点舵');
+ assert.equal(await page.locator('#fte-briefing .dialogue-caption,#dialogue-indicator').count(),0);
+ assert.doesNotMatch(await page.locator('#fte-briefing .dialogue-words').textContent(),/按住|点击|按键|轻轻带一点舵/);
+ await page.evaluate(()=>{
+  const d=DeckDemo,scene=d.world.root.parent;
+  window.renderedCameras=[];
+  scene.onBeforeRender=(renderer,scene,camera)=>window.renderedCameras.push(camera===d.camera);
+ });
+ await tick(0);
  await page.keyboard.press('Escape');await tick(2);
  assert.equal(await page.evaluate(()=>DeckDemo.fte.state.elapsed),0);
  await click('#fte-briefing .dialogue-words');
  assert.equal(await page.locator('dialog[open]').count(),0);
+ const before=await page.evaluate(()=>DeckDemo.camera.matrixWorld.toArray());
+ await page.keyboard.down('d');await tick(5.5);await page.keyboard.up('d');
+ assert.equal(await page.evaluate(()=>DeckDemo.fte.state.stage),'handover');
+ assert.equal(await page.locator('.fte-target').count(),0);assert.ok(await page.locator('#fte-focus').isHidden());
+ assert.ok(await page.evaluate(()=>window.renderedCameras.length>1&&window.renderedCameras.every(Boolean)));
+ const matrix=await page.evaluate(()=>DeckDemo.camera.matrixWorld.toArray());
+ await tick(1);
+ assert.deepEqual(await page.evaluate(()=>DeckDemo.camera.matrixWorld.toArray()),matrix);
+ assert.ok(before.length===16);
+ await click('#fte-briefing-next');
+ await page.waitForSelector('#handover.fte-target');
+ await click('#handover');await tick(.5);
+ assert.equal(await page.locator('.fte-target').count(),0);assert.ok(await page.locator('#fte-focus').isHidden());
  await page.close();
 }
 
