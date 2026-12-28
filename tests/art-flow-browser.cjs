@@ -10,7 +10,15 @@ try{
  await page.locator('#game-loading').waitFor({state:'hidden'});
  await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.advance(35)});
  assert.equal(await page.locator('#team .character-art').count(),16);
- assert.ok(await page.evaluate(async()=>{for(const src of Object.values(DeckCharacterArt.urls)){const i=new Image();i.src=src;await i.decode();if(i.naturalWidth<1000)return false;}return [...document.querySelectorAll('#team .character-art')].every(e=>getComputedStyle(e).backgroundImage.startsWith('url("blob:'));}));
+ assert.ok(await page.evaluate(async()=>{
+  await Promise.all(Object.values(DeckCharacterArt.urls).map(async src=>{
+   const i=new Image();i.src=src;await i.decode();if(i.naturalWidth<1000)throw Error('Invalid portrait');
+  }));
+  return [...document.querySelectorAll('#team .character-art')].every(e=>{
+   const expected=DeckCharacterArt.urls[DeckCast[e.dataset.artId]];
+   return !!expected&&getComputedStyle(e).backgroundImage.includes(expected);
+  });
+ }));
  await page.evaluate(()=>DeckLoading.show('正在准备船只与港口…',()=>new Promise(r=>setTimeout(r,500))));
  // Each new load is visibly covered before completion; invoke without awaiting its promise.
  await page.evaluate(()=>{DeckLoading.show('正在准备船只与港口…',()=>new Promise(r=>setTimeout(r,1200)));});await page.screenshot({path:'artifacts/v049-art-loading.png'});assert.ok(await page.locator('#game-loading').isVisible());await page.locator('#game-loading').waitFor({state:'hidden'});report.checks.push('加载原画、资源就绪淡出、重复加载');

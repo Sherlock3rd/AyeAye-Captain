@@ -20,7 +20,8 @@ await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>DeckDemo.fte
 await tick(3.5);assert.ok(await page.evaluate(()=>{const d=DeckDemo,p=DeckTactics.local(d.sailing,d.voyage.ships.find(q=>q.id==='fte-pirate'));return p.x<0&&p.z<0;}),'FTE enemy remains behind port quarter');await shot('cannon');await tick(3);await shot('pursuit-gap');await tick(3.4);assert.equal(await stage(),'escape');const chase=await page.evaluate(()=>{const q=DeckDemo.fte.performance.state;return {history:q.history,shots:q.shots.map(p=>({result:p.result})),range:q.range,startRange:q.startRange}});assert.ok(chase.range>chase.startRange+30,'full sail opens distance');assert.equal(chase.shots.length,3);assert.ok(chase.shots.every(p=>p.result==='miss'));report.chase=chase;await tick(.1);assert.equal(await stage(),'escapeCG');assert.equal(await page.evaluate(()=>DeckDemo.fte.state.countdown),0);await shot('escape-cg');
 const finishCG=async()=>{
  const key=await stage(),actors=sequence[key];
- const intro=await page.evaluate(()=>Object.values(DeckCinematicArt).map(p=>p.src).every((s,i,a)=>s.startsWith('data:image/webp;base64,')&&a.indexOf(s)===i));
+ const intro=await page.evaluate(()=>Object.values(DeckCinematicArt).map(p=>p.src).every((s,i,a)=>
+  (s.startsWith('data:image/webp;base64,')||/^media\/[a-f0-9]{20}\.webp$/.test(s))&&a.indexOf(s)===i));
  assert.ok(intro,'all six paintings are distinct and playable offline');
  for(const [index,actor] of actors.entries()){
   assert.equal(await stage(),key);

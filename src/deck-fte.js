@@ -21,7 +21,21 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
  }
  const performance=DeckFTEChase({scene,camera});
  let heading=0,enemy=null,last='',oldScale=life.state.scale;
- function stage(key){briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();}
+ // Bring the next illustrated scene into the HTTP cache during the walk
+ // or sailing beat that precedes it. Standalone artwork is already local.
+ function prepareScene(key){
+  if(!document.getElementById('game-loading')?.dataset.faces)return;
+  const next={
+   handover:['escapeCG'],escapeCG:['crew','eve'],tavern:['giftCG'],
+   returnDock:['transferCG'],transfer:['nemesisCG'],nemesisCG:['crewCG','carpenter'],
+   crewCG:['board','commissioner'],world:['worldCG']
+  };
+  for(const id of next[key]||[]){
+   const image=new Image();image.fetchPriority='low';
+   image.src=DeckCinematicArt[id]?.src||DeckPortArt[id]||DeckCharacterArt.urls[id];
+  }
+ }
+ function stage(key){briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();prepareScene(key);}
  function model(id){const ship=DeckShips.byId(id);ships.state.current=id;Object.assign(s,{shipId:id,shipScale:ship.scale,shipSpeed:ship.speed,shipMasts:ship.masts,compactRig:id==='cutter2'});ports.minCrew=ship.min;ports.maxCrew=ship.crew;$('monitor-toggle').querySelector('span').textContent=ship.name;$('wreck').querySelector('strong').textContent=ship.name+' 已沉没';$('aboard').textContent=sim.crew.filter(p=>!p.ashore).length+' 人';document.title='Aye Aye Captain · '+ship.name;}
  const actorNames={6:'船长',7:'吉布斯',102:'伊芙',8:'砚青 · 老船员',100:'米拉 · 委托官'};
  const story={

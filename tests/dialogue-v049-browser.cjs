@@ -16,7 +16,7 @@ async function open(browser,mode){
  page.setDefaultTimeout(14000);
  const address=new URL(url);
  if(mode==='port')address.searchParams.set('sandbox',1);
- if(mode==='meeting')await page.addInitScript(saved=>localStorage.setItem('ayeaye-departure-v1',JSON.stringify(saved)),JSON.parse(fs.readFileSync('tests/fixtures/fte-departure.json','utf8')));
+ if(mode==='meeting')await page.addInitScript(saved=>localStorage.setItem('ayeaye-departure-v1',JSON.stringify(saved)),JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/fte-departure.json'),'utf8')));
  await page.goto(address.href,{waitUntil:'domcontentloaded',timeout:150000});
  await page.waitForFunction(()=>window.DeckDemo);
  await page.locator('#game-loading').waitFor({state:'hidden',timeout:40000});

@@ -1,0 +1,62 @@
+/* Keep a complete standalone edition for downloads. The website references
+ * the same bytes by content, so the game and gallery share a browser cache. */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
+const editions={
+ 'decks.html':'index.html',
+ 'docs/fte-design-v049.html':'fte.html',
+ 'docs/duel.html':'manual.html',
+ 'changelog.html':'changelog.html'
+};
+const extension={'image/webp':'webp','image/png':'png','audio/mpeg':'mp3'};
+const assets=/data:(image\/webp|image\/png|audio\/mpeg);base64,([A-Za-z0-9+/]+=*)/g;
+function render(name,source,put){
+ const sizes=new Map();
+ let html=source.replace(/\r\n/g,'\n').replace(assets,(_,type,data)=>{
+  const file=Buffer.from(data,'base64');
+  const id=createHash('sha256').update(file).digest('hex').slice(0,20);
+  const url='media/'+id+'.'+extension[type];
+  if(type==='image/png')sizes.set(url,[file.readUInt32BE(16),file.readUInt32BE(20)]);
+  put(url,file);
+  return url;
+ });
+ html=html.replaceAll('href="../decks.html"','href="index.html"')
+  .replaceAll('href="decks.html"','href="index.html"')
+  .replaceAll('href="docs/duel.html"','href="manual.html"')
+  .replaceAll('href="duel.html"','href="manual.html"')
+  .replaceAll('href="harbors-design.html"','href="harbors.html"')
+  .replaceAll('href="docs/fte-design-v049.html','href="fte.html')
+  .replaceAll('href="fte-design-v049.html','href="fte.html');
+ if(name==='index.html'){
+  const cast=JSON.parse(html.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
+  html=html.replace('id="game-loading"','id="game-loading" data-faces="'+cast.captain+' '+cast.helm+'"')
+   .replace('<img src="media/','<img loading="lazy" src="media/');
+ }
+ if(name==='manual.html'){
+  // Reserve each picture's actual aspect ratio before navigating to a chapter.
+  html=html.replace(/<figure><img src="(media\/[a-f0-9]+\.png)"/g,(_,src)=>{
+   const [w,h]=sizes.get(src);
+   return '<figure><img loading="lazy" decoding="async" width="'+w+'" height="'+h+'" src="'+src+'"';
+  });
+ }
+ return html;
+}
+function build(){
+ const dir=path.join(__dirname,'artifacts','pages');
+ fs.mkdirSync(path.join(dir,'media'),{recursive:true});
+ const files=new Set();
+ function save(name,data){
+  if(files.has(name))return;
+  fs.writeFileSync(path.join(dir,name),data);files.add(name);
+ }
+ for(const [input,name]of Object.entries(editions)){
+  const html=render(name,fs.readFileSync(path.join(__dirname,input),'utf8'),save);
+  save(name,html);console.log(name,Buffer.byteLength(html),'bytes');
+ }
+ // Publish only this manifest. A previous edition may have obsolete files.
+ const list=Array.from(files).sort();
+ fs.writeFileSync(path.join(__dirname,'artifacts','pages-files.json'),JSON.stringify(list,null,2)+'\n');
+ console.log(list.length,'files for Pages');
+}
+if(require.main===module)build();
+module.exports={editions,render};

@@ -1169,6 +1169,8 @@ body.captain-hud #chart{box-sizing:border-box;border:1px solid #8aa69a}
 #chart-panel #passage-choices button:disabled{opacity:.82;cursor:default}
 
 .character-art{display:inline-block;flex-shrink:0;background-image:var(--art-image);background-size:100% auto;background-position:center top;background-repeat:no-repeat;background-color:#172c35;border-radius:6px;aspect-ratio:2/3;width:64px}
+/* Do not request the first eight faces before the HUD moves this into the crew dialog. */
+body>#team{display:none!important}
 #team .roster-art{display:block;width:46px;aspect-ratio:1;margin:auto}
 .person-face.character-art{width:65px}
 .dossier-person .person-face.character-art{width:180px}
@@ -1545,15 +1547,25 @@ body.captain-hud #morning-box.meeting-dialogue[hidden]{display:none}
 <script>window.DeckLoading=(()=>{
  const panel=document.getElementById('game-loading'),label=document.getElementById('loading-label');let generation=0;
  if(!new URLSearchParams(location.search).has('sandbox')){panel.querySelector('img').hidden=true;panel.querySelector('small').textContent='序航 / 船长与吉布斯';label.textContent='正在准备双人小船与大海…';}
+ // The web edition can start fetching the two speakers while the rest
+ // of the scene is still parsing. A direct visit to port only needs the ship.
+ const cover=panel.querySelector('img');
+ if(cover.hidden&&panel.dataset.faces){
+  for(const href of panel.dataset.faces.split(' ')){
+   const hint=document.createElement('link');
+   hint.rel='preload';hint.as='image';hint.href=href;document.head.append(hint);
+  }
+ }
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function show(text,job){const token=++generation;panel.hidden=false;panel.classList.remove('loaded');label.textContent=text;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));try{await job?.();await wait(450);if(token===generation){panel.classList.add('loaded');await wait(250);if(token===generation)panel.hidden=true;}}catch(e){fail('加载未完成，请刷新后重试。');throw e;}}
  async function ready(){
   const token=++generation;label.textContent='船只与港口已就绪';
   // Decode the first speakers using the same URLs as the standing art.
   // Other faces are loaded by the UI as needed, including on small devices.
-  await Promise.all(['captain','helm'].map(key=>{
+  const first=cover.hidden?['captain','helm'].map(key=>{
    const i=new Image();i.src=DeckCharacterArt.urls[key];return i.decode().catch(()=>{});
-  }));
+  }):[cover.decode().catch(()=>{})];
+  await Promise.all(first);
   await wait(650);
   if(token===generation){panel.classList.add('loaded');await wait(250);if(token===generation)panel.hidden=true;}
  }
@@ -1841,8 +1853,10 @@ window.DeckCharacterImages={"navigator":"data:image/webp;base64,UklGRqKqBQBXRUJQ
 window.DeckCharacterArt=(()=>{
  const urls={};
  for(const [key,src]of Object.entries(DeckCharacterImages)){
-  const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
-  urls[key]=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  if(src.startsWith('data:')){
+   const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
+   urls[key]=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  }else urls[key]=new URL(src,document.baseURI).href;
   document.documentElement.style.setProperty('--character-'+key,'url("'+urls[key]+'")');
  }
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15212,12 +15226,11 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  function renderCrew(){
   const values=sim.crew.map(c=>data.morale(r.state.needs[c.id],rescue.state.tasks[c.id]));
   overview.classList.add('person-metrics');overview.innerHTML=DeckPersonnel.metrics(sim,ports,rescue);
-  for(const c of sim.crew){const b=$('crew-card-'+c.id);const portrait=document.querySelector('#team [data-id="'+c.id+'"] img')?.src;const face=DeckCharacterArt.html(c.id,'person-face',c.name)+'<span><b>'+c.name+'</b><small>'+DeckRoster.title(c)+(c.ashore?' · 离船候补':c.portAway?' · 上岸活动':' · 在船服役')+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId);b.title=c.ashore?'已离船，可在港口重新招募':'在船'}
+  for(const c of sim.crew){const b=$('crew-card-'+c.id);const face=DeckCharacterArt.html(c.id,'person-face',c.name)+'<span><b>'+c.name+'</b><small>'+DeckRoster.title(c)+(c.ashore?' · 离船候补':c.portAway?' · 上岸活动':' · 在船服役')+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId);b.title=c.ashore?'已离船，可在港口重新招募':'在船'}
   crewOverview.setAttribute('aria-pressed',crewId===null);
   if(crewId===null){if(!detail.querySelector('#crew-results'))personnelBoard=DeckPersonnel.overview(detail,{sim,ports,rescue,needs:r.state.needs,select(id){crewId=id;renderCrew()},contracts(){panel.close();window.DeckDemo.portView.openCrew()}});else personnelBoard.render();return;}
 
   const c=sim.crew[crewId],n=r.state.needs[crewId],t=rescue.state.tasks[crewId];
-  const portrait=document.querySelector('#team [data-id="'+crewId+'"] img')?.src;
   const meter=(name,value)=>'<div class="crew-meter"><span>'+name+'</span><b>'+Math.round(value)+' / 100</b><meter max="100" value="'+value+'"></meter></div>';
   const j=r.jobs.get(crewId),job=c.ashore?'离船候补':c.portAway?'上岸活动':j?.kind==='rest'&&j.pose==='sleep'?j.name:t?.action||'舵楼值守';
   const html='<div class="dossier-kicker">PERSONNEL / 船员 '+String(crewId+1).padStart(2,'0')+'</div><div class="dossier-person">'+DeckCharacterArt.html(c.id,'person-face',c.name)+'<div><h3>'+c.name+'</h3><p>'+DeckRoster.title(c)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',values[c.id])+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('战斗',DeckRoster.stats(c)[1])+'</div>'+DeckPersonnel.radar(c)+'<h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+DeckRoster.title(c)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(c.ashore?'已离船':c.portAway?'港口岸上':(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z))+'</div><button id="crew-locate">定位此船员 →</button>';
@@ -15421,7 +15434,21 @@ window.DeckFTE=function({camera,scene,world,cutter,sim,helm,motion,orders,ports,
  }
  const performance=DeckFTEChase({scene,camera});
  let heading=0,enemy=null,last='',oldScale=life.state.scale;
- function stage(key){briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();}
+ // Bring the next illustrated scene into the HTTP cache during the walk
+ // or sailing beat that precedes it. Standalone artwork is already local.
+ function prepareScene(key){
+  if(!document.getElementById('game-loading')?.dataset.faces)return;
+  const next={
+   handover:['escapeCG'],escapeCG:['crew','eve'],tavern:['giftCG'],
+   returnDock:['transferCG'],transfer:['nemesisCG'],nemesisCG:['crewCG','carpenter'],
+   crewCG:['board','commissioner'],world:['worldCG']
+  };
+  for(const id of next[key]||[]){
+   const image=new Image();image.fetchPriority='low';
+   image.src=DeckCinematicArt[id]?.src||DeckPortArt[id]||DeckCharacterArt.urls[id];
+  }
+ }
+ function stage(key){briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();prepareScene(key);}
  function model(id){const ship=DeckShips.byId(id);ships.state.current=id;Object.assign(s,{shipId:id,shipScale:ship.scale,shipSpeed:ship.speed,shipMasts:ship.masts,compactRig:id==='cutter2'});ports.minCrew=ship.min;ports.maxCrew=ship.crew;$('monitor-toggle').querySelector('span').textContent=ship.name;$('wreck').querySelector('strong').textContent=ship.name+' 已沉没';$('aboard').textContent=sim.crew.filter(p=>!p.ashore).length+' 人';document.title='Aye Aye Captain · '+ship.name;}
  const actorNames={6:'船长',7:'吉布斯',102:'伊芙',8:'砚青 · 老船员',100:'米拉 · 委托官'};
  const story={
@@ -16094,19 +16121,13 @@ const dots=new T.InstancedMesh(new T.BoxGeometry(2.4,1.5,2.4),
   new T.MeshBasicMaterial({color:0xfff2a7,depthTest:false,transparent:true,opacity:.93}),140);
 dots.frustumCulled=false;dots.renderOrder=2;world.root.add(dots);dots.userData.cutterKeep=true;
 const portraits=[];
-function makeRoster(){
-  const studio=new T.Scene(),cam=new T.OrthographicCamera(-8.8,8.8,8.8,-8.8,.1,150);
-  lights(studio);cam.position.set(14,22,47);cam.lookAt(0,15,0);renderer.setSize(58,58,false);
-  for(const c of sim.crew){
-    const puppet=person(studio,c.id);renderer.render(studio,cam);
-    const b=document.createElement('button'),image=new Image();
-    image.src=stage.toDataURL();image.draggable=false;image.alt='';
-    b.innerHTML=DeckCharacterArt.html(c.id,'roster-art',c.name);b.append(c.name);b.dataset.id=c.id;b.title=c.name+' · '+role(c);
-    b.onclick=()=>select(c.id,true);$('team').append(b);portraits.push(b);
-    studio.remove(puppet.root);puppet.root.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
-  }
+// The roster uses the same artwork as the dialogue window. Rendering each
+// crew model into a discarded canvas here would stall the first ship frame.
+for(const c of sim.crew){
+  const b=document.createElement('button');
+  b.innerHTML=DeckCharacterArt.html(c.id,'roster-art',c.name);b.append(c.name);b.dataset.id=c.id;b.title=c.name+' · '+role(c);
+  b.onclick=()=>select(c.id,true);portraits.push(b);
 }
-makeRoster();
 const rankedCrew=[...sim.crew].sort(DeckShips.compare);for(const c of rankedCrew)$('team').append(portraits[c.id]);
 let watch=0;
 function manifest(group){

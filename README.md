@@ -44,6 +44,8 @@
 
 运行 `npm run build` 生成离线试玩页、图册和手册。运行 `npm test` 检查游戏逻辑，运行 `npm run test:dialogue` 检查对话、事务和早会。运行 `npm run test:marine` 检查船模、尾迹、海岸、泊位和三个尺寸下的港口界面。运行 `npm run test:fte` 检查六幕插画、存档和双港往返，运行 `npm run test:illustrations` 比对游戏与图册中的 38 张图并测试放大翻页。浏览器测试支持用 `CHROME_PATH` 指定本机 Chrome 路径。
 
+运行 `npm run build:pages` 会同时生成 `artifacts/pages/` 和发布文件清单 `artifacts/pages-files.json`。把清单中的文件及 `media` 子目录按原路径放在同一站点，保留原有的历史手册。网页按场景加载图片和音频，离线试玩仍只需打开 `decks.html`。
+
 # v0.47 · 船迹、短码头与有声航程
 
 ## 船只与战斗

@@ -1,4 +1,6 @@
 .character-art{display:inline-block;flex-shrink:0;background-image:var(--art-image);background-size:100% auto;background-position:center top;background-repeat:no-repeat;background-color:#172c35;border-radius:6px;aspect-ratio:2/3;width:64px}
+/* Do not request the first eight faces before the HUD moves this into the crew dialog. */
+body>#team{display:none!important}
 #team .roster-art{display:block;width:46px;aspect-ratio:1;margin:auto}
 .person-face.character-art{width:65px}
 .dossier-person .person-face.character-art{width:180px}

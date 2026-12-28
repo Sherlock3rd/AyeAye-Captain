@@ -24,7 +24,11 @@ fs.mkdirSync(artifacts,{recursive:true});
     const sel=q=>tab.locator(q);
     assert.equal(await sel('#person option').count(),17);
     assert.equal(await sel('#total').innerText(),'1–24 / '+total+' 句');
-    assert.ok(await tab.evaluate(()=>Array.from(document.images).length>=7&&[...document.images].every(i=>i.complete&&i.naturalWidth>1000)));
+    assert.ok(await tab.evaluate(async()=>{
+      const images=[...document.images];
+      await Promise.all(images.map(img=>{img.loading='eager';return img.decode()}));
+      return images.length>=7&&images.every(i=>i.complete&&i.naturalWidth>1000);
+    }));
     const pictures=await sel('figure img').count();assert.ok(pictures>=13);
     for(const text of ['双港实景','外岛总览','船体与破浪']){
       const target=await sel('nav a').filter({hasText:text}).getAttribute('href');

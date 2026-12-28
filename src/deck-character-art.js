@@ -2,8 +2,10 @@
 window.DeckCharacterArt=(()=>{
  const urls={};
  for(const [key,src]of Object.entries(DeckCharacterImages)){
-  const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
-  urls[key]=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  if(src.startsWith('data:')){
+   const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
+   urls[key]=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  }else urls[key]=new URL(src,document.baseURI).href;
   document.documentElement.style.setProperty('--character-'+key,'url("'+urls[key]+'")');
  }
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -128,19 +128,13 @@ const dots=new T.InstancedMesh(new T.BoxGeometry(2.4,1.5,2.4),
   new T.MeshBasicMaterial({color:0xfff2a7,depthTest:false,transparent:true,opacity:.93}),140);
 dots.frustumCulled=false;dots.renderOrder=2;world.root.add(dots);dots.userData.cutterKeep=true;
 const portraits=[];
-function makeRoster(){
-  const studio=new T.Scene(),cam=new T.OrthographicCamera(-8.8,8.8,8.8,-8.8,.1,150);
-  lights(studio);cam.position.set(14,22,47);cam.lookAt(0,15,0);renderer.setSize(58,58,false);
-  for(const c of sim.crew){
-    const puppet=person(studio,c.id);renderer.render(studio,cam);
-    const b=document.createElement('button'),image=new Image();
-    image.src=stage.toDataURL();image.draggable=false;image.alt='';
-    b.innerHTML=DeckCharacterArt.html(c.id,'roster-art',c.name);b.append(c.name);b.dataset.id=c.id;b.title=c.name+' · '+role(c);
-    b.onclick=()=>select(c.id,true);$('team').append(b);portraits.push(b);
-    studio.remove(puppet.root);puppet.root.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
-  }
+// The roster uses the same artwork as the dialogue window. Rendering each
+// crew model into a discarded canvas here would stall the first ship frame.
+for(const c of sim.crew){
+  const b=document.createElement('button');
+  b.innerHTML=DeckCharacterArt.html(c.id,'roster-art',c.name);b.append(c.name);b.dataset.id=c.id;b.title=c.name+' · '+role(c);
+  b.onclick=()=>select(c.id,true);portraits.push(b);
 }
-makeRoster();
 const rankedCrew=[...sim.crew].sort(DeckShips.compare);for(const c of rankedCrew)$('team').append(portraits[c.id]);
 let watch=0;
 function manifest(group){

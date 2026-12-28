@@ -5,6 +5,7 @@
     "doc": "docs"
   },
   "scripts": {
+    "build:pages": "npm run build && node build-pages.cjs",
     "test:dialogue": "node tests/dialogue-v049-browser.cjs",
     "test:illustrations": "node tests/illustrations-v049-browser.cjs",
     "test:marine": "node --test tests/deck-vessels-v049.test.cjs && node tests/maritime-v049-browser.cjs",
