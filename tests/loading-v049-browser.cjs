@@ -1,0 +1,59 @@
+/* Run after npm run build:pages. Hold the opening illustration request
+   until the player can interact. No ship, crew or simulation mocks. */
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..','artifacts'),live=process.env.GAME_URL;
+const base=new URL(live||'http://127.0.0.1:34129/');
+const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(exe)?exe:undefined,args:['--enable-unsafe-swiftshader']});
+ const report={cases:[],errors:[]};
+ try {
+  for(const sandbox of [true,false]) {
+   const page=await browser.newPage({viewport:{width:1360,height:820}});
+   const url=new URL(base);
+   if(sandbox)url.searchParams.set('sandbox','1');
+   const requests=new Set();let release,held=true;
+   const gate=new Promise(resolve=>{release=()=>{held=false;resolve()}});
+   page.on('pageerror',e=>report.errors.push(e.message));
+   await page.route('**/*',async r=>{
+    const request=new URL(r.request().url());
+    if(request.origin!==base.origin)return r.abort();
+    const file=request.pathname.slice(base.pathname.length)||'index.html';
+    if(/\.webp$/.test(file)&&held){requests.add(file);await gate}
+    if(live)return r.continue();
+    if(file!=='index.html'&&!/^media\/[0-9a-f]{20}\.(webp|mp3|png)$/.test(file))return r.abort();
+    return r.fulfill({path:path.join(root,'pages',file)});
+   });
+   try {
+    await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
+    await page.waitForFunction(()=>window.DeckDemo?.stats.triangles>0);
+    const started=Date.now();
+    await page.locator('#game-loading').waitFor({state:'hidden',timeout:8500});
+    const afterReady=Date.now()-started;
+    assert.ok(requests.size>=(sandbox?1:2),'must withhold the actual illustration');
+    assert.equal(held,true);
+    if(sandbox) {
+     await page.locator('#shore-ship-overview').click({timeout:5000});
+     assert.equal(await page.locator('[data-ship]').count(),3);
+     await page.locator('#ship-close').click();
+    }else{
+     assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'cutter2');
+     assert.ok(await page.locator('button:visible').count()>0);
+    }
+    const stalled=requests.size;release();
+    await page.evaluate(async sandbox=>{
+     if(sandbox)await document.querySelector('#game-loading img').decode();
+     else await Promise.all(['captain','helm'].map(key=>{const img=new Image();img.src=DeckCharacterArt.urls[key];return img.decode()}));
+    },sandbox);
+    assert.equal(await page.locator('#game-loading').isVisible(),false);
+    report.cases.push({mode:sandbox?'sandbox':'prologue',stalled,afterReady});
+   }finally{release();await page.close()}
+  }
+  assert.deepEqual(report.errors,[]);report.ok=true;
+ }finally{
+  fs.writeFileSync(path.join(root,'v049-loading'+(live?'-online':'')+'.json'),JSON.stringify(report,null,2));
+  await browser.close();
+ }
+ console.log(report);
+})().catch(e=>{console.error(e);process.exitCode=1});
