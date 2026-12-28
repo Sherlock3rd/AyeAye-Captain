@@ -25,6 +25,12 @@ function raider(y){
  const d=max(0,(-y-45)/58)**2;
  return {aft:-157+d*45,bow:170-d*31,beam:x=>max(0,raiderBeam(x)-d*23)};
 }
+// Height from the quay surface to the open deck. Scale larger hulls
+// about the same -50 pivot as the renderer. The cutter has its own deck.
+function gangwayDrop(shipId){
+ const sy=(root.DeckShips||require('./deck-ships.js')).byId(shipId)?.scale[1]??1;
+ return (shipId==='cutter2'?46:5+50*(1-sy))-(root.DeckWaves||require('./deck-waves.js')).liftFor(shipId);
+}
 const profiles=new Map();
 function profile(ship,foe=false){
  const type=foe?'raider':ship.shipId||'nemesis';
@@ -32,10 +38,11 @@ function profile(ship,foe=false){
  const key=foe||type==='cutter2'?type:type+'-'+sx+'-'+sy+'-'+sz;
  if(profiles.has(key))return profiles.get(key);
  let water;
- if(foe)water=raider(-72);
- else if(type==='cutter2')water=cutter(-72);
+ const line=(root.DeckWaves||require('./deck-waves.js')).waterlineFor(type);
+ if(foe)water=raider(line);
+ else if(type==='cutter2')water=cutter(line);
  else{
-  const layer=root.StackShip.slice(-50-22/sy);
+  const layer=root.StackShip.slice(-50+(line+50)/sy);
   water={aft:(layer.aft-310)*sx,bow:(layer.bow-310)*sx,beam:x=>layer.beam(310+x/sx)*sz};
  }
  const width=water.beam(0),length=water.bow-water.aft;
@@ -49,6 +56,6 @@ function wakePower(speed){
  const cruise=root.DeckMotion?.CRUISE??root.DeckTactics?.ownMax??require('./deck-motion.js').CRUISE;
  return min(1.2,1.6*speed/(speed+.65*cruise));
 }
-const api={profile,cutter,raider,raiderBeam,wakePower};
+const api={profile,cutter,raider,raiderBeam,wakePower,gangwayDrop};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWaterline=api;
 })(typeof window==='undefined'?globalThis:window);

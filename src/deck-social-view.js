@@ -36,8 +36,8 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
   if(!e)return;
   const crew=e.actors.map(id=>sim.crew[id]),mid={x:(crew[0].x+crew[1].x)/2,z:(crew[0].z+crew[1].z)/2};
   if(e.kind==='cards'&&e.phase==='play'){
-   mat.visible=true;mat.position.set(mid.x,0,mid.z);paintCard(e.result?.card||0);
-   reveal.rotation.x=-Math.PI/2+(e.result?Math.sin(Math.min(1,(e.reveal||0)/.5)*Math.PI)*1.1:0);
+   mat.visible=true;mat.position.set(mid.x,0,mid.z);paintCard(e.result?.card||e.crewResult?.card||0);
+   reveal.rotation.x=-Math.PI/2+(e.result||e.crewResult?Math.sin(Math.min(1,(e.reveal||0)/.5)*Math.PI)*1.1:0);
    if(!e.captain&&close&&!modal){
     const pos=mat.localToWorld(new THREE.Vector3(0,5,0)),ndc=pos.clone().project(camera);
     const x=(ndc.x+1)*innerWidth/2,y=(1-ndc.y)*innerHeight/2;
@@ -48,7 +48,7 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
    }
   }
   if(e.captain){const moving=sim.crew[6].moving;const r=e.result;
-   $('cards-status').textContent=moving?'船长正走向牌局……':r?`翻开 ${r.card} 点，${r.card%2?'单':'双'}！${r.won?'你赢了，听船员学海鸥叫。':'你输了，船长愿赌服输！'}`:'牌已经扣好。船长，猜单还是双？';
+   $('cards-status').textContent=moving?'船长正走向牌局……':r?`翻开 ${r.card} 点，${r.card%2?'单':'双'}！${r.won?'你赢了！':'你输了！'} ${sim.crew[r.loser].name}「咕咕——咕！」`:'牌已经扣好。船长，猜单还是双？';
    for(const id of ['cards-odd','cards-even'])$(id).disabled=moving||!!r;
    $('cards-again').hidden=!r;$('cards-again').disabled=(e.reveal||0)<2;
   }
@@ -80,6 +80,13 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
    const m=sailors[6],c=sim.crew[6];m.root.rotation.y=Math.atan2(mid.x-c.x,mid.z-c.z);DeckPoses.bend(m,.18,.74);
    m.parts.legL.rotation.x=m.parts.legR.rotation.x=-.5;m.parts.armL.rotation.x=-.7;
    m.parts.armR.rotation.x=e.result?(e.result.won?-2.3:-.3):-.9;
+  }
+  if(e.kind==='cards'&&(e.result||e.crewResult)&&e.reveal<2.4){
+   const m=sailors[e.loser],bob=Math.sin(Math.PI*e.reveal/2.4)*(.5-.5*Math.cos(4*Math.PI*e.reveal));
+   m.parts.body.rotation.x+=.26*bob;
+   m.parts.armL.rotation.x=m.parts.armR.rotation.x=-1.9+.32*bob;
+   m.parts.armL.rotation.z=-.27;m.parts.armR.rotation.z=.27;
+   props[e.loser].card.visible=false;
   }
   if(e.kind==='romance'&&e.elapsed>=14&&e.elapsed<16){
    const [a,b]=e.actors.map(id=>sailors[id]),id=e.actors[0],kit=props[id];

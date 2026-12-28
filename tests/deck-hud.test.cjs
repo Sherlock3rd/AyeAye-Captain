@@ -11,3 +11,12 @@ test('crew welfare reflects hunger fatigue illness and injuries, bounded to 0..1
  assert.equal(D.morale({hunger:0,fatigue:0,sick:false},{}),100);
  const low=D.morale({hunger:100,fatigue:100,sick:true},{injured:true});assert.equal(low,5);
 });
+
+test('morale includes shore leave and reflects injuries, excluding dismissed and reserve crew',()=>{
+ const crew=[{id:0},{id:1,portAway:true},{id:2,ashore:true},{id:3,shipReserve:true}];
+ const needs=crew.map(()=>({spirit:0,hunger:0,fatigue:0,sick:false}));
+ assert.equal(D.crewMorale(crew,needs,[{},{injured:true}]),88);
+ needs[0].hunger=100;needs[1].fatigue=100;
+ assert.equal(D.crewMorale(crew,needs,[{},{injured:true}]),63);
+ assert.equal(D.crewMorale([],[],[]),0);
+});

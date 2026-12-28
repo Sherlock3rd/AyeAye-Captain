@@ -333,6 +333,29 @@ test('carriers can reach the infirmary even when nearby resting positions are re
   assert.equal(ai.state.transports.length,0);
 });
 
+test('a stretcher finishing the last step onto the infirmary floor leaves a routable sailor',()=>{
+  const {sim,ai,run,tasks,people}=setup();
+  const p=people[0],lead=people[3];
+  // The carrier has reached the bed, the patient is still trailing on
+  // an incline. Near the bed is not the same as standing on its deck.
+  Object.assign(lead,{x:445,y:238,z:5,deck:1,ordered:true,moving:false,path:[]});
+  Object.assign(p,{x:441,y:237,z:4,deck:1});
+  ai.wound(p.id);
+  const trip={patient:p.id,helpers:[lead.id],mode:'drag',elapsed:0,phase:'carry'};
+  ai.state.transports.push(trip);
+  run(1/30);
+  assert.equal(trip.phase,'carry');
+  run(.2);
+  assert.equal(trip.phase,'treat');
+  assert.deepEqual(xyz(p),[445,238,5]);
+  run(6.2);
+  assert.equal(tasks[p.id].injured,false);
+  assert.ok(sim.order(p.id,0,338,10));
+  run(10);
+  assert.equal(p.deck,0);
+  assert.equal(p.y,routes.DECKS[0].y);
+});
+
 test('clearing movement at port entry resumes the carry without skipping travel or bandaging',()=>{
   const {ai,run,tasks,people}=setup();
   ai.wound(0);

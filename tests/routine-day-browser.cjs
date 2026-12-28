@@ -16,12 +16,19 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    const d=DeckDemo;if(!d.paused)document.querySelector('#pause').click();
    d.voyage.chance=0;d.life.scale=0;d.life.seconds=0;
    d.routine.illnessChance=d.routine.fallChance=0;
+   if(!d.cargo.transfer('pantry:1',4,'galley'))throw new Error(d.cargo.reason);
    d.social.state.enabled=false;d.advance(15);d.shore.recall();d.advance(90);
   });
   await page.waitForFunction(()=>DeckDemo.ports.state.phase==='awaiting');
-  await page.locator('#map-open').click();await page.locator('[data-route="wreck"]').click();
+  const anchorage=await page.evaluate(()=>DeckDemo.journal.passage.next().find(p=>p.boat).id);
+  await page.locator('#map-open').click();await page.locator('[data-route="'+anchorage+'"]').click();
   Object.assign(report,await page.evaluate(()=>{
-   const d=DeckDemo,initial={...d.life.stock},repeated=[],seen={},models={},coverage=new Set(),gaps=[];
+   const d=DeckDemo,repeated=[],seen={},models={},coverage=new Set(),gaps=[];
+   const leg=d.journal.passage.state.leg;
+   leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;
+   // Start the day after the first-visit water supply at the anchorage.
+   d.advance(310);
+   const initial={...d.life.stock},reserved=d.cargo.reserved('raw');
    const hands=d.sim.crew.filter(c=>!c.ashore&&c.id!==6&&c.id!==7).map(c=>c.id);
    function prop(name,id){
     const o=d.world.root.getObjectByName(name+' '+id);
@@ -59,7 +66,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
     }
     if(d.rescue.tasks.some(t=>t.kind==='patrol'))coverage.add('patrol');
    }
-   return {baseDay,hours:d.life.seconds/3600,hands,initial,final:d.life.stock,daily:d.routine.daily,
+   return {baseDay,hours:d.life.seconds/3600,hands,initial,final:d.life.stock,daily:d.routine.daily,reserved:[reserved,d.cargo.reserved('raw')],
     coverage:[...coverage],repeated,gaps,models,contacts:d.navigation.contacts,
     needs:d.routine.needs.map(n=>({id:n.id,hunger:n.hunger,fatigue:n.fatigue}))};
   }));
@@ -74,6 +81,8 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
   assert.deepEqual(new Set(Object.keys(daily.work)),new Set(['deckAM','clothes','lunch','inventory','deckPM','dinner']));
   assert.ok(daily.work.deckAM.hour<12&&daily.work.deckPM.hour>=12);
   for(const key of [...Object.keys(daily.work),'rest','sleep','patrol'])assert.ok(report.coverage.includes(key),key);
+  assert.deepEqual([daily.work.lunch.id,daily.work.dinner.id],[2,2]);
+  assert.deepEqual(report.reserved,[4,0]);
   assert.equal(models.inventory.id,daily.work.inventory.id);
   assert.equal(models.day.id,daily.shifts[0].to);assert.equal(models.night.id,daily.shifts[1].to);
   for(const model of Object.values(models)){
@@ -81,7 +90,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
   }
   for(const diners of [daily.meals.lunch,daily.meals.dinner])assert.deepEqual([...diners].sort((a,b)=>a-b),hands);
   assert.ok(report.needs.every(n=>n.hunger<65));assert.equal(report.needs[7].fatigue,0);
-  assert.equal(final.food,initial.food+4-2*hands.length);assert.equal(final.water,initial.water-2-2*hands.length);
+  assert.equal(final.food,initial.food+4-hands.length);assert.equal(final.water,initial.water-2-hands.length);
   report.ok=true;
   console.log('one day, two watches, six duties, '+2*hands.length+' meals, telescope and ledger visible');
  }catch(e){report.failure=e.stack;throw e}

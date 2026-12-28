@@ -40,7 +40,10 @@ async function check(){
     p.on('console',m=>{if(m.type()==='error')report.errors.push(m.text())});
     p.on('request',r=>{if(/^(https?|wss?):/i.test(r.url()))report.network.push(r.url())});
     p.on('websocket',s=>report.network.push(s.url()));
-    await p.goto(pathToFileURL(path.join(root,'decks.html')).href);
+    // Start with the flagship at anchor in open water. The default entry
+    // now plays the prologue, where the damage controls are unavailable.
+    await p.goto(pathToFileURL(path.join(root,'decks.html')).href+'?sandbox=1&dive=reef');
+    await p.locator('#game-loading').waitFor({state:'hidden'});
     assert.ok(await p.locator('#failure').isHidden());
     await wait(()=>window.DeckDemo?.stats.triangles>0);
     assert.equal(await p.evaluate(()=>DeckDemo.modules.length),30);

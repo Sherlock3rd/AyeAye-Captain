@@ -10,7 +10,7 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
  const mission=()=>ports.contracts().find(m=>m.id==='fish'&&m.status==='active');
  const active=()=>!fte.active()&&!ports.inBattle()&&!orders.state.battle&&!kraken.active()&&!flood.sinking;
  const near=()=>DeckWorld.dist(s,spot)<=spot.r;
- const reached=()=>journal.passage.state.stage===1&&!journal.state.target&&s.speed<.7&&near();
+ const reached=()=>journal.passage.state.stop==='fishing'&&!journal.state.target&&s.speed<.7&&near();
  const busy=()=>!!(orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)));
  let opening=0,flight=0,lastRun=null,owned=false,lastStop='';
  function tell(key,text){
@@ -27,9 +27,9 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
   if(document.querySelector('dialog[open]')||living.fishing.stats.active)return;
   if(m.caught>=3){
    flight=opening=0;
-   if(!m.deliveryTold&&!journal.state.target&&journal.passage.state.stage===1){
+   if(!m.deliveryTold&&!journal.state.target&&journal.passage.state.stop==='fishing'){
     m.deliveryTold=true;
-    tell('deliver','三尾鲜鱼齐了！打开海图，先过双灯海峡，再去铁湾港的委托所领赏。海峡里有艘船一直没动，留神它的炮口。');
+    tell('deliver','三尾鲜鱼齐了！打开海图，直接点「铁湾港」。我会带船穿过双灯海峡。靠岸后去委托所领赏。');
    }
    return;
   }
@@ -43,7 +43,7 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
    flight=Math.min(2.5,flight+dt);
    if(flight>=2.49){
     m.invited=true;opening=0;flight=0;
-    tell('invite','伙计们会一直钓到三尾。你也想试试？点船边的「船长钓鱼」，浮漂一沉就提竿。按住收线，张力太高就松手。');
+    tell('invite','伙计们自备钓具。点「船长钓鱼」来帮忙，每一竿要用一份船长专用鱼饵。浮漂一沉就提竿，按住收线，张力高了就松手。');
    }
   }
  }
@@ -52,15 +52,19 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
   const t=Math.min(1,Math.max(0,(flight-.55)/1.8)),u=t*t*(3-2*t);
   return {x:313,y:10+32*u,z:20*(1-u),fit:Math.min((w-34)/(176+400*u),Math.max(140,h-200)/(130+164*u)),dx:0,dy:10};
  }
- function drawMeter(m){
+ function drawMeter(m,place=spot,need=3){
   const jobs=[...living.routine.jobs].filter(([,j])=>j.contract===m.run);
   const working=jobs.filter(([,j])=>j.started);
   const progress=Math.min(1,Math.max(0,...working.map(([,j])=>j.elapsed/DeckRoutine.durations.fishing)));
   const n=m.caught;
-  fill.value=n;total.textContent=Math.min(3,n)+' / 3 尾';
-  count.textContent='船员 '+(m.crewCaught||0)+' · 船长 '+(m.captainCaught||0);
-  status.textContent=n>=3?'鱼篓已满':!near()?'已漂出渔场 · 请返航':busy()?'锚链作业中':!s.anchored?'下锚稳住船身':working.length?working.length+' 人垂钓 · '+Math.floor(progress*100)+'%':jobs.length?'船员正走向舷边':'等候空闲船员';
-  cast.style.width=(n>=3?100:progress*100)+'%';
+  meter.setAttribute('aria-label',place.name);meter.querySelector('b').textContent=place.name;
+  fill.max=need;fill.value=n;total.textContent=Math.min(need,n)+' / '+need+' 尾';
+  count.textContent=m.run===place.id?'渔场调查':'船员 '+(m.crewCaught||0)+' · 船长 '+(m.captainCaught||0);
+  status.textContent=n>=need?'鱼篓已满':DeckWorld.dist(s,place)>place.r?'已漂出渔场 · 请返航':busy()?'锚链作业中':
+   !s.anchored?'下锚稳住船身':working.length?working.length+' 人垂钓 · '+Math.floor(progress*100)+'%':
+   !life.state.hold.autoFish?'自动垂钓已关':m.run===place.id&&!life.cargo.hasRoom('raw')?'请为鲜鱼腾出仓位':
+   jobs.length?'船员正走向舷边':'等候空闲船员';
+  cast.style.width=(n>=need?100:progress*100)+'%';
  }
  function route(){
   const passage=journal.passage;
@@ -70,28 +74,34 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
     return ['#port-choice-deliver','#port-deliver-fish',...(ports.state.mission?.id==='fish'?['#port-deliver']:[])];
    }
    if(shore.state.actors[6]?.moving)return;
-   return $('shore-places').open?['#shore-go-board']:['.shore-building-label[data-place="board"]','#shore-places summary'];
+   return ['#shore-go-board','#shore-camera'];
   }
   if(ports.state.phase!=='sailing'||journal.state.target||busy()||s.speed>=.7)return;
   if(ports.canDock())return ['#harbor-badge'];
   if($('chart-panel').open){
-   const choices=passage.choices(),next=choices.find(p=>p.id==='trade')||choices[0];
+   const choices=passage.choices(),next=choices.find(p=>p.id==='b')||choices[0];
    if(next)return ['#passage-choices [data-route="'+next.id+'"]'];
   }else return ['#map-open','#navigation-target'];
  }
  function draw(){
   if(fte.active())return;
   const m=mission(),ok=m&&active(),fishing=living.fishing.stats.active;
-  const local=ok&&journal.passage.state.stage===1&&!ports.state.docked&&!journal.state.target;
+  const local=ok&&journal.passage.state.stop==='fishing'&&!ports.state.docked&&!journal.state.target;
   // Close an unattended gathering once per landfall. Its vote remains
   // available in the morning menu and the captain can reopen it.
   const stop=ok&&!journal.state.target&&ports.state.phase==='sailing'&&(s.speed<.7||ports.canDock())?m.run+'-'+journal.passage.state.stage:'';
   if(stop&&stop!==lastStop&&!$('morning-box').hidden&&!document.querySelector('dialog[open]')){
    lastStop=stop;living.routine.foldMeeting();
   }else if(!stop)lastStop='';
-  const show=!!(local&&(m.anchorTold||s.anchored||m.caught>0)&&!document.querySelector('dialog[open]')&&(m.caught<3||fishing));
+  const place=journal.passage.siteHere(),survey=ports.expeditions;
+  const watching=!m&&active()&&place?.kind==='fish'&&survey.active(place.id)&&
+   !journal.state.target&&s.speed<.7&&(survey.pending(place.id)||fishing);
+  const show=!!((watching||local&&(m.anchorTold||s.anchored||m.caught>0)&&(m.caught<3||fishing))&&!document.querySelector('dialog[open]'));
   meter.hidden=!show;document.body.classList.toggle('at-fishery',show);
-  if(show)drawMeter(m);
+  if(show){
+   if(watching)drawMeter({run:place.id,caught:survey.progress(place.id)},place,DeckExpeditions.get(place.id).need);
+   else drawMeter(m);
+  }
   if(!ok){if(owned){guide.clear();owned=false;}return;}
   owned=true;
   let target;

@@ -11,7 +11,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   coasts.wrapS=T.RepeatWrapping;coasts.magFilter=coasts.minFilter=T.LinearFilter;coasts.needsUpdate=true;
   const u={
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
-    daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},
     track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
     lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
@@ -20,6 +20,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   const material=new T.ShaderMaterial({
     uniforms:u, side:T.DoubleSide,
     vertexShader:`
+      attribute vec4 spectralGain;
       uniform vec4 bands[${DeckWaves.count}];
       uniform float rough,amp;
       uniform vec4 vortex;
@@ -35,14 +36,16 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         for(int j=0;j<${DeckWaves.count};j++){
           vec4 b=bands[j];
           float angle=dot(p,b.xy)+b.z;
+          b.w*=j<3||j==11||j==12?spectralGain.x:j<6||j==13?spectralGain.y:spectralGain.z;
           height+=b.w*sin(angle);
           slope+=b.xy*(b.w*cos(angle));
         }
         w.y+=amp*(height+.21*rough*(height*height-.17));
         swell=vec2(height,dot(slope,vec2(31.,-22.))*(1.+.42*rough*height));
         float d=(p.x+.38*p.y-front.x)/46.;
-        float peak=exp(-d*d)*front.y;
-        w.y+=49.*peak-13.*front.y*exp(-.20*(d-1.7)*(d-1.7));
+        float strength=front.y*spectralGain.w;
+        float peak=exp(-d*d)*strength;
+        w.y+=49.*peak-13.*strength*exp(-.20*(d-1.7)*(d-1.7));
         swell+=vec2(peak*1.65,-d*peak*3.);
         if(vortex.z>0.){
           float r=length(pos-vortex.xy);
@@ -52,6 +55,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
+      uniform vec3 waterMass;
       uniform float clock,drift,run,rough,wake,curve,daylight;uniform vec2 hullScale;
       uniform sampler2D coast;
       uniform vec4 bays[5];
@@ -113,7 +117,14 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float tone=smoothstep(.05,.95,(8.*tide+1.6*rip+(1.+rough*3.1)*relief)/10.);
         vec3 abyss=mix(vec3(.023,.32,.525),vec3(.025,.081,.186),rough);
         vec3 shallows=mix(vec3(.042,.717,.78),vec3(.08,.375,.478),rough);
+        // Shifting sandbanks and silver ripples follow world coordinates.
+        abyss=mix(abyss,vec3(.018,.49,.51),waterMass.x);
+        shallows=mix(shallows,vec3(.31,.93,.79),waterMass.x);
         vec3 sea=mix(abyss,shallows,tone);
+        sea=mix(sea,vec3(.36,.76,.91),waterMass.y*(.14+.32*tone));
+        sea=mix(sea,vec3(.095,.19,.32),.42*waterMass.z);
+        sea+=vec3(.17,.17,.12)*waterMass.x*smoothstep(.58,.83,tide);
+        sea+=vec3(.45,.46,.36)*waterMass.y*step(1.02,rip);
         sea+=vec3(.035,.075,.07)*step(.94,rip);
         float gleam=step(1.057,rip)*smoothstep(.0,.7,sin(t*2.+hash(floor(q/vec2(12.,6.)))*25.));
         sea=mix(sea,vec3(.64,1.,.94),gleam*(.94-.71*rough));
@@ -216,13 +227,16 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   // because low camera angles can see several thousand units away.
   const grid=new T.PlaneGeometry(2,2,DeckWaves.width,DeckWaves.depth);
   const points=grid.getAttribute('position');
+  const gains=new T.BufferAttribute(new Float32Array(points.count*4),4);
   for(let i=0;i<points.count;i++){
     const row=DeckWaves.width+1;
-    points.setXY(i,DeckWaves.xs[i%row],-DeckWaves.zs[Math.floor(i/row)]);
+    const x=DeckWaves.xs[i%row],z=DeckWaves.zs[Math.floor(i/row)];
+    points.setXY(i,x,-z);gains.setXYZW(i,...DeckWaves.filter(x,z));
   }
+  grid.setAttribute('spectralGain',gains);
   const water=new T.Mesh(grid,material);
   water.rotation.x=-Math.PI/2;
-  water.position.set(310,-72,0);
+  water.position.set(310,DeckWaves.mean,0);
   scene.add(water);
   water.renderOrder=-10;
   const streaks=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -290,6 +304,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.last=state.time;
     u.drift.value=state.travel;
     u.rough.value=state.roughness;
+    u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,state.rain||0);
     u.run.value=DeckWaterline.wakePower(state.speed);
     const spec=DeckWaves.params(state);u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
     // In inspection views the outer sea is a backdrop. Only compartment

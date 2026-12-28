@@ -2,17 +2,25 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const Routine=require('../src/deck-routine.js'),Life=require('../src/deck-life.js'),Routes=require('../src/deck-routes.js'),Roster=require('../src/deck-roster.js'),Rest=require('../src/deck-rest.js');
 function fixture(){
  const sim=Routes.create(Roster.fresh().crew);sim.addCaptain();sim.addHelmsman();sim.enlist(Roster.reserve());
- const life=Life.create(),tasks=sim.crew.map(()=>({kind:'patrol'})),motion={state:{gear:{main:{hp:100},aft:{hp:100},fore:{hp:100}}}},orders={state:{battle:false}},wounds=[],lines=[];
- const routine=Routine.create({sim,life,tasks,motion,orders,flood:{},duel:{all:[]},random:()=>.25,wound:(id,reason)=>wounds.push({id,reason}),socialSay:(id,text)=>lines.push({id,text})});
+ const life=Life.create(),tasks=sim.crew.map(()=>({kind:'patrol'})),motion={state:{gear:{main:{hp:100},aft:{hp:100},fore:{hp:100}}}},orders={state:{battle:false}},wounds=[],lines=[],coos=[];
+ const routine=Routine.create({sim,life,tasks,motion,orders,flood:{},duel:{all:[]},random:()=>.25,onCoo:id=>coos.push(id),wound:(id,reason)=>wounds.push({id,reason}),socialSay:(id,text)=>lines.push({id,text})});
  life.state.seconds=12*3600;life.state.stock.raw=0;routine.state.meeting.phase='done';routine.state.illnessChance=0;routine.state.needs.forEach(n=>n.fatigue=n.hunger=0);routine.social.state.enabled=false;
  function run(time){for(let t=0;t<time;t+=.1){sim.update(.1);routine.update(.1)}}
- return {routine,sim,life,tasks,orders,wounds,lines,run,social:routine.social};
+ return {routine,sim,life,tasks,orders,wounds,lines,coos,run,social:routine.social};
 }
 test('events reserve two healthy crew; duplicate starts, invalid bets and premature bets do nothing',()=>{
  const f=fixture();assert.equal(f.social.start('cards'),true);assert.equal(f.social.start('brawl'),false);assert.equal(f.social.guess('odd'),null);f.run(20);
  assert.equal(f.social.state.active.phase,'play');assert.equal(f.social.join(),true);assert.equal(f.social.join(),false);f.run(20);
- assert.equal(f.social.guess('invalid'),null);assert.equal(f.social.guess('odd').card,3);assert.equal(f.social.guess('even'),null);
- assert.equal(f.social.nextRound(),false);f.run(2.2);assert.equal(f.social.nextRound(),true);assert.equal(f.social.guess('even').won,false);
+ assert.equal(f.social.guess('invalid'),null);const first=f.social.guess('odd');assert.equal(first.card,3);assert.equal(first.loser,f.social.state.active.actors[0]);assert.equal(f.social.guess('even'),null);
+ assert.equal(f.social.nextRound(),false);f.run(2.2);assert.equal(f.social.nextRound(),true);const second=f.social.guess('even');assert.equal(second.won,false);assert.equal(second.loser,6);
+ assert.deepEqual(f.coos.slice(-2),[first.loser,6]);
+});
+test('an unattended card table has a real loser and coos once before the captain joins',()=>{
+ const f=fixture();assert.ok(f.social.start('cards'));f.run(36);
+ const e=f.social.state.active;
+ assert.ok(e.actors.includes(e.loser));assert.deepEqual(f.coos,[e.loser]);
+ assert.ok(f.lines.some(l=>l.id===e.loser&&l.text.includes('咕咕')));
+ assert.ok(f.social.join());assert.equal(e.crewResult,null);assert.equal(e.result,null);
 });
 test('battle and replaced work stop encounters, release reservations and cannot injure anyone afterwards',()=>{
  const f=fixture();f.social.start('brawl');f.run(4);f.orders.state.battle=true;f.run(30);assert.equal(f.social.state.active,null);assert.equal(f.wounds.length,0);assert.ok(f.sim.crew.every(c=>!c.socialEvent));

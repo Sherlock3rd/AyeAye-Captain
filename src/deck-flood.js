@@ -5,14 +5,16 @@
 const waves=root.DeckWaves||(typeof require==='function'?require('./deck-waves.js'):null);
 const {min,max,abs,sin,cos,sqrt,exp}=Math;
 const clamp=n=>max(0,min(1,n));
-const sections=[148,226,304,382,460], heights=[-27,-56,-73], radii=[14,9,6];
+// Separate the three physical cuts. The top row is centred on the gun
+// ports, the middle lip normally stays dry and the bottom row admits water.
+const sections=[148,226,304,382,460], heights=[-16,waves.waterline+14,waves.waterline-1], radii=[13,9,6];
 function modulesFor(beam){
   const result=[];
   for(const side of [-1,1])for(let band=0;band<3;band++){
     const y=heights[band];
     sections.forEach((x,section)=>result.push({
       id:[side,band,section].join('/'),side,band,section,x,y,z:side*beam(x,y),
-      radius:radii[band],grade:0,patched:false,waterY:-72,flow:0,wet:0,depth:0
+      radius:radii[band],grade:0,patched:false,waterY:waves.waterline,flow:0,wet:0,depth:0
     }));
   }
   return result;
@@ -21,24 +23,28 @@ function pose(sea,f){
   const t=f.sink, ease=t*t*(3-2*t);
   return {roll:sea.roll+f.list+f.capsize*min(1,t*3)*.68,
     pitch:sea.pitch+f.trim-.31*sin(t*2.65),
-    heave:sea.heave-f.draft-372*ease};
+    heave:waves.liftFor(sea.shipId)+sea.heave-f.draft-372*ease};
 }
 // Transform the opening about the same pivot and in the same Euler order as
 // world.root. Signed immersion is measured at its actual lower lip, not pivot.
-function sampleOpening(m,sea,p,waterAt=waves.surface){
+function sampleOpening(m,sea,p,waterAt=waves.surface,fill=0){
   const cr=cos(p.roll),sr=sin(p.roll),cp=cos(p.pitch),sp=sin(p.pitch);
-  const lip=m.y-m.radius, dx=m.x-310,dy=lip+50;
+  const scale=sea.shipId==='cutter2'?null:sea.shipScale;
+  const sy=scale?.[1]??1,lip=m.y-m.radius,dx=(m.x-310)*(scale?.[0]??1),dy=(lip+50)*sy,dz=m.z*(scale?.[2]??1);
   const lift=sp*dx+cp*dy;
-  const x=310+cp*dx-sp*dy,y=-50+p.heave+cr*lift-sr*m.z,z=sr*lift+cr*m.z;
+  const x=310+cp*dx-sp*dy,y=-50+p.heave+cr*lift-sr*dz,z=sr*lift+cr*dz;
   const head=waterAt(sea,x,z)-y;
-  m.waterY=lip+head/max(.35,cp*cr);
+  m.waterY=lip+head/max(.35,cp*cr*sy);
   m.depth=max(0,head);
   m.wet=clamp((m.waterY-lip)/(2*m.radius));
   m.flow=0;
   if(m.grade!==2||m.patched||head<=0)return 0;
   // Approximate the wetted area and pressure over the submerged part.
   const area=m.wet*m.wet*(3-2*m.wet);
-  m.flow=min(.19,.054*area*sqrt(max(0,head-m.radius*m.wet)));
+  // The bilge below the lowest openings takes the first quarter of a bay.
+  // Above it, rising water inside reduces the pressure across the breach.
+  const pressure=1-clamp((fill-.25)/.75);
+  m.flow=min(.19,.054*area*sqrt(max(0,head-m.radius*m.wet*sy)))*sqrt(pressure);
   return m.flow;
 }
 function create(beam){
@@ -66,7 +72,7 @@ function create(beam){
   function reset(){
     water.fill(0);imbalance.fill(0);
     Object.assign(state,{total:0,rate:0,draft:0,list:0,trim:0,sinking:false,sink:0,sunk:false,capsize:0,critical:0});
-    for(const m of modules)Object.assign(m,{grade:0,patched:false,flow:0,wet:0,depth:0,waterY:-72});
+    for(const m of modules)Object.assign(m,{grade:0,patched:false,flow:0,wet:0,depth:0,waterY:waves.waterline});
   }
   function step(dt,sea,waterAt){
     const f=state;
@@ -79,9 +85,12 @@ function create(beam){
     }
     const p=pose(sea,f);
     let rate=0;
+    // Port and starboard see the same initial level during a step.
     for(const m of modules){
-      const flow=sampleOpening(m,sea,p,waterAt);
-      rate+=flow;
+      rate+=sampleOpening(m,sea,p,waterAt,water[m.section]);
+    }
+    for(const m of modules){
+      const flow=m.flow;
       if(!flow)continue;
       const i=m.section,amount=min(1-water[i],flow*dt);
       water[i]+=amount;imbalance[i]+=amount*m.side;
@@ -122,7 +131,7 @@ function create(beam){
     if(state.sinking)return;
     const p=pose(sea,state);
     state.rate=0;
-    for(const m of modules)state.rate+=sampleOpening(m,sea,p)/water.length;
+    for(const m of modules)state.rate+=sampleOpening(m,sea,p,waves.surface,water[m.section])/water.length;
   }
   return {modules,state,update,reset,ingress,syncSurface,pose:sea=>pose(sea,state)};
 }

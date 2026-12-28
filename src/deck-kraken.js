@@ -9,16 +9,18 @@ const limit=60,interval=5,telegraph=4,reloadTime=2.2,warning=4,rising=1.6,lift=2
 const clamp=v=>min(1,max(0,v));
 const alive=a=>a.hp>0;
 function create({motion,modules,random=Math.random,muzzle,canUse=()=>true,onStrike=()=>{},onFire=()=>{},
- onHit=()=>{},onPhase=()=>{},onEnd=()=>{}}){
+ onHit=()=>{},onPhase=()=>{},onEnd=()=>{},onSound=()=>{}}){
  const s=motion.state;
  const state={phase:'idle',active:false,scripted:false,arms:[],shots:[],strikes:[],hits:[],messages:[],attackers:[],intercepts:[]};
- let serial=0,spent=false;
+ let serial=0;
  const choose=n=>min(n-1,Math.floor(random()*n));
  const active=()=>state.active;
  function phase(key){
   state.phase=key;state.time=0;
   state.history.push({key,at:state.elapsed});
   onPhase(key,state);
+  if(key==='rise')onSound('surge');
+  if(key==='tear')onSound('tear');
  }
  function start({count,scripted=false,enemy=null,practice=false}={}){
   if(active()||scripted&&!enemy)return false;
@@ -79,7 +81,7 @@ function create({motion,modules,random=Math.random,muzzle,canUse=()=>true,onStri
    const p=modules.find(m=>m.id===swing.target);
    const event={arm:id,module:p.id,kind:swing.kind,side:p.side,x:310+swing.x,y:swing.y,z:swing.z,
     at:state.next,band:p.band,section:p.section};
-   state.strikes.push(event);state.damage=event;onStrike(p,event);
+   state.strikes.push(event);state.damage=event;onStrike(p,event);onSound(event.kind);
   }
   state.next+=interval;state.attacker=null;state.attackers=[];
  }
@@ -126,7 +128,7 @@ function create({motion,modules,random=Math.random,muzzle,canUse=()=>true,onStri
      state.attackers=state.attackers.filter(id=>id!==arm.id);
      state.attacker=state.attackers[0]??null;
     }
-    arm.swing=null;
+    arm.sunkElapsed=state.elapsed;arm.lastSwing=arm.swing;arm.swing=null;
    }
    state.hits.push({arm:arm.id,gun:q.gun,at:state.clock,point:q.end});
    state.hitCount++;onHit(arm,q);state.shots.splice(i,1);
@@ -137,6 +139,12 @@ function create({motion,modules,random=Math.random,muzzle,canUse=()=>true,onStri
   state.overwhelmed=true;clearOrders();state.shots.length=0;phase('lift');return true;
  }
  function tick(dt){
+  const crossed=mark=>state.time<mark&&state.time+dt>=mark;
+  if(state.phase==='lift'&&crossed(.23))onSound('strain');
+  if(state.phase==='tear'&&crossed(1.46))onSound('plunge');
+  for(const a of state.arms)if(a.sunkAt!==null&&!a.submerged&&state.elapsed+dt>=a.sunkElapsed+.62){
+   a.submerged=true;onSound('dive');
+  }
   state.time+=dt;state.elapsed+=dt;
   switch(state.phase){
    case 'warning':
@@ -181,16 +189,14 @@ function create({motion,modules,random=Math.random,muzzle,canUse=()=>true,onStri
    tick(step);dt-=step;
   }
  }
- function natural(available){
-  // Once per passage, clear of the harbor, its departure pilot and the
-  // opening fishing errand. An occupied encounter is never interrupted.
-  if(s.docked){spent=false;return false;}
-  if(!available||spent||active()||s.fteActive||s.anchored||s.speed<1||s.shipId==='cutter2')return false;
-  const world=root.DeckWorld,here=world.project(s);
-  const k=world.routeScale;
-  if(here.x<4750*k||here.x>5620*k||world.inHarbor(s)||abs(here.y)>1510*k)return false;
-  if(world.islands.some(island=>world.dist(s,island)<island.r+500))return false;
-  spent=start();return spent;
+ function natural(available,passage){
+  const leg=passage?.state.leg;
+  if(!available||!leg||leg.danger<=4||!leg.kraken||leg.krakenSeen||active()||
+     s.docked||s.fteActive||s.anchored||s.speed<1||s.shipId==='cutter2')return false;
+  const t=passage.progress(),world=root.DeckWorld;
+  if(t<.37||t>.79||world.inHarbor(s)||world.islands.some(i=>world.dist(s,i)<i.r+650))return false;
+  if(!start())return false;
+  leg.krakenSeen=true;return true;
  }
  function progress(){return clamp(state.time/(({warning,rise:rising,lift,tear,retreat,fight:limit})[state.phase]||1));}
  return {state,start,target,load,update,natural,progress,active,stop,overwhelm};

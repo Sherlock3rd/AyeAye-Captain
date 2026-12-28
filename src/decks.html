@@ -81,7 +81,7 @@
 <div class="legend separator">帆面 <b id="area">100%</b></div>
 <div class="row"><button data-order="sail0" data-sail="0" title="降帆 Z">收帆</button><button data-order="sail50" data-sail="0.5" title="半帆 X">半帆</button><button data-order="sail100" data-sail="1" title="升帆 C">全帆</button></div>
 <div class="row"><button data-order="anchor">下锚</button><button data-order="weigh">起锚</button><span id="anchor-state">航行</span></div>
-<div class="row"><button id="combat" data-order="ready">全员战斗准备</button></div>
+<div class="row" id="prepare-battle" hidden><button id="combat" data-order="ready">全员战斗准备</button></div>
 <div id="battery" hidden>
 <div class="legend">装弹 <b id="loaded"></b></div>
 <div class="row"><button data-order="solid">实心弹</button><button data-order="fireball">燃烧弹</button><button data-order="chain">链弹</button></div>
@@ -101,7 +101,7 @@
 <div class="legend">海战调试 <b id="duel-debug">无敌舰</b></div>
 <div class="row"><button data-spawn="duel">生成敌船</button><button data-spawn="near">接舷练习</button></div>
 <div class="row"><button id="spawn-kraken">召唤克拉肯</button><button id="practice-kraken">海怪练习</button></div>
-<div class="row"><button data-spawn="far">远距追击</button><button data-spawn="practice" title="赤隼号航行但不开炮">移动靶船</button></div>
+<div class="row"><button data-spawn="far">撞角演练</button><button data-spawn="practice" title="赤隼号航行但不开炮">移动靶船</button></div>
 <div class="row"><button id="reset-duel">重置战斗</button><button id="remove-duel">移除敌船</button></div>
 <div class="row"><button id="reef-drill" title="在当前航向前方布置一块练习礁石">前方生成礁石</button></div>
 <div class="row" id="sim-rate"><button data-rate="1" class="active">常速</button><button data-rate="2">2 倍</button><button data-rate="4">4 倍</button></div>
@@ -124,12 +124,15 @@
 <div class="row danger"><button id="strike" title="射击选中的船板">模拟中炮</button><button id="salvo" title="五发重炮依次击穿近舷水下船板">水下齐射</button></div>
 <button id="auto-rescue" aria-pressed="true" title="船员自行救人、扑火、堵漏和泵水">自主救援<span>开</span></button>
 <div class="row"><button id="ignite" title="引燃一处甲板">点火</button><button id="douse">灭火</button><button id="repair" title="复原船板，清除积水、火灾和伤势">修复</button></div>
+<button id="galley-drill" title="自由航行时重看厨房失火剧情，跟随船员扑火">厨房失火演练</button>
 </div></section>
 <section id="battle" class="panel" hidden aria-label="海战指挥">
 <div id="target">
-<div id="target-name"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#c5413d" stroke="#ff9482" d="M3 2h22v17L14 26 3 19Z"/><path fill="#fff0cf" d="M5 7l9 5 9-5-9 12Z"/></svg><b>赤隼号</b><span id="intent"></span><strong id="distance"></strong></div>
+<div id="target-name"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#c5413d" stroke="#ff9482" d="M3 2h22v17L14 26 3 19Z"/><path fill="#fff0cf" d="M5 7l9 5 9-5-9 12Z"/></svg><b id="foe-name">赤隼号</b><span id="intent"></span><strong id="distance"></strong></div>
 <div class="gauge bilge" aria-label="敌舰积水"><i id="enemy-water"></i></div>
 <div class="legend" id="enemy-state"><b id="foe-flood"></b><span id="foe-rig"></span><span id="foe-rudder"></span><span id="foe-speed"></span></div>
+<div id="foe-duty"></div>
+<button id="switch-foe" hidden>切换目标</button>
 <div id="rangefinder">
 <svg viewBox="0 0 96 96" aria-label="炮口射界，船首朝上">
 <circle cx="48" cy="48" r="45" fill="#081f31" stroke="#486d7a"/>
@@ -139,20 +142,25 @@
 <circle id="bearing-dot" r="5" cx="24" cy="48" fill="#fb765f" stroke="#ffdcc5" stroke-width="2"/>
 </svg><div><strong id="solution"></strong><span id="enemy-volley"></span><span id="range-note"></span></div>
 </div></div>
-<div id="maneuvers">
-<div class="legend"><b>船长机动</b><span id="captain-mode"></span></div>
-<div class="tactical-grid">
-<button data-order="engage" title="接敌至 0.023 海里左右，列舷并自动开炮">交战</button>
-<button data-order="chase" title="追近至约 0.011 海里，听令开火">追击</button>
-<button data-order="hold" title="调整到指定距离并列舷开火">保持距离</button>
-<button data-order="evade" title="停火撤离，拉开至 0.049 海里并坚持 3 秒">避战逃离</button>
-</div>
+</section>
+<section id="maneuvers" hidden aria-label="战斗指令">
+<aside id="encounter-coach" hidden><div><b>吉布斯　·　发现敌船</b><p>点「交战」，我来转舵，炮手会自动装弹开火。</p></div><button id="skip-encounter">跳过引导</button></aside>
+<div id="battle-feed" hidden role="status"><strong></strong><span></span></div>
+<div id="tactical-more" hidden>
+<div class="legend"><b>机动与炮术</b><span id="captain-mode"></span></div>
+<div class="row"><button id="board" data-order="board"><svg><use href="#i-swords"/></svg><span>接舷夺船</span></button>
+<button data-order="hold" title="调整到指定距离并列舷开火">保持距离</button></div>
 <div id="range-choice" class="row" hidden><button id="closer" aria-label="保持距离减十米">−</button><span id="hold-range"></span><button id="farther" aria-label="保持距离加十米">+</button></div>
-<button id="board" data-order="board"><svg><use href="#i-swords"/></svg><span>接舷夺船</span></button>
+<div id="tactical-guns"></div>
 <div id="instruction"></div>
 </div>
+<div class="tactical-grid">
+<button data-order="engage" title="吉布斯带船列舷，炮手自动换舷开火"><svg><use href="#i-swords"/></svg>交战</button>
+<button data-order="ram" title="停火，以船首撞角冲击敌船。撞击后恢复交战"><svg viewBox="0 0 24 24"><path d="M2 5h7l11 7L9 19H2l9-7zM22 4v16"/></svg>撞击</button>
+<button data-order="evade" title="停火撤离，拉开至 0.049 海里并坚持 3 秒"><svg viewBox="0 0 24 24"><path d="M7 5v14m3-11h9l-3 4 3 4h-9M3 20h8"/></svg>避战</button>
+<button id="tactical-toggle" aria-expanded="false" aria-controls="tactical-more"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7M5 19l7-7 7 7"/></svg><span>战术</span></button>
+</div>
 </section>
-<div id="battle-feed" hidden role="status"><strong></strong><span></span></div>
 <section id="boarding" class="panel" aria-label="接舷交锋" hidden>
 <div class="clash-line"><b id="duel-blue"></b><strong id="round"></strong><b id="duel-red"></b></div>
 <div class="clash-line"><div class="gauge"><i id="blue-morale"></i></div><div class="gauge"><i id="red-morale"></i></div></div>
@@ -179,21 +187,25 @@
 <div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册 ↗</a>
 <a id="manual-gallery" hidden target="_blank" rel="noopener" href="fte.html#gallery">首航图册 ↗</a>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
-<dl><dt>遭遇战</dt><dd>左侧调试中点遭遇战召来赤隼号。点「交战」后船长下令，吉布斯带船列舷，炮手装弹并在射界内开火。也可切换「听令开火」后手动齐射。手动选舷会固定炮组，取消战备解除固定。</dd>
+<dl><dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。战斗栏只在遇敌时出现。点「战术」可以切换作战舷、换弹、保持距离、接舷或手动齐射。敌船会派人分头堵漏和排水，留意敌情栏的抢修进度和补板数量。</dd>
 <dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，按金色光圈提示升满帆、战斗准备、避战。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，去委托所领第一份工作。召回登船并起锚，点待命提示，在海图选银鳞渔场。</dd><dt>船锚</dt><dd>点「下锚」立即放链，约 0.65 秒落定。起锚时看绞盘边实际有几人在推。大船 1 人需 12 秒，2 人 6 秒，3 人 4 秒，4 人 3 秒，走到岗位另计。</dd>
-<dt>对话与选择</dt><dd>点击正文或右下金色箭头继续。交接、办理事务和表决请点对应按钮。港口服务页可以返回交谈。收起未表决的早会后，可从船长命令面板重新打开。</dd>
-<dt>船只管理</dt><dd>停靠后点击船只检查，查看立绘、船名、结构与适合人数。可购买八人双桅船（600金币）与双人小船（300金币），选择出航编制并确认后启用。未编入人员留港待命、保留契约与工资，换船时免费编回。换船前需维修完好。双人小船由船长与舵手通过舵楼联动帆索和轻锚航行；缺少专职炮手与损管人员，适合避战。船员默认按职级排序，船长、大副舵手在前。</dd><dt>船员议事厅与人事契约</dt><dd>港口底栏或海上船员图标打开职位总览；查看头像、岗位空缺、在职 / 候补、日薪和欠薪。名册可搜索、筛选与排序。酒馆选择人选后预览余额、工资及人员变化，确认后才招募或解雇；取消不改变状态。</dd><dt>建筑会客与对话</dt><dd>每座功能建筑有对应场景人物立绘和三项对白选择。酒馆可请客、打听消息、招募；请客消耗60金币，现役船员疲劳降低8，每港每日一次。其他建筑分别提供委托、补给、维修和灯塔航路指引。人物到场后才能办理服务，返回港口或Esc关闭界面。</dd><dt>东行航海图</dt><dd>召回收锚后打开地图。点击金色航标导航，也可在高亮水域自由选点。经渔场或浅滩抵达双灯海峡，再走锚地或商道到铁湾港。抵达节点锁定选择，两侧无风带不可穿越。捕鱼、清剿需在任务区完成，再到铁湾港交付。</dd><dt>港口、上岸与工资</dt><dd>点击港口建筑或地点按钮，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。停靠按钮只在距泊位500世界单位内的安全水面出现；点击后引航员接管收帆、前进靠泊与抛锚，落锚完成后才下船。港口镜头以岛心旋转，可调高度和距离。右上角显示金币、日薪和欠薪，每日零点结算，在酒馆补发。服务窗口暂停事务，海面继续运动。海上恢复原航行与战斗操作；刷新重开。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘保留前甲板中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于船首中轴，可直接点击收放锚。露天休息改为爬上护栏、绳网或撞角。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海域天气自动变化，敌舰至少在 6000 世界单位外且镜头之外生成，沿固定航路巡逻，发现玩家后才拦截；靠近巡逻舰触发遭遇战，战后直接续航。<a href="changelog.html" target="_blank" rel="noopener">v0.52 修改日志</a></dd>
-<dt>停船钓鱼</dt><dd>银鳞渔场内先下锚防止漂走，船员会到舷边自动钓鱼。看进度条，凑齐三尾就能过双灯海峡，去铁湾港委托所交付。警戒圈内有敌船。首次委托可按光圈亲自试钓，平时拉近镜头，锚落定、航速低于 0.2 节、无战斗或战备且船长健康时出现「船长钓鱼」。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
+<dt>对话与选择</dt><dd>点击正文或右下金色箭头继续。交接、办理事务和表决请点对应按钮。港口服务页可以返回交谈。朝会每轮限时 15 秒，超时散会。收起后可以在时间结束前从船长命令面板重新打开。</dd>
+<dt>船只管理</dt><dd>停靠后点击船只检查，查看立绘、船名、结构与适合人数。可购买八人双桅船（600金币）与双人小船（300金币），选择出航编制并确认后启用。未编入人员留港待命、保留契约与工资，换船时免费编回。换船前需维修完好。双人小船由船长与舵手通过舵楼联动帆索和轻锚航行；缺少专职炮手与损管人员，适合避战。船员默认按职级排序，船长、大副舵手在前。</dd><dt>船员议事厅与人事契约</dt><dd>港口底栏或海上船员图标打开职位总览；查看头像、岗位空缺、在职 / 候补、日薪和欠薪。名册可搜索、筛选与排序。酒馆选择人选后预览余额、工资及人员变化，确认后才招募或解雇；取消不改变状态。</dd><dt>建筑会客与对话</dt><dd>每座功能建筑有对应场景人物立绘和三项对白选择。酒馆可请客、打听消息、招募；请客消耗60金币，现役船员疲劳降低8，每港每日一次。其他建筑分别提供委托、补给、维修和灯塔航路指引。人物到场后才能办理服务，返回港口或Esc关闭界面。</dd><dt>群岛海图</dt><dd>召回船员、起锚后，在海图上点金色岛屿或沿路的渔场、探险点和采集点。20 座岛之间有 29 条航道，可沿来路返回。海峡随航行通过，漩涡海流阻止跨线，群岛最外缘是无风带。海图上方显示当前目标和预估天气。取消导航或放弃委托请进船长日志。</dd>
+<dt>航道委托</dt><dd>晨潮港、铁湾港的委托所和外岛锚地的商艇都能接单。打开「航道委托」，选择要去的岛。每条航道都有沉船、遗迹、采集礁和渔场，可同时接取多份。海图上金色叹号表示待调查，绿色对勾表示已完成。去委托指定的另一座岛交付，每份只领一次。打开船长日志可以查看进度或放弃。</dd>
+<dt>玩法调试</dt><dd>按 B 或点扳手，打开「玩法调试 · 选择场景」。可以选出发岛、目的岛，也可以搜索地点、委托或海峡。点搜索结果中的地点进入练习，点旁边的「接单」或「交付」直接去对应港口。场景顶栏可「重来」「换场景」或「返回调试台」。练习不会改写原航程、存档或图鉴。</dd>
+<dt>结伴下潜</dt><dd>在海图上选沉船、遗迹或采集礁，沿途留意破桅、残拱和挂旗的木桶。停稳后点「下锚下潜」，船长与一位船员共用 55 秒氧气。方向键或 WASD 游动，点击宝物或按 E 分头采集。鲨鱼瞄准时，沿红线的侧面游开或按空格冲刺。咬中一次损失 7 秒氧气。按 P 暂停，按 R 或 Esc 立刻返航。浮出水面后，两人会依次爬绳梯回船。手机可拖动游泳、轻触宝物并点底部按钮。氧气耗尽时紧急上浮，保留先采到的一半，单数向上取整。</dd><dt>港口、上岸与工资</dt><dd>点击港口建筑或门前的名牌，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。停靠按钮只在距泊位500世界单位内的安全水面出现；点击后引航员接管收帆、前进靠泊与抛锚，落锚完成后才下船。港口镜头以岛心旋转，可调高度和距离。拖动或缩放后可自由观察，右上角的居中键回到全岛。顶部显示金币、食物、淡水、弹药和维修材料。工资在船员页查看，每日零点结算，在酒馆补发。开着船员、仓库、地图或日志仍会航行。剧情和港口服务会暂停。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘保留前甲板中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于船首中轴，可直接点击收放锚。露天休息改为爬上护栏、绳网或撞角。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双，输的人要学鸽子叫。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>厨房失火</dt><dd>首次接手航行约 30 秒后，打开右上角船舱预览，点亮起火标的厨房，观察船员扑救。火灭后按提示返回原视角。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海况随航程变化。瞭望员发现敌船时会报警，战后舵手继续原航向。<a href="changelog.html" target="_blank" rel="noopener">v0.52 修改日志</a></dd>
+<dt>停船钓鱼</dt><dd>渔场上方偶有银色小鱼跃出水面。进入银鳞渔场后先下锚防止漂走，船员会到舷边自动钓鱼。钓满三尾后在海图上选「铁湾港」，通过双灯海峡后到委托所交付。首次委托可按光圈亲自试钓，平时拉近镜头，锚落定、航速低于 0.2 节、无战斗或战备且船长健康时出现「船长钓鱼」。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
-<dt>克拉肯</dt><dd>留足 16 发炮弹。每 5 秒，两根触手分别砸甲板、穿船底。点触手、准星或按 1 至 8 持续集火，两炮击退一根。全船每 2.2 秒装填一次，换目标仍须等装填。优先打断穿刺，防止大量进水。限时 60 秒。</dd>
+<dt>克拉肯</dt><dd>航线后半段偶尔遇到，每航段最多一次。留足 16 发炮弹。每 5 秒，两根触手分别砸甲板、穿船底。点触手、准星或按 1 至 8 持续集火，两炮击退一根。全船每 2.2 秒装填一次，换目标仍须等装填。优先打断穿刺，防止大量进水。限时 60 秒。</dd>
 <dt>破口与进水</dt><dd>敌我船只都有五个相连的舱室。海水淹过破口才会灌入。堵漏能止住进水，积水仍需排出。积水达到 64% 并持续 1.2 秒后，船只将失去浮力。</dd>
-<dt>机动</dt><dd>追击会停火逼近，保持距离可调 0.022 至 0.049 海里并自动交火。避战时拉开到 0.049 海里并坚持 3 秒。敌船也会拦截。船长亲自掌舵时，机动由你执行。</dd>
+<dt>机动</dt><dd>交战中，点「撞击」让吉布斯预判敌船走向，用撞角直冲水线。高速能撞穿两舱，本船船首也会受损。撞后恢复交战。点「战术」可接舷、保持距离、换弹或手动齐射。避战时拉开到 0.049 海里并坚持 3 秒。接舵后由你控制船头。</dd>
 <dt>弹种</dt><dd>实心弹打船体，燃烧弹会持续引燃，链弹能毁帆减速。两舷各有 84° 的射界。看到敌舰瞄准，可下令防御，避过炮击后再选舷。</dd>
 <dt>自动瞄准</dt><dd>每门炮各自预判目标。瞄准技能越高，命中率越高。距离、海况、转向和射角都会影响命中。按 B，展开「炮手与落点记录」可查看实际炮手、概率和命中部位。</dd>
 <dt>桅杆与舵</dt><dd>断桅会损失帆力，舵损毁后无法主动转向。保持自主救援开启，船员会跑到桅座或船尾修复。点受损项可查看抢修人员。</dd>
 <dt>接舷夺船</dt><dd>点接舷后停火靠拢。两船并航靠近至 0.012 海里内会搭钩。每轮看准敌招，格挡克强攻、迂回克格挡、强攻克迂回。集结人数影响攻势。也可割索撤离。</dd>
 <dt>G / 操舵</dt><dd>点舵轮或按 G，船长走到舵楼接手。也可自己上楼走近舵轮。按住 A 或 D 打舵，松手回舵后船还会继续转一段。再按 G 交还吉布斯，舵手保持新航向或恢复机动。</dd>
-<dt>WASD</dt><dd>直接操控船长。W 朝远舷，D 朝船首。方向键也可用。掌舵中用 W 或 S 离开。</dd>
+<dt>WASD</dt><dd>直接操控船长。W 朝远舷，D 朝船首。掌舵中用 W 或 S 离开。</dd>
+<dt>↑ ↓ ← →</dt><dd>平移港口或航行镜头。</dd>
 <dt>Q / E</dt><dd>沿最近的楼梯下一层 / 上一层。船长可登上艉楼。也可用调试中的上下楼按钮。</dd>
 <dt>船长命令</dt><dd>船长用英文喊令，船员按命令行动。Z / X / C 下令收帆、半帆、全帆。抛锚后停船，起锚后按帆面恢复。紧急抢险优先。</dd>
 <dt>战斗准备</dt><dd>全船 8 门炮，露天与中层各 4 门。单舷 4 门，双舷分批装弹。交战时只有对准敌舰的炮位会发射。防御会让炮组就近隐蔽，再次选舷可回到炮位。取消战备后收炮归岗。</dd>

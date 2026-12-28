@@ -1,6 +1,10 @@
 /* Departure checkpoints are committed before harbor state is changed. */
 (function(root){
 'use strict';
+const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
+const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
+const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
+const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('./deck-expeditions.js'));
 const KEY='ayeaye-departure-v1',clone=value=>JSON.parse(JSON.stringify(value));
 const CATCH_KEY='ayeaye-catch-journal-v1';
 // Clear only this game's records. Preserve unrelated data on shared origins.
@@ -20,19 +24,29 @@ function resetAccount(storage){
  }
 }
 function valid(s){
- if(!s||s.version!==1||!['a','b'].includes(s.port)||!s.data)return false;
+ if(!s||s.version!==1||!s.data)return false;
  const d=s.data;
  const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
  const safeTree=v=>v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)||typeof v==='object'&&Object.entries(v).every(([k,x])=>!['__proto__','prototype','constructor'].includes(k)&&safeTree(x));
- return safeTree(s)&&d.ports?.docked===s.port&&d.ports.phase==='moored'&&
+ const place=Passage.byId(s.port),path=d.passage?.path;
+ if(!place||!Array.isArray(path))return false;
+ if(d.passage.chart===2){
+  if(!Expeditions.valid(d.passage.jobs)||path[0]!=='a'||path.at(-1)!==s.port||d.passage.leg||d.passage.stage!==place.stage||
+     !path.every((id,i)=>!i||Passage.link(path[i-1]+'>'+id)))return false;
+ }else if(place.boat||d.passage.stage>4)return false;
+ const stopped=place.boat?d.ports?.docked===null&&d.ports.phase==='sailing'&&
+   !d.motion?.docked&&Math.hypot(d.motion?.north-place.north,d.motion?.east-place.east)<place.r:
+   d.ports?.docked===s.port&&d.ports.phase==='moored';
+ return safeTree(s)&&stopped&&
   ['nemesis','brig8','cutter2'].includes(d.ships?.current)&&Array.isArray(d.crew)&&d.crew.length===16&&
   d.crew.every((c,i)=>c.id===i)&&Number.isFinite(d.motion?.north)&&Number.isFinite(d.motion?.east)&&
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
-  object(d.life?.stock)&&Object.values(d.life.stock).every(Number.isFinite)&&Number.isFinite(d.ports.gold)&&
+  object(d.life?.stock)&&Provisions.validMess(d.life)&&Object.values(d.life.stock).every(n=>Number.isSafeInteger(n)&&n>=0)&&
+  (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
   Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&
-  ['off','done','depart'].includes(d.fte.stage)&&Number.isInteger(d.passage.stage)&&d.passage.stage>=0&&d.passage.stage<=4&&
+  ['off','done','depart'].includes(d.fte.stage)&&Number.isInteger(d.passage.stage)&&d.passage.stage>=0&&d.passage.stage<Passage.stages.length&&
   Array.isArray(d.passage.path)&&d.passage.path.length===d.passage.stage+1;
 }
 // Keep objects and arrays already captured by simulation closures alive.
@@ -53,6 +67,8 @@ function hydrate(target,source){
 function normalize(s){
  if(!valid(s))throw Error('invalid departure state');
  delete s.data.damage.health;delete s.data.damage.hp;
+ // Previous saves carried the old hourly illness default in crew state.
+ if(s.data.routine.illnessChance===.035)s.data.routine.illnessChance=Provisions.illnessChance;
  return s;
 }
 function create({storage,capture,apply,notify=()=>{}}){
@@ -68,7 +84,16 @@ function create({storage,capture,apply,notify=()=>{}}){
   }catch(e){error='出航存档未能保存，请允许浏览器本地存储或释放空间后再次离港。';notify(error);return false;}
  }
  function restore(){if(!latest)return false;apply(clone(latest.data));return true;}
- return {save,restore,get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
+ // Keep the departure snapshot intact. Only the completed lesson survives
+ // a reload or sinking before the next port, and a new account resets both.
+ function completeLesson(key){
+  if(!latest||latest.data.fte[key])return;
+  try{
+   const next=clone(latest);next.data.fte[key]=true;
+   storage.setItem(KEY,JSON.stringify(next));latest=next;
+  }catch(e){notify('引导进度未能保存。');}
+ }
+ return {save,restore,completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
 }
 const api={KEY,CATCH_KEY,resetAccount,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
 })(typeof window==='undefined'?globalThis:window);

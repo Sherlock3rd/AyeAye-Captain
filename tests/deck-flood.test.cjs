@@ -25,11 +25,25 @@ test('thirty unique opening positions match the hull on both sides at all three 
   for (const m of h.modules) {
     const opposite=opening(h,m.band,m.section,-m.side);
     assert.equal(m.x,[148,226,304,382,460][m.section]);
-    assert.equal(m.y,[-27,-56,-73][m.band]);
+    assert.equal(m.y,[-16,Waves.waterline+14,Waves.waterline-1][m.band]);
     assert.equal(m.z,m.side*slice(m.y).beam(m.x));
     assert.equal(m.z,-opposite.z);
     assert.ok(m.radius>0 && m.z!==0);
   }
+});
+
+test('the flagship floats at the dark plank joint and dry gun ports stay separate from the wet belt',()=>{
+ const h=hull(),p=h.pose(still);
+ near(Waves.mean-p.heave,-52);
+ for(let band=0;band<3;band++){
+  const m=opening(h,band);m.grade=2;
+  const flow=Flood.sampleOpening(m,still,p,meanWater);
+  if(band===2){assert.ok(flow>0&&m.wet<1);continue;}
+  const below=opening(h,band+1);
+  assert.ok(m.y-m.radius>=below.y+below.radius);
+  assert.equal(flow,0);
+ }
+ near(Waves.mean-h.pose({...still,shipId:'cutter2'}).heave,-64);
 });
 
 test('water at the lower lip produces no flow, deeper immersion increases pressure, patches seal it',()=>{
@@ -75,6 +89,32 @@ test('roll exposes the opposite side and pitch changes bow/stern immersion in op
   }
   assert.ok(read(opening(h,1,0),0,.03)>0);
   assert.equal(read(opening(h,1,4),0,.03),0);
+});
+
+test('rising bilge water reduces intake while the hull stays at the same immersion',()=>{
+  const h=hull(),m=opening(h,2),p=h.pose(still);
+  m.grade=2;
+  const rate=fill=>Flood.sampleOpening(m,still,p,meanWater,fill);
+  const empty=rate(0);
+  assert.ok(empty>0);
+  near(rate(.25),empty);
+  assert.ok(rate(.5)<empty&&rate(.5)>rate(.9));
+  assert.equal(rate(1),0);
+  near(rate(0),empty);
+});
+
+test('two alternating Kraken strikes leave time to respond before the third wave',()=>{
+  const h=hull();
+  for(const [side,section] of [[1,1],[-1,3]]){
+    opening(h,0,0,-side).grade=2;
+    opening(h,2,section,side).grade=2;
+    h.ingress(section,side,.52);
+    h.update(5,still,meanWater);
+  }
+  assert.ok(h.state.total>.4);
+  assert.equal(h.state.sinking,false);
+  h.update(12,still,meanWater);
+  assert.equal(h.state.sinking,true,'unattended breaches still sink the ship');
 });
 
 test('water transfers between adjacent bays without loss and the bilge pump removes only available water',()=>{
@@ -128,7 +168,7 @@ test('a brief critical load is recoverable, prolonged flooding capsizes, and res
   assert.equal(s.water,storage);
   assert.equal(opening(h,1),m);
   assert.deepEqual(storage,[0,0,0,0,0]);
-  assert.deepEqual(h.pose(still),still);
+  assert.deepEqual(h.pose(still),{...still,heave:Waves.hullLift});
   assert.ok(!s.sinking && !s.sunk && !s.critical && !s.sink);
   assert.ok(h.modules.every(m=>!m.patched && !m.grade && !m.flow && !m.wet && !m.depth));
 });
@@ -199,4 +239,28 @@ test('a damaged wave-line opening admits water intermittently as crests pass its
   assert.ok(swell.wet>0 && swell.wet<storm.wet && storm.wet<600);
   assert.ok(swell.transitions>=4 && storm.transitions>=4);
   assert.ok(swell.partial>0 && storm.partial>0);
+});
+
+test('the far sea retains a long swell but filters fast waves and avoids jumps at the storm front wrap',()=>{
+ const s={roughness:1,cross:.8,packet:1,heading:0,windTurn:0};
+ const series=(x,z)=>Array.from({length:1200},(_,i)=>{
+  s.time=s.packetTime=i/30;s.travel=s.time*40;return Waves.sample(s,x,z);
+ });
+ const rms=v=>Math.hypot(...v)/Math.sqrt(v.length);
+ const acceleration=v=>rms(v.slice(2).map((n,i)=>n-2*v[i+1]+v[i]));
+ const near=series(0,0),far=series(0,1600);
+ assert.ok(rms(far)>1&&rms(far)<rms(near)*.36);
+ assert.ok(acceleration(far)<acceleration(near)*.24);
+ for(const side of [-1,1]){
+  const h=[-.00001,.00001].map(dt=>{s.time=s.packetTime=1200/98+dt;return Waves.sample(s,600*side,0);});
+  assert.ok(Math.abs(h[1]-h[0])<.01);
+ }
+});
+
+test('a brig samples its scaled opening in sea coordinates and converts immersion back to its hull frame',()=>{
+ const h=hull(),m=opening(h,2,1,1),sea={...still,shipId:'brig8',shipScale:[.76,.9,.85]},p=h.pose(sea);
+ const water=(_,x,z)=>{near(x,310+(m.x-310)*.76);near(z,m.z*.85);return Waves.mean;};
+ Flood.sampleOpening(m,sea,p,water);
+ near(m.waterY,-50+(Waves.waterline+50)/.9);
+ near(m.wet,(m.waterY-(m.y-m.radius))/(2*m.radius));
 });

@@ -32,10 +32,10 @@ function shelf(title,items,format='landscape'){
  return '<h3>'+title+'</h3><div class="plates '+format+'">'+buttons+'</div>';
 }
 const gallery=[
- shelf('首航六幕',Object.values(art.plates()),'narrative'),
+ shelf('首航七幕',Object.values(art.plates()),'narrative'),
  shelf('航海与港口场景',companions(portLabels,art.places)),
  shelf('三种船型',companions(shipLabels,art.vessels)),
- '<div id="cast" class="heading"><h2>人物立绘</h2><a href="#gallery">回到首航六幕 ↑</a></div>',
+ '<div id="cast" class="heading"><h2>人物立绘</h2><a href="#gallery">回到首航七幕 ↑</a></div>',
  shelf('船长与伙伴',people(crew),'portraits'),
  shelf('岛民 · 晨潮港 / 铁湾港',people(locals),'portraits')
 ].join('\n');

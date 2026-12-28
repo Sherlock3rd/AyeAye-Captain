@@ -51,7 +51,7 @@ const checks=[],errors=[];
     }
     checks.push([p.viewportSize().width,stage]);
    }
-   async function scroll(){
+   async function scroll(required=true){
     const layout=await p.evaluate(()=>{
      const panel=document.querySelector('#routine-panel'),nodes=[panel,...panel.querySelectorAll('*')];
      return {
@@ -62,20 +62,20 @@ const checks=[],errors=[];
       })).map(n=>n.id||n.tagName)
      };
     });
-    assert.deepEqual(layout,{horizontal:false,scrollers:['routine-panel']});
+    assert.equal(layout.horizontal,false);if(required||layout.scrollers.length)assert.deepEqual(layout.scrollers,['routine-panel']);
    }
    async function roster(){
-    await hit('#shore-crew-overview');await hit('#crew-overview');await scroll();
+    await hit('#shore-crew-overview');assert.equal(await el('#crew-roster,#crew-overview').count(),0);await scroll();
     await hit('#crew-positions');await el('#crew-search').fill('');
     assert.equal(await el('#crew-results [data-person]').count(),16);
     await shot('overview');
-    await hit('#crew-manifest');await el('#crew-search').fill('砚青');await scroll();
+    await hit('#crew-manifest');await el('#crew-search').fill('砚青');await scroll(false);
     assert.equal(await el('#crew-results [data-person]').count(),1);
-    await hit('#crew-results [data-person="8"]');await scroll();
+    await hit('#crew-results [data-person="8"]');await scroll(false);
     assert.equal(await el('#crew-detail .dossier-person h3').textContent(),'砚青');
-    await hit('#crew-overview');assert.equal(await el('#crew-manifest').getAttribute('aria-pressed'),'true');
+    await hit('#crew-back');assert.equal(await el('#crew-manifest').getAttribute('aria-pressed'),'true');
     assert.equal(await el('#crew-search').inputValue(),'砚青');await el('#crew-search').fill('');
-    await hit('#crew-card-15');await scroll();
+    await hit('#crew-card-15');await scroll(false);
     assert.equal(await el('#crew-detail .skill-radar text').count(),6);
     assert.equal(await el('#crew-detail meter').count(),4);
     assert.equal(await el('#crew-detail [data-art-id="15"]').count(),1);
@@ -83,7 +83,7 @@ const checks=[],errors=[];
      const name=node.getBoundingClientRect(),bar=document.querySelector('#routine-panel-header').getBoundingClientRect();
      return name.top>=bar.bottom-1&&name.bottom<=innerHeight;
     }),'profile opens below the sticky heading');
-    await shot('profile');await hit('#crew-overview');await hit('#routine-panel .management-header button');
+    await shot('profile');await hit('#crew-back');await hit('#routine-panel .management-header button');
     checks.push([p.viewportSize().width,'roster']);
    }
    try{

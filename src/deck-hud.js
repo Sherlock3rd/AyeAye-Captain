@@ -6,35 +6,33 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  const nav=make('div','bottom-nav','');nav.className='panel';nav.setAttribute('aria-label','舰船管理');
  nav.append($('warehouse-open'),$('routine-open'));$('routine-open').textContent='船员';
  const mapOpen=make('button','map-open','地图',nav);
- const icon=(paths)=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+paths+'</svg>';
+ const pixel=DeckCargoArt.icon;
  const iconButton=(button,name,art)=>{button.innerHTML=art;button.setAttribute('aria-label',name);button.title=name;button.classList.add('hud-icon')};
- iconButton($('warehouse-open'),'仓库',data.icon('cargo'));
- iconButton($('routine-open'),'船员',icon('<circle cx="9" cy="7" r="3"/><path d="M3 21v-4a6 6 0 0 1 12 0v4M17 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v3"/>'));
- iconButton(mapOpen,'地图',icon('<path d="m2 5 6-3 8 3 6-3v17l-6 3-8-3-6 3ZM8 2v17M16 5v17"/>'));
- $('life-panel').querySelector('h2').textContent='舰船仓库';
- const stockHelp=make('p','stock-help','按在船普通船员每日两餐估算，烹饪另计鲜食和淡水。余量不足一天标黄，用尽标红。治疗用酒不足每人一份、修材不足 12 单位或炮弹不足 8 发时提示。货物没有日常消耗。',$('life-panel'));
- $('life-panel').insertBefore(stockHelp,$('stock-list'));
+ iconButton($('warehouse-open'),'仓库',DeckCargoArt.icon('main'));
+ iconButton($('routine-open'),'船员',pixel('hudCrew'));
+ iconButton(mapOpen,'地图',pixel('hudMap'));
+
  const layers=$('layers');
  const oldNav=document.querySelector('header nav');oldNav.id='debug-views';$('debug-menu').prepend(oldNav);
  const ship=oldNav.querySelector('[data-view="ship"]');
  const nodes=[layers.querySelector('[data-view="2"]'),layers.querySelector('[data-view="1"]'),layers.querySelector('[data-view="0"]'),ship];
  ['底舱','生活层','甲板','全船'].forEach((name,i)=>{
   const b=nodes[i],label=(i+1)+' · '+name;
-  b.innerHTML=i===3?icon('<use href="#i-hull"/>'):icon([5,11,17].map((y,level)=>'<rect x="3" y="'+y+'" width="18" height="3" rx="1" class="'+(level===2-i?'deck-lit':'deck-dim')+'"/>').join(''));
+  b.innerHTML=pixel(['hudLow','hudMiddle','hudTop','hudShip'][i]);
   b.classList.add('lv','lv-'+i);b.setAttribute('aria-label',label);b.title=label+'（快捷键 '+(i+1)+'）';layers.append(b);
  });
- iconButton($('debug-toggle'),'调试',icon('<path d="m14 4 6 6M3 21l9-9M14 4a6 6 0 0 0-7 7L2 16l6 6 5-5a6 6 0 0 0 7-7l-4 3-5-5Z"/>'));
+ iconButton($('debug-toggle'),'调试',pixel('hudTools'));
  $('debug-toggle').title='调试控制台（B）';
  $('debug-toggle').setAttribute('aria-controls','debug');
  $('debug-toggle').setAttribute('aria-keyshortcuts','B');
  $('helm-toggle').setAttribute('aria-label','船长命令');
- $('helm-toggle').querySelector('use').setAttribute('href','#i-helm');
+ $('helm-toggle').querySelector('svg').outerHTML=pixel('hudHelm');
  const compass=make('section','hud-compass','');compass.className='panel';compass.setAttribute('aria-label','指北针');compass.append($('heading-row'));
  for(const n of [...$('helm-toggle').childNodes])if(n.nodeType===3&&n.textContent.includes('节'))n.textContent='';
  const bearing=make('small','compass-north','N · 北',$('heading-row'));
  const viewDock=make('section','view-dock','');viewDock.setAttribute('aria-label','舰船视图');viewDock.append(layers,$('monitor'));
  const preview=make('button','preview-open','',layers);
- iconButton(preview,'展开船舱预览',icon('<use href="#i-section"/>'));
+ iconButton(preview,'展开船舱预览',pixel('hudPreview'));
  preview.setAttribute('aria-controls','monitor');preview.setAttribute('aria-expanded','false');
  preview.onclick=()=>fold('monitor',!$('monitor').classList.contains('folded'));
  $('monitor-toggle').setAttribute('aria-label','收起船舱预览');
@@ -45,38 +43,64 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  const brand=make('div','bridge-brand','<b>NEMESIS</b><small>航行指挥台</small>',navigation);navigation.prepend(brand);
  const viewLabel=make('span','view-label','全船',layers);layers.prepend(viewLabel);
  const speed=make('strong','hud-speed','',status),weather=make('span','hud-weather','',status);
+ const resources=make('section','gold-resource','');
+ resources.setAttribute('aria-label','舰船资源');
+ const counters=Object.entries({gold:'金币',food:'熟食',water:'淡水',ammo:'弹药',timber:'维修材料',morale:'士气'}).map(([key,name])=>{
+  const item=document.createElement('span');
+  item.dataset.resource=key;
+  item.innerHTML=pixel(key==='morale'?'hudMorale':key)+'<small>'+name+'</small><b></b>';
+  resources.append(item);
+  return {key,name,item,value:item.lastElementChild};
+ });
+ function drawResources(){
+  const morale=data.crewMorale(sim.crew,r.state.needs,rescue.state.tasks),range=ports.endurance();
+  for(const {key,name,item,value} of counters){
+   const count=String(key==='gold'?ports.state.gold:key==='morale'?morale:life.state.stock[key]);
+   const supply=key==='food'||key==='water';
+   const hint=key==='morale'?'全员平均士气 '+count+' / 100':name+' '+count+(supply?' · '+range.label+'。'+range.detail:'');
+   if(item.title===hint)continue;
+   value.textContent=count;
+   item.title=hint;
+   if(supply)item.classList.toggle('low',range.free[key]<range.normal[key]);
+   item.setAttribute('aria-label',item.title);
+   item.classList.toggle('empty',key==='morale'?morale<45:count==='0');
+  }
+ }
  status.prepend(speed);$('helm-menu').prepend($('morning-open'));document.body.append($('captain-fish'));
  const tools=document.querySelector('header .tools');$('debug-menu').prepend(tools);tools.append($('controls'),$('stairs'));
- $('helm-menu').prepend($('maneuvers'));
+ // Reuse the real controls for the short, unarmed prologue. The normal
+ // battle bar otherwise lives independently of the folded helm.
+ $('tactical-guns').append($('battery'));
  const lights=make('div','lighting-commands','<div class="legend">船灯 <b id="lighting-state">自动</b></div><div class="row"><button data-lighting="on">开灯</button><button data-lighting="off">关灯</button><button data-lighting="auto">自动</button></div>',$('helm-menu'));
  lights.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(r.setLighting(b.dataset.lighting))flash('船灯：'+b.textContent);draw()});
  const panel=r.panel;panel.querySelector('h2').textContent='全船船员';
  panel.insertBefore($('routine-close'),panel.firstChild);
  const overview=make('section','crew-summary','',panel);panel.insertBefore(overview,$('routine-overview'));
- const list=make('div','crew-roster','',panel);panel.insertBefore(list,$('routine-crew'));
- const detail=make('section','crew-detail','',panel);panel.insertBefore(detail,$('routine-crew'));
+ const crewLayout=make('div','crew-layout','',panel);panel.insertBefore(crewLayout,$('routine-overview'));
+ const back=make('button','crew-back','← 返回船员列表',crewLayout);
+ const detail=make('section','crew-detail','',crewLayout);
  $('routine-crew').hidden=true;
  const controls=make('section','crew-controls','',panel);controls.append($('team'),$('focus'));
 
  let crewId=null,personnelBoard=null,overviewScroll=0,lastProfile='';
  const directory=document.createElement('div'),profile=document.createElement('div');
  profile.id='crew-profile';
- const crewOverview=make('button','crew-overview','全员总览',list);
- crewOverview.onclick=()=>{
-  const returning=crewId!==null;
-  crewId=null;renderCrew();panel.scrollTop=returning?overviewScroll:0;
+ back.onclick=()=>{
+  const id=crewId;
+  crewId=null;renderCrew();panel.scrollTop=overviewScroll;
+  $('crew-card-'+id)?.focus({preventScroll:true});
  };
  function showCrew(id){
-  if(crewId===null)overviewScroll=panel.scrollTop;
+  overviewScroll=panel.scrollTop;
   crewId=id;renderCrew();
-  panel.scrollTop+=detail.getBoundingClientRect().top-panel.querySelector('.management-header').getBoundingClientRect().bottom;
+  panel.scrollTop+=crewLayout.getBoundingClientRect().top-panel.querySelector('.management-header').getBoundingClientRect().bottom;
+  back.focus({preventScroll:true});
  }
- for(const c of sim.crew){const b=make('button','crew-card-'+c.id,'',list);b.dataset.crew=String(c.id);b.onclick=()=>showCrew(c.id)}
  function renderCrew(){
-  const values=sim.crew.map(c=>data.morale(r.state.needs[c.id],rescue.state.tasks[c.id]));
-  overview.classList.add('person-metrics');overview.innerHTML=DeckPersonnel.metrics(sim,ports,rescue);
-  for(const c of sim.crew){const b=$('crew-card-'+c.id);const face=DeckCharacterArt.html(c.id,'person-face',c.name)+'<span><b>'+c.name+'</b><small>'+DeckRoster.title(c)+(c.ashore?' · 离船候补':c.portAway?' · 上岸活动':' · 在船服役')+'</small></span>';if(b.innerHTML!==face)b.innerHTML=face;b.setAttribute('aria-pressed',c.id===crewId);b.title=c.ashore?'已离船，可在港口重新招募':'在船'}
-  crewOverview.setAttribute('aria-pressed',crewId===null);
+  back.hidden=crewId===null;
+  overview.classList.add('person-metrics');
+  const metrics=DeckPersonnel.metrics(sim,ports,rescue);
+  if(overview.innerHTML!==metrics)overview.innerHTML=metrics;
   // Keep the original directory and its query, filters and tab when viewing a
   // profile. Only one occupies the dialog, so there is one scrolling surface.
   const page=crewId===null?directory:profile;
@@ -90,32 +114,33 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   const c=sim.crew[crewId],n=r.state.needs[crewId],t=rescue.state.tasks[crewId];
   const meter=(name,value)=>'<div class="crew-meter"><span>'+name+'</span><b>'+Math.round(value)+' / 100</b><meter max="100" value="'+value+'"></meter></div>';
   const j=r.jobs.get(crewId),job=c.ashore?'离船候补':c.portAway?'上岸活动':j?.kind==='rest'&&j.pose==='sleep'?j.name:t?.action||'舵楼值守';
-  const html='<div class="dossier-kicker">PERSONNEL / 船员 '+String(crewId+1).padStart(2,'0')+'</div><div class="dossier-person">'+DeckCharacterArt.html(c.id,'person-face',c.name)+'<div><h3>'+c.name+'</h3><p>'+DeckRoster.title(c)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',values[c.id])+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('战斗',DeckRoster.stats(c)[1])+'</div>'+DeckPersonnel.radar(c)+'<h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+DeckRoster.title(c)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(c.ashore?'已离船':c.portAway?'港口岸上':(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z))+'</div><button id="crew-locate">定位此船员 →</button>';
+  const html='<div class="dossier-person">'+DeckCharacterArt.html(c.id,'person-face',c.name)+'<div><h3>'+c.name+'</h3><p>'+DeckRoster.title(c)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',data.morale(n,t))+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('战斗',DeckRoster.stats(c)[1])+'</div>'+DeckPersonnel.radar(c)+'<div class="dossier-bio"><h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+DeckRoster.title(c)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(c.ashore?'已离船':c.portAway?'港口岸上':(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z))+'</div><button id="crew-locate">定位此船员 →</button></div>';
 
-  if(lastProfile!==html){profile.innerHTML=html;lastProfile=html;}
+  if(lastProfile!==html&&!profile.matches(':has(button:active,button:focus-visible)')){profile.innerHTML=html;lastProfile=html;}
   $('crew-locate').disabled=!!c.ashore||!!c.portAway;$('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
  }
- const map=make('dialog','chart-panel','<div class="chart-heading"><h2>当前位置 · 海图</h2><button id="chart-close">返回航行</button></div><p id="chart-position"></p><canvas id="chart" width="700" height="500" aria-label="北朝上的海图，显示本船、礁石、敌船、任务点与航行目标"></canvas><p>两侧无风带限制通行。</p>');
- mapOpen.onclick=()=>{clearInput();renderMap();map.showModal()};$('chart-close').onclick=()=>map.close();
- for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();if(id==='routine-open')renderCrew();draw()});
+ const map=make('dialog','chart-panel',`
+  <header id="chart-panel-header">
+   <h2><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 0v5m0 22v5M0 16h5m22 0h5M9 23l4-10 10-4-4 10Z"/><path fill="currentColor" d="M13 13l10-4-4 10Z"/></svg>群岛海图</h2>
+   <div><small>当前目标</small><strong id="chart-target"></strong></div>
+   <div id="chart-outlook"><small>预估天气</small><strong id="chart-weather"></strong></div>
+   <button id="chart-close" aria-label="关闭海图">×</button>
+  </header>
+  <div id="map-layout"><div id="map-main">
+   <canvas id="chart" aria-label="从晨潮港向东出发。选择相连的岛屿或航线上的渔场、探险点和采集点。"></canvas>
+   <div id="passage-choices" role="group" aria-label="可选航点"></div>
+  </div></div>`);
+ map.setAttribute('aria-label','群岛海图');
+ mapOpen.onclick=()=>{clearInput();map.showModal();atlas.open()};$('chart-close').onclick=()=>map.close();
+ for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();if(id==='routine-open'){crewId=null;renderCrew();panel.scrollTop=0;}draw()});
  function renderMap(){atlas.draw()}
  function workspace(dialog,title,subtitle){dialog.classList.add('management');const header=make('div',dialog.id+'-header','<div><small>NEMESIS / 航行管理</small><h2>'+title+'</h2><p>'+subtitle+'</p></div><button aria-label="关闭'+title+'">关闭 ×</button>',dialog);header.className='management-header';header.querySelector('button').onclick=()=>dialog.close();dialog.prepend(header);return header;}
- workspace(panel,'船员议事厅','职位部署 / 全员名册 / 人物档案');
+ workspace(panel,'船员议事厅','');
  panel.querySelector(':scope > h2').hidden=true;$('routine-close').hidden=true;
- const crewLayout=make('div','crew-layout','',panel);crewLayout.append(list,detail);panel.insertBefore(crewLayout,$('routine-overview'));
  $('routine-overview').hidden=true;controls.hidden=true;
 
- workspace(living.panel,'舰船仓库','物资目录 / 储备评估 / 收支记录');
- living.panel.querySelector(':scope > h2').hidden=true;$('warehouse-close').hidden=true;
- const cargoLayout=make('div','cargo-layout','',living.panel),cargoMain=make('div','cargo-main','',cargoLayout),cargoDetail=make('aside','cargo-detail','',cargoLayout);
- cargoMain.append($('stock-list'));cargoDetail.append(stockHelp,$('cleanliness'),$('cook-food'));cargoDetail.append(make('div','cargo-selected',''));
- const cargoHistory=living.panel.querySelector('details');if(cargoHistory)cargoDetail.append(cargoHistory);
- workspace(map,'东行航海图','晨潮港 → 双灯海峡 → 铁湾港');map.querySelector('.chart-heading').hidden=true;
- const mapLayout=make('div','map-layout','',map),mapMain=make('div','map-main','',mapLayout),mapSide=make('aside','map-side','',mapLayout);mapMain.append($('chart'));
- mapSide.append($('chart-position'));const weatherControl=make('button','weather-auto','海域天气：自动',mapSide);weatherControl.onclick=()=>{voyage.state.autoWeather=!voyage.state.autoWeather;draw()};
- const mapLegend=make('div','map-regions',voyage.regions.map(r=>'<p><i style="background:'+r.color+'"></i><b>'+r.name+'</b><small>'+DeckMotion.profiles[r.sea]+'</small></p>').join(''),mapSide);
- const encounterList=make('div','map-encounters','',mapSide);
- const atlas=DeckAtlas({map,journal,ports,motion,helm,voyage,duel});
+ const cargoView=DeckCargoView({life,living,sim,ports,motion,resources,clearInput});
+ const atlas=DeckAtlas({map,journal,ports,motion});
  const behaviorOpen=make('button','behavior-open','行为树调试',$('debug-menu'));
  const resetButton=make('button','reset-account','重置账号',$('debug-menu'));
  $('sim-rate').after(behaviorOpen,resetButton);
@@ -124,7 +149,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  const resetPanel=make('dialog','reset-account-panel',
   '<small>本地存档</small><h2 id="reset-account-title">重置账号并重回首航？</h2>'+
   '<p id="reset-account-text">将结束本局，删除此浏览器中的出航存档和渔获图鉴。船只、船员、金币和委托进度都会重置。此操作无法撤销。</p>'+
-  '<p id="reset-account-error" role="alert" hidden></p><div><button id="reset-account-cancel" autofocus>取消</button>'+
+  '<p id="reset-account-error" role="alert" hidden></p><div><button id="reset-account-cancel"'+(top===window?' autofocus':'')+'>取消</button>'+
   '<button id="reset-account-confirm">确认重置</button></div>');
  resetPanel.setAttribute('aria-labelledby','reset-account-title');
  resetPanel.setAttribute('aria-describedby','reset-account-text');
@@ -145,7 +170,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  // safe tools live and ignore scripted clicks on unavailable controls too.
  $('debug').addEventListener('click',event=>{
   if(!(motion.state.fteActive||ports.state.docked))return;
-  if(event.target.closest('#debug-title,#pause,#help,#speech-options,#sim-rate,#behavior-open,#reset-account'))return;
+  if(event.target.closest('#debug-title,#pause,#help,#speech-options,#sim-rate,#behavior-open,#reset-account,#scene-debug-open'))return;
   event.preventDefault();event.stopImmediatePropagation();
  },true);
  const behaviorPanel=make('dialog','behavior-panel','');workspace(behaviorPanel,'行为树调试','当前执行节点 / 触发原因 / 工作进度');
@@ -166,24 +191,29 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   for(const d of duel.all)if(d.state.active&&d.state.foe){const title=document.createElement('h4');title.textContent=d.state.foe.name||'敌船';$('enemy-jobs').append(title);for(const c of d.state.foe.crew){const p=document.createElement('p');p.textContent='敌员'+(c.id+1)+'：'+(c.action||'值守');$('enemy-jobs').append(p)}}
   if(!$('enemy-jobs').childElementCount)$('enemy-jobs').textContent='当前没有可查看的敌船';
  }
- let selectedStock='food';
- $('stock-list').onclick=e=>{const row=e.target.closest('[data-stock]');if(row){selectedStock=row.dataset.stock;renderStock()}};
- const diners=()=>sim.crew.filter(c=>!c.ashore&&c.id!==6&&c.id!==7).length;
- function renderStock(){const v=data.supplies(selectedStock,life.state.stock,diners());$('cargo-selected').innerHTML='<h3>'+DeckLife.names[selectedStock]+'</h3><strong>'+v.count+' / '+DeckLife.capacities[selectedStock]+'</strong><p>'+v.remaining+'</p><small>当前库存与最近收支实时同步。</small>';}
+
  let last=0;
  function draw(){
+  drawResources();cargoView.draw();
   $('view-label').textContent=({ship:'全船',0:'甲板',1:'生活层',2:'底舱',cut:'剖面'})[document.querySelector('#layers .active')?.dataset.view]||'全船';
   $('hud-speed').textContent=motion.state.speed.toFixed(1)+' 节';
   const sea=motion.state.sea,night=life.daylight<.2;
   $('hud-weather').textContent=(sea>=2?'☂':night?'☾':'☀')+' '+DeckMotion.profiles[sea]+' · '+voyage.state.region.name;$('hud-weather').title='天气与海况';
   const open=!$('monitor').classList.contains('folded');preview.setAttribute('aria-expanded',open);preview.setAttribute('aria-label',open?'收起船舱预览':'展开船舱预览');preview.title=(open?'收起':'展开')+'船舱预览（M）';
-  $('maneuvers').hidden=!duel.state.active||!!duel.state.result;
+  const lesson=motion.state.fteStage==='battle';
+  if(lesson&&$('maneuvers').parentNode!==$('helm-menu')){
+   $('helm-menu').prepend($('maneuvers'),$('prepare-battle'));
+  }else if(!lesson&&$('maneuvers').parentNode!==document.body){
+   document.body.append($('maneuvers'));
+  }
+  if(!lesson&&$('prepare-battle').parentNode!==$('tactical-guns'))$('tactical-guns').prepend($('prepare-battle'));
+  $('prepare-battle').hidden=!lesson&&(!duel.state.active||!!duel.state.result);
+  $('maneuvers').hidden=!duel.state.active||!!duel.state.result||duel.locked();
   $('lighting-state').textContent=({on:'开灯',off:'关灯',auto:'自动'})[r.state.lighting];
   lights.querySelectorAll('button').forEach(b=>{b.hidden=!!duel.state.result||flood.sinking||b.dataset.lighting===r.state.lighting});
   if(performance.now()-last<200)return;last=performance.now();
-  if(living.panel.open)$('stock-list').innerHTML='<thead><tr><th>物资</th><th>储量</th><th>预计可用</th></tr></thead><tbody>'+Object.entries(DeckLife.names).map(([key,label])=>{const v=data.supplies(key,life.state.stock,diners());return '<tr data-stock="'+key+'" data-level="'+v.level+'"><td>'+data.icon(key)+label+'</td><td>'+v.count+' / '+DeckLife.capacities[key]+'</td><td>'+v.remaining+(v.level==='low'?' · 不足':'')+'</td></tr>'}).join('')+'</tbody>';
-  if(living.panel.open)renderStock();
-  if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open){renderMap();weatherControl.textContent='海域天气：'+(voyage.state.autoWeather?'自动':'手动');encounterList.innerHTML='<h3>海上船只</h3>'+voyage.state.ships.map(s=>'<p><b>'+s.name+'</b><small>'+(s.status==='patrol'?s.intent+' · '+DeckMotion.formatMiles(DeckWorld.dist(s,motion.state)):({engaged:'交战中',resolved:'已结束'})[s.status])+'</small></p>').join('');}
+
+  if(panel.open)renderCrew();if(behaviorPanel.open)renderBehavior();if(map.open)renderMap();
  }
- return {draw,map};
+ return {draw,map,showCargo:cargoView.show};
 };

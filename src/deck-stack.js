@@ -124,7 +124,15 @@ function shell(put,k,s){
   for(const x of [...(k?[109,135]:[96,122,148]),...ports]){
     const beam=outer.beam(x);
     if(beam<20)continue;
-    const face=(dx,dz,y,w,h,c)=>put(x+dx,s*(beam+dz),y,w,2,h,c);
+    // Short lower lights sit above the load line with a high sill. Keep
+    // the dark backing full height so repair courses still mask the frame.
+    const face=(dx,dz,y,w,h,c)=>{
+      if(k&&x<155&&h!==17){
+        const top=round(.64*(y+h))-1;
+        y=round(.64*y)-1;h=max(1,top-y);
+      }
+      put(x+dx,s*(beam+dz),y,w,2,h,c);
+    };
     if(x<155){
       // Paired leaded stern windows, plus narrow fluted pilasters.
       face(0,0,-25,23,17,ebony);
@@ -416,5 +424,14 @@ function create(scene){
   anchor.stock.name='Starboard anchor';anchor.broken=false;
   return {root,levels,rig,trim,wheel,anchor,rudder,brokenHelm,door};
 }
-return {batch,group,create,slice};
+// The shipwreck and the underside visible while diving share the planking,
+ // fittings and gunports of an intact hull, before weathering or damage.
+function timbers(paint){
+ for(let k=0;k<3;k++){
+  const put=(x,z,y,w,d,h,c)=>paint(x,z,y-32*k,w,d,h,c);
+  if(!k)deckFloor(put,0);
+  for(const side of [-1,1])shell(put,k,side);
+ }
+}
+return {batch,group,create,slice,timbers};
 })();

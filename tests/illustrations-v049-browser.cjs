@@ -56,8 +56,8 @@ async function checkGame(page){
   const hash=createHash('sha256').update(Buffer.from(file.split(',')[1],'base64')).digest('hex');
   assert.equal(p.hash,hash,'wrong illustration for '+p.key);
  }
- assert.equal(results.pictures.length,39);
- assert.equal(new Set(results.pictures.map(p=>p.hash)).size,39,'no reused story or cast portraits');
+ assert.equal(results.pictures.length,40);
+ assert.equal(new Set(results.pictures.map(p=>p.hash)).size,40,'no reused story or cast portraits');
  report.pictures=results.pictures;
 }
 async function checkGallery(page){
@@ -65,7 +65,7 @@ async function checkGallery(page){
  await page.goto(guide.href,{waitUntil:'domcontentloaded',timeout:180000});
  await page.locator('#gallery').scrollIntoViewIfNeeded();
  const tiles=page.locator('.plate'),large=page.locator('#lightbox');
- assert.equal(await tiles.count(),39);
+ assert.equal(await tiles.count(),40);
  const hashes=await tiles.evaluateAll(async items=>{
   const values=[];
   for(const tile of items){
@@ -75,7 +75,7 @@ async function checkGallery(page){
   }
   return values;
  });
- assert.deepEqual(hashes.slice(0,6),report.pictures.slice(0,6).map(p=>p.hash));
+ assert.deepEqual(hashes.slice(0,7),report.pictures.slice(0,7).map(p=>p.hash));
  assert.deepEqual(hashes.sort(),report.pictures.map(p=>p.hash).sort());
  const shot=key=>page.screenshot({path:prefix+'-'+key+'.png'});
  async function inspect(index){
@@ -103,10 +103,12 @@ async function checkGallery(page){
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'gallery overflow '+width);
   await shot('scenes-'+width);
   await tiles.first().click();await inspect(0);
-  await page.keyboard.press('ArrowLeft');await inspect(38);
+  await page.keyboard.press('ArrowLeft');await inspect(hashes.length-1);
   await page.locator('#next').click();await inspect(0);
   await page.keyboard.press('ArrowRight');await inspect(1);
   await page.keyboard.press('Escape');await large.waitFor({state:'hidden'});
+  await tiles.nth(6).click();await inspect(6);await shot('galley-'+width);
+  await page.locator('#close').click();await large.waitFor({state:'hidden'});
   await tiles.nth(4).click();await inspect(4);await shot('reunion-'+width);
   await page.locator('#prev').click();await inspect(3);
   await page.locator('#close').click();await large.waitFor({state:'hidden'});
@@ -115,7 +117,7 @@ async function checkGallery(page){
    await Promise.all([...document.querySelectorAll('.portraits img')].slice(0,8).map(i=>{i.loading='eager';return i.decode()}));
   });
   if(width===1440||width===390)await shot('crew-'+width);
-  await tiles.nth(24).click();await inspect(24);await shot('carpenter-'+width);
+  await tiles.nth(25).click();await inspect(25);await shot('carpenter-'+width);
   await page.keyboard.press('Escape');await large.waitFor({state:'hidden'});
  }
 }

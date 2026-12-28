@@ -42,3 +42,31 @@ test('account reset removes only the two local game records and verifies both',(
  assert.deepEqual([...items],[['other-game','unrelated']]);
  assert.equal(C.resetAccount(storage),'');
 });
+
+test('a completed kitchen lesson persists without saving the current position or cargo',()=>{
+ const data=fixture(),items=new Map(),storage={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)};
+ const c=C.create({storage,capture:()=>data});assert.ok(c.save('a'));
+ const before=JSON.parse(storage.getItem(C.KEY));
+ data.ports.gold=1;data.motion.north=3200;data.life.stock.food=0;
+ c.completeGalley();
+ const after=JSON.parse(storage.getItem(C.KEY));assert.ok(after.data.fte.galleyDone);
+ delete after.data.fte.galleyDone;assert.deepEqual(after,before);
+ let restored;const copy=C.create({storage,apply:d=>restored=d});
+ assert.ok(copy.restore());assert.equal(restored.fte.galleyDone,true);
+});
+
+test('unused issued meals survive restore for one watch, with no rewrite of inventory or accepted fees',()=>{
+ const data=fixture(),P=require('../src/deck-provisions.js');
+ Object.assign(data.life,{day:2,seconds:7300,mess:{left:4,until:2*86400+7300+21600}});
+ data.routine.illnessChance=.035;data.ports.missions=[{id:'fish',reward:180}];
+ let restored;const raw=()=>JSON.stringify({version:1,port:'a',data});
+ const load=()=>C.create({storage:{getItem:raw},apply:d=>restored=d}).restore();
+ assert.ok(load());assert.deepEqual(restored.life,data.life);
+ assert.equal(restored.routine.illnessChance,P.illnessChance);
+ assert.equal(restored.ports.missions[0].reward,180);
+ assert.equal(data.routine.illnessChance,.035);
+ data.routine.illnessChance=0;assert.ok(load());assert.equal(restored.routine.illnessChance,0);
+ for(const value of [null,{left:4},{left:2.5,until:1},{left:-1,until:0},{left:13,until:1},{left:3,until:99999999}]){
+  data.life.mess=value;assert.equal(load(),false);
+ }
+});

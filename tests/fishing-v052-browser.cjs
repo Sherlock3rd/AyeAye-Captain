@@ -8,7 +8,7 @@ const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/fte-depar
 fixture.data.ports.missions=fixture.data.ports.missions.filter(m=>m.id==='fish');
 async function run(b,width,crewOnly){
  const p=await b.newPage({viewport:{width,height:crewOnly?844:900}}),errors=[];
- const prefix='artifacts/v052-fish-'+(process.env.GAME_URL?'online-':'')+width+'-';
+ const prefix='artifacts/v053-fish-'+(process.env.GAME_URL?'online-':'')+width+'-';
  const action=q=>p.locator(q).click({timeout:10000}),shot=t=>p.screenshot({path:prefix+t+'.png'});
  const tick=n=>p.evaluate(n=>DeckDemo.advance(n),n);
  const wait=async(fn,seconds=60,step=1)=>{
@@ -24,10 +24,27 @@ async function run(b,width,crewOnly){
   await p.goto(base.href,{waitUntil:'domcontentloaded',timeout:150000});await p.waitForFunction(()=>window.DeckDemo);
   await p.locator('#game-loading').waitFor({state:'hidden'});
   assert.ok(await p.evaluate(()=>DeckDemo.shore.state.readyToSail&&DeckDemo.sim.crew.every(c=>!c.portAway)));
+  assert.equal(await p.evaluate(()=>DeckDemo.life.stock.bait),10,'old records receive captain bait');
+  // A crew-only voyage must still finish with no bait in the captain's box.
+  if(crewOnly)await p.evaluate(()=>{DeckDemo.life.stock.bait=0;});
   await action('#shore-recall');await wait(()=>DeckDemo.ports.state.phase==='awaiting',40,2);
   await target('#harbor-badge');await target('[data-route="fishing"]');
+  await require('./galley-flow.cjs')(p,tick,shot);
   await wait(()=>!!document.querySelector('#fte-briefing[data-fish=anchor][open]'),750,24);
   assert.equal(await p.evaluate(()=>DeckDemo.navigation.contacts),0);
+  const shoal=await p.evaluate(()=>{
+   const g=DeckDemo.sitesView.entries.get('fish0'),sea=DeckDemo.sailing,seen=new Set();
+   let most=0;
+   for(let i=0;i<120;i++){
+    g.leaps.draw({...sea,time:sea.time+DeckFishLeaps.period*i/120});
+    const air=g.leaps.fish.filter(f=>f.a.visible);
+    most=Math.max(most,air.length);
+    for(const f of air)if(Number.isFinite(f.a.position.y))seen.add(f.a.name);
+   }
+   g.leaps.draw(sea);
+   return [g.visible,seen.size,most];
+  });
+  assert.deepEqual(shoal,[true,4,2],'a small school jumps outside the hull at the fishery');
   await shot('arrival');await action('#fte-briefing-next');await tick(3);
   const before=await pos();await tick(5);const after=await pos();
   const drift=Math.hypot(before[0]-after[0],before[1]-after[1]);assert.ok(drift>8);
@@ -41,8 +58,10 @@ async function run(b,width,crewOnly){
   await shot('fish');assert.ok(await p.locator('#fish-watch progress').isVisible());
   if(!crewOnly){
    await target('#captain-fish');await wait(()=>DeckDemo.life.fish?.phase==='bite',40,.25);
-   await shot('bite');await target('#reel-fish');
-   const box=await p.locator('#reel-fish').boundingBox();await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+   await shot('bite');const box=await p.locator('#reel-fish').boundingBox();
+   await target('#reel-fish');await tick(.05);
+   assert.deepEqual(await p.locator('#reel-fish').boundingBox(),box,'reel control stays under the pointer');
+   await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
    let prev=false;
    for(let i=0;i<100;i++){
     const f=await p.evaluate(()=>DeckDemo.life.fish);if(!f||f.done)break;
@@ -56,8 +75,27 @@ async function run(b,width,crewOnly){
   await wait(()=>!!document.querySelector('#fte-briefing[data-fish=deliver][open]'),120,2);
   const m=await goal();assert.equal(m.caught,3);assert.equal(m.crewCaught+(m.captainCaught||0),3);
   assert.ok(m.crewCaught>=2);if(crewOnly)assert.equal(m.crewCaught,3);
+  assert.equal(await p.evaluate(()=>DeckDemo.life.stock.bait),crewOnly?0:9,'only the captain spends special bait');
   await shot('completed');await action('#fte-briefing-next');await tick(.2);
-  await target('#map-open');await shot('chart');await target('#passage-choices [data-route="gate"]');
+  await target('#map-open');await shot('chart');
+  assert.deepEqual(await p.locator('#passage-choices button').evaluateAll(b=>b.map(v=>v.dataset.route)),['b']);
+  assert.equal(await p.locator('#map-encounters,#map-side,#weather-auto').count(),0);
+  assert.doesNotMatch(await p.locator('#chart-panel').innerText(),/伏击|海盗|警戒|劫掠/);
+  // A guard and its alert radius must have no effect even on canvas pixels.
+  assert.equal(await p.evaluate(()=>{
+   const d=DeckDemo,g=d.voyage.ships.find(s=>s.guard),c=document.querySelector('#chart');
+   if(!g||g.behavior!=='waiting')return -1;
+   const q=document.querySelector('[data-route=b]'),ctx=c.getContext('2d');
+   const snapshot=()=>{q.dispatchEvent(new Event('focus'));return ctx.getImageData(0,0,c.width,c.height).data};
+   const first=snapshot(),saved={north:g.north,east:g.east,alertRadius:g.alertRadius};
+   try{
+    Object.assign(g,DeckWorld.lane(19600,-2900),{alertRadius:8000});
+    const next=snapshot();let changed=0;
+    for(let i=0;i<first.length;i++)if(next[i]!==first[i])changed++;
+    return changed;
+   }finally{Object.assign(g,saved);q.dispatchEvent(new Event('blur'));}
+  }),0);
+  await target('#passage-choices [data-route="b"]');
   const enemy=()=>p.evaluate(()=>{
    const d=DeckDemo,ships=d.voyage.ships.filter(s=>s.guard);if(ships.length!==1)return null;
    const s=ships[0];
@@ -72,11 +110,15 @@ async function run(b,width,crewOnly){
    if(q.status==='engaged')break;
   }
   assert.ok(watched&&intercept);assert.equal((await enemy()).status,'engaged');
+  await shot('guide');const elapsed=await p.evaluate(()=>DeckDemo.duel.elapsed);
+  await tick(8);assert.equal(await p.evaluate(()=>DeckDemo.duel.elapsed),elapsed);
+  await target('#maneuvers [data-order="engage"]');await tick(2);
+  assert.equal(await p.evaluate(()=>DeckDemo.duel.tactic),'engage');
   await wait(()=>DeckDemo.duel.incoming>0,40,1);await shot('battle');
   console.log({width,drift,crew:m.crewCaught,captain:m.captainCaught||0,volley:(await enemy()).shots});
   if(!crewOnly)await deliver(p,tick,wait,action,shot);
   assert.deepEqual(errors,[]);
- }finally{await p.close();}
+ }catch(e){console.error(await p.evaluate(()=>{const d=DeckDemo;return [d.fte.state.stage,d.galley.phase,d.ports.state.phase,d.journal.state.status,d.duel.tactic,d.duel.elapsed,d.sailing.speed,d.journal.passage.state.stop,d.life.stock.bait,document.querySelector('dialog[open]')?.id]}));console.error(errors.slice(0,4));await shot('failure');throw e;}finally{await p.close();}
 }
 async function deliver(p,tick,wait,action,snap){
  if(!await p.locator('[data-order="evade"]').isVisible())await action('#helm-toggle');
@@ -84,31 +126,15 @@ async function deliver(p,tick,wait,action,snap){
  await action('[data-order="evade"]');await tick(2);
  await wait(()=>!DeckDemo.duel.active,180,3);
 
- const crossing=async(id)=>{
-
-  for(let i=0;i<165;i++){
-   const q=await p.evaluate(()=>{const d=DeckDemo;return [d.journal.passage.state.stage,d.journal.state.target?.id,d.sailing.speed,d.kraken.state.phase,d.ports.canDock(),d.ports.state.docked,d.ports.state.phase,d.navigation.contacts,d.life.stock.food,d.life.stock.water]});
-   assert.equal(q[7],0);
-   if(q[3]!=='idle'){
-    for(let j=0;j<145;j++){
-      const k=await p.evaluate(()=>{const k=DeckDemo.kraken.state;if(k.phase==='lost')throw Error('lost');if(k.phase!=='fight')return k.phase==='idle'?-1:0;const a=k.attackers.find(id=>k.arms[id].swing.kind==='pierce')??(k.alive===1?k.attackers[0]:null);return a!=null&&a!==k.selected?a+1:0});
-      if(k===-1)break;
-      if(k)await p.keyboard.press(String(k));await tick(.5);
-    }
-    continue;
-   }
-   if(id===4&&q[4]){await snap('port-approach');await action('#harbor-badge');await tick(3);continue;}
-   if(id===4?q[5]==='b':q[0]===id&&!q[1])return;
-   await tick(q[0]===2?5:12);
-  }
-  await snap('stuck');throw Error('blocked before '+id);
- };
- await crossing(2);await snap('gate');
- for(const [i,id] of [[3,'trade'],[4,'b']]){
-   await action('#map-open');await snap('route-'+i);await action('#passage-choices [data-route="'+id+'"]');await crossing(i);
- }
+ await wait(()=>DeckDemo.ports.canDock(),300,4);
+ assert.equal(await p.evaluate(()=>DeckDemo.kraken.state.phase),'idle');
+ assert.equal(await p.evaluate(()=>DeckDemo.navigation.contacts),0);
+ assert.equal(await p.evaluate(()=>DeckDemo.journal.passage.state.leg.seen.includes('gate')),true);
+ await snap('port-approach');await action('#harbor-badge');
+ await wait(()=>DeckDemo.ports.state.docked==='b',600,16);
+ assert.deepEqual(await p.evaluate(()=>DeckDemo.journal.passage.state.path),['a','b']);
  await tick(5);await snap('ironbay');
- await action('#shore-places summary');await action('#shore-go-board');await tick(36);await snap('commissioner');
+ await action('#shore-go-board');await tick(36);await snap('commissioner');
  await action('#port-choice-deliver');await snap('reward');
  const gold=await p.evaluate(()=>DeckDemo.ports.state.gold);await action('#port-deliver');await tick(.1);
  assert.deepEqual(await p.evaluate(()=>[DeckDemo.ports.state.gold,DeckDemo.ports.state.completed.at(-1).id,DeckDemo.ports.state.missions.length]),[gold+180,'fish',0]);
@@ -116,6 +142,8 @@ async function deliver(p,tick,wait,action,snap){
 
 }
 (async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
+ // Keep the chart on one Canvas2D rasterizer for the strict pixel comparison.
+ // Chrome can otherwise switch rasterizers after reading the first snapshot.
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader','--disable-accelerated-2d-canvas']});
  try{await run(b,1440,false);await run(b,390,true)}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

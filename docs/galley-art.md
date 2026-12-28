@@ -1,0 +1,7 @@
+# 厨房失火
+
+使用内置 ImageGen 生成首航剧情插画。人物参考为现有的厨师米娅立绘，画风参考为「灯塔之间的海」。游戏和图鉴使用同一份 [WebP 插画](../assets/illustrations/galley-v052.webp)。
+
+## 生成提示词
+
+Use case: illustration-story. Create an entirely new 16:9 wide landscape cinematic still for an original illustrated maritime game. Image 1 is the character reference for cook Mia, an adult red-haired woman in a white cloth chef hat, mustard blouse and leather-strapped cream apron, small gold hoop earrings, freckles. Image 2 is a brushwork and palette reference only. Match the textured storybook painting, fine dramatic ink lines, rich sunlit colors and expressive natural anatomy. Show Mia in the timber galley below decks on an age-of-sail wooden frigate pitching on a sunny turquoise sea. She has just spotted a sudden flare-up on the stove as she was cooking. Medium shot, 3/4 view, Mia at center left with a startled, focused expression, turning to call for help, her wooden ladle in one hand, an iron lid at the ready. A pot and one clearly visible burst of bright orange fire around the stove at center right, a wisp of smoke curling into the low ceiling. Warm copper pans on hooks, a few fresh vegetables and bread on a sideboard, deep teal shadows and sunbeams from small round portholes with blue waves outside. Tight readable composition with the face and fire both in the central 60 percent. A tense but manageable incident, no injuries. Coherent hands and props. Full bleed, no borders, no text, no lettering, no interface, no watermark. No other people.

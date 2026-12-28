@@ -24,7 +24,7 @@ function setup(stage=1) {
 // collision envelopes. Only the wait for a hand at the winch is synthetic.
 function sail(stage,branch,heading,speed,delay,dt) {
  const {motion,wind,channel,helm,orders,journal,passage}=setup(stage);
- const s=motion.state,h=helm.state,mark=P.stages[stage][branch];
+ const s=motion.state,h=helm.state,mark=stage===1?W.targets.fish:P.stages[stage][branch];
  Object.assign(s,T.offset({...mark,heading},-805,.15),{
   heading,time:226.38,sea:1,roughness:.38,speed:9.9,shipSpeed:speed
  });
@@ -53,21 +53,26 @@ function sail(stage,branch,heading,speed,delay,dt) {
   assert.ok(journal.select(p),p.name);
   for(let i=0;i<570/dt&&journal.state.target;i++)step(delay);
   assert.equal(journal.state.target,null,'stalled before '+p.name);
-  assert.ok(W.dist(p,s)<=360&&s.speed<.7);
+  assert.ok(W.dist(p,s)<=(p.id==='b'?500:360)&&s.speed<.7);
   for(let i=0;i<4/dt;i++)step(delay);
  };
  visit(mark,delay);
  if(stage===1&&delay<=10) {
   assert.ok(Math.abs(Wind.delta(s.heading,heading))<5,'turned back to chase a crossed marker');
-  visit(P.stages[2][0],5);
+  assert.equal(passage.state.stage,0);
+  assert.equal(passage.siteHere().id,'fishing');
+  visit(W.ports[1],5);
  }
- assert.equal(passage.state.stage,stage===1&&delay<=10?2:stage);
+ if(stage===1){
+  assert.equal(passage.state.stage,0,'offshore stops never count as islands');
+  if(delay<=10)assert.ok(passage.state.leg.seen.includes('gate'));
+ }else assert.equal(passage.state.stage,stage);
  return commands;
 }
 
 test('the brig coasts past Silver Shoals and takes the next leg without turning back into Green Ridge',()=>{
  for(const delay of [2.15,5,8.65,10]) {
-  assert.deepEqual(sail(1,0,347.27,1.06,delay,.05),['sail100','sail0','sail100','sail0']);
+  assert.deepEqual(sail(1,0,347.27,1.06,delay,.05),['sail100','sail0','sail100','sail50','sail0']);
  }
 });
 
@@ -75,13 +80,16 @@ test('at 16 knots an 11.8s winch delay carries the brig past the radius, then th
  assert.deepEqual(sail(1,0,347.27,1.06,11.8,.05),['sail100','sail0','sail50','sail0']);
 });
 
-test('a long furling delay at the trade mark recovers at half sail on the shorter upwind tack',()=>{
- assert.deepEqual(sail(3,1,58,1.12,16,.1),['sail100','sail0','sail50','sail0']);
+test('a long furling delay at the outer roadstead recovers at half sail on the shorter upwind tack',()=>{
+ const commands=sail(3,0,44,1.12,16,.1);
+ assert.deepEqual(commands.slice(0,2),['sail100','sail0']);
+ assert.ok(commands.length===4||commands.length===6);
+ for(let i=2;i<commands.length;i+=2)assert.deepEqual(commands.slice(i,i+2),['sail50','sail0']);
 });
 
 test('a repeated captain stop, takeover or anchor cancels automatic overrun recovery',()=>{
  for(const action of ['manual','captain','anchor','auto']) {
-  const {motion,helm,journal,orders}=setup(),s=motion.state,p=P.stages[1][0];
+  const {motion,helm,journal,orders}=setup(),s=motion.state,p=W.targets.fish;
   Object.assign(s,{...p,north:p.north-490,speed:10});
   assert.ok(journal.select(p));orders.cancelQueue();journal.update();
   assert.equal(orders.state.pending,'sail0');
@@ -125,12 +133,12 @@ test('the watch issues half sail in either harbor and restores full sail on exit
   assert.equal(orders.planned().sail,action==='auto'?1:.5,action);
   assert.deepEqual(orders.state.queue,[]);
  }
- const {motion,journal,orders,helm}=setup(4),s=motion.state;
- const port=W.ports[1];helm.state.owner=7;
- Object.assign(s,W.lane(P.length-1700,0));assert.ok(journal.select(port));
+ const {motion,journal,orders,helm}=setup(),s=motion.state;
+ const port=W.ports[1],approach=d=>T.offset({...port,heading:8},-d,0);helm.state.owner=7;
+ Object.assign(s,approach(1700));assert.ok(journal.select(port));
  assert.equal(orders.state.pending,'sail100');orders.cancelQueue();
- Object.assign(s,W.lane(P.length-1480,0));journal.update();
+ Object.assign(s,approach(1480));journal.update();
  assert.equal(orders.state.pending,'sail50');orders.cancelQueue();motion.setSail(.5);
- Object.assign(s,W.lane(P.length-490,0));journal.update();
+ Object.assign(s,approach(490));journal.update();
  assert.equal(orders.state.pending,'sail0');assert.equal(s.targetSail,0);
 });

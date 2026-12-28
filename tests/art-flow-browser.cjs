@@ -23,7 +23,7 @@ try{
  // Each new load is visibly covered before completion; invoke without awaiting its promise.
  await page.evaluate(()=>{DeckLoading.show('正在准备船只与港口…',()=>new Promise(r=>setTimeout(r,1200)));});await page.screenshot({path:'artifacts/v049-art-loading.png'});assert.ok(await page.locator('#game-loading').isVisible());await page.locator('#game-loading').waitFor({state:'hidden'});report.checks.push('加载原画、资源就绪淡出、重复加载');
  for(const port of ['a','b']){
-  if(port==='b'){await page.evaluate(()=>{const d=DeckDemo;d.ports.state.docked='b';Object.assign(d.sailing,{north:DeckWorld.ports[1].north,east:DeckWorld.ports[1].east});d.advance(35)});}
+  if(port==='b'){await page.evaluate(()=>{const d=DeckDemo;d.ports.state.docked='b';d.journal.passage.depart('b');Object.assign(d.sailing,{north:DeckWorld.ports[1].north,east:DeckWorld.ports[1].east});d.advance(35)});}
   for(const key of ['board','market','crew','yard','story']){
    await page.evaluate(key=>{DeckDemo.shore.go(key);DeckDemo.advance(35)},key);
    assert.ok(await page.locator('#port-conversation').isVisible());assert.ok(await page.locator('#port-content').isHidden());assert.equal(await page.locator('#port-content button').count(),0);assert.equal(await page.locator('#port-choices button').count(),3);
@@ -38,7 +38,7 @@ try{
   }
  }report.checks.push('两港五建筑先对话后服务、返回、Escape、真实购物和角色契约原画');
  for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){await page.setViewportSize(size);await page.evaluate(()=>{DeckDemo.shore.go('crew');DeckDemo.advance(35)});await page.locator('#port-choice-rumor').click();assert.ok(await page.locator('#port-content').isHidden());await page.screenshot({path:'artifacts/v049-art-mobile-'+size.width+'.png'});await page.locator('#port-choice-service').click();await page.locator('#candidate-6').click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.locator('#port-close').click();}
- await page.setViewportSize({width:1440,height:900});await page.locator('#shore-crew-overview').click();for(let i=0;i<16;i++){await page.locator('#crew-card-'+i).click();assert.equal(await page.locator('#crew-detail [data-art-id="'+i+'"]').count(),1);}await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+ await page.setViewportSize({width:1440,height:900});await page.locator('#shore-crew-overview').click();for(let i=0;i<16;i++){await page.locator('#crew-card-'+i).click();assert.equal(await page.locator('#crew-detail [data-art-id="'+i+'"]').count(),1);await page.locator('#crew-back').click();}await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  for(const id of [100,101,102,103,104,105,106]){await page.evaluate(id=>DeckDemo.shoreView.showTalk(DeckDemo.shore.state.residents.find(r=>r.id===id)),id).catch(async()=>{await page.evaluate(id=>{DeckDemo.shore.converse(id);DeckDemo.advance(40)},id)});await page.waitForFunction(()=>document.querySelector('#shore-dialogue').open);assert.equal(await page.locator('#shore-talk-art [data-art-id="'+id+'"]').count(),1);await page.locator('#shore-talk-close').click();}
  report.checks.push('三种移动尺寸、全16船员档案、7类岛民原画');
  await page.locator('#shore-recall').click();await page.locator('#shore-recall').click();await page.evaluate(()=>DeckDemo.advance(110));await page.locator('#game-loading').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');

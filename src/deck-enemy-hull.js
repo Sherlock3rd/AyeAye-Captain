@@ -9,7 +9,7 @@ const Pose=root.DeckVesselPose||(typeof require==='function'&&require('./deck-ve
 const Waterline=root.DeckWaterline||(typeof require==='function'&&require('./deck-waterline.js'));
 const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
 const {min,max,cos,sin,round}=Math;
-const columns=[-126,-65,0,65,126],heights=[-32,-46,-73];
+const columns=[-126,-65,0,65,126],heights=[-32,-46,Waves.waterlineFor('raider')-1];
 const sectionAt=x=>max(0,min(4,round(x/65)+2));
 function create(f,s){
  const flooding=Flood.create(x=>Waterline.raiderBeam(x-310));
@@ -19,7 +19,7 @@ function create(f,s){
   p.x=x+310;p.y=y;p.z=p.side*(Waterline.raiderBeam(x)-23*(max(0,-y-45)/58)**2);
  }
  const fires=[],scars=[];
- Object.assign(f,{modules,flood:state,scars,fires,fire:0,breaches:0,seaPose:{}});
+ Object.assign(f,{modules,flood:state,scars,fires,fire:0,breaches:0,seaPose:{shipId:'raider'},planks:10,patched:0,drained:0});
  const get=(side,band,section)=>modules.find(p=>p.side===side&&p.band===band&&p.section===section);
  function hit(side,band,section,grade){
   const p=get(side,band,section);

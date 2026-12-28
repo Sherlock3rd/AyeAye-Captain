@@ -5,7 +5,7 @@
 const canvas={sail0:0,sail50:.5,sail100:1};
 const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
 const sides={port:'左舷',starboard:'右舷',both:'双舷'};
-const maneuvers={engage:'交战',chase:'追击',evade:'避战逃离',hold:'保持距离',board:'接舷',castOff:'割索撤离',
+const maneuvers={engage:'交战',ram:'撞击',evade:'避战逃离',hold:'保持距离',board:'接舷',castOff:'割索撤离',
   assault:'强攻',guard:'格挡',flank:'迂回',autoFire:'自由开火',silent:'听令开火'};
 const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',weigh:'起锚',
   ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
@@ -65,7 +65,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   // Project the end of the voice queue for menus. A quick sequence like
   // ready → chain → port is legal before the first line finishes.
   function project(s,key){
-    if(['engage','hold','chase','board'].includes(key)){
+    if(['engage','hold','ram','board'].includes(key)){
       s.battle=true;
       if(s.phase!=='cover'||key==='engage'||key==='board')s.phase='ready';
     }else if(Object.hasOwn(canvas,key))s.sail=canvas[key];
@@ -136,9 +136,9 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function dispatch(key){
     if(Object.hasOwn(maneuvers,key)){
       if(!duel?.execute(key))return;
-      const automatic=['engage','hold','chase'].includes(key)&&!state.manualSide;
+      const automatic=['engage','hold','ram'].includes(key)&&!state.manualSide;
       if(automatic)state.side=duel.state.side<0?'port':'starboard';
-      if(automatic||['engage','hold','chase','board'].includes(key)&&
+      if(automatic||['engage','hold','ram','board'].includes(key)&&
         (!state.battle||state.phase==='cover'&&['engage','board'].includes(key)))form('ready');
     }else if(Object.hasOwn(canvas,key)){
       state.sail=key;state.sailProgress=0;

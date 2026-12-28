@@ -44,11 +44,12 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
   if(harborMode){if(ports&&!ports.authorizeNavigation(point))return false;}
+  if(passage?.commit&&!passage.commit(point))return false;
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
   tack=0;tackUntil=0;autoStop=null;correcting=false;
   state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
   // Use the normal crew command queue; the anchor and canvas do not teleport.
-  if(motion.state.anchored)orders.issue('weigh');
+  if(motion.state.anchored||orders.state.anchor==='anchor')orders.issue('weigh');
   canvasOrder=null;
   setCanvas(harborMode&&root.DeckWorld.inHarbor(motion.state));
   notify('航向已记下：'+state.target.name+'。舵手按目标航行，近点收帆。');return true;

@@ -1,4 +1,31 @@
 /* First voyage: progression is driven by completed game actions. */
+// A first *armed* encounter has a separate pause. Keep the scripted escape
+// and repeatable debug drills out of the saved lesson.
+window.DeckEncounterLesson=function({fte,duel,motion,orders,prepare,remember}){
+ const note=document.getElementById('encounter-coach'),bar=document.getElementById('maneuvers');
+ const live=()=>duel.state.active&&!duel.state.result&&!duel.locked();
+ const holding=()=>!note.hidden&&live();
+ function done(){
+  if(note.hidden)return;
+  note.hidden=true;fte.guide.clear();fte.state.encounterDone=true;remember();
+ }
+ document.getElementById('skip-encounter').onclick=done;
+ bar.addEventListener('click',e=>{
+  if(!holding()||!e.target.closest('[data-order]'))return;
+  if([orders.state.pending,...orders.state.queue].some(k=>DeckDuel.tactics.includes(k)))done();
+ });
+ function tick(){
+  if(!note.hidden||fte.active()||fte.state.encounterDone||!live()||!duel.state.worldId||
+    motion.state.shipId==='cutter2'||motion.state.docked||duel.state.tactic)return;
+  prepare();note.hidden=false;
+ }
+ function draw(){
+  if(note.hidden)return;
+  if(!live()){note.hidden=true;fte.guide.clear();return;}
+  fte.guide.point(['#maneuvers [data-order="engage"]']);
+ }
+ return {tick,draw,holding};
+};
 window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput}){
  const enabled=!new URLSearchParams(location.search).has('sandbox');
  const state={stage:enabled?'intro':'off',elapsed:0,turn:0,manual:0,countdown:10,granted:false,joined:false,bought:false,history:[]};
@@ -90,7 +117,7 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   harborPair.flagship.visible=!small;harborPair.small.visible=small;
   const a=s.heading*Math.PI/180,turn=a-(other.x?Math.PI:0),dx=other.x-s.north,dz=-s.east;
   root.rotation.y=turn;
-  root.position.set(310+dx*Math.cos(a)+dz*Math.sin(a)-310*Math.cos(turn),0,dz*Math.cos(a)-dx*Math.sin(a)+310*Math.sin(turn));
+  root.position.set(310+dx*Math.cos(a)+dz*Math.sin(a)-310*Math.cos(turn),DeckWaves.liftFor(other.id),dz*Math.cos(a)-dx*Math.sin(a)+310*Math.sin(turn));
   return occupied;
  }
 
@@ -123,21 +150,30 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
  mission:['第一份工作','船长：米拉，这趟差事我们接了。'],
  depart:['前往银鳞渔场'],
  done:['首航完成']};
- let cargo=[];
+ const carriers=[];
  function startTransfer(){
   if(state.stage!=='switch'||!shore.canUse('dock')||ships.state.transfer?.complete)return false;
   ships.state.transfer={from:'A',to:'B',moved:[],complete:false,inventory:{...life.state.stock}};
   for(const id of [6,7]){const a=shore.state.actors[id];Object.assign(a,{node:'dock',path:[],moving:false,kind:'transfer',wait:99,action:'搬运行李'});sim.crew[id].portAway=true;
-   const crate=new THREE.Mesh(new THREE.BoxGeometry(15,9,11),new THREE.MeshLambertMaterial({color:'#e0ad62'}));crate.name='搬运物资箱';scene.add(crate);cargo.push({id,crate,fromX:a.x,fromZ:a.z});}
-  stage('transfer');return true;
+   carriers.push({id,fromX:a.x,fromZ:a.z});}
+  shore.beginTransfer();stage('transfer');return true;
  }
- function transferTick(){
-  const u=Math.min(1,state.elapsed/6),x=-520*u,ease=Math.min(1,u*6);
-  for(const {id,crate,fromX,fromZ}of cargo){const a=shore.state.actors[id];Object.assign(a,{x:x+fromX*(1-ease)+(id===7?24:0)*ease,z:fromZ*(1-ease)+(DeckHarborGeometry.layout('a').quayZ+20)*ease,node:'dock',path:[],moving:false,heading:-Math.PI/2,stride:state.elapsed*8,wait:99});sim.crew[id].portAway=true;const p=window.DeckDemo.shoreView.point(a.x-10,a.z,17+Math.abs(Math.sin(state.elapsed*8)));if(p)crate.position.copy(p);}
+ function transferTick(dt){
+  shore.gather(state.elapsed,dt);
+  const u=Math.min(1,state.elapsed/6),ease=Math.min(1,u*6);
+  // A short acceleration and a soft stop, with a level walking pace in between.
+  const pace=u<.1?u*u/.18:u>.9?1-(1-u)**2/.18:(u-.05)/.9;
+  const quay=DeckHarborGeometry.layout('a').quayZ;
+  for(const {id,fromX,fromZ}of carriers){
+   const a=shore.state.actors[id],mate=id===7;
+   const x=-520*pace+fromX*(1-ease)+(mate?24:0)*ease,z=fromZ*(1-ease)+(quay+(mate?19:13))*ease;
+   a.stride+=Math.hypot(x-a.x,z-a.z)*.14;
+   Object.assign(a,{x,z,moving:u<1,heading:-Math.PI/2,wait:99});sim.crew[id].portAway=true;
+  }
   if(u<1)return;
   const t=ships.state.transfer;t.moved=['food','water','timber','luggage'];
   if(!ships.equip('nemesis',[6,7])){state.transferError=ships.state.message;return;}
-  t.complete=true;for(const {crate}of cargo){scene.remove(crate);crate.geometry.dispose();crate.material.dispose();}cargo=[];cinematic('transferCG');
+  t.complete=true;carriers.length=0;cinematic('transferCG');
  }
 
  // Alternatives are tried in order. Leave the screen clear during travel,
@@ -158,8 +194,7 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
    }
    const place=step==='tavern'?'crew':'board';
    if(shore.state.actors[6]?.moving)return;
-   return $('shore-places').open?['#shore-go-'+place]:
-    ['.shore-building-label[data-place="'+place+'"]','#shore-places summary'];
+   return ['#shore-go-'+place,'#shore-camera'];
   }
   if(step==='depart'){
    if(shore.state.recalling)return;
@@ -319,6 +354,14 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   const ready=state.elapsed>=exposure-1e-7;
   const turn=Math.abs(DeckWind.delta(helm.state.heading,heading));heading=helm.state.heading;
   const t=state.elapsed+1e-7;
+  // Show the bright shelf from the cutter, then let the surface darken
+  // and the cross-swell build during the last exchange before the squall.
+  if(['intro','helm','handover','joke','rail','chat'].includes(state.stage)){
+   const opening=state.stage==='intro'?Math.min(1,t/5):1,run=state.manual/10;
+   const chop=state.stage==='chat'?Math.min(1,t/10):0;
+   Object.assign(s.environment,{jade:.74*opening*(1-run),silver:.74*run*(1-chop),
+    roughness:.12*run+.34*chop*chop,cross:.43*chop,wind:14+4*chop});
+  }
   if(state.stage==='intro'){
    if(t>=5)stage('helm');
   }else if(state.stage==='helm'&&helm.state.engaged&&state.touched){
@@ -354,17 +397,16 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
  function update(dt){
   if(!active()||briefing.open||cg.open||DeckLoading.opening)return;state.elapsed+=dt;
   if(atSea()){seaUpdate(dt);draw();return;}
-  if(state.stage==='approach'&&ports.state.phase==='moored'&&s.anchored)stage('landing');
+  if(state.stage==='approach'&&ports.state.phase==='moored'&&s.anchored){shore.update(0);stage('landing');}
   else if(state.stage==='landing'&&shore.canUse('dock')&&shore.state.actors[7]?.node==='dock'&&!shore.state.actors[7].moving)stage('tavern');
   else if(state.stage==='returnDock'&&shore.canUse('dock')&&shore.state.actors[7]?.node==='dock'&&!shore.state.actors[7].moving)stage('switch');
-  else if(state.stage==='transfer')transferTick();
-  else if(state.stage==='welcome'&&shore.welcomeReady())cinematic('crewCG');
+  else if(state.stage==='transfer')transferTick(dt);
+  else if(state.stage==='welcome'&&shore.welcomeReady()&&state.elapsed>=5.58)cinematic('crewCG');
   else if(state.stage==='mission'&&state.elapsed>=exposure-1e-7&&ports.state.mission){portView.panel.close();stage('depart');}
   else if(state.stage==='depart'&&ports.state.phase==='sailing'&&journal.state.target){
-   life.state.seconds=8*3600;life.state.scale=oldScale;talk.setScripted(false);stage('done');
-   // Docking suppressed today's meeting; release the guard at tutorial handover.
-   Object.assign(living.routine.state.meeting,{day:-1,phase:'waiting',decision:null,event:null,eventResult:null});
-   living.routine.beginMeeting();journal.record('完成初次航行教学，早上八点启航，船员开始第一次早会。','harbor');
+   life.state.scale=oldScale;talk.setScripted(false);stage('done');
+   living.routine.beginMeeting('departure');
+   journal.record('完成初次航行教学，船员在甲板集合，准备启航会议。','harbor');
   }
   draw();
  }
@@ -373,7 +415,7 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   ships.state.owned=['cutter2'];model('cutter2');Object.assign(ports.state,{docked:null,phase:'sailing',gold:900,berth:null});shore.state.port=null;
   Object.assign(s,{docked:false,harborHold:false,anchored:false,north:0,east:0,heading:0,sail:.5,targetSail:.5,speed:4,sea:0});
   Object.assign(helm.state,{heading:0,course:0,engaged:true,approaching:false,owner:6});Object.assign(c,{x:118,z:-22,deck:-1,y:159.25,path:[],moving:false,ordered:true});Object.assign(mate,{x:96,z:-22,deck:-1,y:159.25,path:[],moving:false,ordered:true});
-  life.state.seconds=12*3600;life.state.scale=0;Object.assign(life.state.stock,{food:24,water:32});voyage.state.ships.length=0;enemy={id:'fte-pirate',name:'远处的黑帆',status:'waiting',heading:0,north:0,east:0,age:0};voyage.state.region={id:'prologue',name:'序航 · 无垠大海',sea:0,color:'#386d70'};s.environment={roughness:0,rain:0,cross:0,wind:14,source:225};talk.cancel();talk.setScripted(true);view('ship');draw(true);
+  life.state.seconds=12*3600;life.state.scale=0;voyage.state.ships.length=0;enemy={id:'fte-pirate',name:'远处的黑帆',status:'waiting',heading:0,north:0,east:0,age:0};voyage.state.region={id:'prologue',name:'序航 · 无垠大海',sea:0,color:'#386d70'};s.environment={roughness:0,rain:0,cross:0,wind:14,source:225};talk.cancel();talk.setScripted(true);view('ship');draw(true);
  }
- init();return {guide,automatic,manualInput,helmInput,sitPose,begin(){if(enabled&&state.stage==='intro'&&!state.history.length)stage('intro');},restore(saved){guide?.clear();cg.close();briefing.close();Object.assign(state,saved);if(active()){life.state.seconds=12*3600;life.state.scale=0;}s.fteActive=active();s.fteOcean=false;s.fteStage=state.stage;talk.cancel();talk.setScripted(active());model(ships.state.current);draw(true);},startTransfer,worldIntro(){if(state.stage!=='world'||!shore.canUse('board'))return false;cinematic('worldCG');return true;},performance,reunion(){if(state.stage!=='crew'||!shore.canUse('crew'))return false;cinematic('crewCG');return true;},inherit(){if(state.stage!=='tavern'||!shore.canUse('crew'))return false;cinematic('giftCG');return true;},harborShips,get harborPair(){return harborPair},state,active,atSea,update,draw,controls,get cinematic(){return cg.open||briefing.open}};
+ init();return {guide,pursuit:(w,h,helmOpen)=>performance.shot(s,enemy,state.stage,state.elapsed,w,h,helmOpen),automatic,manualInput,helmInput,sitPose,begin(){if(enabled&&state.stage==='intro'&&!state.history.length)stage('intro');},restore(saved){guide?.clear();cg.close();briefing.close();Object.assign(state,saved);if(active())life.state.scale=0;s.fteActive=active();s.fteOcean=false;s.fteStage=state.stage;talk.cancel();talk.setScripted(active());model(ships.state.current);draw(true);},startTransfer,worldIntro(){if(state.stage!=='world'||!shore.canUse('board'))return false;cinematic('worldCG');return true;},performance,reunion(){if(state.stage!=='crew'||!shore.canUse('crew'))return false;cinematic('crewCG');return true;},inherit(){if(state.stage!=='tavern'||!shore.canUse('crew'))return false;cinematic('giftCG');return true;},harborShips,get harborPair(){return harborPair},state,active,atSea,update,draw,controls,get cinematic(){return cg.open||briefing.open}};
 };

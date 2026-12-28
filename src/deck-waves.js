@@ -4,6 +4,23 @@
 'use strict';
 const {sin,cos,PI,max,min,abs,sqrt,fround}=Math;
 const width=160,depth=144,mean=-72;
+// Still-water marks in hull coordinates. On the flagship the sea meets
+// the dark joint above the lowest gilt strake. The cutter's deck is at
+// -42 and the raider's lower gun ports extend to -48, so each needs its
+// own freeboard. Never move the ocean relative to the islands.
+function waterlineFor(id){return id==='cutter2'?-64:id==='raider'?-62:-52}
+function liftFor(id){return mean-waterlineFor(id)}
+const waterline=waterlineFor('nemesis'),hullLift=liftFor('nemesis');
+const smooth=t=>(t=min(1,max(0,t)),t*t*(3-2*t));
+// Filter the short, fast bands first, before the stretched grid becomes
+// too sparse to represent them. The same weights go to the vertex shader.
+function filter(x,z){
+ const d=Math.hypot(x,z);
+ if(d<=204)return near;
+ return [1-.81*smooth((d-270)/1300),1-.98*smooth((d-245)/520),
+  1-smooth((d-204)/235),1-smooth((d-205)/505)];
+}
+const near=Object.freeze([1,1,1,1]);
 // Wavelength, propagation angle, amplitude, phase, extra storm energy.
 const bands=[
   [583,  18,.45, .18, .77],[368,-31,.37,1.94,.9],[269, 58,.30,3.42,1.10],
@@ -29,7 +46,7 @@ function params(s){
   c.t=s.time;c.d=s.travel;c.amp=amplitude(r);
   const rotation=(s.windTurn||0)-(s.heading||0)*PI/180,cs=cos(rotation),sn=sin(rotation);
   c.front[0]=(600-((s.packetTime||0)*98)%1200);
-  c.front[1]=s.packet||0;
+  c.front[1]=(s.packet||0)*smooth((600-abs(c.front[0]))/158);
   bands.forEach((b,i)=>{
     const j=i*4;
     c.data[j]=b.x*cs-b.z*sn;c.data[j+1]=b.z*cs+b.x*sn;
@@ -40,11 +57,15 @@ function params(s){
 }
 function sample(s,x,z){
   const {amp,data,front}=params(s);
+  const weight=filter(x,z);
   let h=0;
-  for(let i=0;i<data.length;i+=4)h+=data[i+3]*sin(data[i]*x+data[i+1]*z+data[i+2]);
+  for(let i=0;i<data.length;i+=4){
+    const gain=weight[i<12||i===44||i===48?0:i<24||i===52?1:2];
+    if(gain>0)h+=gain*data[i+3]*sin(data[i]*x+data[i+1]*z+data[i+2]);
+  }
   // Stokes-like asymmetric crests, keeping troughs broad.
   const d=(x+.38*z-front[0])/46;
-  const crest=front[1]?front[1]*(49*Math.exp(-d*d)-13*Math.exp(-.20*(d-1.7)**2)):0;
+  const crest=front[1]?weight[3]*front[1]*(49*Math.exp(-d*d)-13*Math.exp(-.20*(d-1.7)**2)):0;
   let depression=0;
   if(s.vortex){
     const r=Math.hypot(x+310-s.vortex.x,z-s.vortex.z),curl=(r-262)/51;
@@ -66,7 +87,7 @@ function surface(s,x,z){
     sample(s,a,c)*(1-u-v)+sample(s,b,c)*u+sample(s,a,d)*v:
     sample(s,b,d)*(u+v-1)+sample(s,b,c)*(1-v)+sample(s,a,d)*(1-u));
 }
-const api={width,depth,xs,zs,mean,amplitude,params,sample,surface,count:bands.length};
+const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,params,sample,surface,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);

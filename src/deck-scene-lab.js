@@ -1,0 +1,292 @@
+/* A rehearsal loads the same offline game inside a modal. The original
+ * document and all of its live objects remain in place until the crew
+ * returns. No serialization of a running fight or dive is involved. */
+window.DeckSceneLab=(()=>{
+'use strict';
+const A=DeckPassage,query=new URLSearchParams(location.search);
+const scenario=query.has('sandbox')?query.get('scene'):'';
+const preview=query.has('sandbox')&&(['kraken','encounter','dive','fishery'].some(k=>query.has(k))||!!scenario);
+const $=id=>document.getElementById(id);
+const sections=[
+ ['航道与委托',[
+  ['office','委托所接单','查看本港工作','hudBoard'],
+  ['chart','航图选路','起航前选定目标','hudLog'],
+  ['route','航段试航','驶向下一座岛','hudShip'],
+  ['delivery','到港交付','结算已完成委托','gold']
+ ]],
+ ['探索与采集',[
+  ['wreck','沉船探险','搜寻断桅与船舱','watch'],
+  ['ruin','遗迹探险','水下石拱与钟楼','ring'],
+  ['harvest','潜水采集','珊瑚礁与贝床','pearl'],
+  ['fish','渔场钓鱼','跃鱼和船员垂钓','raw'],
+  ['shark','鲨鱼突袭','侧移或冲刺闪避','ruby'],
+  ['breath','屏息告急','紧急上浮与损失','kit'],
+  ['ladder','返船演出','上浮、抓梯和登船','hudCrew'],
+  ['strait','经过海峡','沿双灯自动通过','hudBeacon']
+ ]],
+ ['海战与海况',[
+  ['encounter','首次遇敌','瞭望警报与交战教学','ammo'],
+  ['ram','撞角冲锋','转舵、接敌和冲撞','hudShip'],
+  ['board','接舷战','登船与防御','hudCrew'],
+  ['battle','火炮与抢修','检验敌船损管','timber'],
+  ['kraken','克拉肯','六条触腕围攻','shrimp'],
+  ['current','漩涡海流','航道边界的阻挡','hudLog']
+ ]]
+];
+const cards=new Map(sections.flatMap(s=>s[1]).map(a=>[a[0],a]));
+// A saved place is enough to open its three practice actions. Preserve a
+// reverse sailing direction only when the supplied port belongs to this leg.
+const bookmark=A.siteById(query.get('place'));
+const markedRoute=bookmark&&cards.has(bookmark.kind)?A.sourceOf(bookmark.id):null;
+const other=(e,p)=>p===e.to?e.from:e.to;
+const adjacent=p=>A.links.filter(e=>e.from===p||e.to===p).sort((a,b)=>other(b,p).stage-other(a,p).stage);
+function trail(p){
+ const incoming=A.links.find(e=>e.to===p);
+ return incoming?[...trail(incoming.from),p.id]:[p.id];
+}
+function plan(){
+ const requested=A.byId(query.get('origin'));
+ const from=markedRoute?(requested===markedRoute.to?requested:markedRoute.from):requested||A.nodes[0];
+ const routes=adjacent(from);
+ const e=markedRoute||routes.find(q=>q.id===query.get('leg'))||routes[0];
+ const to=other(e,from);
+ const path=e.to===from?[...trail(to),from.id]:trail(from);
+ const kind=['shark','breath','ladder'].includes(scenario)?'wreck':scenario;
+ const site=e.sites.find(p=>p.kind===kind);
+ return {from,to,e,path,site};
+}
+function mount({clear}){
+ const button=document.createElement('button');
+ button.id='scene-debug-open';button.type='button';button.textContent='玩法调试 · 选择场景';
+ button.setAttribute('aria-haspopup','dialog');
+ const inert={get visible(){return false;}};
+ if(preview){
+  $('reset-account').hidden=true;$('practice-kraken').hidden=true;
+  if(window.top===window){
+   const back=document.createElement('button');back.id='scene-exit';back.type='button';back.setAttribute('aria-label','返回游戏');
+   back.innerHTML='<span aria-hidden="true">‹</span><span>返回游戏</span>';
+   back.onclick=()=>{const url=new URL(location.href);url.search='';url.hash='';location.replace(url.href);};
+   document.body.append(back);
+  }
+  return inert;
+ }
+ $('debug-menu').prepend(button);
+ const lab=document.createElement('dialog');lab.id='scene-lab';lab.setAttribute('aria-labelledby','lab-title');
+ lab.innerHTML=`<div id="lab-bar"><button id="lab-leave">‹ 返回调试台</button><strong id="lab-title">玩法调试</strong>
+   <button id="lab-change" hidden>换场景</button><button id="lab-replay" hidden>重来</button></div>
+  <div id="lab-catalogue"><div id="lab-trail"><label>出发岛<select id="lab-from"></select></label>
+  <label>目的岛<select id="lab-to"></select></label><span id="lab-distance"></span>
+  <input id="lab-search" type="search" autocomplete="off" placeholder="搜索地点、委托或海峡" aria-label="搜索地点、委托或海峡" aria-controls="lab-hits"></div>
+  <p>原航程暂停保留。练习使用独立船队，返回后不带走奖励，也不会改写存档或图鉴。</p>
+  <div id="lab-results" hidden><div><strong id="lab-count" role="status"></strong>
+   <button id="lab-clear">全部场景</button></div><div id="lab-hits"></div></div>
+  <div id="lab-list"></div></div><div id="lab-stage" hidden></div>`;
+ document.body.append(lab);
+ const from=$('lab-from'),to=$('lab-to'),title=$('lab-title'),stage=$('lab-stage'),list=$('lab-list');
+ const search=$('lab-search'),hits=$('lab-hits');
+ for(const p of [...A.nodes].sort((a,b)=>a.stage-b.stage)){
+  from.add(new Option(p.name,p.id));
+ }
+ let current='',mark='';
+ // A named location determines one passage. Keep the return direction
+ // when starting from the far end, including the office and pay desk.
+ function findSites(){
+  const text=search.value.trim();
+  hits.replaceChildren();$('lab-results').hidden=!text;list.hidden=!!text;
+  if(!text)return;
+  const ordered=[A.link(to.value),...A.links.filter(e=>e.id!==to.value)];
+  for(const e of ordered){
+   const start=from.value===e.to.id?e.to:e.from,end=other(e,start);
+   for(const p of e.sites){
+    const q=DeckExpeditions.get(p.id);
+    if(!q&&p.kind!=='strait')continue;
+    const words=[p.name,p.id,start.name,end.name,q?.label,q?.title,q?.client,q?.objective].filter(Boolean);
+    if(!words.some(v=>v.includes(text)))continue;
+    const row=document.createElement('div');row.dataset.place=p.id;
+    function action(key,label){
+     const b=document.createElement('button');b.textContent=label;b.dataset.play=key;
+     b.onclick=()=>{
+      from.value=start.id;routes();to.value=e.id;change();play(key,p.id);
+     };
+     row.append(b);return b;
+    }
+    const site=action(p.kind,p.name+(q?' · '+q.title:''));
+    const detail=document.createElement('small');
+    detail.textContent=start.name+' → '+end.name+' · '+(q?q.label:'经过海峡');
+    site.append(detail);
+    if(q){action('office','接单');action('delivery','交付');}
+    hits.append(row);
+   }
+  }
+  $('lab-count').textContent=hits.childElementCount?'全图找到 '+hits.childElementCount+' 处 · 点地点进入练习':'没找到地点，试试「观星台」或「怀表」';
+ }
+ search.oninput=findSites;
+ search.onkeydown=e=>{
+  e.stopPropagation();
+  if(e.isComposing)return;
+  if(e.key==='Enter'&&!e.repeat)hits.querySelector('button')?.click();
+  if(e.key==='Escape'&&search.value){e.preventDefault();$('lab-clear').click();}
+ };
+ $('lab-clear').onclick=()=>{search.value='';findSites();search.focus();};
+ const change=()=>{
+  const origin=A.byId(from.value),e=A.link(to.value);
+  if(!origin||!e)return;
+  $('lab-distance').textContent='危险 '+e.danger+'/8 · '+DeckMotion.formatMiles(e.distance);
+  for(const p of e.sites){
+   const hint=list.querySelector('[data-scene="'+p.kind+'"] small');
+   if(hint)hint.textContent=p.name;
+  }
+  if(search.value)findSites();
+ };
+ const routes=()=>{
+  const origin=A.byId(from.value);to.replaceChildren();
+  for(const e of adjacent(origin)){
+   const dest=other(e,origin);
+   to.add(new Option((dest.stage<origin.stage?'返航 · ':'')+dest.name,e.id));
+  }
+  change();
+ };
+ const select=()=>{
+  current='';lab.classList.remove('playing');stage.replaceChildren();stage.hidden=true;
+  $('lab-catalogue').hidden=false;$('lab-change').hidden=$('lab-replay').hidden=true;
+  title.textContent='玩法调试';from.focus({preventScroll:true});
+ };
+ function play(key,id=''){
+  if(!cards.has(key))return;
+  if(!lab.open)show();
+  current=key;mark=id;lab.classList.add('playing');
+  const e=A.link(to.value),origin=A.byId(from.value),dest=other(e,origin);
+  const url=new URL(location.href);url.hash='';url.search='sandbox=1&seed=171';
+  url.searchParams.set('scene',key);url.searchParams.set('origin',origin.id);url.searchParams.set('leg',e.id);
+  if(key==='kraken')url.searchParams.set('kraken','6');
+  const stop=e.sites.find(p=>p.id===id);
+  if(stop)url.searchParams.set('place',stop.id);
+  title.textContent=cards.get(key)[1]+' · '+(stop?stop.name:origin.name+' → '+dest.name);
+  const frame=document.createElement('iframe');frame.title=title.textContent;
+  frame.id='lab-frame';frame.src=url.href;
+  $('lab-catalogue').hidden=true;$('lab-change').hidden=$('lab-replay').hidden=stage.hidden=false;
+  stage.replaceChildren(frame);frame.focus();
+ }
+ function show(){
+  if(lab.open)return;
+  clear();search.value='';findSites();
+  const preset=query.has('lab')&&(query.has('origin')||markedRoute)?plan():null;
+  from.value=(preset?.from||DeckDemo.journal.passage.current()).id;
+  routes();
+  if(preset){
+   to.value=preset.e.id;
+   if(markedRoute)search.value=bookmark.name;
+   change();
+  }
+  select();lab.showModal();
+ }
+ function leave(){
+  stage.replaceChildren();lab.close();clear();button.focus({preventScroll:true});
+ }
+ from.onchange=routes;to.onchange=change;
+ for(const [label,items] of sections){
+  const group=document.createElement('section'),h=document.createElement('h3');
+  h.textContent=label;group.append(h);list.append(group);
+  for(const [key,name,hint,icon] of items){
+   const b=document.createElement('button');b.dataset.scene=key;
+   b.innerHTML=DeckCargoArt.icon(icon,'lab-icon')+'<span><b>'+name+'</b><small>'+hint+'</small></span>';
+   b.onclick=()=>play(key);group.append(b);
+  }
+ }
+ $('lab-replay').onclick=()=>play(current,mark);$('lab-change').onclick=select;$('lab-leave').onclick=leave;
+ lab.oncancel=event=>{event.preventDefault();if(current)select();else leave();};
+ button.onclick=show;$('practice-kraken').onclick=()=>play('kraken');
+ return {show,play,leave,get visible(){return lab.open;}};
+}
+// Only the isolated document runs this function. A backward route uses
+// a real outbound trail so all regular route locks and pilot checks apply.
+function start(d,battle,voyage){
+ if(!cards.has(scenario))return;
+ const {from,to,e,path,site}=plan(),r=d.journal.passage,s=d.sailing,ps=d.ports.state;
+ const {bearing}=DeckJournal,heading=bearing(from,to);
+ const office=scenario==='office'||scenario==='delivery',chart=scenario==='chart';
+ const port=scenario==='delivery'?to:from;
+ if(port===to){if(e.from===from)path.push(to.id);else path.pop();}
+ Object.assign(r.state,{path,stage:port.stage,visits:Object.fromEntries(path.map(id=>[id,true]))});
+ d.life.seconds=11*3600;d.routine.meeting.phase='done';d.routine.meeting.day=d.life.day;
+ d.routine.fallChance=d.routine.illnessChance=0;d.social.state.enabled=false;
+ d.voyage.ships.length=0;
+ const moored=office&&!port.boat;
+ Object.assign(ps,{docked:moored?port.id:null,phase:moored?'moored':chart&&!port.boat?'awaiting':'sailing',berth:null});
+ Object.assign(s,{north:port.north,east:port.east,heading,docked:moored,anchored:true,harborHold:moored,sail:0,targetSail:0,speed:0});
+ Object.assign(d.steering,{heading,course:heading,owner:7});
+ d.shore.state.port=null;d.shore.update(0);
+ if(!moored)for(const c of d.sim.crew)c.portAway=false;
+ function sign(p,complete=false){
+  const q=DeckExpeditions.get(p.id);
+  if(!q)return;
+  r.state.jobs[p.id]={from:from.id,caught:complete&&p.kind==='fish'?q.need:0,paid:0,serial:d.life.catchSerial||0};
+  if(complete&&A.divable(p))r.state.salvage[p.id]=q.targets.slice(0,q.need);
+ }
+ if(office){
+  const selected=e.sites.find(p=>p.id===query.get('place')&&DeckExpeditions.get(p.id));
+  if(scenario==='delivery')for(const p of selected?[selected]:e.sites)sign(p,true);
+  if(moored){
+   d.advance(10);d.shore.go('board');d.advance(45);
+  }
+  d.portView.surveys.open(scenario==='office'?e.id:'pay');
+  if(selected){
+   const row=$('survey-list').querySelector('[data-site="'+selected.id+'"]');
+   if(row){
+    row.classList.add('rehearsal');
+    row.scrollIntoView({block:'center'});row.querySelector('button').focus({preventScroll:true});
+   }
+  }
+  return;
+ }
+ if(chart){
+  s.anchored=!!port.boat;s.harborHold=!s.anchored;sign(e.sites.find(p=>p.kind==='ruin'));
+  d.advance(.05);$('map-open').click();return;
+ }
+ const diving=A.divable(site),stop=diving||site?.kind==='fish';
+ const t=stop?0:scenario==='strait'?A.along(site,from,to)-.067:scenario==='route'?.145:.43;
+ const place=stop?DeckTactics.offset({...site,heading},site.kind==='fish'?-100:-175,0):A.point(from,to,t);
+ const sail=stop?0:1;
+ Object.assign(s,place,{sail,targetSail:sail,anchored:stop,speed:12*sail,harborHold:false});
+ if(stop)sign(site);
+ r.commit(stop?site:to);
+ const leg=r.state.leg;
+ if(scenario!=='route'){leg.spawned=e.enemies;leg.kraken=false;}
+ if(stop){
+  r.update();d.advance(.12);
+  if(['shark','breath','ladder'].includes(scenario)&&d.dive.launch()){
+   const v=d.dive.state;d.advance(2.12);
+   if(scenario==='shark'){
+    Object.assign(v.captain,{x:718,y:478});Object.assign(v.crew,{x:657,y:392});
+    Object.assign(v.sharks[0],{x:958,y:478,dir:-1,cooldown:0});v.elapsed=4;v.o2=DeckDive.air-v.elapsed;
+   }else{
+    d.dive.order(0);d.advance(5.7);
+    if(scenario==='ladder')d.dive.recall();
+    else{v.o2=8;v.elapsed=DeckDive.air-8;}
+   }
+  }
+ }else if(scenario==='kraken'){
+  leg.krakenSeen=true;
+  d.kraken.start({practice:true,count:6});
+ }else if(scenario==='encounter'){
+  voyage.ambush(leg,A.point(from,to,.49,-400),from);
+ }else if(['ram','board','battle'].includes(scenario)){
+  battle.start(({ram:'far',board:'near',battle:'duel'})[scenario]);
+  const foe=d.duel.foe;
+  foe.planks=6+2*e.danger;
+  if(scenario==='battle'){
+   // Start just after a broadside. Damage control and remaining stock
+   // are managed by the same enemy crew as in a normal encounter.
+   foe.hull.hit(1,2,1,2);foe.hull.hit(1,2,3,2);
+   d.advance(.12);
+  }
+ }else if(scenario==='current'){
+  const mid=A.point(from,to,.6);
+  const whirl=[...A.currents].sort((a,b)=>DeckWorld.dist(a,mid)-DeckWorld.dist(b,mid))[0];
+  const side=(to.north-from.north)*(whirl.east-from.east)-(to.east-from.east)*(whirl.north-from.north);
+  Object.assign(s,A.point(from,to,Math.max(.28,Math.min(.78,A.along(whirl,from,to))),Math.sign(side)*(A.radius-54)));
+  s.heading=DeckTactics.norm(heading+Math.sign(side)*62);d.steering.heading=d.steering.course=s.heading;
+ }else d.journal.select(to);
+}
+return {mount,preview,scenario,plan,start};
+})();

@@ -383,7 +383,13 @@ function create(sim,systems,pay=()=>true) {
         const p=patient.c,dx=lead.x-p.x,dz=lead.z-p.z,dy=lead.y-p.y,dist=Math.hypot(dx,dy,dz),f=dist?Math.min(1,dt*48/dist):1;
         Object.assign(patient.where,{x:p.x+dx*f,z:p.z+dz*f,y:p.y+dy*f,deck:lead.deck});
         patient.ui.transport=t.mode;patient.ui.reason=t.mode==='stretcher'?'两人担架转运':'一人拖送医务舱';
-        if(!lead.moving&&atInfirmary(lead)&&dist<5){t.phase='treat';t.elapsed=0;}
+        // The trailing stretcher can be within a few units of the bed
+        // while still between decks. Let it finish moving before treating
+        // the patient, so a new order starts on a real walking surface.
+        if(!lead.moving&&atInfirmary(lead)&&f===1){
+          Object.assign(patient.where,point(lead),{y:lead.y});
+          t.phase='treat';t.elapsed=0;
+        }
       }else{t.elapsed+=dt;patient.ui.reason='医务舱包扎';if(t.elapsed>=6){if(!pay('rum',-1,'伤员包扎')){patient.ui.reason='缺少治疗用酒';continue;}patient.ui.injured=false;delete patient.ui.transport;patient.burn=patient.soak=0;patient.grace=now+5;state.transports.splice(state.transports.indexOf(t),1);resume(patient);helpers.forEach(resume);}}
     }
     if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}

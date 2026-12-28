@@ -184,13 +184,14 @@ function create({scene,world,kraken,motion}){
    fx.puff(spray.x,spray.y+age*36,spray.z,82+age*98,47+age*88,0xffdc9c,fade*.88);
   }
  }
- function swing(a,p,age,weight,pierce){
-  const {x,z,side,swing:target}=a;
+ function swing(a,target,p,age,weight,pierce,intercepted){
+  const {x,z,side}=a;
   hitPoint.set(310+target.x,target.y,target.z).applyMatrix4(world.root.matrixWorld).applyMatrix4(toLair);
   const h=hitPoint,dx=h.x-x;
   // Wind up, accelerate into contact, then pull free. Keep the root and
   // the exposed target at p[2] fixed throughout both kinds of attack.
-  const back=1-clamp(1+age/(pierce?.48:.56))**2;
+  const wind=span=>1-clamp(1+age/span)**2;
+  const back=wind(pierce?.48:.56);
   const wave=sin(k.elapsed*3.4+a.wave)*back;
   const place=(i,x,y,z)=>p[i].lerp(grip.set(x,y,z),weight);
   if(pierce){
@@ -206,25 +207,31 @@ function create({scene,world,kraken,motion}){
   }else{
    // Lift the heavy pad clear of the rail. At impact the final section
    // is vertical, with its tip on the deck even while the vessel rolls.
-   const top=h.y+back*185+wave*12;
-   place(3,x+.13*dx,93+23*back,z+side*13);
-   place(4,x+.37*dx,137+51*back,z-side*22);
-   place(5,x+.76*dx,h.y+143+85*back,h.z+side*99);
-   place(6,h.x,h.y+97+149*back,h.z+side*(29+16*back));
-   place(7,h.x,h.y+47+190*back,h.z+side*6*back);
+   // Drive from the shoulder. The tip trails the bend, then the pad
+   // compresses against the wood and recoils before withdrawing.
+   const shoulder=wind(.91),elbow=wind(.74),pad=wind(.59);
+   const recoil=age>0?sin(PI*clamp(age/.28)):0;
+   const top=h.y+back*185+wave*12+recoil*9;
+   place(3,x+.13*dx,93+23*shoulder,z+side*(13+shoulder*14));
+   place(4,x+.37*dx,137+51*shoulder,z-side*(22-shoulder*25));
+   place(5,x+.76*dx,h.y+143+85*elbow-11*recoil,h.z+side*(99+elbow*28));
+   place(6,h.x,h.y+97+149*pad-9*recoil,h.z+side*(29+25*elbow+10*recoil));
+   place(7,h.x,h.y+47+182*pad,h.z+side*(6*back+15*recoil));
    place(8,h.x,top,h.z+side*(back*14+wave*7));
   }
-  impact(a,age,pierce);
+  if(!intercepted)impact(a,age,pierce);
  }
- function poseArm(a,up,hoist,split,submerge,grab,finish){
-  const limb=arms[a.id],p=limb.points,side=a.side,x=a.x,z=a.z,t=k.elapsed,w=t*1.84+a.wave;
-  const since=a.sunkAt===null?-1:k.clock-a.sunkAt+(k.phase==='retreat'?k.time:0);
-  const fall=since<0?0:ease(since/1.08);
-  const alive=up>0&&fall<1&&submerge<1;
+ function poseArm(a,up,tearTime,grab,finish){
+  const limb=arms[a.id],p=limb.points,side=a.side,x=a.x,z=a.z;
+  const since=a.sunkAt===null?-1:k.elapsed-a.sunkElapsed;
+  const t=a.sunkElapsed??k.elapsed,w=t*1.84+a.wave;
+  const fall=since<0?0:ease(since/1.52);
+  const alive=up>0&&fall<1&&tearTime<2.94;
   limb.limb.visible=alive;
   if(!alive)return;
   const blink=clamp(1-(k.clock-a.lastHit+(k.phase==='fight'?0:k.time))*4.2),lean=x>=0?-1:1;
-  const elapsed=a.swing?k.clock-a.swing.at:-20,pierce=a.swing?.kind==='pierce';
+  const target=a.swing||a.lastSwing;
+  const elapsed=target?(a.sunkAt??k.clock)-target.at:-20,pierce=target?.kind==='pierce';
   const at=Math.abs(elapsed)<1e-8?0:elapsed;
   const charge=ease((at+DeckKraken.telegraph)/2.4);
   const strike=charge*(1-ease((at-.15)/.8));
@@ -242,28 +249,48 @@ function create({scene,world,kraken,motion}){
   p[7].set(x+lean*49+twist*.85,87+shrug+20*curl,z-fan*80);
   p[8].set(x+lean*30+twist*.48,99+shrug+9*sway,z-fan*43);
   if(k.scripted)for(let j=3;j<p.length;j++)p[j].y*=scale;
-  if(strike>0)swing(a,p,at,strike,pierce);
-  if(finish){
-   const sign=x<0||x===0&&side<0?-1:1;
-   // Some limbs brace the keel; others curl over the bulwarks.
-   const width=k.scripted?46:73,anchor=a.id%2===0?22:-15;
-   const span=sign*(36+abs(x)*.49)+sign*split*154;
-   const top=hoist+anchor;
+  if(strike>0)swing(a,target,p,at,strike,pierce,since>=0);
+  if(finish&&hull&&since<0){
+   const sign=x<0||x===0&&side<0?-1:1,part=hull.parts[+(sign>0)];
+   // The grip follows the corresponding broken half, including its roll.
+   // The two lowest joints stay in the sea as the upper ones uncurl.
+   const width=k.scripted?46:73,top=a.id%2===0?22:-15,span=sign*(36+abs(x)*.49);
    const arc=[
-    [x,-69,z],[x*.8+sign*split*92,hoist*.49-53,side*(width+74)],
-    [span+sign*15,hoist-60,side*(width+20)],[span,top-7,side*(width+8)],
+    [span+sign*15,-60,side*(width+20)],[span,top-7,side*(width+8)],
     [span+lean*26,top+43,side*(width-19)],[span+lean*33,top+50,side*5],
     [span+lean*19,top+29,-side*(width-29)],[span+lean*3,top-1,-side*(width-14)]
    ];
-   for(let j=1;j<=8;j++)p[j].lerp(grip.set(...arc[j-1]),grab);
+   const delay=.12*(1+cos(a.wave*3.2));
+   for(let j=3;j<=8;j++){
+    const u=(j-3)/5;
+    grip.set(...arc[j-3]).applyEuler(part.rotation).add(part.position);
+    const open=ease((tearTime-.54-delay-.32*u)/.77);
+    grip.x+=open*(sign*(28+27*u)+twist*.52);
+    grip.z+=side*open*(50+124*u);
+    grip.y+=open*(42*u-18+21*curl);
+    p[j].lerp(grip,grab);
+   }
+   p[1].lerp(grip.set(x,-79-60*ease((tearTime-1.36-delay)/.86),z),grab);
+   p[2].lerp(grip.copy(p[1]).lerp(p[3],.52),grab);
   }
-  const drop=(1-up)*363+fall*314+submerge*367;
-  for(const pos of p)pos.y-=drop;
+  for(let j=1;j<=8;j++){
+   const u=j/8,q=p[j];
+   q.y-=(1-up)*(135+226*min(1,2*u));
+   if(since<0)continue;
+   // A severed stroke starts from its actual wind-up, not an idle pose.
+   // Successive joints lose tension, swing out and meet water resistance.
+   const age=max(0,since-.2*u),slack=ease(age/.91);
+   q.x+=slack*(u*lean*41+twist*.6);
+   q.z+=(z+side*(18+u*63)-q.z)*slack;
+   const y=q.y-485*age*age*(.52+u*.48);
+   q.y=DeckWaves.mean+100*Math.expm1(min(0,y-DeckWaves.mean)/100)+max(0,y-DeckWaves.mean);
+  }
   const pulse=a.swing&&at<0?.47+.3*charge+.22*cos(at*(7-1.8*at)):0;
   limb.shape(cups,discs,pulse,blink,pierce?0:strike,pierce);
-  if(up>.54&&fall<.4&&submerge<.35)foam(x,z,33,t,a.wave);
+  if(up>.54&&fall<.4&&tearTime<1.77)foam(p[2].x,p[2].z,33,t,a.wave);
   if(k.phase==='rise')splash(x,z,k.time-.3-a.id*.046,a.wave,1.6);
-  if(since>=0)splash(x,z,since-.24,a.wave,1.55);
+  if(since>=0)splash(x,z,since-.58,a.wave,1.55);
+  if(tearTime>1.46)splash(x*1.42,z,tearTime-1.46-.12*(1+cos(a.wave*3.2)),a.wave,1.3);
   const age=k.clock-a.lastHit+(k.phase==='fight'?0:k.time);
   if(age>=0&&age<.57){
    const fade=1-age/.57;
@@ -291,8 +318,10 @@ function create({scene,world,kraken,motion}){
   const grab=torn?1:finish?ease(progress*2.4):0;
   const hoist=189*(torn?1:finish?ease((progress-.22)/.78):0);
   const split=ease(tearTime/1.17);
-  const plunge=ease((tearTime-.59)/2.14);
-  const submerge=stage==='retreat'?ease(progress):ease((tearTime-1.13)/1.89);
+  // Ballistic through the air. Meet the surface at 1.50 s, then
+  // decelerate below the foam without stopping at the waterline.
+  const fall=max(0,tearTime-.45)/1.05;
+  const plunge=fall<=1?.4*fall**2:1-.6*(1-clamp((fall-1)/1.5))**2;
   const up=stage==='warning'?0:stage==='rise'?ease(progress*1.19):1;
   const source=k.scripted?k.enemy.vessel:world.root;
   if(finish&&source&&!hull)hull=fracture(base,source);
@@ -314,7 +343,7 @@ function create({scene,world,kraken,motion}){
   }
   fragments(tearTime,split);
   for(const limb of arms)limb.limb.visible=false;
-  for(const a of k.arms)poseArm(a,up,hoist,split,submerge,grab,finish);
+  for(const a of k.arms)poseArm(a,up,tearTime,grab,finish);
   for(const q of k.shots)fx.flight(s,q);
   for(const m of [cups,discs]){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;}
   fx.end();

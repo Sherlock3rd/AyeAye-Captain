@@ -10,6 +10,7 @@ function voyage({ids,hour=0,speed=16}={}){
  sim.addCaptain();sim.addHelmsman();sim.enlist(Roster.reserve());
  if(ids)for(const c of sim.crew)c.ashore=!ids.includes(c.id);
  const life=Life.create();life.state.seconds=hour*3600;
+ assert.ok(life.cargo.transfer('pantry:1',8,'galley'));
  const rescue=Rescue.create(sim,null,life.change),tasks=rescue.state.tasks;
  const motion={state:{speed,compactRig:ids?.length===2,gear:{main:{hp:100},aft:{hp:100},fore:{hp:100}}}};
  const flood={water:[0,0,0,0,0]},orders={state:{battle:false}};
@@ -52,15 +53,19 @@ for(const ids of [undefined,brig])test('two complete days at sea, '+(ids?'brig w
   assert.deepEqual(d.shifts.map(v=>v.shift),['早班','晚班']);
   assert.ok(d.shifts.every(v=>v.from!==v.to));
   assert.ok(d.shifts[0].hour>=6&&d.shifts[0].hour<7&&d.shifts[1].hour>=18&&d.shifts[1].hour<19);
-  assert.deepEqual(observed,new Set(['deckAM','clothes','lunch','inventory','deckPM','dinner']));
+  const hasChef=crew.includes(2);
+  const expected=['deckAM','clothes','inventory','deckPM'];
+  if(hasChef)expected.push('lunch','dinner');
+  assert.deepEqual(observed,new Set(expected));
+  if(hasChef)assert.deepEqual([d.work.lunch.id,d.work.dinner.id],[2,2]);
   assert.deepEqual(new Set(Object.keys(d.work)),observed);
   assert.ok(d.work.deckAM.hour<12&&d.work.deckPM.hour>=12);
-  assert.equal(d.stock.raw,start.raw-2);
+  assert.equal(d.stock.raw,start.raw-(hasChef?2:0));
   assert.deepEqual(seen,new Set(['patrol','sleep','short rest']));
   for(const ids of Object.values(d.meals))assert.deepEqual([...ids].sort((a,b)=>a-b),crew);
-  assert.equal(start.raw-life.state.stock.raw,4);
-  assert.equal(start.food-life.state.stock.food,crew.length*2-4);
-  assert.equal(start.water-life.state.stock.water,crew.length*2+2);
+  assert.equal(start.raw-life.state.stock.raw,hasChef?4:0);
+  assert.equal(start.food-life.state.stock.food,2*Math.ceil(crew.length/2)-(hasChef?4:0));
+  assert.equal(start.water-life.state.stock.water,2*Math.ceil(crew.length/2)+(hasChef?2:0));
  }
 });
 
@@ -83,17 +88,17 @@ test('interrupted tasks retry in their window and a pause or rewound clock canno
  life.state.seconds=11*3600;run(45);
  assert.deepEqual(r.state.daily.work,completed);assert.equal(life.state.stock.raw,10);
  life.state.seconds=12.8*3600;run(45);
- assert.equal(life.state.stock.food,52);
+ assert.equal(life.state.stock.food,27);
 });
 
 test('empty stores do not complete meals or cooking and replenishing stores permits a retry',()=>{
  const {life,r,run}=voyage({hour:12.75});life.state.scale=0;r.social.state.enabled=false;
  life.state.stock.water=0;run(40);
  assert.equal(life.state.stock.raw,12);assert.ok(!r.state.daily.work.lunch);
- assert.equal(r.state.daily.meals.lunch.length,0);assert.equal(life.state.stock.food,64);
- life.state.stock.water=15;run(70);
+ assert.equal(r.state.daily.meals.lunch.length,0);assert.equal(life.state.stock.food,32);
+ life.state.stock.water=8;run(70);
  assert.ok(r.state.daily.work.lunch);assert.equal(r.state.daily.meals.lunch.length,14);
- assert.equal(life.state.stock.water,0);assert.equal(life.state.stock.food,52);
+ assert.equal(life.state.stock.water,0);assert.equal(life.state.stock.food,27);
 });
 
 test('two-person cutter keeps both officers on deck and leaves reserves and stores alone',()=>{
@@ -129,11 +134,65 @@ test('urgent trim releases an autonomous destination but restores a manual one',
  }
 });
 
-test('stock estimates use two meals per working sailor and two pots per ship',()=>{
- const stock={food:28,water:30,raw:4};
- for(const key of ['food','water','raw']){
-  assert.equal(Hud.supplies(key,stock,14).hours,24);
+test('estimates charge water only for stocked galley batches, raw cargo has no automatic consumption',()=>{
+ const stock={food:14,water:16,raw:4};
+ for(const key of ['food','water']){
+  assert.equal(Hud.supplies(key,stock,14,{ready:true,batches:4,water:30}).hours,24);
   assert.equal(Hud.supplies(key,stock,0).remaining,'无日常消耗');
  }
+ assert.equal(Hud.supplies('raw',stock,14).hours,null);
+ assert.ok(Hud.supplies('water',stock,14).hours>24);
+ assert.ok(Hud.supplies('water',stock,14,{ready:true,batches:1,water:2}).hours>24);
  assert.equal(Hud.supplies('food',stock,6).hours,56);
+});
+
+test('the chef waits for permission, cancels when food is reclaimed, then uses the new selection exactly once',()=>{
+ const {life,r,run,sim}=voyage({hour:11});const c=life.cargo;
+ life.state.scale=0;r.social.state.enabled=false;
+ r.state.needs.forEach(n=>n.fatigue=n.hunger=0);
+ assert.ok(c.transfer('galley:0',8,'pantry'));
+ run(30);
+ assert.equal(c.reserved('raw'),0);assert.ok(!r.state.daily.work.lunch);
+ assert.equal(life.state.stock.food,32);assert.equal(life.state.stock.raw,12);
+ assert.ok(c.transfer('pantry:1',2,'galley'));
+ for(let i=0;i<80&&!(r.jobs.get(2)?.kind==='cook'&&r.jobs.get(2).elapsed>0);i++)run(.25);
+ assert.equal(r.jobs.get(2)?.kind,'cook');assert.ok(r.jobs.get(2).started);
+ assert.ok(c.transfer('galley:0',2,'pantry'));
+ run(30);
+ assert.ok(!r.state.daily.work.lunch);
+ assert.equal(life.state.stock.raw,12);assert.equal(life.state.stock.water,40);
+ assert.ok(c.exchange({tomato:3},'菜圃收货'));
+ const at=c.bin('pantry').findIndex(a=>a?.id==='tomato');
+ assert.ok(c.transfer('pantry:'+at,1,'galley'));
+ run(60);
+ assert.equal(r.state.daily.work.lunch.id,sim.crew.find(life.isChef).id);
+ assert.equal(life.state.stock.food,34);assert.equal(life.state.stock.water,39);
+ assert.equal(life.state.stock.raw,12);assert.equal(c.count('tomato'),2);
+ assert.equal(c.reserved('tomato'),0);
+ assert.deepEqual(life.state.ledger.filter(e=>e.why==='厨师长备餐').map(e=>[e.key,e.n]),[['food',2],['water',-1],['tomato',-1]]);
+});
+test('nobody replaces a chef who is ashore or has changed jobs',()=>{
+ for(const change of [{ashore:true},{profession:'sailor'},{portAway:true}]){
+  const {life,r,run,sim}=voyage({hour:11});life.state.scale=0;r.social.state.enabled=false;
+  Object.assign(sim.crew[2],change);run(50);
+  assert.equal(r.state.daily.work.lunch,undefined);
+  assert.equal(life.cargo.reserved('raw'),8);
+  assert.equal(life.state.stock.water,40);assert.equal(life.state.stock.food,32);
+ }
+});
+
+test('restoring a later sailing day neither replays missed watches nor activates the old six-hour food drain',()=>{
+ const {life,r,orders}=voyage({hour:8});
+ const s=life.state,n=r.state.needs[0];
+ orders.state.battle=true; // Hold tasks still while crossing the hour.
+ Object.assign(s,{day:4,seconds:15*3600+3599,consumed:21599});
+ delete s.managedNeeds;
+ Object.assign(n,{hunger:25,fatigue:18,immune:5});
+ const stock={...s.stock};
+ r.restoreClock();r.update(.1);
+ assert.deepEqual([n.hunger,n.fatigue,n.immune],[25,18,5]);
+ life.update(.1);r.update(.1);
+ assert.deepEqual([n.hunger,n.fatigue,n.immune],[30,24,4]);
+ assert.deepEqual({...s.stock},stock);
+ r.update(.1);assert.deepEqual([n.hunger,n.fatigue,n.immune],[30,24,4]);
 });

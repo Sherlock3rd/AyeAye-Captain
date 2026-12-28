@@ -33,7 +33,7 @@ test('multiple underwater openings cause progressive immersion followed by loss 
  const b=battle('practice',.05),f=b.d.foe;
  for(let i=0;i<4;i++)f.hull.hit(-1,2,i,2);
  b.run(1);
- assert.ok(f.flood.rate>0&&f.flood.total>0&&f.pose.heave<f.seaPose.heave);
+ assert.ok(f.flood.rate>0&&f.flood.total>0&&f.pose.heave<f.seaPose.heave+require('../src/deck-waves.js').liftFor('raider'));
  assert.ok(!b.d.result&&!f.flood.sinking);
  assert.ok(b.until(()=>f.flood.sinking,20));assert.ok(f.flood.total>=.64);
  assert.equal(f.speed,0);assert.equal(b.d.result,null);assert.equal(f.sunk,false);

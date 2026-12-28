@@ -58,13 +58,103 @@ function intercept(wind,s,f,dn,de,top,fallback){
   }
   return high>0?heading:fallback;
 }
-function guidance(d,s,w,h,propulsion){
+// Lead the exposed part of the moving keel. The last few metres use momentum
+// even when the final turn takes the sails into the eye of the wind.
+function ramCourse(d,s,w,propulsion){
+  const f=d.foe,speed=max(1,s.speed),n=f.north-s.north,e=f.east-s.east;
+  // From a parallel or overlapping approach the bow must clear the other
+  // ship before there is enough room to swing onto the intercept.
+  if(!d.ramRunup&&d.range<25&&abs(delta(d.angle,0))>62&&d.elapsed>(d.runAfter||0)){
+    d.ramRunup={course:bestCourse(w.world,s.heading-d.side*60,s.heading),until:d.elapsed+5};
+  }
+  if(d.ramRunup){
+    if(d.range<52&&d.elapsed<d.ramRunup.until)return d.ramRunup.course;
+    d.ramRunup=null;d.ramTack=null;d.runAfter=d.elapsed+10;
+  }
+  const reach=270*(s.shipScale?.[0]||1)+40,gap=max(0,hypot(n,e)-reach);
+  let lead=min(12,gap/(speed*knot)),aim=bearing(n,e);
+  for(let i=0;i<4;i++){
+    const half=clamp((f.rate||0)*lead,-45,45)*.5*rad;
+    const travel=f.speed*knot*lead*(abs(half)<.001?1:sin(half)/half);
+    const fn=n+cos(f.heading*rad+half)*travel,fe=e+sin(f.heading*rad+half)*travel;
+    // Aiming amidships on a shallow intercept lets our shoulder push
+    // their stern away before the ram can bite. Slide the aim point
+    // toward the nearer end, keeping it inside the enemy's keel.
+    const axis=f.heading*rad+half*2,c=cos(axis),t=sin(axis);
+    const target=-95*(fn*c+fe*t)/max(1,hypot(fn,fe));
+    const dn=fn+target*c,de=fe+target*t;
+    aim=bearing(dn,de);
+    const cruise=ownMax*(s.shipSpeed||1)*s.sail**.78*propulsion*weather(s,w)*polarSpeed(w.world-aim);
+    const v=max(1,speed+(cruise-speed)*min(.85,lead/4));
+    lead=clamp((hypot(dn,de)-reach)/(v*knot),0,14);
+  }
+  const stalled=abs(delta(w.world,aim))<37&&gap>speed*knot*1.2;
+  if(stalled){
+    if(!d.ramTack||d.elapsed>d.ramTack.until)d.ramTack={course:bestCourse(w.world,aim,s.heading),until:d.elapsed+4.5};
+    return d.ramTack.course;
+  }
+  d.ramTack=null;
+  return norm(aim-clamp((s.turnRate||0)*.41,-6,6));
+}
+// The metal point is narrower and longer than the ordinary hull capsule.
+// Test the actual bow against the finite enemy keel before hull separation.
+function ramContact(s,f){
+  if(s.shipId==='cutter2'||s.anchored||s.speed<1.5)return;
+  const length=270*(s.shipScale?.[0]||1),bow=offset(s,length,0),q=local(f,bow);
+  const x=clamp(q.x,-121,121),dx=q.x-x,distance=hypot(dx,q.z);
+  if(distance>49)return;
+  const a=(s.heading-f.heading)*rad,c=cos(a),t=sin(a);
+  // At the end of a turn the metal tip has a lateral velocity that the
+  // centre of the ship does not. Resolve it against the moving timber.
+  // An overlap while the bow is swinging away is not another hit.
+  const swing=(s.turnRate||0)*rad*length/knot;
+  const vx=s.speed*c-swing*t-f.speed,vz=s.speed*t+swing*c-(f.rate||0)*rad*x/knot;
+  const closing=-(dx*vx+q.z*vz)/max(.001,distance);
+  const speed=min(s.speed-f.speed*c,closing);
+  if(speed<1||dx*c+q.z*t>0)return;
+  return {...bow,x,side:q.z<0?-1:1,speed};
+}
+// On a plotted passage a turn straight away from a picket can put the
+// stern on the course home. Score forward tacks by their closest predicted
+// approach to each ship, including the time needed to turn the helm.
+function runningCourse(d,s,w,mark){
+  const n=mark.north-s.north,e=mark.east-s.east;
+  if(hypot(n,e)<1100)return null;
+  const direct=bearing(n,e),speed=max(4,s.speed)*knot;
+  const traffic=d.foe.traffic||[d.foe];
+  let score=-Infinity,chosen=null;
+  for(let off=-68;off<=68;off+=4){
+    const angle=norm(direct+off),drive=polarSpeed(w.world-angle);
+    if(drive<.34)continue;
+    const turn=delta(angle,s.heading),course=(s.heading+turn*.78)*rad;
+    const vn=speed*cos(course),ve=speed*sin(course);
+    const change=d.escapeCourse==null?0:abs(delta(angle,d.escapeCourse));
+    let quality=cos(off*rad)*(.62+.38*drive)-.0015*abs(turn)-.0018*change;
+    for(const f of traffic){
+      if(f===s)continue;
+      const x=f.north-s.north,z=f.east-s.east;
+      const dx=f.speed*knot*cos(f.heading*rad)-vn,dz=f.speed*knot*sin(f.heading*rad)-ve;
+      const t=clamp(-(x*dx+z*dz)/max(1,dx*dx+dz*dz),0,16);
+      const gap=hypot(x+t*dx,z+t*dz);
+      quality-=max(0,1-gap/575)*1.5+max(0,1-gap/320)*2;
+    }
+    if(quality>score){score=quality;chosen=angle;}
+  }
+  return chosen;
+}
+function guidance(d,s,w,h,propulsion,mark){
   d.throttle=1;
   d.course=null;
   if(!d.active||h.engaged||h.owner!==7||s.anchored||s.targetSail===0||d.result)return;
   const f=d.foe,goal=d.tactic;
   if(!goal||d.phase!=='sailing')return;
+  if(goal==='ram'){
+    d.course=ramCourse(d,s,w,propulsion);
+    return;
+  }
   if(goal==='evade'){
+    const forward=mark&&runningCourse(d,s,w,mark);
+    if(forward!=null){d.course=d.escapeCourse=forward;return;}
     // Choose a favourable tack once, then retain it through small waves.
     const away=bearing(s.north-f.north,s.east-f.east);
     if(d.escapeCourse==null||abs(delta(w.world,d.escapeCourse))<52||abs(delta(away,d.escapeCourse))>98)
@@ -80,13 +170,13 @@ function guidance(d,s,w,h,propulsion){
   }
   // Aim for a point abeam of the *moving* target, not its present centre.
   // Feed-forward matches speed. The correction dies out at the chosen range.
-  const range={engage:42,chase:21,board:12,hold:d.hold}[goal];
+  const range={engage:42,board:12,hold:d.hold}[goal];
   const alongside=local(f,s);
-  const closing=goal==='board'||goal==='chase';
+  const closing=goal==='board';
   if(closing&&abs(alongside.z)>metre*11)d.flank=alongside.z>0?-1:1;
   const rendezvous=offset(f,0,-d.flank*metre*range);
   const dn=rendezvous.north-s.north,de=rendezvous.east-s.east;
-  const turn=goal==='chase'||goal==='board'?.022:.014;
+  const turn=closing?.022:.014;
   const vn=f.speed*cos(f.heading*rad)+dn*turn,ve=f.speed*sin(f.heading*rad)+de*turn;
   let requested=hypot(vn,ve);
   const desired=bearing(vn,ve);
@@ -157,11 +247,11 @@ function advanceFoe(dt,d,s,w,channel){
     // Shorten sail in the last cable so she cannot simply ram through us.
     if(d.tactic==='board'){
       f.intent='迎击';canvas=clamp(.34+(dist-23)*.008,.34,.58);
-    }else if(d.tactic==='chase')canvas=.74;
+    }else if(d.tactic==='ram'){canvas=.72;f.intent='迎击';}
     if(dist<18&&view.x>0)canvas=min(canvas,.4);
   }
   if(d.practice){heading=d.line;canvas=.64;f.intent='练习靶船'}
-  const traffic=avoidTraffic(f,heading,(f.traffic||[s]).filter(p=>d.tactic!=='board'||p!==s));
+  const traffic=avoidTraffic(f,heading,(f.traffic||[s]).filter(p=>p!==s||!['board','ram'].includes(d.tactic)));
   {heading=traffic.course;canvas=min(canvas,traffic.canvas);if(f.avoidingShip)f.intent='右舷避让';}
   f.course=sailCourse(w.world,heading,f.heading);
   if(channel)f.course=channel.foe(f,f.course,w);
@@ -207,6 +297,6 @@ function separate(p,f,l=181,beam=103){
 }
 const rangeLabel=metres=>Motion.formatMiles(metres*metre);
 const api={rangeLabel,norm,clamp,rad,knot,metre,ownMax,enemyMax,bearing,offset,local,relative,
-  guidance,advanceFoe,separate,weather,bestCourse,avoidTraffic};
+  guidance,advanceFoe,separate,ramContact,weather,bestCourse,avoidTraffic};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTactics=api;
 })(typeof window==='undefined'?globalThis:window);

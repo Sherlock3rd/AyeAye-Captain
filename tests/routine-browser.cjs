@@ -12,9 +12,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  try{
   await boot();await wait(()=>DeckDemo.routine.meeting.phase==='open');if(await p.locator('#morning-box').isHidden()){await p.locator('#helm-toggle').click();await p.locator('#morning-open').click()}await p.waitForTimeout(600);await shot('meeting');
   const chosen=await p.locator('[data-policy]').first().getAttribute('data-policy');await p.locator('[data-policy]').first().click();assert.equal(await p.evaluate(()=>DeckDemo.routine.policy),chosen);await p.locator('[data-event="no"]').click();await p.locator('#morning-close').click();report.checks.push('early meeting gathers and applies captain decision and event');
-  await day();await p.evaluate(()=>DeckDemo.life.stock.raw=6);await wait(()=>DeckDemo.routineJobs.some(([id,j])=>j.kind==='cook'&&j.elapsed>2));
+  await day();await p.evaluate(()=>{DeckDemo.life.stock.raw=6;DeckDemo.cargo.transfer('pantry:1',2,'galley')});await wait(()=>DeckDemo.routineJobs.some(([id,j])=>j.kind==='cook'&&j.elapsed>2));
   await locate(2);await shot('cooking');
-  await wait(()=>DeckDemo.life.ledger.some(r=>r.why==='烹饪'));report.checks.push('cook walks, stirs and pays ingredients');
+  await wait(()=>DeckDemo.life.ledger.some(r=>r.why==='厨师长备餐'));report.checks.push('cook walks, stirs and pays ingredients');
   await p.keyboard.press('KeyF');await p.locator('[data-view="ship"]').click();
   await debug();await p.locator('#debug-hungry').click();await p.locator('#debug-close').click();await wait(()=>DeckDemo.routineJobs.some(([id,j])=>j.kind==='eat'&&j.elapsed>1));await cut();await shot('eating');await wait(()=>DeckDemo.life.ledger.some(r=>r.why==='船员用餐'));report.checks.push('crew eat and drink on arrival');
   await boot();await day();await p.evaluate(()=>{DeckDemo.life.stock.rum=0;DeckDemo.life.stock.raw=0});await debug();await p.locator('#debug-sickness').click();await p.locator('#debug-close').click();

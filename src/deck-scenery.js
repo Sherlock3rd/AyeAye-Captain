@@ -694,7 +694,9 @@ function docks(parent,l,island){
     if(blocked)continue;
     a.post(u,cap-4,v,7.1,2.6,east?iron:sand);
     a.post(u,cap,v,6.7,1.3,east?sand:oak);
-    if(j>0&&j<count&&j%4===1&&side<0)lantern(a,u,cap,v);
+    // Leave a clear sightline across the crew's reception area at berth B.
+    const reception=q.id==='fleet-quay'&&u>-542&&u<-355;
+    if(!reception&&j>0&&j<count&&j%4===1&&side<0)lantern(a,u,cap,v);
    }
   }
  }

@@ -5,13 +5,12 @@ const canFish=()=>safe()&&motion.state.anchored&&!orders.state.anchor&&!['anchor
 const showFishing=()=>canFish()&&(isCloseView()||!!motion.state.fishWatch)&&!captainJob&&!routine.social.state.active?.captain&&!document.querySelector('dialog[open]');
 const style=document.createElement('style');style.textContent=`
 #life-toolbar{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:12;display:flex;gap:6px;align-items:center;padding:6px 10px;background:#152735ed;border:1px solid #688695;border-radius:8px;color:#f4dfb4;font-size:12px}
-#life-toolbar button,#life-panel button{padding:6px 10px}#life-panel{width:min(480px,90vw);max-height:75vh;overflow:auto;background:#152735;color:#f3dfb6;border:1px solid #8298a3;border-radius:14px;padding:20px}#life-panel::backdrop{background:#00101c99}#life-panel table{width:100%;border-collapse:collapse}#life-panel td{padding:7px;border-bottom:1px solid #50616a}#fish-meter{position:relative;width:100%;height:18px;background:linear-gradient(90deg,#60383b 0 38.88%,#388b68 38.88% 61.11%,#60383b 61.11%);margin:12px 0}#fish-marker{position:absolute;height:20px;width:4px;background:white}#fish-box{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);width:260px;z-index:14;background:#142c3ded;padding:12px;color:#f4dfb4;border-radius:10px}#life-panel small{display:block;margin:8px 0;color:#bac9cf}@media(max-width:600px){#life-toolbar{top:101px;width:max-content;max-width:96vw;flex-wrap:wrap;font-size:10px}#fish-box{bottom:180px}#life-toolbar button{padding:4px;font-size:11px}}
+#life-toolbar button{padding:6px 10px}#fish-meter{position:relative;width:100%;height:18px;background:linear-gradient(90deg,#60383b 0 38.88%,#388b68 38.88% 61.11%,#60383b 61.11%);margin:12px 0}#fish-marker{position:absolute;height:20px;width:4px;background:white}#fish-box{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);width:260px;z-index:14;background:#142c3ded;padding:12px;color:#f4dfb4;border-radius:10px}@media(max-width:600px){#life-toolbar{top:101px;width:max-content;max-width:96vw;flex-wrap:wrap;font-size:10px}#fish-box{bottom:180px}#life-toolbar button{padding:4px;font-size:11px}}
 `;document.head.append(style);
 const bar=document.createElement('div');bar.id='life-toolbar';bar.innerHTML='<span id="ship-time"></span><button id="captain-fish" hidden>船长钓鱼</button>';document.body.append(bar);
 const warehouse=document.createElement('button');warehouse.id='warehouse-open';warehouse.textContent='仓库';warehouse.title='船长预览 · 仓库';$('monitor').append(warehouse);
-const panel=document.createElement('dialog');panel.id='life-panel';panel.innerHTML='<h2>船长预览 · 仓库</h2><table id="stock-list"></table><p id="cleanliness"></p><button id="cook-food">烹饪：2 鲜食 + 1 淡水 → 2 熟食</button><small>船员实际用餐消耗加工食物与淡水，船医治疗消耗酒。厨师自动到灶边加工；此按钮为手动补充加工。货物可用于当前运输委托，交付时从库存扣除。</small><details><summary>最近收支</summary><div id="stock-log"></div></details><p><button id="warehouse-close">返回甲板</button></p>';document.body.append(panel);
-warehouse.onclick=()=>{refresh();panel.showModal()};$('warehouse-close').onclick=()=>panel.close();$('cook-food').onclick=()=>{flash(life.cook()?'食物已加工入仓':'原料不足或加工食物已满仓');refresh()};
-const fish=document.createElement('div');fish.id='fish-box';fish.hidden=true;fish.innerHTML='<strong id="fish-status"></strong><div id="fish-meter"><i id="fish-marker"></i></div><button id="reel-fish">提竿</button><button id="quit-fish">结束钓鱼</button>';document.body.append(fish);
+const panel=document.createElement('dialog');panel.id='life-panel';document.body.append(panel);
+const fish=document.createElement('div');fish.id='fish-box';fish.hidden=true;fish.innerHTML='<span id="fish-bait"></span><strong id="fish-status"></strong><div id="fish-meter"><i id="fish-marker"></i></div><button id="reel-fish">提竿</button><button id="quit-fish">结束钓鱼</button>';document.body.append(fish);
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>生活与多舰调试</b></div><button id="spawn-enemy">增加敌船（最多3艘）</button><div id="enemy-targets"></div><button id="debug-night">切到午夜</button><button id="debug-dawn">切到清晨</button><button id="debug-mast">主桅实体破坏</button><button id="debug-anchor">船锚脱落</button><div id="enemy-jobs"></div>';$('debug').append(debug);
 $('debug-night').onclick=()=>{s.seconds=0};$('debug-dawn').onclick=()=>{s.seconds=6*3600};
 $('spawn-enemy').onclick=()=>{if(!duel.state.active)duel.start('duel');else if(!duel.spawn())flash('当前最多同时三艘敌船')};
@@ -20,9 +19,25 @@ $('debug-anchor').onclick=()=>{const target=modules.find(m=>m.side>0&&m.section=
 let captainJob=null;
 const fishing=DeckFishingView({life,sim,motion,world,sailors,camera,view,getMode,clearInput,safe,flash,talk,rescue,getRoutine:()=>routine});
 function stop(){$('quit-fish').textContent='结束钓鱼';if(captainJob){sim.release(6);captainJob=null}s.fish=null;fish.hidden=true;fishing.stop()}
-$('captain-fish').onclick=()=>{if(!showFishing())return;helm.release(false);routine.cancel(6);if(!sim.order(6,0,350,26))return;captainJob={path:sim.crew[6].path};fishing.start();fish.hidden=false};
+function prepareBait(){
+ if(captainJob)stop();
+ if(!document.querySelector('dialog[open]')){warehouse.click();$('hold-craft').click();}
+ flash('鱼饵用尽，可以用 1 份鲜鱼或熟食制作 4 份鱼饵。');
+}
+$('captain-fish').onclick=()=>{
+ if(!showFishing())return;
+ if(!s.stock.bait)return prepareBait();
+ helm.release(false);routine.cancel(6);if(!sim.order(6,0,350,26))return;
+ captainJob={path:sim.crew[6].path};fishing.start();fish.hidden=false;
+};
 $('quit-fish').onclick=stop;
-$('reel-fish').onclick=()=>{if(!canFish()){stop();return}if(s.fish?.done){fishing.reset();life.cast(canFish())}else if(s.fish?.phase!=='fight')life.reel()};
+$('reel-fish').onclick=()=>{
+ if(!canFish()){stop();return;}
+ if(s.fish?.done){
+  if(!life.cast(true))return prepareBait();
+  fishing.reset();
+ }else if(s.fish?.phase!=='fight')life.reel();
+};
 $('reel-fish').onpointerdown=e=>{if(s.fish?.phase==='fight'){e.currentTarget.setPointerCapture(e.pointerId);life.setReeling(true)}};
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('reel-fish').addEventListener(event,()=>life.setReeling(false));
 $('reel-fish').onkeydown=e=>{if(['Space','Enter'].includes(e.code)&&s.fish?.phase==='fight'){e.preventDefault();e.stopPropagation();life.setReeling(true)}};
@@ -49,27 +64,31 @@ function update(dt){
  life.state.location={north:motion.state.north,east:motion.state.east,anchored:motion.state.anchored};life.update(dt,sim.crew.filter(c=>!c.ashore).length);
  routine.update(dt);
  if(captainJob){
-  const c=sim.crew[6];if(!canFish()||c.path!==captainJob.path){stop()}else if(!c.moving&&!s.fish)life.cast(true);
+  const c=sim.crew[6];if(!canFish()||c.path!==captainJob.path){stop()}else if(!c.moving&&!s.fish&&!life.cast(true))prepareBait();
  }
  // DeckRoutine owns all reservations. Keep the exposed work-kit list a
  // projection of the active jobs so the brushes and laundry use the same clock.
  jobs.clear();
  for(const [id,j] of routine.jobs)if(j.tool)jobs.set(id,j);
 }
-function refresh(){
- if(!document.body.classList.contains('captain-hud'))$('stock-list').innerHTML=Object.entries(DeckLife.names).map(([key,label])=>'<tr><td>'+label+'</td><td>'+s.stock[key]+'</td></tr>').join('');
- $('cleanliness').textContent='船只清洁度 '+Math.round(s.clean)+'%';
- $('stock-log').textContent=s.ledger.slice(0,10).map(r=>'第'+r.day+'日 '+r.hour+'时 '+r.why+' '+DeckLife.names[r.key]+' '+(r.n>0?'+':'')+r.n).join(' · ');
-}
-let targetKey='',uiTick=0;
+let targetKey='';
 function draw(clock,dt){
  const light=life.daylight;
  for(const o of scene.children){if(o.isHemisphereLight)o.intensity=.28+2.05*light;if(o.isDirectionalLight)o.intensity=.08+.85*light}
  document.body.style.backgroundColor=new THREE.Color('#10263b').lerp(new THREE.Color('#b8dae5'),light).getStyle();
  $('stage').style.filter='brightness('+(.92+.08*light)+') saturate('+(.8+.2*light)+')';
  $('ship-time').textContent='第 '+s.day+' 日 '+String(Math.floor(life.hour)).padStart(2,'0')+':'+String(Math.floor(s.seconds/60)%60).padStart(2,'0')+(light<.2?' · 夜':' · 昼');
- $('captain-fish').hidden=!showFishing();
- if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?'再次抛竿':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}
+ fishBtn.hidden=!showFishing();
+ if(!fishBtn.hidden){
+  const label=s.stock.bait?'船长钓鱼':'鱼饵用尽 · 去制饵';
+  if(fishBtn.textContent!==label)fishBtn.textContent=label;
+  fishBtn.title='每次抛竿用 1 份船长专用鱼饵，剩余 '+s.stock.bait+' 份';
+ }
+ if(captainJob){
+  $('fish-bait').textContent='船长鱼饵 × '+s.stock.bait;
+  $('fish-bait').classList.toggle('low',s.stock.bait<=3);
+ }
+ if(captainJob){$('fish-status').textContent=s.fish?.result||'船长正前往舷边';$('fish-marker').style.left=Math.min(100,(s.fish?.age||0)/9*100)+'%';$('reel-fish').disabled=!s.fish;$('reel-fish').textContent=s.fish?.done?s.stock.bait?'再次抛竿':'无饵 · 去制饵':s.fish?.phase==='fight'?'按住收线 / 松开卸力':'提竿'}
  laundry.visible=false;
  for(const [i,kit] of tools.entries()){
   kit.root.visible=false;
@@ -80,7 +99,7 @@ function draw(clock,dt){
  }
  const key=duel.all.map((d,i)=>i+':'+d.state.active+':'+d.state.result).join('|')+duel.active;
  if(key!==targetKey){targetKey=key;$('enemy-targets').replaceChildren();duel.all.forEach((d,i)=>{if(!d.state.active)return;const b=document.createElement('button');b.textContent=(i===duel.active?'目标 ':'选择 ')+(i+1)+'号敌船'+(d.state.result?'（结束）':'');b.onclick=()=>duel.select(i);$('enemy-targets').append(b)})}
- uiTick+=dt;if(uiTick>.4){uiTick=0;if(panel.open)refresh()}
+
 }
 const legacyDraw=draw;
 return {update,projectOverlays:anchorFishing,draw(clock,dt){legacyDraw(clock,dt);routine.draw(clock,dt);socialView.draw(clock);fishing.draw(clock,dt)},jobs,stop,panel,routine,fishing};

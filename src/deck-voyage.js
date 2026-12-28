@@ -28,20 +28,27 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   }
   return false;
  }
- // The only crossing between the two charts is the twin-light gate.
- // A sentry already on the chart must never move until the player is seen.
+ // Ambush ships are simulation entities. They stay out of every player
+ // view until the lookout has actual line of sight to the ship.
+ function sentry(p,from,details){
+  if(ships.filter(q=>q.status!=='resolved').length+duel.all.filter(d=>d.state.active&&!d.state.worldId).length>=3||!clearPoint(p))return false;
+  const heading=Traffic.bearing(from.north-p.north,from.east-p.east);
+  state.serial=(state.serial||0)+1;
+  const ship={id:'gate-'+state.serial,...p,heading,guard:true,behavior:'waiting',
+   speed:0,age:0,status:'patrol',spawnNorth:p.north,spawnEast:p.east,...details};
+  ships.push(ship);return ship;
+ }
  function guard(run){
   const existing=ships.find(q=>q.guard&&q.contract===run);if(existing)return existing;
-  if(ships.filter(q=>q.status!=='resolved').length+duel.all.filter(d=>d.state.active&&!d.state.worldId).length>=3)return false;
-  const gate=World.chartPoint(4100,0),from=World.targets.fish;
-  const bearing=Traffic.bearing(from.north-gate.north,from.east-gate.east);
-  const p=Traffic.offset({...gate,heading:bearing},-220,620);
-  if(!clearPoint(p)||!clearLeg(p,gate))return false;
-  state.serial=(state.serial||0)+1;
-  const ship={id:'gate-'+state.serial,name:'双灯海峡劫掠船',...p,heading:bearing,
-   contract:run,guard:true,alertRadius:2850,behavior:'waiting',intent:'在海峡埋伏',speed:0,age:0,
-   status:'patrol',spawnNorth:p.north,spawnEast:p.east};
-  ships.push(ship);return ship;
+  const gate=World.targets.gate,from=World.targets.fish;
+  const heading=Traffic.bearing(from.north-gate.north,from.east-gate.east);
+  const p=Traffic.offset({...gate,heading},160,510);
+  return sentry(p,from,{name:'双灯海峡劫掠船',contract:run,danger:1,alertRadius:1720});
+ }
+ function ambush(leg,p,from){
+  const names=['赤隼号','断刃号','暮鸦号','赤潮号','逐浪号','缄默号','黑鲳号','铁喙号'];
+  return sentry(p,from,{name:names[(leg.serial+leg.spawned)%names.length],passage:leg.serial,
+    danger:leg.danger,alertRadius:1720+45*leg.danger});
  }
  function course(ship,s,dt){
   const range=World.dist(ship,s),refuge=World.inHarbor(s);
@@ -62,7 +69,10 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   if(!safe(desired)){ship.intent='绕开岛礁与安全水域';const choices=[45,-45,90,-90,135,-135,180].map(d=>Traffic.norm(ship.heading+d));desired=choices.find(safe)??Traffic.norm(ship.heading+90);}
   return desired;
  }
- function update(dt){if(!(dt>0))return;state.time+=dt; if(state.time>=state.nextCheck){state.nextCheck=state.time+state.interval;state.checks++;if(!state.reserveHunt&&!state.reserveFishing&&random()<state.chance)spawn();}const s=motion.state,next=regionAt(s.north,s.east);if(next.id!==state.region.id){state.region=next;onEvent('进入'+next.name+' · '+(state.autoWeather?'海况随海域渐变':'手动海况'));}if(state.autoWeather){motion.setSea(next.sea);if(root.DeckWorld)s.environment=root.DeckWorld.environment(s.north,s.east,s.time);}else delete s.environment;
+ function update(dt){if(!(dt>0))return;state.time+=dt; if(state.time>=state.nextCheck){state.nextCheck=state.time+state.interval;state.checks++;if(!state.managed&&!state.reserveHunt&&!state.reserveFishing&&random()<state.chance)spawn();}const s=motion.state,next=regionAt(s.north,s.east);if(next.id!==state.region.id){state.region=next;onEvent('进入'+next.name+' · '+(state.autoWeather?'海况随海域渐变':'手动海况'));}if(state.autoWeather){motion.setSea(next.sea);if(root.DeckWorld){
+   s.environment=root.DeckWorld.environment(s.north,s.east,s.time);
+   if(s.returnWind)s.environment.source=Traffic.norm(s.environment.source+180);
+  }}else delete s.environment;
   for(const ship of ships){
    const live=duel.all.find(d=>d.state.active&&d.state.worldId===ship.id);
    const result=duel.history.find(h=>h.worldId===ship.id);
@@ -83,11 +93,11 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
    if(distance<3000&&!ship.warned){const a=(s.heading||0)*Math.PI/180,n=ship.north-s.north,e=ship.east-s.east,side=e*Math.cos(a)-n*Math.sin(a)>0?'右舷':'左舷';ship.warned=onSight(side+'见帆！'+ship.name+(ship.behavior==='intercept'?'转向接近，注意戒备！':'正在附近巡逻。'),distance,!!ship.guard)!==false||ship.guard;if(ship.warned)ship.warnedAt=state.time;}
    if(!refuge&&!World.inHarbor(ship)&&distance<1250&&ship.warned&&state.time-ship.warnedAt>=3&&duel.encounterAt(ship)){ship.status='engaged';}
    if(root.DeckTactics&&ship.status==='patrol'){const hit=root.DeckTactics.separate(s,ship);if(hit&&hit.speed>.7&&state.time-(ship.lastCollision??-10)>2){ship.lastCollision=state.time;onCollision(hit);}}
-   if(!ship.contract&&ship.age>600&&distance>12000&&!isVisible(ship,800))ship.status='resolved';
+   if(!ship.contract&&!ship.passage&&ship.age>600&&distance>12000&&!isVisible(ship,800))ship.status='resolved';
   }
   while(ships.length>12&&ships[0].status==='resolved')ships.shift();
  }
- return {state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn,guard};
+ return {state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn,guard,ambush};
 }
 function view(scene,model,motion){
  const T=root.THREE,boats=new Map();
@@ -96,7 +106,7 @@ function view(scene,model,motion){
   g.position.set(310+p.x,0,p.z);g.rotation.y=-(ship.heading-s.heading)*Math.PI/180;
   const dt=Math.max(0,Math.min(.13,s.time-(entry.lastTime??s.time-.016)));entry.lastTime=s.time;
   entry.pose=DeckVesselPose(s,ship,entry.pose,dt);
-  boat.body.position.y=entry.pose.heave;boat.body.rotation.set(entry.pose.roll,0,entry.pose.pitch);
+  boat.body.position.y=entry.pose.heave+root.DeckWaves.liftFor('raider');boat.body.rotation.set(entry.pose.roll,0,entry.pose.pitch);
   // Updating only the child used the previous render's parent transform.
   boat.hull.updateWorldMatrix(true,false);
  }
@@ -108,7 +118,7 @@ function view(scene,model,motion){
  }
  return {draw(mode){const s=motion.state;
   for(const [id,{g}] of boats)if(!model.state.ships.some(q=>q.id===id&&q.status==='patrol')){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}});boats.delete(id);}
-  for(const ship of model.state.ships){if(ship.status!=='patrol')continue;
+  for(const ship of model.state.ships){if(ship.status!=='patrol'||ship.behavior==='waiting')continue;
    let entry=boats.get(ship.id);if(!entry){const g=new T.Group();g.name=ship.name;scene.add(g);entry={g,boat:root.DeckRaider.brig(g,ship.id==='fte-pirate')};boats.set(ship.id,entry);}
    const {g,boat}=entry;g.visible=mode==='ship';
    pose(entry,ship,s);boat.crewDraw(ship.crew,s.time);

@@ -12,32 +12,59 @@ const voices=[
  ['木匠','谁又把炮轮撞裂了？','炮床稳着，放心打！','楔块给我，别让炮倒走！','想过跳板？问我这把斧！']
 ];
 function create(){return Array.from({length:8},(_,i)=>({id:i,role:voices[i][0],hp:100,dead:false,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
+// Reserve actual jobs for the four hands behind the gun line. Keep each
+// assignment until the plank is sealed. A passing wave changes the measured
+// flow several times a second and must not restart a carpenter's walk.
+function detail(crew,f){
+ const orders=new Map(),hands=[7,5,6,4].map(id=>crew[id]).filter(p=>p&&!p.dead);
+ const take=(p,node,target)=>{orders.set(p,{node,target});hands.splice(hands.indexOf(p),1)};
+ const leaks=(f.modules||[]).filter(m=>m.grade===2&&!m.patched)
+  .sort((a,b)=>b.band-a.band||b.flow-a.flow||a.section-b.section);
+ const fires=(f.fires||[]).slice();
+ let teams=Math.min(2,f.planks||0);
+ const reservePump=f.flood?.total>.001||leaks.some(m=>m.band===2);
+ if(reservePump&&hands.length>1)take(hands.find(p=>p.id===6)||hands.at(-1),'pump');
+ for(const p of [...hands]){
+  if(!teams||p.node!=='patch'||!leaks.includes(p.objective))continue;
+  take(p,'patch',p.objective);leaks.splice(leaks.indexOf(p.objective),1);teams--;
+ }
+ function seal(){
+  while(teams&&hands.length&&leaks.length){
+   const m=leaks.shift();
+   take(hands[0],'patch',m);teams--;
+  }
+ }
+ if(leaks[0]?.band===2||leaks[0]?.flow)seal();
+ while(hands.length&&fires.length)take(hands.at(-1),'fire',fires.shift());
+ seal();
+ if(hands.length&&f.flood?.total>.08)take(hands.at(-1),'pump');
+ const job=Object.values(f.gear).find(q=>q.hp<100&&!q.delay);
+ if(job&&hands.length)take(hands[0],'repair',job);
+ return orders;
+}
 function update(crew,f,d,dt,systems){
  if(!(dt>0&&Number.isFinite(dt)))return;
  f.voiceClock=(f.voiceClock||0)+dt;if(f.speech)f.speech.ttl-=dt;
+ const assignments=detail(crew,f);
  for(const p of crew){
   if(p.dead){p.moving=false;p.node='dead';p.action='战死';continue;}
-  const job=Object.values(f.gear).find(q=>q.hp<100&&!q.delay);
-  // Selector: survive -> restore offensive ability -> attack player.
-  const leak=p.id===7&&f.modules?.filter(m=>m.grade===2&&!m.patched)
-   .sort((a,b)=>b.flow-a.flow||b.band-a.band)[0];
-  const fire=f.fires?.[0];
-  const node=leak&&(leak.flow||leak.band===2)?'patch':f.fire&&p.id>=6?'fire':
-   p.id===6&&f.flood?.total>.001?'pump':leak?'patch':job&&p.id===7?'repair':d.phase==='boarding'?'boarding':'attack';
-  const objective=node==='patch'?leak:node==='fire'?fire:null;
+  const order=assignments.get(p),objective=order?.target;
+  const node=order?.node||(d.phase==='boarding'?'boarding':'attack');
+  const leak=objective,fire=objective,job=objective;
   if(p.node!==node||p.objective!==objective)p.work=0;
   p.objective=objective;
   const side=d.side<0?1:-1;
-  const goal=node==='patch'?{x:leak.x-310,z:leak.side*20}:node==='pump'?{x:0,z:4}:
+  const goal=node==='patch'?{x:leak.x-310,z:leak.side*(leak.band===2?24:leak.band===1?17:10)}:node==='pump'?{x:p.id===6?-18:18,z:3}:
    node==='fire'?{x:fire?.x??0,z:(fire?.side??1)*(p.id===6?10:20)}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
    node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:{x:-82+(p.id%4)*54,z:side*(p.id<4?(f.reload<3?29:12):(f.reload<3?14:-4))};
   const routeKey=node+':'+goal.x+':'+goal.z;
-  if(p.routeKey!==routeKey){const lane=goal.x<p.x?21:-21;p.routeKey=routeKey;p.route=Math.abs(goal.x-p.x)>8?[{x:p.x,z:lane},{x:goal.x,z:lane},goal]:[goal];}
+  if(p.routeKey!==routeKey){const lane=goal.x<p.x?21:-21;p.routeKey=routeKey;p.route=!order&&Math.abs(goal.x-p.x)>8?[{x:p.x,z:lane},{x:goal.x,z:lane},goal]:[goal];}
   while(p.route.length>1&&Math.hypot(p.route[0].x-p.x,p.route[0].z-p.z)<3)p.route.shift();
   const waypoint=p.route[0]||goal;
-  const distance=Math.hypot(waypoint.x-p.x,waypoint.z-p.z),walk=Math.min(distance,dt*24);
-  p.moving=Math.hypot(goal.x-p.x,goal.z-p.z)>1;p.node=node;
-  if(distance>0){
+  const distance=Math.hypot(waypoint.x-p.x,waypoint.z-p.z),walk=Math.min(distance,dt*(order?48:24));
+  p.moving=Math.hypot(goal.x-p.x,goal.z-p.z)>(order?6:1);p.node=node;
+  if(order&&!p.moving)p.heading=Math.atan2(goal.x-p.x,goal.z-p.z);
+  if(distance>0&&p.moving){
    const heading=Math.atan2(waypoint.z-p.z,waypoint.x-p.x);
    // Small local detours keep crossing crew from locking each other's aisle.
    for(const turn of [0,.65,-.65,1.25,-1.25,1.7,-1.7]){
@@ -59,15 +86,19 @@ function update(crew,f,d,dt,systems){
     'repair-walk':'让开，木匠带楔子来了！',repair:job?.id==='rudder'?'压住舵链，我上铜箍！':'桅座给我顶住，落锤了！'};
    f.speech={id:p.id,stage,text:lines[stage],ttl:4};p.spoken=true;f.nextVoice=f.voiceClock+5;
   }
+  p.progress=0;
   if(!p.moving){
    p.work+=dt;
-   if(node==='repair')systems.work(job.id,dt*.65);
-   if(node==='patch'&&p.work>=10){f.hull.patch(leak);p.work=0}
+   if(node==='repair')p.progress=systems.work(job.id,dt,p.id===7);
+   if(node==='patch'){
+    p.progress=Math.min(1,p.work/(p.id===7?3.3:4.2));
+    if(p.progress>=1){f.hull.patch(leak);f.planks--;f.patched++;p.work=0}
+   }
    if(node==='pump'){
     const water=f.flood.water;
-    f.flood.drain(water.indexOf(Math.max(...water)),dt*.055);
+    f.drained+=f.flood.drain(water.indexOf(Math.max(...water)),dt*(p.id===6?.12:.08));
    }
-   if(node==='fire'&&p.work>=5){f.hull.extinguish(fire);p.work=0}
+   if(node==='fire'){p.progress=Math.min(1,p.work/3.8);if(p.progress===1){f.hull.extinguish(fire);p.work=0}}
   }
   else p.work=0;
  }

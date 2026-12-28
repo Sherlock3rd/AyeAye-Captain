@@ -1,0 +1,188 @@
+/* All salvage figures are built from the game's own timber, iron and crew
+ * voxels. The swimmer's head has a separate pivot to look along the stroke. */
+window.DeckDiveFigures=(()=>{
+'use strict';
+const {group,batch}=StackShip,{abs,sin,cos,PI,max,min,round}=Math;
+const pitch='#221e29',ink='#171829',tar='#352333',iron='#37303a',rust='#754332',
+ oak='#a8572f',warm='#da8740',old='#653627',rope='#d09b52',brass='#bf752f',gold='#f6bb52',glint='#ffeaa0';
+function swimmer(parent,id){
+ const root=group(parent),rig=group(root),parts={},blocks={};
+ root.name='Swimmer · '+id;rig.position.y=-10.5;
+ crewModel(id,(part,x,z,y,w,d,h,c)=>{
+  const head=part==='body'&&(y>=11.3||id===6&&z>=3.5&&y>=9.3);
+  (blocks[head?'head':part]??=[]).push([x,z,y,w,d,h,c]);
+ });
+ for(const [key,vox]of Object.entries(blocks)){
+  const pivot=key==='head'?11.3:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
+  const m=parts[key]=group(rig);m.position.y=pivot;
+  batch(m,p=>{for(const [x,z,y,...size]of vox)p(x,z,y-pivot,...size);});
+ }
+ // Canvas collecting bag secured by a leather belt, knife in a brass sheath.
+ batch(parts.body,p=>{
+  p(-2,-2.6,4.4,3.9,2.25,3.8,'#794022');p(-2,-3.6,5,3.5,.68,2.8,'#c99658');
+  p(-2,-3.4,7.1,3.7,1.1,.82,'#643722');p(-2,-3.9,6.6,.9,.5,.9,gold);
+  p(2.8,1.65,3.85,1.1,1.5,3.3,'#4b2522');p(2.8,1.65,7,1.3,1.65,.52,brass);
+ });
+ const tails=[];
+ if(id===6)for(const side of [-1,1]){
+  const flag=group(rig);flag.position.set(side*2,17.6,-3.7);
+  batch(flag,p=>{for(let i=0;i<9;i++)p(-.2*i,-.38*i,-i,side===1?1.7:1.2,.75,1.2,(i%4===0?'#a32f21':'#db3927'));});
+  tails.push(flag);
+ }
+ const hand=parts.armL,tool=group(hand);
+ batch(tool,p=>{
+  p(-4.35,1.35,-4.8,1.25,3.5,1.2,old);p(-4.35,3.1,-4.9,2.1,.8,1.65,brass);
+  p(-4.35,5.7,-4.75,.84,4.6,1.2,'#b8c4bf');p(-4.35,6.4,-4.1,.93,4.2,.5,'#ffedc3');
+  p(-4.35,8.5,-4.06,.6,1.8,.4,'#b8c4bf');
+ });
+ function pose(p,t,slot=0,turn=0){
+  const phase=t*(p.dash>0?16:p.working?7:5.2)+slot*2.1;
+  const kick=sin(phase*1.48),reach=cos(phase),dir=p.dir;
+  const moving=min(1,Math.hypot(p.vx,p.vy)/130);
+  const tilt=p.working?.69:.99+moving*.26+.06*sin(phase)+max(-1.30,min(1.32,p.pitch))*.88;
+  root.rotation.z=-dir*tilt*(1-turn);
+  rig.rotation.y=dir*(.56+.22*moving+.056*reach)*(1-turn)+(dir*PI+(slot ? .22 : -.44))*turn;
+  rig.rotation.x=-.09+.065*kick;
+  parts.head.rotation.z=dir*(.42+.22*moving)*(1-turn);
+  parts.head.rotation.x=-.20+.055*reach;
+  for(const n of [-1,1]){
+   const arm=n>0?parts.armR:parts.armL,leg=n>0?parts.legR:parts.legL;
+   arm.rotation.x=p.working?(n===-1?-1.13+.86*reach:-1.12):
+    p.dash>0?-2.77:-1.36+reach*n*(.70+.6*moving);
+   arm.rotation.z=n*(.41+.26*sin(phase+.82*n));
+   arm.scale.y=p.working?1.09:1.15+.12*n*reach;
+   arm.rotation.y=n*.1;
+   leg.rotation.x=n*(.19+.45*moving)*kick+(p.working?.55:.15);
+   leg.rotation.z=n*(.16+.05*reach);
+  }
+  tails.forEach((a,i)=>{a.rotation.x=.45+.3*sin(phase*.6+i*1.4);a.rotation.z=.1+.13*kick;});
+  tool.visible=p.working;
+ }
+ // Keep the tricorn and the red sash readable against stained wood.
+ root.traverse(m=>{if(m.instanceColor)for(let i=0;i<m.instanceColor.array.length;i++)m.instanceColor.array[i]*=1.45;});
+ return {root,pose,id};
+}
+function shark(parent,index){
+ const root=group(parent),body=group(root),tail=group(body),jaw=group(body),fin=group(body);
+ root.name='Reef shark';tail.position.x=-54;jaw.position.set(48,-4,0);fin.position.set(5,0,9);
+ const dark=index?'#172532':'#192b40',back=index?'#374248':'#354960',spot=index?'#596369':'#526f80';
+ const mid=index?'#798181':'#779398',white='#d5cda8',light='#ebe0bf';
+ batch(body,p=>{
+  // Separate rows form a stepped, tapered snout and a broad shoulder.
+  for(let j=-15;j<=18;j++){
+   const x=j*4+8,u=(x-7)/77;
+   const r=round(5+17*max(0,1-u*u)**.72)*min(1,(x+84)/48);
+   const depth=round(r*.76),bottom=-r*.73;
+   if(x>49){
+    p(x,0,-1,4.1,depth*1.8,r*.56,mid);
+    if(x<74)p(x,0,r*.56-1,4.1,depth*1.45,max(1,r*.32),back);
+    p(x,0,-3,4.1,depth*1.67,2.15,white);
+    if(j%2===0){p(x,0,-6,2,depth*1.44,3,light);p(x,0,-7,1,depth,1,white);}
+   }else{
+    p(x,0,bottom,4.1,depth*1.46,r*.39,white);
+    p(x,0,-r*.45,4.1,depth*1.82,r*.59,mid);
+    p(x,0,.11*r,4.1,depth*2,r*.51,spot);
+    p(x,0,.56*r,4.1,depth*1.72,r*.37,back);
+    p(x,0,.9*r,4.1,depth*1.3,1.8,dark);
+    if(j>-9&&j<1)for(let a=0;a<4-j%3;a++)p(x-a,depth+1,r*.72-a*2,2.1,1.6,2.3,back);
+   }
+  }
+  for(let i=0;i<10;i++)p(-8-i*1.18,0,16+i*2.7,30-i*2.8,9-i*.62,3.4,i>7?dark:back);
+  for(const side of [-1,1]){
+   for(let j=0;j<4;j++)for(let l=0;l<5;l++)
+    p(22+j*5-l*.68,side*(17-l*.24),7-l*2.6,1.5,1.7,3,ink);
+   p(55,side*12,4,7,3,6,ink);p(56,side*13,5,4,2.2,4,'#ce9042');p(56,side*14,5,2.5,1.45,3,ink);p(57,side*14.5,7,1.2,1.2,1.4,light);
+   p(74,side*7,2,4,2,1,ink);
+   p(55,side*6,-9,16,6,6,'#641f28');
+  }
+ });
+ batch(fin,p=>{for(let i=0;i<10;i++)p(4-i*2.68,6+i*1.65,-6-i*2.4,24-i*2.17,4.4,4.7,i>7?dark:back);});
+ batch(tail,p=>{
+  for(let j=0;j<8;j++){
+   p(-j*4,0,-5,4.5,14-j,11-j*.44,back);
+   p(-j*4,0,-6.3,4.5,9-j*.52,2.4,mid);
+  }
+  for(const s of [-1,1])for(let j=0;j<(s>0?11:7);j++)
+   p(-26-j*1.85,0,j*s*2.78-3,18-j*1.36,6,4.5,j>6?dark:back);
+ });
+ batch(jaw,p=>{
+  for(let j=0;j<8;j++){
+   p(j*4,0,-10+j*.27,4.25,20-j,4,white);
+   p(j*4,0,-7+j*.27,4.25,19-j,2,'#924331');
+   if(j%2)p(j*4,0,-5+j*.27,2.25,16-j,2.4,light);
+  }
+ });
+ function pose(h,t){
+  const warn=h.mode==='warn',bite=h.mode==='strike',beat=t*(bite?12:warn?7:4.7)+index*3;
+  body.rotation.y=sin(beat)*.16;
+  body.rotation.z=-h.angle*h.dir;
+  tail.rotation.y=sin(beat-1)*.75;tail.rotation.z=.055*sin(beat*.59);
+  jaw.rotation.z=warn?-.25:bite?-.39+.17*sin(beat):.13+.04*cos(beat*.5);
+  fin.rotation.x=.32+.2*cos(beat*.72);
+  root.scale.set(h.dir*h.size,h.size,h.size);
+  root.position.set(h.x,-h.y,6);
+ }
+ return {root,pose};
+}
+function loot(parent,q){
+ const a=group(parent);
+ a.position.set(q.x,-q.y,0);a.name=q.name;
+ batch(a,p=>{
+  if(q.kind==='chest'){
+   p(0,0,-16,48,29,6,tar);p(0,0,-12,46,28,17,old);
+   for(let i=0;i<3;i++)p(0,14,-11+i*5,45,2,4.22,i===0?oak:warm);
+   for(let j=0;j<5;j++)p(0,0,4+j*2.8,47,30-j*j,2.94,j<2?'#8b3e25':'#be6231');
+   for(const s of [-1,1]){
+    p(16*s,0,-14,5,32,26,iron);p(16*s,0,12,5,26,3,brass);p(16*s,0,15,5,16,2.4,gold);
+    p(16*s,16,-13,3,2,25,brass);
+    for(const y of [-10,-2,8])p(16*s,17,y,1.9,1.6,1.9,glint);
+   }
+   p(0,16,2,49,1.9,3.2,gold);p(0,17,-6,9,3,12,brass);p(0,19,-4,7,1,9,gold);
+   p(0,20,-1,3,1.5,4,ink);p(0,20,-3,1.2,1.5,3,ink);
+  }else if(q.key==='shrimp'){
+   // Bent willow hoops, a split cane lid and the catch behind the net.
+   p(0,0,-17,46,27,6,old);p(0,0,-12,39,21,24,'#543d2c');
+   for(const j of [-1,0,1]){
+    const h=3-abs(j)*6;
+    p(j*10,12,h-6,11,7,9,'#cb4026');
+    p(j*10-1,16,h,7,3,4,'#ff9662');
+    p(j*10+5,14,h-8,6,5,5,'#e8612a');
+   }
+   for(let i=-3;i<=3;i++){
+    const top=14-abs(i)*2;
+    p(6*i,17,-14,2.4,2.6,top+14,rope);
+    p(6*i,0,top,6.4,33,4,i%2?warm:rope);
+   }
+   for(const h of [-14,-3,6])p(0,18,h,44,2.5,2.6,h===-3?oak:'#e2ac59');
+   p(0,0,17,18,14,3,tar);p(0,0,19,22,16,2,rope);
+  }else if(q.kind==='crate'){
+   p(0,0,-18,39,32,37,old);
+   for(let j=-2;j<=2;j++)p(j*6.8,16,-16,6.3,2,32,j%2?warm:'#c57538');
+   for(const s of [-1,1]){
+    p(0,0,s*17-2,41,36,4.5,oak);p(s*17,0,-18,4,38,36,brass);
+    p(0,19,s*17,42,2,1.8,'#f7c675');
+    for(const y of [-17,16])p(s*17,20,y,2,1.7,2,iron);
+   }
+   for(let i=-7;i<=7;i++)p(i*2.1,18,i*2-2,4.6,2.7,4.5,'#97512c');
+  }else if(q.kind==='shell'){
+   for(let i=-6;i<=6;i++){
+    const y=round(6*sin(i*.26+1.57));
+    p(i*3.1,-5,-1,3.2,5,8+y*2,i%2?'#e38c6a':'#f6bc88');
+    p(i*3.1,-5,8+y*2,3.35,6,2,'#ffdeb3');
+    p(i*3,0,-12+abs(i)*.78,3.1,26,6,'#d26c55');
+    p(i*3,13,-9+abs(i)*.86,3.1,3,2.7,'#ffe7b1');
+   }
+   p(0,6,-5,14,13,10,'#80b9b5');p(0,6,-3,12,14,11,'#f7edcd');p(0,6,7,8,10,2,'#fdf5dc');p(-2.6,13,3,4,2,4,'#ffffff');
+  }else{
+   for(let j=-8;j<=8;j++)p(j*2,0,-15,2.1,25,10+8*cos(j*.6),j%2?'#535d56':'#767862');
+   const jade=q.key==='jade',body=jade?'#25856b':'#b83830',cut=jade?'#50cc8c':'#ff7740';
+   for(let j=0;j<7;j++)p(0,1,-7+3*j,24-abs(4-j)*3.5,16-abs(j-4),3.1,j<4?body:cut);
+   for(const y of [-5,11])p(0,2,y,23,18,3,brass);
+   p(-4,10,3,4,2,5,'#ffd97c');p(0,1,14,10,10,2.3,glint);
+   for(let j=0;j<7;j++)p(5+j*3,10,-7+cos(j*.7)*3,4,2,3,j%2?gold:brass);
+  }
+ });
+ return a;
+}
+return {swimmer,shark,loot};
+})();

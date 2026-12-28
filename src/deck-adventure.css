@@ -1,7 +1,7 @@
 body.captain-hud #morning-box{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:min(850px,94vw);max-width:94vw;max-height:82vh;overflow:auto;box-sizing:border-box;padding:20px;box-shadow:0 20px 100px #001923cc;border:1px solid #bca26c;background:#102d3af7}
 #morning-box h2{margin:0 0 8px;color:#f5dfac;font-size:24px}#morning-box p{line-height:1.6}#morning-box .card-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 #morning-box .plan-card{display:flex;flex-direction:column;text-align:left;border:1px solid #779295;background:#214653;color:#f9e8bf;padding:10px;border-radius:12px;transition:transform .2s,background .2s;animation:deal .45s both}
-#morning-box .plan-card:nth-child(2){animation-delay:.08s}#morning-box .plan-card:nth-child(3){animation-delay:.16s}#morning-box .plan-card:hover:enabled{transform:translateY(-5px);background:#305967}#morning-box svg:not(.page-cue){width:100%;max-height:180px}#morning-box h3{margin:10px 0 5px;font-size:18px}#morning-box small{line-height:1.6;display:block}#morning-box button:disabled{opacity:.45;cursor:not-allowed}
+#morning-box .plan-card:nth-child(2){animation-delay:.08s}#morning-box .plan-card:nth-child(3){animation-delay:.16s}#morning-box .plan-card:hover:enabled{background:#305967}#morning-box svg:not(.page-cue){width:100%;max-height:180px}#morning-box h3{margin:10px 0 5px;font-size:18px}#morning-box small{line-height:1.6;display:block}#morning-box button:disabled{opacity:.45;cursor:not-allowed}
 #morning-box .event-layout{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:center}#morning-box .event-actions{display:flex;gap:10px;margin-top:15px}#morning-box .event-actions button{flex:1;color:#ffe9b5;background:#345c63;border:1px solid #97b4a3;border-radius:8px;line-height:1.6}#morning-close{float:right;background:transparent;color:#c8dadd;border:0}
 #morning-box .plan-card{height:auto;min-width:0;align-items:stretch;justify-content:flex-start;gap:6px}#morning-box svg:not(.page-cue),#catch-grid svg,#catch-detail svg,#catch-result svg{height:auto;stroke:none;flex-shrink:0;display:block}#morning-box .event-actions button{height:auto;min-height:70px;display:block}#catch-grid button{height:auto;display:block;min-width:0}#catch-book-open{height:auto;margin-top:10px}#fish-box>button{display:inline-flex;margin:3px 4px 0 0}#catch-result svg{max-height:85px}
 #catch-book header{pointer-events:auto;height:auto;width:auto;inset:auto;transform:none;box-shadow:none;z-index:auto}#catch-book{overflow:auto}#catch-grid button svg{height:90px}#catch-result{min-height:60px}
@@ -28,3 +28,12 @@ body.fishing-mode #fishing-caption{top:76px}
 body.fishing-mode #speech.radio{top:128px!important}
 /* Rare catch banner hint in the result card. */
 #catch-result .rare-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#b8473a;color:#ffe9b0;font-size:11px}
+
+#morning-timer{display:flex;align-items:center;gap:12px;color:#f7dfac;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#morning-timer progress{border:0;appearance:none;height:6px;min-width:0;flex:1;overflow:hidden;border-radius:4px;background:#51666b;accent-color:#f4c677}
+#morning-timer progress::-webkit-progress-bar{background:#51666b}
+#morning-timer progress::-webkit-progress-value{background:#f4c677;border-radius:4px}
+#morning-dialogue .dialogue-caption:has(#morning-timer){display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:5px;min-width:min(260px,calc(100vw - 82px));background:#102d39ee}
+#morning-dialogue #morning-timer{grid-column:1/-1;min-width:0;letter-spacing:normal;font-size:11px;font-weight:500;pointer-events:none}
+#morning-dialogue #morning-timer progress{width:80px}
+@media(max-width:520px){#morning-timer{gap:6px;font-size:11px}}

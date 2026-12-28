@@ -1,42 +1,63 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],report={checks:[]};
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],report={checks:[]};
  page.on('pageerror',e=>errors.push(e.stack));
  try{
-  await page.goto(process.env.JOURNAL_URL||pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);
-  await page.evaluate(()=>{DeckDemo.voyage.chance=0;DeckDemo.life.scale=0;DeckDemo.routine.meeting.phase='done';DeckDemo.routine.meeting.day=1;DeckDemo.routine.illnessChance=0;DeckDemo.routine.fallChance=0;});
+  fs.mkdirSync('artifacts',{recursive:true});
+  page.setDefaultTimeout(8000);
+  const url=new URL(process.env.JOURNAL_URL||pathToFileURL(path.resolve('decks.html')));
+  url.searchParams.set('sandbox','1');url.searchParams.set('seed','132');
+  await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo);
+  await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
+  const contracts=await page.evaluate(()=>{
+   const d=DeckDemo;d.life.scale=0;d.routine.meeting.phase='done';d.routine.illnessChance=d.routine.fallChance=0;
+   d.social.state.enabled=false;d.advance(15);d.shore.go('board');d.advance(35);
+   const cargo=d.ports.accept('cargo'),fish=d.ports.accept('fish');
+   // Isolate delivery, mission-specific attackers are exercised in the campaign tests.
+   const shipment=d.ports.contracts().find(m=>m.id==='cargo');
+   if(shipment)shipment.spawned=shipment.enemies;
+   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+   d.shore.recall();d.advance(95);
+   return [cargo,fish,d.ports.state.phase,shipment?.sealed,d.life.stock.cargo,d.ports.state.gold];
+  });
+  assert.deepEqual(contracts.slice(0,4),[true,true,'awaiting',10]);
   await page.locator('#journal-open').click();await page.locator('#journal-tab-mission').click();
-  assert.match(await page.locator('#mission-stock').textContent(),/20 箱/);
+  assert.match(await page.locator('#journal-mission').textContent(),/封存货物 10 箱/);
   await page.screenshot({path:'artifacts/journal-mission-desktop.png'});
-  await page.locator('#mission-chart').click();await page.screenshot({path:'artifacts/journal-map-desktop.png'});
-  const clickPoint=await page.evaluate(()=>{const s=DeckDemo.sailing,scale=Math.min(.075,...DeckDemo.journal.points.map(p=>Math.min(300/Math.max(1,Math.abs(p.east-s.east)),195/Math.max(1,Math.abs(p.north-s.north))))),r=document.querySelector('#chart').getBoundingClientRect();return {x:(350+(1300-s.east)*scale)*r.width/700,y:(250-(700-s.north)*scale)*r.height/500}});
-  await page.locator('#chart').click({position:clickPoint});assert.equal(await page.evaluate(()=>DeckDemo.journal.state.target.id),'custom');await page.locator('#chart-cancel').click();assert.equal(await page.evaluate(()=>DeckDemo.journal.state.target),null);
-  await page.locator('#chart-to-b').click();
+  const abandon=page.locator('#journal-abandon-fish');
+  await abandon.click();assert.match(await abandon.textContent(),/确认放弃/);
+  assert.equal(await page.evaluate(()=>DeckDemo.ports.contracts().length),2);
+  await abandon.click();assert.deepEqual(await page.evaluate(()=>DeckDemo.ports.contracts().map(m=>m.id)),['cargo']);
+  await page.locator('#journal-contracts').click();await page.screenshot({path:'artifacts/journal-map-desktop.png'});
+  assert.equal(await page.locator('#chart-panel [id*=abandon],#chart-cancel').count(),0);
+  await page.locator('[data-route=b]').click();
   assert.equal(await page.evaluate(()=>DeckDemo.journal.state.target.id),'b');
-  await page.locator('#chart-panel .management-header button').click();
-  const trace=[];
-  for(let i=0;i<45;i++){
-   trace.push(await page.evaluate(()=>{DeckDemo.advance(10);return {time:DeckDemo.sailing.time,n:DeckDemo.sailing.north,e:DeckDemo.sailing.east,speed:DeckDemo.sailing.speed,heading:DeckDemo.sailing.heading,dist:DeckDemo.journal.distance(),status:DeckDemo.journal.state.status,mission:DeckDemo.journal.state.mission.status,sail:DeckDemo.orders.sail,pending:DeckDemo.orders.pending,queue:DeckDemo.orders.queue,contacts:DeckDemo.navigation.contacts}}));
-   if(trace.at(-1).mission==='completed')break;
-  }
-  report.trace=trace;console.log(JSON.stringify(trace));
-  assert.equal(trace.at(-1).mission,'completed','real simulation must reach B and deliver');
-  assert.equal(await page.evaluate(()=>DeckDemo.life.stock.cargo),10);
-  assert.equal(await page.evaluate(()=>DeckDemo.journal.deliver()),false);
-  assert.equal(await page.evaluate(()=>DeckDemo.life.stock.cargo),10);
-  assert.equal(trace.at(-1).contacts,0,'default route avoids reefs');
-  report.checks.push('map water click and cancellation; real helmsman + sail crew reach B, reduce speed, deliver exactly 10 crates once, no reef contact');
-  await page.evaluate(()=>{DeckDemo.life.seconds=86390;DeckDemo.life.scale=120;DeckDemo.advance(1)});
+  await page.locator('#journal-open').click();await page.locator('#journal-tab-mission').click();
+  await page.locator('#journal-cancel').click();assert.equal(await page.evaluate(()=>DeckDemo.journal.state.target),null);
+  await page.locator('#journal-contracts').click();await page.locator('[data-route=b]').click();
+  const result=await page.evaluate(()=>{
+   const d=DeckDemo;d.advance(300);
+   const canDock=d.ports.canDock();if(canDock)d.ports.dock();d.advance(430);
+   const here=d.ports.state.docked;
+   d.shore.go('board');d.advance(35);
+   const delivered=d.ports.deliver('cargo'),duplicate=d.ports.deliver('cargo');
+   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+   return {canDock,here,delivered,duplicate,contacts:d.navigation.contacts,completed:d.ports.state.completed.map(m=>m.id),stock:d.life.stock.cargo,gold:d.ports.state.gold};
+  });
+  report.delivery=result;console.log(result);
+  assert.deepEqual(result,{canDock:true,here:'b',delivered:true,duplicate:false,contacts:0,completed:['cargo'],stock:contracts[4],gold:contracts[5]+650});
+  report.checks.push('confirm individual abandonment and cancel a course in the log, select Iron Bay again, deliver 10 sealed crates at the board once');
+  await page.evaluate(()=>{DeckDemo.shore.recall();DeckDemo.advance(95);DeckDemo.life.seconds=86390;DeckDemo.life.scale=120;DeckDemo.advance(2);DeckDemo.life.scale=0;});
   await page.locator('#journal-open').click();await page.locator('#journal-tab-log').click();await page.locator('#journal-older').click();
-  assert.match(await page.locator('#journal-events').textContent(),/完成 A → B/);assert.match(await page.locator('#journal-events').textContent(),/本日航程/);
+  assert.match(await page.locator('#journal-events').textContent(),/委托完成：封蜡下的贵重货箱/);assert.match(await page.locator('#journal-events').textContent(),/本日航程/);
   await page.screenshot({path:'artifacts/journal-daily-desktop.png'});await page.locator('#captain-log-close').click();
   for(const [width,height]of [[320,568],[390,844],[844,390]]){
    await page.setViewportSize({width,height});
-   const buttons=await page.locator('#bottom-nav>button').evaluateAll(bs=>bs.filter(b=>!b.hidden).map(b=>({id:b.id,x:b.getBoundingClientRect().x,right:b.getBoundingClientRect().right,width:b.getBoundingClientRect().width})));
+   const buttons=await page.locator('#bottom-nav>button').evaluateAll(bs=>bs.filter(b=>b.getClientRects().length).map(b=>({id:b.id,x:b.getBoundingClientRect().x,right:b.getBoundingClientRect().right,width:b.getBoundingClientRect().width})));
    for(const b of buttons)assert.ok(b.x>=0&&b.right<=width&&b.width>=40,JSON.stringify(b));
    await page.locator('#journal-open').click();await page.locator('#journal-tab-mission').click();await page.screenshot({path:'artifacts/journal-'+width+'.png'});
    assert.ok(await page.locator('#journal-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.locator('#captain-log-close').click();
-   await page.locator('#map-open').click();await page.screenshot({path:'artifacts/journal-map-'+width+'.png'});assert.ok(await page.locator('#chart-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.locator('#chart-panel .management-header button').click();
+   await page.locator('#map-open').click();await page.screenshot({path:'artifacts/journal-map-'+width+'.png'});assert.ok(await page.locator('#chart-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.locator('#chart-close').click();
   }
   report.checks.push('daily pagination, completed mission, 320/390 portrait and 844 landscape controls');assert.deepEqual(errors,[]);report.ok=true;
  }catch(e){report.failure=e.stack;report.errors=errors;await page.screenshot({path:'artifacts/journal-failure.png'});throw e}finally{fs.writeFileSync('artifacts/journal-browser'+(process.env.JOURNAL_URL?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close()}

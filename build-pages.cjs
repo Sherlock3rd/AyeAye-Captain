@@ -12,12 +12,16 @@ const extension={'image/webp':'webp','image/png':'png','audio/mpeg':'mp3'};
 const assets=/data:(image\/webp|image\/png|audio\/mpeg);base64,([A-Za-z0-9+/]+=*)/g;
 function render(name,source,put){
  const sizes=new Map();
+ function asset(file,ext){
+  const id=createHash('sha256').update(file).digest('hex').slice(0,20);
+  const url='media/'+id+'.'+ext;
+  put(url,file);
+  return url;
+ }
  let html=source.replace(/\r\n/g,'\n').replace(assets,(_,type,data)=>{
   const file=Buffer.from(data,'base64');
-  const id=createHash('sha256').update(file).digest('hex').slice(0,20);
-  const url='media/'+id+'.'+extension[type];
+  const url=asset(file,extension[type]);
   if(type==='image/png')sizes.set(url,[file.readUInt32BE(16),file.readUInt32BE(20)]);
-  put(url,file);
   return url;
  });
  html=html.replaceAll('href="../decks.html"','href="index.html"')
@@ -28,6 +32,10 @@ function render(name,source,put){
   .replaceAll('href="docs/fte-design-v052.html','href="fte.html')
   .replaceAll('href="fte-design-v052.html','href="fte.html');
  if(name==='index.html'){
+  // The parent and every practice frame use this same stylesheet.
+  // Leave the standalone game self-contained and cache it only on Pages.
+  html=html.replace(/<style>([\s\S]*?)<\/style>/,(_,css)=>
+   '<link rel="stylesheet" href="'+asset(Buffer.from(css),'css')+'">');
   const cast=JSON.parse(html.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
   html=html.replace('id="game-loading"','id="game-loading" data-faces="'+cast.captain+' '+cast.helm+'"');
  }

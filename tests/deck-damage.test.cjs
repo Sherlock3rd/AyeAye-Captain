@@ -377,3 +377,15 @@ test('Pre-impact tracer has no damage; world-space debris floats, expires, and r
   assert.equal(shell.visible,false);
   assert.equal(debris.visible,false);
 });
+
+test('the galley lesson stays at the stove, while independent fires still spread',()=>{
+ const {ship,site}=setup(),id=ship.igniteGalley();
+ assert.ok(id);assert.equal(ship.igniteGalley(),null);
+ ship.update(60);
+ const [fire]=ship.state.firePoints;
+ assert.equal(ship.state.fires,1);assert.equal(fire.id,id);assert.equal(fire.deck,2);
+ assert.equal(fire.x,320);assert.equal(fire.z,-22);
+ assert.ok(ship.ignite(site(0,0)));
+ ship.update(16);assert.ok(ship.state.fires>=3);
+ assert.ok(ship.extinguish(id));assert.ok(ship.state.fires>=2);
+});

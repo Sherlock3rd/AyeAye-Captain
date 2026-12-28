@@ -29,7 +29,11 @@ url.searchParams.set('sandbox','1');
   await tick(100);await page.waitForFunction(()=>DeckAudio.state.lastCall==='weigh');
   await page.waitForFunction(()=>!DeckAudio.state.speaking);
   assert.ok(await page.evaluate(()=>played.length===2&&played[0].end<=played[1].start+.02));
-  await page.locator('#harbor-badge').click();await page.locator('[data-route="fishing"]').click();await tick(95);
+  await page.locator('#harbor-badge').click();await page.locator('[data-route="fishing"]').click();
+  // This is an isolated audio check. A live first-encounter lesson would
+  // pause the voice queue while the test checks the twelve order cues.
+  await page.evaluate(()=>{const r=DeckDemo.journal.passage;r.state.leg.spawned=r.active().enemies;});
+  await tick(95);
   await page.evaluate(()=>{if(!document.querySelector('#morning-box').hidden)document.querySelector('#morning-close').click();});
   const orders=['sail0','sail50','sail100','anchor','weigh','ready','fireball','chain','solid','volley','cover','standDown'];
   const results=[];

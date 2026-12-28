@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.goto(process.env.HARBOR_URL||require('url').pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);
   await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;d.advance(30);});
   await page.waitForTimeout(2700);await page.screenshot({path:'artifacts/v030-harbor-a.png'});
-  for(const key of ['board','market','crew','yard','story']){await page.locator('#shore-places summary').click();await page.locator('#shore-go-'+key).click();await page.evaluate(()=>DeckDemo.advance(30));assert.ok(await page.evaluate(key=>DeckDemo.shore.canUse(key),key));if(await page.locator('#port-panel').isVisible())await page.locator('#port-close').click();}
+  for(const key of ['board','market','crew','yard','story']){await page.locator('#shore-go-'+key).click();await page.evaluate(()=>DeckDemo.advance(30));assert.ok(await page.evaluate(key=>DeckDemo.shore.canUse(key),key));if(await page.locator('#port-panel').isVisible())await page.locator('#port-close').click();}
   await page.evaluate(()=>Object.assign(DeckDemo.shoreView.orbit,{panX:230,panZ:30,zoom:3.5,tilt:.65}));await page.waitForTimeout(600);await page.screenshot({path:'artifacts/v030-yard-close.png'});
   for(const id of ['b']){
    await page.locator('#shore-recall').click();await page.evaluate(()=>DeckDemo.advance(100));assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');

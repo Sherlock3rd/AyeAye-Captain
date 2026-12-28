@@ -14,7 +14,7 @@ test('four concurrent contracts: idempotence, independent progress, rewards and 
  assert.equal(fish.caught,3);assert.equal(pirates.defeated.length,3);p.update();assert.equal(fish.caught,3);
  assert.equal(p.deliver('fish'),false);p.state.docked='b';const before=p.state.gold;
  for(const id of ['cargo','fish','pirates','passengers']){assert.ok(p.deliver(id));assert.equal(p.deliver(id),false);}
- assert.equal(p.state.gold,before+1950);assert.equal(p.contracts().length,0);assert.equal(p.state.completed.length,4);assert.equal(f.voyage.state.reserveHunt,false);
+ assert.equal(p.state.gold,before+2070);assert.equal(p.contracts().length,0);assert.equal(p.state.completed.length,4);assert.equal(f.voyage.state.reserveHunt,false);
 });
 test('non-first contracts update at sea and retain pirate reserve independently',()=>{
  const f=fixture(),p=f.ports;for(const id of ['fish','cargo','passengers','pirates'])p.accept(id);

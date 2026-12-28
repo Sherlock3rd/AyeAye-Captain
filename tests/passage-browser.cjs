@@ -1,80 +1,119 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
+/* Visit every connection under the real helm, sails, weather, collision,
+   market and checkpoint systems. SAIL_BACK=1 covers both directions.
+   SAIL_EVADE=1 includes patrols and vessel avoidance in the time budget. */
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const evade=process.env.SAIL_EVADE==='1';
+const A=require('../src/deck-passage.js'),prefix='artifacts/v053-'+(evade?'evade-':'')+(process.env.GAME_URL?'online-':'')+(process.env.SAIL_BACK?'roundtrip-':'');
+fs.mkdirSync('artifacts',{recursive:true});
+const url=new URL(process.env.GAME_URL||require('node:url').pathToFileURL(path.resolve('decks.html')));
+url.searchParams.set('sandbox','1');url.searchParams.set('seed','171');
+const routes=[
+ ['b','bell','palms','tails','red-rock','fangs','crown','return'],
+ ['green','wreck','shell','tails','firs','watch','black-tower','return'],
+ ['green','gull','moon','turtle','anchor','pipes','black-tower','return'],
+ ['b','wreck','shell','turtle','anchor','watch','crown','return'],
+ ['b','wreck','shell','turtle','firs','fangs','crown','return'],
+ ['b','wreck','palms','tails','firs','fangs','crown','return'],
+ ['b','a']
+];
+const report={runs:[],errors:[]};
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
- fs.mkdirSync('artifacts',{recursive:true});
- const report={routes:[],screens:[],errors:[],observations:[]},errors=report.errors,prefix='artifacts/v051-passage-'+(process.env.GAME_URL?'online-':'');
- const url=new URL(process.env.GAME_URL||require('url').pathToFileURL(path.resolve('decks.html')));url.searchParams.set('sandbox','1');
- let page;
- const go=async(code)=>{
-  if(page)await page.close();
-  page=await browser.newPage({viewport:{width:1440,height:900}});
-  await page.addInitScript(require('./kraken-passage.cjs'));
-  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});page.setDefaultTimeout(30000);
-  await page.goto(url.href,{timeout:180000,waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
-  await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;d.advance(15)});
- if(code==='11'||code==='10'){
-  await page.locator('#shore-places summary').click();await page.locator('#shore-go-board').click();await page.evaluate(()=>DeckDemo.advance(35));
-  await page.locator('#port-choice-service').click();await page.locator(code==='11'?'#accept-cargo':'#accept-fish').click();
-  await page.locator('#port-map').click();
-  assert.ok(await page.locator('#passage-choices button').first().isDisabled());
-  if(code==='10')assert.equal(await page.locator('#passage-choices button').count(),1);
-  await page.locator('#chart-panel .management-header button').click();await page.locator('#port-close').click();
- }
- await page.evaluate(()=>{const d=DeckDemo;d.shore.recall();d.advance(90)});await page.waitForFunction(()=>DeckDemo.ports.state.phase==='awaiting')};
- const chart=async()=>{await page.locator('#map-open').click();await page.waitForSelector('#chart-panel[open]')};
+ const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
+ let p;
+ const shot=name=>p.screenshot({path:prefix+name+'.png'});
  try{
- for(const code of ['00','11','10','01']){
-  await go(code);await chart();
-  if(code==='10'){
-   assert.equal(await page.locator('[data-route="wreck"]').count(),0);
-   await page.locator('#passage-release').click();await page.locator('#passage-release').click();
-   assert.equal(await page.locator('#passage-choices button').count(),2);
-  }
-  if(code==='00'){
-   for(const [width,height]of [[1440,900],[320,568],[390,844],[844,390]]){
-    await page.setViewportSize({width,height});await page.waitForTimeout(250);
-    const fit=await page.evaluate(()=>['chart-panel','map-main','passage-choices','map-side'].every(id=>{const el=document.getElementById(id);return el.scrollWidth<=el.clientWidth+2}));
-    await page.screenshot({path:prefix+width+'.png'});assert.ok(fit,'layout '+width);report.screens.push(width);
-   }
-   await page.setViewportSize({width:1440,height:900});
-   const result=await page.evaluate(()=>{const d=DeckDemo,j=d.journal;return [j.select(DeckWorld.ports[1]),j.select(DeckWorld.chartPoint(1000,2700)),j.select(DeckWorld.chartPoint(3950,100)),d.ports.state.phase]});
-   assert.deepEqual(result,[false,false,false,'awaiting']);
-   const box=await page.locator('#chart').boundingBox();await page.mouse.click(box.x+box.width*.52,box.y+box.height*.03);
-   assert.match(await page.locator('#passage-note').textContent(),/无风带/);
-  }
-  const names=[+code[0]?'wreck':'fishing','gate',+code[1]?'trade':'pirates','b'];
-  for(const [i,id]of names.entries()){
-   if(i)await chart();
-   if(i===2&&code==='00')await page.screenshot({path:prefix+'gate.png'});
-   if(i===0&&code==='00'){
-    const box=await page.locator('#chart').boundingBox();
-    const target=await page.evaluate(()=>{
-     const a=DeckPassage,{x,y}=a.project(a.stages[1][0]),span=a.extent.right-a.extent.left;
-     return [(x-a.extent.left)/span,.5-y/span*1000/600+46/600];
-    });
-    await page.mouse.click(box.x+box.width*target[0],box.y+box.height*target[1]);
-   }else await page.locator('[data-route="'+id+'"]').click();
-   assert.equal(await page.locator('#chart-panel').isVisible(),false);
-   const state=await page.evaluate(i=>{const d=DeckDemo,r=d.journal.passage;
-    for(let k=0;k<200;k++){
-     d.advance(5);window.finishSeaEncounter();if(i===3&&d.ports.canDock())d.ports.dock();
-     if(i===3?d.ports.state.docked==='b':!d.journal.state.target)break;
+ for(const [index,ids] of routes.entries()){
+  if(p)await p.close();
+  p=await b.newPage({viewport:{width:1440,height:900}});
+  p.setDefaultTimeout(20000);
+  p.on('pageerror',e=>{report.errors.push(e.message);console.error(e.message)});
+  await p.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
+  await p.waitForFunction(()=>window.DeckDemo);await p.locator('#game-loading').waitFor({state:'hidden'});
+  await p.evaluate(()=>{
+   const d=DeckDemo;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;
+   d.routine.meeting.phase='done';d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;
+   d.advance(15);d.shore.recall();d.advance(92);
+   const j=d.journal,update=j.update;
+   j.update=function(){const was=j.state.arrivals;update();if(was!==j.state.arrivals)window.arrivedAt=d.sailing.time};
+  });
+  const log=[];
+  report.runs.push(log);
+  const itinerary=process.env.SAIL_BACK&&ids.length>2?[...ids,...ids.slice(0,-1).reverse(),'a']:ids;
+  for(const [stage,id] of itinerary.entries()){
+   const node=A.nodes.find(q=>(q.feature||q.id)===id);
+   await p.locator('#map-open').click();
+   if(!index&&!stage){
+    assert.equal(await p.locator('#map-side,#map-encounters,#weather-auto,#passage-release,#chart-cancel').count(),0);
+    assert.equal(await p.locator('#passage-choices [data-route=gate]').count(),0);
+    for(const kind of ['wreck','ruin','harvest'])
+      assert.equal(await p.locator('#passage-choices [data-route^="'+kind+'-"]').count(),2);
+    for(const [width,height]of [[320,568],[390,844],[844,390],[1440,900]]){
+     await p.setViewportSize({width,height});await p.waitForTimeout(200);
+     const rect=await p.locator('#chart-panel').boundingBox();
+     assert.ok(rect.x>=-1&&rect.y>=-1&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,'map fits '+width);
+     for(const sel of ['#chart-target','#chart-weather','#chart-close','[data-route=fishing]']){
+      const box=await p.locator(sel).boundingBox();assert.ok(box&&box.width>0&&box.y>=0&&box.y+box.height<=height+1,sel+' '+width);
+     }
+     await shot('map-'+width);
     }
-    const observations=d.log.filter(e=>e.kind.startsWith('coast-')).map(e=>[e.serial,e.kind,e.name,e.text]);
-    return {path:r.state.path,contacts:d.navigation.contacts,phase:d.ports.state.phase,stage:r.state.stage,status:d.journal.state.status,observations};
-   },i);
-   for(const [serial,kind,name,text] of state.observations)if(!report.observations.some(e=>e.code===code&&e.serial===serial))report.observations.push({code,serial,kind,name,text});
-   console.log(code,id,state.stage,state.status);assert.equal(state.contacts,0);assert.equal(state.stage,i+1);assert.equal(state.path.at(-1),id);
-   if(i===3){assert.equal(await page.evaluate(()=>window.passageEncounters.length),1,'one Kraken per passage');assert.equal(state.phase,'moored');report.routes.push(state.path);if(code==="11"){await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#shore-places summary").click();await page.locator("#shore-go-board").click();await page.evaluate(()=>DeckDemo.advance(35));await page.locator("#port-choice-service").click();await page.locator("#port-deliver").click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.completed[0]?.id),"cargo");report.cargoDelivered=true}}
+    assert.deepEqual(await p.evaluate(()=>{
+     const d=DeckDemo,j=d.journal;
+     return [j.select(DeckPassage.stages.at(-1)[0]),j.select(DeckWorld.lane(400,16000)),j.select(DeckWorld.targets.gate),d.ports.state.phase];
+    }),[false,false,false,'awaiting']);
+   }
+   if(!index&&stage===5)await shot('map-east');
+   await p.locator('[data-route="'+node.id+'"]').click();
+   assert.equal(await p.locator('#chart-panel').isVisible(),false);
+   const result=await p.evaluate(({id,evade})=>{
+    const d=DeckDemo,j=d.journal,r=j.passage,s=d.sailing,ps=d.ports.state,t=s.time,leg=r.state.leg;
+    if(!leg||j.state.target?.id!==id)return {error:'wrong target',id,target:j.state.target,ps:ps.phase};
+    leg.kraken=false;window.arrivedAt=null;
+    let foes=0;
+    if(evade){
+     for(let n=0;n<76&&!d.flood.sinking&&r.state.leg&&window.arrivedAt==null;n++){
+      if(d.duel.active&&!d.duel.result&&!d.duel.tactic&&!d.orders.pending)document.querySelector('[data-order=evade]').click();
+      d.advance(4);foes=Math.max(foes,d.fleet.filter(q=>q.active&&!q.result).length);
+     }
+     d.advance(18);
+    }else{
+     leg.spawned=DeckPassage.link(leg.id).enemies;
+     d.advance(300);
+    }
+    const run={foes,spawned:leg.spawned,id:leg.id,back:leg.back,from:leg.back?DeckPassage.link(leg.id).to.id:r.state.path.at(-2),goal:id,seconds:window.arrivedAt==null?null:+(window.arrivedAt-t).toFixed(1),
+     status:j.state.status,contacts:d.navigation.contacts,distance:Math.round(DeckWorld.dist(s,DeckPassage.byId(id))),speed:+s.speed.toFixed(2),seen:leg.seen};
+    if(!DeckPassage.byId(id).boat&&d.ports.canDock()){
+     run.pilot=d.ports.dock();d.advance(420);
+    }
+    run.place=r.current().id;run.trade=d.ports.canTrade();run.anchored=s.anchored;run.port=ps.docked;
+    run.saved=JSON.parse(localStorage.getItem('ayeaye-departure-v1'))?.port;
+    return run;
+   },{id:node.id,evade});
+   log.push(result);console.log(index,node.name,result.seconds,result.contacts);
+   assert.equal(result.error,undefined,JSON.stringify(result));
+   if(evade)assert.ok(result.foes>0&&result.spawned===A.link(result.id).enemies,JSON.stringify(result));
+   assert.ok(result.seconds!=null&&result.seconds<=300,JSON.stringify(result));
+   assert.equal(result.contacts,0,JSON.stringify(result));assert.equal(result.place,node.id,JSON.stringify(result));
+   assert.equal(result.anchored,true);
+   if(node.boat){
+    assert.equal(result.saved,node.id);assert.equal(result.trade,true);
+    if(index===1&&stage===0)await shot('roadstead');
+   }else{
+    assert.equal(result.port,id);assert.equal(result.pilot,true);
+    if(stage<itinerary.length-1)await p.evaluate(()=>{DeckDemo.shore.recall();DeckDemo.advance(90)});
+   }
+  }
+  if(index===0&&!process.env.SAIL_BACK){
+   await p.reload({waitUntil:'domcontentloaded',timeout:120000});
+   await p.waitForFunction(()=>window.DeckDemo);await p.locator('#game-loading').waitFor({state:'hidden'});
+   const restore=await p.evaluate(()=>[DeckDemo.journal.passage.state.stage,DeckDemo.journal.passage.current().feature,DeckDemo.sailing.anchored,DeckDemo.ports.canTrade()]);
+   assert.deepEqual(restore,[8,'return',true,true]);await shot('landfall');
   }
  }
- await go();await chart();
- const box=await page.locator('#chart').boundingBox();await page.mouse.click(box.x+box.width*.17,box.y+box.height*.50);
- assert.equal(await page.evaluate(()=>DeckDemo.journal.state.target?.id),'custom');
- const boundary=await page.evaluate(()=>{const d=DeckDemo,r=d.journal.passage;d.advance(36);d.journal.cancel();Object.assign(d.sailing,DeckWorld.chartPoint(2900,-3000));d.advance(.1);const p=DeckPassage.project(d.sailing);return [r.state.stage,p.x<=r.bounds().right+.01,Math.abs(p.y)<=DeckPassage.halfWidth(p.x)+.01]});
- assert.deepEqual(boundary,[0,true,true]);report.boundary=boundary;
- assert.ok(report.observations.length>0,'No landmark was recognised across four voyages');
- assert.deepEqual(errors,[]);report.ok=true;
- }finally{fs.writeFileSync(prefix+'browser.json',JSON.stringify(report,null,2));await browser.close();}
+ const measured=report.runs.flat();
+ assert.equal(new Set(measured.map(e=>e.id)).size,A.links.length);
+ if(process.env.SAIL_BACK)assert.equal(new Set(measured.filter(e=>e.back).map(e=>e.id)).size,A.links.length);
+ console.log({edges:A.links.length,runs:measured.length,slowest:Math.max(...measured.map(e=>e.seconds))});
+ assert.deepEqual(report.errors,[]);
+ }catch(err){await shot('passage-failure');throw err;}
+ finally{fs.writeFileSync(prefix+'passage.json',JSON.stringify(report,null,2));await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

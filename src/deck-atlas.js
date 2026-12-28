@@ -1,16 +1,14 @@
-/* Fixed sailing chart. The same projection drives hull limits, drawing and picking. */
-window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
+/* The chart shows the player's position, current goal and outlook.
+   Traffic, detection radii and combat information stay off the map. */
+window.DeckAtlas=function({map,journal,ports,motion}){
  const $=id=>document.getElementById(id),A=DeckPassage,r=journal.passage,canvas=$('chart');
- const axis=Math.atan2(DeckWorld.ports[1].east,DeckWorld.ports[1].north);
- const width=1000,height=600,scale=width/(A.extent.right-A.extent.left);
- canvas.width=2*width;canvas.height=2*height;
- canvas.setAttribute('aria-label','东行海图。由晨潮港向右航行，经双灯海峡抵达铁湾港。下方按钮可选择本段航标。');
- const g=canvas.getContext('2d'),px=x=>(x-A.extent.left)*scale,py=y=>height/2-y*scale;
- const at=p=>{const {x,y}=A.project(p);return [px(x),py(y)]};
- const panel=document.createElement('section');panel.id='passage';
- panel.innerHTML='<div id="passage-head"><b></b><span></span></div><div id="passage-choices"></div><div id="passage-note" role="status"></div><div id="passage-job"></div><button id="passage-release" hidden>放弃委托</button>';
- $('map-main').append(panel);
- const gold='#ffdc87',mint='#80f2d0',ink='#092b36',paper='#e1e6cf';
+ const world=DeckWorld,wrap=$('map-layout'),buttons=$('passage-choices'),jobs=ports.expeditions;
+ const width=1500,height=710,axis=Math.atan2(world.lane(1,0).east,world.lane(1,0).north);
+ const at=p=>{const {x,y}=A.project(p);return [89+1322*x/A.length,height/2-y*.0237];};
+ const gold='#ffd382',mint='#77f9d8',ink='#092c34',paper='#d9e9cf';
+ canvas.width=width*2;canvas.height=height*2;
+ let g=canvas.getContext('2d',{alpha:false}),paperLayer=null;
+ g.scale(2,2);g.lineJoin=g.lineCap='round';
  function line(points,color,w=1,dash=[],fill){
   g.beginPath();for(const [i,[x,y]] of points.entries())i?g.lineTo(x,y):g.moveTo(x,y);
   if(fill){g.closePath();g.fillStyle=fill;g.fill()}
@@ -20,29 +18,11 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
   g.beginPath();g.arc(x,y,r,0,2*Math.PI);
   if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke()}
  }
- function label(t,x,y,color,size=19,align='center'){
-  g.font='600 '+size+'px "Microsoft YaHei",sans-serif';g.textAlign=align;g.textBaseline='middle';
-  g.lineWidth=5;g.strokeStyle='#0c2833';g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y);
+ function label(t,x,y,color,size=17,align='center',weight=600){
+  g.font=weight+' '+size+'px "Microsoft YaHei",sans-serif';g.textAlign=align;g.textBaseline='middle';
+  g.lineWidth=4;g.strokeStyle='#09272bea';g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y);
  }
- function vessel(p,color){
-  const [x,y]=at(p),outside=x<0||x>width||y<0||y>height;
-  g.save();g.translate(Math.min(width-18,Math.max(18,x)),Math.min(height-18,Math.max(18,y)));
-  if(outside)circle(0,0,15,ink,color,1);
-  g.rotate(outside?Math.atan2(y-height/2,x-width/2):(p.heading||0)*Math.PI/180-axis);
-  line([[17,0],[-12,9],[-7,0],[-12,-9]],ink,2,[],color);g.restore();
- }
- // Keep the island silhouettes in the same orientation as the ship view.
- // Chart symbols are ink drawings of the 3D landmarks, never route buttons.
  const glyphs=new Map();
- const coasts=DeckWorld.islands.map(q=>{
-  // Enlarged cartographic symbols keep distant landmarks legible.
-  const [x,y]=at(q),radius=q.port?25:15;
-  const rim=Array.from({length:60},(_,i)=>{
-   const a=i*Math.PI/30,k=DeckWorld.coast(q,a)*radius*(q.port==='b'?-1:1);
-   return [k*Math.cos(a-axis),k*Math.sin(a-axis)];
-  });
-  return {q,x,y,radius,rim};
- });
  function landmark(id){
   const dark='#17383b',light='#fff1c9',sun='#f2b555',red='#d66c46',green='#75b572';
   const draw=(d,fill=light,stroke=dark,w=1.9)=>{
@@ -121,149 +101,250 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
     circle(0,-11,4,green,dark,1.8);circle(0,1,8.5,sun,dark,1.8);ink('M-3 -2 L2 -4 L5 1 L1 5 L-4 3Z');break;
   }
  }
- function drawCoasts(){
-  const compact=canvas.clientWidth<650;
-  for(const {q,x,y,radius,rim} of coasts){
-   g.save();g.translate(x,y);g.lineJoin=g.lineCap='round';
-   for(const [f,color,stroke]of [[1.22,'#6dd6b734',null],[1.08,'#5abeaf4a','#84d5c2a0'],[1,'#e2c383','#ffdd9f'],[.78,'#6f9c75',null],[.55,'#497963',null]]){
-    g.save();g.scale(f,f);line(rim,stroke,1.2/f,[],color);g.restore();
+ function relief(){
+  // Height samples form depth contours between the island shelves. Cache
+  // the engraving once so a course update only costs a small canvas blit.
+  const field=document.createElement('canvas');field.width=width;field.height=height;
+  const ctx=field.getContext('2d'),data=ctx.createImageData(width,height),pixels=data.data;
+  const islands=A.nodes.map(at);
+  let seed=531;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const values=new Float32Array(width*height);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const X=x+8*Math.sin(y*.057+x*.021)+5*Math.sin(x*.113-y*.071);
+   const Y=y+7*Math.cos(x*.061-y*.031)+4*Math.sin(y*.094+x*.046);
+   let d=0;
+   for(let i=0;i<islands.length;i++){
+    const q=islands[i],dx=X-q[0],dy=Y-q[1];
+    if(Math.abs(dx)<228&&Math.abs(dy)<170)d+=4900/(4300+.76*dx*dx+1.22*dy*dy);
    }
-   const factor=q.port?1:.76;
-   g.scale(factor,factor);
-   if(!q.port)landmark(q.feature);
+   const l=d*6.7+.49*Math.sin(x*.018+y*.027)+.74*Math.cos(y*.024-x*.019)+.42*Math.sin(X*.059+Y*.035)+.09*Math.cos(x*.143-y*.136);
+   const index=y*width+x;
+   values[index]=l;
+   const contour=+(y&&x&&(Math.floor(values[index-1])!==Math.floor(l)||Math.floor(values[index-width])!==Math.floor(l)));
+   const edge=Math.min(1,Math.min(x,y,width-x,height-y)/48);
+   const grain=(rand()-.5)*7+contour*9-(1-edge)*7;
+   const lum=Math.min(1,Math.max(0,l*.087));
+   pixels[4*index]=8+17*lum+grain;pixels[4*index+1]=35+51*lum+grain;pixels[4*index+2]=43+43*lum+grain;pixels[4*index+3]=255;
+  }
+  ctx.putImageData(data,0,0);g.drawImage(field,0,0);
+  for(let x=30;x<width;x+=90)line([[x,0],[x,height]],'#a2d0bc1b',.9);
+  for(let y=40;y<height;y+=90)line([[0,y],[width,y]],'#a2d0bc1b',.9);
+  for(let i=0;i<230;i++){
+   const x=rand()*width,y=rand()*height;
+   line([[x-6,y+1],[x-3,y-1],[x,y+1],[x+3,y-1],[x+6,y+1]],'#b2d5c029',1);
+  }
+  // Delimit the calm perimeter only. Internal branch dividers are currents.
+  g.strokeStyle='#c0c29f70';g.lineWidth=1;g.setLineDash([4,7]);g.strokeRect(30,18,width-60,height-36);g.setLineDash([]);
+  for(let x=42;x<width-36;x+=15){
+   const l=x%75===42?8:3;
+   line([[x,0],[x,l]],'#adbf9d77');line([[x,height],[x,height-l]],'#adbf9d77');
+  }
+  for(const y of [19,height-18])label('外 缘 无 风 带',width/2,y,'#87a89a',13,'center',400);
+  for(const c of A.currents){
+   const [x,y]=at(c);g.save();g.translate(x,y);g.scale(1,.76);
+   for(let i=0;i<4;i++){
+    const path=[];
+    for(let j=0;j<=46;j++){
+     const t=j/46,k=3+21*t*t,a=3.8*t+i*Math.PI/2;
+     path.push([Math.cos(a)*k,Math.sin(a)*k]);
+    }
+    line(path,'#5caab3a0',1.7);
+   }
    g.restore();
-   if(!q.port&&!compact){
-    const above=y<300;
-    const note=y+(above?-1:1)*(radius+14);
-    label(q.name,x,note,'#c6d9c3',15);
+  }
+  // Orientation and mileage are engraved on the chart itself.
+  g.save();g.translate(107,107);g.rotate(-axis);
+  circle(0,0,37,null,'#ccbb8b77');circle(0,0,30,null,'#ccbb8b55');
+  for(let i=0;i<32;i++){
+   g.rotate(Math.PI/16);
+   line([[0,32],[0,i%4?36:40]],'#cfbb8b96',1);
+  }
+  for(let j=0;j<4;j++){
+   const k=j===0?45:32;
+   line([[4,0],[k,0],[0,6]],'#bdaa80',1,[],'#957f5d');
+   line([[0,-6],[k,0],[4,0]],'#cfbb8b',1,[],j?'#b9ac86':'#ffe4a0');
+   g.rotate(Math.PI/2);
+  }
+  circle(0,0,4,ink,'#cdbe92');g.restore();
+  label('N',155,77,'#e2cea0',14);
+  line([[74,636],[74,642],[224,642],[224,636]],'#ccbf98b0',1.5);
+  line([[149,637],[149,642]],'#ccbf98b0',1.5);
+  label('0.5 海里',149,624,'#b8bea7',13,'center',500);
+ }
+ function terrain(){
+  if(!paperLayer){
+   const screen=g;
+   paperLayer=document.createElement('canvas');paperLayer.width=width*2;paperLayer.height=height*2;
+   g=paperLayer.getContext('2d',{alpha:false});g.scale(2,2);relief();g=screen;
+  }
+  g.drawImage(paperLayer,0,0,width,height);
+ }
+ const wobble=(e,t)=>Math.sin(t*Math.PI*2)*Math.min(e.distance/2100,7);
+ function track(e,color,w,visited,open){
+  const [x,y]=at(e.from),[u,v]=at(e.to),path=[];
+  for(let i=0;i<=28;i++){
+   const t=i/28;path.push([x+(u-x)*t,y+(v-y)*t+wobble(e,t)]);
+  }
+  line(path,'#092a30af',w+2);
+  line(path,color,w,visited?[12,6]:open?[10,7]:[6,6]);
+ }
+ function island(p,available){
+  const [x,y]=at(p),home=p===r.current(),passed=r.state.visits[p.id],hover=focus===p;
+  const bright=available||home||passed;
+  const color=home||passed&&!available?mint:available?gold:'#9bb9b4';
+  g.save();g.translate(x,y);
+  if(home||available){
+   const glow=g.createRadialGradient(0,0,14,0,0,43);
+   glow.addColorStop(0,home?'#48e8b963':'#ffc47058');glow.addColorStop(1,'transparent');circle(0,0,43,glow);
+  }
+  if(!bright)g.globalAlpha=.81;
+  const size=home||hover?26:available?23:20;
+  circle(0,0,size+3,'#0b2e35',color,available||home?2.3:1.1);
+  circle(0,0,size,home?'#327166':available?'#78572e':'#32565a',color+'66',1);
+  const factor=(size-1)/20;
+  g.scale(factor,factor);landmark(p.feature||p.id);g.restore();
+  label(p.name,x,y+size+18,bright?color:'#c0d1c5',home||available?19:16);
+ }
+ // A short leader keeps four distinct touch targets readable even on
+ // the shortest channel. Positions on the course itself stay exact.
+ const markers=new Map();
+ function layOut(options){
+  markers.clear();
+  const taken=A.nodes.map(n=>{const [x,y]=at(n);return {x,y,r:options.includes(n)||n===r.current()?63:52};});
+  function fits(x,y){
+   if(x<38||x>width-38||y<40||y>height-40)return false;
+   if(taken.some(q=>Math.hypot(q.x-x,q.y-y)<q.r))return false;
+   return !A.nodes.some(n=>{const [a,b]=at(n);return Math.abs(x-a)<61&&Math.abs(y-b-40)<32;});
+  }
+  for(const p of options){
+   if(!p.kind)continue;
+   const [a,b]=at(p),edge=A.sourceOf(p.id),[x,y]=at(edge.from),[u,v]=at(edge.to);
+   const heading=Math.atan2(v-y,u-x)+Math.PI/2;
+   let pos=null;
+   for(let d=0;d<=139&&!pos;d+=8)for(let i=0;i<24&&!pos;i++){
+    const angle=heading+(i%2)*Math.PI+Math.floor(i/2)*Math.PI/12;
+    const q=a+Math.cos(angle)*d,l=b+Math.sin(angle)*d;
+    if(fits(q,l))pos=[q,l];
    }
+   pos||=[a,b];markers.set(p.id,pos);
+   taken.push({x:pos[0],y:pos[1],r:56});
   }
  }
- function drawSea(){
-  const sea=g.createLinearGradient(0,0,width,0);
-  for(const [i,color]of ['#1c696a','#16515e','#103547','#24495a','#203849'].entries())sea.addColorStop(i/4,color);
-  g.fillStyle=sea;g.fillRect(0,0,width,height);
-  const [sx,sy]=at(DeckWorld.targets.pirate),storm=g.createRadialGradient(sx,sy,0,sx,sy,140);
-  storm.addColorStop(0,'#9f7c9788');storm.addColorStop(1,'#725a8000');g.fillStyle=storm;g.fillRect(sx-140,sy-140,280,280);
-  const b=r.bounds(),l=px(b.left),h=px(b.right);
-  g.fillStyle='#0b1d2b77';g.fillRect(0,0,l,height);g.fillRect(h,0,width-h,height);
-  for(let x=0;x<=width;x+=50)line([[x,0],[x,height]],'#b5e5e915');
-  for(let y=0;y<=height;y+=50)line([[0,y],[width,y]],'#b5e5e915');
-  for(let i=0;i<96;i++){
-   const x=(i*317)%1000,y=(i*257)%600;
-   line([[x-9,y],[x-4,y+2],[x,y],[x+4,y+2],[x+9,y]],'#a0e0db31',1.4);
+ function symbol(p,open){
+  const origin=at(p),[x,y]=markers.get(p.id)||origin,locked=r.required()?.id===p.id;
+  const picked=journal.state.target?.id===p.id||focus?.id===p.id;
+  const passive=p.kind==='strait',color=open||picked?gold:passive?'#91c0c2':'#9ccebf';
+  if(p.kind==='hunt'&&!locked)return;
+  if(Math.hypot(x-origin[0],y-origin[1])>8){
+   line([origin,[x,y]],'#e7c688cf',1.35);circle(...origin,2.5,gold);
   }
-  for(const x of [l,h])line([[x,0],[x,height]],'#f4cd7da3',2,[6,6]);
-  for(const rock of DeckWorld.reefs){
-   const [x,y]=at(rock);
-   if(x<0||x>width||y<0||y>height)continue;
-   circle(x,y,Math.max(3,rock.r*scale),'#baae84','#8dc2b3');
+  g.save();g.translate(x,y);
+  const signed=jobs.active(p.id),size=open||picked?15:passive?7:5;
+  if(!open&&!picked)g.globalAlpha=signed?1:passive?.78:.65;
+  g.scale(size/12,size/12);
+  if(!passive){
+   line([[-15,0],[0,-15],[15,0],[0,15],[-15,0]],color,1.6,[],'#0c333d');
   }
-  for(const side of [1,-1]){
-   const y=side>0?0:height;
-   const edge=Array.from({length:201},(_,i)=>[i*5,py(side*A.halfWidth(i*5/scale+A.extent.left))]);
-   line([[0,y],...edge,[width,y]],null,0,[],'#102935');
-   for(let i=1;i<6;i++)line(edge.map(([x,v])=>[x,v-side*(i*10+Math.sin(x*.034+i*.5)*4)]),'#53858a55',1.6);
-   line(edge,'#84bdbf',2,[12,5]);
-   label('无  风  带',500,y+side*37,'#96babc',20);
-  }
-  for(const [x,y] of [[sx+87,sy-38],[sx-94,sy+26]]){
-   line([[x+4,y-13],[x-6,y+1],[x,y+1],[x-4,y+12],[x+7,y-3],[x+1,y-3]],null,0,[],'#efd48cb3');
-  }
-  label('01   晨潮群岛',28,36,paper,18,'left');label('02   风暴外海',972,36,paper,18,'right');
-  label('航程方向   →',972,565,gold,18,'right');
-  const bar=.5*3600*DeckMotion.UNITS_PER_KNOT*scale;line([[29,570],[29,564],[29+bar,564],[29+bar,570]],paper,2);
-  label('0.5 海里',38+bar,566,paper,16,'left');
-  const {x:nx,y:ny}=A.project({north:1,east:0});
-  line([[231,573],[231+nx*36,573-ny*36]],paper,2);label('N',275,547,paper,17);
- }
- // Face fork names into navigable water. The east port's name sits above
- // its anchorage so that it never covers the dome on the island below.
- function captionY(p,y){return y+(p.id==='b'||y>310?-46:46)}
- function drawRoutes(){
-  const {stage,path}=r.state;
-  for(let i=1;i<A.stages.length;i++)for(const from of A.stages[i-1])for(const to of A.stages[i]){
-   const sailed=path[i-1]===from.id&&path[i]===to.id,open=stage===i-1&&from.id===path[stage]&&r.choices().includes(to);
-   const color=sailed?mint:open?gold:'#90a7ae99';
-   const [x,y]=at(from),[u,v]=at(to);
-   line([[x,y],[u,v]],color,sailed||open?3.3:2,sailed?[]:open?[11,6]:[4,7]);
-   g.save();g.translate((x+u)/2,(y+v)/2);g.rotate(Math.atan2(v-y,u-x));line([[-6,-6],[2,0],[-6,6]],color,3);g.restore();
-  }
-  drawCoasts();
-  for(const p of A.nodes){
-   const [x,y]=at(p),open=r.choices().includes(p),done=path.includes(p.id),color=open?gold:done?mint:'#a3b7bb';
-   if(p.r&&['fishing','pirates'].includes(p.id)){g.setLineDash([5,7]);circle(x,y,p.r*scale,color+'12',color+'99',1.6);g.setLineDash([]);}
-   if(open)circle(x,y,28,'#f8ce721d',color,1.5);
-   if(p.id==='gate')line([[x,y-18],[x+18,y],[x,y+18],[x-18,y]],color,3,[],ink);
-   else circle(x,y,17,ink,color,3);
-   if(p.islandEast!==undefined){line([[x,y-10],[x,y+9]],color,3);line([[x-10,y+2],[x-6,y+8],[x,y+10],[x+6,y+8],[x+10,y+2]],color,2.5);circle(x,y-7,3,ink,color,2)}
-   else if(done)line([[x-8,y],[x-2,y+6],[x+8,y-6]],mint,3);
-   else if(p.id==='fishing'){
-    line([[x-10,y-5],[x-4,y],[x-10,y+5]],color,2);g.beginPath();g.ellipse(x+2,y,7,4,0,0,Math.PI*2);g.fillStyle=color;g.fill();
-    circle(x+5,y-1,1.3,ink);
-   }else if(p.id==='pirates'){
-    line([[x-6,y+10],[x-6,y-10],[x+8,y-6],[x-6,y]],color,2,[],color);
-   }else if(p.id==='trade'){
-    line([[x-8,y+5],[x,y-10],[x+1,y+5]],color,1,[],color);line([[x-10,y+8],[x+10,y+8]],color,2);
-   }else if(p.id==='wreck'){
-    line([[x-9,y+4],[x-5,y-6],[x+5,y-6],[x+9,y+4],[x-9,y+4]],color,2);circle(x,y+8,2,color);
-   }else circle(x,y,5,color);
-   label(p.name,x,captionY(p,y),open?gold:done?mint:paper,canvas.clientWidth<490?30:23);
-  }
-  for(const ship of voyage.state.ships)if(ship.status==='patrol'){
-   if(ship.guard&&ship.behavior==='waiting'){
-    const [x,y]=at(ship),r=ship.alertRadius*scale;
-    g.save();g.setLineDash([5,4]);circle(x,y,r,'#f7785226','#ff8c69',2);g.restore();
-    label('伏击船 · 警戒圈',x,y-r-21,'#ffbd93',canvas.clientWidth<490?29:22);
+  g.strokeStyle=color;g.fillStyle=color;g.lineWidth=1.7;
+  const draw=d=>g.stroke(new Path2D(d));
+  if(p.kind==='fish'){
+   draw('M-4 0Q1 -8 8 0Q1 8 -4 0L-8 -4V4Z');circle(4,-.7,1,color);
+  }else if(p.kind==='strait'){
+   for(const i of [-7,7]){
+    line([[i-3,8],[i-2,-3],[i+2,-3],[i+3,8]],ink,1,[],color);
+    circle(i,-6,2.3,'#f5d183');line([[i-5,10],[i+5,10]],color,1.5);
    }
-   const route=ship.rendezvous?[ship,ship.rendezvous]:ship.route||[];if(route.length)line([...route,route[0]].map(at),'#ffac78',1.8,[5,6]);
-   vessel(ship,'#ffaf71');
+  }else if(p.kind==='harvest')draw('M-7 -3Q0 -10 7 -3L2 6H-2ZM-3 -3L0 6L3 -3M0 -5V6');
+  else if(p.kind==='wreck'){draw('M0 -3V7M-7 1Q0 12 7 1M-4 -1H4');circle(0,-5,2.5,null,color,1.7);}
+  else if(p.kind==='ruin')draw('M-7 -4L0 -8L7 -4ZM-5 -2V5M0 -2V5M5 -2V5M-7 6H7');
+  else draw('M-6 -6L6 6M-6 6L6 -6');
+  g.restore();
+  if(signed){
+   const ready=jobs.ready(p.id),a=x+size*.83,b=y-size*.85;
+   circle(a,b,7,ready?'#216c59':'#9f4122',ready?mint:gold,1.4);
+   if(ready)line([[a-3,b],[a-1,b+3],[a+4,b-3]],mint,2);
+   else{line([[a,b-4],[a,b+.5]],gold,2);circle(a,b+3,1.2,gold);}
   }
-  for(const d of duel.all)if(d.state.active&&d.state.foe)vessel(d.state.foe,'#ff8777');
-  const target=journal.state.target;
-  if(target){const [x,y]=at(target);line([at(motion.state),[x,y]],'#fff5c0',2,[4,7]);circle(x,y,23,null,'#fff5c0',2)}
-  const [x,y]=at(motion.state);circle(x,y,20,'#113b48',mint,2);vessel(motion.state,mint);
+  if(locked||picked||p.id==='fishing'&&open&&optionsCount<=2){
+   label(p.name,x,y-30,color,15);
+  }
  }
- let signature='',message='',armed=false;
+ function ship(){
+  const s=motion.state,[x,y]=at(s);
+  const moored=A.nodes.find(p=>world.dist(s,p)<1450)||A.sites.find(p=>world.dist(s,p)<750);
+  const ox=moored?-20:0,oy=moored?-18:0;
+  g.save();g.translate(x+ox,y+oy);circle(0,0,12,'#08272e',mint,1.7);
+  g.rotate((s.heading||0)*Math.PI/180-axis);
+  line([[9,0],[-7,6],[-4,0],[-7,-6]],mint,1,[],mint);g.restore();
+ }
+ let signature='',focus=null,lastDraw=-1,warning='',until=0,optionsCount=0;
+ const edgeOf=p=>p.kind?A.sourceOf(p.id):r.available().find(e=>e.from===p||e.to===p);
  function choose(p){
-  if(ports.state.docked){message='靠港预览 · 召回船员并收锚后才能启航';draw();return;}
-  const reason=r.restriction(p);
-  if(reason){message=reason;draw();return;}
-  if(journal.select(p)){message='';map.close();}
-  else {message=ports.state.docked?'请先召回船员并收锚':'无法设定航点，请避开岛礁和泊位作业区';draw();}
+  const why=r.restriction(p);
+  if(!why&&journal.select(p)){map.close();return;}
+  warning=why||ports.state.message||'当前无法出发';until=performance.now()+2300;draw(true);
  }
- canvas.onclick=e=>{
-  const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*width/rect.width,y=(e.clientY-rect.top)*height/rect.height;
-  const n=A.nodes.find(p=>{
-   const [u,v]=at(p),half=p.name.length*(canvas.clientWidth<490?15:11.5)+4;
-   return Math.hypot(x-u,y-v)<34||Math.abs(x-u)<half&&Math.abs(y-captionY(p,v))<17;
-  });
-  choose(n||A.world(x/scale+A.extent.left,(height/2-y)/scale));
- };
- $('passage-release').onclick=()=>{if(!armed){armed=true;$('passage-release').textContent='确认放弃本次委托';return;}const target=ports.contracts().find(m=>m.target.id===r.required()?.id)||ports.state.mission;ports.abandon(target?.id);armed=false;message='已放弃该委托，其他委托保留';draw()};
- map.addEventListener('close',()=>{armed=false;message='';$('passage-release').textContent='放弃委托'});
- function draw(){
-  g.setTransform(2,0,0,2,0,0);drawSea();drawRoutes();
-  const a=motion.state,m=ports.state.mission,options=r.choices(),stage=r.state.stage;
-  $('passage-head').firstChild.textContent='第 '+Math.min(stage+1,4)+' / 4 程 · '+A.titles[stage];
-  $('passage-head').lastChild.textContent=r.pending()?'委托进行中':stage===4?'航程完成':options.length===2?'选择一条航线':'下一航标';
-  const key=ports.state.docked+'-'+options.map(p=>p.id).join()+'-'+r.pending();
-  if(key!==signature){
-   signature=key;$('passage-choices').replaceChildren();
-   for(const p of options){
-    const button=document.createElement('button');button.dataset.route=p.id;
-    button.innerHTML='<b>'+p.name+' · <em></em></b><span>'+(r.pending()?'返回任务区':p.hint||'终点 · 靠泊后交付委托')+'</span>';
-    button.disabled=!!ports.state.docked;button.onclick=()=>choose(p);$('passage-choices').append(button);
-   }
+ function targets(options){
+  const key=options.map(p=>p.id+(jobs.active(p.id)?'*':'')).join('/')+'-'+ports.state.phase;
+  if(key===signature)return;
+  signature=key;buttons.replaceChildren();focus=null;optionsCount=options.length;layOut(options);
+  for(const p of options){
+   const [x,y]=markers.get(p.id)||at(p),b=document.createElement('button');
+   b.dataset.route=p.id;
+   const kind=p.kind&&DeckExpeditions.labels[p.kind];
+   if(jobs.active(p.id))b.dataset.commission='true';
+   b.setAttribute('aria-label',(kind?kind+' · ':'')+p.name+(jobs.active(p.id)?' · 已接委托':''));
+   b.style.left=x/width*100+'%';b.style.top=y/height*100+'%';
+   b.className=p.kind?'site':'isle';b.onclick=()=>choose(p);
+   const hover=()=>{focus=p;draw(true)},leave=()=>{if(focus===p){focus=null;draw(true)}};
+   b.onmouseenter=hover;b.onmouseleave=leave;b.onfocus=hover;b.onblur=leave;
+   buttons.append(b);
   }
-  options.forEach((p,i)=>{
-   const el=$('passage-choices').children[i].querySelector('em'),distance=DeckMotion.formatMiles(DeckWorld.dist(a,p));
-   if(el.textContent!==distance)el.textContent=distance;
-  });
-  $('passage-note').textContent=message||(ports.state.docked?(stage===4?'航程完成 · '+r.state.path.map(id=>A.nodes.find(p=>p.id===id).name).join(' → '):'靠港预览 · 召回船员并收锚后可选择航线'):r.pending()?(r.required()?.id===DeckWorld.targets.fish.id?'抛锚后到甲板近景钓鱼，收齐 3 尾再出发。':'在锚地迎击黑鳍海盗，击沉或俘获 3 艘。'):(r.state.notice&&!r.state.notice.includes('当地委托')?r.state.notice:'')||'点击金色航标导航，或点亮区水面自由航行。抵达后锁定分支。');
-  $('passage-job').textContent=m?window.DeckDemo.portView.missionText(ports.contracts()):'';
-  $('passage-release').hidden=!m||!!ports.state.docked;const target=ports.contracts().find(q=>q.target.id===r.required()?.id)||m;if(target&&!armed)$('passage-release').textContent='放弃「'+target.name+'」';
-  $('chart-position').textContent='航向 '+Math.round(helm.state.heading)+'° · 航程 '+a.distance.toFixed(2)+' 海里 · '+voyage.state.region.name;
  }
- return {draw};
+ function info(){
+  const s=motion.state,target=journal.state.target;
+  const order=jobs.next();
+  const p=focus||target||order||r.required()||r.goal()||r.next().find(n=>n.stage>r.state.stage)||r.next()[0]||r.current();
+  const selected=focus||target||order||r.required()||r.goal();
+  const e=selected?edgeOf(p)||r.active():null,d=world.dist(s,p);
+  const f=A.forecast(s,p,s.time);
+  const place=r.siteHere(),stage=r.state.stage;
+  const local=ports.state.docked?'整备后出航':ports.canDock()?'申请停靠':place?.kind==='fish'&&r.pending()?'下锚钓鱼':stage===8?'群岛航程完成':'选择下一航点';
+  const label=focus||target||order||r.required()||r.goal()?(jobs.pending(p.id)?'委托 · ':'')+p.name+' · '+DeckMotion.formatMiles(d):
+   (place||r.current()).name+' · '+local;
+  const danger=e?' · 危险 '+e.danger+'/8':'';
+  $('chart-target').textContent=performance.now()<until?warning:label+((focus||target||order||r.required()||r.goal())?danger:'');
+  $('chart-weather').textContent=f.weather+' · '+f.wind+' 节';
+ }
+ function draw(force=false){
+  const now=performance.now();
+  if(!force&&now-lastDraw<135)return;
+  lastDraw=now;
+  const options=r.choices(),open=r.available(),path=r.state.path;
+  targets(options);info();terrain();
+  for(const e of A.links){
+   const visited=path.includes(e.from.id)&&path.includes(e.to.id);
+   const live=open.includes(e),active=r.active()===e;
+   const color=active?gold:visited?mint:live?'#e4c37b':e.danger>6?'#b59b89a8':'#aac7b7a6';
+   track(e,color,active?4.6:visited?4:live?3.4:2.1,visited,live);
+  }
+  for(const e of A.links)for(const p of e.sites)symbol(p,options.includes(p));
+  for(const p of A.nodes)island(p,options.includes(p));
+  ship();
+ }
+ function center(){
+  if(!map.open)return;
+  const p=journal.state.target||jobs.next()||r.required()||r.goal()||r.current(),s=motion.state;
+  const [x,y]=at(A.point(s,p,.6));
+  wrap.scrollLeft=x/width*canvas.clientWidth-wrap.clientWidth/2;
+  wrap.scrollTop=y/height*canvas.clientHeight-wrap.clientHeight/2;
+ }
+ function open(){
+  until=0;focus=null;signature='';draw(true);center();
+  requestAnimationFrame(center);
+ }
+ window.addEventListener('resize',center);
+ map.addEventListener('close',()=>{focus=null;});
+ return {draw,open};
 };

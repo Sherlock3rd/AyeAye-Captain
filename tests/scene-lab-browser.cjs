@@ -1,0 +1,224 @@
+/* Every card launches an actual isolated game. Exercise these through the
+ * same console as the player, including when the original ship is in the prologue. */
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const url=new URL(process.env.GAME_URL||require('node:url').pathToFileURL(path.resolve('decks.html')));
+fs.mkdirSync('artifacts',{recursive:true});
+const errors=[],tested=[];
+const cards=['office','chart','route','delivery','wreck','ruin','harvest','fish','shark','breath','ladder','strait','encounter','ram','board','battle','kraken','current'];
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const shot=name=>page.screenshot({path:'artifacts/v053-lab-'+name+'.png'});
+ const tap=sel=>page.locator(sel).click();
+ const load=async(frame=page)=>{
+  await frame.waitForFunction(()=>window.DeckDemo,null,{timeout:60000});
+  await frame.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
+ };
+ async function lab(){
+  await page.keyboard.press('b');await tap('#scene-debug-open');
+  await page.locator('#scene-lab').waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>DeckDemo.paused),true);
+ }
+ const status=()=>page.evaluate(()=>{
+  const d=DeckDemo;return [d.sailing.time,d.sailing.north,d.sailing.east,d.sailing.speed,d.ports.state.gold,
+   d.journal.passage.state,d.fte.state.stage,d.fte.state.elapsed,d.duel.elapsed,
+   localStorage.getItem('ayeaye-departure-v1'),localStorage.getItem('ayeaye-catch-journal-v1')];
+ });
+ const frameLoaded=async()=>{
+  const frame=await page.locator('#lab-frame').elementHandle().then(el=>el.contentFrame());
+  await load(frame);await frame.waitForFunction(()=>window.DeckSceneLab?.preview===true);
+  await frame.evaluate(()=>DeckDemo.advance(.02));
+  for(const name of ['#lab-leave','#lab-change','#lab-replay']){
+   assert.ok(await page.locator(name).isVisible(),name);
+   await page.locator(name).click({trial:true});
+  }
+  assert.ok(!await frame.locator('#reset-account').isVisible());
+  return frame;
+ };
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text().slice(0,120));});
+ page.setDefaultTimeout(10000);
+ try{
+  url.search='seed=171';await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await load();
+  await lab();const original=await status();await tap('[data-scene=office]');await frameLoaded();
+  assert.deepEqual(await status(),original);
+  await tap('#lab-leave');assert.equal(await page.locator('#lab-frame').count(),0);
+  assert.equal(await page.evaluate(()=>DeckDemo.paused),false);
+  url.search='sandbox=1&seed=171';await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await load();
+  await page.evaluate(()=>{
+   // The live ship has a different crew purse and a real signed job.
+   const d=DeckDemo;d.advance(15);d.shore.go('board');d.advance(40);
+   d.ports.expeditions.accept('ruin-0');d.ports.state.gold=777;
+   document.querySelector('#port-panel').close();d.shore.recall();d.advance(100);
+   localStorage.setItem('ayeaye-catch-journal-v1','{}');
+  });
+  await lab();const anchor=await status();
+  assert.equal(anchor[4],777);assert.ok(anchor[5].jobs['ruin-0']);assert.ok(anchor[9]);
+  assert.deepEqual(await page.locator('#lab-list [data-scene]').evaluateAll(bs=>bs.map(b=>b.dataset.scene)),cards);
+  assert.equal(await page.locator('#lab-from option').count(),20);
+  const routes=await page.evaluate(()=>{
+   const f=document.querySelector('#lab-from'),l=document.querySelector('#lab-to'),links=new Set();
+   for(const opt of f.options){
+    f.value=opt.value;f.dispatchEvent(new Event('change'));
+    for(const choice of l.options){
+     l.value=choice.value;l.dispatchEvent(new Event('change'));
+     const e=DeckPassage.link(l.value);links.add(opt.value+':'+l.value);
+     for(const p of e.sites)if(p.kind!=='hunt'&&document.querySelector('[data-scene="'+p.kind+'"] small').textContent!==p.name)
+      throw Error('wrong site in '+l.value);
+    }
+   }
+   return links.size;
+  });
+  assert.equal(routes,58);
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
+   await page.setViewportSize({width,height});await page.waitForTimeout(125);
+   await page.locator('#lab-from').selectOption('a');
+   const fits=await page.locator('#lab-catalogue').evaluate(b=>b.scrollWidth<=b.clientWidth+1);assert.ok(fits,'fit catalogue '+width);
+   await shot(width===1440?'list':'list-'+width);
+  }
+  const search=page.locator('#lab-search');
+  await search.fill('遗迹探险');assert.equal(await page.locator('#lab-hits [data-place]').count(),29);
+  await search.fill('铜星盘');
+  assert.equal(await page.locator('#lab-hits [data-place]').count(),1);
+  for(const [width,height] of [[320,568],[844,390],[1440,900]]){
+   await page.setViewportSize({width,height});
+   assert.ok(await page.locator('#lab-catalogue').evaluate(b=>b.scrollWidth<=b.clientWidth+1));
+   await shot('find-'+width);
+  }
+  for(const action of ['office','delivery','ruin']){
+   await tap('#lab-hits [data-place="ruin-9"] [data-play="'+action+'"]');
+   const f=await frameLoaded();
+   assert.equal(await f.evaluate(()=>DeckDemo.journal.passage.current().name),action==='delivery'?'月湾岛':'灰鸥岛');
+   if(action==='ruin'){
+    assert.equal(await f.evaluate(()=>DeckDemo.journal.passage.siteHere()?.name),'旧观星台');
+   }else{
+    const b=f.locator('#survey-list .rehearsal button');
+    assert.equal(await b.getAttribute(action==='office'?'data-accept-site':'data-claim-site'),'ruin-9');
+    await b.click();
+   }
+   await tap('#lab-change');
+   assert.equal(await page.locator('#lab-to').inputValue(),'island-8>island-6');
+   assert.deepEqual(await status(),anchor);
+  }
+  await search.press('Escape');assert.equal(await search.inputValue(),'');
+  assert.ok(await page.locator('#lab-list').isVisible());
+  for(const key of cards){
+   const back=['office','ruin','harvest','fish','encounter','board'].includes(key);
+   const east=['chart','delivery','battle','kraken'].includes(key);
+   const origin=back?'island-4':east?'island-17':'a',link=back?'a>island-4':east?'island-16>island-17':'a>b';
+   await page.locator('#lab-from').selectOption(origin);
+   await page.locator('#lab-to').selectOption(link);
+   if(key==='office')await page.setViewportSize({width:390,height:844});
+   if(key==='wreck')await page.setViewportSize({width:844,height:390});
+   if(key==='shark')await page.setViewportSize({width:320,height:568});
+   await tap('[data-scene="'+key+'"]');const f=await frameLoaded();
+   const step=t=>f.evaluate(t=>DeckDemo.advance(t),t);
+   const read=()=>f.evaluate(()=>{
+    const d=DeckDemo,r=d.journal.passage,s=d.dive.state,foe=d.duel.foe;
+    return {edge:r.state.edge,stage:r.current().id,route:r.active()?.id,site:r.siteHere()?.kind,jobs:d.ports.expeditions.assignments().length,
+     target:d.journal.state.target?.id,battle:d.duel.active,tactic:d.duel.tactic,phase:d.duel.phase,rams:d.duel.rams,
+     holes:foe?.breaches,patched:foe?.patched,kraken:d.kraken.state.phase,dive:s.phase,count:s.cmd,o2:s.o2,
+     seen:r.state.leg?.seen,threat:s.sharks?.[0]?.mode,emergency:s.emergency};
+   });
+   const start=await read();
+   assert.equal(start.stage,key==='delivery'?'island-16':origin,JSON.stringify(start));
+   if(!['office','chart','delivery'].includes(key))assert.equal(start.route,link,key+' flight');
+   if(key==='office'){
+    assert.equal(await f.locator('[data-accept-site]').count(),4);
+    await f.locator('[data-accept-site]').first().click();assert.equal((await read()).jobs,1);
+    await f.locator('#survey-close').click();await step(.3);
+   }else if(key==='delivery'){
+    assert.equal(await f.locator('[data-claim-site]').count(),4);
+    await f.locator('[data-claim-site]').first().click();assert.equal((await read()).jobs,3);
+    await f.locator('#survey-close').click();await step(.3);
+   }else if(key==='chart'){
+    assert.ok(await f.locator('#chart-panel').isVisible());assert.equal(await f.locator('[data-commission]').count(),1);
+   }else if(key==='route')assert.equal(start.target,'b');
+   else if(['wreck','ruin','harvest','fish'].includes(key)){
+    assert.equal(start.site,key);assert.equal(start.jobs,1);
+    if(key==='fish'){assert.ok(await f.locator('#fish-watch').isVisible());assert.ok(await f.locator('#captain-fish').isVisible());}
+    else{
+     await f.locator('#dive-launch').click();await step(2.3);
+     assert.equal((await read()).dive,'swim');
+     await page.keyboard.press('e');await step(.15);assert.equal((await read()).count,1,'keys in '+key);
+     if(key==='ruin')await step(4);
+    }
+   }else if(key==='shark'){
+    await step(.15);assert.ok(['warn','strike','withdraw'].includes((await read()).threat));
+   }else if(key==='breath'){
+    assert.ok(start.o2<9);await step(19);const s=await read();assert.ok(s.emergency&&s.dive==='summary',JSON.stringify(s));
+   }else if(key==='ladder'){
+    assert.equal(start.dive,'return');await step(4.6);assert.equal((await read()).dive,'climb');
+   }else if(key==='strait'){
+    await step(25);const s=await read();assert.ok(s.seen?.includes('gate')&&s.target==='b',JSON.stringify(s));
+   }else if(key==='encounter'){
+    await step(8);assert.ok(await f.locator('#encounter-coach').isVisible());await f.locator('[data-order=engage]').click();
+    await step(3);assert.equal((await read()).tactic,'engage');
+   }else if(key==='kraken'){
+    assert.notEqual(start.kraken,'idle');await step(6);assert.equal(await f.evaluate(()=>DeckDemo.kraken.state.arms.length),6);
+   }else if(key==='current'){
+    await step(.3);assert.match((await read()).edge,/漩涡海流/);
+   }else if(key==='ram'){
+    await step(2);assert.equal((await read()).tactic,'ram');
+    for(let i=0;i<24&&!(await read()).rams;i++)await step(2);
+    assert.ok((await read()).rams>0,'bow made contact');
+   }else if(key==='board'){
+    await step(2);const s=await read();assert.ok(s.tactic==='board'||['grapple','boarding'].includes(s.phase),JSON.stringify(s));
+   }else if(key==='battle'){
+    assert.ok(start.holes===2);await step(12);assert.ok((await read()).patched>0,JSON.stringify(await read()));
+   }
+   await shot('test-'+key);
+   assert.deepEqual(await status(),anchor,'original voyage or storage drifted during '+key);
+   if(key==='ruin'){
+    await tap('#lab-replay');const again=await frameLoaded();assert.ok(again!==f&&f.isDetached());
+    assert.equal(await again.evaluate(()=>DeckDemo.dive.state.phase),'idle');
+   }
+   if(key!==cards.at(-1)){
+    await tap('#lab-change');assert.equal(await page.locator('#lab-frame').count(),0);
+    assert.equal(await page.locator('#lab-to').inputValue(),link);
+   }
+   if(['office','wreck','shark'].includes(key))await page.setViewportSize({width:1440,height:900});
+   tested.push(key);console.log('ok',key);
+  }
+  await tap('#lab-leave');assert.equal(await page.locator('#lab-frame').count(),0);
+  assert.ok(await page.locator('#debug').isVisible());
+  assert.equal(await page.evaluate(()=>DeckDemo.paused),false);
+  await page.evaluate(()=>DeckDemo.advance(.4));
+  const after=await status();assert.ok(after[0]>anchor[0]);assert.deepEqual(after.slice(4),anchor.slice(4));
+  // Bookmarks must keep a usable way out even while an office modal
+  // or the dedicated underwater HUD has captured the game controls.
+  url.search='sandbox=1&lab=1&play=office&origin=a&leg=a%3Eisland-4';
+  await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await load();
+  const office=await frameLoaded();
+  assert.ok(await office.locator('#expedition-board').isVisible());
+  assert.equal(await office.locator('[data-site=ruin-1]').count(),1);
+  await tap('#lab-leave');assert.ok(office.isDetached());
+  // A single bookmark opens the matching office and preserves the
+  // selected site when the captain returns to its practice actions.
+  url.search='sandbox=1&lab=1&play=office&place=ruin-9';
+  await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await load();
+  const selected=await frameLoaded();
+  assert.equal(await selected.evaluate(()=>DeckDemo.journal.passage.current().name),'灰鸥岛');
+  assert.ok(await selected.locator('#survey-list [data-site=ruin-9].rehearsal').isVisible());
+  await tap('#lab-change');
+  assert.equal(await page.locator('#lab-search').inputValue(),'旧观星台');
+  assert.equal(await page.locator('#lab-hits [data-place=ruin-9] button').count(),3);
+  await shot('orrery');await tap('#lab-leave');
+  const keep=await page.evaluate(()=>localStorage.getItem('ayeaye-departure-v1'));
+  url.search='sandbox=1&dive=ruin&seed=171';
+  await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await load();
+  await tap('#dive-launch');await page.evaluate(()=>DeckDemo.advance(2.3));
+  assert.equal(await page.evaluate(()=>DeckDemo.dive.state.phase),'swim');
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1280,800]]){
+   await page.setViewportSize({width,height});
+   await page.locator('#scene-exit').click({trial:true});
+   const label=await page.locator('#scene-exit span:last-child').boundingBox();
+   assert.ok(label.height>label.width*3,'standalone exit reads top to bottom at '+width);
+  }
+  await Promise.all([page.waitForURL(u=>!u.search),tap('#scene-exit')]);await load();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ayeaye-departure-v1')),keep);
+  assert.equal(await page.evaluate(()=>DeckSceneLab.preview),false);
+  assert.deepEqual(errors,[]);console.log('18 isolated scenes, replay, prologue, direct return and 58 route directions verified.');
+ }catch(e){console.error('finished',tested,'errors',errors);await shot('error').catch(()=>{});throw e;}
+ finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -56,5 +56,5 @@
 .repair-tag{position:fixed;transform:translate(-50%,-100%);border:1px solid #ffc96b;background:linear-gradient(90deg,#247166 var(--done,0%),#132c40 var(--done,0%));padding:1px 6px;height:22px;min-width:45px;color:#fff3d1;box-shadow:0 1px 3px #112131;font-size:11px;white-space:nowrap;gap:4px}
 .repair-tag:after{content:"";position:absolute;bottom:-5px;border-top:4px solid #ffc96b;border-left:4px solid transparent;border-right:4px solid transparent}
 .repair-tag svg{width:13px;height:13px;stroke:#ffd980;stroke-width:2.2}
-.repair-tag:active{transform:translate(-50%,-99%)}
+
 @media(max-width:570px){.repair-tag{pointer-events:none}}

@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const plans=[
- {id:'rations',name:'热饭暖心',art:'feast',who:2,text:'船长，给我十四份口粮。锅底那层脆的，今晚也归值夜的！',effect:'加工食物 −14 · 饥饿 −25'},
+ {id:'rations',name:'热饭暖心',art:'feast',who:2,text:'船长，给大家加一餐吧。锅底那层脆的，今晚也归值夜的！',effect:'每 4 名用餐船员共用 1 份熟食 · 饥饿 −25'},
  {id:'rest',name:'轮班休整',art:'rest',who:13,text:'船长，后班有三双靴子在打晃。让我重排一更，别叫人栽下海。',effect:'全员疲劳 −20'},
  {id:'care',name:'清洁巡诊',art:'care',who:3,text:'船长，舱里咳一声，隔壁能应三声。先晒铺盖，我挨个听听肺音。',effect:'今日生病概率降低 55%'},
  {id:'stores',name:'补给交换',art:'trade',who:12,text:'船长，三箱货，换十二桶水、四份鲜鱼。账我算了两遍，点头就成。',effect:'货物 −3 · 淡水 +12 · 鲜食 +4',changes:{cargo:-3,water:12,raw:4}},
@@ -79,9 +79,20 @@ const names={raw:'鲜食',food:'熟食',water:'淡水',rum:'酒',cargo:'货物',
 function effects(e){return Object.entries(e).map(([k,n])=>names[k]+' '+(n>0?'+':'')+n).join(' · ')||'维持现状'}
 function shuffled(list,random=Math.random){const out=[...list];for(let i=out.length-1;i>0;i--){const j=Math.min(i,Math.floor(random()*(i+1)));[out[i],out[j]]=[out[j],out[i]]}return out}
 function canPay(stock,e,capacities=root.DeckLife?.capacities){return Object.entries(e).every(([k,n])=>k==='morale'||Number.isFinite(stock[k])&&Number.isFinite(n)&&stock[k]+n>=0&&stock[k]+n<=(capacities?.[k]??Infinity))}
-function apply(life,needs,e,why){if(!canPay(life.state.stock,e,life.capacities))return false;for(const [k,n] of Object.entries(e)){if(k==='morale')needs.forEach(v=>v.spirit=Math.max(-40,Math.min(40,(v.spirit||0)+n)));else life.change(k,n,why)}return true}
+function canApply(life,e){
+ const {morale,...changes}=e;
+ return canPay(life.state.stock,e,life.capacities)&&(!life.cargo||life.cargo.can(changes));
+}
+function apply(life,needs,e,why){
+ if(!canPay(life.state.stock,e,life.capacities))return false;
+ const {morale,...changes}=e;
+ if(life.cargo){if(!life.cargo.exchange(changes,why))return false;}
+ else for(const [k,n] of Object.entries(changes))life.change(k,n,why);
+ if(morale)needs.forEach(v=>v.spirit=Math.max(-40,Math.min(40,(v.spirit||0)+morale)));
+ return true;
+}
 function roll(random=Math.random){const d=species[Math.min(29,Math.floor(random()*30))],size=random();return {id:d.id,kg:+(d.minKg+(d.maxKg-d.minKg)*size).toFixed(2),cm:+(d.minCm+(d.maxCm-d.minCm)*size).toFixed(1)}}
 function record(book,catchData,day){const old=book[catchData.id],first=!old,weight=first||catchData.kg>old.maxKg,length=first||catchData.cm>old.maxCm;const v=old||{count:0,maxKg:0,maxCm:0,minKg:Infinity,minCm:Infinity,records:[]};v.count++;v.maxKg=Math.max(v.maxKg,catchData.kg);v.maxCm=Math.max(v.maxCm,catchData.cm);v.minKg=Math.min(v.minKg,catchData.kg);v.minCm=Math.min(v.minCm,catchData.cm);v.last={...catchData,day};if(weight||length)v.records.push({...catchData,day,weight,length});book[catchData.id]=v;return {first,weight,length}}
 function cleanBook(raw){const out={};for(const d of species){const v=raw?.[d.id];if(!v||!Number.isSafeInteger(v.count)||v.count<1||!Array.isArray(v.records))continue;const valid=n=>Number.isFinite(n)&&n>0; if(![v.maxKg,v.maxCm,v.minKg,v.minCm].every(valid))continue;if(v.minKg<d.minKg-.011||v.maxKg>d.maxKg+.011||v.minCm<d.minCm-.11||v.maxCm>d.maxCm+.11||v.minKg>v.maxKg||v.minCm>v.maxCm)continue;out[d.id]={count:v.count,maxKg:v.maxKg,maxCm:v.maxCm,minKg:v.minKg,minCm:v.minCm,records:v.records.filter(r=>valid(r.kg)&&valid(r.cm)&&Number.isInteger(r.day)).map(r=>({kg:r.kg,cm:r.cm,day:r.day,weight:!!r.weight,length:!!r.length}))}}return out}
-const api={plans,events,species,effects,shuffled,canPay,apply,roll,record,cleanBook};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckAdventure=api;
+const api={plans,events,species,effects,shuffled,canPay,canApply,apply,roll,record,cleanBook};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckAdventure=api;
 })(typeof window==='undefined'?globalThis:window);

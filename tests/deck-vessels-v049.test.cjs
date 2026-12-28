@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const THREE=require('../vendor/three.min.js');
 const W=require('../src/deck-world.js'),G=require('../src/deck-harbor-geometry.js');
 function fixture(){
- const env=vm.createContext({THREE,DeckWorld:W,DeckHarborGeometry:G,
+ const env=vm.createContext({THREE,DeckWorld:W,DeckHarborGeometry:G,DeckShips:require('../src/deck-ships.js'),
   DeckChannel:require('../src/deck-channel.js'),DeckTactics:require('../src/deck-tactics.js'),
   DeckWaves:require('../src/deck-waves.js')});
  env.window=env;
@@ -24,23 +24,23 @@ function fixture(){
 const near=(a,b,eps=1e-6)=>assert.ok(Math.abs(a-b)<eps,a+' vs '+b);
 test('three player hulls and raiders place foam at their own waterlines',()=>{
  const {env,draw}=fixture(),W=env.DeckWaterline;
- const small=draw();assert.equal(small.bow,409);assert.equal(small.stern,214);near(small.beam,W.cutter(-72).beam(0));
- const full=draw({shipId:'nemesis',shipScale:[1,1,1]}),large=env.StackShip.slice(-72);
+ const small=draw();assert.equal(small.bow,415);assert.equal(small.stern,209);near(small.beam,W.cutter(-64).beam(0));
+ const full=draw({shipId:'nemesis',shipScale:[1,1,1]}),large=env.StackShip.slice(-52);
  near(full.bow,large.bow);near(full.stern,large.aft);near(full.beam,large.beam(310));
- const brig=draw({shipId:'brig8',shipScale:[.76,.9,.85]}),cut=env.StackShip.slice(-50-22/.9);
+ const brig=draw({shipId:'brig8',shipScale:[.76,.9,.85]}),cut=env.StackShip.slice(-50-2/.9);
  near(brig.bow,(cut.bow-310)*.76+310);near(brig.beam,cut.beam(310)*.85);
  assert.ok(full.beam>brig.beam&&brig.beam>small.beam);
- const enemy=W.profile({},true);near(enemy.width,W.raider(-72).beam(0));assert.ok(enemy.bow>small.bow-310);
+ const enemy=W.profile({},true);near(enemy.width,W.raider(-62).beam(0));assert.ok(enemy.bow>small.bow-310);
 });
 test('wake deposits retain the old course through turns, fade at rest and clear after changing ship or warping',()=>{
  const {s,wake,draw}=fixture();
  draw();const track=wake.tracks.get('player'),stern={...track[0]};
- near(stern.north,s.north-96);near(stern.east,s.east);
+ near(stern.north,s.north-101);near(stern.east,s.east);
  for(let k=1;k<=16;k++)draw({north:100+5*k,time:2+.12*k});
  assert.ok(wake.mesh.geometry.drawRange.count>0);
  draw({time:4.2,heading:90,east:34});
  assert.deepEqual({...track[0]},stern);
- near(track.at(-1).north,s.north);near(track.at(-1).east,s.east-96);
+ near(track.at(-1).north,s.north);near(track.at(-1).east,s.east-101);
  draw({time:4.8,shipId:'nemesis'});assert.equal(track.length,1);assert.equal(wake.mesh.geometry.drawRange.count,0);
  draw({time:5,east:4750});assert.equal(track.length,1);
  draw({time:5.4,speed:0});assert.equal(track.length,1);assert.equal(wake.breaker.geometry.drawRange.count,0);
@@ -72,7 +72,7 @@ test('small sail telltales stay short in a breeze, lengthen in a gale and vanish
  s.gear.main.hp=1;assert.ok(draw().streaks>0);assert.equal(draw({sail:0}).streaks,0);
 });
 test('both ports and the six offshore terrain types have closed coastlines inside the navigable envelope',()=>{
- assert.equal(W.islands.length,10);
+ assert.equal(W.islands.length,20);
  assert.equal(new Set(W.islands.filter(i=>!i.port).map(W.terrain)).size,6);
  for(const island of W.islands){
   for(let j=0;j<128;j++){
@@ -110,24 +110,26 @@ test('only occupied berths display ramps and each meets its own deck before and 
   const occupied=G.berths(port,offset,ship,paired);view.draw('ship',occupied);
   const active=view.entries.flatMap(e=>(e.gangways||[]).filter(r=>r.visible).map(r=>{
    const collider=r.userData.collider,reach=r.scale.z*collider.d;
-   near(Math.cos(r.rotation.x)*reach,collider.d);
+   const run=Math.cos(r.rotation.x)*reach,layout=G.layout(e.island.port);
+   near(r.position.z-run*.5,layout.nodes.gangway.z);
+   near(r.position.z+run*.5,layout.shipZ);
    const drop=reach*Math.sin(r.rotation.x);near(r.position.y+1.65+drop*.5,5);
    return [e.island.port,collider.x,Math.round(drop)];
   }));
   assert.deepEqual(JSON.parse(JSON.stringify(active)),expected);
  };
- check('a',0,'cutter2',true,[['a',0,46],['a',-520,5]]);
- check('a',-520,'nemesis',true,[['a',0,46],['a',-520,5]]);
- check('a',0,'nemesis',true,[['a',0,5],['a',-520,46]]);
- check('a',0,'brig8',false,[['a',0,5]]);
- check('b',-520,'nemesis',true,[['b',0,5]]);
- check('b',0,'cutter2',false,[['b',0,46]]);
+ check('a',0,'cutter2',true,[['a',0,54],['a',-520,25]]);
+ check('a',-520,'nemesis',true,[['a',0,54],['a',-520,25]]);
+ check('a',0,'nemesis',true,[['a',0,25],['a',-520,54]]);
+ check('a',0,'brig8',false,[['a',0,30]]);
+ check('b',-520,'nemesis',true,[['b',0,25]]);
+ check('b',0,'cutter2',false,[['b',0,54]]);
  check(null,0,'nemesis',false,[]);
 });
 test('every outlying island has a distinct profile and animated landmarks advance with game time',()=>{
  const {motion,scene,env,s}=fixture();const view=env.DeckIslandsView(scene,motion);
  const outlying=view.entries.filter(e=>!e.island.port);
- assert.equal(new Set(outlying.map(e=>e.island.feature)).size,8);
+ assert.equal(new Set(outlying.map(e=>e.island.feature)).size,18);
  s.fteOcean=false;const visit=q=>{s.north=q.north;s.east=q.east;view.draw('ship')};visit(W.ports[1]);
  const fall=scene.getObjectByName('Iron Bay · cascades'),gulls=scene.getObjectByName('Circling gulls');
  const mark=gulls.instanceMatrix.version;
@@ -151,14 +153,14 @@ test('night beacons sweep with simulation time, switch off at dawn and do not du
  assert.equal(view.buildings.length,10);assert.equal(view.beacons.length,2);
 });
 
-test('Outer islands stay on the chart and clear of the four playable forks and all reef columns',()=>{
+test('All 18 outer islands clear every connected lane and the outer reef chains',()=>{
  const w=require('../src/deck-world.js'),a=require('../src/deck-passage.js');
- const chartHeight=(a.extent.right-a.extent.left)*.6;
+ const chartHeight=a.extent.top-a.extent.bottom;
  for(const q of w.islands.filter(i=>!i.port)){
   const {x,y}=w.project(q);
   assert.ok(x-q.r>a.extent.left&&x+q.r<a.extent.right&&Math.abs(y)+q.r<chartHeight/2,q.name);
   assert.ok(w.reefs.every(r=>w.dist(r,q)>=q.r+r.r+180),q.name+' reef overlap');
-  for(let j=1;j<a.stages.length;j++)for(const p of a.stages[j-1])for(const end of a.stages[j]){
+  for(const {from:p,to:end} of a.links){
    const dn=end.north-p.north,de=end.east-p.east;
    const t=Math.max(0,Math.min(1,((q.north-p.north)*dn+(q.east-p.east)*de)/(dn*dn+de*de)));
    assert.ok(Math.hypot(q.north-p.north-t*dn,q.east-p.east-t*de)>q.r+450,q.name+' near '+end.name);

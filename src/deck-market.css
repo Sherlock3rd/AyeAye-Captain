@@ -1,0 +1,399 @@
+/* The counter and the ship share one physical scale at desktop widths. */
+body.captain-hud dialog#port-panel[data-market][open]{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+ width:min(1310px,calc(100vw - 24px),max(1040px,145dvh))!important;
+ max-height:calc(100dvh - 12px);background:#13202a!important;gap:0
+}
+#port-panel[data-market] .management-header{display:contents}
+#port-panel[data-market] :is(.management-header>div,#port-overview,#port-tabs){display:none!important}
+#port-panel[data-market] #port-close{position:absolute;right:14px;top:12px;z-index:5}
+#port-panel[data-market] #port-service-back{position:absolute;right:13px;top:59px;z-index:2;margin:0;background:#182731ed!important}
+#port-panel[data-market] #port-content{display:block;grid-column:1/-1;min-width:0;margin:0;scroll-margin-top:0;outline:none}
+#port-panel[data-market] #port-actions{flex-wrap:nowrap;grid-column:2;align-self:center;margin:0!important;min-height:0!important;padding:5px 12px 6px 0!important;justify-content:flex-end;background:none}
+#port-panel[data-market] #port-actions button{padding:3px 11px;font-size:12px;min-height:30px}
+#port-panel[data-market] #port-feedback{min-height:32px;align-self:center;margin:0 12px;padding:6px 1px;color:var(--sea);font-size:13px;line-height:1.35}
+#trade-desk{line-height:1.4;letter-spacing:0;container-type:inline-size}
+#trade-desk .store-mast{display:flex;position:relative;isolation:isolate;overflow:hidden;justify-content:space-between;gap:10px;min-height:clamp(102px,12.6vh,130px);padding:10px 134px 10px 22px;border-bottom:2px solid #9e713c;align-items:center}
+#store-art,#store-art:after,#store-art>img{position:absolute;inset:0;width:100%;height:100%}
+#store-art{z-index:-1;background:#4a3027}
+#store-art>img{object-fit:cover;object-position:center 49%;filter:saturate(.84) brightness(.87)}
+#store-art:after{content:"";background:linear-gradient(90deg,#14141ced 0%,#2e1919bd 20%,transparent 43%,#0e122036 63%,#0e161d9e 82%,#0b1520e0),linear-gradient(transparent 82%,#18152094)}
+#store-art .store-seller{position:absolute;left:49%;transform:translateX(-50%);top:0;height:247%;width:auto;background-color:transparent;filter:drop-shadow(-2px 1px 2px #281819a1)}
+#trade-desk .store-title h2{margin:1px 0 6px;font-size:27px;letter-spacing:1px;text-shadow:1px 2px #4b271b,0 2px 7px #161520;color:var(--vellum)}
+#store-day{font-size:12px;color:#ffcf83;letter-spacing:1px;text-shadow:1px 1px #13161e}
+#store-news{display:flex;gap:7px}
+
+#store-news span{background:#162f29e8;border:1px solid #568370;color:#acf1c9;padding:3px 8px;border-radius:2px;font-size:12px;white-space:nowrap}
+#store-news span+span{background:#432d20ed;border-color:#ae7652;color:#ffc28e}
+#trade-desk .store-wallet{display:grid;justify-items:end;gap:6px}
+#trade-desk #store-quotes{background:#281e19dc!important;border-color:#b58b52!important;min-height:32px;padding:4px 12px;color:#ffdaa4!important}
+#trade-desk h3{color:var(--vellum);font-size:17px;letter-spacing:1px;text-shadow:0 1px 2px #100d12}
+#market-browse{
+ --pitch:min(1.52cqw,calc((100cqw - 380px)/40));isolation:isolate;position:relative;
+ padding:4px 11px 10px;border-bottom:1px solid #c18a50;
+ background:linear-gradient(90deg,#21161555,transparent 45%,#23161455),repeating-linear-gradient(178deg,#ffffff04 0 2px,#00000009 2px 4px,transparent 4px 10px),linear-gradient(#563926,#412b21 72%,#533826 94%,#765133 96%,#36251c 97%,#2a1d17)
+}
+.counter-rail,.ship-rail{display:flex;align-items:center;gap:10px;padding-bottom:5px}
+#trade-desk .counter-rail h3{font-size:16px}
+#counter-count{font-size:13px;color:#e8c998;font-weight:400}
+#counter-tip{font-size:12px;color:#d8bfa0}
+#trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{padding:3px 9px;min-height:28px;line-height:1.2;font-size:12px;white-space:nowrap}
+#trade-desk .counter-rail button{background:#34251ee3!important;border-color:#967249!important}
+#trade-desk #counter-margin{margin-left:auto;color:#afedd0!important}
+#trade-desk #counter-margin[aria-pressed=true]{border-color:#91d392!important;background:#264735!important}
+#trade-desk #port-refill{color:#ffdb95!important}
+#market-shelf{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:stretch;gap:3px}
+#market-shelf button.store-cell{
+ --edge:#856342;min-width:0;position:relative;cursor:grab;display:flex;flex-direction:column;
+ background:radial-gradient(ellipse at 50% 35%,#533d2f 0%,#302321 68%)!important;
+ border:1px solid var(--edge)!important;border-radius:2px!important;
+ box-shadow:inset 0 0 0 2px #22191b,inset 0 -18px 26px #1d111750,0 2px #251816;white-space:nowrap;
+ padding:2px 1px 4px;gap:0;letter-spacing:0;line-height:1.25
+}
+#market-shelf .store-cell[data-illegal=true]{--edge:#a45b56}
+#market-shelf .store-cell[aria-pressed=true]{--edge:#ffdb87;background:radial-gradient(#7a5431,#48311e)!important;box-shadow:inset 0 0 0 2px #c68f49,inset 0 0 16px #cf984c60}
+#market-shelf .store-cell[data-stock="0"] .offer-well{opacity:.48;filter:grayscale(.6)}
+#market-shelf .offer-top{display:flex;align-items:center;justify-content:space-between;width:100%;height:18px;padding:1px 5px 0;font-size:12px;color:#e0cab2}
+#market-shelf .offer-top small{font:12px Consolas,monospace}
+#market-shelf .offer-top i{font:11px 'Microsoft YaHei',sans-serif;color:#a2e4b3}
+#market-shelf .offer-top .alert{color:#ffa183}
+#market-shelf .offer-well{display:grid;place-items:center;height:calc(4 * var(--pitch) + 4px);width:100%;margin:0 0 3px}
+#market-shelf .offer-shape{
+ display:grid;place-items:center;position:relative;width:calc(var(--w) * var(--pitch));height:calc(var(--h) * var(--pitch));
+ --stroke:#d0ac7da6;--paper:#493623;outline:1px solid var(--stroke);outline-offset:-1px;
+ background:linear-gradient(#b2987130,#121a23e6),#473529;box-shadow:0 2px 4px #120d125e
+}
+#market-shelf .offer-shape:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,var(--stroke) 1px,transparent 1px),linear-gradient(var(--stroke) 1px,transparent 1px);
+ background-size:var(--pitch) var(--pitch);opacity:.55
+}
+#market-shelf .offer-shape img{width:calc(min(var(--w),var(--h)) * var(--pitch) * .99);filter:drop-shadow(1px 2px #080711ce)}
+#market-shelf .store-cell[data-illegal=true] .offer-shape{--stroke:#e68773cc;background-color:#7c3541}
+#market-shelf .store-cell[aria-pressed=true] .offer-shape{--stroke:#ffe1a6d9}
+#market-shelf .store-cell strong{font-weight:600;color:#f8e6c7;font-size:14px}
+#market-shelf .offer-size{margin-top:1px;font-size:12px;color:#d3dcd5}
+#market-shelf .price-tag{display:flex;align-items:center;gap:3px;font:bold 15px Consolas,monospace;color:#ffcf74}
+#market-shelf .price-tag img{width:18px}
+#trade-desk[data-drag=sell] #market-browse{outline:2px dashed #96dbb3;outline-offset:-3px}
+#trade-desk[data-drag=sell] #counter-tip{color:#8ff5bf}
+#trade-desk[data-drag=buy] #trade-board{outline:2px dashed #9de5bf;outline-offset:1px}
+#market-body{display:grid;grid-template-columns:minmax(0,calc(60.8cqw + 22px)) minmax(326px,1fr);gap:10px;margin:10px 11px 0}
+#market-body .market-frame{min-width:0;padding:10px;background:linear-gradient(140deg,#21343c,#182631);border:1px solid #705d45;box-shadow:inset 0 0 0 2px #0d1a23,0 2px #0d1520;border-radius:2px}
+#ship-cargo{display:flex;flex-direction:column;justify-content:center;gap:5px}
+#ship-cargo .ship-rail{gap:8px;padding:0 0 4px}
+#trade-space{margin-right:auto;font-size:13px;color:#b7ceca}
+#store-hold .cargo-pixel{width:21px}
+#store-hold em{color:#ff9a80;font-style:normal}
+#trade-board{position:relative;aspect-ratio:2;width:100%;outline:1px solid #937749;box-shadow:0 0 0 3px #0c161f;isolation:isolate}
+#trade-grid,#trade-shadows{position:absolute;inset:0;overflow:hidden}
+#trade-grid{
+ --grid-line:#b1c8d01c;--divider:#d7cab11e;background-color:#101c25;
+ background-image:linear-gradient(90deg,var(--grid-line) 1px,transparent 1px),linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--divider) 1px,transparent 1px),linear-gradient(var(--divider) 1px,transparent 1px);
+ background-size:2.5% 5%,2.5% 5%,12.5% 25%,12.5% 25%
+}
+#trade-grid.buying{cursor:crosshair}
+#trade-grid .trade-stack,#trade-shadows .trade-shadow,#trade-hover{
+ position:absolute;left:calc(var(--x) * 2.5%);top:calc(var(--y) * 5%);width:calc(var(--w) * 2.5%);height:calc(var(--h) * 5%);
+ min-width:0;min-height:0;display:grid;place-items:center;padding:0;overflow:hidden;border-radius:0!important;
+ cursor:grab;border:1px solid #65717a!important;background:radial-gradient(#384959,#182630)!important;box-shadow:inset 0 0 0 1px #0a121a;gap:0
+}
+#trade-grid .trade-stack.crate{cursor:pointer;background:linear-gradient(145deg,#534031,#312325)!important;border-color:#a88458!important}
+#trade-grid .trade-stack.illegal{background:linear-gradient(#633c4a,#37242c)!important;border-color:#cc6552!important}
+#trade-grid .trade-stack .cargo-pixel,#trade-shadows .cargo-pixel{position:absolute;width:96%;height:96%;max-height:100%;max-width:100%;filter:drop-shadow(2px 1px #0a0e16)}
+#trade-grid .crate .cargo-pixel{height:calc(100% - 15px);margin-top:-12px}
+#trade-grid .trade-stack span,#trade-grid .trade-stack b,#trade-shadows b{position:absolute;bottom:1px;background:#101820c9;color:#ffe3ab;font:12px/15px 'Microsoft YaHei',sans-serif;white-space:nowrap;padding:0 2px}
+#trade-grid .trade-stack b{right:1px;font:bold 11px Consolas,monospace}
+#trade-grid .trade-stack.crate b{top:2px;bottom:auto}
+#trade-grid .trade-stack.crate span{background:transparent;bottom:2px}
+#trade-grid .trade-stack.narrow b{display:none}
+#trade-shadows,#trade-hover{pointer-events:none;z-index:1}
+#trade-shadows .trade-shadow.in,#trade-hover{background:#71e2b73b!important;border:2px solid #8de6ae!important}
+#trade-shadows .trade-shadow.out,#trade-hover.blocked{background:#cd564538!important;border:2px solid #ff9f78!important}
+#trade-shadows .trade-shadow img{opacity:.84}
+#trade-shadows b{right:0;color:#a5ffbe;font:bold 12px Consolas,monospace;background:#0c352be3}
+#trade-shadows .out b{background:#552821;color:#ffcca0}
+#trade-hover{z-index:2;box-shadow:0 0 0 1px #142b25,inset 0 0 5px #092319}
+#trade-board:has(#trade-hover:not([hidden])) #trade-shadows{opacity:.18}
+#trade-guide{min-height:30px;display:flex;align-items:center;gap:5px;margin-top:4px;color:#c9d9ce;font-size:12px}
+#trade-guide span{margin-right:auto}
+#trade-guide [aria-pressed=true]{color:#ffcb7a!important;border-color:#daa465!important}
+#trade-inventory{display:flex;flex-direction:column;position:absolute;inset:0;padding:10px;background:#12212c;z-index:3}
+#trade-inventory .ship-rail h3{margin-right:auto}
+#market-search,#trade-qty,#quote-bar select{height:32px;border:1px solid #74614d;background:#0f1d26;color:#ffdfab;border-radius:2px;font:inherit;min-width:0;padding:3px 9px}
+#market-search{max-width:50%}
+#ship-stacks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:5px;overflow:auto;align-content:start;scrollbar-color:#936d49 #17242a;scrollbar-width:thin;overscroll-behavior:contain}
+#ship-stacks>p{grid-column:1/-1;padding:6px;color:var(--muted)}
+#ship-stacks button{display:flex;justify-content:flex-start;text-align:left;padding:4px;font-size:12px;gap:6px}
+#ship-stacks button span{display:grid;gap:4px}
+#ship-stacks small{font-size:11px;color:var(--sea)}
+
+#market-item{display:flex;flex-direction:column;gap:7px;justify-content:space-between}
+.trade-name{display:flex;align-items:center;gap:10px}
+.trade-name .cargo-pixel{width:56px;background:radial-gradient(#3d3936,#111d25);border:1px solid #83694c;box-shadow:inset 0 0 0 2px #142029;padding:3px}
+#market-item .trade-name small{color:#b5c9bf;font-size:12px}
+#market-item .trade-name h3{font-size:22px}
+.trade-size{margin-left:auto;display:grid;gap:2px;text-align:right}
+.trade-size b{font:bold 18px Consolas,'Microsoft YaHei',monospace;color:#f4ca89}
+#market-item p{font-size:13px;color:#c6d4cf;line-height:1.5}
+.trade-rates{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#market-item .trade-rates button{padding:2px 5px;gap:5px;color:#cbd8ce!important;font-size:12px;background:#122028!important}
+#market-item .trade-rates button[aria-pressed=true]{color:#ffe1a9!important;border-color:#c48c4e!important;background:#4c3928!important}
+#market-item .trade-rates button[data-side=sell][aria-pressed=true]{color:#9eebc1!important;border-color:#65a77a!important;background:#23473c!important}
+.trade-rates b{font:bold 20px Consolas,monospace}
+.trade-count,.trade-count div{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
+.trade-count div{gap:0;margin-right:auto}
+#market-item .trade-count button{min-height:32px;padding:3px 9px;font-size:12px}
+#market-item .trade-count div button{width:32px;font-size:18px}
+#trade-qty{width:52px;border-inline:none;padding:0;text-align:center;font:16px Consolas,monospace;appearance:textfield}
+#trade-qty::-webkit-inner-spin-button{display:none}
+#trade-packing{font-size:13px;color:#c4ddd4;padding:6px 9px;background:#0f1f29;box-shadow:inset 3px 0 #69bd9a}
+#trade-packing div{display:flex;justify-content:space-between;align-items:center}
+#trade-packing b{color:#ffe4ad}
+#trade-packing span{color:var(--sea);font-size:12px}
+#trade-packing small{font-size:12px}
+#trade-packing.blocked{box-shadow:inset 3px 0 #d37653;color:#ffb59b}
+#market-item .trade-actions button{width:100%;min-height:38px;padding:4px;font-size:15px}
+#trade-balance{text-align:center;color:#e6d0a6;font-size:13px}
+.trade-routes{border-top:1px solid var(--line);padding-top:6px}
+.trade-routes>div{display:flex;align-items:center;gap:8px;font-size:13px;min-height:19px}
+.trade-routes b{color:#ffde9e}
+.trade-routes div>span,.trade-routes div:first-child b{margin-right:auto}
+.trade-routes em{font:14px Consolas,monospace;width:56px;text-align:right}
+#market-item .trade-routes small{font-size:12px;color:var(--muted)}
+#market-item #trade-basis{color:var(--muted);font-size:12px}
+:is(#market-item,#cargo-prices) .profit{color:var(--sea)}
+:is(#market-item,#cargo-prices) .loss{color:#ef9e86}
+body.captain-hud dialog#cargo-prices[open]{width:min(690px,calc(100vw - 16px))!important;padding:14px!important}
+#cargo-prices .hold-label{justify-content:space-between}
+#quote-bar{display:flex;align-items:center;gap:12px;border-block:1px solid var(--line);padding:10px 0}
+#quote-bar label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+#quote-bar select{font-size:14px}
+#quote-bar button{margin-left:auto}
+#cargo-prices p{color:var(--muted);font-size:13px}
+#cargo-prices #quote-compare{display:flex;align-items:center;color:#f5e1c1;font-size:14px;gap:8px;padding:9px 0}
+#cargo-prices #quote-compare b{color:#ffcf72}
+#quote-scroll{overflow:auto;max-height:calc(100dvh - 295px);min-height:140px;margin-bottom:10px;overscroll-behavior:contain;scrollbar-color:#a3824d #16252e;scrollbar-width:thin}
+#quote-scroll table{border-spacing:0;width:100%;text-align:right}
+#quote-scroll th{position:sticky;top:0;background:#43372c;color:#f5d496;z-index:1}
+#quote-scroll :is(td,th){padding:7px 12px;border-bottom:1px solid #ffffff0e}
+#quote-scroll :is(td,th):first-child{text-align:left}
+#quote-scroll :is(td,th):nth-child(2){text-align:center}
+#quote-scroll tr:nth-child(even){background:#1a2c35}
+#quote-scroll tr.source{background:#4c3c2f}
+#quote-scroll td small{padding:1px 5px;border:1px solid #906b47;color:var(--vellum);border-radius:2px}
+#quote-scroll td span{color:#9bd6be}
+#quote-scroll td em{font-style:normal;color:#ffc985}
+/* Docking and trading can appear at the same time as an arrival notice. */
+@media(min-width:1001px){
+ body.captain-hud:not(.in-harbor):has(#harbor-badge:not([hidden])):has(#navigation-target:not([hidden])) #notice:not(.alarm){top:169px}
+}
+body.captain-hud #gold-resource #hold-hud{flex-shrink:0}
+body.fishing-mode #harbor-badge{visibility:hidden}
+@media(max-width:365px){
+ body.captain-hud #gold-resource [data-resource]{padding:0 2px}
+ body.captain-hud #gold-resource #hold-hud{font-size:10px}
+}
+
+@media(min-width:820px) and (max-height:830px){
+ body.captain-hud dialog#port-panel[data-market][open]{max-height:calc(100dvh - 8px);width:min(1250px,calc(100vw - 20px),max(960px,142dvh))!important}
+ #trade-desk .store-mast{min-height:80px;padding-block:4px}
+ #trade-desk .store-title h2{font-size:22px;margin:0 0 2px}
+ #store-news span{padding:2px 8px;font-size:11px}
+ #port-panel[data-market] #port-close{top:6px;min-height:30px;height:32px}
+ #port-panel[data-market] #port-service-back{top:44px;font-size:12px;min-height:28px}
+ #trade-desk .store-wallet{gap:3px}
+ #trade-desk .hold-purse{padding:1px 8px}
+ #market-browse{--pitch:min(1.52cqw,calc((100cqw - 349px)/40));padding:3px 8px 8px}
+ .counter-rail{padding-bottom:3px}
+ #market-shelf .offer-top{height:15px}
+ #market-shelf .store-cell strong{font-size:13px}
+ #market-shelf .offer-size{font-size:11px;margin-top:0}
+ #market-shelf .price-tag{font-size:13px}
+ #market-shelf .offer-well{margin-bottom:1px}
+ #market-body{margin:7px 8px 0;gap:7px;grid-template-columns:minmax(0,calc(60.8cqw + 16px)) minmax(310px,1fr)}
+ #market-body .market-frame{padding:7px}
+ #market-item{gap:4px}
+ #market-item .trade-name img{width:43px}
+ #market-item .trade-name h3{font-size:19px}
+ #market-item p,#trade-balance{font-size:12px}
+ #market-item .trade-actions button{min-height:34px}
+ #trade-packing{padding:4px 8px}
+ #trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{min-height:26px}
+ #ship-cargo{gap:3px}
+ #trade-guide{margin-top:1px}
+ #port-panel[data-market] #port-actions{padding:3px 10px 4px 0!important}
+}
+@media(max-width:990px){
+ #market-shelf .store-cell strong{font-size:12px}
+ #market-shelf .offer-top{padding:0 3px}
+ #market-shelf .offer-top :is(i,small){font-size:10px}
+ #trade-grid .trade-stack.crate span{font-size:10px}
+ #trade-grid .trade-stack.crate b{font-size:9px}
+ #trade-grid .trade-stack:not(.crate) b{display:none}
+ #trade-desk .ship-rail h3{font-size:15px}
+ #trade-space{font-size:12px}
+ #trade-desk .trade-count>span{display:none}
+ #trade-guide{font-size:11px}
+ #market-item .trade-name h3{font-size:18px}
+ #trade-desk .trade-name small{font-size:11px}
+}
+
+@media(max-width:819px){
+ body.captain-hud dialog#port-panel[data-market][open]{width:calc(100vw - 8px)!important;max-height:calc(100dvh - 8px);display:block}
+ #port-panel[data-market] #port-close{right:6px;top:5px;min-height:29px;width:30px;padding:3px;font-size:19px}
+ #port-panel[data-market] #port-service-back{right:6px;top:39px;min-height:28px;font-size:10px;padding:2px 0!important;width:63px;min-width:0;white-space:nowrap}
+ #trade-desk .store-mast{min-height:74px;padding:5px 74px 5px 9px;gap:3px}
+ #store-art .store-seller{left:51%;height:212%;top:0}
+ #store-day{letter-spacing:0;font-size:10px}
+ #trade-desk .store-title h2{font-size:17px;letter-spacing:0;margin:1px 0 3px}
+ #store-news{gap:3px}
+ #store-news span{font-size:10px;padding:1px 3px}
+ #trade-desk .store-wallet{gap:4px}
+ #trade-desk .hold-purse{padding:2px 6px;gap:3px}
+ #trade-desk .hold-purse b{font-size:15px}
+ #trade-desk .hold-purse img{width:20px}
+ #trade-desk #store-quotes{min-height:27px;font-size:11px;padding-inline:6px}
+ #trade-desk #market-body{grid-template-columns:100%;margin:6px;gap:6px}
+ #market-body .market-frame{padding:8px}
+ #trade-desk #ship-cargo{gap:4px}
+ #trade-space{font-size:12px}
+ #trade-desk .ship-rail{gap:5px;padding-bottom:3px}
+ #trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{min-height:28px;font-size:11px;padding:3px 6px}
+ #market-browse{--pitch:calc((100cqw - 30px)/40);padding:4px 6px 7px}
+ #market-shelf{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ #counter-tip{display:none}
+ #trade-desk .counter-rail h3{font-size:14px;letter-spacing:0}
+ #counter-count{font-size:11px}
+ .counter-rail{gap:5px;padding-bottom:4px}
+ #market-shelf .offer-well{margin-bottom:1px}
+ #market-shelf .offer-top{height:14px}
+ #market-shelf .store-cell strong{font-size:12px}
+ #market-shelf .offer-size{font-size:11px}
+ #market-shelf .price-tag{font-size:13px}
+ #market-shelf .price-tag img{width:14px}
+ #market-shelf button.store-cell{padding:2px 0 3px}
+ #trade-desk #trade-guide{margin-top:2px;font-size:11px}
+ #trade-guide span{line-height:1.3}
+ #trade-desk .trade-count>span{display:none}
+ #port-panel[data-market] #port-feedback{position:sticky;bottom:0;z-index:6;margin:0;padding:6px 9px;min-height:30px;font-size:12px;background:#101e28f5}
+ #port-panel[data-market] #port-actions{justify-content:space-evenly;gap:4px;padding:5px!important}
+ #market-item{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 6px}
+ #market-item>*{grid-column:1/-1}
+ #market-item .trade-name{grid-row:1}
+ #market-item .trade-name img{width:38px}
+ #market-item .trade-name h3{font-size:17px}
+ #market-item p{font-size:12px}
+ #market-item .trade-rates{grid-row:2}
+ #market-item .trade-rates button{min-height:30px}
+ #market-item .trade-rates b{font-size:16px}
+ #market-item #trade-packing{grid-row:3;padding-block:4px}
+ #market-item .trade-count{grid-area:4/1;gap:3px}
+ #market-item .trade-count button{min-height:34px;padding:2px 5px;font-size:12px}
+ #market-item .trade-count div button{width:29px;font-size:16px}
+ #market-item #trade-qty{height:34px;width:38px}
+ #market-item .trade-actions{grid-area:4/2}
+ #market-item .trade-actions button{min-height:34px;scroll-margin-bottom:50px;font-size:12px;letter-spacing:0;line-height:1.25;padding:2px}
+ #market-item #trade-balance{grid-row:5;font-size:12px}
+ #market-item .trade-description{grid-row:6}
+ #market-item .trade-routes{grid-row:7}
+ #market-item #trade-basis{grid-row:8}
+ #trade-inventory{padding:6px}
+ #market-search{font-size:14px}
+ body.captain-hud dialog#cargo-prices[open]{padding:8px!important}
+ #quote-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #quote-bar label{flex-direction:column;align-items:stretch;gap:3px}
+ #quote-bar button{grid-column:1/-1;width:100%}
+ #quote-scroll{max-height:calc(100dvh - 310px);font-size:12px}
+ #quote-scroll :is(td,th){padding:7px 3px}
+ #quote-scroll td small{font-size:10px;padding:0 2px}
+ #cargo-prices p{font-size:12px}
+}
+
+@media(max-width:510px){
+ #store-art .store-seller{height:193%;left:52%}
+ #trade-grid .trade-stack.crate b{display:none}
+ #trade-grid .trade-stack.crate span{font-size:9px;letter-spacing:-.6px;padding:0;bottom:0;line-height:11px;background:#16181ad6}
+ #trade-grid .crate .cargo-pixel{height:calc(100% - 7px);margin-top:-7px}
+ #trade-shadows b{font-size:9px}
+ #trade-desk #store-hold .cargo-pixel{display:none}
+ .trade-name{gap:6px}
+ #trade-desk .trade-name small{font-size:11px}
+ #market-item .trade-size b{font-size:16px}
+ #trade-desk .ship-rail h3{font-size:14px;letter-spacing:0}
+ #trade-desk #trade-space{font-size:11px;letter-spacing:-.3px}
+ #market-shelf .offer-top{padding:0 2px}
+ #market-shelf .offer-size{margin:0}
+}
+@media(max-width:365px){
+ #store-art .store-seller{height:170%;left:50%}
+ #trade-desk .store-mast{padding-left:5px;padding-right:69px}
+ #trade-desk .store-title h2{font-size:15px}
+ #store-news span{padding-inline:2px;font-size:9px}
+ #trade-desk .hold-purse{padding:2px 3px}
+ #trade-desk .hold-purse b{font-size:13px}
+ #trade-desk .hold-purse img{width:16px}
+ #market-item .trade-count [data-amount="5"]{display:none}
+ #market-item .trade-actions button{font-size:11px}
+ #trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{padding-inline:4px}
+ #market-shelf .store-cell strong{font-size:11px;letter-spacing:-.3px}
+ #market-shelf .offer-top :is(i,small){font-size:9px}
+ #ship-stacks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ship-stacks button{font-size:11px}
+ #ship-stacks small{font-size:10px}
+ #ship-stacks .cargo-pixel{width:23px}
+ #quote-scroll td small{display:none}
+ #trade-grid .trade-stack.crate span{font-size:8px}
+}
+
+#trade-desk #store-range{margin-left:auto;color:#b6efcb!important;white-space:nowrap;font-size:13px;background:#152824d6!important;border-color:#527765!important}
+#trade-desk #store-range::before{content:"补给清单 · ";color:#e8cb9c;font-weight:400}
+#trade-desk #store-range::after{content:"›";color:inherit;font:bold 17px/1 Georgia,serif}
+#trade-desk #store-range.short{color:#ffab86!important;background:#412c25!important;border-color:#b57859!important}
+#trade-desk #counter-margin{margin-left:0}
+body.captain-hud dialog#provision-bill.cargo-window[open]{max-width:515px;width:calc(100vw - 16px)!important;margin:auto;max-height:calc(100dvh - 20px)}
+#provision-bill .bill-top{display:flex;align-items:center;gap:12px;padding:13px 19px;border-bottom:1px solid var(--brass);background:linear-gradient(135deg,#503929,#29292a)}
+#provision-bill .bill-top small{color:#d5b884;font-size:12px}
+#provision-bill #bill-title{margin:0;font-size:23px;color:var(--vellum);letter-spacing:3px}
+#provision-bill #bill-close{min-width:34px;padding:1px 4px;font-size:21px;background:#382323!important;border-color:#97694d!important}
+#provision-bill .bill-body{padding:12px 19px 15px}
+#provision-bill .bill-range{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 9px;font-size:14px;color:#a1edc7;text-align:center;font-weight:600}
+#provision-bill table{margin:12px 0;width:100%;border-collapse:collapse;font-size:14px;line-height:1.4}
+#provision-bill :is(th,td){text-align:right;padding:4px 6px;border-bottom:1px solid #34454b;font-weight:400;white-space:nowrap}
+#provision-bill th:first-child{text-align:left}
+#provision-bill th img{display:inline-block;width:28px;vertical-align:middle;margin-right:6px}
+#provision-bill thead{font-size:12px;background:#273740;color:var(--muted)}
+#provision-bill tr.needed td:nth-child(3){color:#85e7ba}
+#provision-bill tr.needed td:last-child{color:#ffd486;font-weight:bold}
+#provision-bill tr.enough{color:#9aafa9}
+#provision-bill .bill-note{font-size:13px;color:#b3c6c0}
+#provision-bill .bill-wage{margin-top:7px;color:#f3d6a5;font-size:13px}
+#provision-bill .bill-options{display:flex;gap:12px;margin-top:14px;text-align:center}
+#provision-bill .bill-options>div{flex:1}
+#provision-bill .bill-options button{width:100%;font-size:15px;min-height:39px}
+#provision-bill .bill-options small{display:block;font-size:12px;color:#c7d8c8;margin-top:5px}
+@media(max-width:900px){
+ #trade-desk #store-range{font-size:12px}
+ #trade-desk #store-range::before{content:none}
+}
+@media(max-width:470px){
+ #trade-desk #store-range{font-size:11px;word-spacing:-1px;padding-inline:4px;gap:2px}
+ #provision-bill .bill-body,#provision-bill .bill-top{padding:9px 10px}
+ #provision-bill :is(.bill-range,table){font-size:13px}
+ #provision-bill :is(th,td){padding:4px 2px}
+ #provision-bill th img{width:22px;margin-right:3px}
+ #provision-bill :is(.bill-note,.bill-wage,thead){font-size:12px}
+ #provision-bill .bill-options{gap:6px}
+ #provision-bill .bill-options button{font-size:13px;padding-inline:3px}
+}
+@media(max-width:400px){
+ #counter-count{display:none}
+ #trade-desk .counter-rail h3{font-size:12px}
+ #trade-desk .counter-rail{gap:3px}
+ #trade-desk #store-range{font-size:10px;word-spacing:-2px}
+}
+@media(max-width:345px){
+ #trade-desk .counter-rail h3{display:none}
+ #trade-desk #store-range{margin:0 auto 0 0}
+ #provision-bill table{font-size:12px}
+}

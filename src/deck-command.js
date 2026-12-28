@@ -94,7 +94,13 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
       b.classList.toggle('queued',k===o.pending||o.queue.includes(k)||k===o.sail||k===o.anchor);
       b.disabled=flood.sinking||!duel.permit(k,p)||k==='volley'&&(!o.loaded||p.phase!=='ready'||p.side!==o.side||p.ammo!==o.ammo)||
         k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor||['volley','autoFire'].includes(k)&&life.state.stock.ammo<1;
-      b.hidden=b.disabled;
+      // Keep the primary buttons in place while the ram is recovering.
+      const recovering=k==='ram'&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
+      b.hidden=b.disabled&&!recovering;
+      if(k==='ram'){
+        const label=recovering?'撞击 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'撞击';
+        if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
+      }
     }
     text('order-progress',(o.pending?'船长发令 · '+labels[o.pending]:o.summary)+(o.queue.length?' · 排队 '+o.queue.length:''));
     $('pilot').hidden=$('pilot').disabled;

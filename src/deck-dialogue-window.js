@@ -52,7 +52,7 @@ window.DeckDialogueWindow=(()=>{
     '<p class="dialogue-words"'+attr(spec.line)+' role="status" aria-live="polite" aria-atomic="true">'+words(o.text,o.focus)+'</p>'+
     '<footer class="dialogue-foot">'+
      (select?'<div class="dialogue-options"'+attr(spec.actions)+' role="group" aria-label="对话选项"></div>':'')+
-     (hasNext?'<button type="button" class="dialogue-next"'+attr(spec.next)+' aria-label="'+esc(label)+'"'+(atSea?' autofocus':'')+'>'+
+     (hasNext?'<button type="button" class="dialogue-next"'+attr(spec.next)+' aria-label="'+esc(label)+'"'+(atSea&&top===window?' autofocus':'')+'>'+
        (o.showLabel?'<span>'+esc(label)+'</span>':'')+
        '<svg class="page-cue" aria-hidden="true" viewBox="0 0 45 40"><circle cx="6" cy="20" r="4.5" fill="#dca559"/>'+
        '<path d="M17 6 36 20 17 34" fill="none" stroke="#d39846" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>'+

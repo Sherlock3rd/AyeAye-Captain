@@ -2,10 +2,16 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:1280,height:800}}),errors=[],report={};p.on('pageerror',e=>errors.push(e.message));
- const url=pathToFileURL(path.resolve('decks.html')).href;
- const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={sim,','window.probe={world,sailors,living,rescue,orders,pets,frame,focus(id){view("0");select(id);if(!follow)setFollow();yaw=.8;tilt=.7;zoom=1.6;frame(0,true)},freeze(){paused=true}};window.DeckDemo={sim,');
+ const url=pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1&seed=35';
+ const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={checkpoint,','window.probe={world,sailors,living,rescue,orders,pets,frame,focus(id){view("0");select(id);if(!follow)setFollow();yaw=.8;tilt=.7;zoom=1.6;frame(0,true)},freeze(){paused=true}};window.DeckDemo={checkpoint,');
  await p.route(url,r=>r.fulfill({body:html,contentType:'text/html'}));
- const boot=async()=>{await p.goto(url);await p.waitForFunction(()=>window.DeckDemo?.social);await p.evaluate(()=>{probe.freeze();const d=DeckDemo;d.life.scale=0;d.life.seconds=12*3600;d.life.stock.raw=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.needs.forEach(n=>{n.hunger=n.fatigue=0});d.social.state.enabled=false;d.routine.meeting.phase='done';d.advance(.1);});};
+ const boot=async()=>{await p.goto(url);await p.waitForFunction(()=>window.DeckDemo?.social);await p.locator('#game-loading').waitFor({state:'hidden'});
+ await p.evaluate(()=>{probe.freeze();const d=DeckDemo;
+  Object.assign(d.ports.state,{docked:null,phase:'sailing',berth:null});
+  Object.assign(d.sailing,DeckWorld.chartPoint(1480,0),{docked:false,anchored:false,harborHold:false,sail:.5,targetSail:.5,speed:6});
+  d.shore.update(0);d.voyage.chance=0;
+  for(const c of d.sim.crew)if(!c.ashore)c.ordered=false;
+  d.life.scale=0;d.life.seconds=12*3600;d.life.stock.raw=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.needs.forEach(n=>{n.hunger=n.fatigue=0});d.social.state.enabled=false;d.routine.meeting.phase='done';d.advance(.1);});await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);};
  const advance=async n=>p.evaluate(n=>DeckDemo.advance(n),n);
  const start=async kind=>{assert.equal(await p.evaluate(kind=>DeckDemo.social.start(kind),kind),true);for(let i=0;i<70;i++){await advance(.5);const s=await p.evaluate(()=>DeckDemo.social.state.active?.phase);if(s==='play')return;}throw Error('event never assembled '+kind+' '+JSON.stringify(await p.evaluate(()=>DeckDemo.social.state)));};
  const shot=async name=>{await p.screenshot({path:'artifacts/v022-'+name+'.png'});};
@@ -28,7 +34,12 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
   assert.equal(await p.locator('#cards-odd').isEnabled(),true,'captain arrives at cards');
   await shot('cards');assert.ok(await p.evaluate(()=>DeckDemo.pose.scale>4),'card camera is a close shot');
   const before=await p.evaluate(()=>JSON.stringify(DeckDemo.life.stock));
+  await p.waitForFunction(()=>DeckAudio.state.voiceAvailable);
+  await p.evaluate(()=>document.querySelector('#pause').click());
   await p.locator('#cards-odd').click();await advance(.1);report.result=await p.evaluate(()=>DeckDemo.social.state.active.result);
+  assert.equal(await p.evaluate(()=>DeckAudio.state.lastCoo),report.result.loser);
+  assert.match(await p.locator('#cards-status').textContent(),/咕咕/);
+  await p.evaluate(()=>probe.freeze());
   assert.ok(report.result.card>=1&&report.result.card<=10);assert.equal(report.result.won,report.result.card%2===1);
   assert.equal(await p.locator('#cards-odd').isDisabled(),true);assert.equal(await p.evaluate(()=>DeckDemo.social.guess('even')),null);
   await advance(2.1);await p.locator('#cards-again').click();await p.locator('#cards-even').click();await advance(.1);

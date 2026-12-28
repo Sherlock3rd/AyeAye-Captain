@@ -1,6 +1,6 @@
 window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,flash,captainBusy}){
 const $=id=>document.getElementById(id),D=DeckRoutine;
-const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,onCommand:DeckAudio.command,
+const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,onCommand:DeckAudio.command,onCoo:DeckAudio.coo,
  socialSay:(id,text,to)=>talk.speak(id,'chat',text,to),wound:rescue.wound,
  speak(id,kind,phase,target=null){const text=DeckSignals.pools[id]?.[kind]?.[phase];
   if(text)talk.speak(id,kind,text,target);
@@ -14,7 +14,7 @@ status.onclick=()=>{refresh();panel.showModal()};$('routine-close').onclick=()=>
 const meeting=document.createElement('div');meeting.id='morning-box';meeting.hidden=true;document.body.append(meeting);
 let meetingExpanded=false,meetingKey='',seenDay=0;
 const morningOpen=document.createElement('button');morningOpen.id='morning-open';morningOpen.textContent='朝会';$('life-toolbar').append(morningOpen);
-morningOpen.onclick=()=>{meetingExpanded=!meetingExpanded;meetingKey=''};
+morningOpen.onclick=()=>{meetingExpanded=!meetingExpanded};
 function crewName(id){const c=sim.crew[id];return c?c.name+' · '+(DeckRoster.ROLES[c.role]||'船员'):'船员'}
 function crewChip(id){const c=sim.crew[id];return c?'<i class="crew-dot" style="background:'+c.color+'"></i><b>'+c.name+'</b><em>'+crewName(id).split(' · ')[1]+'</em>':''}
 const vote=document.createElement('dialog');vote.id='morning-dialogue';
@@ -25,13 +25,15 @@ function meetingDraw(){
  const m=s.meeting,active=['gathering','open'].includes(m.phase);
  // A pending vote belongs on deck. Keep it intact while visiting a port.
  const away=motion.state.docked||duel.all.some(d=>d.state.active&&!d.state.result)||!!motion.state.vortex||document.body.classList.contains('fishing-mode');
- morningOpen.hidden=!active||away;morningOpen.textContent=m.phase==='open'?'朝会 · '+(m.decision?'事件抉择':'抽今日安排'):'朝会 '+(m.present||0)+'/'+(m.expected||0);
+ const title=m.kind==='departure'?'启航会议':'朝会';
+ morningOpen.hidden=!active||away;morningOpen.textContent=title+(m.phase==='open'?' · '+(m.decision?'事件抉择':'抽今日安排'):' '+(m.present||0)+'/'+(m.expected||0));
  if(m.phase==='open'&&seenDay!==m.day&&!away){seenDay=m.day;meetingExpanded=true}
  meeting.hidden=!meetingExpanded||away||!active&&!m.eventResult;
  if(meeting.hidden&&vote.open)vote.close();
- const key=[m.day,m.phase,m.decision,m.event?.id,m.eventResult,m.present,m.eventReply].join('|');
+ const key=[m.day,m.phase,m.decision,m.event?.id,m.eventResult,m.eventReply].join('|');
  if(key!==meetingKey){meetingKey=key;
-  const talking=!!(m.decision&&m.event),day='第 '+m.day+' 日 · 甲板朝会';
+  const talking=!!(m.decision&&m.event),day='第 '+m.day+' 日 · 甲板'+title;
+  vote.setAttribute('aria-label','甲板'+title);
   const close=foldMeeting;
   meeting.classList.toggle('meeting-dialogue',talking);
   if(talking){
@@ -59,17 +61,30 @@ function meetingDraw(){
    }
   }else{
    let html='<small>'+day+'</small>';
-   html+='<h2>今日安排 · 船员提议</h2><p id="morning-status">'+(m.phase==='open'?'三张提议卡已翻开，请选择一项。随后听听还有谁要说话。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+'<span class="dialogue-plan-scene">'+DeckArt.card(c.art)+DeckDialogueWindow.portrait(c.who,sim.crew[c.who].name)+'</span>'+'<h3>'+c.name+'</h3><span class="plan-who">'+crewChip(c.who)+'提议</span><blockquote class="event-quote">'+DeckDialogueWindow.words(c.text)+'</blockquote><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
+   html+='<h2>今日安排 · 船员提议</h2><p id="morning-status">'+(m.phase==='open'?'选择一项今日安排。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+'<span class="dialogue-plan-scene">'+DeckArt.card(c.art)+DeckDialogueWindow.portrait(c.who,sim.crew[c.who].name)+'</span>'+'<h3>'+c.name+'</h3><span class="plan-who">'+crewChip(c.who)+'提议</span><blockquote class="event-quote">'+DeckDialogueWindow.words(c.text)+'</blockquote><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
    vote.close();meeting.innerHTML=html;
   }
-  const fold=document.createElement('button');fold.id='morning-close';fold.setAttribute('aria-label','收起朝会');
+  if(m.phase==='open'){
+   const timer=document.createElement('span');timer.id='morning-timer';
+   timer.innerHTML='<progress aria-label="决策剩余时间" max="'+D.decisionSeconds+'"></progress><span></span>';
+   if(talking)vote.querySelector('.dialogue-caption').append(timer);else $('morning-status').replaceChildren(timer);
+  }
+  const fold=document.createElement('button');fold.id='morning-close';
+  fold.setAttribute('aria-label','收起'+title);
   fold.textContent=talking?'×':'收起 ×';fold.onclick=close;(talking?vote:meeting).prepend(fold);
-  meeting.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>{if(!model.decide(b.dataset.policy))flash('船员未到齐、正在战备或加工食物不足');meetingKey=''});
-  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes')){flash(m.eventResult);if(m.eventReply)talk.respond(m.event.who,6,m.eventReply,'reply',.1)}else flash('资源不足或正在战备，尚未结算');meetingKey=''});
+  meeting.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>{if(!model.decide(b.dataset.policy))flash('船员未到齐、正在战备或加工食物不足')});
+  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes')){flash(m.eventResult);if(m.eventReply)talk.respond(m.event.who,6,m.eventReply,'reply',.1)}else flash('资源不足或正在战备，尚未结算')});
+ }
+ if(m.phase==='gathering')$('morning-status').textContent='船员正在集合 '+(m.present||0)+' / '+(m.expected||0);
+ if(m.phase==='open'){
+  const timer=$('morning-timer'),left=m.remaining??D.decisionSeconds;
+  timer.firstChild.value=left;
+  const line=Math.ceil(left)+' 秒 · 超时不选择';
+  if(timer.lastChild.textContent!==line)timer.lastChild.textContent=line;
  }
  if(!meeting.hidden&&vote.isConnected&&!vote.open&&!document.querySelector('dialog[open]'))vote.showModal();
- meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&life.state.stock.food<14||!DeckAdventure.canPay(life.state.stock,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
- const yes=meeting.querySelector('[data-event="yes"]');if(yes){yes.disabled=m.phase!=='open'||!DeckAdventure.canPay(life.state.stock,m.event.yes);$('event-shortage').textContent=yes.disabled?'库存不足：可谢绝本次提议。':''}
+ meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&(!DeckProvisions.extra(sim.crew)||life.state.stock.food<DeckProvisions.extra(sim.crew))||!DeckAdventure.canApply(life,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
+ const yes=meeting.querySelector('[data-event="yes"]');if(yes){yes.disabled=m.phase!=='open'||!DeckAdventure.canApply(life,m.event.yes);$('event-shortage').textContent=yes.disabled?'请检查库存和仓位，也可谢绝本次提议。':''}
 }
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>船员生活验证</b></div><button id="debug-sickness">船员生病</button><button id="debug-hungry">全员饥饿</button><button id="debug-tired">全员疲劳</button><button id="debug-meeting">次日早会</button>';$('debug').append(debug);
 $('debug-sickness').onclick=()=>{model.infect(1);flash('阿砾生病，等待船医诊治')};
@@ -105,10 +120,45 @@ const outlets=s.lamps.flatMap((l,i)=>[-1,1].map(side=>{
 const spillLights=[180,400].flatMap(x=>[-1,1].map(side=>{const light=new THREE.PointLight(0xffbf75,0,200,1.8);light.position.set(x,-12,side*62);return light}));
 const furniture=StackShip.group(world.levels[0].base);
 furniture.name='Rest rigging (no deck stools)';
-for(const spot of D.spots.filter(p=>p.pose==='net')){const t=DeckRest.target(spot);StackShip.batch(furniture,p=>{for(const x of [spot.x-14,spot.x+14]){p(x,t.z,0,1.5,1.5,48,'#896344');p.line([x,t.z,48],[x,t.z,32],.6,'#dcc18b')}for(let x=spot.x-14;x<=spot.x+14;x+=3.5)p.line([x,t.z-6,32],[x,t.z+6,32],.5,'#d8bc83');for(let z=t.z-6;z<=t.z+6;z+=3)p.line([spot.x-14,z,32],[spot.x+14,z,32],.5,'#d8bc83');for(let y=3;y<=32;y+=3)p.line([spot.x-4,spot.z,y],[spot.x+4,spot.z,y],.6,'#d8bc83');});}
+// The starboard hammock and the climbing lines pass directly in front
+// of the fishing camera. Give just those batches their own fade material.
+const foreground=[];
+function foregroundLine(mesh,x,radius){
+ const normal=mesh.material,fade=normal.clone();
+ fade.transparent=true;fade.depthWrite=false;
+ foreground.push({mesh,x,radius,normal,fade});
+}
+// Keep the same masts in both shots, and ease the lines back as the
+// camera leaves the captain. The sea view uses their normal material.
+const stays=world.rig.children.find(o=>o.isLineSegments);
+if(stays)foregroundLine(stays);
+function clearFishingView(shot,dt){
+ const c=sim.crew[6];
+ for(const f of foreground){
+  const amount=f.mesh===stays?Number(shot==='walk'):
+   shot&&c.deck===0?Math.max(0,Math.min(1,(f.radius-Math.abs(c.x-f.x))/18)):0;
+  const goal=1-.94*amount;
+  if(f.fade.opacity===goal)continue;
+  f.fade.opacity+=Math.sign(goal-f.fade.opacity)*Math.min(dt*5,Math.abs(goal-f.fade.opacity));
+  f.mesh.material=f.fade.opacity<1?f.fade:f.normal;
+ }
+}
+for(const spot of D.spots.filter(p=>p.pose==='net')){
+ const t=DeckRest.target(spot);
+ const mesh=StackShip.batch(furniture,p=>{
+  for(const x of [spot.x-14,spot.x+14]){p(x,t.z,0,1.5,1.5,48,'#896344');p.line([x,t.z,48],[x,t.z,32],.6,'#dcc18b')}
+  for(let x=spot.x-14;x<=spot.x+14;x+=3.5)p.line([x,t.z-6,32],[x,t.z+6,32],.5,'#d8bc83');
+  for(let z=t.z-6;z<=t.z+6;z+=3)p.line([spot.x-14,z,32],[spot.x+14,z,32],.5,'#d8bc83');
+  for(let y=3;y<=32;y+=3)p.line([spot.x-4,spot.z,y],[spot.x+4,spot.z,y],.6,'#d8bc83');
+ });
+ if(t.z>0)foregroundLine(mesh,spot.x,48);
+}
 // Low mast rest straps and the lookout platform are attached to their mast.
 const main=world.rig.children.find(o=>o.name==='Rigid mast 286');
-for(const p of D.spots.filter(p=>p.pose==='hang')){const mast=world.rig.children.find(o=>o.name==='Rigid mast '+p.x);if(mast)StackShip.batch(mast,b=>{for(const x of [-4.5,4.5])b.line([x,12,48],[x,12,28],.7,'#c7ac7b');b(0,12,28,11,2,1,'#ba925d')})}
+for(const p of D.spots.filter(p=>p.pose==='hang')){
+ const mast=world.rig.children.find(o=>o.name==='Rigid mast '+p.x);
+ if(mast)foregroundLine(StackShip.batch(mast,b=>{for(const x of [-4.5,4.5])b.line([x,12,48],[x,12,28],.7,'#c7ac7b');b(0,12,28,11,2,1,'#ba925d')}),p.x,38);
+}
 const closeRig=[['main',286],['aft',163],['fore',429]].map(([id,x])=>{
  const group=StackShip.group(world.levels[0].base);
  StackShip.batch(group,p=>{if(id==='main'||id==='fore'){const height=id==='main'?241:195;p(x,-10,0,6,6,height,'#794129');p(x,-10,height-2,22,18,2,'#a27c4f');p.line([x-10,1,height-2],[x-10,1,0],1,'#b49d70')}else{p(x,-10,0,6,6,36,'#794129');p.line([x,-10,35],[x,2,29],1,'#c7ac7b');p.line([x,2,29],[x,2,16],1,'#c7ac7b')}});
@@ -251,5 +301,5 @@ function draw(clock,dt){
  for(const fall of s.falls){const m=sailors[fall.id];m.root.position.y+=fall.height;m.root.rotation.z=1-fall.height/20;m.parts.armL.rotation.x=-2.6;m.parts.armR.rotation.x=-2.2;}
  ui+=dt;if(ui>.4){ui=0;if(panel.open)refresh()}
 }
-return {...model,panel,draw,refresh,foldMeeting,get lighting(){return world.root.userData.lighting},get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
+return {...model,panel,draw,refresh,foldMeeting,clearFishingView,get lighting(){return world.root.userData.lighting},get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
 };

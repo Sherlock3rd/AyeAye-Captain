@@ -21,7 +21,7 @@ window.DeckFTEChase=function({scene,camera}){
  function fire(s,e){
   const q=prepare(s,e,serial,1),start={north:q.muzzle.north,east:q.muzzle.east};
   const shot={...q,id:++serial,age:0,ammo:'solid',start,y0:q.muzzle.y,result:'in-flight'};
-  window.DeckAudio?.effect('cannon');state.shots.push(shot);say('开炮！把那条小船打沉！');
+  window.DeckAudio?.naval('cannon',q.muzzle);state.shots.push(shot);say('开炮！把那条小船打沉！');
  }
  const tree=[
   node('lost-target',()=>state.elapsed>=9,()=>say('太快了！炮弹追不上……')),
@@ -40,7 +40,7 @@ window.DeckFTEChase=function({scene,camera}){
    const before=p.age;p.age+=dt;
    if(p.result!=='in-flight')continue;
    const water=DeckGuns.waterContact(p,s,before,p.age);
-   if(water){p.impact=water;p.result='miss';window.DeckAudio?.effect('splash');}
+   if(water){p.impact=water;p.result='miss';window.DeckAudio?.naval('splash',water);}
   }
   if(!state.active)return state;
   const chosen=tree.find(n=>n.test());
@@ -53,9 +53,26 @@ window.DeckFTEChase=function({scene,camera}){
   return state;
  }
  function local(p,s){const a=s.heading*Math.PI/180,n=p.north-s.north,e=p.east-s.east;return new T.Vector3(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));}
+ // Frame the real silhouettes on a travelling broadside. A slight change
+ // of azimuth shows the port-side separation as the cutter pulls ahead.
+ function shot(s,e,beat,time,w,h,helmOpen){
+  if(!e||!['cruise','sail','pull','battle','escape'].includes(beat))return null;
+  const clamp=t=>Math.max(0,Math.min(1,t)),smooth=t=>(t=clamp(t),t*t*(3-2*t));
+  const run=beat==='cruise'?smooth(time/6.7):1,away=beat==='escape'?smooth(time/10):0;
+  const compact=w<700,tall=w<h;
+  const yaw=.26-.37*run+.23*away+(tall?.24:0),pitch=.34-.12*run+.08*away;
+  const pos=local(e,s),span=310-pos.x;
+  const horizontal=span*Math.cos(yaw)+pos.z*Math.sin(yaw);
+  const vertical=(span*Math.sin(yaw)-pos.z*Math.cos(yaw))*Math.sin(pitch);
+  const reserved=helmOpen&&!tall&&w>870?264:0,offset=helmOpen&&tall?-Math.min(h*.13,100):0;
+  const fit=Math.min((w-reserved-(compact?22:72))/(Math.abs(horizontal)+458),
+    Math.max(150,h-(h<490?92:182))/(327+Math.abs(vertical)));
+  return {yaw,pitch,x:(310+pos.x)*.5-26,z:pos.z*.5,y:34,
+   fit,dx:reserved*.44,dy:offset+Math.min(17,h*.027)};
+ }
  function draw(s,e,atSea){
   fx.visible=atSea;const show=atSea&&e&&state.active&&state.speechUntil>=state.elapsed;
-  bubble.hidden=!show;if(show){const p=local(e,s);p.y=150;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';if(bubble.lastElementChild.textContent!==state.speech)bubble.lastElementChild.textContent=state.speech;}
+  bubble.hidden=!show;if(show){const p=local(e,s);p.y=190;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';if(bubble.lastElementChild.textContent!==state.speech)bubble.lastElementChild.textContent=state.speech;}
   fx.begin();
   if(atSea)for(const p of state.shots){
    if(!p.impact)fx.flight(s,p);
@@ -63,5 +80,5 @@ window.DeckFTEChase=function({scene,camera}){
   }
   fx.end();
  }
- return {state,tree,start,tick,draw,stop(){state.active=false;bubble.hidden=true;}};
+ return {state,tree,start,tick,shot,draw,stop(){state.active=false;bubble.hidden=true;}};
 };

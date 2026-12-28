@@ -6,9 +6,8 @@ body.captain-hud :is(dialog#fte-briefing,dialog#fte-cg,dialog#shore-dialogue,dia
  padding:0!important;border:0!important;border-radius:0!important;box-shadow:none;
  background:transparent!important;color:#392c26;overflow:hidden;scrollbar-gutter:auto;
 }
-/* One row for instruments, a separate corner for the wallet and sound. */
+/* One row for instruments, a separate corner for the resources and sound. */
 body.captain-hud.in-harbor #navigation-bar #life-toolbar{display:grid!important}
-body.captain-hud #gold-resource{right:calc(max(12px,env(safe-area-inset-right)) + 45px);top:78px;white-space:nowrap}
 body.captain-hud #audio-toggle{right:max(12px,env(safe-area-inset-right))!important;z-index:12!important}
 body.captain-hud #navigation-target{bottom:auto}
 body:has(#morning-box:not([hidden])) :is(#gold-resource,#audio-toggle,#notice,#navigation-target,#harbor-badge){visibility:hidden!important}
@@ -16,18 +15,15 @@ body.captain-hud #morning-box:not(.meeting-dialogue){z-index:55;background:#102d
 body.captain-hud #morning-box .plan-card{height:auto;max-height:none;min-width:0;white-space:normal;overflow-wrap:anywhere}
 body.captain-hud #morning-box .event-quote{margin:8px 0}
 body.captain-hud:is(.in-harbor,[data-fte=sea],[data-fte=port]) #audio-toggle{top:max(16px,env(safe-area-inset-top))!important}
-body.captain-hud.in-harbor #gold-resource{top:max(16px,env(safe-area-inset-top))}
 @media(max-width:1080px){
- body.captain-hud #gold-resource{top:64px}
- body.captain-hud #audio-toggle{top:63px!important}
+ body.captain-hud #audio-toggle{top:76px!important}
+}
+@media(orientation:portrait){
+ body.captain-hud #audio-toggle{top:max(16px,env(safe-area-inset-top))!important}
 }
 @media(max-width:800px){
  body.captain-hud #navigation-bar #life-toolbar{max-width:calc(100vw - 138px);gap:1px 8px;padding:6px 9px}
  body.captain-hud #navigation-bar #life-toolbar :is(#ship-time,#hud-weather){font-size:10px}
- body.captain-hud #audio-toggle{top:18px!important}
- body.captain-hud #gold-resource{top:72px;right:66px}
- body.captain-hud.in-harbor #gold-resource{top:76px;left:12px;right:auto}
- body.captain-hud.in-harbor:has(#fte-guide:not([hidden])) #gold-resource{visibility:hidden}
  body.captain-hud[data-fte=port] #harbor-badge{left:50%;max-width:65vw}
  body.captain-hud #navigation-target{max-width:calc(100vw - 142px)}
  body.captain-hud #notice:not(.alarm){max-width:calc(100vw - 140px);white-space:normal}
@@ -40,11 +36,8 @@ body.captain-hud.in-harbor #gold-resource{top:max(16px,env(safe-area-inset-top))
  body.captain-hud #morning-box .plan-card .plan-who{display:block;font-size:11px}
 }
 @media(max-height:490px){
- body.captain-hud #gold-resource{top:63px}
- body.captain-hud.in-harbor #gold-resource{top:14px;right:57px;left:auto}
  body.captain-hud:not(.in-harbor):not([data-fte=sea]):not([data-fte=port]) #audio-toggle{top:62px!important}
 }
-@media(max-height:490px) and (max-width:745px){body.captain-hud.in-harbor #gold-resource{display:none}}
 body.captain-hud :is(dialog#fte-briefing,dialog#fte-cg,dialog#morning-dialogue,dialog#shore-dialogue,dialog#port-panel[data-page="dialogue"])::backdrop{
  background:#071f3045;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }

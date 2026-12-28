@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1}),errors=[],report={checks:[],screens:[]};page.on('pageerror',e=>errors.push(e.message));
 const advance=n=>page.evaluate(n=>DeckDemo.advance(n),n),shot=async name=>{const file='artifacts/v029-'+name+'.png';await page.screenshot({path:file});report.screens.push(file);};
-const clickPlace=async id=>{await page.locator('#shore-places summary').click();await page.locator('#shore-go-'+id).click();await advance(24);};
+const clickPlace=async id=>{await page.locator('#shore-go-'+id).click();await advance(24);};
 try{
 await page.goto(process.env.HARBOR_URL||require('node:url').pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);await page.waitForTimeout(300);
 await page.evaluate(()=>{DeckDemo.voyage.chance=0;DeckDemo.life.scale=0;DeckDemo.routine.illnessChance=DeckDemo.routine.fallChance=0;});
@@ -16,7 +16,7 @@ assert.equal(await page.locator('#shore-higher,#shore-lower,#shore-near,#shore-f
 assert.ok(await page.evaluate(()=>DeckDemo.islandsView.buildings.every(b=>b.roof.visible&&!b.open)));
 report.checks.push('停靠海浪持续、船位不漂移；独立步态朝向、舵手休岸及三名留守；原生画布；精简 UI');await shot('harbor');
 await clickPlace('market');assert.ok(await page.locator('#port-panel').isVisible());const water=await page.evaluate(()=>DeckDemo.life.stock.water);await page.locator('#buy-water-1').click();assert.equal(await page.evaluate(()=>DeckDemo.life.stock.water),water+1);await page.locator('#port-close').click();
-await page.locator('#shore-places summary').click();await page.locator('#shore-talk-102').click();assert.ok(!await page.locator('#shore-dialogue').isVisible());await advance(24);assert.ok(await page.locator('#shore-dialogue').isVisible());assert.match(await page.locator('#shore-talk-title').textContent(),/酒馆老板/);await shot('dialogue');await page.locator('#shore-talk-service').click();assert.ok(await page.locator('#port-panel').isVisible());await page.locator('#port-close').click();
+assert.ok(await page.evaluate(()=>DeckDemo.shore.converse(102)));assert.ok(!await page.locator('#shore-dialogue').isVisible());await advance(24);assert.ok(await page.locator('#shore-dialogue').isVisible());assert.match(await page.locator('#shore-talk-title').textContent(),/酒馆老板/);await shot('dialogue');await page.locator('#shore-talk-service').click();assert.ok(await page.locator('#port-panel').isVisible());await page.locator('#port-close').click();
 report.checks.push('实际点击地点后船长步行交易；船长走到岛民身边交谈并办理对应事务');
 await page.mouse.move(720,350);await page.mouse.wheel(0,-600);await page.mouse.wheel(0,-600);await page.mouse.wheel(0,-600);await page.mouse.wheel(0,-600);await page.waitForTimeout(700);
 assert.ok(await page.evaluate(()=>DeckDemo.shoreView.orbit.zoom>2));
@@ -29,7 +29,7 @@ await page.evaluate(()=>{DeckDemo.life.seconds=0;DeckDemo.advance(.05)});await p
 assert.ok(await page.evaluate(()=>DeckDemo.islandsView.lamps.every(l=>l.bulb.material.emissiveIntensity>0&&l.pool.visible)));await shot('night');
 report.checks.push('实点屋顶查看酒馆桌椅吧台床铺；中间缩放保留，最远层复原；独立夜灯及地面光晕');
 for(const size of [{width:390,height:844},{width:320,height:568},{width:844,height:390}]){
-await page.setViewportSize(size);await page.waitForTimeout(300);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const r=await page.locator('#shore-toolbar').boundingBox();assert.ok(r.x>=0&&r.x+r.width<=size.width+1&&r.y+r.height<=size.height+1);await page.locator('#shore-places summary').click();assert.ok(await page.locator('#shore-go-market').isVisible());await shot('layout-'+size.width);await page.locator('#shore-places summary').click();
+await page.setViewportSize(size);await page.waitForTimeout(300);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const r=await page.locator('#shore-toolbar').boundingBox();assert.ok(r.x>=0&&r.x+r.width<=size.width+1&&r.y+r.height<=size.height+1);assert.ok(await page.locator('#shore-go-market').isVisible());await shot('layout-'+size.width);
 }
 await page.setViewportSize({width:1440,height:900});await page.evaluate(()=>{DeckDemo.life.seconds=12*3600;DeckDemo.advance(.05)});await page.locator('#shore-camera').click();await page.waitForTimeout(600);
 const modelIds=await page.evaluate(()=>DeckDemo.islandsView.entries.map(e=>e.g.uuid));await page.locator('#shore-recall').click();await advance(80);

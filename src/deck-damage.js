@@ -4,11 +4,11 @@
 'use strict';
 const {sin,cos,abs,min,max,round,sqrt,PI}=Math;
 const WATER=-72,SPREAD=14,OUT=1.2,LIMIT=6,FLIGHT=.2;
-const WIDTH=[23,16,11],HEIGHT=[14,9,6];
+const WIDTH=[23,16,11],HEIGHT=root.DeckFlood?.radii||[13,9,6];
 const clamp=x=>min(1,max(0,x));
 function defaultModules(){
   const parts=[];
-  for(const side of [-1,1])for(const [band,y] of [-27,-56,-73].entries()){
+  for(const side of [-1,1])for(const [band,y] of (root.DeckFlood?.heights||[-16,-38,-53]).entries()){
     for(const [section,x] of [148,226,304,382,460].entries()){
       parts.push({id:[side,band,section].join('/'),side,x,y,
         z:side*root.StackShip.slice(y).beam(x),band,section,grade:0,patched:false,flow:0});
@@ -310,10 +310,10 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
     }
     for(const fire of flames)fire.finish();
   }
-  function kindle(x,z,deck,section){
+  function kindle(x,z,deck,section,contained=false){
     if(state.fires>=LIMIT||fires.some(f=>lit(f)&&f.deck===deck&&f.section===section&&f.z*z>0))return false;
     if(fires.length>=LIMIT*2)fires.splice(fires.findIndex(f=>!lit(f)),1);
-    fires.push({id:'fire-'+(++serial),x,z,deck,section,age:0,cool:null});
+    fires.push({id:'fire-'+(++serial),x,z,deck,section,age:0,cool:null,contained});
     stats();
     return true;
   }
@@ -323,13 +323,18 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
   function spreadFire(){
     // Ignite an adjacent deck first, then an adjacent section of this side.
     for(const f of fires){
-      if(!lit(f))continue;
+      if(!lit(f)||f.contained)continue;
       for(const [ds,dk] of [[0,1],[0,-1],[-1,0],[1,0]]){
         const p=modules.find(m=>m.band===f.deck+dk&&m.section===f.section+ds&&m.side*f.z>0);
         if(p&&burnPart(p))return true;
       }
     }
     return false;
+  }
+  function igniteGalley(){
+    // Keep this single stove fire within the kitchen during the lesson.
+    if(!kindle(320,-22,2,2,true))return null;
+    paintFire();return fires[fires.length-1].id;
   }
   function ignite(module){
     const ok=module?burnPart(module):kindle(350,28,0,3)||spreadFire();
@@ -532,7 +537,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
   }
   for(const p of modules)if(p.grade)refresh(p);
   stats();
-  return {aim,hit,patch,ignite,extinguish,repair,update,state,
+  return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,
     snapshot:()=>({fires:fires.map(f=>({...f})),elapsed,spread,seed,serial}),
     restoreSnapshot(saved){fires.splice(0,fires.length,...saved.fires.map(f=>({...f})));({elapsed,spread,seed,serial}=saved);for(const p of modules)if(p.grade)refresh(p);stats();paintFire();}
   };

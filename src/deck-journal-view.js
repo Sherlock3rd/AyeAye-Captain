@@ -1,7 +1,7 @@
 window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  const $=id=>document.getElementById(id),s=journal.state;
  const make=(tag,id,parent,html='')=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
- const button=make('button','journal-open',$('bottom-nav'),'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h15v18H4ZM8 3v18M11 7h5M11 11h5M11 15h3"/></svg>');
+ const button=make('button','journal-open',$('bottom-nav'),DeckCargoArt.icon('hudLog'));
  button.className='hud-icon';button.title='船长日志';button.setAttribute('aria-label','船长日志');
  const panel=make('dialog','journal-panel',document.body);panel.className='management';
  panel.innerHTML='<div class="management-header"><div><small>NEMESIS / CAPTAIN’S LOG</small><h2>船长日志</h2><p>每日航行 / 当前任务 / 遭遇记录</p></div><button id="captain-log-close" aria-label="关闭船长日志">关闭 ×</button></div><p id="journal-voyage"></p><div id="journal-tabs" role="tablist"><button id="journal-tab-log" role="tab" aria-controls="journal-log">每日航行</button><button id="journal-tab-mission" role="tab" aria-controls="journal-mission">当前任务</button></div><section id="journal-log" role="tabpanel" aria-labelledby="journal-tab-log"><div id="journal-pages"><button id="journal-older">← 前一天</button><b id="journal-day"></b><button id="journal-newer">后一天 →</button></div><ol id="journal-events"></ol><section id="journal-encounters"><h3>海域遭遇记录</h3><div id="journal-encounter-list"></div></section></section><section id="journal-mission" role="tabpanel" aria-labelledby="journal-tab-mission" hidden><small>运输委托 / TEST VOYAGE</small><h3>首航委托 · A → B</h3><p>从地点 A 运送 10 箱货物至地点 B。货物开局已装入舰船仓储；抵达并减速后自动交货。</p><div id="mission-state"></div><p id="mission-stock"></p><div class="journal-actions"><button id="mission-navigate">导航至地点 B</button><button id="mission-chart">在地图查看任务点</button><button id="mission-deliver">交付货物</button></div><p class="journal-note">本日志记录本次航程；刷新或重新开始会重置。查看日志和地图时暂停航行。</p></section>';
@@ -18,7 +18,35 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   const i=s.days.indexOf(page);$('journal-day').textContent='第 '+page.day+' 日';$('journal-older').disabled=i===s.days.length-1;$('journal-newer').disabled=i===0;
   const events=$('journal-events');events.replaceChildren();
   for(const row of [...page.events].reverse()){const li=document.createElement('li'),stamp=document.createElement('time'),text=document.createElement('span');stamp.textContent=time(row.time);text.textContent=row.text;li.dataset.kind=row.kind;li.append(stamp,text);events.append(li)}
-  if(s.harborMode){$('journal-mission').innerHTML='<h3>东行航程 · '+journal.passage.state.stage+'/4</h3><p>'+journal.passage.state.path.map(id=>DeckPassage.nodes.find(p=>p.id===id).name).join(' → ')+'</p><h3>港口委托</h3><p>'+window.DeckDemo.portView.missionText(window.DeckDemo.ports.contracts())+'</p><button id="journal-contracts">查看东行海图</button>';$('journal-contracts').onclick=()=>{panel.close();$('map-open').click()};return;}
+  if(s.harborMode){
+   const r=journal.passage,ports=window.DeckDemo.ports,holder=$('journal-mission');
+   holder.innerHTML='<h3>东行航程 · '+r.state.stage+' / '+(DeckPassage.stages.length-1)+'</h3><p>'+r.state.path.map(id=>DeckPassage.byId(id).name).join(' → ')+'</p><h3>港口委托</h3><p>'+window.DeckDemo.portView.missionText(ports.contracts())+'</p>';
+   const actions=make('div','journal-course',holder);actions.className='journal-actions';
+   make('button','journal-contracts',actions,'查看群岛海图').onclick=()=>{panel.close();$('map-open').click()};
+   if(s.target)make('button','journal-cancel',actions,'取消导航至'+s.target.name).onclick=()=>{journal.cancel();refresh()};
+   for(const m of ports.contracts()){
+    const b=make('button','journal-abandon-'+m.id,actions,'放弃「'+m.name+'」');
+    b.onclick=()=>{if(!b.dataset.confirm){b.dataset.confirm='1';b.textContent='确认放弃「'+m.name+'」';return;}ports.abandon(m.id);refresh()};
+   }
+   const jobs=ports.expeditions;
+   const signed=jobs.assignments();
+   if(signed.length){
+    make('h3','',holder,'航道委托');
+    const tip=jobs.routeNote();
+    if(tip)make('p','journal-route-note',holder,tip);
+   }
+   for(const q of signed){
+    const box=make('section','journal-site-'+q.id,holder);box.className='journal-survey';
+    make('b','',box,jobs.report(q.id)+' · '+q.reward+' 金币');
+    const from=DeckPassage.byId(jobs.entry(q.id).from),to=jobs.target(q.id);
+    make('p','',box,from.name+' → '+to.name+(to.boat?'商艇':'委托所')+'交付 · '+q.objective+'。');
+    const row=make('div','',box);row.className='journal-actions';
+    if(jobs.payable(q.id))make('button','',row,'前往交付').onclick=()=>{panel.close();window.DeckDemo.portView.surveys.open();};
+    const b=make('button','journal-drop-'+q.id,row,'放弃这份委托');
+    b.onclick=()=>{if(!b.dataset.confirm){b.dataset.confirm='1';b.textContent='确认放弃「'+q.site.name+'」';return;}jobs.abandon(q.id);refresh();};
+   }
+   return;
+  }
   const m=s.mission,done=m.status==='completed';$('mission-state').textContent=done?'委托完成 · 第 '+m.completedDay+' 日交付':'进行中 · 货物已装船 → 航行至 B → 减速交付';
   $('mission-stock').textContent='仓储货物：'+life.state.stock.cargo+' 箱 / 本任务需 '+m.quantity+' 箱'+(!done&&life.state.stock.cargo<m.quantity?' · 货物不足':'');
   $('mission-navigate').disabled=done;$('mission-deliver').disabled=done||DeckJournal.distance(motion.state,m.to)>240||motion.state.speed>=.7||life.state.stock.cargo<m.quantity;
@@ -32,17 +60,16 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  $('mission-chart').onclick=()=>{panel.close();$('map-open').click()};
  $('mission-deliver').onclick=()=>{journal.deliver();refresh()};
 
- const navigation=make('section','chart-navigation',$('map-side'),'<h3>航行目标</h3><p id="chart-target"></p><div class="journal-actions"><button id="chart-cancel">取消导航</button></div><p>青色为本船与已走航线，金色为可选航标。点亮区内可自由选点，抵达航标后向右推进。两侧无风带不可穿越。</p>');
- $('map-side').prepend(navigation);
- $('chart-cancel').onclick=()=>{journal.cancel();draw()};
  const manifest=make('p','cargo-contract',$('cargo-detail'));manifest.className='journal-note';
  const status=make('button','navigation-target',document.body);status.onclick=()=>{$('map-open').click()};
  function draw(){
   const d=journal.distance(),label=s.target?s.target.name+' · '+DeckMotion.formatMiles(d):s.status;
-  $('chart-target').textContent=label+(s.target?' · '+s.status:'');$('chart-cancel').disabled=!s.target;
   manifest.textContent=s.harborMode?'委托封存货物与旅客登记在港口事务，不参与普通贸易。':s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
-  const r=journal.passage,phase=window.DeckDemo?.ports.state.phase;
-  const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&r.state.stage<4&&(r.pending()?'处理委托 · '+r.current().name:r.state.stage===3&&window.DeckDemo.ports.canDock()?'':'打开海图 · '+DeckPassage.titles[r.state.stage])));
+  const r=journal.passage,ports=window.DeckDemo?.ports,phase=ports?.state.phase;
+  const local=r?.siteHere();
+  const report=local&&ports.expeditions?.report(local.id);
+  const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&!ports.canDock()&&
+    (report||(r.pending()?'处理委托 · '+r.required().name:!r.active()&&r.state.stage===DeckPassage.stages.length-1?'抵达归鸟岛 · 群岛航程完成':'打开海图 · '+(r.goal()?.name||r.current().name)))));
   status.hidden=!s.target&&!hint;status.textContent='⚑ '+(hint||label);status.title=s.status+' · 点击查看海图';
  }
  return {draw,refresh,panel};

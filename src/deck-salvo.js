@@ -199,6 +199,8 @@ function create(world,surfaceAt=()=>-72,getState=()=>({heading:0,north:0,east:0}
       const start=muzzle(x,side,deck).applyMatrix4(world.root.matrixWorld);
       const velocity=new T.Vector3(0,lift,speed*side).applyQuaternion(world.root.quaternion);
       shots.push({deck,side,ammo,start:toWorld(start),velocity:toWorld(velocity,true),age:0,impact:null,seed:(state.fired+1)*2.4});
+      const origin=shots.at(-1).start;
+      window.DeckAudio?.naval('cannon',{north:origin.x,east:origin.z,y:origin.y});
       state.fired++;state.active++;state.lastAmmo=ammo;n++;
     }
     if(n)state.lastVolley=n;
@@ -223,6 +225,8 @@ function create(world,surfaceAt=()=>-72,getState=()=>({heading:0,north:0,east:0}
           if(q.y>surfaceAt(q.x,q.z))lo=mid;else hi=mid;
         }
         s.impact={at:hi,point:toWorld(at(s,hi))};
+        const hit=s.impact.point;
+        window.DeckAudio?.naval('splash',{north:hit.x,east:hit.z,y:hit.y});
         state.active--;state.splashes++;
       }
       s.age=t;

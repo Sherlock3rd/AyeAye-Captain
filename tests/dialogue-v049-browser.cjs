@@ -42,6 +42,11 @@ async function open(browser,mode){
     await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
     const important=[box,words,...name.children,...el.querySelectorAll('.dialogue-caption,button')];
     const missed=important.filter(e=>!inside(e)).map(e=>[e.id||e.className,e.scrollWidth,e.clientWidth,e.getBoundingClientRect().toJSON()]);
+    const timer=$('#morning-timer');
+    if(timer){
+     const r=timer.getBoundingClientRect(),label=$('.dialogue-caption > span:first-child').getBoundingClientRect();
+     if(!inside(timer)||r.top<label.bottom)missed.push(['timer overlaps caption']);
+    }
     const blocked=[...el.querySelectorAll('button')].filter(b=>{
      const r=b.getBoundingClientRect();return !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     }).map(b=>b.textContent||b.id);
@@ -109,7 +114,7 @@ async function harbor(browser){
  await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done'});
  await tick(35);
  for(const [id,place,ask]of [[100,'board','prepare'],[101,'market','stock'],[102,'crew','rumor'],[103,'yard','quote'],[104,'story','routes']]){
-  await click('#shore-places summary');await click('#shore-go-'+place);await tick(35);
+  await click('#shore-go-'+place);await tick(35);
   await check('port',place,id,place==='crew'||place==='market');
   assert.equal(await page.locator('#port-choices button').count(),3);
   const before=await page.evaluate(()=>DeckDemo.ports.state.gold);
@@ -130,7 +135,22 @@ async function harbor(browser){
   await click('#port-close');
  }
  for(let id=100;id<=106;id++){
-  await click('#shore-places summary');await click('#shore-talk-'+id);await tick(40);
+  // With the old residents menu gone, target the person on the island.
+  await page.evaluate(id=>{
+   const d=DeckDemo,r=d.shore.state.residents.find(r=>r.id===id);
+   Object.assign(d.shoreView.orbit,{zoom:4,panX:r.x,panZ:r.z,tilt:.96});
+  },id);
+  await page.waitForFunction(id=>{
+   const d=DeckDemo,r=d.shore.state.residents.find(r=>r.id===id),p=d.shoreView.point(r.x,r.z,16).project(d.camera);
+   return Math.abs(p.x)<.008&&Math.abs(p.y-.16)<.018&&document.elementFromPoint((p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2)?.id==='stage';
+  },id);
+  const pos=await page.evaluate(id=>{
+   const d=DeckDemo,r=d.shore.state.residents.find(r=>r.id===id),p=d.shoreView.point(r.x,r.z,16).project(d.camera);
+   return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2];
+  },id);
+  await page.mouse.click(...pos);
+  assert.equal(await page.evaluate(()=>DeckDemo.shore.state.talking),id,'island resident '+id);
+  await tick(40);
   await check('shore','resident-'+id,id,id===103||id===106);
   if(id===103){
    await click('#shore-talk-lines');assert.ok(await visible('#shore-dialogue'));

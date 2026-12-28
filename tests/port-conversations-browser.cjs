@@ -8,7 +8,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
   for(const port of ['a','b']){
    if(port==='b'){await page.evaluate(()=>{const d=DeckDemo;d.ports.state.docked='b';Object.assign(d.sailing,{north:DeckWorld.ports[1].north,east:DeckWorld.ports[1].east});});await tick(35);await page.waitForTimeout(1800);}
    for(const key of ['board','market','crew','yard','story']){
-    await page.locator('#shore-places summary').click();await page.locator('#shore-go-'+key).click();await tick(35);assert.ok(await page.locator('#port-panel').isVisible(),port+key);
+    await page.locator('#shore-go-'+key).click();await tick(35);assert.ok(await page.locator('#port-panel').isVisible(),port+key);
     assert.equal(await page.locator('#port-choices button').count(),3);assert.ok(await page.locator('#port-scene-art').evaluate(i=>i.complete&&i.naturalWidth>=1000));assert.ok((await page.locator('#port-speaker-name').textContent()).length>3);
     if(key==='crew'){
      const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,f:DeckDemo.routine.needs[0].fatigue}));await page.locator('#port-choice-round').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-60);assert.equal(await page.evaluate(()=>DeckDemo.routine.needs[0].fatigue),Math.max(0,before.f-8));assert.ok(await page.locator('#port-choice-round').isDisabled());await page.locator('#port-choice-rumor').click();assert.match(await page.locator('#port-npc-line').textContent(),/巡逻/);

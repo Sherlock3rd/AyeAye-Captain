@@ -1,0 +1,87 @@
+/* Harbour notice sheets use the ship's own item sprites. */
+body.captain-hud #expedition-board {
+ --leaf:#e8d4a3;--gold:#ffda86;--frame:#a47841;--chalk:#c8e6dd;
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:5px;
+ width:min(860px,96vw);height:fit-content;max-height:min(92dvh,860px);
+ border:2px solid #d6b176;border-radius:8px;background:#102a32;color:#fff0cd;
+ box-shadow:inset 0 0 0 3px #52382c,0 16px 60px #04152199;overflow:hidden
+}
+body.captain-hud #expedition-board[open]{display:flex;flex-direction:column}
+#expedition-board::backdrop{background:#04151dd6}
+#expedition-board .survey-head{display:flex;gap:16px;align-items:center;padding:17px 22px 15px;background:#183843}
+#expedition-board .survey-icon,#port-expeditions .survey-icon{display:inline-block;width:38px;height:38px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+#expedition-board .survey-head h2{color:var(--gold);font-size:23px;letter-spacing:3px;margin:3px 0 0}
+#expedition-board .survey-head small{color:var(--chalk);font-size:13px}
+#survey-wallet{color:var(--gold);margin-left:auto;font-size:15px;white-space:nowrap}
+body #expedition-board button,body #boat-expeditions{border:1px solid #73948f;background:#1b404a;color:#f9e8bf;box-shadow:inset 0 -2px #0c232d;
+ border-radius:4px;padding:8px 16px;min-height:40px;font-weight:bold;cursor:pointer;white-space:nowrap}
+#survey-routes{display:flex;overflow:auto;gap:6px;padding:7px 18px;background:#0e222b;flex-shrink:0}
+#survey-routes button:last-child{margin-left:auto;color:var(--gold)}
+body #survey-routes button[aria-pressed=true],body #expedition-board .survey-act button:enabled,body #boat-expeditions{
+ background:#ecc074;color:#382417;border-color:#ffdc8a;box-shadow:inset 0 2px #ffe7aa,inset 0 -3px #a25c30}
+body #expedition-board button:enabled:hover,body #boat-expeditions:hover{filter:brightness(1.15)}
+#expedition-board #survey-body{overflow:auto;overscroll-behavior:contain;min-height:120px;scrollbar-color:#8f754b #102733}
+#survey-route-note{font-size:13px;color:#aacdc3;line-height:1.6;padding:12px 21px 5px}
+#survey-route-note span{margin-left:14px;color:#f0d7a2;white-space:nowrap}
+#survey-route-note .short{color:#ff9a7b}
+#survey-list{display:grid;gap:8px;padding:6px 18px 14px}
+#survey-list .survey-row{display:grid;grid-template-columns:58px minmax(0,1fr) 110px;gap:18px;align-items:center;
+ background:linear-gradient(90deg,#dfc38e,#f3deb2 39%,#e9cda0);color:#382619;
+ border-radius:3px;border:1px solid #654631;box-shadow:inset 0 0 0 3px #f9e3b4,inset 0 0 0 4px #cca16d;padding:11px 20px}
+#survey-list .survey-row.signed{box-shadow:inset 6px 0 0 0 #237168,inset 0 0 0 3px #f9e3b4}
+#survey-list .survey-row.paid{filter:saturate(.52);opacity:.8}
+#survey-list .survey-empty{padding:26px 18px;font-size:15px;text-align:center;color:#dec694}
+#survey-list .survey-glyph{display:grid;place-items:center;box-sizing:border-box;width:58px;height:58px;
+ background:#46312b;box-shadow:inset 0 0 0 2px #795739,0 0 0 1px #805635;border:2px solid #f7d28e;border-radius:5px}
+#survey-list .survey-text h3{margin:4px 0;font-size:18px;color:#38271a}
+#survey-list .survey-text small{font-size:12px;color:#72523b;font-weight:600;letter-spacing:1px}
+#survey-list .survey-text p{font-size:14px;line-height:1.45;margin:2px 0 4px;color:#463326}
+#survey-list .survey-text b{font-size:13px;color:#255953}
+#survey-list .survey-act{display:grid;gap:10px;justify-items:center;border-left:1px dashed #b78755;padding-left:15px}
+#survey-list .survey-act strong{font-size:16px;color:#6f3620;white-space:nowrap}
+body #expedition-board .survey-act button{border-color:#946036}
+body #expedition-board .survey-act button:disabled{opacity:1;background:#675846;color:#ffedc2;cursor:default}
+body #expedition-board #survey-feedback{position:static;padding:11px 18px;background:#173940;line-height:1.6;font-size:13px;color:#ffe8b1}
+body.captain-hud #port-panel #port-expeditions{grid-column:1/-1;display:flex;gap:10px;align-items:center;text-align:left;
+ width:100%;padding:10px 15px;color:#ffe0a0;margin:4px 0;background:#164648;border:1px solid #b69563;border-radius:6px}
+#port-expeditions small{line-height:1.45;color:#d5e5d3}
+#port-expeditions span{white-space:nowrap;font-weight:bold}#port-expeditions b{margin-left:auto;font-size:23px}
+#anchorage-actions.trading{position:fixed;z-index:6;left:50%;top:80px;transform:translateX(-50%);display:flex;justify-content:center;gap:6px}
+#anchorage-actions.trading #harbor-badge,#anchorage-actions.trading #boat-expeditions{position:static;max-width:none;transform:none;inset:auto;font-size:13px;padding:7px 15px;border-radius:5px;min-height:38px}
+#boat-expeditions[hidden],body:is(.in-harbor,.fishing-mode,[data-diving],[data-duel],[data-clash],[data-kraken]) #boat-expeditions{display:none!important}
+.journal-survey{padding:14px;border:1px solid #97744b;border-radius:4px;margin:9px 0;color:#ffce8d}
+.journal-survey p{margin:5px 0 9px;color:#e4eadb;font-size:14px}
+@media (max-width:750px),(max-height:550px){
+ #expedition-board .survey-head{padding:8px 10px;gap:9px}
+ #expedition-board .survey-head h2{font-size:17px;letter-spacing:1px}
+ #expedition-board .survey-head small,#survey-wallet{font-size:11px}
+ #expedition-board .survey-seal{display:none}
+ body #expedition-board button{font-size:12px;padding:6px 10px}
+ #survey-routes{padding:5px 7px}
+ #survey-route-note{font-size:11px;padding:6px 10px 3px}
+ #survey-route-note span{margin-left:0;display:block}
+ #survey-list{padding:4px 6px 9px;gap:5px}
+ #survey-list .survey-row{grid-template-columns:minmax(0,1fr) 80px;gap:7px;padding:12px}
+ #survey-list .survey-glyph{display:none}
+ #survey-list .survey-text h3{font-size:14px;line-height:1.4}
+ #survey-list .survey-text p,#survey-list .survey-text b{font-size:12px}
+ #survey-list .survey-text small{font-size:11px}
+ #survey-list .survey-act{padding-left:6px}
+ #survey-list .survey-act strong{font-size:13px}
+ body #expedition-board #survey-feedback{padding:6px 10px;font-size:11px}
+ #anchorage-actions.trading #harbor-badge,#anchorage-actions.trading #boat-expeditions{font-size:11px;padding:6px 9px;min-height:37px}
+}
+@media(max-width:1000px){
+ #anchorage-actions.trading{top:max(115px,calc(env(safe-area-inset-top) + 103px))}
+}
+@media(max-height:550px){
+ #expedition-board .survey-head small{display:none}
+ #expedition-board .survey-head{padding:2px 12px}
+ #survey-routes{padding:3px 9px}
+ body #expedition-board button{min-height:32px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #anchorage-actions.trading{top:104px}
+ body.captain-hud:has(#anchorage-actions.trading) #navigation-target{top:146px!important}
+ body.captain-hud:has(#anchorage-actions.trading) #notice:not(.alarm){top:184px}
+}

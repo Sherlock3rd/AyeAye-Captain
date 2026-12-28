@@ -56,7 +56,13 @@ window.DeckTutorial=function(){
  function place(rects,modal){
   const {x,y,w,h}=rects[0],s=Math.max(47,Math.min(99,innerHeight*.128,innerWidth*.156));
   const shields=[...rects];
-  for(const el of document.querySelectorAll('#fte-guide:not([hidden]),dialog[open] .dialogue-words,dialog[open] .dialogue-ribbon,#fte-enemy-speech:not([hidden]),#pilot-strip:not([hidden])>*,#helm:not(.folded) button,#passage-head,.shore-building-label:not([hidden]),#shore-captain-marker:not([hidden]),#shore-toolbar:not([hidden]) button,#gold-resource,#audio-toggle,#navigation-bar,#bottom-nav')){
+  const fishing=targets[0]?.closest('#fish-box');
+  if(fishing)for(const el of fishing.querySelectorAll('button,#fish-status,#fish-progress,#fish-meter')){
+   if(targets.includes(el))continue;
+   const r=el.getBoundingClientRect();
+   if(r.width)shields.push({x:r.x,y:r.y,w:r.width,h:r.height});
+  }
+  for(const el of document.querySelectorAll('#fte-guide:not([hidden]),dialog[open] .dialogue-words,dialog[open] .dialogue-ribbon,#fte-enemy-speech:not([hidden]),#pilot-strip:not([hidden])>*,#helm:not(.folded) button,#passage-head,.shore-building-label:not([hidden]),#shore-captain-marker:not([hidden]),#shore-toolbar:not([hidden]) button,#gold-resource,#shore-camera,#audio-toggle,#navigation-bar,#bottom-nav')){
    if(modal&&!modal.contains(el)||targets.includes(el))continue;
    const r=el.getBoundingClientRect();if(r.width)shields.push({x:r.x,y:r.y,w:r.width,h:r.height});
   }
@@ -69,7 +75,7 @@ window.DeckTutorial=function(){
   const overlap=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
   for(const [px,py,angle]of options)for(const flip of [1,-1]){
    const shift=s*.445,off=flip*s*.065,side=angle===0||angle===-90?1:-1;
-   const cx=px+side*(angle%180?off:-shift),cy=py+side*(angle%180?-shift:off);
+   const cx=px+side*(angle%180?off:-shift),cy=py+side*(angle%180?shift:off);
    const left=cx-s*.46,top=cy-s*.46,right=cx+s*.46,bottom=cy+s*.46;
    let penalty=Math.max(0,3-left,3-top,right-innerWidth+3,bottom-innerHeight+3)*s*10;
    for(const r of shields)penalty+=overlap(left,right,r.x,r.x+r.w)*overlap(top,bottom,r.y,r.y+r.h)*3;
@@ -80,6 +86,9 @@ window.DeckTutorial=function(){
   const {px,py,angle,flip}=best;
   hand.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(px-s*116/130)+'px;top:'+(py-s*56/130)+
     'px;transform:rotate('+angle+'deg) scaleY('+flip+')';
+  // With no safe edge on a phone, the animated ring alone marks the
+  // action. Keep the tension bar and the exit button readable.
+  if(fishing&&best.penalty>0)hand.style.display='none';
   root.classList.toggle('guide-dialog',!!modal);
  }
  function point(selectors,alternatives=false){

@@ -6,8 +6,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.goto(process.env.VOYAGE_URL||pathToFileURL(path.resolve('decks.html')).href);await p.waitForFunction(()=>window.DeckDemo);
   await p.evaluate(()=>{DeckDemo.sailing.anchored=true;DeckDemo.life.scale=0;DeckDemo.life.seconds=12*3600;DeckDemo.routine.meeting.phase='done';DeckDemo.routine.meeting.day=1;DeckDemo.routine.illnessChance=0;DeckDemo.routine.fallChance=0;DeckDemo.routine.needs.forEach(n=>{n.hunger=0;n.fatigue=0});});
   await snap('ship');
-  await p.locator('#routine-open').click();await p.waitForSelector('.crew-table');await snap('overview');
-  for(let id=0;id<16;id++){await p.locator('#crew-card-'+id).click();assert.ok(await p.locator('#crew-detail .dossier-person').isVisible());assert.equal(await p.locator('#crew-detail meter').count(),4);}
+  await p.locator('#routine-open').click();await p.waitForSelector('#crew-results');await snap('overview');
+  for(let id=0;id<16;id++){await p.locator('#crew-card-'+id).click();assert.ok(await p.locator('#crew-detail .dossier-person').isVisible());assert.equal(await p.locator('#crew-detail meter').count(),4);if(id<15)await p.locator('#crew-back').click();}
   await snap('person');await close();report.checks.push('16 selectable individual dossiers with live stats');
   await p.locator('#warehouse-open').click();await p.locator('[data-stock="water"]').click();await p.waitForFunction(()=>document.querySelector('#cargo-selected h3')?.textContent==='淡水');await snap('warehouse');await close();
   await p.locator('#map-open').click();await p.waitForSelector('#map-encounters b');assert.equal(await p.locator('#map-encounters b').count(),4);await snap('map');await close();

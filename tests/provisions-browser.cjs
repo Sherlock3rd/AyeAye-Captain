@@ -1,0 +1,109 @@
+/* A repeatable consumption trial. Use real helm orders, shore transfers, meals,
+   island gifts and wages. Suppress optional events and combat for this baseline. */
+'use strict';
+const {chromium}=require('playwright');
+const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const url=new URL(process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')));
+url.searchParams.set('sandbox','1');url.searchParams.set('seed','171');
+const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
+async function verifyRestore(browser){
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
+ const old=JSON.parse(fs.readFileSync(path.resolve('tests/fixtures/fte-departure.json'),'utf8'));
+ const {life,routine,ports}=old.data;
+ life.day=ports.wages.lastDay=4;life.seconds=10*3600;life.scale=0;
+ delete life.managedNeeds;
+ Object.assign(routine.needs[0],{hunger:25,fatigue:18,immune:5});
+ const legacy=new URL(url);legacy.searchParams.delete('sandbox');
+ try{
+  await page.addInitScript(state=>localStorage.setItem('ayeaye-departure-v1',JSON.stringify(state)),old);
+  await page.goto(legacy.href,{waitUntil:'domcontentloaded',timeout:120000});
+  await page.waitForFunction(()=>window.DeckDemo);
+  await page.locator('#game-loading').waitFor({state:'hidden'});
+  await page.locator('#shore-recall').click();
+  const sample=await page.evaluate(()=>{
+   const d=DeckDemo;
+   for(let i=0;i<30&&d.ports.state.phase!=='awaiting';i++)d.advance(2);
+   const record=()=>{const n=d.routine.needs[0];return [n.hunger,n.fatigue,n.immune,d.life.stock.food,d.life.stock.water];};
+   const initial=record();
+   d.life.seconds+=3600;d.advance(.2);
+   return {phase:d.ports.state.phase,initial,later:record(),managed:d.life.managedNeeds};
+  });
+  console.log('Day four',sample);
+  assert.equal(sample.phase,'awaiting');
+  assert.equal(sample.managed,true);
+  assert.deepEqual(sample.initial,[25,18,5,life.stock.food,life.stock.water]);
+  assert.deepEqual(sample.later,[30,24,4,life.stock.food,life.stock.water]);
+ }finally{await page.close();}
+}
+async function run(browser,hour,route){
+ const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
+  await page.waitForFunction(()=>window.DeckDemo);
+  await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
+  const result=await page.evaluate(({hour,route})=>{
+   const d=DeckDemo,chart=d.journal.passage;
+   if(!d.paused)document.querySelector('#pause').click();
+   d.advance(33);
+   d.social.state.enabled=false;d.routine.illnessChance=d.routine.fallChance=0;
+   d.routine.meeting.phase='done';
+   // Isolate the time spent walking to the first berth from sailing costs.
+   d.life.scale=0;d.shore.recall();d.advance(95);
+   d.life.seconds=hour*3600;d.life.scale=120;
+   const snap=()=>({
+    island:chart.current().name,food:d.life.stock.food,water:d.life.stock.water,
+    day:d.life.day,gold:d.ports.state.gold,range:d.ports.endurance().regular
+   });
+   const stops=[snap()];
+   for(const dest of route){
+    d.routine.meeting.day=d.life.day;d.routine.meeting.phase='done';
+    if(d.ports.state.docked){d.shore.recall();d.advance(95);}
+    const node=chart.next().find(n=>(n.feature||n.id)===dest);
+    if(!node||!d.journal.select(node))throw Error('Route unavailable: '+dest);
+    const leg=chart.state.leg;
+    leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;
+    let landed=false;
+    // Check for departure readiness every two game minutes. A 25-second
+    // step can leave the ship at anchor for 50 game minutes, long enough
+    // to bill an extra meal before we start the next leg.
+    for(let i=0;i<1000;i++){
+     d.advance(1);
+     if(!node.boat&&!d.ports.state.docked&&d.ports.state.phase==='sailing'&&d.ports.canDock())d.ports.dock();
+     if(chart.current().id===node.id&&d.sailing.anchored&&
+        (node.boat?!d.orders.anchor&&d.ports.canTrade():d.ports.state.phase==='moored')){
+      landed=true;break;
+     }
+    }
+    if(!landed)throw Error('Failed to dock at '+dest+' '+chart.state.notice);
+    stops.push(snap());
+   }
+   return {stops,notice:chart.state.notice,wages:d.ports.dailyWages()};
+  },{hour,route});
+  const {stops,notice,wages}=result;
+  assert.deepEqual(errors,[]);
+  assert.equal(wages,79);
+  assert.deepEqual([stops[0].food,stops[0].water,stops[0].range],[32,40,3]);
+  for(const [i,s] of stops.entries()){
+   assert.equal(s.gold,900-(s.day-1)*wages);
+   if(i<route.length)assert.ok(s.range>=1,JSON.stringify(stops));
+  }
+  const last=stops.at(-1);
+  assert.equal(last.range,0,JSON.stringify(stops));
+  assert.match(notice,/粮水不足一趟/);
+  assert.ok(last.food>0&&last.water>0,'no missed ration on the last leg');
+  assert.ok(last.food<=8&&last.water<=12);
+  console.log(hour+'h',stops.map(s=>s.island+' '+s.food+'/'+s.water).join(' -> '));
+ }finally{await page.close();}
+}
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(chrome)?chrome:undefined,args:['--enable-unsafe-swiftshader']});
+ try{
+  await verifyRestore(browser);
+  for(const hour of [8,12,18]){
+   await run(browser,hour,['b','a']);
+   await run(browser,hour,['green','gull','moon']);
+  }
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

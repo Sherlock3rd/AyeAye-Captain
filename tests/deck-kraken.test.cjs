@@ -70,12 +70,31 @@ test('the story sinks only the pursuer, with no battle or damage to the cutter',
  b.update(12);assert.deepEqual(b.state.history.map(e=>e.key),['warning','rise','lift','tear','idle']);
  assert.deepEqual(b.ended,[['pursuer',true]]);assert.equal(b.fired.length+b.damaged.length,0);
 });
-test('one encounter per passage in deep water, never during the tutorial or on an unarmed vessel',()=>{
- const b=game(0,()=>.99999),s=b.motion.state;
- Object.assign(s,DeckWorld.lane(5050,-350));assert.equal(b.natural(true),false,'former encounter is before the first fork');
- Object.assign(s,DeckWorld.chartPoint(5050,-350),{fteActive:true});assert.equal(b.natural(true),false);
- s.fteActive=false;s.shipId='cutter2';assert.equal(b.natural(true),false);
- s.shipId='nemesis';assert.equal(b.natural(false),false);assert.ok(b.natural(true));assert.equal(b.state.total,8);
- b.stop('escaped');assert.equal(b.natural(true),false);
- s.docked=true;b.natural(true);s.docked=false;assert.equal(b.natural(true),true);
+test('one successful roll per late leg, no repeats on re-aim, tutorial, port or unarmed hull',()=>{
+ const b=game(0,()=>.99999),s=b.motion.state,A=require('../src/deck-passage.js');
+ const e=A.links.find(l=>l.danger===5),leg={danger:4,kraken:true,krakenSeen:false};
+ const p={state:{leg},progress:()=>.52};
+ Object.assign(s,A.point(e.from,e.to,.52));
+ assert.equal(b.natural(true),false);assert.equal(b.natural(true,p),false);
+ leg.danger=5;s.fteActive=true;assert.equal(b.natural(true,p),false);
+ s.fteActive=false;s.shipId='cutter2';assert.equal(b.natural(true,p),false);
+ s.shipId='nemesis';leg.kraken=false;assert.equal(b.natural(true,p),false);
+ leg.kraken=true;assert.equal(b.natural(false,p),false);assert.ok(b.natural(true,p));assert.equal(b.state.total,8);
+ b.stop('escaped');assert.equal(b.natural(true,p),false);
+ s.docked=true;b.natural(true,p);s.docked=false;assert.equal(b.natural(true,p),false);
+ p.state.leg={danger:6,kraken:true};assert.equal(b.natural(true,p),true);
+});
+
+test('sound cues follow game time and keep an intercepted attack pose until it sinks',()=>{
+ function script(step){
+  const cues=[],k=Kraken.create({motion:{state:{}},modules:[],onSound:cue=>cues.push(cue)});
+  k.start({scripted:true,count:6,enemy:{}});
+  while(k.active()){k.update(0);k.update(step);}
+  return cues;
+ }
+ for(const dt of [.017,.15,18])assert.deepEqual(script(dt),['surge','strain','tear','plunge']);
+ const b=game();b.update(6.61);const a=b.state.arms[b.state.attackers[0]],gesture=a.swing;
+ b.target(a.id);b.update(2.9);
+ assert.equal(a.hp,0);assert.equal(a.lastSwing,gesture);assert.equal(a.swing,null);
+ assert.ok(!a.submerged);b.update(.72);assert.ok(a.submerged);
 });

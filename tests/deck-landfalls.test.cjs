@@ -15,7 +15,7 @@ function abeam(i){
   for(let j=0;j<24;j++){
     const angle=(j%2?1:-1)*Math.ceil(j/2)*Math.PI/12;
     const px=x+(i.r+315)*Math.sin(angle),py=y-Math.sign(y)*(i.r+315)*Math.cos(angle);
-    if(px<=passage.extent.left||px>=passage.extent.right||Math.abs(py)>=passage.halfWidth(px)-10)continue;
+    if(px<=passage.extent.left||px>=passage.extent.right||py>=passage.extent.top-10||py<=passage.extent.bottom+10)continue;
     const sea={speed:6,sea:0,...DeckWorld.lane(px,py)};
     if(DeckWorld.obstacles().every(q=>DeckWorld.dist(sea,q)>q.r+270))return sea;
   }
@@ -24,7 +24,7 @@ function abeam(i){
 const key=i=>'coast-'+i.feature;
 
 test('Sixteen crew can each draw the full set of their own 18 landmark conversations',()=>{
-  assert.equal(islands.length,8);assert.equal(DeckWorld.landmarks.length,18);
+  assert.equal(islands.length,18);assert.equal(DeckWorld.landmarks.length,18);
   assert.equal(DeckLines.length,16);
   const all=new Set();
   for(const [id,c] of DeckLines.entries()){
@@ -51,7 +51,7 @@ test('Traced shores only report the adjacent landmark once per passage and rearm
     const land=DeckLandfalls.create(),sea=abeam(island);
     assert.equal(land.sighting(1,sea),key(island),island.name);
     assert.equal(land.sighting(92,sea),undefined);
-    assert.equal(land.sighting(96,{...sea,east:27000}),undefined);
+    assert.equal(land.sighting(96,{...sea,...DeckWorld.lane(5000,12800)}),undefined);
     assert.equal(land.sighting(98,sea),key(island));
   }
   const land=DeckLandfalls.create();

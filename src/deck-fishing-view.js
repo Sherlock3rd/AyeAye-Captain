@@ -1,7 +1,7 @@
 window.DeckFishingView=function({life,sim,motion,world,sailors,camera,view,getMode,clearInput,safe,flash,talk,rescue,getRoutine}){
 const T=THREE,A=DeckAdventure,$=id=>document.getElementById(id),s=life.state,saveKey=DeckCheckpoint.CATCH_KEY;
 let active=false,oldMode='ship',lastFish=null,celebration=0,saveWarning='',lastPhase='',specimen=null,meshId='',attendees=[];
-try{s.collection=A.cleanBook(JSON.parse(localStorage.getItem(saveKey)||'{}'))}catch{saveWarning='图鉴存储不可用，本次捕获仅在当前页面保留。'}
+try{s.collection=A.cleanBook(DeckSceneLab.preview?{}:JSON.parse(localStorage.getItem(saveKey)||'{}'))}catch{saveWarning='图鉴存储不可用，本次捕获仅在当前页面保留。'}
 const group=new T.Group();world.root.add(group);group.visible=false;group.name='Captain fishing';
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 // The camera director owns transitions; this module supplies a target shot.
@@ -24,7 +24,7 @@ const RARE=new Set(['catch-09','catch-15','catch-16','catch-08','catch-30']);
 const rod=new T.Mesh(new T.CylinderGeometry(.5,.8,48,8),new T.MeshLambertMaterial({color:0xc2a06c}));group.add(rod);
 const lineGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);
 const line=new T.Line(lineGeo,new T.LineBasicMaterial({color:0xffe9b8}));group.add(line);
-const bobber=new T.Mesh(new T.SphereGeometry(1.9,10,8),new T.MeshBasicMaterial({color:0xf5bd6e}));group.add(bobber);
+const bobber=new T.Mesh(new T.SphereGeometry(1.9,10,8),new T.MeshBasicMaterial({color:0xf5bd6e}));bobber.name='Fishing float';group.add(bobber);
 const ring=new T.Mesh(new T.RingGeometry(4,4.8,32),new T.MeshBasicMaterial({color:0xa6e5e5,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;group.add(ring);
 const caption=document.createElement('div');caption.id='fishing-caption';caption.hidden=true;document.body.append(caption);
 const progress=document.createElement('div');progress.id='fish-progress';progress.innerHTML='<i></i>';$('fish-meter').after(progress);
@@ -36,7 +36,7 @@ $('catch-book-close').onclick=()=>book.close();bookButton.onclick=()=>openBook()
 function showDetail(id){const d=A.species.find(v=>v.id===id),v=s.collection[id];$('catch-detail').innerHTML=DeckArt.specimen(d,!v)+'<h3>'+d.name+(v?'':' · 尚未发现')+'</h3><p>'+d.text+'</p>'+(v?'<p>捕获 '+v.count+' 次 · 重量 '+v.minKg+'–'+v.maxKg+' kg · 尺寸 '+v.minCm+'–'+v.maxCm+' cm</p><b>纪录迭代</b><ul>'+v.records.map(r=>'<li>第 '+r.day+' 日 · '+r.kg+' kg / '+r.cm+' cm · '+(r.weight?'重量新高 ':'')+(r.length?'尺寸新高':'')+'</li>').join('')+'</ul>':'<p>等待第一次亲手钓获。</p>')}
 function openBook(){clearInput();life.setReeling(false);renderBook();if(!book.open)book.showModal()}
 function renderBook(){const n=Object.keys(s.collection).length;$('catch-book-count').textContent='已发现 '+n+' / 30 · 总捕获 '+Object.values(s.collection).reduce((a,v)=>a+v.count,0)+' 次';$('book-save-warning').textContent=saveWarning;$('catch-grid').replaceChildren();for(const d of A.species){const b=document.createElement('button'),v=s.collection[d.id];b.innerHTML=DeckArt.specimen(d,!v)+'<b>'+d.name+'</b><small>'+(v?v.maxKg+' kg · '+v.maxCm+' cm':'未发现')+'</small>';b.onclick=()=>showDetail(d.id);$('catch-grid').append(b)}showDetail(Object.keys(s.collection)[0]||A.species[0].id)}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(s.collection));saveWarning=''}catch{saveWarning='浏览器无法保存图鉴；关闭页面后本次新记录可能丢失。';flash(saveWarning)}}
+function save(){if(DeckSceneLab.preview)return;try{localStorage.setItem(saveKey,JSON.stringify(s.collection));saveWarning=''}catch{saveWarning='浏览器无法保存图鉴；关闭页面后本次新记录可能丢失。';flash(saveWarning)}}
 function releaseAudience(){for(const {id,path} of attendees){const c=sim.crew[id];if(c.path===path&&!c.captainOrder)sim.release(id);if(rescue.state.tasks[id]?.kind==='celebrate')rescue.state.tasks[id].kind='patrol'}attendees=[]}
 function reset(){releaseAudience();lastFish=null;celebration=0;result.innerHTML='';hideBanner()}
 function stop(){if(!active)return;active=false;reset();hideBanner();life.setReeling(false);group.visible=false;caption.hidden=true;document.body.classList.remove('fishing-mode');clearInput();if(book.open)book.close();view(oldMode)}
@@ -76,8 +76,10 @@ function audience(d){const r=getRoutine();const crew=sim.crew.filter(c=>c.id!==6
 }
 function draw(clock,dt){
  const n=Object.keys(s.collection).length;bookButton.textContent='鱼获图鉴 · '+n+'/30';if(!active)return;
- const f=s.fish,c=sim.crew[6];group.visible=!!f;caption.textContent=!f?'船长正在走向舷边':f.phase==='landed'?'鱼获登船 · '+(f.record.first?'图鉴新发现':f.record.weight||f.record.length?'打破纪录':'收入仓库'):f.phase==='fight'?'看准鱼的挣扎，稳住收线张力':'船边垂钓 · 观察浮漂与鱼影';
- if(!f)return;const d=A.species.find(v=>v.id===f.catch.id);meshFor(d);
+ const f=s.fish,c=sim.crew[6];group.visible=!!f;caption.hidden=!f;
+ if(!f){$('fish-meter').hidden=progress.hidden=true;return;}
+ caption.textContent=f.phase==='landed'?'鱼获登船 · '+(f.record.first?'图鉴新发现':f.record.weight||f.record.length?'打破纪录':'收入仓库'):f.phase==='fight'?'看准鱼的挣扎，稳住收线张力':'船边垂钓 · 观察浮漂与鱼影';
+ const d=A.species.find(v=>v.id===f.catch.id);meshFor(d);
  const cast=Math.min(1,f.age/1.5),fighting=f.phase==='fight',landed=f.phase==='landed';
  if(landed&&lastFish!==f){lastFish=f;save();audience(d);result.innerHTML=DeckArt.specimen(d)+'<p>'+(RARE.has(d.id)?'<span class="rare-tag">稀有</span> ':'')+d.text+'<br>'+ (f.record.first?'首次发现已记入图鉴。':f.record.weight||f.record.length?'已更新重量或尺寸纪录。':'本次尺寸已计入捕获统计。')+'</p>';}
  if(landed)celebration+=dt;
@@ -128,15 +130,42 @@ function draw(clock,dt){
  $('reel-fish').disabled=book.open||landed&&celebration<3;
  if(lastPhase!==f.phase){lastPhase=f.phase;clearInput()}
 }
-function targetPose(landed){const c=sim.crew[6],target=new T.Vector3(c.x,landed?9:-25,landed?25:102).applyMatrix4(world.root.matrixWorld),pos=new T.Vector3(c.x-80,landed?80:100,landed?140:180).applyMatrix4(world.root.matrixWorld);
- const aspect=innerWidth/innerHeight,half=innerHeight<500?115:innerWidth<600?110:105;
+// The actual cast starts after pathfinding has put the captain at the
+// rail. A time-based cue would pan away too early on a longer route.
+function shot(){return !s.fish?'walk':s.fish.phase==='landed'?'landed':'cast'}
+let frameWidth=0,frameHeight=0,controlLeft=0;
+function targetPose(){
+ const walk=shot()==='walk',landed=shot()==='landed',c=sim.crew[6];
+ const target=walk?sailors[6].root.position.clone().add(new T.Vector3(0,9,0)):
+   new T.Vector3(c.x,landed?9:-25,landed?25:102);
+ const pos=walk?target.clone().add(new T.Vector3(-58,137,103)):
+   new T.Vector3(c.x-80,landed?80:100,landed?140:180);
+ target.applyMatrix4(world.root.matrixWorld);pos.applyMatrix4(world.root.matrixWorld);
+ const aspect=innerWidth/innerHeight;
+ // On short phones the two HUD rows sit above the captain's hat.
+ const shortPortrait=aspect<1&&innerHeight<=620;
+ const half=walk?Math.max(61,36/aspect):Math.max(58/aspect,shortPortrait?128:innerHeight<500?115:innerWidth<600?110:105);
  const q=new T.Quaternion();const m=new T.Matrix4().lookAt(pos,target,camera.up);q.setFromRotationMatrix(m);
- return {distance:pos.distanceTo(target),position:pos,quaternion:q,zoom:1,left:-half*aspect,right:half*aspect,top:half,bottom:-half}}
+ // In portrait, move the left edge just enough to include the hand at
+ // the rail. A wide screen keeps the original float-centred framing.
+ const radius=half*aspect;
+ let shift=walk||landed?0:Math.min(0,.65*radius-55);
+ if(!walk&&!landed&&aspect>1&&innerHeight<=500){
+  // The reel panel sits on the right in a short landscape viewport.
+  // Leave room for the fish to pull the line sideways in a fight.
+  if(frameWidth!==innerWidth||frameHeight!==innerHeight){
+   frameWidth=innerWidth;frameHeight=innerHeight;
+   controlLeft=$('fish-box').getBoundingClientRect().left;
+  }
+  shift=Math.max(0,Math.min(radius-78,44+radius-controlLeft*2*half/innerHeight));
+ }
+ return {distance:pos.distanceTo(target),position:pos,quaternion:q,zoom:1,left:shift-radius,right:shift+radius,top:half,bottom:-half}}
 // Called after the ship camera has been placed for this frame. dt is real
 // elapsed time, so the glide keeps moving while the simulation is paused.
 function cameraFrame(dt){
+ getRoutine().clearFishingView(active?shot():null,dt);
  if(!active)return;
- applyCam(targetPose(s.fish?.phase==='landed'));
+ applyCam(targetPose());
 }
-return {start,stop,reset,draw,cameraFrame,get stats(){return {active,blending:active&&!!window.DeckDemo?.cameraDirector.transitioning,returning:!active&&!!window.DeckDemo?.cameraDirector.transitioning,phase:s.fish?.phase,visible:!!specimen?.visible,species:meshId,audience:attendees.map(v=>v.id),celebration,banner:banner.visible,bannerText,saveWarning,camera:camera.position.toArray()}}};
+return {start,stop,reset,draw,cameraFrame,get shot(){return active?shot():null},get stats(){return {active,blending:active&&!!window.DeckDemo?.cameraDirector.transitioning,returning:!active&&!!window.DeckDemo?.cameraDirector.transitioning,phase:s.fish?.phase,visible:!!specimen?.visible,species:meshId,audience:attendees.map(v=>v.id),celebration,banner:banner.visible,bannerText,saveWarning,camera:camera.position.toArray()}}};
 };

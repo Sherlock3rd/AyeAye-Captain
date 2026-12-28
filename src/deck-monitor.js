@@ -306,7 +306,11 @@ function create(canvas,onSelect,onView) {
     canvas.title=room?[room.name,room.status,occupants.length?occupants.map(c=>c.name).join('、'):'无人'].join(' · '):'';
   });
   canvas.addEventListener('pointerleave',()=>{hovered=null});
-  return {draw};
+  function roomStyle(name){
+    const r=rooms.find(r=>r.name===name);
+    return {left:r.left*100/W+'%',top:r.top*100/H+'%',width:(r.right-r.left)*100/W+'%',height:(r.bottom-r.top)*100/H+'%'};
+  }
+  return {draw,roomStyle};
 }
 root.DeckMonitor={create};
 })(window);

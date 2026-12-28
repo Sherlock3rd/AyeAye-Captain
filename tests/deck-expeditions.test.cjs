@@ -1,0 +1,156 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const A=require('../src/deck-passage.js'),E=require('../src/deck-expeditions.js'),D=require('../src/deck-dive.js');
+function trail(p){
+ const e=A.links.find(e=>e.to===p);
+ return e?[...trail(e.from),p.id]:[p.id];
+}
+function setup(e=A.links[0],back=false){
+ const from=back?e.to:e.from,to=back?e.from:e.to;
+ const motion={state:{north:from.north,east:from.east,anchored:true,speed:0}},events=[];
+ const life={state:{day:5,catchEvents:[],catchSerial:0}},journal={state:{target:null},record:line=>events.push(line)};
+ const ports={state:{phase:'sailing',gold:200},contracts:()=>[],market:()=>r.current(),inBattle:()=>false,sinking:()=>false};
+ const orders={issue:k=>{if(k==='anchor')motion.state.anchored=true;}};
+ const r=A.create({motion,life,ports,journal,orders});
+ Object.assign(r.state,{path:back?[...trail(to),from.id]:trail(from),stage:from.stage});
+ const j=ports.expeditions=E.create({ports,passage:r,life,motion,journal,access:()=>motion.state.anchored});
+ function land(){
+  assert.equal(r.commit(to),true);
+  Object.assign(motion.state,{north:to.north,east:to.east,anchored:true});
+  ports.state.docked=to.boat?null:to.id;r.update();
+  assert.equal(r.current(),to);
+ }
+ function fish(p,changes={}){
+  life.state.catchEvents.push({fish:true,north:p.north,east:p.east,anchored:true,source:'crew',...changes,serial:++life.state.catchSerial});
+  j.tick();
+ }
+ return {r,j,motion,life,ports,journal,events,from,to,land,fish};
+}
+test('Each passage offers one named commission per stop in both directions, paid only at the opposite island',()=>{
+ assert.equal(E.catalogue.size,116);
+ assert.equal(new Set([...E.catalogue.values()].map(q=>q.title)).size,E.catalogue.size);
+ for(const e of A.links)for(const back of [false,true]){
+  const {j,r,to,from,ports,land,fish}=setup(e,back),route=j.local().find(q=>q.route===e);
+  assert.equal(route.to,to);assert.equal(route.offers.length,4);
+  assert.deepEqual(new Set(route.offers.map(q=>q.site.kind)),new Set(['ruin','wreck','harvest','fish']));
+  let distance=-1,total=0;
+  for(const q of route.offers){
+   const t=A.along(q.site,from,to);
+   assert.ok(t>distance&&t<1);distance=t;
+   assert.equal(q.route,e);assert.equal(A.sourceOf(q.id),e);assert.ok(q.need>0&&q.reward>0);
+   assert.ok(j.accept(q.id));assert.equal(j.target(q.id),to);assert.ok(j.pending(q.id));
+   assert.equal(j.accept(q.id),false);
+   total+=q.reward;
+  }
+  assert.equal(j.next(),route.offers[0].site);
+  assert.equal(j.assignments().length,4);
+  for(const q of route.offers){
+   assert.ok(r.choices().includes(q.site));assert.ok(r.commit(q.site));
+   r.state.stop=q.id;
+   if(q.site.kind==='fish'){
+    for(let k=0;k<q.need;k++)fish(q.site);
+   }else r.state.salvage[q.id]=q.targets.slice(0,q.need);
+   assert.equal(j.progress(q.id),q.need);assert.ok(j.ready(q.id));assert.equal(j.claim(q.id),false);
+  }
+  assert.ok(E.valid(r.state.jobs));land();assert.equal(j.deliverable().length,4);
+  for(const q of route.offers){
+   assert.equal(j.claim(q.id),true);assert.equal(j.claim(q.id),false);
+   assert.equal(j.entry(q.id).paid,5);assert.equal(j.abandon(q.id),false);assert.equal(j.accept(q.id),false);
+  }
+  assert.equal(ports.state.gold,200+total);assert.equal(j.assignments().length,0);
+  assert.ok(E.valid(r.state.jobs));
+ }
+});
+test('Iron Bay contracts defer the Green Ridge branch without losing signed jobs or blocking a stop on the way',()=>{
+ const {r,j,ports}=setup();
+ const contracts=[];ports.contracts=()=>contracts;ports.ready=()=>false;
+ assert.ok(j.accept('ruin-1'));assert.ok(j.accept('fish-1'));assert.ok(j.accept('wreck-0'));
+ assert.equal(j.routeNote(),'');assert.match(j.routeNote(true),/铁湾港.*绿脊岛.*2 份.*晨潮港/);
+ contracts.push({id:'fish',status:'active'});
+ assert.equal(r.contractRoute(),A.links[0]);
+ assert.match(j.routeNote(),/已接.*铁湾港.*绿脊岛.*2 份/);
+ assert.deepEqual(j.local().map(g=>g.to.id),['b']);
+ assert.deepEqual(r.choices().map(p=>p.id),['fishing','wreck-0']);
+ assert.equal(j.next().id,'wreck-0');
+ contracts.pop();
+ assert.equal(j.routeNote(),'');assert.equal(j.assignments().length,3);
+ assert.equal(j.pending('ruin-1'),true);assert.ok(r.choices().includes(E.get('ruin-1').site));
+});
+test('All 87 dive orders are collectible under real movement, finite breath, sharks and buddy collection',()=>{
+ for(const q of E.catalogue.values()){
+  if(!A.divable(q.site))continue;
+  const {r,j}=setup(q.route),id=q.id;
+  assert.ok(j.accept(id));r.state.salvage[id]=[];
+  const deposits=D.deposits(q.site);
+  for(const n of q.targets)assert.ok(deposits[n]&&deposits[n].id===n,q.title);
+  const model=D.create({settle(items){r.state.salvage[id].push(...items.map(x=>x.id));}});
+  const s=model.state;
+  for(let attempt=0;attempt<3&&!j.ready(id);attempt++){
+   assert.ok(model.start(q.site,{id:9,name:'水手'},r.state.salvage[id],q));
+   model.update(D.transition+.1);
+   assert.ok(s.nodes.some(n=>n.marked));assert.ok(model.nearest().marked);
+   while(model.playing()&&s.survey.progress<s.survey.need&&s.o2>3){
+    if(s.captain.job===null&&!s.captain.hurt)model.order();
+    model.update(.25);
+   }
+   if(model.playing())model.recall();
+   model.update(14);assert.equal(s.phase,'summary');assert.equal(model.close(),true);
+  }
+  assert.ok(j.ready(id),id+' '+q.objective);
+  assert.equal(new Set(r.state.salvage[id]).size,r.state.salvage[id].length);
+ }
+});
+test('Every submerged building has a named job, valid geometry and clear water above its loot',()=>{
+ const build=require('../src/deck-dive-landmark.js'),titles=new Set(),styles=new Set();
+ const dive=require('../src/deck-dive.js');
+ for(const q of E.catalogue.values()){
+  if(q.site.kind!=='ruin')continue;
+  titles.add(q.title);styles.add(q.landmark);
+  const spots=dive.deposits(q.site),side=+q.id.split('-')[1]%2?-1:1;
+  assert.ok((spots[11].x-spots[6].x)*side<0,q.site.name+' crate should hang away from the tower');
+  for(const n of spots)assert.ok(n.y>70&&n.y<dive.seabed(n.x)-24,q.site.name);
+  if(q.landmark==='bell')continue;
+  let count=0;
+  build((x,z,y,w,d,h,c)=>{
+   assert.ok([x,z,y,w,d,h].every(Number.isFinite)&&w>0&&d>0&&h>0&&c,q.site.name);
+   assert.ok(z+d/2<0);count++;
+  },q.landmark,{a:spots[6].x+side*167,y:-spots[6].y-21,z:-178,side,colors:['a','b','c','d','e']});
+  assert.ok(count>0);
+ }
+ assert.equal(titles.size,29);assert.equal(styles.size,19);
+});
+test('A sample belongs to its own site, survives re-signing and only counts when safely stored',()=>{
+ const {j,r,motion,ports,from}=setup(),id='harvest-0';
+ motion.state.anchored=false;assert.equal(j.accept(id),false);motion.state.anchored=true;
+ ports.inBattle=()=>true;assert.equal(j.accept(id),false);ports.inBattle=()=>false;
+ assert.equal(j.accept('ruin-15'),false);assert.equal(j.accept('gate'),false);
+ assert.ok(j.accept(id));assert.equal(j.entry(id).from,from.id);
+ r.state.salvage['harvest-8']=[0,2,4,8];assert.equal(j.progress(id),0);
+ r.state.salvage[id]=[0,1,3];assert.equal(j.progress(id),1);
+ assert.ok(j.abandon(id));assert.ok(j.accept(id));assert.equal(j.progress(id),1);
+ r.state.salvage[id].push(2);assert.ok(j.ready(id));assert.equal(j.claim(id),false);
+});
+test('A fish survey counts each fresh anchored catch, excludes drift and cargo, and ignores other fisheries',()=>{
+ const {j,r,fish,life}=setup(),q=E.get('fishing'),p=q.site;
+ fish(p);assert.ok(j.accept(q.id));r.state.stop=p.id;
+ fish(p,{anchored:false});fish(p,{fish:false});fish(E.get('fish-1').site);
+ assert.equal(j.progress(q.id),0);fish(p);j.tick();assert.equal(j.progress(q.id),1);
+ assert.equal(j.abandon(q.id),true);assert.equal(j.accept(q.id),true);assert.equal(j.progress(q.id),0);
+ fish(p,{source:'captain'});fish(p);fish(p);
+ assert.equal(j.progress(q.id),q.need);assert.ok(j.ready(q.id));assert.ok(life.state.catchSerial>q.need);
+});
+test('An incoming fishing pilot can correct a long stop before the survey watch drops anchor',()=>{
+ const {j,r,motion,journal}=setup(A.links[1]),q=E.get('fish-1'),p=q.site;
+ assert.ok(j.accept(q.id));assert.ok(r.commit(p));journal.state.target=p;
+ Object.assign(motion.state,{north:p.north+460,east:p.east,speed:.3,anchored:false});r.update();
+ assert.equal(motion.state.anchored,false);assert.equal(r.state.stop,'');
+ motion.state.north=p.north+170;r.update();
+ assert.equal(motion.state.anchored,true);assert.equal(r.state.stop,q.id);
+});
+test('Only valid commission ids, adjacent origins, bounded counts and receipts survive a checkpoint',()=>{
+ const row={from:'a',caught:0,serial:24,paid:0};
+ assert.ok(E.valid(undefined));assert.ok(E.valid({}));assert.ok(E.valid({'ruin-0':row}));
+ for(const book of [[],null,{gate:row},{'wreck-0':{...row,from:'island-4'}},{fishing:{...row,caught:5}},
+  {fishing:{...row,serial:-1}},{'harvest-0':{...row,paid:-4}},{fishing:{...row,caught:1.1}}]){
+  assert.equal(E.valid(book),false,JSON.stringify(book));
+ }
+});

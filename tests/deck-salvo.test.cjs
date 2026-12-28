@@ -18,6 +18,20 @@ function box(mesh,i){
 }
 const shot=(x,side,ammo='solid')=>({x,side,ammo});
 
+test('a practice round sounds at the muzzle and its real water contact, never on reset',t=>{
+ const heard=[];
+ env.DeckAudio={naval:(kind,p)=>heard.push([kind,p.y])};
+ t.after(()=>{delete env.DeckAudio});
+ const {sal}=setup(()=>-54);
+ sal.launch([shot(248,1)]);sal.draw(.1,'ship');
+ assert.deepEqual(heard,[['cannon',9.5]]);
+ sal.draw(2,'ship');
+ assert.equal(heard.length,2);assert.equal(heard[1][0],'splash');
+ assert.ok(Math.abs(heard[1][1]+54)<.15);
+ sal.launch([shot(248,-1)]);sal.reset();sal.draw(3,'ship');
+ assert.equal(heard.length,3);assert.equal(heard[2][0],'cannon');
+});
+
 test('each assigned muzzle matches the original rendered bore on either side, including roll and pitch',()=>{
   const {sal,fx,world}=setup();
   world.root.rotation.set(.1,0,.04);

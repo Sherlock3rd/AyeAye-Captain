@@ -65,7 +65,7 @@ try{
   await page.locator('#harbor-badge').click();const arrival=await page.evaluate(()=>{const d=DeckDemo;for(let i=0;i<50&&!d.ports.state.docked;i++)d.advance(10);return {port:d.ports.state.docked,phase:d.ports.state.phase,anchor:d.sailing.anchored};});assert.equal(arrival.port,'b',id+JSON.stringify(arrival));assert.equal(arrival.anchor,true);await page.evaluate(()=>DeckDemo.advance(25));
   assert.equal(voyage.encounters.length,id==='brig8'?1:0);
   if(await page.evaluate(()=>DeckDemo.ports.repairCost()>0)){
-   await page.locator('#shore-places summary').click();await page.locator('#shore-go-yard').click();
+   await page.locator('#shore-go-yard').click();
    await page.evaluate(()=>DeckDemo.advance(35));
    await page.locator('#port-choice-service').click();
    await page.locator('#port-repair').click();

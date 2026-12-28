@@ -1,44 +1,46 @@
-body.captain-hud #chart-panel.management{height:auto;max-height:94dvh;width:min(1220px,96vw)!important}
-#chart-panel #map-layout{grid-template-columns:minmax(0,1fr) 265px;gap:18px;margin:18px}
-#map-main{min-width:0}
-body.captain-hud #chart{box-sizing:border-box;border:1px solid #8aa69a}
-#chart-panel #map-side{padding:15px;background:#253536;line-height:1.45}
-#chart-panel #map-side p{margin:6px 0;font-size:12px}
-#map-side h3{margin:0 0 6px;font-size:16px;color:#f0dba3}
-#map-side #chart-navigation{margin-bottom:10px;padding-bottom:10px}
-#map-side #map-regions p,#map-side #map-encounters p{padding:5px 0}
-#passage-head,#passage-choices{display:flex;align-items:center;gap:12px;margin:12px 0}
-#passage-head{justify-content:space-between;color:#f2dfaa;font-size:16px}
-#passage-head span{color:#9fcac1;font-size:13px}
-#passage-choices button{flex:1;text-align:left;min-height:60px;padding:10px 14px;background:#244444!important;border-color:#bcab77!important}
-#passage-choices button:hover,#passage-choices button:focus-visible{background:#326261!important}
-#passage-choices b,#passage-choices span{display:block}
-#passage-choices em{white-space:nowrap;font-weight:500;font-style:normal;font-size:.85em;letter-spacing:0;color:#bfdfd7;font-variant-numeric:tabular-nums}
-#passage-choices b{font-size:16px;color:#ffde91;letter-spacing:1px}
-#passage-choices span,#passage-job,#passage-note{font-size:13px;line-height:1.6;margin-top:3px;color:#c3d8cd}
-#passage-job{color:#ebca91}#passage-note{color:#ede4c8}
-#passage-release{margin-top:5px;font-size:12px}
-#passage-release[hidden]{display:none}
-@media(max-width:900px){
- #chart-panel #map-layout{grid-template-columns:1fr;margin:10px;gap:10px}
- #chart-panel .management-header{padding:10px 14px}
- #chart-panel .management-header h2{font-size:19px;letter-spacing:1px}
- #chart-panel .management-header p{display:none}
- #passage-head,#passage-choices{gap:7px;margin:8px 0}
- #passage-head,#passage-choices b{font-size:14px}
- #passage-choices button{padding:8px;min-width:0}
- #passage-choices span,#passage-note,#passage-job,#passage-head span{font-size:12px}
+body.captain-hud dialog#chart-panel {
+ --brass:#d3b379;--edge:#65857b;
+ box-sizing:border-box;width:min(1590px,97vw,calc((100dvh - 116px) * 2.113));max-width:99vw;min-width:min(96vw,850px);
+ height:fit-content;max-height:96dvh;overflow:hidden;margin:auto;padding:8px;
+ background:#102d31;border:1px solid var(--edge);border-radius:9px;
+ color:#e2eddc;box-shadow:inset 0 0 0 3px #0b2124,0 18px 74px #001014be;
+ font-family:"Microsoft YaHei",sans-serif
 }
-@media(max-height:490px) and (orientation:landscape){
- #chart-panel #map-layout{grid-template-columns:minmax(0,1fr) 235px}
- #chart-panel .management-header small{display:none}
- #chart-panel .management-header{padding:4px 12px}
+body.captain-hud dialog#chart-panel::backdrop{background:#04161ee0;backdrop-filter:blur(5px)}
+#chart-panel #chart-panel-header{position:static;inset:auto;pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:clamp(13px,4vw,62px);padding:9px 16px 17px}
+#chart-panel #chart-panel-header h2{display:flex;align-items:center;gap:11px;font-size:21px;letter-spacing:3px;color:#f0d7a2;margin:0}
+#chart-panel-header svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.5}
+#chart-panel-header div{display:flex;align-items:baseline;gap:16px}
+#chart-panel-header small{color:#94b6ae;font-size:13px;letter-spacing:1px;white-space:nowrap}
+#chart-panel-header strong{font-size:16px;color:#f2deb2;font-weight:600;line-height:1.4}
+#chart-panel-header #chart-weather{color:#cfecdc}
+body.captain-hud #chart-panel #chart-close{display:grid;place-items:center;box-sizing:border-box;width:38px;height:38px;border:1px solid #628379;background:#133b3c;color:#d4ddc3;border-radius:50%;padding:0;font:26px/1 Arial;cursor:pointer}
+body.captain-hud #chart-panel #chart-close:hover{background:#214d4c;color:white}
+#chart-panel #map-layout{display:block;position:relative;border:1px solid #40635d;overflow:auto;max-height:calc(96dvh - 88px);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#557b70 #09292f;margin:0;touch-action:pan-x pan-y;scrollbar-gutter:auto}
+#chart-panel #map-main{position:relative;display:block;width:100%;min-width:1140px;margin:0;padding:0;aspect-ratio:1500/710}
+body.captain-hud #chart-panel #chart{display:block;width:100%;height:auto;max-width:none;max-height:none;aspect-ratio:1500/710;border:0;border-radius:0;padding:0;margin:0;pointer-events:none}
+#chart-panel #passage-choices{position:absolute;inset:0;pointer-events:none;display:block;margin:0;padding:0}
+body.captain-hud #chart-panel #passage-choices button{position:absolute;transform:translate(-50%,-50%);background:transparent!important;min-width:0;min-height:0;width:max(48px,4.4%);height:auto;aspect-ratio:1;padding:0;margin:0;pointer-events:auto;cursor:pointer;border:none;box-shadow:none;border-radius:50%;touch-action:pan-x pan-y}
+body.captain-hud #chart-panel #passage-choices button.site{width:max(40px,3.2%)}
+body.captain-hud #chart-panel #passage-choices button:is(:hover,:focus-visible){box-shadow:0 0 18px #ffc96477,inset 0 0 0 2px #ffda82;outline:none}
+@media(max-width:1060px){
+ #chart-panel #chart-panel-header{gap:20px;padding:7px 8px 12px}
+ #chart-panel-header div{align-items:flex-start;flex-direction:column;gap:2px}
+ #chart-panel-header strong{font-size:14px}
+ #chart-panel-header small{font-size:11px}
 }
-#chart-panel #passage-choices button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:normal}
-@media(min-width:901px){
- #chart-panel .management-header{padding:12px 20px}
- #chart-panel .management-header h2{margin:1px 0;font-size:23px}
- #chart-panel .management-header p{display:none}
- #chart-panel #map-layout{margin:14px}
+@media(max-width:680px),(max-height:480px){
+ body.captain-hud dialog#chart-panel{width:100vw;max-width:100vw;max-height:100dvh;padding:4px;border-radius:4px}
+ #chart-panel #chart-panel-header h2{display:none}
+ #chart-panel #chart-panel-header{grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:5px 6px 9px}
+ #chart-panel #map-layout{max-height:calc(100dvh - 88px)}
+ #chart-panel #map-main{min-width:1170px}
+ #chart-panel-header strong{font-size:13px}
+ #chart-panel-header #chart-target{font-size:12px}
 }
-#chart-panel #passage-choices button:disabled{opacity:.82;cursor:default}
+@media(max-width:390px){
+ #chart-panel #map-layout{max-height:calc(100dvh - 110px)}
+ #chart-panel-header #chart-weather{white-space:nowrap;font-size:11.5px}
+}
+
+#chart-panel-header #chart-outlook{flex-direction:column;gap:2px;align-items:flex-start}

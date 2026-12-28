@@ -90,6 +90,17 @@ window.deckOrnament=function deckOrnament(p){
       trim(x,z+1,y+2,3,3,1.5,light);
     }
   }
+  // Bronze-faced timber ram, tapered on both axes at the waterline.
+  const ramBase=(window.DeckWaves?.waterline??-52)-5;
+  for(let j=0;j<15;j++){
+    const x=493+j*6,half=14-j*.83,y=ramBase+j*.12;
+    p(x,0,y,7,half*2,half*1.6,tar);
+    p(x,0,y+half*1.6,7,half*2+1,2,j<4?oak:gold);
+    for(const side of [-1,1]){
+      p(x,side*half,y+1,7,2,half*1.25,bronze);
+      if(!(j%3))p(x,side*(half+1),y+2+half*.6,2,2,2,gleam);
+    }
+  }
   // The upper beak encloses the tip of the bowsprit carving.
   p.line([536,0,0],[554,0,16],8,bronze);
   p(552,0,12,12,14,11,gold);

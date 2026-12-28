@@ -133,7 +133,7 @@
   for(const id of ['board','market','crew','yard','story'])building(town,id,p);
   const signal=layout.solids.find(q=>q.kind==='signal');
   if(signal){lantern(town,signal.x,105,signal.z,124);beacon(town,signal.x,105,signal.z,830,.48);}
-  for(const x of (p.id==='a'?[-637,-432,-304,-184,139]:[-129,129])){
+  for(const x of (p.id==='a'?[-644,-564,-350,-184,139]:[-129,129])){
    lantern(town,x,40,layout.quayZ-19,78);
    box(town,x,19,layout.quayZ-19,4,36,4,'#574335');
   }
@@ -161,10 +161,12 @@
     const q=ramp.userData.collider,berth=occupied.find(b=>b.port===island.port&&b.x===q.x);
     ramp.visible=!!berth;
     if(!berth)continue;
-    const drop=berth.id==='cutter2'?46:5;
-    ramp.rotation.x=Math.atan2(drop,q.d);
-    ramp.position.y=5-1.65-drop*.5;
-    ramp.scale.z=Math.hypot(q.d,drop)/q.d;
+    const drop=DeckWaterline.gangwayDrop(berth.id);
+    // Begin the slope at the rim of the quay, where the crew start descending.
+    const {shipZ,nodes}=DeckHarborGeometry.layout(berth.port),length=shipZ-nodes.gangway.z;
+    ramp.rotation.x=Math.atan2(drop,length);
+    ramp.position.y=5-1.65-drop*.5;ramp.position.z=shipZ-length*.5;
+    ramp.scale.z=Math.hypot(length,drop)/q.d;
    }
    const n=island.north-s.north,e=island.east-s.east;
    g.visible=!s.fteOcean&&mode==='ship'&&Math.hypot(n,e)<9500;

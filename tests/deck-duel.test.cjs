@@ -8,6 +8,80 @@ const close=(a,b,e=.001)=>assert.ok(Math.abs(a-b)<e,a+' does not match '+b);
 const near=(a,b,e=.001)=>close(W.delta(a,b),0,e);
 const idle=o=>!o.pending&&!o.queue.length;
 
+test('each broadside reports actual muzzle exits and a single impact at each resolved point',t=>{
+ const heard=[];
+ const old=globalThis.DeckAudio;
+ t.after(()=>{if(old)globalThis.DeckAudio=old;else delete globalThis.DeckAudio;});
+ globalThis.DeckAudio={naval:(kind,p)=>heard.push({kind,p})};
+ const b=battle('practice',1/30,1),d=b.d;
+ b.issue('engage');b.issue('chain');
+ assert.ok(b.until(()=>d.shots.length>0));
+ const launched=d.shots.slice();
+ assert.equal(heard.length,launched.length);
+ for(const [i,q] of launched.entries()){
+  assert.equal(heard[i].kind,'cannon');
+  assert.deepEqual(heard[i].p,{...q.start,y:q.y0});
+ }
+ assert.ok(b.until(()=>d.shots.length===0));
+ assert.equal(heard.length,2*launched.length);
+ const resolved=heard.slice(launched.length);
+ assert.ok(resolved.some(e=>e.kind==='splash')&&resolved.some(e=>e.kind==='timber'));
+ for(const {kind,p} of resolved){
+  assert.equal(kind,p.kind==='splash'?'splash':'timber');
+  assert.ok([p.north,p.east,p.y].every(Number.isFinite));
+ }
+ b.run(.3);
+ assert.equal(heard.length,2*launched.length,'no duplicate impacts on later frames');
+});
+
+test('a ram requires an unanchored, armed bow with a closing angle and physical contact',()=>{
+ const s={north:0,east:0,heading:0,speed:9},f={north:300,east:0,heading:90,speed:0};
+ const hit=T.ramContact(s,f);
+ assert.equal(hit.north,270);assert.equal(hit.speed,9);assert.equal(hit.side,1);
+ for(const change of [{speed:1},{heading:180},{anchored:true},{shipId:'cutter2'}])assert.equal(T.ramContact({...s,...change},f),undefined);
+ for(const change of [{north:320},{north:235},{east:215},{heading:0,north:414,speed:10}])assert.equal(T.ramContact(s,{...f,...change}),undefined);
+ assert.ok(T.ramContact({...s,shipScale:[.8,.8,.8]},{...f,north:250}));
+});
+
+test('a moving ram can catch a turning stern, but cannot hit a hull it is swinging away from',()=>{
+ const s={north:0,east:0,heading:0,speed:7,turnRate:6};
+ const f={north:270,east:42,heading:0,speed:3,rate:0};
+ const hit=T.ramContact(s,f);
+ assert.equal(hit.speed,4);
+ assert.equal(hit.side,-1);
+ assert.equal(T.ramContact({...s,turnRate:-6},f),undefined);
+ assert.equal(T.ramContact({...s,turnRate:0},f),undefined);
+ assert.equal(T.ramContact(s,{...f,east:51}),undefined);
+ assert.equal(T.ramContact(s,{...f,speed:8}),undefined);
+});
+
+test('two repairers keep different breaches across changing tides and the pump empties actual water',()=>{
+ const b=battle('practice'),f=b.d.foe;
+ const first=f.hull.hit(1,2,1,2),second=f.hull.hit(-1,2,3,2);
+ b.run(.3);
+ const team=f.crew.filter(p=>p.node==='patch');
+ assert.equal(team.length,2);assert.equal(new Set(team.map(p=>p.objective)).size,2);
+ const assigned=team.map(p=>p.objective);
+ assert.ok(f.crew.some(p=>p.node==='pump'));
+ for(let i=0;i<23;i++){
+  first.flow=i%2?1:0;second.flow=1-first.flow;b.run(.1);
+  for(let k=0;k<2;k++)assert.equal(team[k].objective,assigned[k]);
+ }
+ assert.equal(f.patched,0);b.run(6);
+ assert.equal(f.patched,2);assert.equal(f.planks,8);assert.equal(f.breaches,0);
+ assert.ok(first.patched&&second.patched&&f.drained>.1&&!f.flood.sinking);
+ const water=f.flood.total;b.run(3);assert.ok(f.flood.total<water);
+});
+
+test('a surviving hand takes over for the carpenter, and cannot spend a plank twice',()=>{
+ const b=battle('practice'),f=b.d.foe;
+ f.crew[7].dead=true;f.planks=1;
+ f.hull.hit(1,1,1,2);f.hull.hit(-1,1,3,2);b.run(.6);
+ assert.equal(f.crew.filter(p=>p.node==='patch'&&!p.dead).length,1);
+ b.run(13);assert.equal(f.patched,1);assert.equal(f.planks,0);assert.equal(f.breaches,1);
+ assert.ok(!f.crew.some(p=>p.node==='patch'));
+});
+
 test('Eight distinct physical barrels per ship, two on each side of each deck',()=>{
   assert.equal(Guns.ship.length,8);
   assert.equal(new Set(Guns.ship.map(g=>g.key)).size,8);
@@ -135,24 +209,42 @@ test('Chain aims high, slows the brig, then burning shot sets a persistent deck 
   b.run(2);assert.ok(d.foe.fires.some(p=>p.age>1));assert.equal(d.foe.flood.total,0);
 });
 
-test('Holding range, chasing and evading produce different track geometry with no automatic cannon in pursuit',()=>{
+test('Holding, ramming and evading use different manoeuvres and fire discipline',()=>{
   const b=battle('practice'),{issue,d,duel,until}=b;
   duel.setRange(300);assert.equal(d.hold,90);duel.setRange(2);assert.equal(d.hold,40);
   duel.setRange(70);issue('hold');issue('silent');
   assert.ok(until(()=>Math.abs(d.range-70)<1,60),b.status().join(' '));
-  issue('chase');assert.ok(until(()=>d.range<29,60),b.status().join(' '));
-  assert.equal(d.auto,false);assert.equal(d.fired,0);
+  assert.equal(issue('chase'),false);assert.ok(issue('ram'));
+  assert.ok(until(()=>d.tactic==='ram',4));assert.equal(d.auto,false);assert.equal(d.fired,0);
+  assert.ok(until(()=>d.rams===1,100),b.status().join(' '));
+  assert.ok(d.foe.breaches>0&&d.foe.flood.total>0);
+  assert.equal(d.tactic,'engage');assert.equal(d.auto,true);assert.equal(issue('ram'),false);
+  b.run(3);assert.equal(d.rams,1);
   const e=battle('duel');e.issue('evade');
   assert.ok(e.until(()=>e.d.result,60));assert.equal(e.d.result,'escape');
   assert.ok(e.d.range>=91&&e.d.escape>=3);
   assert.equal(e.d.fired,0);
 });
 
+test('an evasion with a plotted mark steers past an incoming bow and keeps making progress',()=>{
+ const s={north:0,east:0,heading:0,targetSail:1,speed:14},mark={north:6300,east:0};
+ for(const east of [130,-130,590]){
+  const d={active:true,phase:'sailing',foe:{north:915,east,heading:180,speed:8},tactic:'evade'};
+  T.guidance(d,s,{world:175},{owner:7},1,mark);
+  const turn=W.delta(d.course,s.heading);
+  assert.ok(Math.abs(turn)<75);
+  if(east===590)near(turn,0);else assert.ok(turn*east<0);
+  assert.equal(d.throttle,1);
+  T.guidance(d,s,{world:175},{owner:7,engaged:true},1,mark);
+  assert.equal(d.course,null);
+ }
+});
+
 test('Manual helm commands have priority, and an anchor or furled sails cannot be overridden by a manoeuvre',()=>{
   const b=battle('practice'),{issue,helm,h,d,s,until}=b;
   helm.approach();assert.ok(until(()=>h.engaged));
-  issue('chase');b.run(3,1);
-  assert.ok(h.rate>5);assert.equal(d.course,null);assert.equal(d.tactic,'chase');
+  issue('ram');b.run(3,1);
+  assert.ok(h.rate>5);assert.equal(d.course,null);assert.equal(d.tactic,'ram');
   const heading=h.heading;b.run(.4);assert.ok(h.heading>heading);
   helm.release();assert.ok(until(()=>h.owner===7&&d.course!=null));
   issue('anchor');assert.ok(until(()=>s.anchored&&s.speed===0));

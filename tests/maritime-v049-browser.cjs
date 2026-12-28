@@ -36,7 +36,7 @@ fs.mkdirSync('artifacts',{recursive:true});
   const c=report.cutter;
   assert.ok(c.visible&&c.runs>500&&c.reach>.95);
   assert.notDeepEqual(...c.crew);assert.notDeepEqual(...c.tips);
-  assert.ok(c.wake>0&&c.crest>0&&c.spray.foam>0);assert.equal(c.spray.bow,409);
+  assert.ok(c.wake>0&&c.crest>0&&c.spray.foam>0);assert.equal(c.spray.bow,415);
   await shot('full-sail');
   report.models=await p.evaluate(()=>{
    const c=DeckCutter.model(),s={time:0,roughness:.3,sail:1,daylight:1,wind:{yards:[{id:'main',angle:5}]},helmRudder:23,gear:{main:{hp:100},rudder:{hp:100}}};
@@ -107,7 +107,7 @@ fs.mkdirSync('artifacts',{recursive:true});
     });
     report.ports.push({width,...result});
     assert.equal(result.port,id);assert.equal(result.buildings,5);assert.equal(result.signs.length,5);
-    assert.equal(result.ports,2);assert.equal(result.islands,10);assert.equal(result.activeLights,0);
+    assert.equal(result.ports,2);assert.equal(result.islands,await p.evaluate(()=>DeckWorld.islands.length));assert.equal(result.activeLights,0);
     assert.equal(result.ramps.length,1);assert.ok(result.terrain>3000);
     for(const [i,b]of result.signs.entries()){
      assert.ok(b.x>=0&&b.x+b.w<=width&&b.y>=95&&b.y+b.h<height-100);

@@ -10,7 +10,7 @@ window.DeckPersonnel=(()=>{
  function metrics(sim,ports,rescue){const active=sim.crew.filter(c=>!c.ashore);return [['服役船员',active.length+' / '+(ports.maxCrew||16)],['职业空缺',Object.keys(roles).filter(role=>sim.crew.some(c=>DeckRoster.profession(c)===role)&&!active.some(c=>DeckRoster.profession(c)===role)).length],['每日工资',ports.dailyWages()+' 金币'],['未付工资',ports.debt()+' 金币']].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')}
  function overview(host,{sim,ports,rescue,needs,select,contracts}){
   let query='',filter='all',sort='role',mode='positions',last='';
-  host.innerHTML='<div class="dossier-kicker">FLEET / 船员议事厅</div><div class="person-heading"><div><h3>职位总览</h3><p>先看岗位，再看人选与当前状态。</p></div><button id="crew-contracts">港口招募与解雇 →</button></div><div class="person-tabs"><button id="crew-positions" aria-pressed="true">职位部署</button><button id="crew-manifest" aria-pressed="false">全员名册</button></div><div class="person-tools"><label>查找船员<input id="crew-search" type="search" placeholder="姓名、职位或性格"></label><label>人员状态<select id="crew-filter"><option value="all">全部人员</option><option value="active">服役中</option><option value="reserve">离船候补</option><option value="attention">需要关注</option></select></label><label>排序<select id="crew-sort"><option value="role">职位顺序</option><option value="aim">战斗从高到低</option><option value="wage">日薪从低到高</option></select></label></div><p class="person-note">职位沿用角色专长；任务由现有行为系统调度。选择人物查看档案，契约在港口酒馆办理。</p><div id="crew-results" class="position-grid"></div>';
+  host.innerHTML='<div class="person-tabs"><button id="crew-positions" aria-pressed="true">职位部署</button><button id="crew-manifest" aria-pressed="false">全员名册</button><button id="crew-contracts">港口招募与解雇 →</button></div><div class="person-tools"><label>查找船员<input id="crew-search" type="search" placeholder="姓名、职位或性格"></label><label>人员状态<select id="crew-filter"><option value="all">全部人员</option><option value="active">服役中</option><option value="reserve">离船候补</option><option value="attention">需要关注</option></select></label><label>排序<select id="crew-sort"><option value="role">职位顺序</option><option value="aim">战斗从高到低</option><option value="wage">日薪从低到高</option></select></label></div><div id="crew-results" class="position-grid"></div>';
   const $=id=>host.querySelector('#'+id),results=$('crew-results');
   $('crew-contracts').onclick=contracts;
   $('crew-search').oninput=e=>{query=e.target.value;render(true)};
@@ -20,12 +20,24 @@ window.DeckPersonnel=(()=>{
   function render(force=false){
    const selected=sim.crew.filter(c=>(c.name+DeckRoster.title(c)+(c.trait||'')).includes(query.trim())&&(filter==='all'||filter==='active'&&!c.ashore||filter==='reserve'&&c.ashore||filter==='attention'&&!c.ashore&&(rescue.state.tasks[c.id]?.injured||needs[c.id]?.sick||ports.state.wages.owed[c.id]>0)));
    selected.sort((a,b)=>sort==='aim'?DeckRoster.stats(b)[1]-DeckRoster.stats(a)[1]:sort==='wage'?ports.wage(a)-ports.wage(b):DeckShips.compare(a,b));
-   const person=c=>'<button class="position-person" data-person="'+c.id+'">'+portrait(c)+'<span><b>'+esc(c.name)+'</b><small>'+esc(DeckRoster.title(c))+' · '+ports.wage(c)+' 金币 / 日</small><small>'+esc(status(c,rescue))+(needs[c.id]?.sick?' · 生病':'')+' · 战斗 '+DeckRoster.stats(c)[1]+'</small><small class="person-action">'+esc(c.shipReserve?'在船只检查中免费编回':c.ashore?'等待重新招募':rescue.state.tasks[c.id]?.action||'待命')+'</small></span><span aria-hidden="true">›</span></button>';
+   const action=c=>c.shipReserve?'在船只检查中免费编回':c.ashore?'等待重新招募':rescue.state.tasks[c.id]?.action||'待命';
+   // Jobs change while the directory is open. Keep the live buttons under
+   // the pointer and the focused card in the keyboard tab order.
+   const key=JSON.stringify(selected.map(c=>[c.id,c.name,status(c,rescue),needs[c.id]?.sick,ports.wage(c),DeckRoster.stats(c)[1]]));
+   if(!force&&key===last){
+    for(const b of results.querySelectorAll('[data-person]')){
+     const label=b.querySelector('.person-action'),next=action(sim.crew[b.dataset.person]);
+     if(label.textContent!==next)label.textContent=next;
+    }
+    return;
+   }
+   last=key;
+   const person=c=>'<button class="position-person" id="crew-card-'+c.id+'" data-person="'+c.id+'">'+portrait(c)+'<span><b>'+esc(c.name)+'</b><small>'+esc(DeckRoster.title(c))+' · '+ports.wage(c)+' 金币 / 日</small><small>'+esc(status(c,rescue))+(needs[c.id]?.sick?' · 生病':'')+' · 战斗 '+DeckRoster.stats(c)[1]+'</small><small class="person-action">'+esc(action(c))+'</small></span><span aria-hidden="true">›</span></button>';
    let html='';
    if(mode==='manifest')html=selected.map(person).join('');
-   else for(const role of Object.keys(roles)){const people=selected.filter(c=>DeckRoster.profession(c)===role);if(!people.length)continue;const total=sim.crew.filter(c=>DeckRoster.profession(c)===role&&!c.ashore).length;html+='<section class="position-card'+(!total?' vacant':'')+'"><div class="position-title"><h4>'+roles[role]+'</h4>'+badge(total?total+' 人在任':'岗位空缺',!total)+'</div><p>'+duties[role]+'</p>'+people.map(person).join('')+'</section>';}
+   else for(const role of Object.keys(roles)){const people=selected.filter(c=>DeckRoster.profession(c)===role);if(!people.length)continue;const total=sim.crew.filter(c=>DeckRoster.profession(c)===role&&!c.ashore).length;html+='<section class="position-card'+(people.length>1?' group':'')+(!total?' vacant':'')+'"><div class="position-title"><h4>'+roles[role]+'</h4>'+badge(total?total+' 人在任':'岗位空缺',!total)+'</div><p>'+duties[role]+'</p><div class="position-members">'+people.map(person).join('')+'</div></section>';}
    if(!html)html='<div class="person-empty">没有符合条件的船员。试试其他状态或清空搜索。</div>';
-   if(force||html!==last){last=html;results.innerHTML=html;results.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>select(Number(b.dataset.person)));}
+   results.innerHTML=html;results.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>select(Number(b.dataset.person)));
    results.classList.toggle('manifest',mode==='manifest');$('crew-positions').setAttribute('aria-pressed',mode==='positions');$('crew-manifest').setAttribute('aria-pressed',mode==='manifest');
   }render();return {render};
  }

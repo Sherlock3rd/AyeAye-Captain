@@ -47,9 +47,6 @@ body.captain-hud #routine-panel #team{gap:6px}
 body.captain-hud #routine-panel #team button:before{display:none}
 body.captain-hud #routine-panel #focus{padding:10px}
 body.captain-hud #crew-summary{background:#224857;border-left:3px solid #bce0aa;padding:12px;line-height:1.7}
-body.captain-hud #crew-roster{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-body.captain-hud #crew-roster button{height:auto;text-align:left;justify-content:flex-start;padding:9px;font-size:12px;border:1px solid #496d79;background:#193848}
-body.captain-hud #crew-roster button[aria-pressed=true]{border-color:#ffce7d;color:#ffe5aa;background:#38545a}
 body.captain-hud #crew-detail{border:1px solid #6b8a91;padding:12px;margin-top:12px;border-radius:6px}
 body.captain-hud #crew-detail small{color:#b3c7cb;line-height:1.6}
 body.captain-hud #crew-locate{display:block;margin-top:8px}
@@ -142,7 +139,6 @@ body.captain-hud #preview-hint{margin:4px 3px;font-size:11px;color:#bed2d6;text-
  body.captain-hud #pilot-strip button{font-size:10px;padding:3px;height:38px}
  body.captain-hud #pilot-strip>div{min-width:90px}body.captain-hud #pilot-strip strong{font-size:11px}
  body.captain-hud #morning-box{right:8px;bottom:135px;width:270px}
- body.captain-hud #crew-roster{grid-template-columns:1fr}
  body.captain-hud #stock-list td{font-size:11px;padding:7px 3px}
  body.captain-hud #stock-list svg{width:19px;height:19px;margin-right:4px}
  body.captain-hud #boarding{bottom:82px;padding:10px}
@@ -218,4 +214,67 @@ body.captain-hud[data-fleet] #enemy-water{background:linear-gradient(90deg,#53ae
 @media(orientation:portrait){
  body.captain-hud[data-fleet] #battle-feed{bottom:calc(146px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 24px);left:50%;transform:translateX(-50%);display:grid;gap:2px;text-align:center;line-height:1.4}
  body.captain-hud[data-fleet] #navigation-target{top:180px!important;font-size:11px;padding:4px 9px}
+}
+
+/* Stock counters share the same inventory as the warehouse and market. */
+#gold-resource{
+ position:fixed;z-index:10;top:20px;left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;padding:9px 4px;white-space:nowrap;
+ background:#102c3be8;border:1px solid #c5b688a6;border-radius:11px;
+ box-shadow:0 6px 20px #071c3426;color:#f8eed2;font:600 15px/1.2 system-ui;font-variant-numeric:tabular-nums
+}
+#gold-resource [data-resource]{display:flex;align-items:center;gap:6px;padding:0 13px}
+#gold-resource [data-resource]+[data-resource]{border-left:1px solid #93aca74d}
+#gold-resource small{color:#c6d8d2;font:12px system-ui}
+#gold-resource svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#gold-resource [data-resource=gold]{color:#ffda79}
+#gold-resource [data-resource=gold] small{display:none}
+#gold-resource [data-resource=gold] svg{fill:#b57724;stroke:#ffe295}
+#gold-resource [data-resource=food] svg{color:#f0c889}
+#gold-resource [data-resource=water] svg{color:#75d4fa;fill:#459ac766}
+#gold-resource [data-resource=ammo] svg{color:#d5dfe5}
+#gold-resource [data-resource=timber] svg{color:#daae7d}
+#gold-resource .empty b{color:#ff9988}
+body.in-harbor #gold-resource{top:max(16px,env(safe-area-inset-top));left:auto;transform:none;right:calc(max(12px,env(safe-area-inset-right)) + 91px)}
+@media(max-width:1240px){
+ #gold-resource small{display:none}
+ #gold-resource [data-resource]{gap:5px;padding:0 10px}
+}
+@media(max-width:1000px){
+ body:not(.in-harbor) #gold-resource{top:78px;left:auto;transform:none;right:62px}
+ body:not(.in-harbor) #harbor-badge{top:116px}
+ body:not(.in-harbor) #navigation-target{top:116px!important}
+ body:not(.in-harbor):has(#harbor-badge:not([hidden])) #navigation-target{top:157px!important}
+ body:not(.in-harbor) #notice:not(.alarm){top:165px}
+ body:not(.in-harbor):has(#harbor-badge:not([hidden])):has(#navigation-target:not([hidden])) #notice:not(.alarm){top:200px}
+ #gold-resource{padding:6px 3px;font-size:13px}
+ #gold-resource svg{width:17px;height:17px}
+ #gold-resource [data-resource]{gap:4px;padding:0 8px}
+}
+@media(max-width:760px){
+ body.in-harbor #gold-resource,body:not(.in-harbor) #gold-resource{top:max(74px,calc(env(safe-area-inset-top) + 62px));left:12px;right:auto}
+ #gold-resource [data-resource]{padding:0 clamp(4px,1.55vw,9px)}
+ body.captain-hud.in-harbor #navigation-bar #life-toolbar{max-width:calc(100vw - 182px);grid-template-columns:1fr}
+ body.captain-hud.in-harbor #navigation-bar #hud-speed{display:none}
+ body.captain-hud.in-harbor #navigation-bar :is(#ship-time,#hud-weather){grid-column:1}
+}
+@media(max-width:370px){
+ #gold-resource{font-size:12px}
+ #gold-resource svg{width:15px;height:15px}
+ #gold-resource [data-resource]{padding:0 5px;gap:3px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ body.in-harbor #gold-resource{top:16px;left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 91px)}
+ body.in-harbor #gold-resource [data-resource]{padding:0 5px}
+ body:not(.in-harbor) #gold-resource{left:auto;right:60px;top:64px}
+ body:not(.in-harbor) #harbor-badge{top:103px;left:50%}
+ body:not(.in-harbor) #navigation-target{top:105px!important}
+ body:not(.in-harbor) #notice:not(.alarm){top:144px}
+}
+@media(min-width:620px) and (orientation:portrait){
+ body:not(.in-harbor) #gold-resource{left:auto;right:62px;top:max(16px,env(safe-area-inset-top));transform:none}
+ body:not(.in-harbor) #harbor-badge{top:84px}
+}
+@media(min-width:1001px){
+ body:not(.in-harbor):has(#harbor-badge:not([hidden])) #notice:not(.alarm){top:128px}
 }

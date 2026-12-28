@@ -9,11 +9,34 @@ window.DeckFleet={create(options){
   start(preset){for(const d of all)d.reset();active=0;return all[0].start(preset)},
   reset(){for(const d of all)d.reset();active=0},
   continueVoyage(){for(const d of all)if(d.state.active&&d.state.result){d.state.active=false;d.state.result=null;d.state.phase='idle';d.state.melee=null;d.state.throttle=1;d.state.tactic=d.state.course=null;}if(!all.some(d=>d.state.active)&&sharedOrders.state.battle)sharedOrders.issue('standDown');},
-  encounterAt(ship){let d=all.find(d=>!d.state.active);if(!d){if(all.filter(d=>d.state.active).length>=3)return false;d=make();all.push(d);}if(!d.start('duel'))return false;Object.assign(d.state.foe,{north:ship.north,east:ship.east,heading:ship.heading,course:ship.heading,speed:ship.speed??d.state.foe.speed});Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));d.state.line=ship.heading;d.state.worldId=ship.id;d.state.foe.name=ship.name;active=all.indexOf(d);return true;},
+  encounterAt(ship){
+   let d=all.find(d=>!d.state.active);
+   if(!d){if(all.filter(d=>d.state.active).length>=3)return false;d=make();all.push(d)}
+   const target=all[active].state,keep=target.active&&!target.result;
+   if(!d.start('duel',ship.name))return false;
+   Object.assign(d.state.foe,{north:ship.north,east:ship.east,heading:ship.heading,course:ship.heading,
+    speed:ship.speed??d.state.foe.speed,name:ship.name,planks:6+2*(ship.danger||1)});
+   Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));
+   d.state.line=ship.heading;d.state.worldId=ship.id;
+   if(!keep)active=all.indexOf(d);
+   return true;
+  },
   spawn(){if(all.filter(d=>d.state.active).length>=3)return false;let d=all.find((d,i)=>i!==active&&!d.state.active);if(!d){d=make();all.push(d)}d.start('duel');const i=all.indexOf(d);const pos=DeckTactics.offset(options.motion.state,1000+i*400,(i%2?1:-1)*(1700+i*300));Object.assign(d.state.foe,pos);Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));options.onEvent?.('瞭望员警报：远处又有敌舰正在接近！');return true},
-  select(i){if(!all[i]?.state.active||all[active].locked()||all[i].locked())return false;all[active].state.auto=false;sharedOrders.cancelQueue();active=i;return true},
+  select(i){if(!all[i]?.state.active||all[i].state.result||all[active].locked()||all[i].locked())return false;all[active].state.auto=false;all[active].state.tactic=null;sharedOrders.cancelQueue();active=i;return true},
   update(dt){
    const tactic=all[active].state.tactic;
+   // The ship can break contact with the entire group. Only the selected
+   // duel ever issues helm commands, boards or fires the player's battery.
+   for(const d of all){
+    const q=d.state;
+    if(d===all[active]||!q.active||q.result||d.locked())continue;
+    if(tactic==='evade'&&q.tactic!=='evade'){
+     Object.assign(q,{tactic:'evade',changed:q.elapsed,escape:0,auto:false,course:null,escapeCourse:null});
+     q.foe.sternChase=0;q.foe.brokeOff=false;
+    }else if(tactic!=='evade'&&q.tactic==='evade'){
+     q.tactic=null;q.escape=0;q.escapeCourse=null;
+    }
+   }
    const traffic=[options.motion.state,...all.filter(d=>d.state.active&&!d.state.result).map(d=>d.state.foe)];
    for(const f of traffic.slice(1))Object.defineProperty(f,'traffic',{value:traffic,writable:true,configurable:true,enumerable:false});
    for(const d of all)if(d.state.active){d.update(dt);if(d.state.result&&!d.state.recorded){history.push({seed:d.state.seed,result:d.state.result,worldId:d.state.worldId,elapsed:d.state.elapsed});d.state.recorded=true;d.state.endedAt=options.motion.state.time;}}
@@ -31,7 +54,7 @@ window.DeckFleet={create(options){
    for(const d of afloat)Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));
    if(['sunk','captured','lost','escape'].includes(all[active].state.result)){
     const next=all.findIndex(d=>d.state.active&&!d.state.result);
-    if(next>=0){api.select(next);if(['engage','hold'].includes(tactic))all[active].execute(tactic)}
+    if(next>=0){api.select(next);if(['engage','hold','evade'].includes(tactic)&&all[active].state.tactic!==tactic)all[active].execute(tactic)}
    }
   }
  };

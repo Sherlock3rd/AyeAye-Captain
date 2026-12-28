@@ -10,7 +10,7 @@ const hullLine=DeckWaterline.cutter(deck);
 const half=x=>hullLine.beam(x-310);
 const sheer=x=>round(3.5*max(0,(253-x)/49)**2+13*max(0,(x-357)/65)**2);
 
-function hull(p){
+function timbers(p){
  // Full sections down to the keel. The planks overlap beneath the rubbed
  // wale so a pitching hull never opens into an empty shell.
  const plank=['#612c29','#703729','#813d29','#903f28','#a0522c','#bb6932'];
@@ -27,6 +27,9 @@ function hull(p){
   }
  }
  p(307,0,-96,161,5,9,bark);
+}
+function hull(p){
+ timbers(p);
  // Staggered deck seams, sun-bleached planks, two woven lash mats.
  const wood=['#d98a49','#ca763b','#e09850','#c47b45','#d98944'];
  for(let z=-32;z<=32;z+=4){
@@ -272,5 +275,6 @@ function create(world,sailors){
  return {...boat,deck,beam:half,point,sit,deckHit,draw,restore};
 }
 create.model=model;
+create.timbers=timbers;
 return create;
 })();
