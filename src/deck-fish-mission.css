@@ -1,0 +1,29 @@
+#fish-watch{
+ position:fixed;z-index:28;top:clamp(85px,10vh,104px);left:50%;transform:translateX(-50%);pointer-events:none;
+ box-sizing:border-box;width:min(280px,calc(100vw - 144px));min-width:208px;padding:10px 14px;
+ color:#ffedc1;border:1px solid #e1be7691;border-radius:12px;box-shadow:0 5px 21px #03212c6b,inset 0 0 0 2px #0c2333;
+ font:600 14px/1.45 system-ui;background:linear-gradient(115deg,#153d4bf5,#102332f5)
+}
+#fish-watch[hidden]{display:none}
+#fish-watch>div{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#fish-watch strong{color:#ffe194;font-variant-numeric:tabular-nums}
+#fish-watch progress,#fish-watch i{width:100%;display:block;border:0;border-radius:12px;overflow:hidden;background:#091f2a}
+#fish-watch progress{height:9px;appearance:none;margin:6px 0 7px}
+#fish-watch progress::-webkit-progress-bar{background:#091f2a}
+#fish-watch progress::-webkit-progress-value{background:linear-gradient(90deg,#e39540,#ffe48e);border-radius:12px}
+#fish-watch progress::-moz-progress-bar{background:#efbf61;border-radius:12px}
+#fish-watch .fish-line{color:#90e1d8;font:600 12px/1.5 system-ui}
+#fish-watch small{color:#e1ebec;white-space:nowrap;font-size:11px}
+#fish-watch i{height:3px;margin-top:4px}
+#fish-watch em{height:100%;display:block;background:#68ead7}
+body.at-fishery :is(#navigation-target,#notice:not(.alarm)){visibility:hidden}
+body.at-fishery.fishing-mode #fish-watch{left:16px;transform:none;top:16px}
+@media(max-width:720px){
+ #fish-watch{top:106px;padding:8px 10px;font-size:13px}
+ #fish-watch .fish-line,#fish-watch small{font-size:10px}
+ body.at-fishery.fishing-mode #fish-watch{top:85px;left:50%;transform:translateX(-50%)}
+}
+@media(max-height:540px){
+ body #fish-watch,body.at-fishery.fishing-mode #fish-watch{left:8px;top:auto;bottom:80px;transform:none;width:212px;padding:7px}
+ #fish-watch .fish-line{font-size:11px}
+}

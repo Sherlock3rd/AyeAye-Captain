@@ -1,6 +1,6 @@
 window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,flash,captainBusy}){
 const $=id=>document.getElementById(id),D=DeckRoutine;
-const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,
+const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,onCommand:DeckAudio.command,
  socialSay:(id,text,to)=>talk.speak(id,'chat',text,to),wound:rescue.wound,
  speak(id,kind,phase,target=null){const text=DeckSignals.pools[id]?.[kind]?.[phase];
   if(text)talk.speak(id,kind,text,target);
@@ -24,7 +24,7 @@ vote.oncancel=e=>{e.preventDefault();foldMeeting()};
 function meetingDraw(){
  const m=s.meeting,active=['gathering','open'].includes(m.phase);
  // A pending vote belongs on deck. Keep it intact while visiting a port.
- const away=motion.state.docked||!!motion.state.vortex||document.body.classList.contains('fishing-mode');
+ const away=motion.state.docked||duel.all.some(d=>d.state.active&&!d.state.result)||!!motion.state.vortex||document.body.classList.contains('fishing-mode');
  morningOpen.hidden=!active||away;morningOpen.textContent=m.phase==='open'?'朝会 · '+(m.decision?'事件抉择':'抽今日安排'):'朝会 '+(m.present||0)+'/'+(m.expected||0);
  if(m.phase==='open'&&seenDay!==m.day&&!away){seenDay=m.day;meetingExpanded=true}
  meeting.hidden=!meetingExpanded||away||!active&&!m.eventResult;
@@ -251,5 +251,5 @@ function draw(clock,dt){
  for(const fall of s.falls){const m=sailors[fall.id];m.root.position.y+=fall.height;m.root.rotation.z=1-fall.height/20;m.parts.armL.rotation.x=-2.6;m.parts.armR.rotation.x=-2.2;}
  ui+=dt;if(ui>.4){ui=0;if(panel.open)refresh()}
 }
-return {...model,panel,draw,refresh,get lighting(){return world.root.userData.lighting},get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
+return {...model,panel,draw,refresh,foldMeeting,get lighting(){return world.root.userData.lighting},get visuals(){return lanterns.map(v=>({lit:v.glow.visible,intensity:v.light.intensity,position:v.glow.getWorldPosition(new THREE.Vector3()).toArray(),ancestors:(()=>{const a=[];let p=v.glow;while(p){a.push({name:p.type,visible:p.visible});p=p.parent}return a})()}))}};
 };

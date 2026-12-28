@@ -1,6 +1,6 @@
 /* The order book is player input. The separate drill console never
    manufactures an able gunner, a repaired port or a loaded round. */
-window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,life,toggleHelm,fire,flash,fold,isPaused}){
+window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,life,toggleHelm,fire,flash,fold,isPaused,manualInput=()=>{}}){
   const $=id=>document.getElementById(id),{abs,round}=Math;
   const {state:o}=orders,{state:s}=motion,{state:h}=helm,{labels}=DeckOrders;
   const compass=['北','东北','东','东南','南','西南','西','西北'];
@@ -41,8 +41,9 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   for(const b of turns){
     b.onpointerdown=e=>{
       if(e.button!==0||!h.engaged||isPaused())return;
-      b.setPointerCapture(e.pointerId);pressed.set(e.pointerId,direction(b));
+      b.setPointerCapture(e.pointerId);pressed.set(e.pointerId,direction(b));manualInput(direction(b));
     };
+    b.onclick=e=>{if(!e.detail&&h.engaged&&!isPaused())manualInput(direction(b))};
     b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>pressed.delete(e.pointerId);
     b.oncontextmenu=e=>e.preventDefault();
   }
@@ -82,7 +83,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     text('auto-fire',d.auto?'切换听令开火':'切换自由开火');
     text('reload',d.reload>0?'冷却 '+d.reload.toFixed(1)+'s':d.auto?'自动齐射':'手动齐射');
     text('loaded',o.blocked?'受损 '+o.blocked+' · 待射 '+o.loaded:'待射 '+o.loaded+' / '+(o.stations.length||DeckGuns.battery(p.side).length));
-    text('anchor-state',o.anchor?labels[o.anchor]+'中':s.anchored?'已抛锚':'已起锚');
+    text('anchor-state',o.anchor==='weigh'?'起锚 · '+o.anchorCrew+' 人':o.anchor?'下锚中':s.anchored?'已抛锚':'已起锚');
     for(const b of buttons){
       const k=b.dataset.order;
       const selected=b.dataset.sail!==undefined?+b.dataset.sail===s.targetSail:

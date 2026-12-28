@@ -56,7 +56,7 @@ function aerial(j){
  const angle=Math.asin((b-a)/2/L)*(2*ease(u)-1);
  return {x:(a+b)/2+L*Math.sin(angle),z:2,height:anchorY-15-L*Math.cos(angle),lean:-angle*.4,anchor:{x:(a+b)/2,y:anchorY,z:2}};
 }
-function create({life,sim,tasks,motion,flood,duel,orders,speak=()=>{},wound=()=>{},socialSay=()=>{},random=Math.random,captainBusy=()=>false}){
+function create({life,sim,tasks,motion,flood,duel,orders,speak=()=>{},onCommand=()=>{},wound=()=>{},socialSay=()=>{},random=Math.random,captainBusy=()=>false}){
  const s=life.state,jobs=new Map(),idleUntil=[],needs=sim.crew.map(c=>({id:c.id,hunger:[6,7].includes(c.id)?0:25+c.id%5*10,fatigue:c.id===7?0:18+c.id%6*10,sick:false,immune:0}));
  const Routes=typeof module!=='undefined'&&module.exports?require('./deck-routes.js'):root.DeckRoutes;
  const state={needs,daily:freshDay(s.day),lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],falls:[],descents:[],fallChance:.003,illnessChance:.035,treatmentCost:1};
@@ -97,7 +97,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
  const social=Social.create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting:()=>state.meeting,wound,say:socialSay,event,random,captainBusy});
  function beginMeeting(){
   const m=state.meeting;if(m.day===s.day||combat()||m.decision&&m.event&&!m.eventResult)return false;
-  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});event('第'+s.day+'日早会开始集合');return true;
+  Object.assign(m,{day:s.day,phase:'gathering',elapsed:0,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});onCommand('meeting');event('第'+s.day+'日早会开始集合');return true;
  }
  function decide(choice){
   const m=state.meeting,plan=m.cards?.find(v=>v.id===choice);if(m.phase!=='open'||m.decision||combat()||!plan)return false;
@@ -151,6 +151,23 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
  }
  const canCook=()=>s.stock.raw>=2&&s.stock.water>=1&&s.stock.food+2<=life.capacities.food;
  const quietWater=()=>motion.state.speed<.2&&!combat();
+ const canAngle=()=>quietWater()&&motion.state.anchored&&!orders.state.anchor&&orders.state.pending!=='weigh'&&!orders.state.queue?.includes('weigh');
+ function staffFishing(candidates){
+  const run=motion.state.fishWatch;
+  if(!run||!canAngle())return;
+  let free=2;
+  for(const j of jobs.values())if(j.kind==='fishing'){j.contract=run;free--;}
+  if(free<=0)return;
+  // Reserve at most two real rail positions. Avoid the sick bay, scheduled
+  // work and off-watch sleepers. The morning meeting can carry on alongside.
+  const crew=candidates.filter(c=>{
+   const j=jobs.get(c.id);
+   return !needs[c.id].sick&&!sleeping(c,life.hour)&&(!j||j.kind==='meeting'||j.kind==='flag'||j.kind==='rest'&&!j.offWatch&&!Rest.target(j));
+  }).sort((a,b)=>Number(jobs.has(a.id))-Number(jobs.has(b.id))||Math.abs(a.x-307)-Math.abs(b.x-307));
+  for(const c of crew){
+   if(atStation(c,'fishing',{idleAtAnchor:true,contract:run})&&!--free)break;
+  }
+ }
  function assignDuties(candidates){
   const day=state.daily,h=life.hour;
   for(const duty of duties){
@@ -263,7 +280,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    if(j.kind==='meeting'&&!['gathering','open'].includes(m.phase)||urgent(c)||c.path!==j.path||['lookout','swing'].includes(j.kind)&&(motion.state.gear?.[j.mast||'main']?.hp??100)<=0||j.kind==='rest'&&j.pose==='hang'&&(motion.state.gear?.[j.x===163?'aft':'fore']?.hp??100)<=0||j.kind==='swing'&&['aft','main','fore'].some(m=>(motion.state.gear?.[m]?.hp??100)<=0)||j.kind==='light'&&!dark)cancel(id);
    else if(j.day!==undefined&&(j.day!==s.day||hour<j.from||hour>=j.until)||
     j.meal&&mealDue(c)!==j.meal||j.relief&&(!lookout||j.shift!==shift||needs[id].sick)||
-    j.idleAtAnchor&&!quietWater()||j.kind==='cook'&&!canCook())cancel(id);
+    j.idleAtAnchor&&!quietWater()||j.kind==='fishing'&&(!canAngle()||j.contract&&j.contract!==motion.state.fishWatch)||j.kind==='cook'&&!canCook())cancel(id);
   }
   social.update(dt);
   const candidates=sim.crew.filter(c=>available(c)&&!jobs.get(c.id)?.relief);
@@ -280,10 +297,11 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     assign(medic,'treat',{deck:1,x:dest.x-16,z:dest.z},{patient:patient.id});
    }
   }
+  staffFishing(candidates);
   if(['gathering','open'].includes(m.phase)){
    m.elapsed+=dt;
    const xs=[180,230,255,315,340,365,465];
-   const healthy=candidates.filter(c=>!needs[c.id].sick&&jobs.get(c.id)?.kind!=='treat');
+   const healthy=candidates.filter(c=>!needs[c.id].sick&&jobs.get(c.id)?.kind!=='treat'&&!jobs.get(c.id)?.contract);
    healthy.forEach((c,i)=>{if(jobs.get(c.id)?.kind!=='meeting')assign(c,'meeting',{deck:0,x:xs[i%7],z:i<7?-22:22})});
    const count=healthy.filter(c=>!c.moving).length;m.present=count;m.expected=healthy.length;
    if(m.phase==='gathering'&&healthy.length&&count===healthy.length){m.phase='open';event('早会人员已到齐，等待船长决策')}
@@ -310,7 +328,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    if(c.role==='rigger'&&['aft','main','fore'].every(m=>(motion.state.gear?.[m]?.hp??100)>0)&&hour>=7&&hour<17){
     if(assign(c,'swing',{deck:0,x:163,z:2},{mast:'main'}))idleUntil[c.id]=now+100;
    }else if(quietWater()&&(!dark||!dayWatch(c))){
-    const kind=[0,2,11,14].includes(c.id)&&reserved.filter(j=>j.kind==='fishing').length<2?'fishing':
+    const kind=canAngle()&&!motion.state.fishWatch&&[0,2,11,14].includes(c.id)&&reserved.filter(j=>j.kind==='fishing').length<2?'fishing':
      [3,12].includes(c.id)&&!reserved.some(j=>j.kind==='flag')?'flag':null;
     if(kind)idleUntil[c.id]=now+(atStation(c,kind,{idleAtAnchor:true})?45:2);
    }
@@ -360,7 +378,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     }
     cancel(id);
    }else if(j.idleAtAnchor&&j.elapsed>=durations[j.kind]){
-    if(j.kind==='fishing')life.change('raw',1,'船员钓鱼');else s.clean=Math.min(100,s.clean+3);
+    if(j.kind==='fishing')life.crewCatch();else s.clean=Math.min(100,s.clean+3);
     cancel(id);
    }else if(j.kind==='eat'&&j.elapsed>=durations.eat){if(serve(c,j.meal))cancel(id)}
    else if(j.kind==='rest'&&j.elapsed>=durations.rest&&(!j.offWatch||!sleeping(c,hour))){n.fatigue=Math.max(0,n.fatigue-70);event(c.name+'休息结束');cancel(id)}
@@ -375,6 +393,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
  function setLighting(mode){
   if(!['auto','on','off'].includes(mode)||flood.sinking)return false;
   state.lighting=mode;
+  if(mode!=='auto')onCommand(mode==='on'?'lightsOn':'lightsOff');
   const lit=mode==='on'||mode==='auto'&&life.daylight<.2;
   for(const [id,j] of jobs)if(j.kind==='light')cancel(id);
   // Explicit captain orders also work during combat, when daily jobs are suspended.
@@ -385,5 +404,5 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
  function captainAction(action){if(combat()||captainBusy())return false;const c=sim.crew[6];captainSerial=c.inputSerial||0;captainIdle=0;return !!(action==='sleep'?assign(c,'rest',captainBed,{spot:'captain'}):action==='watch'?assign(c,'captainWatch',{deck:0,x:455,z:-23}):null);}
  return {advanceDescents,state,jobs,social,update,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting,requestPet,captainAction};
 }
-const api={create,spots,labels,captainBed,aerial};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
+const api={create,spots,labels,captainBed,aerial,durations};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRoutine=api;
 })(typeof window==='undefined'?globalThis:window);

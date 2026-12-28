@@ -211,6 +211,11 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    label(p.name,x,captionY(p,y),open?gold:done?mint:paper,canvas.clientWidth<490?30:23);
   }
   for(const ship of voyage.state.ships)if(ship.status==='patrol'){
+   if(ship.guard&&ship.behavior==='waiting'){
+    const [x,y]=at(ship),r=ship.alertRadius*scale;
+    g.save();g.setLineDash([5,4]);circle(x,y,r,'#f7785226','#ff8c69',2);g.restore();
+    label('伏击船 · 警戒圈',x,y-r-21,'#ffbd93',canvas.clientWidth<490?29:22);
+   }
    const route=ship.rendezvous?[ship,ship.rendezvous]:ship.route||[];if(route.length)line([...route,route[0]].map(at),'#ffac78',1.8,[5,6]);
    vessel(ship,'#ffaf71');
   }

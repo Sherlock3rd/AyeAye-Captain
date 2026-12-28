@@ -6,10 +6,6 @@ window.DeckTutorial=function(){
  root.id='fte-focus';root.setAttribute('aria-hidden','true');root.hidden=true;
  if(root.showPopover)root.setAttribute('popover','manual');
  root.innerHTML=
-  '<svg class="guide-shade" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">'+
-  '<defs><mask id="guide-cut" maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/>'+
-  '<rect fill="black"/><rect fill="black"/></mask></defs>'+
-  '<rect width="100%" height="100%" fill="#021221" mask="url(#guide-cut)"/></svg>'+
   '<i class="guide-ring"></i><i class="guide-ring"></i>'+
   '<div class="guide-hand">'+
   '<svg viewBox="0 0 130 130" class="guide-hook" xmlns="http://www.w3.org/2000/svg" fill="none">'+
@@ -38,8 +34,7 @@ window.DeckTutorial=function(){
   '<circle cx="-23" cy="45" r="2.25"/><circle cx="23" cy="45" r="2.25"/><circle cy="48" r="2.25"/></g></g>'+
   '<path d="M100 2L102 10L110 12L102 14L100 22L98 14L90 12L98 10Z" fill="#fffbe0"/></g></svg></div>';
  document.body.append(root);
- const hand=root.querySelector('.guide-hand'),rings=root.querySelectorAll('.guide-ring'),
-       cuts=root.querySelectorAll('mask rect[fill=black]');
+ const hand=root.querySelector('.guide-hand'),rings=root.querySelectorAll('.guide-ring');
  let targets=[],stamp='';
  function clear(){
   if(root.hidden&&!targets.length)return;
@@ -105,11 +100,11 @@ window.DeckTutorial=function(){
   if(stamp===key&&!root.hidden&&(!root.showPopover||root.matches(':popover-open')))return;
   stamp=key;
   for(const [i,ring]of rings.entries()){
-   const r=rects[i],cut=cuts[i];ring.hidden=!r;
-   if(!r){cut.setAttribute('width',0);continue;}
+   const r=rects[i];ring.hidden=!r;
+   if(!r)continue;
    const radius=Math.min(22,r.h*.42,r.w*.4);
    ring.style.cssText='left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px;border-radius:'+radius+'px';
-   for(const [k,v]of Object.entries({x:r.x,y:r.y,width:r.w,height:r.h,rx:radius}))cut.setAttribute(k,v);
+   ring.style.setProperty('--halo',Math.max(48,Math.min(98,r.h*1.25,r.w))+'px');
   }
   place(rects,modal);
   root.hidden=false;

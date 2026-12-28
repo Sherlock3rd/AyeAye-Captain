@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.51.0",
+  "version": "0.52.0",
   "directories": {
     "doc": "docs"
   },
@@ -12,6 +12,9 @@
     "test:passage": "node --test tests/deck-passage.test.cjs && node tests/passage-browser.cjs",
     "build:decks": "node build-decks.cjs",
     "build:manual": "node build-crew.cjs && node build-duel.cjs",
+    "test:fish": "node tests/fishing-v052-browser.cjs",
+    "test:shadows": "node tests/shadow-v052-browser.cjs",
+    "test:orders": "node tests/captain-orders-browser.cjs",
     "test:poses": "node tests/voices-poses-browser.cjs",
     "test:duel": "node tests/enemy-hull-browser.cjs",
     "test:crew-day": "node tests/routine-day-browser.cjs",

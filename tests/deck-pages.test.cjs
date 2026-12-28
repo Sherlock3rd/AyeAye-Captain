@@ -20,7 +20,7 @@ test('Pages reuses all 39 original image files across the two entry points and k
  }
  const game=web['index.html'],gallery=web['fte.html'],manual=web['manual.html'];
  const suffix=ext=>Object.keys(files).filter(f=>f.endsWith(ext));
- assert.equal(suffix('.webp').length,39);assert.equal(suffix('.mp3').length,13);
+ assert.equal(suffix('.webp').length,39);assert.equal(suffix('.mp3').length,14);
  for(const key of suffix('.webp'))assert.ok(game.includes(key)&&gallery.includes(key));
  for(const key of suffix('.mp3'))assert.ok(game.includes(key)&&!gallery.includes(key));
  assert.ok(Buffer.byteLength(game)<2500000&&Buffer.byteLength(gallery)<50000);

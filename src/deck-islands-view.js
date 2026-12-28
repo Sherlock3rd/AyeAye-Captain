@@ -123,10 +123,6 @@
     a.finish();(entry.gangways??=[]).push(ramp);
    }else box(town,s.x,-33,s.z,s.w-3,67,s.d-4,p.id==='a'?'#654532':'#90806b').visible=p.id==='b';
   }
-  if(p.id==='a'&&typeof document!=='undefined')for(const [i,x]of [0,-520].entries()){
-   const c=document.createElement('canvas');c.width=128;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='#173942';ctx.fillRect(0,0,128,96);ctx.strokeStyle='#dcc78f';ctx.lineWidth=7;ctx.strokeRect(4,4,120,88);ctx.fillStyle='#f5e0ac';ctx.font='bold 64px Georgia';ctx.textAlign='center';ctx.fillText('ABC'[i],64,72);
-   const sign=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:true}));sign.position.set(x,32,layout.quayZ-12);sign.scale.set(26,20,1);town.add(sign);box(town,x,13,layout.quayZ-12,3,26,3,'#665240');
-  }
   for(const s of layout.solids){
    if(s.kind!=='lamp')continue;
    const g=new T.Group();g.userData.collider=s;g.name='solid-'+s.id;

@@ -19,7 +19,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
    await page.route('**/*',async r=>{
     const request=new URL(r.request().url());
     if(request.origin!==base.origin)return r.abort();
-    const file=request.pathname.slice(base.pathname.length)||'index.html';
+    const file=request.pathname.slice(base.pathname.lastIndexOf('/')+1)||'index.html';
     if(/\.webp$/.test(file)&&held){requests.add(file);await gate}
     if(live)return r.continue();
     if(file!=='index.html'&&!/^media\/[0-9a-f]{20}\.(webp|mp3|png)$/.test(file))return r.abort();
@@ -29,7 +29,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
     await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.DeckDemo?.stats.triangles>0);
     const started=Date.now();
-    if(!delay){
+    if(sandbox&&!delay){
      const image=await page.waitForFunction(()=>{
       const img=document.querySelector('#game-loading img'),b=img.getBoundingClientRect();
       return img.complete&&img.naturalWidth>0&&b.width>0&&b.height>0&&
@@ -38,7 +38,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
        {id:img.dataset.loadingShip,width:img.naturalWidth,height:img.naturalHeight};
      },null,{timeout:8000});
      const cover=await image.jsonValue();
-     assert.equal(cover.id,sandbox?'nemesis':'cutter2');
+     assert.equal(cover.id,'nemesis');
      assert.ok(cover.width>=800&&cover.height>=600);
      await page.screenshot({path:path.join(root,'v050-cover-'+cover.id+(live?'-online':'')+'.png')});
     }
@@ -52,7 +52,8 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
      await page.locator('#ship-close').click();
     }else{
      assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'cutter2');
-     assert.ok(await page.locator('button:visible').count()>0);
+     assert.ok(await page.locator('#debug-toggle').isVisible());
+     assert.ok(await page.evaluate(()=>!document.querySelector('#game-loading img').hasAttribute('src')&&DeckDemo.fte.state.stage==='intro'&&!document.querySelector('dialog[open]')));
     }
     const stalled=requests.size;release();
     await page.evaluate(async sandbox=>{

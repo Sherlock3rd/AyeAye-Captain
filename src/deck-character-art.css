@@ -10,3 +10,7 @@ body>#team{display:none!important}
 @media(max-width:650px){.loading-copy h1{font-size:32px}.dossier-person .person-face.character-art{width:120px}}
 @media(prefers-reduced-motion:reduce){#game-loading{transition:none}.loading-track span{animation:none;width:100%}}
 #contract-detail{scroll-margin-top:160px}#crew-detail{scroll-margin-top:140px}@media(max-width:650px){#contract-detail{scroll-margin-top:90px}}
+
+#game-loading.preparing-sea:not(.loading-error){place-items:center;background:#0d3345}
+#game-loading.preparing-sea :is(img,h1,small),#game-loading.preparing-sea:after{display:none}
+#game-loading.preparing-sea .loading-copy{width:min(212px,60vw);padding:0}

@@ -167,7 +167,7 @@ function create(onSpeak=()=>{}){
     if(!brig)state.contact=collision;
     return impact;
   }
-  return {state,reset,ahead,guide,foe,separate,reefs};
+  return {state,reset,rebase(){clear(own);state.avoiding=state.contact=false;state.hazard=null;},ahead,guide,foe,separate,reefs};
 }
 const api={create,random};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckChannel=api;

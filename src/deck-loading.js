@@ -3,13 +3,14 @@ window.DeckLoading=(()=>{
  const prologue=!new URLSearchParams(location.search).has('sandbox');
  const cover=panel.querySelector('img');
  function ship(id,title){
+  panel.classList.remove('preparing-sea');
   if(cover.dataset.loadingShip!==id){
    cover.dataset.loadingShip=id;cover.src=DeckShipImages[id];
    cover.alt=(title||'双人小船')+' · 启航';
   }
   panel.querySelector('small').textContent=title?title+' / 东行航程':'序航 / 船长与吉布斯';
  }
- if(prologue){ship('cutter2');label.textContent='正在准备双人小船与大海…';}
+ if(prologue){panel.classList.add('preparing-sea');label.textContent='正在启航…';}
  else ship('nemesis','NEMESIS');
  if(prologue&&panel.dataset.faces){
   for(const href of panel.dataset.faces.split(' ')){
@@ -24,16 +25,20 @@ window.DeckLoading=(()=>{
   // Allow a real paint after decoding, even when the WebGL scene is ready first.
   // A missing HTTP asset must never make the game unplayable.
   const decode=img=>img.decode?img.decode().catch(()=>{}):Promise.resolve();
+  if(prologue&&window.DeckDemo.fte.atSea()){
+   // Start on the live sea. Portraits have five seconds to warm up.
+   for(const src of [DeckCharacterArt.urls.captain,DeckCharacterArt.urls.helm]){const i=new Image();i.src=src;decode(i);}
+   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   if(token===generation)panel.hidden=true;
+   return;
+  }
   const picture=decode(cover).then(async()=>{
    if(token!==generation)return;
    label.textContent='船只与港口已就绪';
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    await wait(1120);
   });
-  const faces=prologue&&window.DeckDemo.fte.atSea()?['captain','helm'].map(key=>{
-   const i=new Image();i.src=DeckCharacterArt.urls[key];return decode(i);
-  }):[];
-  await Promise.race([Promise.all([picture,...faces]),wait(3950)]);
+  await Promise.race([picture,wait(3950)]);
   if(token===generation){panel.classList.add('loaded');await wait(250);if(token===generation)panel.hidden=true;}
  }
  function fail(text){generation++;panel.hidden=false;label.textContent=text;panel.classList.add('loading-error');}

@@ -68,6 +68,15 @@
       s.waveX+=drift*cos(heading-s.windTurn);
       s.waveZ+=drift*sin(heading-s.windTurn);
 
+      // With no way on, the boat still slips sideways with the swell at a
+      // fishing ground. Integrate in world space, including the wave phase.
+      if(s.fishDrift&&!s.harborHold&&!s.anchored&&s.speed<.7){
+        const dir=s.windTurn+1.18+.17*sin(s.time*.48);
+        const slip=dt*UNITS_PER_KNOT*(.65+.45*r+.18*sin(s.time*.81));
+        s.north+=slip*cos(dir);s.east+=slip*sin(dir);
+        s.waveX+=slip*cos(dir-s.windTurn);s.waveZ+=slip*sin(dir-s.windTurn);
+        s.distance+=nauticalMiles(slip);s.travel+=slip;
+      }
       // Ten water samples drive the hull. Short chop can overtop an opening
       // without forcing the entire vessel to assume that instantaneous angle.
       const spectrum=waves.params(s).data;

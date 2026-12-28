@@ -53,3 +53,19 @@ body[data-fte=sea] #notice:not(.alarm){display:none!important}
 
 
 #duel-result[hidden]{display:none!important}
+
+/* Story lines stay legible if a sail or the viewport clips a speech bubble. */
+#fte-caption{position:fixed;z-index:39;left:50%;bottom:max(16%,92px);transform:translateX(-50%);max-width:calc(100vw - 40px);width:max-content;color:#fff5db;background:linear-gradient(90deg,#112d3edb,#112733fa);border:1px solid #d5b679a6;border-radius:9px;box-shadow:0 6px 24px #0005;padding:10px 16px;font:600 15px/1.55 system-ui;pointer-events:none}
+#fte-caption b{color:#ffe1a1;margin-right:.9em}
+body[data-fte-stage=approach] :is(#harbor-badge,#helm,#notice,#map-open,#monitor,#view-dock,#navigation-target),
+body[data-fte-stage=landing] :is(#shore-toolbar,#shore-building-labels,#shore-captain-marker,#notice,#gold-resource),
+body[data-fte-stage=rail] #helm,body[data-fte-stage=chat] #helm,body[data-fte-stage=joke] #helm{visibility:hidden!important}
+@media(max-height:490px){#fte-caption{font-size:13px;bottom:58px;padding:6px 12px}}
+
+/* Keep the performance, speech and the debug entry during automated beats. */
+body.fte-auto>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#fte-enemy-speech,#kraken-ui,dialog,svg,script,style),
+body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#fte-enemy-speech,#kraken-ui,#helm,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
+body[data-fte-stage=helm] :is(#helm,#handover),body[data-fte-stage=handover] :is(#helm,[data-turn]),
+body[data-kraken=story] #kraken-ui :is(.kraken-bar,#kraken-pause,#kraken-status){visibility:hidden!important;pointer-events:none!important}
+body.fte-auto[data-kraken=story] :is(#debug-toggle,#debug,#crew-speech){visibility:visible!important}
+body.fte-auto[data-kraken=story] :is(#debug-toggle,#debug){pointer-events:auto!important;z-index:140}

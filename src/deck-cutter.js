@@ -242,6 +242,19 @@ function create(world,sailors){
   const x=240+(v.x-118)*.397,edge=max(0,half(x)-6);
   return v.set(x,deck+.6,max(-edge,min(edge,v.z*.55)));
  }
+ function sit(m,f,time){
+  const {root:r,parts:p}=m,k=f*f*(3-2*f);
+  // The top rail is seven units above the planks; the hips pivot at six.
+  // Move over the lip before lowering the weight onto it.
+  r.position.z+=(half(r.position.x)-1.6-r.position.z)*k;
+  r.position.y+=k*2.3+Math.sin(f*PI)*2.5;
+  r.rotation.y=-k*.6;
+  p.legL.rotation.x=k*(-1.28+Math.sin(time*2)*.13);
+  p.legR.rotation.x=k*(-1.08-Math.sin(time*2)*.15);
+  p.armL.rotation.x=k*.36;p.armR.rotation.x=k*.28;
+  p.armL.rotation.z=-k*.47;p.armR.rotation.z=k*.47;
+  p.body.rotation.x=-k*.10;
+ }
  function deckHit(p){
   if(p.x<212||p.x>410||abs(p.z)>half(p.x))return;
   const x=118+(p.x-240)/.397,z=p.z/.55;
@@ -256,7 +269,7 @@ function create(world,sailors){
   }
   boat.trim(s);
  }
- return {...boat,deck,point,deckHit,draw,restore};
+ return {...boat,deck,beam:half,point,sit,deckHit,draw,restore};
 }
 create.model=model;
 return create;

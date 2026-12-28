@@ -5,8 +5,8 @@ const capacities=Object.freeze({raw:48,food:128,water:192,rum:48,cargo:80,timber
 const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
 function create({random=Math.random}={}){
  const s={seconds:8*3600,day:1,scale:120,stock:{raw:12,food:64,water:96,rum:12,cargo:20,timber:80,ammo:160},ledger:[],clean:70,collection:{},fish:null,consumed:0};
- function caught(fish=true){s.catchSerial=(s.catchSerial||0)+1;(s.catchEvents??=[]).push({serial:s.catchSerial,fish,...s.location});if(s.catchEvents.length>100)s.catchEvents.shift();}
- function change(key,n,why){if(!Object.hasOwn(names,key)||!Number.isFinite(n)||s.stock[key]+n<0||s.stock[key]+n>capacities[key])return false;s.stock[key]+=n;if(key==='raw'&&n>0&&why==='船员钓鱼')caught();s.ledger.unshift({key,n,why,day:s.day,hour:Math.floor(s.seconds/3600)});s.ledger.length=Math.min(30,s.ledger.length);return true}
+ function caught(fish=true,source='captain'){s.catchSerial=(s.catchSerial||0)+1;(s.catchEvents??=[]).push({serial:s.catchSerial,fish,source,...s.location});if(s.catchEvents.length>100)s.catchEvents.shift();}
+ function change(key,n,why){if(!Object.hasOwn(names,key)||!Number.isFinite(n)||s.stock[key]+n<0||s.stock[key]+n>capacities[key])return false;s.stock[key]+=n;if(key==='raw'&&n>0&&why==='船员钓鱼')caught(true,'crew');s.ledger.unshift({key,n,why,day:s.day,hour:Math.floor(s.seconds/3600)});s.ledger.length=Math.min(30,s.ledger.length);return true}
  function update(dt,crew=16){
   if(!(dt>0&&Number.isFinite(dt)))return;
   s.seconds+=dt*s.scale;s.consumed+=dt*s.scale;
@@ -31,7 +31,12 @@ function create({random=Math.random}={}){
  function reel(){const f=s.fish;if(!f||f.done||f.phase==='fight')return false;if(f.age>=3.5&&f.age<=5.5){f.phase='fight';f.result='上钩！按住收线，张力过高时松开';return true}f.done=true;f.phase='escaped';f.result='提竿太早，惊走了鱼';return false}
  function setReeling(value){if(s.fish?.phase==='fight'&&!s.fish.done)s.fish.reeling=!!value}
  function cook(){if(s.stock.raw<2||s.stock.water<1||s.stock.food+2>capacities.food)return false;change('raw',-2,'烹饪');change('water',-1,'烹饪');change('food',2,'烹饪');return true}
- return {state:s,capacities,change,update,cast,reel,setReeling,cook,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
+ function crewCatch(){
+  // A full galley cannot take inventory past its limit. A landed fish
+  // still counts for the commission, just like a captain's own catch.
+  if(!change('raw',1,'船员钓鱼'))caught(true,'crew');
+ }
+ return {state:s,capacities,crewCatch,change,update,cast,reel,setReeling,cook,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
 }
 const api={create,names,capacities};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckLife=api;
 })(typeof window==='undefined'?globalThis:window);

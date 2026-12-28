@@ -74,7 +74,7 @@ async function open(browser,mode){
 
 async function firstLine(browser){
  const {page,click,check,tick}=await open(browser,'brief');
- await check('brief','first',7,true);
+ await tick(5.1);await check('brief','first',7,true);
  assert.equal(await page.locator('#fte-briefing .dialogue-caption,#dialogue-indicator').count(),0);
  assert.doesNotMatch(await page.locator('#fte-briefing .dialogue-words').textContent(),/按住|点击|按键|轻轻带一点舵/);
  await page.evaluate(()=>{
@@ -88,7 +88,7 @@ async function firstLine(browser){
  await click('#fte-briefing .dialogue-words');
  assert.equal(await page.locator('dialog[open]').count(),0);
  const before=await page.evaluate(()=>DeckDemo.camera.matrixWorld.toArray());
- await page.keyboard.down('d');await tick(5.5);await page.keyboard.up('d');
+ await page.keyboard.down('d');await tick(10.1);await page.keyboard.up('d');
  assert.equal(await page.evaluate(()=>DeckDemo.fte.state.stage),'handover');
  assert.equal(await page.locator('.fte-target').count(),0);assert.ok(await page.locator('#fte-focus').isHidden());
  assert.ok(await page.evaluate(()=>window.renderedCameras.length>1&&window.renderedCameras.every(Boolean)));

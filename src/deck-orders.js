@@ -7,12 +7,16 @@ const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
 const sides={port:'左舷',starboard:'右舷',both:'双舷'};
 const maneuvers={engage:'交战',chase:'追击',evade:'避战逃离',hold:'保持距离',board:'接舷',castOff:'割索撤离',
   assault:'强攻',guard:'格挡',flank:'迂回',autoFire:'自由开火',silent:'听令开火'};
-const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'抛锚',weigh:'起锚',
+const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',weigh:'起锚',
   ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
 const anchorCenter=(root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'))).anchorCenter;
 const anchorPoint={deck:0,x:anchorCenter.x,z:anchorCenter.z-13};
+// Four bars on the forecastle capstan. The anchor falls under its own
+// weight, but hauling it back costs twelve person-seconds of actual work.
+const fallTime=.65,haulWork=12;
+const bars=[anchorPoint,{deck:0,x:anchorCenter.x+13,z:0},{deck:0,x:anchorCenter.x,z:13},{deck:0,x:anchorCenter.x-13,z:0}];
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const shelters=[
   [[136,23],[163,6],[224,24],[222,-24],[286,6],[367,24],[381,-24],[429,6],[482,23]],
@@ -24,7 +28,7 @@ const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
 const rails=[219,244,269,310,348,384,150,175,293,329,366,426,451,479];
 const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
-function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVolley=()=>{},pay=()=>true}){
+function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
   const hands=sim.crew;
   const staff=hands.filter(c=>c.id!==6&&c.id!==7);
@@ -35,7 +39,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   const state={};
   let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
   function idle(i){
-    return !hands[i].ashore&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
+    return !hands[i].ashore&&!hands[i].portAway&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
   }
   function forget(i,release=false){
     const c=hands[i],order=work[i];
@@ -49,7 +53,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     returning.clear();
     delay=reply=0;
     sail=anchor=formation=null;
-    Object.assign(state,{pending:null,queue:[],sail:null,anchor:null,sailProgress:0,anchorProgress:0,
+    Object.assign(state,{pending:null,queue:[],sail:null,anchor:null,sailProgress:0,anchorProgress:0,anchorCrew:0,anchorHands:[],
       phase:'watch',count,battle:false,ammo:'solid',side:'starboard',manualSide:false,loaded:0,stationed:0,covered:0,
       blocked:0,summary:'日常值守',stations:[]});
   }
@@ -84,7 +88,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     if(state.pending||!state.queue.length||reply>0)return;
     state.pending=state.queue.shift();
     delay=1.1;
-    onSpeak(6,state.pending);
+    onSpeak(6,state.pending);onCommand(state.pending);
   }
   const apiGate=key=>!motion.state.harborOrderGate||motion.state.harborOrderGate(key);
   function issue(key){
@@ -95,6 +99,17 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     if(tactical&&!duel||duel&&!duel.permit(key,p))return false;
     if(!p.battle&&!tactical&&!Object.hasOwn(canvas,key)&&!['ready','anchor','weigh'].includes(key))return false;
     if(key==='anchor'&&p.anchor||key==='weigh'&&!p.anchor)return false;
+    if(key==='anchor'){
+      // Pull the pawl immediately, even in the middle of another command.
+      // A cancelled haul must not restart when an old order leaves the queue.
+      if(state.pending==='weigh'){state.pending=null;delay=0;}
+      state.queue=state.queue.filter(q=>q!=='weigh');
+      const paid=state.anchor==='weigh'?1-state.anchorProgress:motion.state.anchored?1:0;
+      releaseBars();
+      anchor={key,elapsed:Math.sqrt(paid)*fallTime};
+      state.anchor=key;state.anchorProgress=paid;
+      onSpeak(6,key);onCommand(key);state.summary=summarize();return true;
+    }
     if(key==='volley'&&p.phase==='cover')return false;
     // A later manual furl, even a repeat, supersedes an autopilot stop.
     if(Object.hasOwn(canvas,key))sailRevision++;
@@ -128,10 +143,9 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     }else if(Object.hasOwn(canvas,key)){
       state.sail=key;state.sailProgress=0;
       sail={key,id:null};
-    }else if(key==='anchor'||key==='weigh'){
-      if(state.anchor!==key)state.anchorProgress=state.anchor?1-state.anchorProgress:0;
-      state.anchor=key;
-      anchor={key,id:null};
+    }else if(key==='weigh'){
+      state.anchorProgress=state.anchor==='anchor'?1-state.anchorProgress:0;
+      state.anchor=key;anchor={key,hands:new Map()};
     }else if(key==='volley'){
       const shots=volley();
       const lead=shots.find(q=>hands[q.id].role==='guard')||shots[0];
@@ -177,7 +191,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   function take(i,tag,p){
     const c=hands[i],old=work[i];
     if(old?.tag===tag&&old.path===c.path)return old;
-    sim.order(i,p.deck,p.x,p.z);
+    sim.order(i,p.deck,p.x,p.z,{berth:tag==='weigh'});
     c.captainOrder=true;
     return work[i]={tag,path:c.path,p,progress:0,retry:0};
   }
@@ -197,47 +211,92 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     Object.assign(tasks[i],{kind,action,reason,targetId,progress,working,
       deck:p.deck,x:p.x,z:p.z,gunX:gun?.x,side:gun?.side,yardId:p.id});
   }
-  function service(order,free,dt){
-    if(!order)return;
-    const {key}=order,isAnchor=order===anchor;
+  function releaseBars(){
+    if(anchor?.hands)for(const id of anchor.hands.keys()){
+      if(work[id]?.tag==='weigh')forget(id,true);
+      if(tasks[id].kind==='anchor')Object.assign(tasks[id],{kind:'patrol',working:false,progress:0,action:'归岗',targetId:null});
+    }
+    state.anchorCrew=0;state.anchorHands=[];
+  }
+  function anchorWork(free,dt){
+    if(!anchor)return;
+    if(anchor.key==='anchor'){
+      anchor.elapsed+=dt;
+      state.anchorProgress=Math.min(1,(anchor.elapsed/fallTime)**2);
+    }else if(motion.state.compactRig){
+      // A two-person cutter carries a light hand anchor. Gibbs stays
+      // on the wheel. Its sole hauler is the captain.
+      state.anchorCrew=motion.state.compactRigReady?1:0;
+      state.anchorHands=state.anchorCrew?[6]:[];
+      state.anchorProgress+=dt*state.anchorCrew/6;
+    }else{
+      const assigned=anchor.hands,working=[];
+      for(const [id] of assigned){
+        if(!free.has(id)||work[id]?.tag!=='weigh'){
+          assigned.delete(id);
+          if(tasks[id].kind==='anchor')Object.assign(tasks[id],{kind:'patrol',working:false,action:'归岗'});
+        }else free.delete(id);
+      }
+      for(let slot=0;slot<bars.length&&free.size;slot++){
+        if([...assigned.values()].includes(slot))continue;
+        const p=bars[slot],best=[...free].sort((i,j)=>distance(hands[i],p)-distance(hands[j],p))[0];
+        assigned.set(best,slot);free.delete(best);
+      }
+      for(const [id,slot] of assigned){
+        const p=bars[slot],job=take(id,'weigh',p);
+        const c=hands[id];
+        // The four stations are dedicated reservations. Count only the hand physically at the bar.
+        if(!c.moving&&!c.climbing&&c.deck===0&&distance(c,p)<2)working.push(id);
+        acknowledge(anchor,id);
+      }
+      state.anchorHands=working;state.anchorCrew=working.length;
+      state.anchorProgress=Math.min(1,state.anchorProgress+working.length*dt/haulWork);
+      for(const [id,slot] of assigned){
+        const ready=working.includes(id);
+        show(id,bars[slot],'anchor',ready?'合力起锚':'前往艏锚机','起锚 · '+working.length+' 人出力','weigh',state.anchorProgress,ready);
+        tasks[id].anchorSlot=slot;
+      }
+    }
+    if(state.anchorProgress>=1-1e-9){
+      const dropped=anchor.key==='anchor';
+      motion.setAnchor(dropped);releaseBars();anchor=null;state.anchor=null;state.anchorProgress=0;
+    }
+  }
+  function sailWork(free,dt){
+    if(!sail)return;
+    const {key}=sail;
     if(motion.state.compactRig){
       if(!motion.state.compactRigReady)return;
-      const kind=isAnchor?'anchor':'sail',progress=kind+'Progress';
-      if(!isAnchor&&motion.state.fteCaptainSail){
+      if(motion.state.fteCaptainSail){
         const p={id:'main',deck:0,x:286,z:18,name:'主桅拉索'},id=6;
         const job=take(id,key,p),working=arrived(id,job,dt);
-        show(id,p,'sail',working?'拉紧主帆索':'前往主桅','吉布斯掌舵 · 船长拉帆',key,state[progress],working);
+        show(id,p,'sail',working?'拉紧主帆索':'前往主桅','吉布斯掌舵 · 船长拉帆',key,state.sailProgress,working);
         if(!working)return;
       }
-      state[progress]=Math.min(1,state[progress]+dt/(key==='weigh'?6:isAnchor?3:2));
-      if(state[progress]<1)return;
-      if(isAnchor){motion.setAnchor(key==='anchor');anchor=null}else{motion.setSail(canvas[key]);sail=null}
-      if(!isAnchor&&motion.state.fteCaptainSail)forget(6,true);
-      state[kind]=null;state[progress]=0;return;
-    }
-    if(!free.size)return;
-    const kind=isAnchor?'anchor':'sail',progress=kind+'Progress';
-    if(!free.has(order.id)){
-      const routes=isAnchor?[anchorPoint]:wind.state.yards;
-      const busy=new Set(tasks.filter(t=>t.kind==='trim').map(t=>t.targetId));
-      let best=Infinity;
-      for(const id of free)for(const p of routes){
-        const cost=distance(hands[id],p)+(busy.has(p.id)?150:0);
-        if(cost<best){order.id=id;order.p=p;best=cost}
+      state.sailProgress+=dt/2;
+    }else{
+      if(!free.size)return;
+      if(!free.has(sail.id)){
+        const busy=new Set(tasks.filter(t=>t.kind==='trim').map(t=>t.targetId));
+        let best=Infinity;
+        for(const id of free)for(const p of wind.state.yards){
+          const cost=distance(hands[id],p)+(busy.has(p.id)?150:0);
+          if(cost<best){sail.id=id;sail.p=p;best=cost}
+        }
       }
+      const {id,p}=sail;
+      free.delete(id);
+      const job=take(id,key,p),working=arrived(id,job,dt);
+      acknowledge(sail,id);
+      const name=labels[key];
+      if(working)state.sailProgress=Math.min(1,state.sailProgress+dt);
+      show(id,p,'sail',working?name:'前往绞盘',p.name+'绞盘 · '+name,key,state.sailProgress,working);
     }
-    const {id,p}=order;
-    free.delete(id);
-    const job=take(id,key,p),working=arrived(id,job,dt);
-    acknowledge(order,id);
-    const name=labels[key],location=isAnchor?'艏锚机':p.name+'绞盘';
-    if(working)state[progress]=Math.min(1,state[progress]+dt/(key==='weigh'?8:isAnchor?4:1));
-    show(id,p,kind,working?name:isAnchor?'前往锚机':'前往绞盘',location+' · '+name,key,state[progress],working);
-    if(state[progress]<1)return;
-    if(isAnchor){motion.setAnchor(key==='anchor');anchor=null}
-    else{motion.setSail(canvas[key]);sail=null}
-    state[kind]=null;state[progress]=0;
-    forget(id,true);
+    if(state.sailProgress<1)return;
+    motion.setSail(canvas[key]);
+    if(motion.state.compactRig){if(motion.state.fteCaptainSail)forget(6,true);}
+    else forget(sail.id,true);
+    sail=null;state.sail=null;state.sailProgress=0;
   }
 
   function refuge(c){
@@ -383,7 +442,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   function summarize(){
     if(state.pending)return '船长发令 · '+labels[state.pending];
     if(duel?.locked())return '舷边集结 '+state.stationed+'/'+count;
-    if(state.anchor)return labels[state.anchor]+' · '+Math.floor(state.anchorProgress*100)+'%';
+    if(state.anchor)return labels[state.anchor]+(state.anchor==='weigh'?' · '+state.anchorCrew+' 人':'')+' · '+Math.floor(state.anchorProgress*100)+'%';
     if(state.sail)return labels[state.sail]+' · '+Math.floor(state.sailProgress*100)+'%';
     if(state.phase==='cover')return '隐蔽 '+state.covered+'/'+count+' · 停火';
     if(state.phase==='standDown')return '归岗 '+(count-returning.size)+'/'+count;
@@ -424,7 +483,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
       g.ready=false;g.blocked=gunBlocked(g);
       if(g.blocked){g.ammo=null;state.blocked++}
     }
-    service(anchor,free,dt);service(sail,free,dt);
+    anchorWork(free,dt);sailWork(free,dt);
     if(state.phase==='ready'&&!duel?.locked())distribute(free);
     if(state.phase==='standDown'){
       for(const g of state.stations)if(g.id==null)g.id=g.crew;
@@ -451,6 +510,6 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   }
   return {state,issue,planned,volley,update,reset,cancelQueue,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
 }
-const api={create,labels,maneuvers,anchorCenter,anchorPoint};
+const api={create,labels,maneuvers,anchorCenter,anchorPoint,fallTime,haulWork};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;
 })(typeof window==='undefined'?globalThis:window);

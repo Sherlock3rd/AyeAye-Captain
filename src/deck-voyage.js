@@ -28,10 +28,25 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   }
   return false;
  }
+ // The only crossing between the two charts is the twin-light gate.
+ // A sentry already on the chart must never move until the player is seen.
+ function guard(run){
+  const existing=ships.find(q=>q.guard&&q.contract===run);if(existing)return existing;
+  if(ships.filter(q=>q.status!=='resolved').length+duel.all.filter(d=>d.state.active&&!d.state.worldId).length>=3)return false;
+  const gate=World.chartPoint(4100,0),from=World.targets.fish;
+  const bearing=Traffic.bearing(from.north-gate.north,from.east-gate.east);
+  const p=Traffic.offset({...gate,heading:bearing},-220,620);
+  if(!clearPoint(p)||!clearLeg(p,gate))return false;
+  state.serial=(state.serial||0)+1;
+  const ship={id:'gate-'+state.serial,name:'双灯海峡劫掠船',...p,heading:bearing,
+   contract:run,guard:true,alertRadius:2850,behavior:'waiting',intent:'在海峡埋伏',speed:0,age:0,
+   status:'patrol',spawnNorth:p.north,spawnEast:p.east};
+  ships.push(ship);return ship;
+ }
  function course(ship,s,dt){
   const range=World.dist(ship,s),refuge=World.inHarbor(s);
   if(!ship.route){ship.route=patrolRoute(ship)||[{north:ship.north+2000,east:ship.east+2000}];ship.waypoint=0;}
-  const sees=!refuge&&range<2600&&clearLeg(ship,s);
+  const sees=!refuge&&range<(ship.alertRadius||2600)&&clearLeg(ship,s);
   if(ship.rendezvous&&World.dist(ship,ship.rendezvous)<500)delete ship.rendezvous;
   if(sees){ship.behavior='intercept';ship.lostSight=0;}else ship.lostSight=(ship.lostSight||0)+dt;
   if(refuge||range>3600||ship.lostSight>15)ship.behavior='patrol';
@@ -47,27 +62,32 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   if(!safe(desired)){ship.intent='绕开岛礁与安全水域';const choices=[45,-45,90,-90,135,-135,180].map(d=>Traffic.norm(ship.heading+d));desired=choices.find(safe)??Traffic.norm(ship.heading+90);}
   return desired;
  }
- function update(dt){if(!(dt>0))return;state.time+=dt; if(state.time>=state.nextCheck){state.nextCheck=state.time+state.interval;state.checks++;if(!state.reserveHunt&&random()<state.chance)spawn();}const s=motion.state,next=regionAt(s.north,s.east);if(next.id!==state.region.id){state.region=next;onEvent('进入'+next.name+' · '+(state.autoWeather?'海况随海域渐变':'手动海况'));}if(state.autoWeather){motion.setSea(next.sea);if(root.DeckWorld)s.environment=root.DeckWorld.environment(s.north,s.east,s.time);}else delete s.environment;
+ function update(dt){if(!(dt>0))return;state.time+=dt; if(state.time>=state.nextCheck){state.nextCheck=state.time+state.interval;state.checks++;if(!state.reserveHunt&&!state.reserveFishing&&random()<state.chance)spawn();}const s=motion.state,next=regionAt(s.north,s.east);if(next.id!==state.region.id){state.region=next;onEvent('进入'+next.name+' · '+(state.autoWeather?'海况随海域渐变':'手动海况'));}if(state.autoWeather){motion.setSea(next.sea);if(root.DeckWorld)s.environment=root.DeckWorld.environment(s.north,s.east,s.time);}else delete s.environment;
   for(const ship of ships){
    const live=duel.all.find(d=>d.state.active&&d.state.worldId===ship.id);
    const result=duel.history.find(h=>h.worldId===ship.id);
    if(result&&ship.status!=='resolved'){ship.status='resolved';ship.result=result.result;state.history.push({id:ship.id,name:ship.name,result:result.result});}
    if(live){Object.assign(ship,{north:live.state.foe.north,east:live.state.foe.east,heading:live.state.foe.heading});continue;}
    if(ship.status!=='patrol')continue;
-   ship.age+=dt;const refuge=World.inHarbor(s),desired=course(ship,s,dt);
+   ship.age+=dt;const refuge=World.inHarbor(s);
+   if(ship.guard&&ship.behavior==='waiting'){
+    if(refuge||World.dist(ship,s)>ship.alertRadius||!clearLeg(ship,s))continue;
+    ship.behavior='intercept';ship.alertedAt=state.time;ship.lostSight=0;
+   }
+   const desired=course(ship,s,dt);
    const lane=Traffic.avoidTraffic(ship,desired,[s,...ships.filter(q=>q!==ship&&q.status!=='resolved')]);
    const turn=((lane.course-ship.heading+540)%360)-180;ship.heading=(ship.heading+Math.max(-dt*2.5,Math.min(dt*2.5,turn))+360)%360;
    ship.speed+=(5*lane.canvas-ship.speed)*(1-Math.exp(-dt/2));
    const nextPosition=Traffic.offset(ship,ship.speed*5.4*dt,0);if(clearLeg(ship,nextPosition))Object.assign(ship,nextPosition);else {ship.speed=0;ship.intent='避让等待';}
    const distance=Math.hypot(ship.north-s.north,ship.east-s.east);
-   if(distance<3000&&!ship.warned){const a=(s.heading||0)*Math.PI/180,n=ship.north-s.north,e=ship.east-s.east,side=e*Math.cos(a)-n*Math.sin(a)>0?'右舷':'左舷';ship.warned=onSight(side+'见帆！'+ship.name+(ship.behavior==='intercept'?'转向接近，注意戒备！':'正在附近巡逻。'),distance)!==false;if(ship.warned)ship.warnedAt=state.time;}
+   if(distance<3000&&!ship.warned){const a=(s.heading||0)*Math.PI/180,n=ship.north-s.north,e=ship.east-s.east,side=e*Math.cos(a)-n*Math.sin(a)>0?'右舷':'左舷';ship.warned=onSight(side+'见帆！'+ship.name+(ship.behavior==='intercept'?'转向接近，注意戒备！':'正在附近巡逻。'),distance,!!ship.guard)!==false||ship.guard;if(ship.warned)ship.warnedAt=state.time;}
    if(!refuge&&!World.inHarbor(ship)&&distance<1250&&ship.warned&&state.time-ship.warnedAt>=3&&duel.encounterAt(ship)){ship.status='engaged';}
    if(root.DeckTactics&&ship.status==='patrol'){const hit=root.DeckTactics.separate(s,ship);if(hit&&hit.speed>.7&&state.time-(ship.lastCollision??-10)>2){ship.lastCollision=state.time;onCollision(hit);}}
    if(!ship.contract&&ship.age>600&&distance>12000&&!isVisible(ship,800))ship.status='resolved';
   }
   while(ships.length>12&&ships[0].status==='resolved')ships.shift();
  }
- return {state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn};
+ return {state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn,guard};
 }
 function view(scene,model,motion){
  const T=root.THREE,boats=new Map();

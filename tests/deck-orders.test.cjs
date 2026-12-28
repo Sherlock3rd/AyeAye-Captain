@@ -44,7 +44,7 @@ function setup(){
   return {sim,ai,wind,motion,flood,modules,damage,ctl,state,issue,tasks,log,shots,run,wait,tick};
 }
 
-test('The captain speaks before the messenger walks, and actual work precedes each sail/anchor order',()=>{
+test('The captain calls sail orders before work, releases the anchor quickly and weighs it with hands',()=>{
   const {sim,motion,ctl,state,issue,tasks,log,run,wait}=setup();
   const ship=motion.state;
   assert.ok(issue('sail0'));
@@ -72,8 +72,7 @@ test('The captain speaks before the messenger walks, and actual work precedes ea
   assert.ok(issue('anchor'));
   assert.equal(issue('anchor'),false);
   wait(()=>state.anchorProgress>.45);
-  const hand=sim.crew[tasks.findIndex(t=>t.kind==='anchor')];
-  assert.ok(!hand.moving&&hand.deck===0&&Math.abs(hand.x-476)<24);
+  assert.ok(!tasks.some(t=>t.kind==='anchor'));
   assert.equal(ship.anchored,false);
   wait(()=>ship.anchored);
   run(4);
@@ -197,12 +196,13 @@ test('Standing down under cover requires a return to loaded guns before unloadin
 test('A hurt anchor operator is replaced, then rescued. Abandoning ship clears pending and active assignments',()=>{
   const {state,issue,ai,sim,ctl,tasks,flood,motion,wait,tick}=setup();
   issue('ready');issue('both');issue('anchor');
-  wait(()=>state.anchorProgress>.2);
-  const actor=tasks.findIndex(t=>t.kind==='anchor');
-  assert.equal(ai.impact({band:0,x:476,z:24,side:1}),actor);
+  wait(()=>motion.state.anchored);issue('weigh');
+  wait(()=>state.anchorCrew>=2);
+  const actor=state.anchorHands[0];ai.wound(actor);
   assert.ok(tasks[actor].injured);
+  tick();assert.ok(!state.anchorHands.includes(actor));
   wait(()=>tasks.some((t,i)=>i!==actor&&t.kind==='anchor'));
-  wait(()=>motion.state.anchored,45);
+  wait(()=>!motion.state.anchored,45);
   wait(()=>state.loaded===8,90);
   issue('chain');issue('volley');
   flood.sinking=true;tick();
@@ -236,4 +236,38 @@ test('Crowded posts, mid-climb reversals and simultaneous duty orders settle wit
     wait(()=>state.phase==='watch'&&!motion.state.anchored,45);
     assert.ok(tasks.every(t=>t.kind==='patrol'));
   }
+});
+
+test('Anchor release is immediate on a busy voice queue, with no winch crew',()=>{
+ const {sim,state,issue,motion,run,log}=setup();
+ for(const c of sim.crew)c.ashore=true;
+ issue('ready');issue('both');issue('anchor');
+ assert.equal(state.anchor,'anchor');assert.equal(log.at(-1).key,'anchor');
+ run(.2);const first=state.anchorProgress;run(.2);
+ assert.ok(first>0&&Math.abs(state.anchorProgress-4*first)<1e-6);
+ run(.2);assert.ok(!motion.state.anchored);run(.1);assert.ok(motion.state.anchored);
+ assert.equal(state.anchorCrew,0);
+});
+for(const n of [1,2,3,4,6])test('A capstan with '+n+' available hands counts only crew in position and has four bars',()=>{
+ const {sim,state,issue,motion,run,wait}=setup(),target=Math.min(4,n);
+ for(const c of sim.crew)if(c.id>=n&&c.id<6)c.ashore=true;
+ issue('anchor');run(1);issue('weigh');
+ wait(()=>state.anchor==='weigh');
+ assert.equal(state.anchorProgress,0);
+ wait(()=>state.anchorCrew===target);
+ assert.equal(new Set(state.anchorHands).size,target);
+ const before=state.anchorProgress;
+ run(.5);
+ assert.ok(Math.abs(state.anchorProgress-before-.5*target/12)<1e-6);
+ wait(()=>!motion.state.anchored);assert.equal(state.anchorCrew,0);
+ assert.ok(!sim.crew.some(c=>c.captainOrder));
+});
+test('Releasing a partly recovered anchor stops hauling immediately and clears each bar',()=>{
+ const {sim,state,issue,motion,run,wait}=setup();
+ issue('anchor');run(1);issue('weigh');
+ wait(()=>state.anchorProgress>.42);
+ const before=state.anchorProgress;
+ assert.ok(issue('anchor'));assert.ok(Math.abs(state.anchorProgress+before-1)<1e-6);
+ assert.equal(state.anchorCrew,0);assert.ok(!sim.crew.some(c=>c.captainOrder));
+ run(1);assert.equal(state.anchor,null);assert.ok(motion.state.anchored);
 });

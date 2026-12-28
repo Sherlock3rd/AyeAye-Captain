@@ -4,9 +4,9 @@ window.DeckCameraDirector=function(camera){
  let last=null,key=null,blend=null,held=false;
  const capture=()=>{const distance=camera.userData.focusDistance||1700;return {position:camera.position.clone(),quaternion:camera.quaternion.clone(),focus:camera.position.clone().add(new T.Vector3(0,0,-distance).applyQuaternion(camera.quaternion)),distance,...Object.fromEntries(fields.map(k=>[k,camera[k]]))};};
  function apply(p){camera.position.copy(p.position);camera.quaternion.copy(p.quaternion);for(const k of fields)camera[k]=p[k];camera.userData.focusDistance=p.distance;camera.updateProjectionMatrix();camera.updateMatrixWorld();}
- function commit(next,dt,{modal=false,harbor=false}={}){
+ function commit(next,dt,{modal=false,harbor=false,landing=false}={}){
   const goal=capture();
-  if(last&&next!==key)blend={from:last,time:0,duration:harbor||String(key).startsWith('harbor')?1.6:.65};
+  if(last&&next!==key)blend={from:last,time:0,duration:landing?.24:harbor||String(key).startsWith('harbor')?1.6:.65};
   key=next;
   if(modal&&last){
    // Preserve the frozen pose across screen rotation, but use the resized

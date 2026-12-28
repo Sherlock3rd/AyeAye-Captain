@@ -50,7 +50,7 @@ function create(library){
   }
   function say(id,kind,command=false,text=null,target=null){
     if(scripted&&!text)return;
-    if(!options(id,kind)?.length)return;
+    if(!(scripted&&kind==='passage'&&text)&&!options(id,kind)?.length)return;
     const entry={id,kind,time:now,name:library[id].name,text:text??choose(id,kind),serial:++serial};
     if(target!==null&&target!==undefined&&target!==id&&library[target]){entry.to=library[target].name;entry.toId=target}
     log.unshift(entry);

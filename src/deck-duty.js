@@ -42,7 +42,7 @@ function makeWindlass(world){
     velocity+=((target-drop)*28-velocity*8)*dt;drop+=velocity*dt;
     if(drop>78){drop=78;velocity=-Math.abs(velocity)*.2}
     const length=paid*96+drop;
-    drum.rotation.y=paid*8*PI;
+    anchor.userData.paid=paid;drum.rotation.y=paid*5*PI;
     links.count=2*Math.ceil(length/4);
     links.visible=length>0;
     anchor.stock.position.set(lead(length),-length,0);
@@ -114,7 +114,7 @@ function create(world,sailors){
       const haul=job.kind==='anchor';
       if(!haul&&!['load','battle','standDown'].includes(job.kind))continue;
       if(!job.working&&job.kind!=='battle')continue;
-      if(haul&&job.working){const a=(orders.anchor==='weigh'?1-f:f)*8*PI+PI; const dir=orders.anchor==='weigh'?-1:1;
+      if(haul&&job.working){const a=(1-f)*5*PI-(job.anchorSlot||0)*PI/2;const dir=-1;
         const reach=Math.sqrt(12);
         m.root.position.x=DeckOrders.anchorCenter.x+Math.sin(a)*10-dir*Math.cos(a)*reach;
         m.root.position.z=DeckOrders.anchorCenter.z+Math.cos(a)*10+dir*Math.sin(a)*reach;

@@ -1,7 +1,7 @@
 const fs=require('fs');
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const inline=s=>escape(s).replace(/`([^`]+)`/g,'<code>$1</code>');
-let table=false,body='';for(const row of fs.readFileSync('docs/fte-design-v051.md','utf8').split(/\r?\n/)){
+let table=false,body='';for(const row of fs.readFileSync('docs/fte-design-v052.md','utf8').split(/\r?\n/)){
  if(table&&!row.startsWith('|')){body+='</tbody></table></div>';table=false;}
  if(row.startsWith('|')){if(/^\|[-| ]+$/.test(row))continue;const tag=table?'td':'th';if(!table){body+='<div class="table"><table><tbody>';table=true;}body+='<tr>'+row.split('|').slice(1,-1).map(s=>'<'+tag+'>'+inline(s)+'</'+tag+'>').join('')+'</tr>';}
  else if(row.startsWith('## '))body+='<h2>'+inline(row.slice(3))+'</h2>';
@@ -40,5 +40,5 @@ const gallery=[
  shelf('岛民 · 晨潮港 / 铁湾港',people(locals),'portraits')
 ].join('\n');
 const html=fs.readFileSync('src/fte-guide.html','utf8').replace('<!-- ARTICLE -->',()=>body).replace('<!-- GALLERY -->',()=>gallery);
-fs.writeFileSync('docs/fte-design-v051.html',html);
-console.log('docs/fte-design-v051.html',number,'illustrations');
+fs.writeFileSync('docs/fte-design-v052.html',html);
+console.log('docs/fte-design-v052.html',number,'illustrations');

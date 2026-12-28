@@ -1,4 +1,4 @@
-/* One non-intercepting spotlight. The cut-outs track the physical hit boxes. */
+/* Transparent guidance follows the actual control without dimming the world. */
 #fte-focus,#fte-focus *{pointer-events:none!important;user-select:none}
 #fte-focus[hidden],#fte-focus [hidden]{display:none!important}
 #fte-focus{
@@ -6,20 +6,24 @@
  z-index:9000;overflow:hidden;border:none;padding:0;background:none;color:inherit;
 }
 #fte-focus::backdrop{background:none;pointer-events:none}
-.guide-shade,.guide-ring,.guide-hand{position:absolute;display:block;box-sizing:border-box}
-.guide-shade{inset:0;opacity:.26}
-.guide-dialog .guide-shade{opacity:.08}
+.guide-ring,.guide-hand{position:absolute;display:block;box-sizing:border-box}
 .guide-ring{
  border:2px solid #fff6bd;box-shadow:0 0 0 1px #ae6719,0 0 9px 3px #ffbd49ca,inset 0 0 7px #ffcb6799;
 }
-.guide-ring:before{
- content:"";position:absolute;inset:-2px;border-radius:inherit;border:2px solid #ffd479;
- animation:guide-breathe 1.85s ease-out infinite;
+.guide-ring:before,.guide-ring:after{
+ content:"";position:absolute;left:50%;top:50%;width:var(--halo);height:var(--halo);
+ border:2px solid #fff8b7;border-radius:50%;box-shadow:0 0 9px 3px #ffb823b0,inset 0 0 8px 2px #ffd531bb;
+ opacity:0;animation:guide-gather 1.62s cubic-bezier(.38,.1,.43,.98) infinite;
 }
+.guide-ring:after{animation-delay:.16s;border-width:1px}
 .guide-hand{transform-origin:89.23077% 43.07692%;filter:drop-shadow(0 2px 1px #1a0c0ada) drop-shadow(0 2px 5px #3b210b88)}
 #fte-focus .guide-hook{display:block;width:100%;height:100%;overflow:visible;animation:guide-nod 1.8s ease-in-out infinite}
-@keyframes guide-breathe{0%{opacity:.9}75%,100%{inset:-11px;opacity:0}}
+@keyframes guide-gather{
+ 0%{transform:translate(-50%,-50%) scale(2.8);opacity:0}
+ 16%{opacity:.72}44%{opacity:1}58%{opacity:.88}
+ 69%,100%{transform:translate(-50%,-50%) scale(.2);opacity:0}
+}
 @keyframes guide-nod{0%,100%{transform:translateX(-3%)}58%,70%{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){
- #fte-focus .guide-hook,.guide-ring:before{animation:none}
+ #fte-focus .guide-hook,.guide-ring:before,.guide-ring:after{animation:none}
 }
