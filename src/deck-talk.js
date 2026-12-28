@@ -9,17 +9,21 @@ const rank={patrol:0,chat:0,reply:1,cheer:10,manual:5,wind:3,trim:5,storm:2,leak
   fishing:10,hooked:13,crossing:14,sighted:11,victory:16,defeat:16,clearSea:16,incoming:13,
   critical:14,danger:12,hit:8,takeover:10,helm:9,loaded:4,station:4,
   pump:5,fire:6,rescue:6,injured:7,retreat:5};
+function catalogue(c,id){
+ return {...root.DeckSignals?.pools[id],...c?.lines,...c?.stageLines};
+}
 function create(library){
   let scripted=false;
+  const lines=library.map(catalogue),coast=root.DeckLandfalls?.create();
   const bags=new Map(),log=[],previous=[],pending=new Map(),live=new Map();
   let active=null,now=0,nextIdle=1.8,nextWeather=12,serial=0,turn=0,windChange=0,weather=0,nextWind=0;
   let hazard=0,impacts=0,nextHit=0,nextHazard=0,reporterIndex=0;
   const forecast=['calm','swell','storm','cross','squall','giant'];
-  const options=(id,k)=>library[id]?.stageLines?.[k]||library[id]?.lines[k]||root.DeckSignals?.pools[id]?.[k];
+  const options=(id,k)=>lines[id]?.[k];
   const replies=[];
   const replyText=(id,target)=>{const bag=choose(id,'reply');return bag?bag.replace('{to}',library[target]?.name||''):null};
   const daily=new Set([...Object.keys(root.DeckRoutine?.labels||{}),'deck','flag','clothes','angling']);
-  const priority=e=>urgency(e.kind)+(e.command?20:rank[e.kind]??(daily.has(e.kind)?2:6));
+  const priority=e=>urgency(e.kind)+(e.command?20:rank[e.kind]??(e.kind.startsWith('coast-')?0:daily.has(e.kind)?2:6));
   function present(entry){
     const old=live.get(entry.id);
     if(!old||old.until<=now||priority(entry)>=priority(old))live.set(entry.id,{...entry,start:now,until:now+Math.min(7,Math.max(3,entry.text.length*.18))});
@@ -59,7 +63,7 @@ function create(library){
     }else if(!pending.has(id)||priority(pending.get(id))<=priority(entry))pending.set(id,entry);
   }
   function speak(id,kind,text=null,target=null){say(id,kind,id===6&&!daily.has(kind),text,target)}
-  function update(dt,crew,tasks,modules,sea,wind,damage,flood){
+  function update(dt,crew,tasks,modules,sea,wind,damage,flood,watchQuiet=true){
     if(!(dt>0))return;
     now+=dt;
     const idle=[];
@@ -124,6 +128,23 @@ function create(library){
       (active.kind==='leak'&&tasks[active.id].working||
        ['patch','fire','trim','pump','rescue'].includes(active.kind)&&!tasks[active.id].working)))active=null;
     for(const [id,e] of pending)if(now-e.time>(e.kind==='reply'?6:4.4))pending.delete(id);
+    // Everyday work calls keep pushing the normal chat timer back. A lookout
+    // may take a gap after a finished line, never interrupt an order or reply.
+    if(coast&&!scripted&&watchQuiet&&!hazard&&!active&&!pending.size&&!replies.length&&
+       now>=nextIdle-3&&now-(log[0]?.time??-Infinity)>=3){
+      const watch=[];
+      for(const [i,t] of tasks.entries()){
+        const c=crew[i];
+        if(!c||c.ashore||c.portAway||c.dead||c.aerialReturn||t.injured)continue;
+        if((c.deck===0&&(t.kind==='patrol'||t.kind==='bridge'))||
+           (t.kind==='lookout'&&c.lookoutDuty&&!c.moving))watch.push(i);
+      }
+      const topic=watch.length&&coast.sighting(now,sea);
+      if(topic){
+        say(watch[turn++%watch.length],topic);
+        nextIdle=now+8;
+      }
+    }
     if(!scripted&&!active&&!pending.size&&now>=nextIdle&&idle.length){
       const id=idle[turn++%idle.length],p=crew[id];
       const friend=idle.find(j=>j!==id&&crew[j].deck===p.deck&&Math.hypot(crew[j].x-p.x,(crew[j].z||0)-(p.z||0))<110);
@@ -163,6 +184,6 @@ function create(library){
   return {setScripted(value){scripted=value;cancel()},update,cancel,speak,respond,log,get active(){return active},get visible(){return [...live.values()].sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial)}};
 }
 function urgency(kind){return ['critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
-const api={create,labels,urgency};
+const api={create,labels,urgency,catalogue};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTalk=api;
 })(typeof window==='undefined'?globalThis:window);

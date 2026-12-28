@@ -41,7 +41,7 @@ body[data-duel] #encounter{background:#214955;color:var(--sand);border-color:#52
 .manual-head,.manual-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
 .manual-tools{margin-top:12px;padding-bottom:12px;border-bottom:1px solid #456777}
 #manual-close{color:#d4e5e6;background:transparent;font-size:21px;box-shadow:none;border:0;min-width:32px}
-#manual-guide{color:#97ebd3;text-underline-offset:4px;font-size:14px}
+.manual-tools a{color:#97ebd3;text-underline-offset:4px;font-size:14px}
 #restore-debug{color:#d4e5e6;background:#1d4052;border:1px solid #456777;box-shadow:none;font-size:13px}
 body:has(#debug[hidden]) #dial button{display:none}
 body:has(#debug[hidden]) #dial{cursor:default}

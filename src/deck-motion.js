@@ -66,15 +66,17 @@
       // without forcing the entire vessel to assume that instantaneous angle.
       const spectrum=waves.params(s).data;
       for(let i=0;i<3;i++)s.phase[i]=spectrum[4*i+2];
+      const cutter=s.shipId==='cutter2',brig=s.shipId==='brig8';
+      const dx=cutter?44:brig?62:83,dz=cutter?25:brig?35:42;
       let sum=0,across=0,along=0;
       for(let j=-2;j<=2;j++){
-        const port=waves.sample(s,j*83,-42),starboard=waves.sample(s,j*83,42);
+        const port=waves.sample(s,j*dx,-dz),starboard=waves.sample(s,j*dx,dz);
         sum+=port+starboard;across+=port-starboard;along+=j*(port+starboard);
       }
-      const heave=(7.95+s.packet*13)*Math.tanh(sum/92);
-      const roll=(.139+.056*s.cross)*Math.tanh(across/54)-(s.wind?.leeway||0)*.023*s.sail;
-      const pitch=(.0395+.061*s.packet)*Math.tanh(along/108);
-      const response=1-exp(-dt*2.35);
+      const heave=((cutter?12.8:7.95)+s.packet*13)*Math.tanh(sum/(cutter?130:92));
+      const roll=((cutter?.192:.139)+.056*s.cross)*Math.tanh(across/54)-(s.wind?.leeway||0)*.023*s.sail;
+      const pitch=((cutter?.076:brig?.051:.0395)+.061*s.packet)*Math.tanh(along/108);
+      const response=1-exp(-dt*(cutter?3.45:2.35));
       s.heave+=(heave-s.heave)*response;
       s.roll+=(roll-s.roll)*response;
       s.pitch+=(pitch-s.pitch)*response;

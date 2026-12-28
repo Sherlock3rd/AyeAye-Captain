@@ -2,6 +2,7 @@
 window.DeckFTEChase=function({scene,camera}){
  const T=THREE,fx=new T.Group();fx.name='Pursuit cannonballs and splashes';scene.add(fx);
  const bubble=document.createElement('div');bubble.id='fte-enemy-speech';bubble.hidden=true;document.body.append(bubble);
+ bubble.innerHTML='<strong>黑帆追兵</strong><span></span>';
  const state={active:false,phase:'approach',elapsed:0,shots:[],history:[],range:0,startRange:0,startSpeed:0,peakSpeed:0};
  let serial=0;
  const node=(name,test,act)=>({name,test,act});
@@ -33,7 +34,7 @@ window.DeckFTEChase=function({scene,camera}){
  function local(p,s){const a=s.heading*Math.PI/180,n=p.north-s.north,e=p.east-s.east;return new T.Vector3(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));}
  function draw(s,e,atSea){
   fx.visible=atSea;const show=atSea&&e&&state.active&&state.speechUntil>=state.elapsed;
-  bubble.hidden=!show;if(show){const p=local(e,s);p.y=150;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';bubble.textContent=state.speech;}
+  bubble.hidden=!show;if(show){const p=local(e,s);p.y=150;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';if(bubble.lastElementChild.textContent!==state.speech)bubble.lastElementChild.textContent=state.speech;}
   for(const p of state.shots){const {ball,splash,jet}=p.visual,t=Math.min(1,p.age/p.life),pos=local({north:p.from.north+(p.to.north-p.from.north)*t,east:p.from.east+(p.to.east-p.from.east)*t},s);pos.y=p.y0+(p.y1-p.y0)*t+4*t*(1-t)*80;ball.position.copy(pos);ball.visible=t<1;
    const age=p.age-p.life,impact=local(p.to,s);impact.y=DeckWaves.surface(s,impact.x,impact.z)+3;const visible=age>=0&&age<1.4;splash.visible=jet.visible=visible;if(visible){splash.position.copy(impact);splash.scale.setScalar(1+age*6);splash.material.opacity=1-age/1.4;jet.position.copy(impact);jet.position.y+=25;jet.scale.set(1+age,Math.max(.01,1-age/1.4),1+age);jet.material.opacity=.9*(1-age/1.4);}
   }

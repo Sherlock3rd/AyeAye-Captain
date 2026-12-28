@@ -1,10 +1,23 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 fs.mkdirSync('artifacts',{recursive:true});
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:900}}),report={ships:[],errors:[],screens:[],online:!!process.env.SHIPS_URL};
-page.on('pageerror',e=>report.errors.push(e.message));page.setDefaultTimeout(12000);
-const url=process.env.SHIPS_URL||require('url').pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1';
-const snap=async name=>{await page.locator('#game-loading').waitFor({state:'hidden'});const f='artifacts/v037-'+name+(report.online?'-online':'')+'.png';await page.screenshot({path:f});report.screens.push(f)};
-async function start(){await page.goto(url);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.social.state.enabled=false;d.advance(18)});}
+const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(exe)?exe:undefined,args:['--enable-unsafe-swiftshader']});
+const report={ships:[],errors:[],screens:[],online:!!process.env.SHIPS_URL};
+const url=new URL(process.env.SHIPS_URL||require('url').pathToFileURL(path.resolve('decks.html')));
+url.searchParams.set('sandbox','1');
+let page;
+const snap=async name=>{await page.locator('#game-loading').waitFor({state:'hidden'});const f='artifacts/v049-ships-'+name+(report.online?'-online':'')+'.png';await page.screenshot({path:f});report.screens.push(f)};
+async function start(){
+ // The previous hull may have a valid departure save. Give every purchase
+ // its own storage so we can verify the fleet before and after confirmation.
+ if(page)await page.close();
+ page=await browser.newPage({viewport:{width:1440,height:900}});
+ page.on('pageerror',e=>report.errors.push(e.message));page.setDefaultTimeout(30000);
+ await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
+ await page.waitForFunction(()=>window.DeckDemo);
+ await page.locator('#game-loading').waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'nemesis');
+ await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.social.state.enabled=false;d.advance(18)});}
 try{
  await start();await page.locator('#shore-crew-overview').click();assert.deepEqual(await page.locator('#crew-results [data-person]').evaluateAll(es=>es.slice(0,2).map(e=>e.dataset.person)),['6','7']);const titles=(await page.locator('.position-title').allTextContents()).join(' ');for(const profession of ['水手','厨师','医生','木匠','瞭望员'])assert.ok(titles.includes(profession));await page.locator('#routine-panel .management-header button').click();
  await page.locator('#shore-ship-overview').click();assert.equal(await page.locator('[data-ship]').count(),3);assert.ok(await page.locator('.ship-detail>.ship-portrait').evaluate(e=>e.complete&&e.naturalWidth>0));
@@ -26,4 +39,4 @@ try{
   await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="nemesis"]').click();assert.equal(await page.locator('[data-embark]:checked').count(),16);await page.locator('#ship-equip').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);report.ships.push({id,count,departure,voyage,arrival,restored:16});
  }
  assert.deepEqual(report.errors,[]);report.ok=true;
-}catch(e){report.state=await page.evaluate(()=>({check:DeckDemo.ships.check('nemesis',DeckDemo.ships.suggest('nemesis')),repair:DeckDemo.ports.repairCost(),crew:DeckDemo.sim.crew.map(c=>({id:c.id,ashore:c.ashore,aerial:c.aerialReturn,lookout:c.lookoutDuty,order:c.captainOrder}))}));report.failure=e.stack;await snap('failure');throw e;}finally{fs.writeFileSync('artifacts/v037-ships'+(report.online?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});
+}catch(e){report.state=await page.evaluate(()=>({check:DeckDemo.ships.check('nemesis',DeckDemo.ships.suggest('nemesis')),repair:DeckDemo.ports.repairCost(),crew:DeckDemo.sim.crew.map(c=>({id:c.id,ashore:c.ashore,aerial:c.aerialReturn,lookout:c.lookoutDuty,order:c.captainOrder}))}));report.failure=e.stack;await snap('failure');throw e;}finally{fs.writeFileSync('artifacts/v049-ships'+(report.online?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});

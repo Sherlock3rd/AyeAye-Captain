@@ -1,21 +1,161 @@
-/* Persistent world-space foam, reprojected once into the current ship view. */
+/* Foam is left in the sea, not parented to a moving boat. A turn rotates
+ * only the fresh stern section. The old streamers spread and break up. */
 window.DeckWake=function(scene){
- const T=THREE,max=13*2*100*6,positions=new Float32Array(max*3),colors=new Float32Array(max*4),geometry=new T.BufferGeometry(),tracks=new Map();
- geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.setAttribute('color',new T.BufferAttribute(colors,4));
- const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.82,depthWrite:false,depthTest:true}));mesh.name='All-vessel bow wash and trailing foam';mesh.renderOrder=1;mesh.frustumCulled=false;scene.add(mesh);
- function draw(s,inspect){mesh.visible=!inspect;let count=0;const ships=[{...s,id:'player',own:true},...(s.trafficWakes||[])],seen=new Set(),now=s.time;
-  for(const [index,ship]of ships.slice(0,13).entries()){
-   const id=ship.id??'traffic-'+index;seen.add(id);let history=tracks.get(id);if(!history)tracks.set(id,history=[]);
-   const small=ship.own&&s.shipId==='cutter2',stern=small?101:ship.own?166*(s.shipScale?.[0]||1):157,width=small?30:ship.own?43*(s.shipScale?.[2]||1):38,a=ship.heading*Math.PI/180;
-   const p={north:ship.north-stern*Math.cos(a),east:ship.east-stern*Math.sin(a),heading:a,time:now,width,speed:Math.min(1,(ship.speed||0)/7)};
-   let last=history.at(-1);if(last&&(now<last.time||Math.hypot(p.north-last.north,p.east-last.east)>1200)){history.length=0;last=null;}
-   if(ship.speed>.3&&(!last||Math.hypot(p.north-last.north,p.east-last.east)>5))history.push(p);
-   while(history.length&&(now-history[0].time>12||history.length>100))history.shift();
-   const point=(q,side,edge)=>{const age=Math.max(0,now-q.time),spread=side*(q.width+age*(5+q.speed*5))+edge*(2+q.speed*2),n=q.north-Math.sin(q.heading)*spread-s.north,e=q.east+Math.cos(q.heading)*spread-s.east,b=s.heading*Math.PI/180,X=310+n*Math.cos(b)+e*Math.sin(b),Z=e*Math.cos(b)-n*Math.sin(b);return [X,DeckWaves.surface(s,X,Z)+2.8,Z];};
-   for(let i=1;i<history.length;i++)for(const side of [-1,1]){const p=history[i-1],q=history[i],fade=Math.max(0,1-(now-p.time)/12),A=point(p,side,-1),B=point(q,side,-1),C=point(q,side,1),D=point(p,side,1);for(const v of [A,B,C,A,C,D]){positions.set(v,count*3);colors.set([.56,.86,.9,fade],count*4);count++;}}
+ const T=THREE,{sin,cos,max,min,hypot,PI}=Math,rad=PI/180;
+ const capacity=13*100*3*6,position=new Float32Array(capacity*3),water=new Float32Array(capacity*4);
+ const geometry=new T.BufferGeometry(),tracks=new Map();
+ const xyz=new T.BufferAttribute(position,3),sample=new T.BufferAttribute(water,4);
+ for(const a of [xyz,sample])a.setUsage(T.DynamicDrawUsage);
+ geometry.setAttribute('position',xyz);geometry.setAttribute('water',sample);
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,
+  uniforms:{time:{value:0},light:{value:1}},vertexShader:`
+    attribute vec4 water;
+    varying vec4 trail;
+    void main(){
+     trail=water;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,fragmentShader:`
+    varying vec4 trail;
+    uniform float time,light;
+    float rand(vec2 p){
+     vec3 p3=fract(p.xyx*vec3(.1031,.103,.0973));
+     p3+=dot(p3,p3.yzx+33.33);
+     return fract((p3.x+p3.y)*p3.z);
+    }
+    float noise(vec2 p){
+     vec2 k=floor(p),w=fract(p);w=w*w*(3.-2.*w);
+     return mix(mix(rand(k),rand(k+vec2(1,0)),w.x),mix(rand(k+vec2(0,1)),rand(k+1.),w.x),w.y);
+    }
+    void main(){
+     float u=trail.x;
+     vec2 p=vec2(trail.y,u*2.)+vec2(.3*time,.17*time);
+     float grain=noise(p*.7)*.48+noise(p*1.9)*.34+noise(p*4.)*.18;
+     float lip=1.-smoothstep(.16,1.,abs(u+.25*sin(p.x*1.4)+.32*grain-.17));
+     float foam=smoothstep(.32,.74,grain+.13*lip-.15*trail.w);
+     vec3 tone=mix(vec3(.055,.47,.58),vec3(.85,1.,.97),foam);
+     gl_FragColor=vec4(tone*light,trail.z*lip*(.12+foam*.86));
+    }`});
+ const mesh=new T.Mesh(geometry,mat);
+ mesh.name='All-vessel bow wash and trailing foam';mesh.renderOrder=1;mesh.frustumCulled=false;scene.add(mesh);
+
+ // A short, curling sheet at the bow. Unlike the old stern foam it moves
+ // with the hull, but both its edges sample the displaced water locally.
+ const rows=18,columns=5,slots=13*2*(rows+1)*(columns+1);
+ const skin=new T.BufferGeometry(),lip=new T.BufferAttribute(new Float32Array(slots*3),3);
+ const depth=new T.BufferAttribute(new Float32Array(slots*4),4),indices=[];
+ skin.setAttribute('position',lip.setUsage(T.DynamicDrawUsage));
+ skin.setAttribute('water',depth.setUsage(T.DynamicDrawUsage));
+ for(let sheet=0;sheet<26;sheet++)for(let j=0;j<rows;j++)for(let k=0;k<columns;k++){
+  const a=(sheet*(rows+1)+j)*(columns+1)+k,b=a+columns+1;
+  indices.push(a,b,b+1,a,b+1,a+1);
+ }
+ skin.setIndex(indices);
+ const breaker=new T.Mesh(skin,new T.ShaderMaterial({
+  side:T.DoubleSide,transparent:true,depthTest:true,depthWrite:false,
+  uniforms:mat.uniforms,vertexShader:mat.vertexShader,
+  fragmentShader:mat.fragmentShader.slice(0,mat.fragmentShader.indexOf('void main()'))+`
+   void main(){
+    float u=trail.x,v=trail.y;
+    float f=noise(vec2(15.*u-2.5*time,4.*v));
+    float speck=noise(vec2(44.*u-3.6*time,17.*v));
+    float shape=(1.-smoothstep(.45,.98,u))*(1.-smoothstep(.73,1.,v+.22*(f-.5)));
+    float white=smoothstep(.24,.95,speck*.53+f*.44+.53*(1.-abs(v-.58)*2.));
+    vec3 c=mix(vec3(.04,.55,.62),vec3(.87,1.,.98),white);
+    gl_FragColor=vec4(c*light,shape*trail.z*(.37+white*.58));
+   }`
+ }));
+ breaker.name='Waterline · curling bow sheets';breaker.frustumCulled=false;breaker.renderOrder=2;scene.add(breaker);
+ let sheets=0;
+ function bowWash(s,ship,own){
+  const power=min(1,(ship.speed||0)/10)*(ship.wake??1);
+  if(power<=.045||hypot(ship.north-s.north,ship.east-s.east)>1800)return;
+  const water=DeckWaterline.profile(ship,!own),t=s.time;
+  const a=(ship.heading-s.heading)*rad,c=cos(a),sn=sin(a);
+  const n=ship.north-s.north,e=ship.east-s.east,b=s.heading*rad;
+  const cx=310+n*cos(b)+e*sin(b),cz=e*cos(b)-n*sin(b);
+  const size=water.scale,wind=sin((s.wind?.bearing??0)*rad-a),rough=s.roughness;
+  const contact=DeckWaves.surface(s,cx+water.bow*c,cz+water.bow*sn)+72-(ship.heave||0)-water.bow*sin(ship.pitch||0);
+  for(const side of [-1,1]){
+   const load=rough*(.4+min(1,max(0,.46+contact/25)))*(1-side*wind*.28);
+   const run=(51+56*power+34*load)*size;
+   for(let j=0;j<=rows;j++){
+    const u=j/rows,pulse=sin(21*u-t*4.1+side)*.15+.09*cos(28*u-t*7.);
+    const x=water.bow+(2.1-u*run/size)*size,r=water.beam(x);
+    const span=size*(5+power*31+load*16)*(1+pulse)*(.25+sin(PI*u*.71));
+    const z=side*(r+u*size*(6+11*power));
+    const X=cx+c*x-sn*z,Z=cz+sn*x+c*z;
+    const from=DeckWaves.surface(s,X,Z),to=DeckWaves.surface(s,X-sn*span*side,Z+c*span*side);
+    for(let k=0;k<=columns;k++){
+     const v=k/columns,d=span*v*side;
+     const h=power*(5+12*load)*size*(.76+pulse)*sin(PI*v)*sin(PI*u)**.5;
+     const index=(sheets*(rows+1)+j)*(columns+1)+k;
+     lip.setXYZ(index,X-sn*d,from+(to-from)*v+1.03+h,Z+c*d);
+     depth.setXYZW(index,u,v,min(1,power*1.45),0);
+    }
+   }
+   sheets++;
+  }
+ }
+ function deposit(ship,id,own,time){
+  const profile=DeckWaterline.profile(ship,!own);
+  let history=tracks.get(id);
+  if(!history){history=[];tracks.set(id,history)}
+  const a=ship.heading*rad,north=ship.north+profile.aft*cos(a),east=ship.east+profile.aft*sin(a);
+  let last=history.at(-1);
+  const gap=last?hypot(north-last.north,east-last.east):0;
+  if(last&&(time<last.time||last.type!==profile.type||gap>max(640,profile.length*2))){
+   history.length=0;last=null;
+  }
+  while(history.length&&time-history[0].time>=12)history.shift();
+  const speed=min(1,(ship.speed||0)/9)*(ship.wake??1);
+  if(speed>.035&&(!history.length||gap>=profile.spacing)){
+   if(history.length>=100)history.shift();
+   history.push({type:profile.type,north,east,heading:a,time,speed,width:profile.stern,
+    sea:ship.roughness||0,size:profile.scale,distance:history.length?last.distance+gap:0,
+    cut:!!last&&(gap>profile.length*.5||time-last.time>1.6)});
+  }
+  return history;
+ }
+ const update=s=>deposit(s,'player',true,s.time);
+ let count=0;
+ function draw(s,inspect){
+  mesh.visible=breaker.visible=!inspect;count=sheets=0;
+  mat.uniforms.time.value=s.time;mat.uniforms.light.value=.28+.72*(s.daylight??1);
+  const ships=[s,...(s.trafficWakes||[])],seen=new Set(),b=s.heading*rad,cs=cos(b),sn=sin(b);
+  function vertex(p){
+   xyz.setXYZ(count,p[0],p[1],p[2]);sample.setXYZW(count++,p[3],p[4],p[5],p[6]);
+  }
+  for(let i=0;i<min(13,ships.length);i++){
+   const ship=ships[i],id=!i?'player':ship.id??'traffic-'+i;
+   if(seen.has(id))continue;
+   seen.add(id);
+   const history=deposit(ship,id,!i,s.time);
+   if(!inspect)bowWash(s,ship,!i);
+   if(inspect||history.length<2||hypot(ship.north-s.north,ship.east-s.east)>3500)continue;
+   for(const side of [-1,1,0]){
+    let left,right;
+    for(const q of history){
+     const age=max(0,s.time-q.time),v=age/12;
+     const energy=q.speed,scale=.5+q.size*.5,rough=q.sea||s.roughness||0;
+     const phase=q.distance*.063+side*1.8;
+     const width=scale*(side?(6+10*energy+5*rough+age*1.85):q.width*1.24+age*2.07);
+     const middle=side*(q.width+age*(3.4+energy*6+rough*3)*scale)+sin(phase)*scale*(2.9+3*rough+v*6);
+     const alpha=energy*(side?.94:.66)*(1-v)**(side?1.65:2.6);
+     function point(edge){
+      const spread=middle+width*edge;
+      const n=q.north-sin(q.heading)*spread-s.north,e=q.east+cos(q.heading)*spread-s.east;
+      const x=310+n*cs+e*sn,z=e*cs-n*sn;
+      return [x,DeckWaves.surface(s,x,z)+1.65,z,edge,q.distance*.089+side*89,alpha,v];
+     }
+     const a=point(-1),c=point(1);
+     if(left&&!q.cut){vertex(left);vertex(a);vertex(c);vertex(left);vertex(c);vertex(right)}
+     left=a;right=c;
+    }
+   }
   }
   for(const id of tracks.keys())if(!seen.has(id))tracks.delete(id);
-  geometry.setDrawRange(0,count);geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
+  geometry.setDrawRange(0,count);xyz.needsUpdate=sample.needsUpdate=true;
+  skin.setDrawRange(0,sheets*rows*columns*6);lip.needsUpdate=depth.needsUpdate=!!sheets;
  }
- return {mesh,draw,tracks};
+ return {mesh,breaker,draw,tracks,update};
 };

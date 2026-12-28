@@ -6,9 +6,9 @@ const T=THREE,{batch,group}=StackShip,{local,rad}=DeckTactics;
 const {sin,cos,abs,min,max,PI,round,hypot}=Math;
 const paint=['#172537','#253344','#303947','#213042'];
 const brass='#e3a249',black='#211d2a',oak='#8a4530',copper='#ad5438';
-const beam=x=>max(1,min(40,(172-x)*.68,30+(x+157)*.23));
+const beam=DeckWaterline.raiderBeam;
 function brig(parent,blackSails=false){
-  const body=group(parent),mast=group(body),yards=[],flags=[];
+  const body=group(parent),mast=group(body),yards=[],flags=[],panels=[];
   const posts={main:group(mast),fore:group(mast)},stubs={};
   const tiller=group(body);
   tiller.position.x=-159;
@@ -78,6 +78,44 @@ function brig(parent,blackSails=false){
       p(x,0,-18,18,27,3,black);
       for(let z=-12;z<=12;z+=4)p(x,z,-15,16,2,1,'#da8f46');
     }
+    // Raised bulwarks, beak ornament, stern gallery and cargo fittings.
+    // Keep the open decks and all gun mouths free of rails and deadeyes.
+    for(const side of [-1,1]){
+      for(let x=-153;x<=164;x+=6){
+        const z=side*(beam(x)-.6);
+        if(x>110||x<-94){
+          const height=x<-94?9:round(4+(x-110)*.2);
+          const y=x<-94?8:-14;
+          p(x,z,y,6,3,height,blackSails?'#223539':'#7b2732');p(x,z,y+height,6.1,3.4,1.8,brass);
+        }
+        if(x<-102||x>103){
+          p(x,z,-36,6.1,2.4,2.4,brass);p(x,z,-54,6.1,2.4,1.8,copper);
+          if(x%4!==1)p(x,z+side,-33,1.4,1.8,2.1,brass);
+        }
+      }
+      for(const x of [-150,-105,127,151]){
+        const h=x>0?(x===127?-5:1):17,z=side*(beam(x)-2);
+        p(x,z,h,4,4,6,black);p(x,z,h+6,5.3,5.3,1.7,brass);
+      }
+      for(let x=-148;x<=-100;x+=8){
+        p(x,side*34,8,2.8,3.5,10,oak);p(x,side*34,14,3.4,4,2,brass);
+      }
+      for(const x of [-77,-26,28,85]){
+        const z=side*22;p(x,z,-18,9,9,13,oak);p(x,z,-16,10,10,9,'#b3672f');
+        for(const y of [-15,-9])p(x,z,y,11,11,1.6,black);
+        p(x,z,-5,8.6,8.6,1.3,'#e8a855');
+      }
+      for(let j=0;j<17;j++){
+        const t=j/16;
+        p(142+41*t,side*(22-20*t),-10+28*t*t,4.5,3,3,j%3?brass:'#f6c668');
+      }
+      p.line([159,side*6,-20],[180,side*2,11],4,brass);
+      p.line([179,side*2,11],[165,side*12,17],2.4,'#ffda8b');
+    }
+    for(let x=-149;x<-101;x+=8)p(x,0,9,7.4,62,.6,x%3?'#aa6937':'#b97c4c');
+    for(let i=0;i<7;i++)p(-99+i*2.9,19,6-i*3.9,4,16,2,i%2?oak:brass);
+    for(let z=-28;z<=28;z+=7)p(-161,z,1,4,2.6,16,brass);
+    p(-161,0,16,4,64,2,brass);p(182,0,12,10,8,6,'#f4b554');
   });
   const ropes={main:[],fore:[],cross:[]};
   function rope(x,y,z,u,v,w){
@@ -89,19 +127,9 @@ function brig(parent,blackSails=false){
     batch(yard,p=>{
       p(0,0,0,4,half*2+11,4,oak);
       p(0,0,4,2,half*2+10,1,brass);
-      for(let a=0;a<height;a+=3){
-        const t=a/height;
-        const zmax=half*(1-.12*t),billow=sin(PI*t)*14+2;
-        for(let z=-zmax;z<zmax;z+=5){
-          const u=z/zmax,xx=round(billow*(1-.54*u*u));
-          const edge=abs(u)>.9||a<3||a>=height-3;
-          const mark=logo&&abs(u)<.66&&abs(t-(.64-abs(u)*.53))<.107;
-          const c=mark?'#fff0c5':edge?'#601c2c':abs(u)>.77?'#a11f2c':
-            (abs(z+6)%22)<5?'#d13632':top?'#c42636':'#b52232';
-          p(xx,z,-a-3+round(u*u*3),4,5.1,3.2,blackSails?(mark?'#a6afa5':edge?'#111b25':'#25333c'):c);
-        }
-      }
+      for(let z=-half;z<=half;z+=14)p(0,z,0,5.5,1.8,5.4,'#e4b56e');
     });
+    panels.push(DeckSailcloth.create(yard,{width:half*2,height,style:blackSails?'black':'scarlet',stamp:logo?'chevron':'',seed:x*.03}));
   }
   for(const [x,h,b] of [[-41,160,70],[72,129,55]]){
     const id=post(x);
@@ -135,7 +163,7 @@ function brig(parent,blackSails=false){
   batch(posts.fore,p=>{
     for(let i=0;i<26;i++){
       const t=i/26;
-      p(103+94*t,0,3,4,3,92*(1-t),i===0?'#6c1930':i%4?'#a72735':'#c73139');
+      p(103+94*t,0,3,4,3,92*(1-t),blackSails?(i%4?'#263444':'#415359'):i===0?'#6c1930':i%4?'#a72735':'#c73139');
     }
   });
   const cross=group(mast);
@@ -160,7 +188,7 @@ function brig(parent,blackSails=false){
   const originals=Array.from({length:hull.count},(_,i)=>{const m=new T.Matrix4();hull.getMatrixAt(i,m);return m});
   const floor=x=>x<-100?8:x<-82?-18+26*(-82-x)/18:-18;const people=Array.from({length:8},(_,i)=>{const m=DeckPerson(body,[4,1,13,2,8,11,14,5][i]);m.sword=group(m.parts.armR);batch(m.sword,p=>{p(0,3,-5,2,10,2,'#705135');p(0,11,-5,2,12,1,'#d2d5c6');});return m;});
   function crewDraw(actors,time,side=1,tied=false){for(let i=0;i<people.length;i++){const m=people[i],a=actors?.[i];m.root.visible=!a?.dead;const moving=!!a?.moving,step=moving?Math.sin(time*10+i)*.55:0;const x=a?.x??(-100+(i%4)*62),z=a?.z??(i<4?-22:22);m.root.position.set(x,floor(x),z);m.sword.visible=tied;m.root.rotation.y=a?.heading??(z>0?0:Math.PI);for(const p of Object.values(m.parts))p.rotation.set(0,0,0);m.parts.legL.rotation.x=step;m.parts.legR.rotation.x=-step;m.parts.armL.rotation.x=-step*.7;m.parts.armR.rotation.x=step*.7;if(tied||['repair','fire','attack'].includes(a?.node)){m.parts.armR.rotation.x=-.8+Math.sin(time*7+i)*.4;m.parts.armL.rotation.x=-.5;}}}
-  return {body,mast,flags,yards,posts,stubs,cross,tiller,falls,hull,originals,cabinLight,shipAnchor,door,people,crewDraw,floor};
+  return {body,mast,flags,yards,panels,posts,stubs,cross,tiller,falls,hull,originals,cabinLight,shipAnchor,door,people,crewDraw,floor};
 }
 function create(scene,world,sailors){
   const anchor=group(scene),boat=brig(anchor);
@@ -335,7 +363,7 @@ function create(scene,world,sailors){
     for(const [i,y] of boat.yards.entries()){
       y.rotation.y=.875-clamp01(.5+DeckWind.delta(s.wind?.world??225,f.heading+180)/180)*1.75;
       const condition=f.gear[i<2?'main':'fore'].hp/100;
-      y.scale.y=.53+.47*condition;
+      boat.panels[i].trim(s,.53+.47*condition);
       y.rotation.x=(1-condition)*(i%2?.28:-.2);
     }
     for(const flag of boat.flags)flag.rotation.y=sin(t*4)*.17;

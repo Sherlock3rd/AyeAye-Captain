@@ -3,6 +3,10 @@
 'use strict';
 const G=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
 const locations=G.locations,nodes=G.layout('a').nodes,edges=G.layout('a').edges;
+const residentNames={
+ a:['米拉','老珀','伊芙','罗恩','阿灯','诺拉','阿洛'],
+ b:['赛拉','铜胡子','蒂雅','赫克','守灯人','林恩','凯恩']
+};
 const indoor=key=>['board','market','crew','yard','story'].includes(key)?key+'Inside':key,serviceKey=key=>key.replace(/Inside$/,'');
 function route(from,to){const q=[[from]],seen=new Set([from]);while(q.length){const p=q.shift(),last=p.at(-1);if(last===to)return p.slice(1);for(const e of edges){const n=e[0]===last?e[1]:e[1]===last?e[0]:null;if(n&&!seen.has(n)){seen.add(n);q.push([...p,n]);}}}return [];}
 function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},onTalk=()=>{}}){
@@ -11,8 +15,8 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
  const guards=new Set([1,3,4]);
  const random=a=>{a.seed=(Math.imul(a.seed,1664525)+1013904223)>>>0;return a.seed/4294967296};
  function actor(id,node,kind){const p=nodes[node];return {id,...p,node,path:[],kind,action:'歇脚',moving:false,heading:(id*2.4)%(Math.PI*2),seed:(id+31)*7919,speed:29+(id*13%14),stride:0,wait:1+id*.73,lane:(id%3-1)*6};}
- function enter(){state.port=ports.state.docked;Object.assign(nodes,structuredClone(G.layout(state.port).nodes));const offset=state.port==='a'?(ports.state.fleetOffset||0):0;nodes.ship.x=nodes.gangway.x=offset;if(offset){nodes.dock.z+=26;nodes.gangway.z=nodes.dock.z;}locations.dock={...nodes.dock};state.recalling=false;state.urgent=false;state.recallSpeech=[];state.service=null;state.talking=null;state.conversations=[];state.socialWait=3;onEnter();state.actors=sim.crew.map(c=>actor(c.id,'ship',guards.has(c.id)?'guard':'disembark'));for(const c of sim.crew)c.portAway=false;
-  const names=state.port==='a'?['米拉','老珀','伊芙','罗恩','阿灯','诺拉','阿洛']:['赛拉','铜胡子','蒂雅','赫克','守灯人','林恩','凯恩'];
+ function enter(){state.port=ports.state.docked;const layout=G.layout(state.port);Object.assign(nodes,structuredClone(layout.nodes));Object.assign(locations,structuredClone(layout.locations));const offset=state.port==='a'?(ports.state.fleetOffset||0):0;nodes.ship.x=nodes.gangway.x=offset;if(offset){nodes.dock.z+=26;nodes.gangway.z=nodes.dock.z;}locations.dock={...nodes.dock};state.recalling=false;state.urgent=false;state.recallSpeech=[];state.service=null;state.talking=null;state.conversations=[];state.socialWait=3;onEnter();state.actors=sim.crew.map(c=>actor(c.id,'ship',guards.has(c.id)?'guard':'disembark'));for(const c of sim.crew)c.portAway=false;
+  const names=residentNames[state.port];
   state.residents=['board','market','crew','yard','story','square','dock'].map((node,i)=>Object.assign(actor(100+i,node,'resident'),{name:names[i],home:node,role:['委托官','商贩','酒馆老板','船匠','灯塔守望者','岛民','码头工'][i],stationary:i<5,wait:5+i*2,x:nodes[node].x+20,z:nodes[node].z+10}));for(const r of state.residents)if(indoor(r.home)!==r.home){r.node=indoor(r.home);r.x=nodes[r.home].x+(r.home==='crew'?-42:0);r.z=nodes[r.home].z+(r.home==='crew'?-57:-68);r.heading=r.home==='crew'?Math.PI/2:0;r.action=({board:'整理委托账册',market:'清点货架',crew:'擦拭吧台',yard:'打磨船板',story:'整理航海图'})[r.home];}go('dock');
  }
  function assign(a,to){to=indoor(to);a.destination=to;a.path=route(a.node,to);a.moving=!!a.path.length;}
@@ -65,5 +69,5 @@ function create({ports,sim,rescue,onEnter=()=>{},onArrive=()=>{},onExit=()=>{},o
  }
  return {welcome,welcomeReady,finishWelcome,state,update,go,recall,canUse,converse,dialogue,locations,nodes,edges};
 }
-const api={create,locations,nodes,edges,route};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckShore=api;
+const api={create,locations,nodes,edges,route,residentNames};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckShore=api;
 })(typeof window==='undefined'?globalThis:window);

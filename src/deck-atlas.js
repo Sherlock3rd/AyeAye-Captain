@@ -31,6 +31,115 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
   g.rotate(outside?Math.atan2(y-height/2,x-width/2):(p.heading||0)*Math.PI/180-axis);
   line([[17,0],[-12,9],[-7,0],[-12,-9]],ink,2,[],color);g.restore();
  }
+ // Keep the island silhouettes in the same orientation as the ship view.
+ // Chart symbols are ink drawings of the 3D landmarks, never route buttons.
+ const glyphs=new Map();
+ const coasts=DeckWorld.islands.map(q=>{
+  const [x,y]=at(q),radius=q.r*scale;
+  const rim=Array.from({length:60},(_,i)=>{
+   const a=i*Math.PI/30,k=DeckWorld.coast(q,a)*radius*(q.port==='b'?-1:1);
+   return [k*Math.cos(a-axis),k*Math.sin(a-axis)];
+  });
+  return {q,x,y,radius,rim};
+ });
+ function landmark(id){
+  const dark='#17383b',light='#fff1c9',sun='#f2b555',red='#d66c46',green='#75b572';
+  const draw=(d,fill=light,stroke=dark,w=1.9)=>{
+   if(!glyphs.has(d))glyphs.set(d,new Path2D(d));
+   const p=glyphs.get(d);
+   if(fill){g.fillStyle=fill;g.fill(p)}
+   if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke(p)}
+  };
+  const ink=d=>draw(d,null);
+  const pine=(x,y,k)=>{
+   g.save();g.translate(x,y);g.scale(k,k);
+   draw('M0 -17 L-7 -5 H-4 L-10 6 H10 L4 -5 H7 Z','#56a678');ink('M0 6 V11');g.restore();
+  };
+  const gull=(x,y,k)=>{
+   g.save();g.translate(x,y);g.scale(k,k);
+   draw('M-12 -3 Q-5 -5 0 0 Q6 -5 12 -3 Q4 -1 0 5 Q-4 -1 -12 -3Z',light,dark,1.45);g.restore();
+  };
+  const peak=(x,y,k,color)=>{
+   g.save();g.translate(x,y);g.scale(k,k);
+   draw('M-11 9 L-1 -15 L4 -12 L11 9Z',color);draw('M-1 -14 L1 2 L-9 8Z',light,null);g.restore();
+  };
+  const palms=()=>{
+   draw('M-9 11 Q0 4 -1 -8 L2 -9 Q4 4 -4 12Z',sun);
+   draw('M0 -8 Q-7 -18 -14 -10 Q-7 -10 -4 -7 Q-15 -9 -15 3 Q-7 -5 0 -5 Q11 -4 12 3 Q16 -6 5 -8 Q9 -11 16 -10 Q10 -17 2 -11 Q1 -16 -5 -17Z',green);
+  };
+  if(id==='a'||id==='b'){
+   const royal=id==='b';
+   if(!royal){g.save();g.translate(-12,-1);g.scale(.75,.75);palms();g.restore()}
+   draw('M-10 -3 V11 H12 V-3Z',light);
+   draw(royal?'M-10 -3 C-10 -15 9 -15 11 -3Z':'M-13 -3 L0 -13 L15 -3Z',royal?sun:'#529bb5');
+   if(royal)ink('M0 -12 V-16 M-6 2 V10 M7 2 V10');
+   ink('M-15 11 H15 M-2 11 V5 Q1 0 4 5 V11 M-9 15 H13');
+   return;
+  }
+  switch(id){
+   case 'fangs':case 'wreck':case 'crown':
+    if(id==='wreck'){
+     g.rotate(-.29);
+     draw('M-15 2 H14 L8 10 H-7Z','#d78652');ink('M-1 2 V-16 M-8 -12 H6');
+     draw('M1 -11 H8 L11 -3 L6 -5 L4 -3 L1 -6Z');break;
+    }
+    if(id==='crown'){
+     draw('M-14 -7 L-8 -4 L-6 0 L0 -10 L6 0 L10 -5 L15 -7 L10 10 H-10Z',sun);
+     ink('M-9 6 H9 M0 -1 L-2 2 H2 Z');break;
+    }
+    peak(-8,2,.95,'#aa8a5c');peak(9,2,1.1,'#b39268');ink('M-9 -6 Q0 1 10 -7');break;
+   case 'palms':palms();break;
+   case 'green':
+    draw('M-15 9 L-7 -3 L-4 -1 L3 -11 L16 9Z',green);ink('M-8 8 L3 -4 L7 2');break;
+   case 'firs':
+    pine(-9,3,.75);pine(9,3,.7);pine(0,-2,.98);break;
+   case 'red-rock':peak(-7,2,1.1,red);peak(8,2,.8,red);break;
+   case 'gull':case 'return':
+    if(id==='return'){g.save();g.translate(-3,4);g.scale(.78,.78);palms();g.restore()}
+    else gull(-6,5,.91);
+    gull(6,-9,.78);break;
+   case 'bell':
+    draw('M-11 6 Q-7 2 -7 -6 Q0 -16 7 -6 Q7 2 11 6Z',sun);
+    ink('M-9 3 H9 M0 -10 V-14');circle(0,9,2.5,sun,dark,1.6);break;
+   case 'anchor':
+    circle(0,-11,3,light,dark,2);draw('M-2 -8 H2 V7 Q8 6 10 1 L6 2 L13 -5 L15 5 L13 3 Q10 11 0 14 Q-10 11 -13 3 L-15 5 L-13 -5 L-6 2 L-10 1 Q-8 6 -2 7Z');
+    ink('M-7 -5 H7');break;
+   case 'watch':case 'black-tower':
+    draw('M-9 11 L-6 -6 H6 L9 11Z',id==='watch'?light:'#39565d');
+    if(id==='watch')draw('M-10 -6 L0 -16 L10 -6Z',red);
+    else draw('M-8 -6 V-13 H-4 V-10 H-2 V-13 H2 V-10 H4 V-13 H8 V-6Z','#39565d');
+    draw('M-2 10 V4 Q0 0 2 4 V10Z',id==='watch'?dark:sun,null);ink('M-13 11 H13');break;
+   case 'pipes':
+    for(let j=0;j<5;j++){const x=j*5-12;draw('M'+x+' 10 v'+(-11-j*3)+' h5 V10Z',j%2?sun:light)}
+    break;
+   case 'moon':draw('M8 -14 C-19 -15 -18 15 6 12 Q13 11 14 6 C-4 10 -8 -8 8 -14Z',light);break;
+   case 'tails':draw('M0 11 Q-3 3 -12 -2 L-17 -11 Q-5 -11 0 -4 Q5 -11 17 -11 L12 -2 Q3 3 0 11Z','#89d3c1');break;
+   case 'shell':draw('M-6 11 L-14 -3 Q-14 -9 -9 -8 Q-7 -14 0 -12 Q8 -14 9 -8 Q14 -9 14 -3 L6 11Z','#f5bba0');ink('M-8 -6 L-3 5 M0 -8 V5 M8 -6 L3 5 M-6 8 H6');break;
+   case 'turtle':
+    draw('M-6 -6 L-14 -9 L-12 -1 L-7 2 L-10 10 L-3 7 H3 L10 10 L7 2 L12 -1 L14 -9 L6 -6Z',green);
+    circle(0,-11,4,green,dark,1.8);circle(0,1,8.5,sun,dark,1.8);ink('M-3 -2 L2 -4 L5 1 L1 5 L-4 3Z');break;
+  }
+ }
+ function drawCoasts(){
+  const compact=canvas.clientWidth<650;
+  for(const {q,x,y,radius,rim} of coasts){
+   g.save();g.translate(x,y);g.lineJoin=g.lineCap='round';
+   for(const [f,color,stroke]of [[1.22,'#6dd6b734',null],[1.08,'#5abeaf4a','#84d5c2a0'],[1,'#e2c383','#ffdd9f'],[.78,'#6f9c75',null],[.55,'#497963',null]]){
+    g.save();g.scale(f,f);line(rim,stroke,1.2/f,[],color);g.restore();
+   }
+   const factor=q.port?(q.port==='a'?1.8:1.32):Math.min(1.32,radius/24);
+   g.scale(factor,factor);
+   landmark(q.port||q.feature);
+   g.restore();
+   if(!q.port&&!compact){
+    const above=y<300;
+    let note=y+(above?-1:1)*(radius+13);
+    if(q.feature==='gull')note=74;
+    if(q.feature==='watch')note=531;
+    label(q.name,x,note,'#c6d9c3',15);
+   }
+  }
+ }
  function drawSea(){
   const sea=g.createLinearGradient(0,0,width,0);
   for(const [i,color]of ['#1c696a','#16515e','#103547','#24495a','#203849'].entries())sea.addColorStop(i/4,color);
@@ -46,15 +155,10 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    line([[x-9,y],[x-4,y+2],[x,y],[x+4,y+2],[x+9,y]],'#a0e0db31',1.4);
   }
   for(const x of [l,h])line([[x,0],[x,height]],'#f4cd7da3',2,[6,6]);
-  for(const rock of DeckWorld.obstacles()){
-   const [x,y]=at(rock),rad=rock.r*scale;
-   if(x<-50||x>1050||y<-50||y>650)continue;
-   if(!rock.name){circle(x,y,Math.max(3,rad),'#baae84','#8dc2b3');continue;}
-   for(const [f,color]of [[1.23,'#7dd1ba42'],[1,'#d2bc86'],[.8,'#769a72'],[.5,'#416c59']]){
-    const knots=Array.from({length:56},(_,i)=>{const a=Math.PI*i/28,k=DeckWorld.coast(rock,a)*rad*f*(rock.port==='b'?-1:1),theta=a-axis;
-     return [x+k*Math.cos(theta),y+k*Math.sin(theta)]});
-    line(knots,null,0,[],color);
-   }
+  for(const rock of DeckWorld.reefs){
+   const [x,y]=at(rock);
+   if(x<0||x>width||y<0||y>height)continue;
+   circle(x,y,Math.max(3,rock.r*scale),'#baae84','#8dc2b3');
   }
   for(const side of [1,-1]){
    const y=side>0?0:height;
@@ -64,6 +168,7 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    line(edge,'#84bdbf',2,[12,5]);
    label('无  风  带',500,y+side*37,'#96babc',20);
   }
+  drawCoasts();
   for(const [x,y] of [[sx+87,sy-38],[sx-94,sy+26]]){
    line([[x+4,y-13],[x-6,y+1],[x,y+1],[x-4,y+12],[x+7,y-3],[x+1,y-3]],null,0,[],'#efd48cb3');
   }
@@ -74,6 +179,9 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
   const {x:nx,y:ny}=A.project({north:1,east:0});
   line([[189,573],[189+nx*36,573-ny*36]],paper,2);label('N',233,547,paper,17);
  }
+ // Face fork names into navigable water. The east port's name sits above
+ // its anchorage so that it never covers the dome on the island below.
+ function captionY(p,y){return y+(p.id==='b'||y>310?-46:46)}
  function drawRoutes(){
   const {stage,path}=r.state;
   for(let i=1;i<A.stages.length;i++)for(const from of A.stages[i-1])for(const to of A.stages[i]){
@@ -101,7 +209,7 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    }else if(p.id==='wreck'){
     line([[x-9,y+4],[x-5,y-6],[x+5,y-6],[x+9,y+4],[x-9,y+4]],color,2);circle(x,y+8,2,color);
    }else circle(x,y,5,color);
-   label(p.name,x,y+(y<290?-44:46),open?gold:done?mint:paper,canvas.clientWidth<490?30:23);
+   label(p.name,x,captionY(p,y),open?gold:done?mint:paper,canvas.clientWidth<490?30:23);
   }
   for(const ship of voyage.state.ships)if(ship.status==='patrol'){
    const route=ship.rendezvous?[ship,ship.rendezvous]:ship.route||[];if(route.length)line([...route,route[0]].map(at),'#ffac78',1.8,[5,6]);
@@ -122,7 +230,10 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
  }
  canvas.onclick=e=>{
   const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*width/rect.width,y=(e.clientY-rect.top)*height/rect.height;
-  const n=A.nodes.find(p=>{const [u,v]=at(p);return Math.hypot(x-u,y-v)<34||Math.abs(x-u)<54&&Math.abs(y-v-(v<290?-44:46))<17});
+  const n=A.nodes.find(p=>{
+   const [u,v]=at(p),half=p.name.length*(canvas.clientWidth<490?15:11.5)+4;
+   return Math.hypot(x-u,y-v)<34||Math.abs(x-u)<half&&Math.abs(y-captionY(p,v))<17;
+  });
   choose(n||A.world(x/scale+A.extent.left,(height/2-y)/scale));
  };
  $('passage-release').onclick=()=>{if(!armed){armed=true;$('passage-release').textContent='确认放弃本次委托';return;}const target=ports.contracts().find(m=>m.target.id===r.required()?.id)||ports.state.mission;ports.abandon(target?.id);armed=false;message='已放弃该委托，其他委托保留';draw()};

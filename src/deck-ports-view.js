@@ -16,7 +16,7 @@ window.DeckPortsView=function({ports,motion,journal,sim,rescue,clearInput}){
   $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
   for(const id of Object.keys(tabs))$('port-tab-'+id).setAttribute('aria-pressed',String(tab===id));$('port-content').classList.remove('personnel-content');$('port-content').replaceChildren();$('port-actions').replaceChildren();
   conversations.render(tab,safe);
-  panel.dataset.page=conversations.service?'service':'dialogue';
+  panel.dataset.page=p&&!conversations.service?'dialogue':'service';
   if(p&&!conversations.service)return;
   if(tab==='board'){
    card('港口委托 · '+s.missions.length+' / '+ports.offers.length,'本港所有委托可同时接取，分别记录进度并交付。');

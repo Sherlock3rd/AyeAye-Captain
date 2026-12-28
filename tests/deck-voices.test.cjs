@@ -5,7 +5,7 @@ const ctx={};ctx.window=ctx;
 const load=key=>vm.runInNewContext(fromRoot('src','deck-'+key+'.js'),ctx,{filename:key});
 load('roster');load('lines-a');load('lines-b');
 const source=structuredClone(ctx.window.DeckLines);
-load('sea-talk');load('signals');load('routine');load('routine-lines');load('dialogue');load('talk');
+load('sea-talk');load('signals');load('routine');load('routine-lines');load('dialogue');load('world');load('landfalls');load('talk');
 const {DeckLines:crew,DeckVoiceLabels:extra,DeckTalk:talk}=ctx.window;
 const {labels}=talk;
 const normalize=t=>t.replace(/[\p{P}\s]/gu,'');
@@ -38,7 +38,12 @@ test('The offline book checks the revised watch, 16 × 1,000 distinct lines plus
   const topics=Object.keys({...labels,...ctx.DeckSignals.labels});
   const expected=Array.from(crew,(c,i)=>topics.flatMap(key=>
     Array.from(c.stageLines?.[key]||c.lines[key]||ctx.DeckSignals.pools[i][key]||[],line=>'- '+line))).flat();
-  assert.equal(expected.length,14680);
+  assert.equal(expected.length,16000);
+  for(const [id,c]of crew.entries()){
+    const live=Object.values(talk.catalogue(c,id)).flat();
+    assert.equal(live.length,1000,c.name);
+    assert.equal(new Set(live.map(normalize)).size,1000,c.name);
+  }
   for(let id=0;id<16;id++)assert.equal(ctx.DeckSignals.pools[id].fishing.length,5);
   for(const kind of ['light','eat','rest','sick','meeting','deck','pet','clothes','angling','flag','treat','reply','fishing','patient']){
     for(const phase of ctx.DeckSignals.pools[0][kind].keys())assert.equal(new Set(ctx.DeckSignals.pools.map(p=>p[kind][phase])).size,16,kind);

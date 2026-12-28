@@ -42,8 +42,9 @@ function create(world,sailor,id=6){
     part.scale.y=dir.length();
     part.quaternion.setFromUnitVectors(axis,dir.normalize());
   }
-  function draw(clock,captain,steering){
-    const angle=wheel.rotation.x=max(-35,min(35,steering.rudder))*PI/180;
+  function draw(clock,captain,steering,smallWheel=null){
+    const shaft=smallWheel||wheel;
+    const angle=shaft.rotation.x=max(-35,min(35,steering.rudder))*PI/180*(smallWheel?-2.4:1);
     const active=steering.owner===id && captain.deck===-1;
     if(pose.visible!==active){
       pose.visible=active;
@@ -57,9 +58,9 @@ function create(world,sailor,id=6){
     pose.position.y=lift;
     for(const {side,upper,sleeve,palm} of arms){
       shoulder.set(side*4.65,10.2,.18);
-      hand.set(captain.z-wheel.position.z+side*7.15*cos(angle),
-        wheel.position.y-31+side*7.15*sin(angle)-lift,
-        wheel.position.x-captain.x-1.55);
+      hand.set((smallWheel?root.position.z:captain.z)-shaft.position.z+side*7.15*cos(angle),
+        shaft.position.y-(smallWheel?root.position.y:31)+side*7.15*sin(angle)-lift,
+        shaft.position.x-(smallWheel?root.position.x:captain.x)-1.55);
       // Solve the elbow on the outward/downward side of the shoulder–hand
       // line. A fixed pole direction avoids an elbow flip when passing centre.
       dir.subVectors(hand,shoulder);

@@ -8,7 +8,16 @@ window.DeckCameraDirector=function(camera){
   const goal=capture();
   if(last&&next!==key)blend={from:last,time:0,duration:harbor||String(key).startsWith('harbor')?1.6:.65};
   key=next;
-  if(modal&&last){apply(last);held=true;return;}
+  if(modal&&last){
+   // Preserve the frozen pose across screen rotation, but use the resized
+   // orthographic frame. Stretching the old frustum distorts the ship.
+   const aspect=p=>(p.right-p.left)/(p.top-p.bottom);
+   if(Math.abs(aspect(goal)-aspect(last))>.0001){
+    const {left,right,top,bottom,far}=goal;
+    last={...last,left,right,top,bottom,far};
+   }
+   apply(last);held=true;return;
+  }
   if(held){held=false;if(last)blend={from:last,time:0,duration:.35};}
   if(blend){
    const b=blend;b.time+=Math.max(0,Math.min(.1,dt));const t=Math.min(1,b.time/b.duration),k=t*t*t*(10+t*(-15+6*t));

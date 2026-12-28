@@ -1,7 +1,7 @@
 /* Building-specific dialogue layered over the existing validated services. */
 window.DeckPortConversations=function({ports,shore:readShore,sim}){
  const $=id=>document.getElementById(id),root=document.createElement('section');root.id='port-conversation';
- root.innerHTML='<div class="port-scene"><img id="port-scene-art" alt=""><div class="port-scene-shade"></div><div id="port-npc-portrait"></div><div class="port-speaker"><small id="port-building"></small><h3 id="port-speaker-name"></h3><p id="port-npc-line" role="status"></p></div></div><div id="port-choices" aria-label="对话选项"></div>';
+ root.setAttribute('aria-label','港口交谈');
  $('port-overview').after(root);
  let current=null,reply='',service=false;
  const definitions={
@@ -22,12 +22,18 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
  function render(tab,safe){
   const shore=readShore(),p=ports.port(),def=definitions[tab];root.hidden=!p||!def;if(root.hidden){service=false;$('port-content').hidden=false;$('port-service-back').hidden=true;$('port-actions').hidden=false;$('port-feedback').hidden=false;return;}
   const identity=p.id+':'+tab;if(identity!==current){current=identity;reply='';service=false;}
-  const resident=shore?.state.residents.find(r=>r.home===tab),art=$('port-scene-art');art.src=DeckPortArt[tab];art.alt=shore.locations[tab].name+'场景原画';
-  $('port-building').textContent=p.name+' / '+shore.locations[tab].name;$('port-speaker-name').textContent=resident?resident.name+' · '+resident.role:shore.locations[tab].name;
-  const fte=window.DeckDemo?.fte;const teaching=false?({crew:'欢迎，Nemesis 的新船长。老船员已归队，你还需要两位伙伴。点击招募人手，查看候选人的本领与日薪，可以勾选多人统一确认契约。',market:'你的第一趟东行航程需要粮水。点看看货物，买入食物或淡水；至少备齐24份食物、32份淡水。',board:'人手和粮水齐了，来接第一份东行工作吧。点看看有什么工作，核对目标后接受委托。'})[tab]:null;$('port-npc-line').textContent=fte?.state.stage==='tavern'&&tab==='crew'?'伊芙：你终于来了！小时候你总坐在窗边等父亲返港，还记得吗？他把 Nemesis 的船籍和老伙伴托付给我，就等你亲自来。':reply||(fte?.state.stage==='world'&&tab==='board'?'你就是那位新船长？你父亲也曾在这张桌前接过第一份工作。坐吧，我们聊聊这片海。':fte?.state.stage==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':teaching)||def.intro;
   root.hidden=service; $('port-content').hidden=!service; $('port-service-back').hidden=!service; $('port-actions').hidden=!service; $('port-feedback').hidden=!service;
-  $('port-npc-portrait').innerHTML=DeckCharacterArt.html(resident?.id??100,'npc-standing');
-  const choices=$('port-choices');choices.replaceChildren();
+  if(service)return;
+  const resident=shore?.state.residents.find(r=>r.home===tab),fte=window.DeckDemo?.fte;
+  const isStage=key=>fte?.state.stage===key;
+  const greeting=isStage('tavern')&&tab==='crew'?'你终于来了！小时候你总坐在窗边等父亲返港，还记得吗？他把 Nemesis 的船籍和老伙伴托付给我，就等你亲自来。':
+    isStage('world')&&tab==='board'?'你就是那位新船长？你父亲也曾在这张桌前接过第一份工作。坐吧，我们聊聊这片海。':
+    isStage('crew')&&tab==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':def.intro;
+  const place=shore.locations[tab].name;
+  DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,art:DeckPortArt[tab],
+   page:fte?.active()?'':ports.state.gold+' 金币',
+   id:resident?.id??100,name:resident?resident.name+' · '+resident.role:place,text:reply||greeting});
+  const choices=$('port-choices');
   for(const [id,label]of (fte?.state.stage==='tavern'&&tab==='crew'?[['inheritance','与伊芙叙旧 · 领取父亲的船']]:fte?.state.stage==='crew'&&tab==='crew'?[['reunion','邀请父亲的老船员归队']]:fte?.state.stage==='world'&&tab==='board'?[['world','听米拉讲述航路']]:fte?.state.stage==='mission'&&tab==='board'?[['service','看看有什么工作']]:def.choices)){const b=document.createElement('button');b.id='port-choice-'+id;b.textContent=label;b.disabled=!safe;
    if(id==='round'){const used=ports.state.rounds?.[p.id]===DeckDemo.life.day;b.disabled=!safe||used||ports.state.gold<60;b.textContent=used?'今日已请过一轮':label+' · 疲劳 −8';}
    if(id==='refill'){const q=ports.refillQuote();b.textContent='一键补给 · '+q.cost+' 金币';b.disabled=!safe||!q.ready;}

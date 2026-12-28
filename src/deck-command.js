@@ -25,7 +25,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   // The online guide lives beside the Pages entry. The offline bundle
   // still has all controls and help when copied as one HTML file.
   if(/^https?:$/.test(location.protocol)&&/\/(index\.html)?$/.test(location.pathname))
-    $('manual-guide').hidden=false;
+    $('manual-guide').hidden=$('manual-gallery').hidden=false;
   $('test-volley').onclick=()=>{
     if(isPaused())return flash('继续航行后试射');
     fire(orders.volley());

@@ -1,0 +1,341 @@
+/* Conversations use the whole view. Trading, rosters and other service
+   pages still use the ledger and its ordinary scrolling layout. */
+body.captain-hud :is(dialog#fte-briefing,dialog#fte-cg,dialog#shore-dialogue,dialog#port-panel[data-page="dialogue"],dialog#morning-dialogue){
+ position:fixed;inset:0;box-sizing:border-box;margin:0;transform:none;
+ width:100%!important;height:100%;height:100dvh;max-width:none;max-height:none;
+ padding:0!important;border:0!important;border-radius:0!important;box-shadow:none;
+ background:transparent!important;color:#392c26;overflow:hidden;scrollbar-gutter:auto;
+}
+body.captain-hud :is(dialog#fte-briefing,dialog#fte-cg,dialog#morning-dialogue,dialog#shore-dialogue,dialog#port-panel[data-page="dialogue"])::backdrop{
+ background:transparent;backdrop-filter:none;
+}
+body.captain-hud #port-panel[data-page="dialogue"] .management-header{display:contents}
+body.captain-hud #port-panel[data-page="dialogue"] :is(.management-header>div,#port-overview){display:none}
+#port-panel[data-page="dialogue"] #port-conversation{margin:0;padding:0;width:100%;height:100%}
+.dialogue-stage{
+ --safe-b:env(safe-area-inset-bottom,0px);
+ --safe-l:env(safe-area-inset-left,0px);
+ --safe-r:env(safe-area-inset-right,0px);
+ --safe-t:env(safe-area-inset-top,0px);
+ --axis:min(14.1vw,26dvh);
+ --pad:clamp(26px,3vw,64px);
+ --edge:clamp(15px,1.7vw,30px);
+ --tab-height:clamp(47px,min(8.3dvh,5vw),82px);
+ --size:clamp(19px,min(3.65dvh,2.08vw),38px);
+ --ink:#382c25;
+ --gold:#b0610d;
+ position:relative;isolation:isolate;box-sizing:border-box;width:100%;height:100%;min-width:0;overflow:hidden;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+ padding-bottom:max(var(--safe-b),4.55dvh);
+ color:var(--ink);text-align:left;letter-spacing:normal;text-shadow:none;
+ font:500 var(--size)/1.6 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+}
+.dialogue-stage *{box-sizing:border-box}
+.dialogue-phrase{display:inline-block;max-width:100%}
+#dialogue-indicator:not([hidden]){
+ display:grid;place-items:center;position:absolute;z-index:1;pointer-events:none;
+ transform:translate(-50%,-100%);width:clamp(42px,4.6vw,66px);height:clamp(25px,2.7vw,39px);
+ border-radius:14px;background:#fffffff2;border:1px solid #bfdae5;
+ filter:drop-shadow(0 2px 3px #1831435e);
+}
+#dialogue-indicator:after{content:"";position:absolute;top:97%;border:7px solid transparent;border-top:8px solid #fafcfc}
+#dialogue-indicator span{
+ width:clamp(5px,.61vw,9px);aspect-ratio:1;border-radius:50%;background:#2386b7;
+ box-shadow:-1.67em 0 #2386b7,1.67em 0 #2386b7;font-size:clamp(5px,.61vw,9px);
+}
+.dialogue-scenery{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.dialogue-scenery img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 46%}
+.dialogue-scenery:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,#031e2b30,transparent 39%),linear-gradient(0deg,#06182f63,transparent 47%);
+}
+/* Leave the upper part of the played scene clear. For illustrated cutscenes
+   the uncut still gets a dedicated right-hand area above the text. */
+.dialogue-scenery:empty{background:linear-gradient(0deg,#11233441,transparent 70%)}
+.dialogue-stage.illustrated{
+ --plate-top:max(calc(var(--safe-t) + 46px),clamp(55px,8.7dvh,93px));
+ background:#132e35;
+}
+.dialogue-stage.illustrated .dialogue-scenery{
+ grid-area:1/1;overflow:visible;position:relative;min-height:0;isolation:isolate;
+}
+.dialogue-scenery img.dialogue-wash{
+ position:absolute;inset:-55px;width:calc(100% + 110px);height:calc(100dvh + 110px);filter:blur(22px) brightness(.7);z-index:-1;
+}
+.dialogue-stage.illustrated .dialogue-scenery>img:last-child{
+ position:absolute;inset:var(--plate-top) 3% auto auto;width:63%;height:calc(96% - var(--plate-top));object-fit:contain;object-position:50% 50%;
+ filter:drop-shadow(0 6px 16px #06172859);
+}
+.dialogue-stage.illustrated .dialogue-scenery:after{display:none}
+.dialogue-cast{
+ grid-area:1/1;position:relative;container-type:size;pointer-events:none;
+ min-height:0;min-width:0;z-index:1;
+}
+.dialogue-cast .dialogue-portrait{
+ --stand:min(194cqh,83vw);
+ display:block;position:absolute;inset:0;border-radius:0;overflow-x:clip;overflow-y:visible;pointer-events:none;
+ background:transparent;filter:drop-shadow(0 5px 8px #061d2744);
+}
+.dialogue-portrait .dialogue-actor{
+ display:block;position:absolute;top:max(4.2dvh,calc(95cqh - var(--stand)*.44));left:var(--axis);
+ width:auto;height:var(--stand);max-width:none;max-height:none;transform:translateX(-50%);
+ border-radius:0;background-color:transparent;clip-path:var(--costume);
+}
+.dialogue-cast [data-sheet="eve"]{--stand:min(184cqh,81vw)}
+.dialogue-stage .dialogue-caption{
+ position:absolute;z-index:2;right:max(var(--safe-r),2.1vw);top:max(var(--safe-t),3.2dvh);
+ max-width:65%;display:flex;align-items:center;gap:12px;
+ font-size:clamp(13px,1.18vw,20px);font-weight:700;line-height:1.36;
+ padding:8px 15px;letter-spacing:.04em;color:#fff9ed;
+ background:#152c3ab3;box-shadow:0 2px 5px #10243422;border:1px solid #ffedcd54;
+ border-radius:9px;
+}
+.dialogue-stage .dialogue-caption small{display:inline;white-space:nowrap;color:#ffe3a0;font:700 .9em/1.4 system-ui}
+.dialogue-stage:is(.dialogue-port,.dialogue-shore,.dialogue-event) .dialogue-caption{
+ right:calc(max(var(--safe-r),2.1vw) + 62px);min-height:44px;
+}
+body.captain-hud :is(#port-panel[data-page="dialogue"] #port-close,#shore-dialogue #shore-talk-close,#morning-box.meeting-dialogue #morning-close){
+ display:grid;place-items:center;position:absolute;z-index:5;top:max(env(safe-area-inset-top),3.2dvh);left:auto;
+ right:max(env(safe-area-inset-right),2.1vw);margin:0;float:none;width:46px;height:44px;padding:0;
+ font-size:0;line-height:1;cursor:pointer;pointer-events:auto;
+ color:#644420!important;background:#fff9ebe8!important;border:2px solid #fff7e8!important;
+ border-radius:10px!important;box-shadow:0 3px 5px #33190638;
+}
+body.captain-hud :is(#port-panel[data-page="dialogue"] #port-close,#shore-dialogue #shore-talk-close,#morning-box.meeting-dialogue #morning-close):before{
+ content:"×";font:700 27px/1 system-ui;
+}
+body.captain-hud :is(#port-panel[data-page="dialogue"] #port-close,#shore-dialogue #shore-talk-close,#morning-box.meeting-dialogue #morning-close):hover{
+ background:#ffedc3!important;
+}
+/* Inset paper edge and a blue name pennant folded around its top corner. */
+.dialogue-stage .dialogue-sheet{
+ position:relative;grid-area:2/1;min-width:0;z-index:3;
+ margin:0 max(1.6vw,var(--safe-r)) 0 max(var(--axis),var(--safe-l));
+ padding:calc(var(--tab-height)*.55) var(--pad) clamp(15px,2.5dvh,32px);
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;
+ min-height:clamp(184px,29dvh,345px);
+ background:linear-gradient(150deg,#fffaf0 0%,#faf1df 72%,#f9edd8);
+ color:var(--ink);border:2px solid #c9b398;border-radius:var(--edge);
+ box-shadow:inset 0 2px 2px #ffffffef,inset 0 -3px 0 #eadac1,0 4px 0 #927553,0 7px 14px #211a164d;
+}
+.dialogue-stage .dialogue-sheet:before{
+ content:"";position:absolute;inset:clamp(6px,.8vw,14px);z-index:-1;
+ border:2px solid #e8d9bfab;border-radius:calc(var(--edge)*.63);pointer-events:none;
+ box-shadow:0 1px 0 #fff9ed,inset 0 1px 1px #ccb39735;
+}
+.dialogue-sheet.can-advance{cursor:pointer}
+.dialogue-stage .dialogue-ribbon{
+ position:absolute;top:calc(var(--tab-height)*-.73);left:calc(var(--edge)*-.62);
+ height:var(--tab-height);min-width:clamp(145px,18vw,322px);max-width:94%;
+ display:flex;align-items:center;justify-content:center;gap:.5em;
+ padding:0 clamp(26px,3.2vw,52px);z-index:2;color:#fff;
+ filter:drop-shadow(0 3px 2px #1f231e67);
+}
+.dialogue-stage .dialogue-ribbon:before,.dialogue-stage .dialogue-ribbon:after{
+ content:"";position:absolute;pointer-events:none;
+}
+.dialogue-stage .dialogue-ribbon:before{
+ bottom:-9px;left:-4px;width:calc(var(--edge)*.9);height:21px;z-index:-2;
+ border-radius:9px 0 0 9px;background:linear-gradient(165deg,#002d49,#036189);
+ clip-path:polygon(0 0,100% 0,100% 100%,0 65%);
+}
+.dialogue-stage .dialogue-ribbon:after{
+ inset:0;z-index:-1;transform:skewX(-9deg);border-radius:17px 6px 26px 5px;
+ background:linear-gradient(180deg,#159cd2 0%,#0a85bc 56%,#0773a8 100%);
+ border:1px solid #036999;box-shadow:inset 0 2px 0 #55c8e687,inset 0 -2px 0 #035c92a6;
+}
+.dialogue-stage .dialogue-ribbon b{
+ font-size:clamp(22px,calc(var(--tab-height)*.54),44px);font-weight:900;
+ letter-spacing:.045em;line-height:1.1;white-space:nowrap;color:white;text-shadow:0 2px 1px #03598384;
+}
+.dialogue-stage .dialogue-ribbon span{
+ font-size:clamp(13px,calc(var(--tab-height)*.29),25px);font-weight:600;line-height:1.15;color:#def8ff;white-space:nowrap;
+}
+body.captain-hud .dialogue-stage .dialogue-words{
+ position:relative;min-width:0;align-self:center;padding:0;margin:0;
+ color:var(--ink);font:inherit;line-height:1.65;letter-spacing:.015em;
+ overflow-wrap:anywhere;text-wrap:pretty;white-space:normal;
+ max-height:40dvh;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
+}
+.dialogue-stage mark,#morning-box .event-quote mark{
+ background:none;color:#d67809;font-weight:900;display:inline-block;max-width:100%;
+}
+.dialogue-stage .dialogue-foot{
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;
+ min-width:0;padding:0;margin:0;line-height:1.38;
+}
+.dialogue-tip{color:#775637;font-size:clamp(14px,.68em,22px);font-weight:650;overflow-wrap:anywhere}
+.dialogue-tip:before{
+ content:"";display:inline-block;vertical-align:.15em;width:.45em;height:.45em;
+ background:#ce8f38;transform:rotate(45deg);margin:0 .65em 0 .1em;
+}
+body.captain-hud .dialogue-stage .dialogue-next{
+ all:unset;display:inline-flex;align-items:center;justify-content:center;gap:.6em;
+ box-sizing:border-box;margin-left:auto;margin-right:calc(var(--pad)*-.44);
+ min-width:50px;min-height:44px;padding-inline:8px;flex-shrink:0;cursor:pointer;pointer-events:auto;
+ font-size:clamp(14px,.75em,26px);color:#8c5516;font-weight:800;
+}
+.dialogue-stage .dialogue-next svg.page-cue{
+ display:block;position:relative;width:clamp(34px,3.12vw,46px);height:auto;flex:none;
+}
+body.captain-hud .dialogue-stage .dialogue-next:hover{color:#99560a;filter:saturate(1.4)}
+.dialogue-next:hover .page-cue{transform:translateX(3px)}
+body.captain-hud .dialogue-stage button:focus-visible{outline:3px solid #955f22;outline-offset:3px}
+body.captain-hud .dialogue-stage .dialogue-next:focus-visible{
+ outline:none;border-radius:20px;background:#f3bf651f;box-shadow:0 0 0 3px #d18f4538;
+}
+body.captain-hud .dialogue-stage button:focus:not(:focus-visible){outline:none}
+@media(prefers-reduced-motion:no-preference){
+ .dialogue-cast .dialogue-portrait{animation:dialogue-in .22s ease-out both}
+ .dialogue-ribbon{animation:ribbon-in .2s ease-out both}
+ .dialogue-words{animation:dialogue-ink .19s ease-out both}
+ .dialogue-next .page-cue{animation:page-cue 1.4s ease-in-out infinite}
+}
+@keyframes dialogue-in{from{opacity:.45;translate:-12px 0}}
+@keyframes ribbon-in{from{translate:-10px 0}}
+@keyframes dialogue-ink{from{opacity:.18}}
+@keyframes page-cue{50%{translate:3px 0}}
+
+/* Choice-bearing windows use the same paper with explicit action buttons. */
+.dialogue-stage.has-options .dialogue-sheet{row-gap:clamp(12px,2dvh,24px)}
+body.captain-hud .dialogue-stage.has-options .dialogue-words{font-size:clamp(17px,1.8vw,32px)}
+.dialogue-stage .dialogue-options{display:flex;gap:clamp(7px,1vw,16px);width:100%;margin:0}
+body.captain-hud .dialogue-stage .dialogue-options button{
+ flex:1;position:relative;display:flex;align-items:center;justify-content:center;
+ height:auto;min-height:clamp(46px,6.6dvh,76px);min-width:0;padding:.52em 1.18em .52em .76em;
+ border:1px solid #bc914d!important;border-radius:12px!important;
+ color:#563512!important;background:linear-gradient(#fffbeb,#f8dfae)!important;
+ box-shadow:inset 0 2px 0 #fff9e4,0 2px 0 #b1864b;cursor:pointer;
+ white-space:normal;font:700 clamp(14px,1.23vw,23px)/1.4 "Microsoft YaHei UI",system-ui,sans-serif;
+ text-align:center;letter-spacing:0;
+}
+body.captain-hud .dialogue-stage .dialogue-options button:only-child{flex:initial;min-width:32%;margin-left:auto;padding-inline:1.5em 2em}
+.dialogue-options button:after{
+ content:"";position:absolute;right:.7em;top:50%;width:.42em;height:.42em;border:solid #ad711d;
+ border-width:.17em .17em 0 0;transform:translateY(-50%) rotate(45deg);
+}
+body.captain-hud .dialogue-stage .dialogue-options button:hover:enabled{
+ background:linear-gradient(#1e9ccc,#046c9e)!important;color:#fff!important;border-color:#0d7097!important;
+ box-shadow:inset 0 2px 0 #77d5eb,0 3px 0 #135675;
+}
+.dialogue-options button:hover:enabled:after{border-color:white}
+body.captain-hud .dialogue-stage .dialogue-options button:disabled{
+ color:#716960!important;background:#e9e2d7!important;border-color:#c0b7a9!important;
+ box-shadow:none;opacity:1;cursor:not-allowed;
+}
+.dialogue-options button:disabled:after{display:none}
+#port-panel[data-page="dialogue"] #port-choices button.fte-target{outline-color:#e19d29!important;outline-offset:2px}
+/* Keep the ship visible behind the speaker while the vote is open. */
+body:has(#morning-dialogue[open])>:not(#morning-box,#stage,#game-loading,svg){visibility:hidden!important}
+body.captain-hud #morning-box.meeting-dialogue{display:contents}
+body.captain-hud #morning-box.meeting-dialogue[hidden]{display:none}
+#morning-box.meeting-dialogue .dialogue-event-art{
+ position:absolute;width:min(22vw,43cqh);right:7%;top:42%;transform:translateY(-50%) rotate(3deg);
+ border:6px solid #fff2d7;box-shadow:0 8px 20px #0004;border-radius:14px;background:#fff2d7;overflow:hidden;
+}
+#morning-box.meeting-dialogue .dialogue-event-art svg{width:100%;max-height:none}
+#morning-box.meeting-dialogue .dialogue-portrait{z-index:1}
+#morning-box.meeting-dialogue .event-speaker b{color:white}
+#morning-box.meeting-dialogue .dialogue-foot:has(.event-actions){flex-direction:column;gap:7px}
+#morning-box.meeting-dialogue .event-actions{margin:0}
+#morning-box.meeting-dialogue .event-actions button{display:flex;flex-direction:column;gap:2px}
+#morning-box.meeting-dialogue .event-actions button:disabled{opacity:1}
+#morning-box.meeting-dialogue .event-actions button small{font-size:.85em;color:inherit;font-weight:500;line-height:1.3}
+#morning-box #event-shortage{font-size:14px;color:#a33626}
+#morning-box #event-shortage:empty{display:none}
+#morning-box .dialogue-plan-scene{display:block;position:relative;overflow:hidden;border-radius:9px;width:100%}
+.dialogue-plan-scene .dialogue-portrait{position:absolute;inset:0;--axis:25%;--stand:220%;filter:drop-shadow(2px 2px 2px #122f3a69)}
+.dialogue-plan-scene .dialogue-portrait .dialogue-actor{top:4%}
+#morning-box .plan-card .plan-who{
+ z-index:1;align-self:flex-start;background:linear-gradient(#1b96c7,#0775a5);padding:5px 9px;
+ border-radius:9px 3px 11px 2px;color:#eaffff;margin-bottom:-10px;
+}
+#morning-box .plan-card .plan-who :is(em,b){color:white}
+#morning-box .plan-card .plan-who i,#morning-box .plan-card .event-quote:before{display:none}
+#morning-box .plan-card .event-quote{color:#392c25;background:#fff6e6;border:1px solid #c9ae83;border-radius:8px}
+
+/* A compact version of the name ribbon stays anchored to each actor for
+   incidental remarks. There is deliberately no click target on the ship. */
+#crew-speech .crew-bubble,.shore-speech,#fte-enemy-speech{
+ border:1.5px solid #c4a374;background:#fff6e5;color:#382c25;
+ padding:5px 10px 8px;border-radius:10px;box-shadow:0 2px 4px #01193245;
+}
+#crew-speech .crew-bubble:after{background:#fff6e5;border-color:#c4a374}
+#crew-speech .crew-bubble strong,.shore-speech strong,#fte-enemy-speech strong{
+ display:block;width:fit-content;max-width:100%;background:linear-gradient(#1c97c9,#0978ac);
+ color:white;font-size:11px;line-height:1.32;font-weight:750;border-radius:7px 2px 9px 1px;
+ border:0;padding:2px 9px;margin:-3px 0 3px -8px;
+}
+#crew-speech .crew-bubble:is(.urgent,.enemy) strong,#fte-enemy-speech strong{background:linear-gradient(#b44631,#8f2c24)}
+#crew-speech .crew-bubble.urgent{border-color:#cb531e}
+
+@media (max-width:960px){
+ .dialogue-stage{--axis:15vw;--size:clamp(18px,2.45vw,23px);--tab-height:45px;--pad:23px}
+ .dialogue-stage .dialogue-sheet{min-height:clamp(156px,28dvh,238px)}
+}
+@media (max-width:660px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .dialogue-stage{
+  --size:clamp(17px,4.65vw,25px);--axis:32vw;--pad:clamp(18px,5.1vw,29px);--edge:17px;--tab-height:clamp(42px,11vw,60px);
+  padding-bottom:max(var(--safe-b),2.6dvh);
+ }
+ .dialogue-stage .dialogue-sheet{margin-inline:max(4.3vw,var(--safe-l)) max(3vw,var(--safe-r));min-height:clamp(187px,27dvh,320px);padding:calc(var(--tab-height)*.74) var(--pad) 13px}
+ .dialogue-stage .dialogue-ribbon{left:-5px;padding:0 21px;border-radius:13px 6px 15px 3px;min-width:min(37vw,190px)}
+ .dialogue-stage .dialogue-ribbon:before{width:12px;bottom:-7px}
+ .dialogue-stage .dialogue-ribbon:after{border-bottom-right-radius:17px}
+ .dialogue-stage .dialogue-ribbon b{font-size:calc(var(--tab-height)*.51)}
+ .dialogue-cast .dialogue-portrait{--stand:min(186cqh,216vw)}
+ .dialogue-cast [data-sheet="eve"]{--stand:min(182cqh,222vw)}
+ .dialogue-stage .dialogue-caption{top:max(var(--safe-t),13px);right:max(var(--safe-r),12px);padding:7px 10px;gap:8px;max-width:82%}
+ .dialogue-stage:is(.dialogue-port,.dialogue-shore,.dialogue-event) .dialogue-caption{right:68px;max-width:calc(100vw - 82px)}
+ body.captain-hud :is(#port-panel[data-page="dialogue"] #port-close,#shore-dialogue #shore-talk-close,#morning-box.meeting-dialogue #morning-close){
+  top:max(env(safe-area-inset-top),13px);right:max(env(safe-area-inset-right),12px);
+ }
+ body.captain-hud .dialogue-stage .dialogue-words{line-height:1.57}
+ .dialogue-stage .dialogue-foot{gap:6px}
+ .dialogue-stage .dialogue-tip{font-size:13px}
+ .dialogue-stage.has-options .dialogue-sheet{row-gap:12px;padding-bottom:18px}
+ body.captain-hud .dialogue-stage.has-options .dialogue-words{font-size:clamp(15px,4.2vw,21px);max-height:29dvh}
+ .dialogue-stage .dialogue-options:not(.event-actions){flex-direction:column;gap:7px}
+ body.captain-hud .dialogue-stage .dialogue-options button{width:100%;flex:auto;min-height:42px;padding:7px 19px 7px 11px}
+ body.captain-hud .dialogue-stage .event-actions button{width:50%;flex:1;padding:8px 6px;font-size:14px}
+ .dialogue-stage .event-actions button:after{display:none}
+ #morning-box.meeting-dialogue .dialogue-event-art{right:6%;width:min(38vw,40cqh);top:30%;border-width:4px}
+}
+@media (max-height:650px) and (orientation:portrait){
+ .dialogue-stage{--tab-height:38px;--size:16px}
+ .dialogue-stage .dialogue-sheet{min-height:165px;padding-top:24px}
+ body.captain-hud .dialogue-stage.has-options .dialogue-words{font-size:14px}
+ .dialogue-stage .dialogue-caption{font-size:12px}
+ .dialogue-stage .dialogue-tip{font-size:12px}
+ .dialogue-stage .dialogue-options:not(.event-actions){gap:6px}
+ body.captain-hud .dialogue-stage .dialogue-options button{min-height:38px;padding-block:4px;font-size:13px}
+}
+@media (orientation:portrait){
+ .dialogue-stage.illustrated .dialogue-scenery>img:last-child{
+  width:100%;height:calc(56% - var(--plate-top));inset:var(--plate-top) 0 auto;
+ }
+ .dialogue-stage.illustrated .dialogue-cast .dialogue-portrait{--stand:min(115cqh,150vw);--axis:30vw}
+ .dialogue-stage.illustrated .dialogue-cast .dialogue-actor{top:57cqh}
+}
+@media (max-height:540px) and (orientation:landscape){
+ .dialogue-stage{
+  --size:clamp(15px,2.32vw,19px);--axis:15vw;--edge:14px;--pad:20px;--tab-height:37px;
+  padding-bottom:max(var(--safe-b),3.4dvh);
+ }
+ .dialogue-stage .dialogue-sheet{min-height:clamp(113px,32dvh,155px);padding-top:21px;padding-bottom:9px;margin-right:max(var(--safe-r),2.4vw)}
+ .dialogue-stage .dialogue-ribbon{min-width:120px;padding-inline:19px;left:-5px}
+ .dialogue-stage .dialogue-ribbon b{font-size:19px}
+ .dialogue-stage .dialogue-ribbon:after{border-radius:12px 4px 16px 3px}
+ .dialogue-stage .dialogue-caption{font-size:12px;padding:6px 10px}
+ body.captain-hud .dialogue-stage .dialogue-words{line-height:1.48}
+ .dialogue-stage.has-options .dialogue-sheet{row-gap:6px;padding-bottom:14px}
+ body.captain-hud .dialogue-stage.has-options .dialogue-words{font-size:14px;max-height:32dvh}
+ .dialogue-stage .dialogue-tip{font-size:12px}
+ body.captain-hud .dialogue-stage .dialogue-next{min-height:40px;min-width:43px}
+ .dialogue-stage .dialogue-next svg.page-cue{width:30px}
+ body.captain-hud .dialogue-stage .dialogue-options button{font-size:12px;min-height:39px;padding:5px 11px 5px 7px;border-radius:8px!important}
+ #morning-box.meeting-dialogue .dialogue-event-art{top:60%;width:min(22vw,44cqh);border-width:3px}
+ #morning-box.meeting-dialogue .event-actions button{min-height:46px;margin:0}
+ .dialogue-stage .dialogue-options button:after{right:5px}
+ .dialogue-stage.illustrated{--plate-top:max(calc(var(--safe-t) + 38px),46px)}
+}

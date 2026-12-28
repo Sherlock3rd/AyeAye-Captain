@@ -1,1 +1,1 @@
-/* Build injects DeckPortArt from assets/harbor; keep a single source for artwork. */
+/* build-decks injects DeckPortArt from the shared illustration catalogue. */

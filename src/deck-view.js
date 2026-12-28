@@ -9,7 +9,7 @@ try{
 }catch(error){$('failure').hidden=false;window.DeckLoading?.fail('当前浏览器无法启动 3D 画面，请启用硬件加速后重试。');return}
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-300,300,190,-190,.1,5000);
 const cameraDirector=DeckCameraDirector(camera);
-const world=StackShip.create(scene),sea=deckWater(scene);
+const world=StackShip.create(scene),tracks=DeckWake(scene),sea=deckWater(scene,tracks);
 const flooding=DeckFlood.create((x,y)=>StackShip.slice(y).beam(x));
 const {modules,state:flood}=flooding;
 const motion=DeckMotion.create(),wind=DeckWind.create(),talk=DeckTalk.create(DeckLines);
@@ -29,11 +29,39 @@ for(let k=0;k<3;k++){
   }
 }
 function lights(parent){
-  parent.add(new T.HemisphereLight(0xfff6ea,0xb1d9f8,1.86));
-  const sun=new T.DirectionalLight(0xffedc9,2.03);sun.position.set(-260,530,330);parent.add(sun);
-  const rim=new T.DirectionalLight(0xfff9ed,1.05);rim.position.set(230,190,-440);parent.add(rim);
+  const sky=new T.HemisphereLight(0xfff6ea,0xb1d9f8,1.86);
+  const sun=new T.DirectionalLight(0xffedc9,2.03),rim=new T.DirectionalLight(0xfff9ed,1.05);
+  sun.position.set(-260,530,330);rim.position.set(230,190,-440);parent.add(sky,sun,sun.target,rim);
+  const original=sun.position.clone(),target=new T.Vector3(),shadow=sun.shadow;
+  shadow.autoUpdate=false;
+  const pixels=Math.min(renderer.capabilities.maxTextureSize,2048);shadow.mapSize.set(pixels,pixels);
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  Object.assign(shadow.camera,{left:-820,right:820,top:820,bottom:-820,near:80,far:2900});
+  shadow.camera.updateProjectionMatrix();shadow.bias=-.00021;shadow.normalBias=.65;
+  let frameKey=null;
+  return (s,port,buildings)=>{
+    // Rebuild the static map only on a change of berth or cutaway.
+    if(!port){
+      if(frameKey!==null){
+        renderer.shadowMap.enabled=sun.castShadow=false;sun.position.copy(original);sun.target.position.set(0,0,0);
+        sky.color.set(0xfff6ea);sun.color.set(0xffedc9);frameKey=null;
+      }
+      return;
+    }
+    const day=s.daylight??1;
+    sky.intensity=.61+.88*day;sky.color.set(0xa7c9ff).lerp(new T.Color(0xd2ecff),day);
+    sun.intensity=.27+2.98*day;sun.color.set(0x7ca3ff).lerp(new T.Color(0xffebc7),day);
+    rim.intensity=.13+.39*day;
+    const key=port+'-'+s.heading+'-'+s.north+'-'+s.east+'-'+buildings.map(b=>+b.open).join('');
+    if(key===frameKey)return;
+    frameKey=key;renderer.shadowMap.enabled=sun.castShadow=true;
+    const town=islandsView.entries.find(e=>e.island.port===port).town;
+    town.localToWorld(target.set(-50,0,110));sun.target.position.copy(target);
+    sun.position.copy(town.localToWorld(target.set(-905,1260,720)));
+    shadow.needsUpdate=true;
+  };
 }
-lights(scene);
+const lightPort=lights(scene);
 const D=DeckRoutes.DECKS;
 function clearance(k,x){
   if(k===-1)return [x>119&&x<136?-6:-28,28];
@@ -60,7 +88,7 @@ function fire(shots){
   flash(DeckOrders.labels[shots[0].ammo]+' · '+shots.length+' 门开火');
 }
 const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onVolley:fire,pay:life.change});
-const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world);
+const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world,tracks);
 const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:(id,kind,...args)=>{if(kind!=='sighted')talk.speak(id,kind,...args)},onEvent:flash,
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
@@ -124,12 +152,18 @@ function manifest(group){
 $('other-watch').onclick=()=>manifest(1-watch);
 $('aboard').textContent=sim.crew.filter(c=>!c.ashore).length+' 人';
 manifest(0);
-let w,h,clock=0,selected=captain.id,mode='ship',follow=false,paused=false,cardCamera=null;
+let w,h,viewportChanged=false,clock=0,selected=captain.id,mode='ship',follow=false,paused=false,cardCamera=null;
 let cameraRevision=0;
 let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
-const feet=p=>{const v=new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);return motion.state.shipId==='cutter2'?cutter.point(v):v;};
+const feet=p=>{
+  const v=new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
+  if(motion.state.shipId!=='cutter2')return v;
+  cutter.point(v);
+  if(p.id===7&&p.deck===-1)v.z+=23*clamp((118-p.x)/22,0,1);
+  return v;
+};
 const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
@@ -152,6 +186,7 @@ function resize(){
   fold('helm',true);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.setSize(w,h,false);
+  viewportChanged=true;
 }
 addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
 const isSolo=()=>Number.isInteger(+mode);
@@ -360,13 +395,22 @@ function cameraFrame(dt,snap){
   }
   world.door.visible=!(cabinOpen&&s>-.2);
   world.rig.visible=boat&&!duel.locked()&&!combat.melee;
+  const compactHull=motion.state.shipId==='cutter2';
   const hh=section?327:boat?286:split?143+gap*2:(k===2?92:146);
   const ll=boat?558:515;
   const width=reserve?(boat?532:510)*abs(c)+101*abs(s)+5:ll*abs(c)+145*abs(s)+12;
   const height=hh*u+(ll*(boat?.73:.82)*abs(s)+106*abs(c))*v+10;
   const fit=max(.1,min(max(100,spaceX)/max(width,320),spaceY/height));
   let framing=null;
-  if(motion.state.fteOcean){const chase=!['helm','handover'].includes(motion.state.fteStage);const portrait=w<700;framing={x:chase?150:305,y:-8,z:chase?45:0,fit:Math.min((w-(portrait?30:helmOpen?280:100))/(chase?1100:320),(h-280)/(chase?650:260)),dx:portrait?0:helmOpen?80:0,dy:portrait&&helmOpen?-120:25};}
+  if(compactHull&&boat&&!follow){
+    framing={x:310,y:8,z:0,fit:Math.max(.25,Math.min(spaceX/304,spaceY/251)),dx:0,dy:7};
+  }
+  if(motion.state.fteOcean){
+    const chase=!['helm','handover'].includes(motion.state.fteStage),portrait=w<700;
+    framing={x:chase?150:305,y:chase?-8:12,z:chase?45:0,
+      fit:Math.min((w-(portrait?30:helmOpen?280:100))/(chase?1100:320),Math.max(h*.48,h-280)/(chase?650:266)),
+      dx:portrait?0:helmOpen?80:0,dy:portrait&&helmOpen?-120:chase?25:-13};
+  }
   const cards=living.routine.social.state.active;
   if(cardCamera&&cards?.captain){
     const a=sim.crew[cards.actors[0]],b=sim.crew[cards.actors[1]];
@@ -487,7 +531,7 @@ function advance(step){
     if(fte?.atSea()){
       clock+=step;const turn=walk(step);sim.update(step);
       helm.update(step,turn,s,false,null);s.heading=steering.heading;s.turnRate=steering.rate;
-      wind.update(step,s,false);ships.update(step);orders.update(step);motion.update(step,1,wind.state);
+      wind.update(step,s,false);ships.update(step);orders.update(step);motion.update(step,1,wind.state);current.update(s);
       talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);fte.update(step);return;
     }
     fte?.update(step);
@@ -537,7 +581,8 @@ function advance(step){
     voyage.update(step);
     living.update(step);pets.update(step,{danger:combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet,speak:talk.speak});
     journal.update();ports.update();
-    if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);
+    if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,
+      !orders.state.battle&&!duel.all.some(q=>q.state.active&&!q.state.result)&&ports.state.phase==='sailing');
   }
 }
 function frame(dt,snap=false){
@@ -571,28 +616,78 @@ function frame(dt,snap=false){
   s.enemyLampSpill=duel.all.filter(d=>d.state.active&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
   s.trafficWakes=[...voyage.state.ships.filter(q=>q.status==='patrol'),...duel.all.filter(d=>d.state!==combat&&d.state.active).map(d=>({...d.state.foe,id:d.state.worldId||'combat-'+duel.all.indexOf(d),wake:d.state.result==='sunk'?Math.max(0,1-d.state.after/4):1}))];sea(s,mode!=='ship'&&!flood.sinking,flood.sink,yaw,combat);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
-  cameraFrame(dt,snap);fx.draw(step,modules,flood,s,mode);
+  cameraFrame(dt,snap||(viewportChanged&&!!document.querySelector('dialog[open]')));
+  viewportChanged=false;
+  fx.draw(step,modules,flood,s,mode);
   peopleFrame();gear.draw(clock,sim.crew,tasks,modules,wind.state,mode);
   world.anchor.haulProgress=Math.max(0,...tasks.filter(t=>t.kind==='patch'&&t.x>430&&t.z>0).map(t=>t.progress||0));
   duty.draw(clock,sim.crew,tasks,orders.state,s);
-  for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering);
+  s.helmOwner=steering.owner;s.helmRudder=steering.rudder;
+  for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering,s.shipId==='cutter2'?cutter.wheel:null);
   salvo.draw(step,mode);
   duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
   living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);petView.draw(mode);
   for(const c of sim.crew){const b=document.querySelector('#team [data-id="'+c.id+'"]');if(b)b.disabled=!!c.ashore;}
-  hud.draw();portView.draw();islandsView.draw(mode);
+  hud.draw();portView.draw();islandsView.draw(mode,fte.harborShips());
+  cutter.draw(s);
   current.draw(s,combat,channel,mode,flood.sink);
+  lightPort(s,ports.state.docked,islandsView.buildings);
   updateHud();instruments();
   bridge.draw(step);
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   const cameraOwner=ports.state.docked?'harbor:'+ports.state.docked:living.fishing.stats.active?'fishing:'+(living.fishing.stats.phase==='landed'):cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result),dt,{modal:!!document.querySelector('dialog[open]'),harbor:!!ports.state.docked});
-  camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();s.helmOwner=steering.owner;s.helmRudder=steering.rudder;cutter.draw(s);fte?.controls();renderer.render(scene,camera);
+  camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();
+  // Use a separate camera for the dialogue backdrop so picking and helm
+  // control still use the player's own view when the paper is dismissed.
+  const marker=fte?.atSea()&&document.getElementById('fte-briefing').open
+    ?document.getElementById('dialogue-indicator'):null;
+  renderer.render(scene,marker?briefingCamera(marker):camera);
+}
+const dialogueCamera=new T.OrthographicCamera(),dialogueHead=new T.Vector3();
+function briefingCamera(marker){
+ const portrait=w<h,cam=dialogueCamera;
+ cam.copy(camera,false);
+ const cutterClose=['helm','handover'].includes(fte.state.stage);
+ if(cutterClose){
+  // In short landscape windows the helm controls normally reserve most
+  // of the height. The paused scene can use the space above the sheet.
+  const fit=portrait?min(w/417,h/576):min(w/495,h/388);
+  cam.zoom=fit*(cam.right-cam.left)/w;
+ }else if(portrait)cam.zoom*=.82;
+ const dx=(cam.right-cam.left)*(portrait ? .145 : .095)/cam.zoom;
+ const dy=(cam.top-cam.bottom)*(portrait ? .28 : .148)/cam.zoom;
+ // Keep the cutter in the same place when the underlying gameplay view
+ // has just made space for its controls.
+ if(cutterClose){
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  const ship=cutter.root.localToWorld(dialogueHead.set(305,-6,0)).project(cam);
+  const left=ship.x*(cam.right-cam.left)/(2*cam.zoom);
+  const up=ship.y*(cam.top-cam.bottom)/(2*cam.zoom);
+  cam.left+=left;cam.right+=left;cam.bottom+=up;cam.top+=up;
+ }
+ cam.left-=dx;cam.right-=dx;cam.bottom-=dy;cam.top-=dy;
+ cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ const actor=sailors[Number(marker.dataset.actorId)];
+ marker.hidden=true;
+ if(actor?.root.visible){
+  const p=actor.parts.body.localToWorld(dialogueHead.set(0,25,0)).project(cam);
+  const x=(p.x+1)*w/2,y=(1-p.y)*h/2-7;
+  if(Math.abs(p.z)<=1&&x>Math.max(28,w*(portrait ? .40 : .33))&&x<w-30&&y>58&&y<h*.60){
+   marker.style.left=x+'px';marker.style.top=y+'px';marker.hidden=false;
+  }
+ }
+ return cam;
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
 function hit(x,y){
   ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera);
   localRay.copy(ray.ray).applyMatrix4(inverseRoot);
+  if(motion.state.shipId==='cutter2'){
+    plane.constant=-cutter.deck-.6;
+    const p=localRay.intersectPlane(plane,new T.Vector3());
+    return p&&cutter.deckHit(p);
+  }
   if(mode==='section'&&abs(cos(yaw))>.18){
     const p=localRay.intersectPlane(new T.Plane(new T.Vector3(0,0,1),0),new T.Vector3());
     if(!p)return;
@@ -629,8 +724,8 @@ function tap(x,y){
     const hit=ray.intersectObject(world.root,true).find(h=>visible(h.object));
     let o=hit?.object;while(o){if(o===world.capstan){$('quick-anchor').click();return}o=o.parent;}
   }
-  if(isCloseView()&&world.wheel.visible){
-    const screen=project(world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)));
+  if(isCloseView()&&(cutter.root.visible||world.wheel.visible)){
+    const screen=project(cutter.root.visible?cutter.wheel.position:world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)));
     if(Math.hypot(x-screen.x,y-screen.y)<max(11,9*scale)){
       if(!steering.engaged&&!steering.approaching)toggleHelm();
       else select(captain.id,true);
@@ -950,7 +1045,7 @@ window.DeckDemo={checkpoint,cutter,fte,ships,shipView,world,sim,view,cameraDirec
   get steering(){return steering},get orders(){return orders.state},get salvo(){return salvo.state},
   get duel(){return combat},get rate(){return battle.speed},get fittings(){return systems.parts},
   get navigation(){return channel.state},get spray(){return current.stats},get guns(){return DeckGuns.ship},
-  get wheel(){return project(world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)))},
+  get wheel(){return project(cutter.root.visible?cutter.wheel.position:world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)))},
   get sailing(){return motion.state},get damage(){return damage.state},
   get flood(){return flood},get modules(){return modules},get rescue(){return rescue.state},
   get wind(){return wind.state},get speech(){return talk.active},get speechVisible(){return speechView.shown},say:(id,kind,text)=>talk.speak(id,kind,text),clearSpeech:()=>talk.cancel(),get log(){return talk.log},

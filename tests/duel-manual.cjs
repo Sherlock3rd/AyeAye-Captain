@@ -25,14 +25,25 @@ fs.mkdirSync(artifacts,{recursive:true});
     assert.equal(await sel('#person option').count(),17);
     assert.equal(await sel('#total').innerText(),'1–24 / '+total+' 句');
     assert.ok(await tab.evaluate(()=>Array.from(document.images).length>=7&&[...document.images].every(i=>i.complete&&i.naturalWidth>1000)));
+    const pictures=await sel('figure img').count();assert.ok(pictures>=13);
+    for(const text of ['双港实景','外岛总览','船体与破浪']){
+      const target=await sel('nav a').filter({hasText:text}).getAttribute('href');
+      assert.ok(await sel(target).count(),text);
+    }
     assert.equal(await sel('nav a').first().evaluate(el=>el.href),game);
     assert.ok(await tab.evaluate(()=>Array.from(document.querySelectorAll('nav a[href^="#"]')).every(n=>!!document.querySelector(n.hash))));
     for(const c of crew){
       await sel('#person').selectOption(c.name);
       assert.ok((await sel('#bio').innerText()).includes('瞄准 '+c.aim));
-      assert.equal(await sel('#total').innerText(),'1–24 / '+Object.values(c.lines).flat().length+' 句');
+      assert.equal(Object.values(c.lines).flat().length,1000);
+      assert.equal(await sel('#total').innerText(),'1–24 / 1000 句');
     }
     await sel('#person').selectOption('砚青');
+    await sel('#topic').selectOption('coast-black-tower');
+    const tower=crew.find(c=>c.name==='砚青').lines['coast-black-tower'];
+    assert.equal(await sel('#results article').count(),tower.length);
+    const report=await sel('#results').innerText();
+    assert.ok(report.includes('望见黑塔岛')&&tower.every(q=>report.includes(q)));
     await sel('#topic').selectOption('refit');
     await sel('#find').fill('木刺');
     assert.equal(await sel('#results article').count(),1);
@@ -52,15 +63,24 @@ fs.mkdirSync(artifacts,{recursive:true});
     await tab.waitForFunction(()=>window.DeckDemo?.stats.triangles>0);
     assert.equal(tab.url(),game);
     assert.equal(await tab.evaluate(()=>DeckDemo.sim.crew.length),16);
+    // A new player begins at the wheel. Enter the independent harbour
+    // sandbox before checking menus that only exist after landing.
+    await sel('#fte-briefing').waitFor({state:'visible'});assert.equal(await tab.evaluate(()=>DeckDemo.ships.state.current),'cutter2');
+    const sandbox=new URL(game);sandbox.searchParams.set('sandbox','1');
+    await tab.goto(sandbox.href,{timeout:150000,waitUntil:'domcontentloaded'});
+    await tab.waitForFunction(()=>window.DeckDemo?.ports.state.docked==='a');
+    await sel('#game-loading').waitFor({state:'hidden'});
     await sel('#shore-recall').click();await tab.evaluate(()=>DeckDemo.advance(110));
     await sel('#debug-toggle').click();await sel('#help').click();
     assert.equal(await sel('#manual-guide').isVisible(),Boolean(base));
     if(base)assert.equal(await sel('#manual-guide').evaluate(el=>el.href),book);
+    assert.equal(await sel('#manual-gallery').isVisible(),Boolean(base));
+    if(base)assert.equal(await sel('#manual-gallery').evaluate(el=>el.href),new URL('fte.html#gallery',game).href);
     await sel('#manual-close').click();assert.ok(await sel('#manual').isHidden());
     await sel('#debug-close').click();await sel('#routine-open').click();
     assert.ok(await sel('#routine-panel').isVisible());assert.equal(await sel('#log-open,#journal').count(),0);
     await tab.screenshot({path:path.join(artifacts,(base?'live':'duel')+'-mobile-crew.png')});
     assert.deepEqual(errors,[]);
-    console.log('Handbook & game OK',base?'Pages':'offline',crew.length,'crew,',total,'lines, 9 screenshots, desktop + mobile');
+    console.log('Handbook & game OK',base?'Pages':'offline',crew.length,'crew,',total,'lines,',pictures,'screenshots, desktop + mobile');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

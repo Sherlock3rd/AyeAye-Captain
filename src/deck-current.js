@@ -3,8 +3,8 @@
 window.DeckCurrent=(()=>{
 'use strict';
 const T=THREE,{sin,cos,max,min,abs,hypot,floor,PI}=Math;
-const {random}=DeckChannel,{rad,offset,local,clamp}=DeckTactics;
-function create(scene,world){
+const {random}=DeckChannel,{rad,local,clamp}=DeckTactics;
+function create(scene,world,tracks){
   const particles=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),3200);
   const air=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({
     transparent:true,opacity:.79,depthWrite:false}),120);
@@ -17,8 +17,8 @@ function create(scene,world){
   }
   particles.name='Breakers and landmarks';air.name='Wind streamers';
   const o=new T.Object3D(),color=new T.Color(),point=new T.Vector3();
-  const wake=[],stats={foam:0,trail:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0};
-  let n=0,a=0,rockCount=0,last=-10;
+  const stats={foam:0,trail:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0};
+  let n=0,a=0,rockCount=0;
   function put(x,y,z,w,h,d,c,angle=0,roll=0,stream=false){
     const mesh=stream?air:particles;
     if(min(w,h,d)<.08||(stream?a:n)>=mesh.instanceMatrix.count)return;
@@ -26,71 +26,70 @@ function create(scene,world){
     o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,angle,roll);
     o.updateMatrix();mesh.setMatrixAt(index,o.matrix);mesh.setColorAt(index,color.set(c));
   }
-  function update(s){
-    if(s.travel-last>8.2&&s.speed>.36){
-      wake.push({...offset(s,-154,0),heading:s.heading,time:s.time,power:min(1,s.speed/7.2),sea:s.roughness});
-      last=s.travel;
-    }
-    while(wake.length&&(s.time-wake[0].time>13||wake.length>72))wake.shift();
-  }
-  function surface(s,x,z){return DeckWaves.surface(s,x,z)}
-  function rollers(s,r){
-    const t=s.time;
-    const rough=s.roughness,wind=sin((s.wind?.bearing??0)*rad);
-    // Wave height relative to the pitching bow drives pulses of spray.
-    // The lee bow sheds a wider sheet. A slow ship throws much less water.
-    const contact=surface(s,485,0)+72-s.heave-175*sin(s.pitch);
-    const slam=clamp(.45+contact/23,0,1);
-    const way=r**1.31;
+  function update(s){tracks.update(s)}
+  const surface=(s,x,z)=>DeckWaves.surface(s,x,z);
+  function rollers(s,ship,r,enemy=false){
+    const water=DeckWaterline.profile(ship,enemy);
+    const center=enemy?local(s,ship):{x:0,z:0};
+    if(enemy&&hypot(center.x,center.z)>1800)return;
+    const dir=(ship.heading-s.heading)*rad,c=cos(dir),sn=sin(dir),t=s.time;
+    const bx=310+center.x,bz=center.z;
+    const size=.32+water.scale*.68,rough=s.roughness,wind=sin((s.wind?.bearing??0)*rad-dir);
+    const {bow,beam,length}=water,plane=surface(s,bx+bow*c,bz+bow*sn);
+    const contact=plane+72-(ship.heave||0)-bow*sin(ship.pitch||0);
+    const slam=clamp(.47+contact/(23*size),0,1);
+    const way=r**1.17,turn=clamp((ship.turnRate||ship.rate||0)/22,-1,1);
+    const emit=(x,z,h,w,d,dy,color,angle,pitch=0)=>{
+      const X=bx+c*x-sn*z,Z=bz+c*z+sn*x;
+      put(X,surface(s,X,Z)+h,Z,w,dy,d,color,angle-dir,pitch);
+    };
+    if(!enemy)Object.assign(stats,{bow:310+bow,stern:310+water.aft,beam:water.width,ship:water.type,contact});
     for(const side of [-1,1]){
-      const blow=1-.29*side*wind*rough;
-      const load=rough*(.41+.86*slam)*blow;
-      const spray=(3.2+22*load+8*s.squall)*way;
-      stats.sprayHeight=max(stats.sprayHeight,spray);
-      const drops=Math.ceil(way*(21+32*load));
-      // Start at the actual immersed bow. At a standstill the moving bow
-      // fan is gone, leaving only the shader's small waterline disturbance.
+      const blow=1-.3*side*wind*rough+.14*side*turn;
+      const load=(rough*(.35+.9*slam)+.35*(s.squall||0))*blow;
+      const spray=(4.7+24*load+4*slam*rough)*way*size;
+      if(!enemy)stats.sprayHeight=max(stats.sprayHeight,spray);
+      const drops=Math.ceil(way*(enemy?20:36+39*load));
       for(let i=0;i<drops;i++){
         const seed=i*2.751+side*.413;
-        const u=(i*.618+t*(1.62+.45*r-.61*rough))%1;
-        const x=494-u*(37+42*r+37*load)+cos(seed)*4;
-        const z=side*(10+u*(39+32*r+37*load)+sin(seed)*u*(6+20*load));
-        const y=surface(s,x,z),m=(1-u)*r;
-        const h=4*u*(1-u)*spray*(.36+.82*abs(cos(seed*3)));
-        const c=i%5?0xd4fbff:0x80e6f6;
-        put(x,y+1+h,z,m*(5+load*4),1+m*(1+load*4),m*(4+3*load),c,side*.41,-h*.026);
-        if(load>.22&&i%2===0)put(x+3,y+2+h*1.42,z+side*8,m*3,3*m,m*3,0xffffff,seed);
+        const u=(i*.61803+t*(1.51+.44*r-.52*rough)+.15*(side+1))%1;
+        const x=bow+size*(2.8+cos(seed)*3.8-u*(20+30*r+23*load));
+        const z=side*(max(beam(x),3*size)+size*(1.8+u*(17+27*r+29*load)+sin(seed)*u*(9+12*load)));
+        const k=(1-u)*r*size;
+        const h=4*u*(1-u)*spray*(.38+.81*abs(cos(seed*3)));
+        const chip=k*(.36+.46*abs(sin(seed)));
+        emit(x,z,1+h,chip*(3.1+load*2),chip*(2.7+1.7*load),.5+chip*(1.4+load*1.45),i%4?0xd4fbff:0x80e6f6,side*.58,-h*.018);
+        if(load>.23&&i%2===0)emit(x+2,z+side*6,2+h*1.36,k*2.6,k*2.6,3*k,0xffffff,seed);
       }
-      // Bright lip of churn along each side, fed by the bow fan.
-      for(let i=0;i<74;i++){
-        const u=(i*.618+s.travel*.00264)%1;
-        const x=475-u*350;
-        const beam=StackShip.slice(-68).beam(x);
-        const z=side*(beam+3+sin(t*2+i*3.24)*3+random(i)*9);
-        const y=surface(s,x,z);
-        const k=r*(.73+.48*load)*(1-u*.58)*(.66+.34*sin(t*4+i));
-        put(x,y+1.3,z,4+k*12,1.2+k,1.5+5*k,i%3?0x8be6f1:0xe2fffc,side*.17);
+      const count=enemy?31:Math.ceil(46+length*.091);
+      for(let i=0;i<count;i++){
+        const u=(i*.61803+(enemy?t*ship.speed*5.4:s.travel)/length)%1;
+        const x=bow-u*length;
+        const k=r*(.75+.4*load)*(1-u*.44)*(.72+.28*sin(t*4+i));
+        const z=side*(beam(x)+size*(2.4+sin(t*2+i*3.24)*2.2+random(i)*7+4*u*k)+side*turn*5*u);
+        emit(x,z,1.2,(2.1+k*7.8)*size,(1.3+3*k)*size,.75+k,i%4?0x46b7cd:0xd7f8eb,side*(u<.23?.52:.07));
       }
     }
   }
   function foam(s){
-    for(const [i,q] of wake.entries()){
-      const age=s.time-q.time,intensity=q.power*(1-age/13)**(1.12+q.sea*.75);
-      const p=local(s,q),h=(q.heading-s.heading)*rad;
-      const c=cos(h),t=sin(h);
+    const history=tracks?.tracks.get('player')||[];
+    for(const q of history){
+      const age=s.time-q.time,intensity=q.speed*max(0,1-age/12)**(1.45+q.sea*.8);
+      if(intensity<.065)continue;
+      const p=local(s,q),a=q.heading-s.heading*rad,c=cos(a),sn=sin(a),scale=.5+q.size*.5;
       for(const side of [-1,1]){
-        for(let j=0;j<4;j++){
-          const seed=q.time*6.314+side*2.47+j*8.73;
-          const blade=side*(j===3?14+10*sin(seed):35+age*(4+q.power*4+q.sea*4)+sin(seed)*(6+10*q.sea));
-          const x=310+p.x-blade*t+cos(seed)*9,z=p.z+blade*c;
-          const y=surface(s,x,z);
-          const k=intensity*(.61+.39*sin(age*4+seed));
-          const col=k>.65?0xe1ffff:k>.4?0xa3edf5:k>.21?0x67d6df:0x54b9c8;
-          put(x,y+1.55,z,4+24*k,2*k+1,9*k,col,-h+side*.26);
+        for(let j=0;j<3;j++){
+          const seed=q.distance*.61+side*2.47+j*8.73;
+          const blade=side*(j===2?q.width*(.48+.44*sin(seed)):q.width+age*(3.4+q.speed*6+q.sea*3)*scale+sin(seed)*(5+8*q.sea));
+          const x=310+p.x-blade*sn+cos(seed)*5,z=p.z+blade*c;
+          const k=intensity*(.59+.41*sin(age*3+seed))*scale;
+          if(k<.11||sin(seed*4.1)<-.29)continue;
+          const col=k>.64?0xbfede7:k>.41?0x67ccd3:k>.28?0x3aa7b9:0x217689;
+          put(x,surface(s,x,z)+1.68,z,1.1+4.4*k,.55+k*.85,3.8*k,col,-a+side*.19+sin(seed)*.67);
         }
       }
     }
-    stats.trail=wake.length;
+    stats.trail=history.length;
   }
   function lines(s,r){
     const angle=(s.wind?.bearing??225)*rad;
@@ -103,7 +102,7 @@ function create(scene,world){
     // Short telltales start on the leeches and stay attached to the
     // yardarms. Only a gale can tear longer streaks away from the cloth.
     for(const [i,yard] of (s.wind?.yards||[]).entries()){
-      if(s.gear?.[yard.id]?.hp===0)continue;
+      if(s.gear?.[yard.id]?.hp===0||(s.shipMasts&&!s.shipMasts.includes(yard.id)))continue;
       const h=[137,119,111][i],span=[80,63,45][i],angle=yard.angle*rad;
       for(const side of [-1,1])for(let j=0;j<(gust>.38?2:1);j++){
         const seed=(i*6+j)*1.428+side*.33;
@@ -111,7 +110,10 @@ function create(scene,world){
         const y=h+side*.035*span-2-j*19+sin(s.time*3+seed)*.8;
         const sx=yard.x+side*sin(angle)*(span*.96-j*2);
         const sz=-10+side*cos(angle)*(span*.96-j*2);
-        point.set(sx,y,sz).applyMatrix4(world.root.matrixWorld);
+        if(s.shipId==='cutter2'){
+          point.copy(world.cutter.tips[side<0?0:1]);point.y-=j*4;
+        }else point.set(sx,y,sz);
+        point.applyMatrix4(world.root.matrixWorld);
         const length=(5+4*r+34*gust)*strength*(.75+.25*sin(u*PI));
         stats.windLength=max(stats.windLength,length);
         for(let p=0;p<2;p++){
@@ -186,14 +188,19 @@ function create(scene,world){
   function draw(s,d,channel,mode,sink){
     n=a=rockCount=0;
     particles.visible=air.visible=reefRocks.visible=false;
-    Object.assign(stats,{foam:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0});
+    Object.assign(stats,{foam:0,trail:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0,trafficFoam:0});
     if(mode!=='ship')return;
-    const r=min(1,s.speed/7.2)*max(0,1-sink*3);
-    if(r>.045&&s.shipId!=='cutter2')rollers(s,r);
-    if(s.shipId!=='cutter2')foam(s);stats.foam=n;
+    const r=min(1,s.speed/9.6)*max(0,1-sink*3);
+    if(r>.032)rollers(s,s,r);
+    foam(s);stats.foam=n;
+    for(const ship of [...(s.trafficWakes||[]),...(d.active&&d.result!=='sunk'?[d.foe]:[])]){
+      const speed=min(1,(ship.speed||0)/8.5)*(ship.wake??1);
+      if(speed>.035)rollers(s,ship,speed,true);
+    }
+    stats.trafficFoam=n-stats.foam;
     if(!d.melee&&d.phase!=='grapple')lines(s,r);
     stats.streaks=a;
-    if(!s.fteOcean){landmarks(s,d);for(const q of channel.state.reefs)rock(s,q);}
+    if(!s.fteOcean){if(!s.docked)landmarks(s,d);for(const q of channel.state.reefs)rock(s,q);}
     for(const m of [particles,air,reefRocks]){
       m.count=m===reefRocks?rockCount:m===air?a:n;m.visible=!!m.count;
       if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}

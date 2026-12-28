@@ -1,7 +1,16 @@
 // Orthographic sea. Geometry, foam and lighting share the hull's local coordinates.
-window.deckWater=function(scene){
-  const T=THREE,foamRibbons=DeckWake(scene);
+window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
+  const T=THREE;
+  // One radial texture row per island keeps shoals on the same coastline
+  // as the chart and the ground, including the reversed eastern port.
+  const islands=DeckWorld.islands,N=256,strip=new Uint8Array(islands.length*N);
+  islands.forEach((island,row)=>{
+    for(let i=0;i<N;i++)strip[row*N+i]=Math.round(255*DeckWorld.coast(island,2*Math.PI*i/N));
+  });
+  const coasts=new T.DataTexture(strip,N,islands.length,T.RedFormat,T.UnsignedByteType);
+  coasts.wrapS=T.RepeatWrapping;coasts.magFilter=coasts.minFilter=T.LinearFilter;coasts.needsUpdate=true;
   const u={
+    coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
     daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},
     track:{value:new T.Vector4()},curve:{value:0},
@@ -37,6 +46,8 @@ window.deckWater=function(scene){
       }`,
     fragmentShader:`
       uniform float clock,drift,run,rough,wake,curve,daylight;uniform vec2 hullScale;
+      uniform sampler2D coast;
+      uniform vec4 bays[5];
       uniform vec4 lampSpill[8];
       uniform vec4 track;
       uniform vec4 vessels[12];
@@ -71,6 +82,26 @@ window.deckWater=function(scene){
         float cap=step(1.27-.59*rough,swell.x+.36*(rip-.42)+.24*swell.y)*step(.40,rip)*rough;
         vec3 foamTint=mix(vec3(.74,1.,.95),vec3(.63,.846,.89),rough);
         sea=mix(sea,foamTint,cap*(.32+.49*rip));
+        // A shallow jade shelf darkens over submerged stone. Thin parallel
+        // fronts wash in on the beach but leave open shipping lanes clear.
+        for(int i=0;i<5;i++){
+         vec4 b=bays[i];
+         if(b.z==0.)break;
+         vec2 delta=q-b.xy;
+         float range=length(delta),radius=abs(b.z);
+         if(range>radius+275.)continue;
+         vec2 local=mat2(track.z,track.w,-track.w,track.z)*delta*sign(b.z);
+         float angle=atan(local.y,local.x)/6.2831853+.001953125;
+         float offshore=range-radius*texture2D(coast,vec2(angle,b.w)).r;
+         float d=offshore+9.*(rip-.5)+3.*swell.x;
+         float shoal=1.-smoothstep(0.,260.,d);
+         vec3 jade=mix(vec3(.045,.53,.63),vec3(.18,.83,.76),.52*tide+.48*tone);
+         jade=mix(jade,vec3(.72,.94,.78),.53*(1.-smoothstep(2.,50.,d)));
+         sea=mix(sea,jade,shoal*(.94-.41*rough));
+         float wash=(1.-smoothstep(1.,10.,abs(d-8.-4.*sin(t*1.7+angle*26.))))*.93;
+         float surge=(1.-smoothstep(1.,6.,abs(d-32.-7.*cos(t*1.13+angle*14.))))*.57;
+         sea=mix(sea,vec3(.9,1.,.95),max(wash,surge)*smoothstep(.32,.79,rip));
+        }
         vec2 originalQ=q;q=(q-vec2(310.,0.))/hullScale+vec2(310.,0.);
         float side=abs(q.y);
         float dx=clamp(q.x,164.,404.);
@@ -112,7 +143,8 @@ window.deckWater=function(scene){
           vec4 lamp=lampSpill[i];
           float distanceToLight=length(q-lamp.xy);
           float glow=exp(-pow(distanceToLight/max(lamp.w,1.),2.)*2.4)*lamp.z;
-          sea+=vec3(.26,.14,.045)*glow*(.72+.28*rip);
+          float reflection=.35+.36*rip+.46*smoothstep(.42,.78,tide*rip+.24*tone);
+          sea+=vec3(.33,.16,.049)*glow*reflection;
         }
         gl_FragColor=vec4(sea,1.);
       }`
@@ -158,11 +190,29 @@ window.deckWater=function(scene){
   return (state,inspect=false,sink=0,yaw=0,duel)=>{
     u.daylight.value=state.daylight??1;
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
-    u.lampSpill.value.forEach((v,i)=>v.fromArray(spills[i]||[0,0,0,1]));
     u.clock.value=state.time;
     const bearing=state.heading*Math.PI/180;
     u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));
-    u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-(state.time-(u.last??0))*.84));
+    const nearest=state.fteOcean?[]:islands.map((q,i)=>({q,i,n:q.north-state.north,e:q.east-state.east}))
+      .filter(v=>Math.hypot(v.n,v.e)<v.q.r+2900).sort((a,b)=>Math.hypot(a.n,a.e)-a.q.r-Math.hypot(b.n,b.e)+b.q.r);
+    const near=nearest.find(v=>v.q.port&&Math.hypot(v.n,v.e)<v.q.r+1200);
+    if(near&&u.daylight.value<.62){
+      const {n,e,q}=near,c=Math.cos(bearing),sn=Math.sin(bearing),sign=q.port==='b'?-1:1;
+      const quayZ=DeckHarborGeometry.layout(q.port).quayZ,dim=1.27*(.62-u.daylight.value);
+      const lights=q.port==='a'?[[-625,quayZ],[-315,quayZ],[-120,quayZ],[139,quayZ]]:
+        [[-275,413],[-130,quayZ],[130,quayZ],[210,427]];
+      for(const [x,z]of lights){
+        const N=n+sign*x,E=e+sign*z;
+        spills.push([310+N*c+E*sn,E*c-N*sn,dim,138]);
+      }
+    }
+    u.lampSpill.value.forEach((v,i)=>v.fromArray(spills[i]||[0,0,0,1]));
+    u.bays.value.forEach((v,i)=>{
+      if(!nearest[i]){v.set(0,0,0,0);return}
+      const {q,n,e,i:row}=nearest[i],c=Math.cos(bearing),sn=Math.sin(bearing);
+      v.set(310+n*c+e*sn,e*c-n*sn,q.port==='b'?-q.r:q.r,(row+.5)/islands.length);
+    });
+    u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-Math.max(0,state.time-(u.last??0))*.84));
     u.last=state.time;
     u.drift.value=state.travel;
     u.rough.value=state.roughness;
@@ -171,7 +221,9 @@ window.deckWater=function(scene){
     // In inspection views the outer sea is a backdrop. Only compartment
     // water occludes the deck, even when the ship rolls below a high crest.
     material.depthWrite=!inspect;
-    u.wake.value=Math.max(0,1-sink*3);u.hullScale.value.set(state.shipId==='cutter2'?.60:(state.shipScale?.[0]||1),state.shipId==='cutter2'?.68:1);
+    const profile=DeckWaterline.profile(state);
+    u.wake.value=Math.max(0,1-sink*3);
+    u.hullScale.value.set(profile.length/356,profile.width/48);
     const traffic=[...(state.trafficWakes||[])];
     if(duel?.active)traffic.push({...duel.foe,id:duel.worldId||'combat-main',wake:duel.result==='sunk'?Math.max(0,1-duel.after/4):1});
     u.vesselMotion.value.forEach(v=>v.set(0,0));

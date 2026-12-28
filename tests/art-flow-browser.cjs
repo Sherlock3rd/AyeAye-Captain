@@ -1,32 +1,38 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],report={checks:[]};page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);
+const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(exe)?exe:undefined,args:['--enable-unsafe-swiftshader']});
+const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],report={checks:[]};page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
 try{
- await page.goto(process.env.ART_URL||require('url').pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
+ const url=new URL(process.env.ART_URL||require('url').pathToFileURL(path.resolve('decks.html')));
+ url.searchParams.set('sandbox','1');
+ await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
+ await page.waitForFunction(()=>window.DeckDemo);
+ await page.locator('#game-loading').waitFor({state:'hidden'});
  await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.advance(35)});
  assert.equal(await page.locator('#team .character-art').count(),16);
  assert.ok(await page.evaluate(async()=>{for(const src of Object.values(DeckCharacterArt.urls)){const i=new Image();i.src=src;await i.decode();if(i.naturalWidth<1000)return false;}return [...document.querySelectorAll('#team .character-art')].every(e=>getComputedStyle(e).backgroundImage.startsWith('url("blob:'));}));
  await page.evaluate(()=>DeckLoading.show('正在准备船只与港口…',()=>new Promise(r=>setTimeout(r,500))));
  // Each new load is visibly covered before completion; invoke without awaiting its promise.
- await page.evaluate(()=>{DeckLoading.show('正在准备船只与港口…',()=>new Promise(r=>setTimeout(r,1200)));});await page.screenshot({path:'artifacts/v035-loading.png'});assert.ok(await page.locator('#game-loading').isVisible());await page.locator('#game-loading').waitFor({state:'hidden'});report.checks.push('加载原画、资源就绪淡出、重复加载');
+ await page.evaluate(()=>{DeckLoading.show('正在准备船只与港口…',()=>new Promise(r=>setTimeout(r,1200)));});await page.screenshot({path:'artifacts/v049-art-loading.png'});assert.ok(await page.locator('#game-loading').isVisible());await page.locator('#game-loading').waitFor({state:'hidden'});report.checks.push('加载原画、资源就绪淡出、重复加载');
  for(const port of ['a','b']){
   if(port==='b'){await page.evaluate(()=>{const d=DeckDemo;d.ports.state.docked='b';Object.assign(d.sailing,{north:DeckWorld.ports[1].north,east:DeckWorld.ports[1].east});d.advance(35)});}
   for(const key of ['board','market','crew','yard','story']){
    await page.evaluate(key=>{DeckDemo.shore.go(key);DeckDemo.advance(35)},key);
    assert.ok(await page.locator('#port-conversation').isVisible());assert.ok(await page.locator('#port-content').isHidden());assert.equal(await page.locator('#port-content button').count(),0);assert.equal(await page.locator('#port-choices button').count(),3);
    if(key!=='story'){
-    if(port==='a'&&key==='crew')await page.screenshot({path:'artifacts/v035-dialogue.png'});
+    if(port==='a'&&key==='crew')await page.screenshot({path:'artifacts/v049-art-dialogue.png'});
     await page.locator('#port-choice-service').click();assert.ok(await page.locator('#port-conversation').isHidden());assert.ok(await page.locator('#port-content').isVisible());
     if(key==='market'){const before=await page.evaluate(()=>DeckDemo.life.stock.food);await page.evaluate(()=>{DeckDemo.life.stock.food=1;DeckDemo.ports.state.gold=2000;DeckDemo.portView.render()});await page.locator('#buy-food-1').click();assert.equal(await page.evaluate(()=>DeckDemo.life.stock.food),2);}
-    if(key==='crew'){assert.equal(await page.locator('#contract-candidates .character-art').count(),16);await page.locator('#candidate-6').click();if(port==='a')await page.screenshot({path:'artifacts/v035-captain.png'});await page.locator('#candidate-7').click();if(port==='a')await page.screenshot({path:'artifacts/v035-helmsman.png'});}
+    if(key==='crew'){assert.equal(await page.locator('#contract-candidates .character-art').count(),16);await page.locator('#candidate-6').click();if(port==='a')await page.screenshot({path:'artifacts/v049-art-captain.png'});await page.locator('#candidate-7').click();if(port==='a')await page.screenshot({path:'artifacts/v049-art-helmsman.png'});}
     await page.locator('#port-service-back').click();assert.ok(await page.locator('#port-content').isHidden());await page.locator('#port-choice-service').click();await page.keyboard.press('Escape');assert.ok(await page.locator('#port-conversation').isVisible());
    }else {await page.locator('#port-choice-weather').click();assert.match(await page.locator('#port-npc-line').textContent(),/此刻观测/);}
    await page.locator('#port-close').click();
   }
  }report.checks.push('两港五建筑先对话后服务、返回、Escape、真实购物和角色契约原画');
- for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){await page.setViewportSize(size);await page.evaluate(()=>{DeckDemo.shore.go('crew');DeckDemo.advance(35)});await page.locator('#port-choice-rumor').click();assert.ok(await page.locator('#port-content').isHidden());await page.screenshot({path:'artifacts/v035-mobile-'+size.width+'.png'});await page.locator('#port-choice-service').click();await page.locator('#candidate-6').click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.locator('#port-close').click();}
+ for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){await page.setViewportSize(size);await page.evaluate(()=>{DeckDemo.shore.go('crew');DeckDemo.advance(35)});await page.locator('#port-choice-rumor').click();assert.ok(await page.locator('#port-content').isHidden());await page.screenshot({path:'artifacts/v049-art-mobile-'+size.width+'.png'});await page.locator('#port-choice-service').click();await page.locator('#candidate-6').click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.locator('#port-close').click();}
  await page.setViewportSize({width:1440,height:900});await page.locator('#shore-crew-overview').click();for(let i=0;i<16;i++){await page.locator('#crew-card-'+i).click();assert.equal(await page.locator('#crew-detail [data-art-id="'+i+'"]').count(),1);}await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
  for(const id of [100,101,102,103,104,105,106]){await page.evaluate(id=>DeckDemo.shoreView.showTalk(DeckDemo.shore.state.residents.find(r=>r.id===id)),id).catch(async()=>{await page.evaluate(id=>{DeckDemo.shore.converse(id);DeckDemo.advance(40)},id)});await page.waitForFunction(()=>document.querySelector('#shore-dialogue').open);assert.equal(await page.locator('#shore-talk-art [data-art-id="'+id+'"]').count(),1);await page.locator('#shore-talk-close').click();}
  report.checks.push('三种移动尺寸、全16船员档案、7类岛民原画');
  await page.locator('#shore-recall').click();await page.locator('#shore-recall').click();await page.evaluate(()=>DeckDemo.advance(110));await page.locator('#game-loading').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
  assert.deepEqual(errors,[]);report.ok=true;
-}finally{report.errors=errors;fs.writeFileSync('artifacts/v035-browser'+(process.env.ART_URL?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});
+}finally{report.errors=errors;fs.writeFileSync('artifacts/v049-art-browser'+(process.env.ART_URL?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});

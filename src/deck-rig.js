@@ -85,8 +85,7 @@ window.deckRig = function(parent,group,batch){
     });
   }
   batch(parent,p=>{
-    p.line([163,2,166],[286,2,241],1.1,rope);
-    p.line([286,2,241],[429,2,195],1.1,rope);
+    // Stays between mastheads are built below as breakable lines.
     flags.push([82,-32,72,37]);
     p.line([504,0,10],[612,0,59],3,oak);
     line([88,-12,131],[163,-10,159]);
@@ -95,13 +94,13 @@ window.deckRig = function(parent,group,batch){
     line([446,-14,125],[429,-10,143]);
     line([442,2,68],[490,18,12]);
   });
-  const common={daylight:{value:1},time:{value:0},sail:{value:1},gust:{value:0},load:{value:1},tack:{value:1}};
+  const common={brig:{value:0},daylight:{value:1},time:{value:0},sail:{value:1},gust:{value:0},load:{value:1},tack:{value:1}};
   function canvas(x,y,w,h,kind,seed,paint){
     const material=new T.ShaderMaterial({
       uniforms:{...common,anchor:{value:new T.Vector4(x,y,w,h)},kind:{value:kind},seed:{value:seed}},
       vertexShader:`
         uniform vec4 anchor;
-        uniform float time,sail,gust,seed,kind,load,tack;
+        uniform float brig,time,sail,gust,seed,kind,load,tack;
         varying vec3 ink;
         void main(){
           vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
@@ -126,6 +125,18 @@ window.deckRig = function(parent,group,batch){
             p.z+=(belly*tack+hem)*area*.67+bundle*1.6;
           }
           ink=instanceColor*(.89+.105*sin(3.14159*v)+.07*sin(41.*u+seed)+.025*flutter);
+          if(brig>.5&&kind<.5){
+            float edge=abs(u);
+            if(edge>.404||v<.043||v>.94)ink=vec3(.022,.19,.23);
+            else if(edge>.384||v<.075||v>.912)ink=vec3(.88,.44,.082);
+            if(anchor.z>150.){
+              vec2 d=vec2(u*1.7,v-.51);
+              float r=length(d);
+              float star=.11+.108*pow(abs(cos(atan(d.y,d.x)*4.)),6.);
+              if(abs(r-.218)<.015||r<star)ink=vec3(.022,.19,.23);
+              if(r<.096)ink=vec3(.88,.44,.082);
+            }
+          }
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
         }`,
       fragmentShader:`
@@ -188,6 +199,7 @@ window.deckRig = function(parent,group,batch){
   });
   let snapped=-1,lastTime=0;
   return state=>{
+    common.brig.value=state.shipId==='brig8'?1:0;
     if(state.gear){
       let mask=0;
       for(const [x,pivot] of pivots){

@@ -72,7 +72,7 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
 function view(scene,model,motion){
  const T=root.THREE,boats=new Map();
  return {draw(mode){const s=motion.state,a=s.heading*Math.PI/180;
-  for(const [id,{g}] of boats)if(!model.state.ships.some(q=>q.id===id&&q.status==='patrol')){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose()});boats.delete(id);}
+  for(const [id,{g}] of boats)if(!model.state.ships.some(q=>q.id===id&&q.status==='patrol')){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}});boats.delete(id);}
   for(const ship of model.state.ships){if(ship.status!=='patrol')continue;
    let entry=boats.get(ship.id);if(!entry){const g=new T.Group();g.name=ship.name;scene.add(g);entry={g,boat:root.DeckRaider.brig(g,ship.id==='fte-pirate')};boats.set(ship.id,entry);}
    const {g,boat}=entry,n=ship.north-s.north,e=ship.east-s.east;g.visible=mode==='ship';g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=-(ship.heading-s.heading)*Math.PI/180;
@@ -80,6 +80,8 @@ function view(scene,model,motion){
    boat.body.updateMatrixWorld(true);ship.renderMuzzles=DeckGuns.row(0,1).map(gun=>{const m=DeckGuns.enemyMuzzle(gun),v=new T.Vector3(m.x,m.y,m.z).applyMatrix4(boat.body.matrixWorld),x=v.x-310,z=v.z;return {north:s.north+x*Math.cos(a)-z*Math.sin(a),east:s.east+x*Math.sin(a)+z*Math.cos(a),y:v.y};});
    boat.cabinLight.userData.lamps.visible=(s.daylight??1)<.4;
    for(const yard of boat.yards)yard.rotation.y=.875-Math.max(0,Math.min(1,.5+root.DeckWind.delta(s.wind?.world??225,ship.heading+180)/180))*1.75;
+   for(const panel of boat.panels)panel.trim(s);
+   for(const [i,flag]of boat.flags.entries())flag.rotation.y=Math.sin(s.time*3.1+i)*(.13+.21*s.roughness);
   }
  }};
 }

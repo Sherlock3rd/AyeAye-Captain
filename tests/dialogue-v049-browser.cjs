@@ -1,0 +1,171 @@
+/* Browser regression for conversations. Run after node build-decks.cjs.
+   Optional FTE_URL points to an already deployed edition. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require('playwright');
+const url=new URL(process.env.FTE_URL||pathToFileURL(path.resolve('decks.html')));
+const sizes=[[1440,900],[390,844],[320,568],[844,390],[667,375]];
+const prefix='artifacts/v049-dialogue'+(process.env.FTE_URL?'-online':'');
+const evidence={sizes,checks:[],errors:[]};
+fs.mkdirSync('artifacts',{recursive:true});
+
+async function open(browser,mode){
+ const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+ page.on('pageerror',err=>evidence.errors.push(err.message));
+ page.setDefaultTimeout(14000);
+ const address=new URL(url);
+ if(mode==='port')address.searchParams.set('sandbox',1);
+ if(mode==='meeting')await page.addInitScript(saved=>localStorage.setItem('ayeaye-departure-v1',JSON.stringify(saved)),JSON.parse(fs.readFileSync('tests/fixtures/fte-departure.json','utf8')));
+ await page.goto(address.href,{waitUntil:'domcontentloaded',timeout:150000});
+ await page.waitForFunction(()=>window.DeckDemo);
+ await page.locator('#game-loading').waitFor({state:'hidden',timeout:40000});
+ if(mode!=='brief')await page.evaluate(()=>{if(!DeckDemo.paused)document.getElementById('pause').click()});
+ const tick=n=>page.evaluate(n=>DeckDemo.advance(n),n);
+ const click=selector=>page.locator(selector).click();
+ const snap=key=>page.screenshot({path:prefix+'-'+key+'.png'});
+ async function check(kind,key,actor,screens=false){
+  const root=page.locator('.dialogue-'+kind+':visible');
+  await root.waitFor();
+  for(const [width,height] of screens?sizes:[[page.viewportSize().width,page.viewportSize().height]]){
+   if(screens){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>{
+     const cam=DeckDemo.camera;
+     return Math.abs((cam.right-cam.left)/(cam.top-cam.bottom)-innerWidth/innerHeight)<.001;
+    });
+   }
+   const data=await root.evaluate(async el=>{
+    const $=q=>el.querySelector(q),box=$('.dialogue-sheet'),words=$('.dialogue-words');
+    const name=$('.dialogue-ribbon'),person=$('.dialogue-actor');
+    const inside=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=-1&&b.top>=-1&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1&&e.scrollWidth<=e.clientWidth+1};
+    await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
+    const important=[box,words,...name.children,$('.dialogue-caption'),...el.querySelectorAll('button')];
+    if(el.classList.contains('dialogue-brief'))important.push($('#dialogue-indicator'));
+    const missed=important.filter(e=>!inside(e)).map(e=>[e.id||e.className,e.scrollWidth,e.clientWidth,e.getBoundingClientRect().toJSON()]);
+    const blocked=[...el.querySelectorAll('button')].filter(b=>{
+     const r=b.getBoundingClientRect();return !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }).map(b=>b.textContent||b.id);
+    const a=person.getBoundingClientRect(),b=box.getBoundingClientRect(),n=name.getBoundingClientRect();
+    const line=DeckDialogueWindow.spoken();
+    const resident=DeckDemo.shore.state.residents.find(r=>r.id===Number(el.dataset.actorId));
+    const source=resident&&(el.classList.contains('dialogue-shore')||el.classList.contains('dialogue-port'))?
+      (DeckPortArt[resident.home]||DeckPortArt.harbor):null;
+    const backdrop=!source||$('.dialogue-scenery img:last-child')?.getAttribute('src')===source;
+    const cue=$('.dialogue-next .page-cue'),arrow=!$('.dialogue-next')||!!cue&&cue.getBoundingClientRect().width>24;
+    return {missed,blocked,backdrop,arrow,id:+el.dataset.actorId,voice:line?.id,exact:words.textContent===line?.text,title:name.textContent,
+      portrait:+person.dataset.artId===Number(el.dataset.actorId)&&a.width>45&&a.top<b.top-40&&a.left<innerWidth*.5&&getComputedStyle(person).backgroundImage!=='none',
+      trimmed:![6,7].includes(+person.dataset.artId)||getComputedStyle(person).clipPath!=='none',
+      ribbon:n.top<b.top&&n.bottom>b.top&&n.left>=4&&n.right<=innerWidth-4,overflow:el.scrollWidth>el.clientWidth+1,
+      scroll:words.scrollHeight>words.clientHeight+1,chars:words.textContent.length};
+   });
+   const msg=key+' @ '+width+' '+JSON.stringify(data);
+   assert.deepEqual(data.missed,[],msg);assert.deepEqual(data.blocked,[],msg);
+   assert.ok(data.backdrop&&data.arrow,msg);
+   assert.equal(data.id,actor,msg);assert.equal(data.voice,actor,msg);assert.ok(data.exact,msg);
+   assert.ok(data.portrait&&data.trimmed&&data.ribbon&&data.title&&data.chars&&!data.overflow,msg);
+   evidence.checks.push({key,width,id:actor,scroll:data.scroll});
+   if(screens)await snap(key+'-'+width);
+  }
+  if(screens)await page.setViewportSize({width:1440,height:900});
+ }
+ return {page,click,tick,check,snap};
+}
+
+async function firstLine(browser){
+ const {page,click,check,tick}=await open(browser,'brief');
+ await check('brief','first',7,true);
+ assert.equal(await page.locator('#fte-briefing mark').textContent(),'轻轻带一点舵');
+ await page.keyboard.press('Escape');await tick(2);
+ assert.equal(await page.evaluate(()=>DeckDemo.fte.state.elapsed),0);
+ await click('#fte-briefing .dialogue-words');
+ assert.equal(await page.locator('dialog[open]').count(),0);
+ await page.close();
+}
+
+async function harbor(browser){
+ const {page,click,check,tick}=await open(browser,'port');
+ const visible=q=>page.locator(q).isVisible();
+ await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done'});
+ await tick(35);
+ for(const [id,place,ask]of [[100,'board','prepare'],[101,'market','stock'],[102,'crew','rumor'],[103,'yard','quote'],[104,'story','routes']]){
+  await click('#shore-places summary');await click('#shore-go-'+place);await tick(35);
+  await check('port',place,id,place==='crew'||place==='market');
+  assert.equal(await page.locator('#port-choices button').count(),3);
+  const before=await page.evaluate(()=>DeckDemo.ports.state.gold);
+  await click('#port-npc-line');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before);
+  await click('#port-choice-'+ask);
+  await check('port',place+'-reply',id,place==='market');
+  if(place==='crew'){
+   await click('#port-choice-round');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before-60);
+   assert.ok(await page.locator('#port-choice-round').isDisabled());
+  }
+  if(place!=='story'){
+   await click('#port-choice-service');
+   assert.equal(await visible('.dialogue-port'),false);
+   assert.ok(await visible('#port-content'));
+   assert.equal(await page.evaluate(()=>DeckDialogueWindow.spoken()),null);
+   await click('#port-service-back');await check('port',place+'-return',id);
+  }
+  await click('#port-close');
+ }
+ for(let id=100;id<=106;id++){
+  await click('#shore-places summary');await click('#shore-talk-'+id);await tick(40);
+  await check('shore','resident-'+id,id,id===103||id===106);
+  if(id===103){
+   await click('#shore-talk-lines');assert.ok(await visible('#shore-dialogue'));
+   await click('#shore-talk-service');await tick(15);await check('port','resident-service',id);
+   await click('#port-close');
+  }else if(id===106)await click('#shore-talk-lines');
+  else await click('#shore-talk-close');
+  assert.equal(await page.locator('dialog[open]').count(),0);
+ }
+ await page.close();
+}
+
+async function firstMeeting(browser){
+ const {page,click,check,tick,snap}=await open(browser,'meeting');
+ await click('#shore-recall');
+ for(let n=0;n<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';n++)await tick(10);
+ await click('#harbor-badge');await page.locator('#passage-choices button').first().click();
+ for(let n=0;n<165&&await page.evaluate(()=>DeckDemo.routine.meeting.phase)!=='open';n++)await tick(1);
+ const cards=page.locator('#morning-box [data-policy]');
+ assert.equal(await cards.count(),3);
+ assert.equal(await cards.locator('.dialogue-actor').count(),3);
+ await page.waitForTimeout(650);await snap('plans-1440');
+ await page.locator('#morning-box [data-policy]:enabled').first().click();await tick(0);
+ const who=await page.evaluate(()=>DeckDemo.routine.meeting.event.who);
+ await check('event','vote',who,true);
+ assert.equal(await page.locator('dialog[open]').count(),1);
+ assert.equal(await page.locator('#navigation-bar').isVisible(),false);
+ await click('#morning-line');assert.equal(await page.evaluate(()=>DeckDemo.routine.meeting.phase),'open');
+ await click('#morning-close');await tick(0);
+ assert.equal(await page.locator('#morning-box').isVisible(),false);
+ if(!await page.locator('#morning-open').isVisible())await click('#helm-toggle');
+ await click('#morning-open');await tick(0);
+ await click('#morning-box [data-event=no]');await tick(0);
+ assert.equal(await page.evaluate(()=>DeckDemo.routine.meeting.phase),'done');
+ await check('event','answer',who,true);
+ await click('#morning-finish');await tick(0);
+ assert.equal(await page.locator('dialog[open]').count(),0);
+ assert.equal(await page.locator('#morning-box').isVisible(),false);
+ await page.close();
+}
+
+(async()=>{
+ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
+ const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(exe)?exe:undefined,args:['--enable-unsafe-swiftshader']});
+ try{
+  await firstLine(browser);await harbor(browser);await firstMeeting(browser);
+  assert.deepEqual(evidence.errors,[]);evidence.ok=true;
+ }catch(e){
+  evidence.failure=e.message;
+  const page=browser.contexts().flatMap(c=>c.pages()).at(-1);
+  if(page)await page.screenshot({path:prefix+'-failure.png'}).catch(()=>{});
+  throw e;
+ }finally{
+  fs.writeFileSync(prefix+'.json',JSON.stringify(evidence,null,2));
+  await browser.close();
+ }
+ console.log(JSON.stringify({ok:true,checks:evidence.checks.length,scroll:evidence.checks.filter(i=>i.scroll)}));
+})().catch(e=>{console.error(e);process.exitCode=1});
