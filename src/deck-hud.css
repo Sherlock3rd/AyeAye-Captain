@@ -190,3 +190,32 @@ body.captain-hud #helm.folded #helm-toggle svg{width:24px;height:24px}
  body.captain-hud #life-toolbar{left:220px;right:auto;max-width:calc(100vw - 430px)}
  body.captain-hud #helm.folded{bottom:max(8px,env(safe-area-inset-bottom))}
 }
+
+/* Keep the distance and flooding labels intact at sea. */
+body.captain-hud[data-fleet] #target-name{display:flex;gap:6px;white-space:nowrap}
+body.captain-hud[data-fleet] #target-name svg{width:18px;height:20px}
+body.captain-hud[data-fleet] #target-name b{font-size:14px;letter-spacing:0}
+body.captain-hud[data-fleet] #distance{font-size:13px;font-variant-numeric:tabular-nums}
+body.captain-hud[data-fleet] #enemy-state{display:grid;grid-template-columns:1fr 1fr auto;gap:3px 8px;white-space:nowrap;margin:6px 0 0}
+body.captain-hud[data-fleet] #foe-flood{grid-column:1/-1;font-size:12px;color:#acedef}
+body.captain-hud[data-fleet] #target .bilge{margin-top:5px}
+body.captain-hud[data-fleet] #enemy-water{background:linear-gradient(90deg,#53aed7,#98ece7)}
+@media(max-width:960px){
+ body.captain-hud[data-fleet] #target-name svg{display:none}
+ body.captain-hud[data-fleet] #target-name{gap:4px}
+ body.captain-hud[data-fleet] #distance,body.captain-hud[data-fleet] #target-name b{font-size:12px}
+}
+@media(orientation:portrait){
+ body.captain-hud[data-fleet] #battle{left:12px;top:84px;width:202px;padding:8px;max-height:none}
+ body.captain-hud[data-fleet] #rangefinder{display:none}
+ body.captain-hud[data-fleet] #target{display:block}
+}
+
+@media(orientation:landscape){
+ body.captain-hud[data-fleet] #debug-toggle{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));left:16px}
+ body.captain-hud[data-fleet] #battle{top:106px}
+}
+@media(orientation:portrait){
+ body.captain-hud[data-fleet] #battle-feed{bottom:calc(146px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 24px);left:50%;transform:translateX(-50%);display:grid;gap:2px;text-align:center;line-height:1.4}
+ body.captain-hud[data-fleet] #navigation-target{top:180px!important;font-size:11px;padding:4px 9px}
+}

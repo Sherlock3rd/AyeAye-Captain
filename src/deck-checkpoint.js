@@ -2,6 +2,23 @@
 (function(root){
 'use strict';
 const KEY='ayeaye-departure-v1',clone=value=>JSON.parse(JSON.stringify(value));
+const CATCH_KEY='ayeaye-catch-journal-v1';
+// Clear only this game's records. Preserve unrelated data on shared origins.
+function resetAccount(storage){
+ const keys=[KEY,CATCH_KEY],before=[];
+ try{
+  for(const key of keys)before.push([key,storage.getItem(key)]);
+  for(const [key] of before)storage.removeItem(key);
+  if(keys.some(key=>storage.getItem(key)!==null))throw Error('reset readback failed');
+  return '';
+ }catch{
+  try{
+   for(const [key,value] of before)if(value!==null&&storage.getItem(key)===null)storage.setItem(key,value);
+   if(before.some(([key,value])=>storage.getItem(key)!==value))throw Error('reset rollback failed');
+  }catch{return '无法确认存档状态，请检查浏览器的本地存储权限后重试。';}
+  return '重置失败，未更改存档。请检查浏览器的本地存储权限。';
+ }
+}
 function valid(s){
  if(!s||s.version!==1||!['a','b'].includes(s.port)||!s.data)return false;
  const d=s.data;
@@ -13,7 +30,7 @@ function valid(s){
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
   object(d.life?.stock)&&Object.values(d.life.stock).every(Number.isFinite)&&Number.isFinite(d.ports.gold)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
-  Array.isArray(d.damage.fires)&&Number.isFinite(d.damage.health)&&Array.isArray(d.fleetHistory)&&
+  Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&
   ['off','done','depart'].includes(d.fte.stage)&&Number.isInteger(d.passage.stage)&&d.passage.stage>=0&&d.passage.stage<=4&&
   Array.isArray(d.passage.path)&&d.passage.path.length===d.passage.stage+1;
@@ -31,14 +48,20 @@ function hydrate(target,source){
  }
  return target;
 }
+// Old departure records may contain a superseded aggregate alongside
+// their actual boards, fires and water. Drop it only on the local copy.
+function normalize(s){
+ if(!valid(s))throw Error('invalid departure state');
+ delete s.data.damage.health;delete s.data.damage.hp;
+ return s;
+}
 function create({storage,capture,apply,notify=()=>{}}){
  let latest=null,error='';
- try{const raw=storage.getItem(KEY);if(raw){const s=JSON.parse(raw);if(!valid(s))throw Error('invalid checkpoint');latest=s;}}
+ try{const raw=storage.getItem(KEY);if(raw)latest=normalize(JSON.parse(raw));}
  catch(e){error='出航存档无法读取，未载入损坏记录。';notify(error);}
  function save(port){
   try{
-   const next={version:1,port,savedAt:new Date().toISOString(),data:clone(capture())};
-   if(!valid(next))throw Error('invalid departure state');
+   const next=normalize({version:1,port,savedAt:new Date().toISOString(),data:clone(capture())});
    const raw=JSON.stringify(next);storage.setItem(KEY,raw);
    if(storage.getItem(KEY)!==raw)throw Error('checkpoint readback failed');
    latest=next;error='';return true;
@@ -47,5 +70,5 @@ function create({storage,capture,apply,notify=()=>{}}){
  function restore(){if(!latest)return false;apply(clone(latest.data));return true;}
  return {save,restore,get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
 }
-const api={KEY,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
+const api={KEY,CATCH_KEY,resetAccount,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
 })(typeof window==='undefined'?globalThis:window);

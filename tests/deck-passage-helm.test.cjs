@@ -36,7 +36,7 @@ function sail(stage,branch,heading,speed,delay,dt) {
   helm.update(dt,0,s,false,course);s.heading=h.heading;s.turnRate=h.rate;
   s.environment=W.environment(s.north,s.east,s.time);wind.update(dt,s);
   for(const y of wind.state.yards)wind.pull(y.id,dt);
-  motion.update(dt,s.beltDrive??1,wind.state);channel.separate(s);
+  motion.update(dt,1,wind.state);channel.separate(s);
   assert.equal(channel.state.contacts,0,'hit a bank near '+mark.name);
   const key=orders.state.pending;
   if(key) {
@@ -51,24 +51,28 @@ function sail(stage,branch,heading,speed,delay,dt) {
  }
  const visit=(p,delay)=>{
   assert.ok(journal.select(p),p.name);
-  for(let i=0;i<170/dt&&journal.state.target;i++)step(delay);
+  for(let i=0;i<570/dt&&journal.state.target;i++)step(delay);
   assert.equal(journal.state.target,null,'stalled before '+p.name);
   assert.ok(W.dist(p,s)<=360&&s.speed<.7);
   for(let i=0;i<4/dt;i++)step(delay);
  };
  visit(mark,delay);
- if(stage===1) {
+ if(stage===1&&delay<=10) {
   assert.ok(Math.abs(Wind.delta(s.heading,heading))<5,'turned back to chase a crossed marker');
   visit(P.stages[2][0],5);
  }
- assert.equal(passage.state.stage,stage===1?2:stage);
+ assert.equal(passage.state.stage,stage===1&&delay<=10?2:stage);
  return commands;
 }
 
 test('the brig coasts past Silver Shoals and takes the next leg without turning back into Green Ridge',()=>{
- for(const delay of [2.15,5,8.65,11.8]) {
+ for(const delay of [2.15,5,8.65,10]) {
   assert.deepEqual(sail(1,0,347.27,1.06,delay,.05),['sail100','sail0','sail100','sail0']);
  }
+});
+
+test('at 16 knots an 11.8s winch delay carries the brig past the radius, then the watch returns at half sail',()=>{
+ assert.deepEqual(sail(1,0,347.27,1.06,11.8,.05),['sail100','sail0','sail50','sail0']);
 });
 
 test('a long furling delay at the trade mark recovers at half sail on the shorter upwind tack',()=>{
@@ -91,7 +95,9 @@ test('a repeated captain stop, takeover or anchor cancels automatic overrun reco
 });
 
 test('the inside rock does not reverse an established clear turn, but still blocks an unsafe bow sweep',()=>{
- const ship={...W.lane(2106,1498),heading:327,speed:7.1,targetSail:1};
+ // Replay the same relative sweep against the relocated island.
+ const green=W.project(W.islands.find(i=>i.feature==='green'));
+ const ship={...W.lane(green.x-554,green.y-612),heading:327,speed:7.1,targetSail:1};
  const watch={owner:7},w={source:225};
  for(const turnRate of [0,7,16]) {
   const channel=Channel.create(),bearing=channel.guide({...ship,turnRate},watch,w,68);
@@ -101,4 +107,30 @@ test('the inside rock does not reverse an established clear turn, but still bloc
  const channel=Channel.create();
  assert.equal(channel.guide(ship,{owner:6,engaged:true},w,68),68);
  assert.equal(channel.state.avoiding,false);
+});
+
+test('the watch issues half sail in either harbor and restores full sail on exit only for its own order',()=>{
+ for(const action of ['auto','manual','anchor','takeover','cancel']){
+  const {motion,journal,orders,helm}=setup(),s=motion.state;
+  Object.assign(s,W.lane(500,0),{speed:4,sail:0,targetSail:0});helm.state.owner=7;
+  assert.ok(journal.select(P.stages[1][0]));
+  assert.equal(orders.state.pending,'sail50');
+  orders.cancelQueue();motion.setSail(.5);
+  if(action==='manual'){orders.issue('sail50');orders.cancelQueue()}
+  if(action==='anchor')orders.issue('anchor');
+  if(action==='takeover')helm.state.engaged=true;
+  if(action==='cancel')journal.cancel();
+  Object.assign(s,W.lane(1700,0));
+  for(let i=0;i<12;i++)journal.update();
+  assert.equal(orders.planned().sail,action==='auto'?1:.5,action);
+  assert.deepEqual(orders.state.queue,[]);
+ }
+ const {motion,journal,orders,helm}=setup(4),s=motion.state;
+ const port=W.ports[1];helm.state.owner=7;
+ Object.assign(s,W.lane(P.length-1700,0));assert.ok(journal.select(port));
+ assert.equal(orders.state.pending,'sail100');orders.cancelQueue();
+ Object.assign(s,W.lane(P.length-1480,0));journal.update();
+ assert.equal(orders.state.pending,'sail50');orders.cancelQueue();motion.setSail(.5);
+ Object.assign(s,W.lane(P.length-490,0));journal.update();
+ assert.equal(orders.state.pending,'sail0');assert.equal(s.targetSail,0);
 });

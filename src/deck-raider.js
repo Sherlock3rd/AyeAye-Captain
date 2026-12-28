@@ -351,13 +351,27 @@ function create(scene,world,sailors){
       scarCount=f.scars?.length||0;
       for(let i=0;i<boat.originals.length;i++){
         const m=boat.originals[i],x=m.elements[12],y=m.elements[13],z=m.elements[14];
-        const broken=f.scars?.some(hit=>Math.abs(x-hit.x)<15&&Math.abs(y-hit.y)<12);
-        const out=m.clone();if(broken)out.scale(new T.Vector3(0,0,0));boat.hull.setMatrixAt(i,out);
+        const out=m.clone();
+        // Each plank instance spans the full beam. Cut the struck side
+        // only, keeping the far side intact unless both sides are open.
+        if(y<=-24&&z===0){
+          const holes=f.scars.filter(hit=>Math.abs(x-hit.x)<15&&Math.abs(y-hit.y)<10);
+          const port=holes.some(h=>h.z<0),starboard=holes.some(h=>h.z>0);
+          if(port||starboard){
+            out.elements[14]+=(Number(port)-Number(starboard))*m.elements[10]*.18;
+            out.elements[10]*=1-(Number(port)+Number(starboard))*.36;
+          }
+        }
+        boat.hull.setMatrixAt(i,out);
       }boat.hull.instanceMatrix.needsUpdate=true;
     }
-    const sink=Math.max(d.foe.sink||0,d.result==='sunk'?clamp01(d.after/4.4):0);
+    const sink=f.flood.sink;
     anchor.position.set(310+d.x,0,d.z);anchor.rotation.y=-r;
-    boat.pose=DeckVesselPose(s,f,boat.pose,dt);boat.body.position.y=boat.pose.heave-sink*sink*195;boat.body.rotation.set(boat.pose.roll+1.35*sink+(f.flash||0)*.09*sin(35*t),0,boat.pose.pitch-.36*sink);
+    boat.pose=f.pose||DeckVesselPose(s,f,boat.pose,dt);
+    const {roll,pitch,heave}=boat.pose;
+    // Rotate around the water solver's (0,-50,0) pivot.
+    boat.body.rotation.set(roll+(f.flash||0)*.09*sin(35*t),0,pitch);
+    boat.body.position.set(-50*sin(pitch),heave+50*(cos(roll)*cos(pitch)-1),50*sin(roll)*cos(pitch));
     boat.cabinLight.intensity=(1-(s.daylight??1))*5;boat.cabinLight.userData.lamps.visible=(s.daylight??1)<.4;
     boat.mast.visible=!d.melee;
     for(const id of ['main','fore']){
@@ -392,7 +406,7 @@ function create(scene,world,sailors){
     }
     boat.crewDraw(f.crew,t,d.side,!!d.melee);if(sink<.92)boarding(d,s,crew,tasks);else for(const p of boat.people)p.root.visible=false;
     for(let j=0;j<f.fire;j++){
-      const v=b.set(-85+j*90,-17,18).applyMatrix4(boat.body.matrixWorld);
+      const v=b.set(f.fires[j].x,-17,f.fires[j].z).applyMatrix4(boat.body.matrixWorld);
       for(let i=0;i<30;i++){
         const u=(t*.76+i*.43)%1,w=(1-u)*15+4;
         const c=u<.18?0xffeb6e:u<.34?0xff6215:u<.55?0x5c3c39:0x4b4144;

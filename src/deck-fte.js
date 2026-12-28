@@ -14,8 +14,10 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
  function brief(){
   const info=lines[state.stage];if(!info?.[1]||state.stage==='done')return;
   const captain=info[1].startsWith('船长');clearInput();talk.cancel();
+  const place={tavern:'harbor',switch:'harbor',mission:'board'}[state.stage];
   DeckDialogueWindow.mount(briefing,{
    kind:'brief',id:captain?6:7,name:captain?'船长':'吉布斯',
+   art:place&&DeckPortArt[place],artAlt:place==='board'?'委托所':'码头与广场',
    text:info[1].replace(/^(吉布斯|船长)：/,''),tap:true,
    onNext(){clearInput();briefing.close();draw(true)}
   });
@@ -28,9 +30,9 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
  function prepareScene(key){
   if(!document.getElementById('game-loading')?.dataset.faces)return;
   const next={
-   handover:['escapeCG'],escapeCG:['eve'],tavern:['giftCG'],
+   handover:['escapeCG','deck'],escapeCG:['eve','harbor','crew'],tavern:['giftCG'],
    returnDock:['transferCG'],transfer:['nemesisCG'],nemesisCG:['crewCG','carpenter'],
-   crewCG:['commissioner'],world:['worldCG']
+   crewCG:['commissioner','board'],world:['worldCG']
   };
   for(const id of next[key]||[]){
    const image=new Image();image.fetchPriority='low';
@@ -48,16 +50,31 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
  crewCG:{lines:[[102,'看见你把行李搬好了，我就带大家过来了。老伙计们，船长在这儿呢！'],[8,'厨房、药箱和工具都准备好了。十六个人，一个不少，随时可以归队，船长。'],[6,'今天我亲眼见过克拉肯的厉害。答应我，下次遇上它，十六个人也得一个不少地回来。'],[7,'粮水已经装好。米拉那儿，应该有咱们的第一份差事。']]},
  worldCG:{lines:[[100,'晨潮港靠来往的船活着。有人送粮，有人带药，也有人替远方捎一句平安。'],[6,'父亲也是这样走过这些岛的？'],[100,'是啊。先替我去银鳞渔场钓三尾鲜鱼，带到铁湾港。铁湾的孩子们，天天盼着这口鲜味呢。'],[7,'双灯海峡外也有船见过那种漩涡。放心吧，船长，这次有咱们的炮手在。']]}
  };
+ // A painting interrupts the dialogue after this many lines. The moored
+ // Nemesis is already an empty location, so it serves as scenery only.
+ const staging={
+  escapeCG:{place:'deck',alt:'风暴中的小船',after:2},
+  giftCG:{place:'crew',alt:'水手酒馆',after:2},
+  transferCG:{place:'harbor',alt:'码头与广场',after:0},
+  nemesisCG:{place:'nemesis'},
+  crewCG:{place:'harbor',alt:'码头与广场',after:1},
+  worldCG:{place:'board',alt:'委托所',after:2}
+ };
  function cinematic(kind){portView.panel.close();stage(kind);clearInput();let page=0;const def=story[kind],plate=DeckCinematicArt[kind];cg.className='illustration-cg';
+ const {place,alt,after}=staging[kind],scenery=place==='nemesis'?plate.src:DeckPortArt[place];
+ let shown=false;
  function render(){
+  if(!shown&&page===after){shown=true;DeckDialogueWindow.showEvent(cg,plate,render);return;}
+  if(page===def.lines.length){finish();return;}
   const [id,line]=def.lines[page],last=page===def.lines.length-1;
   const action={giftCG:'领取船籍',crewCG:'接受伙伴归队',worldCG:'接下捕鱼委托'}[kind];
   const confirm=last&&!!action,label=confirm?action:last?'继续航程':'继续';
-  DeckDialogueWindow.mount(cg,{kind:'story',art:plate.src,artAlt:plate.alt,illustration:true,
+  DeckDialogueWindow.mount(cg,{kind:'story',art:scenery,artAlt:alt||plate.alt,
     id,name:actorNames[id],text:line,title:plate.title,
     label,showLabel:confirm,tap:!confirm,onNext:next});
  }
- function next(){if(++page<def.lines.length){render();return;}cg.close();if(kind==='escapeCG'){arrive();stage('landing');}else if(kind==='worldCG'){if(ports.accept('fish')||ports.contracts().some(m=>m.id==='fish'))stage('depart');else stage('mission');}else if(kind==='giftCG'){grant();portView.panel.close();shore.go('dock');stage('returnDock');}else if(kind==='transferCG')cinematic('nemesisCG');else if(kind==='nemesisCG'){shore.welcome();stage('welcome');}else{joinCrew();shore.finishWelcome();portView.panel.close();stage('world');}}
+ function next(){page++;render();}
+ function finish(){cg.close();if(kind==='escapeCG'){arrive();stage('landing');}else if(kind==='worldCG'){if(ports.accept('fish')||ports.contracts().some(m=>m.id==='fish'))stage('depart');else stage('mission');}else if(kind==='giftCG'){grant();portView.panel.close();shore.go('dock');stage('returnDock');}else if(kind==='transferCG')cinematic('nemesisCG');else if(kind==='nemesisCG'){shore.welcome();stage('welcome');}else{joinCrew();shore.finishWelcome();portView.panel.close();stage('world');}}
  cg.oncancel=e=>e.preventDefault();render();cg.showModal();}
  let harborPair=null;
  function harborShips(){

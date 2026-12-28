@@ -1,0 +1,15 @@
+#kraken-call,#kraken-call-tail{pointer-events:none;position:absolute;left:0;top:0;z-index:1}
+#kraken-call{display:flex;align-items:center;gap:8px;max-width:min(270px,78vw);padding:7px 11px 7px 7px;
+ background:#ffefc9;color:#2d1b1b;border:2px solid #402833;border-radius:11px 11px 11px 3px;
+ font:700 14px/1.4 system-ui,sans-serif;box-shadow:0 3px 0 #0a14186e,0 6px 18px #05111946}
+#kraken-call strong{padding:3px 6px;border-radius:5px;background:#80352a;color:#fff0cb;font-size:12px;white-space:nowrap}
+#kraken-call[data-kind=retreat] strong{background:#185c52}
+#kraken-call:is([data-kind=aim],[data-kind=fire],[data-kind=intercept]) strong{background:#204962}
+#kraken-call-tail{height:2px;background:#ffedb8;transform-origin:0 50%;box-shadow:0 0 3px #20192b}
+#kraken-call-tail:before{content:"";position:absolute;top:-2px;left:-3px;width:6px;height:6px;border-radius:50%;background:#ffedb8;box-shadow:0 0 0 2px #422c31}
+@media(max-width:580px),(max-height:560px){
+ #kraken-call{font-size:12px;gap:5px;padding:4px 7px 4px 4px;border-radius:8px;max-width:min(216px,76vw)}
+ #kraken-call strong{font-size:11px;padding:2px 4px}
+}
+body[data-kraken=story]>#kraken-story-calls:not([hidden]){visibility:visible!important;position:fixed;inset:0;pointer-events:none;z-index:121}
+#kraken-story-calls[hidden],#kraken-story-calls [hidden]{display:none!important}

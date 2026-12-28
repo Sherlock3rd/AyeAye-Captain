@@ -18,10 +18,15 @@ window.DeckFleet={create(options){
    for(const f of traffic.slice(1))Object.defineProperty(f,'traffic',{value:traffic,writable:true,configurable:true,enumerable:false});
    for(const d of all)if(d.state.active){d.update(dt);if(d.state.result&&!d.state.recorded){history.push({seed:d.state.seed,result:d.state.result,worldId:d.state.worldId,elapsed:d.state.elapsed});d.state.recorded=true;d.state.endedAt=options.motion.state.time;}}
    if(all.some(d=>d.state.active)&&all.filter(d=>d.state.active).every(d=>d.state.result)&&all.filter(d=>d.state.active).every(d=>options.motion.state.time-(d.state.endedAt||0)>4)&&!options.flood.sinking)api.continueVoyage();
-   const afloat=all.filter(d=>d.state.active&&!d.state.result&&!d.locked());
+   const afloat=all.filter(d=>d.state.active&&!d.state.result&&!d.state.foe.flood.sinking&&!d.locked());
    for(let pass=0;pass<2;pass++)for(let i=0;i<afloat.length;i++)for(let j=i+1;j<afloat.length;j++){
     const a=afloat[i].state.foe,b=afloat[j].state.foe,hit=DeckTactics.separate(a,b,121,86),now=options.motion.state.time;
-    if(hit&&hit.speed>.7&&now-(a.lastImpact??-10)>2&&now-(b.lastImpact??-10)>2){for(const f of [a,b]){f.lastImpact=now;f.hp=Math.max(0,f.hp-Math.min(24,hit.speed*2));f.flash=1;}}
+    if(hit&&hit.speed>.7&&now-(a.lastImpact??-10)>2&&now-(b.lastImpact??-10)>2){
+     for(const f of [a,b]){
+      const contact=DeckTactics.local(f,f===a?b:a);
+      f.lastImpact=now;f.hull.impact(contact.x,contact.z<0?-1:1,hit.speed);
+     }
+    }
    }
    for(const d of afloat)Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));
    if(['sunk','captured','lost','escape'].includes(all[active].state.result)){

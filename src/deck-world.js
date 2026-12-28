@@ -1,61 +1,49 @@
 /* One geography source for chart, collision, scenery and environment. */
 (function(root){
 'use strict';
+// Only world geography scales. Hulls, quay offsets and interaction radii are local.
+const routeScale=10;
 const ports=[
  {id:'a',name:'晨潮港',north:0,east:0,islandNorth:0,islandEast:-1050,r:720,color:'#e4c790',roof:'#409ca0',subtitle:'背风湾 / 补给与启航'},
- {id:'b',name:'铁湾港',north:7200,east:4300,islandNorth:7200,islandEast:5050,r:470,color:'#b9aba0',roof:'#b8664e',subtitle:'东部商路 / 船厂与远航'}
+ {id:'b',name:'铁湾港',north:7200*routeScale,east:4300*routeScale,islandNorth:7200*routeScale,islandEast:4300*routeScale+750,r:470,color:'#b9aba0',roof:'#b8664e',subtitle:'东部商路 / 船厂与远航'}
 ];
 // Positions along and across the two-berth axis, then the safe navigation radius.
 // Keep IDs in chart order for existing saves, terrain seeds and landmark names.
 const axis=Math.hypot(ports[1].north,ports[1].east),c=ports[1].north/axis,s=ports[1].east/axis;
 function lane(x,y){return {north:x*c+y*s,east:x*s-y*c};}
 function project(p){return {x:p.north*c+p.east*s,y:p.north*s-p.east*c};}
+const chartPoint=(x,y)=>lane(x*routeScale,y*routeScale);
+// Unused landmarks stay in the dialogue library. The index is the original
+// terrain seed so taking one island off the chart never changes its neighbours.
+const landmarks=['tails 燕尾岛','shell 贝壳洲','palms 棕榈岛','fangs 双牙岛','green 绿脊岛','turtle 龟背岛','moon 月湾岛','wreck 断帆岛','gull 灰鸥岛','watch 望潮岛','red-rock 赤岩岛','firs 雾松岛','anchor 小锚岛','bell 沉钟岛','crown 碎冠岛','pipes 风笛岛','black-tower 黑塔岛','return 归鸟岛']
+ .map((entry,i)=>{const [feature,name]=entry.split(' ');return {id:'island-'+i,feature,name};});
 const shores=[
- ['tails','燕尾岛',-1880,590,340],
- ['shell','贝壳洲',-590,-2230,270],
- ['palms','棕榈岛',80,2430,320],
- ['fangs','双牙岛',2870,-2010,250],
- ['green','绿脊岛',2660,2110,380],
- ['turtle','龟背岛',5000,-1900,270],
- ['moon','月湾岛',5070,1900,310],
- ['wreck','断帆岛',3950,1720,440],
- ['gull','灰鸥岛',8820,2200,290],
- ['watch','望潮岛',8770,-2200,420],
- ['red-rock','赤岩岛',7560,-1730,320],
- ['firs','雾松岛',6330,-2050,360],
- ['anchor','小锚岛',3990,-1640,280],
- ['bell','沉钟岛',1310,-1820,350],
- ['crown','碎冠岛',1400,1950,300],
- ['pipes','风笛岛',6880,2450,370],
- ['black-tower','黑塔岛',7870,1610,450],
- ['return','归鸟岛',-1750,-860,390]
+ [4,1150,786,380], [13,1280,-846,350],
+ [7,2900,806,440], [8,3140,-660,290],
+ [6,5130,701,310], [2,5310,-802,320],
+ [16,7160,758,450], [9,7350,-660,420]
 ];
 const islands=[
  ...ports.map(p=>({id:'island-'+p.id,name:p.name,north:p.islandNorth,east:p.islandEast,r:p.r,port:p.id,color:p.color})),
- ...shores.map(([feature,name,x,y,r],i)=>({id:'island-'+i,name,feature,...lane(x,y),r,color:i%3?'#cebe8b':'#b6aaa0'}))
+ ...shores.map(([i,x,y,r])=>({...landmarks[i],...chartPoint(x,y),r,color:i%3?'#cebe8b':'#b6aaa0'}))
 ];
-// Reject hidden rocks after moving the shoal chain clear of the four passages.
-const reefs=[],anchorage={x:6150,y:1120};
-for(let i=0;i<42;i++){
- const q={id:'chain-'+i,north:-2300+i*300,east:(i%3===0?-3100:i%3===1?2700:5900)+Math.sin(i*1.7)*400,r:30+(i%5)*9};
- const {x,y}=project(q);
- const across=x>0&&x<8400&&Math.abs(y)<1850?Math.sign(y)*(1950+i%4*110):y;
- if(across!==y)Object.assign(q,lane(x,across));
- // Preserve an approach from the open sea between Moon Bay and the pipes.
- if(across>anchorage.y&&Math.abs(x-anchorage.x)<q.r+320+(across-anchorage.y)*.18)continue;
- if(islands.some(p=>Math.hypot(p.north-q.north,p.east-q.east)<p.r+q.r+180))continue;
- if(ports.some(p=>Math.hypot(p.north-q.north,p.east-q.east)<800))continue;
- reefs.push(q);
+// Outer shoals in four groups. Both lanes and the patrol approach remain open.
+const reefs=[];
+for(const [x,y] of [[1710,1770],[2510,-1730],[5700,1620],[6790,-1850]]){
+ for(let i=0;i<6;i++){
+  const id=reefs.length;
+  reefs.push({id:'chain-'+id,...chartPoint(x+i*86,y+Math.sin(id*1.7)*128),r:30+(id%5)*9});
+ }
 }
-const targets={fish:{id:'fishing',name:'银鳞渔场',...lane(2050,1150),r:650},pirate:{id:'pirates',name:'黑帆锚地',...lane(anchorage.x,anchorage.y),r:850}};
+const targets={fish:{id:'fishing',name:'银鳞渔场',...chartPoint(2050,1150),r:650},pirate:{id:'pirates',name:'黑帆锚地',...chartPoint(6150,1120),r:850}};
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},dist=(a,b)=>Math.hypot(a.north-b.north,a.east-b.east);
 const regions=[{id:'bay',name:'背风港湾',sea:0,color:'#427d7e'},{id:'swell',name:'群岛长涌',sea:1,color:'#275c72'},{id:'cross',name:'东部交叉浪',sea:3,color:'#4f7b87'},{id:'storm',name:'北境风暴',sea:2,color:'#514963'},{id:'squall',name:'西部阵飑',sea:4,color:'#536778'}];
 function environment(north,east,time=0){
- const p={north,east},storm=Math.max(smooth((north-5500)/3500),.84*smooth(1-dist(p,targets.pirate)/1400)),cross=smooth((east-1500)/3000),squall=smooth((-east-1300)/2800),bay=Math.max(...ports.map(q=>1-smooth((dist(p,q)-450)/1250)));
+ const p={north,east},storm=Math.max(smooth((north/routeScale-5500)/3500),.84*smooth(1-dist(p,targets.pirate)/(1400*routeScale))),cross=smooth((east/routeScale-1500)/3000),squall=smooth((-east/routeScale-1300)/2800),bay=Math.max(...ports.map(q=>1-smooth((dist(p,q)-450)/1250)));
  let shelter=0,shoal=0;for(const i of islands){const d=dist(p,i),near=1-smooth((d-i.r)/700);shoal=Math.max(shoal,near*.2);if(north>i.north&&east>i.east)shelter=Math.max(shelter,near*.55);}
  const pulse=.5+.5*Math.sin(time*.06+north*.0004+east*.0007),roughness=clamp((.38+.57*storm+.2*cross+.25*squall*pulse+shoal)*(1-.92*bay)*(1-shelter));
  const region=bay>.5?regions[0]:storm>.6?regions[3]:squall>.5?regions[4]:cross>.5?regions[2]:regions[1];
- return {region,roughness,cross:cross*(1-bay),rain:clamp(storm*.65+squall*pulse)*(1-bay*.8),wind:12+12*storm+7*squall*pulse-5*bay,source:225+cross*25-squall*35,shelter,shoal};
+ return {region,roughness,cross:cross*(1-bay),rain:clamp(storm*.65+squall*pulse)*(1-bay*.8),wind:12+12*storm+7*squall*pulse,source:225+cross*25-squall*35,shelter,shoal};
 }
 function obstacles(){return [...islands,...reefs]}
 // Visual shore stays within the conservative navigation envelope. The same outline
@@ -113,5 +101,5 @@ function ground(i,x,z){
  return base+i.r*ridge*fold*(1-smooth((k-.53)/.34));
 }
 const harborRadius=1500,inHarbor=p=>ports.some(q=>dist(p,q)<=harborRadius);
-const api={lane,project,ports,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,terrain,terrainBearing,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
+const api={routeScale,chartPoint,landmarks,lane,project,ports,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,terrain,terrainBearing,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
 })(typeof window==='undefined'?globalThis:window);

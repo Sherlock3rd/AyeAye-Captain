@@ -42,6 +42,13 @@ function profile(ship,foe=false){
  const spec={...water,type,width,length,scale:length/356,stern:water.beam(water.aft+4),spacing:max(3.5,length/62)};
  profiles.set(key,spec);return spec;
 }
-const api={profile,cutter,raider,raiderBeam};
+// All layers read actual knots, including while coasting with furled sails.
+// Keep headroom above cruise for a fast hull or a following gust.
+function wakePower(speed){
+ if(!(speed>0))return 0;
+ const cruise=root.DeckMotion?.CRUISE??root.DeckTactics?.ownMax??require('./deck-motion.js').CRUISE;
+ return min(1.2,1.6*speed/(speed+.65*cruise));
+}
+const api={profile,cutter,raider,raiderBeam,wakePower};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWaterline=api;
 })(typeof window==='undefined'?globalThis:window);

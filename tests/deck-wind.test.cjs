@@ -59,7 +59,7 @@ test('Unattended yards stay fixed; pulling slowly braces each yard and restores 
   assert.deepEqual(wind.jobs.map(j=>j.id).sort(),['aft','fore','main']);
   assert.ok(wind.jobs.every(j=>j.deck===0&&Number.isFinite(j.x)&&Number.isFinite(j.z)));
   const slow=s.speed;
-  assert.ok(w.trim<.1&&slow<2);
+  assert.ok(w.trim<.1&&slow<Motion.CRUISE*.174);
   tick();
   for(const [i,y] of w.yards.entries()){
     const step=y.angle-start[i];

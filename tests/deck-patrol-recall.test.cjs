@@ -36,7 +36,7 @@ test('recall preserves shore safety gate and does not order dismissed or injured
 test('passenger contract uses real remote patrol creation instead of a nearby encounter shortcut',()=>{
  const P=require('../src/deck-ports.js'),Life=require('../src/deck-life.js'),Motion=require('../src/deck-motion.js');
  const motion=Motion.create(),life=Life.create(),duel={all:[],history:[]},sim={crew:Array.from({length:16},(_,id)=>({id,name:'crew'+id,path:[]}))},rescue={state:{tasks:sim.crew.map(()=>({})),transports:[]},override(){}},voyage=V.create({motion,duel,random:()=>.3}),orders={state:{queue:[],pending:null,anchor:null},issue(){},cancelQueue(){}},journal={record(){},cancel(){},select(){return true}};
- const ports=P.create({motion,life,duel,sim,rescue,voyage,orders,journal,flood:{total:0},systems:{parts:{main:{hp:100}}},damage:{state:{health:100}},flooding:{}});
+ const ports=P.create({motion,life,duel,sim,rescue,voyage,orders,journal,flood:{total:0},systems:{parts:{main:{hp:100}}},damage:{state:{repairCost:0}},flooding:{}});
  assert.ok(ports.accept('passengers'));ports.leave();motion.setAnchor(false);ports.update();ports.authorizeNavigation();for(let i=0;i<1000&&ports.state.phase==='departing';i++)ports.update(.5);assert.equal(ports.state.phase,'sailing');Object.assign(motion.state,{north:2500,east:500,speed:0});ports.update();
  const ship=voyage.state.ships[0];assert.ok(ship);assert.ok(W.dist(ship,motion.state)>=6000);assert.equal(ship.contract,ports.state.mission.run);assert.equal(ship.warned,undefined);assert.equal(ship.behavior,'patrol');assert.equal(ship.route.length,4);
 });

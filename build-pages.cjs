@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const editions={
  'decks.html':'index.html',
- 'docs/fte-design-v050.html':'fte.html',
+ 'docs/fte-design-v051.html':'fte.html',
  'docs/duel.html':'manual.html',
  'changelog.html':'changelog.html'
 };
@@ -25,8 +25,8 @@ function render(name,source,put){
   .replaceAll('href="docs/duel.html"','href="manual.html"')
   .replaceAll('href="duel.html"','href="manual.html"')
   .replaceAll('href="harbors-design.html"','href="harbors.html"')
-  .replaceAll('href="docs/fte-design-v050.html','href="fte.html')
-  .replaceAll('href="fte-design-v050.html','href="fte.html');
+  .replaceAll('href="docs/fte-design-v051.html','href="fte.html')
+  .replaceAll('href="fte-design-v051.html','href="fte.html');
  if(name==='index.html'){
   const cast=JSON.parse(html.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
   html=html.replace('id="game-loading"','id="game-loading" data-faces="'+cast.captain+' '+cast.helm+'"');

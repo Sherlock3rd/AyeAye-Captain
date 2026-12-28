@@ -310,7 +310,7 @@ black-tower 黑塔的轮廓硬，最适合校准眼力。|塔顶缺口正好露�
 return 鸟群贴过树梢，才看得出林子多高。|灯亮以前，常有这样的鸟群归岛。|最远那一点白也往林子里去了。|我在塔窗里，就这么一只只看它们回家。|水线上头只剩树影，鸟都收翅了。`
 ];
 const key=q=>'coast-'+q.feature;
-for(const q of islands)DeckSignals.labels[key(q)]='望见'+q.name;
+for(const q of DeckWorld.landmarks)DeckSignals.labels[key(q)]='望见'+q.name;
 for(const [id,rows]of data.entries()){
  const calls=DeckSignals.pools[id];
  for(const row of rows.split('\n')){

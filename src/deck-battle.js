@@ -1,10 +1,10 @@
 /* Player-facing battle instruments. Scripted setups and time scaling are
    confined to the drill console. The same orders drive every scenario. */
-window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
+window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,flash,
   focus,restore,closeCamera,clearInput,systems,rescue,crew,locate}){
   const d=duel.state,s=motion.state,h=helm.state,o=orders.state;
   const $=id=>document.getElementById(id),body=document.body;
-  const {round,ceil,max,min,sin,cos,abs}=Math,{rad}=DeckTactics;
+  const {round,ceil,max,min,sin,cos,abs}=Math,{rad,rangeLabel}=DeckTactics;
   const labels=DeckOrders.labels;
   const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
   const fill=(id,v)=>$(id).style.width=max(0,min(100,v))+'%';
@@ -126,11 +126,11 @@ window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
     if(h.engaged)return '手动打舵 · 按 G 恢复机动';
     if(!d.tactic)return '选择机动 · 交战会自动开炮';
     if(s.anchored||!s.targetSail)return s.anchored?'船锚已下 · 下令起锚':'帆面已收 · 下令升帆';
-    if(d.tactic==='evade')return d.escape?'脱离倒计时 '+ceil(3-d.escape)+' 秒':'脱离至 91 米 · 坚持 3 秒';
+    if(d.tactic==='evade')return d.escape?'脱离倒计时 '+ceil(3-d.escape)+' 秒':'脱离至 '+rangeLabel(91)+' · 坚持 3 秒';
     if(o.phase==='cover')return '正在隐蔽 · 选作战舷恢复装填';
-    if(d.tactic==='board')return d.range>23?'停火靠拢 · 23 米内准备搭钩':
+    if(d.tactic==='board')return d.range>23?'停火靠拢 · '+rangeLabel(23)+'内准备搭钩':
       abs(d.x)>DeckTactics.metre*14||d.off>=36?'错开船尾 · 等待并航':'稳住船速 · 等待搭钩';
-    if(d.tactic==='chase')return '追近到 21 米 · 可下令接舷';
+    if(d.tactic==='chase')return '追近到 '+rangeLabel(21)+' · 可下令接舷';
     if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard'))return '炮组在对侧 · 请切换作战舷';
     if(d.auto)return (o.manualSide?'指定作战舷':'自动换舷')+' · 自由开火';
     return '等待船长下令齐射';
@@ -147,7 +147,7 @@ window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
       text('result-kicker',['sunk','captured'].includes(d.result)?'胜利  /  VICTORY':
         ['lost','escape'].includes(d.result)?'脱离  /  CLEAR':'战败  /  DEFEAT');
       text('result-title',DeckDuel.results[d.result]);
-      text('final-score',round(d.elapsed)+' 秒 · 命中 '+d.hits+' / '+d.fired+' · 船体剩余 '+ceil(damage.state.health)+'%');
+      text('final-score',round(d.elapsed)+' 秒 · 命中 '+d.hits+' / '+d.fired+' · 我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%');
       return;
     }
     if(duel.locked()){
@@ -161,12 +161,13 @@ window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
       text('exchange',m?m.report+' · 参战 '+o.stationed+' 人':'抢修与救护优先，其他人赶往舷边');
       return;
     }
-    text('intent',f.intent);text('distance',round(d.range)+' 米');
-    text('foe-hp','船体 '+ceil(f.hp)+'%');
+    text('intent',f.intent);text('distance',rangeLabel(d.range));
+    text('foe-flood','破口 '+f.breaches+' · 积水 '+round(f.flood.total*100)+'%');
+    $('foe-flood').title=f.flood.water.map((v,i)=>DeckGunnery.positions[i]+' '+round(v*100)+'%').join(' · ');
     text('foe-rig','帆'+ceil(f.rig)+'%');
     text('foe-rudder','舵'+ceil(f.rudder)+'%');
-    if(f.fire)text('intent','火×'+f.fire);
-    text('foe-speed',f.speed.toFixed(1)+' 节');fill('red-hp',f.hp);
+    if(f.fire&&!f.flood.sinking)text('intent','火×'+f.fire);
+    text('foe-speed',f.speed.toFixed(1)+' 节');fill('enemy-water',100*f.flood.total);
     const r=min(40,max(16,d.range*.48));
     $('bearing-dot').setAttribute('cx',48+r*sin(d.angle*rad));
     $('bearing-dot').setAttribute('cy',48-r*cos(d.angle*rad));
@@ -180,21 +181,21 @@ window.DeckBattle=function({duel,motion,damage,helm,orders,command,bridge,flash,
     text('solution',port+' · '+(ok?'在射界内':d.off>DeckDuel.arc?'偏离射界':'超出射程'));
     const chances=o.stations.filter(g=>g.side===d.side&&!g.blocked).map(duel.chance).filter(v=>v!=null);
     const avg=chances.reduce((a,b)=>a+b,0)/chances.length;
-    text('range-note',ok&&chances.length?labels[o.ammo]+' · 命中 '+percent(avg):labels[o.ammo]+' '+DeckDuel.guns[o.ammo].range+' 米');
-    $('range-note').title='当前炮手的平均命中率，每发独立判定。射程 '+DeckDuel.guns[o.ammo].range+' 米';
-    text('enemy-volley',d.practice?'靶船停火':f.brokeOff?'敌舰放弃追击':f.warning?'敌炮瞄准 '+f.reload.toFixed(1)+'s':
+    text('range-note',ok&&chances.length?labels[o.ammo]+' · 命中 '+percent(avg):labels[o.ammo]+' '+rangeLabel(DeckDuel.guns[o.ammo].range));
+    $('range-note').title='当前炮手的平均命中率，每发独立判定。射程 '+rangeLabel(DeckDuel.guns[o.ammo].range);
+    text('enemy-volley',f.flood.sinking?'敌舰正在沉没':d.practice?'靶船停火':f.brokeOff?'敌舰放弃追击':f.warning?'敌炮瞄准 '+f.reload.toFixed(1)+'s':
       f.reload>0?'敌炮装填 '+ceil(f.reload)+'s':'敌炮已就绪');
     $('enemy-volley').classList.toggle('alert',f.warning);
     text('captain-mode',h.engaged?'手动掌舵':d.tactic?labels[d.tactic]:'等待命令');
     $('range-choice').hidden=d.tactic!=='hold';
-    text('hold-range','目标 '+round(d.hold)+' 米');
+    text('hold-range','目标 '+rangeLabel(d.hold));
     $('closer').disabled=d.hold<=40;$('farther').disabled=d.hold>=90;
     $('board').lastElementChild.textContent=d.tactic==='board'?'接舷靠拢中':'接舷夺船';
     const guidance=situation();
     text('instruction',guidance);
     const feed=$('battle-feed'),highlight=f.warning;
     const detail=highlight?'敌舰瞄准 · '+f.reload.toFixed(1)+' 秒':d.notice>0?d.lastEvent:guidance;
-    const score='我舰 '+ceil(damage.state.health)+'%  ·  '+port+' '+round(d.range)+' 米';
+    const score='我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'% · '+port+' '+rangeLabel(d.range);
     if(feed.firstElementChild.textContent!==score)feed.firstElementChild.textContent=score;
     if(feed.lastElementChild.textContent!==detail)feed.lastElementChild.textContent=detail;
     feed.classList.toggle('alert',highlight);

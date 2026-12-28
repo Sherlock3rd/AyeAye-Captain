@@ -103,7 +103,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;font-size:14px}dt{c
 .legend b{color:var(--white);font-size:12px;letter-spacing:.05em;font-variant-numeric:tabular-nums}
 .row button{font-size:12px;border-color:#417183;flex:1;height:30px;padding:1px 3px}
 .row button:not(.active):hover{border-color:var(--sand)}
-#integrity{padding-top:9px;border-top:1px solid #396070}
 #alerts{margin-top:5px;margin-bottom:9px}
 .gauge{background:#091f30;height:5px;border-radius:2px;overflow:hidden}
 .gauge i{background:#83dbb0;width:100%;display:block;height:100%}
@@ -183,7 +182,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;font-size:14px}dt{c
 }
 #helm:not(.folded){width:194px;overflow-y:auto;max-height:calc(100dvh - 186px);scrollbar-width:thin}
 #helm-menu .legend{margin:7px 1px 3px}
-#helm-menu #integrity{padding-top:7px}
 #helm-menu #alerts{margin:5px 1px}
 #helm-menu .row button{height:28px}
 .bilge i{background:#55cdf4;width:0}

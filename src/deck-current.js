@@ -28,7 +28,7 @@ function create(scene,world,tracks){
   }
   function update(s){tracks.update(s)}
   const surface=(s,x,z)=>DeckWaves.surface(s,x,z);
-  function rollers(s,ship,r,enemy=false){
+  function rollers(s,ship,r,enemy=false,id='player'){
     const water=DeckWaterline.profile(ship,enemy);
     const center=enemy?local(s,ship):{x:0,z:0};
     if(enemy&&hypot(center.x,center.z)>1800)return;
@@ -39,6 +39,7 @@ function create(scene,world,tracks){
     const contact=plane+72-(ship.heave||0)-bow*sin(ship.pitch||0);
     const slam=clamp(.47+contact/(23*size),0,1);
     const way=r**1.17,turn=clamp((ship.turnRate||ship.rate||0)/22,-1,1);
+    const travel=tracks.flow(ship,id);
     const emit=(x,z,h,w,d,dy,color,angle,pitch=0)=>{
       const X=bx+c*x-sn*z,Z=bz+c*z+sn*x;
       put(X,surface(s,X,Z)+h,Z,w,dy,d,color,angle-dir,pitch);
@@ -47,23 +48,32 @@ function create(scene,world,tracks){
     for(const side of [-1,1]){
       const blow=1-.3*side*wind*rough+.14*side*turn;
       const load=(rough*(.35+.9*slam)+.35*(s.squall||0))*blow;
-      const spray=(4.7+24*load+4*slam*rough)*way*size;
+      const spray=(13+29*load+6*slam*rough)*way*size;
       if(!enemy)stats.sprayHeight=max(stats.sprayHeight,spray);
-      const drops=Math.ceil(way*(enemy?20:36+39*load));
+      const drops=Math.ceil(way*(enemy?24:55+33*load));
       for(let i=0;i<drops;i++){
         const seed=i*2.751+side*.413;
-        const u=(i*.61803+t*(1.51+.44*r-.52*rough)+.15*(side+1))%1;
-        const x=bow+size*(2.8+cos(seed)*3.8-u*(20+30*r+23*load));
-        const z=side*(max(beam(x),3*size)+size*(1.8+u*(17+27*r+29*load)+sin(seed)*u*(9+12*load)));
-        const k=(1-u)*r*size;
+        const u=(i*.61803+travel/(size*(61+17*sin(seed)))+.15*(side+1))%1;
+        const x=bow+size*(8+cos(seed)*5-u*(27+42*r+23*load));
+        const z=side*(max(beam(x),3*size)+size*(2+u*(20+40*r+29*load)+sin(seed)*u*(14+12*load)));
+        const k=(1-u*u)*r*size;
         const h=4*u*(1-u)*spray*(.38+.81*abs(cos(seed*3)));
-        const chip=k*(.36+.46*abs(sin(seed)));
+        const chip=k*(.5+.65*abs(sin(seed)));
         emit(x,z,1+h,chip*(3.1+load*2),chip*(2.7+1.7*load),.5+chip*(1.4+load*1.45),i%4?0xd4fbff:0x80e6f6,side*.58,-h*.018);
         if(load>.23&&i%2===0)emit(x+2,z+side*6,2+h*1.36,k*2.6,k*2.6,3*k,0xffffff,seed);
       }
+      // Fine foam peels away from the shoulder of the hull. The brighter
+      // chips move aft by the odometer and disperse outside the bow wave.
+      const flecks=Math.ceil(way*(enemy?11:32)),run=water.scale*193;
+      for(let i=0;i<flecks;i++){
+        const u=(i*.61803+travel/run)%1,x=bow-u*run;
+        const z=side*(beam(x)+size*(6+u*(13+r*(40+24*random(i)))+6*sin(8*u+i)));
+        const k=size*r*sin(PI*u)*(.45+.55*random(i+35));
+        emit(x,z,1.8+4*k,5.8*k,2.3*k,1.8*k,i%3?0xd9fffd:0x7ce4eb,side*.37);
+      }
       const count=enemy?31:Math.ceil(46+length*.091);
       for(let i=0;i<count;i++){
-        const u=(i*.61803+(enemy?t*ship.speed*5.4:s.travel)/length)%1;
+        const u=(i*.61803+travel/length)%1;
         const x=bow-u*length;
         const k=r*(.75+.4*load)*(1-u*.44)*(.72+.28*sin(t*4+i));
         const z=side*(beam(x)+size*(2.4+sin(t*2+i*3.24)*2.2+random(i)*7+4*u*k)+side*turn*5*u);
@@ -74,13 +84,13 @@ function create(scene,world,tracks){
   function foam(s){
     const history=tracks?.tracks.get('player')||[];
     for(const q of history){
-      const age=s.time-q.time,intensity=q.speed*max(0,1-age/12)**(1.45+q.sea*.8);
+      const age=s.time-q.time,intensity=q.speed*max(0,1-age/tracks.lifetime)**(1.45+q.sea*.8);
       if(intensity<.065)continue;
       const p=local(s,q),a=q.heading-s.heading*rad,c=cos(a),sn=sin(a),scale=.5+q.size*.5;
       for(const side of [-1,1]){
         for(let j=0;j<3;j++){
           const seed=q.distance*.61+side*2.47+j*8.73;
-          const blade=side*(j===2?q.width*(.48+.44*sin(seed)):q.width+age*(3.4+q.speed*6+q.sea*3)*scale+sin(seed)*(5+8*q.sea));
+          const blade=side*(j===2?q.width*(.48+.44*sin(seed)):tracks.spread(q,age)+sin(seed)*(5+8*q.sea));
           const x=310+p.x-blade*sn+cos(seed)*5,z=p.z+blade*c;
           const k=intensity*(.59+.41*sin(age*3+seed))*scale;
           if(k<.11||sin(seed*4.1)<-.29)continue;
@@ -190,12 +200,14 @@ function create(scene,world,tracks){
     particles.visible=air.visible=reefRocks.visible=false;
     Object.assign(stats,{foam:0,trail:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0,trafficFoam:0});
     if(mode!=='ship')return;
-    const r=min(1,s.speed/9.6)*max(0,1-sink*3);
+    const r=s.speed>0?DeckWaterline.wakePower(s.speed)*max(0,1-sink*3):0;
     if(r>.032)rollers(s,s,r);
     foam(s);stats.foam=n;
-    for(const ship of [...(s.trafficWakes||[]),...(d.active&&d.result!=='sunk'?[d.foe]:[])]){
-      const speed=min(1,(ship.speed||0)/8.5)*(ship.wake??1);
-      if(speed>.035)rollers(s,ship,speed,true);
+    const traffic=[...(s.trafficWakes||[]),...(d.active&&d.result!=='sunk'?[d.foe]:[])];
+    for(const [i,ship] of traffic.entries()){
+      const speed=DeckWaterline.wakePower(ship.speed)*(ship.wake??1);
+      const id=ship===d.foe?d.worldId||'combat-main':ship.id??'traffic-'+(i+1);
+      if(speed>.035)rollers(s,ship,speed,true,id);
     }
     stats.trafficFoam=n-stats.foam;
     if(!d.melee&&d.phase!=='grapple')lines(s,r);

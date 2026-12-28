@@ -97,9 +97,9 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     }
     text('order-progress',(o.pending?'船长发令 · '+labels[o.pending]:o.summary)+(o.queue.length?' · 排队 '+o.queue.length:''));
     $('pilot').hidden=$('pilot').disabled;
-    text('ship-status','船体 '+Math.ceil(damage.state.health)+'% · 破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%'+
+    text('ship-status','裂板 '+damage.state.cracks+' · 破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%'+
       (damage.state.fires?' · 火 '+damage.state.fires:''));
-    $('ship-status').classList.toggle('danger',!!(damage.state.breaches||damage.state.fires||flood.total>.1));
+    $('ship-status').classList.toggle('danger',!!(damage.state.breaches||damage.state.danger||flood.total>.1));
     if(!$('debug').hidden){
       text('sea-now',DeckMotion.profiles[s.sea]);
       text('shots','已发 '+salvo.state.fired+' · 在飞 '+salvo.state.active);

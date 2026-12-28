@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  fs.mkdirSync('artifacts',{recursive:true});
- const report={routes:[],screens:[],errors:[],observations:[]},errors=report.errors,prefix='artifacts/v049-passage-'+(process.env.GAME_URL?'online-':'');
+ const report={routes:[],screens:[],errors:[],observations:[]},errors=report.errors,prefix='artifacts/v051-passage-'+(process.env.GAME_URL?'online-':'');
  const url=new URL(process.env.GAME_URL||require('url').pathToFileURL(path.resolve('decks.html')));url.searchParams.set('sandbox','1');
  let page;
  const go=async(code)=>{
@@ -38,7 +38,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await page.screenshot({path:prefix+width+'.png'});assert.ok(fit,'layout '+width);report.screens.push(width);
    }
    await page.setViewportSize({width:1440,height:900});
-   const result=await page.evaluate(()=>{const d=DeckDemo,j=d.journal;return [j.select(DeckWorld.ports[1]),j.select(DeckPassage.world(1000,2700)),j.select(DeckPassage.world(3950,100)),d.ports.state.phase]});
+   const result=await page.evaluate(()=>{const d=DeckDemo,j=d.journal;return [j.select(DeckWorld.ports[1]),j.select(DeckWorld.chartPoint(1000,2700)),j.select(DeckWorld.chartPoint(3950,100)),d.ports.state.phase]});
    assert.deepEqual(result,[false,false,false,'awaiting']);
    const box=await page.locator('#chart').boundingBox();await page.mouse.click(box.x+box.width*.52,box.y+box.height*.03);
    assert.match(await page.locator('#passage-note').textContent(),/无风带/);
@@ -57,8 +57,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    }else await page.locator('[data-route="'+id+'"]').click();
    assert.equal(await page.locator('#chart-panel').isVisible(),false);
    const state=await page.evaluate(i=>{const d=DeckDemo,r=d.journal.passage;
-    for(let k=0;k<35;k++){
-     d.advance(12);window.finishSeaEncounter();if(i===3&&d.ports.canDock())d.ports.dock();
+    for(let k=0;k<200;k++){
+     d.advance(5);window.finishSeaEncounter();if(i===3&&d.ports.canDock())d.ports.dock();
      if(i===3?d.ports.state.docked==='b':!d.journal.state.target)break;
     }
     const observations=d.log.filter(e=>e.kind.startsWith('coast-')).map(e=>[e.serial,e.kind,e.name,e.text]);
@@ -70,9 +70,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   }
  }
  await go();await chart();
- const box=await page.locator('#chart').boundingBox();await page.mouse.click(box.x+box.width*.29,box.y+box.height*.50);
+ const box=await page.locator('#chart').boundingBox();await page.mouse.click(box.x+box.width*.17,box.y+box.height*.50);
  assert.equal(await page.evaluate(()=>DeckDemo.journal.state.target?.id),'custom');
- const boundary=await page.evaluate(()=>{const d=DeckDemo,r=d.journal.passage;d.advance(36);d.journal.cancel();Object.assign(d.sailing,DeckPassage.world(2900,-3000));d.advance(.1);const p=DeckPassage.project(d.sailing);return [r.state.stage,p.x<=r.bounds().right+.01,Math.abs(p.y)<=DeckPassage.halfWidth(p.x)+.01]});
+ const boundary=await page.evaluate(()=>{const d=DeckDemo,r=d.journal.passage;d.advance(36);d.journal.cancel();Object.assign(d.sailing,DeckWorld.chartPoint(2900,-3000));d.advance(.1);const p=DeckPassage.project(d.sailing);return [r.state.stage,p.x<=r.bounds().right+.01,Math.abs(p.y)<=DeckPassage.halfWidth(p.x)+.01]});
  assert.deepEqual(boundary,[0,true,true]);report.boundary=boundary;
  assert.ok(report.observations.length>0,'No landmark was recognised across four voyages');
  assert.deepEqual(errors,[]);report.ok=true;

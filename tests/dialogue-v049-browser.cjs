@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const url=new URL(process.env.FTE_URL||pathToFileURL(path.resolve('decks.html')));
 const sizes=[[1440,900],[390,844],[320,568],[844,390],[667,375]];
-const prefix='artifacts/v050-dialogue'+(process.env.FTE_URL?'-online':'');
+const prefix='artifacts/v051-dialogue'+(process.env.FTE_URL?'-online':'');
 const evidence={sizes,checks:[],errors:[]};
 fs.mkdirSync('artifacts',{recursive:true});
 
@@ -47,7 +47,11 @@ async function open(browser,mode){
     }).map(b=>b.textContent||b.id);
     const a=person.getBoundingClientRect(),b=box.getBoundingClientRect(),n=name.getBoundingClientRect();
     const line=DeckDialogueWindow.spoken();
-    const backdrop=!$('.dialogue-scenery img')&&getComputedStyle(el.closest('dialog'),'::backdrop').backdropFilter.includes('blur(');
+    const scene=$('.dialogue-scenery img');
+    const place=['board','market','crew','yard','story','harbor','harbor'][+el.dataset.actorId-100];
+    const backdrop=el.matches('.dialogue-port,.dialogue-shore')?
+      scene?.getAttribute('src')===DeckPortArt[place]&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
+      !scene&&getComputedStyle(el.closest('dialog'),'::backdrop').backdropFilter.includes('blur(');
     const cue=$('.dialogue-next .page-cue'),arrow=!$('.dialogue-next')||!!cue&&cue.getBoundingClientRect().width>24;
     return {missed,blocked,backdrop,arrow,id:+el.dataset.actorId,voice:line?.id,exact:words.textContent===line?.text,title:name.textContent,
       portrait:+person.dataset.artId===Number(el.dataset.actorId)&&a.width>45&&a.top<b.top-40&&a.left<innerWidth*.5&&getComputedStyle(person).backgroundImage!=='none',

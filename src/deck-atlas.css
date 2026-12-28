@@ -13,6 +13,7 @@ body.captain-hud #chart{box-sizing:border-box;border:1px solid #8aa69a}
 #passage-choices button{flex:1;text-align:left;min-height:60px;padding:10px 14px;background:#244444!important;border-color:#bcab77!important}
 #passage-choices button:hover,#passage-choices button:focus-visible{background:#326261!important}
 #passage-choices b,#passage-choices span{display:block}
+#passage-choices em{white-space:nowrap;font-weight:500;font-style:normal;font-size:.85em;letter-spacing:0;color:#bfdfd7;font-variant-numeric:tabular-nums}
 #passage-choices b{font-size:16px;color:#ffde91;letter-spacing:1px}
 #passage-choices span,#passage-job,#passage-note{font-size:13px;line-height:1.6;margin-top:3px;color:#c3d8cd}
 #passage-job{color:#ebca91}#passage-note{color:#ede4c8}

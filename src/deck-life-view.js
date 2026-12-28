@@ -32,9 +32,7 @@ const tools=sailors.map(DeckPoses.workKit);
 const laundry=StackShip.group(world.levels[0].base);
 StackShip.batch(laundry,p=>{for(const x of [206,266])p(x,-19,0,1.6,1.6,15,'#a4774b');p(236,-19,14,60,.65,.65,'#c8be9b')});
 laundry.visible=false;
-const retryAt=new Map();
-const labels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜'};
-const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy:jobs,flash,captainBusy:()=>!!captainJob||helm.state.engaged||helm.state.approaching});
+const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,flash,captainBusy:()=>!!captainJob||helm.state.engaged||helm.state.approaching});
 const socialView=DeckSocialView({routine,sim,tasks:rescue.state.tasks,sailors,world,talk,flash,getMode,camera,isCloseView,focusCards});
 // Anchor the fishing prompt to the captain's spot at the rail instead of a
 // fixed corner, clamped inside the viewport and kept clear of the bottom bar.
@@ -52,44 +50,10 @@ function update(dt){
  if(captainJob){
   const c=sim.crew[6];if(!canFish()||c.path!==captainJob.path){stop()}else if(!c.moving&&!s.fish)life.cast(true);
  }
- for(const c of sim.crew){
-  if(c.ashore){jobs.delete(c.id);continue;}
-  if(c.id===6||c.id===7||c.aerialReturn||c.lookoutDuty)continue;
-  if(routine.jobs.has(c.id))continue;
-  const t=rescue.state.tasks[c.id];let j=jobs.get(c.id);
-  const urgent=t?.injured||!['manual','patrol','fishing','deck','clothes','flag'].includes(t?.kind);
-  if(j&&(!safe()||urgent||c.path!==j.path||c.captainOrder)){
-   if(c.path===j.path&&!urgent&&!c.captainOrder)sim.release(c.id);jobs.delete(c.id);j=null;
-  }
-  if(!safe()||urgent||c.captainOrder||(!j&&c.ordered))continue;
-  if(!j){
-   if((retryAt.get(c.id)||0)>motion.state.time)continue;
-   const trades=['fishing','deck','fishing','flag','deck','deck',null,null,'deck','clothes','clothes','fishing','flag','deck','fishing','clothes'];
-   // Choose work bays on solid planking. The positive-Z stair openings,
-   // bitts, mast feet, guns and other reserved footprints stay clear.
-   const fishers=[...jobs.values()].filter(j=>j.kind==='fishing').length;
-   let kind=trades[c.id];if(kind==='fishing'&&fishers>=2)kind='deck';
-   const used=[...jobs.values()].map(j=>j.target);
-   const bays={clothes:[[220,-15],[249,-15]],flag:[[366,-23],[396,-23]],
-    fishing:[[307,26],[198,-26],[367,26],[456,-26]],
-    deck:[[265,23],[314,-23],[229,23],[375,24],[197,-23],[465,-23],[339,-24],[485,23],[258,-24],[448,24],[326,23],[222,-24]]};
-   let berth;
-   for(const [x,z] of bays[kind]){
-    if(used.some(v=>v&&Math.hypot(v.x-x,v.z-z)<17)||sim.crew.some(other=>{
-     const p=other.path.at(-1)||other;return other!==c&&p.deck===0&&Math.hypot(p.x-x,p.z-z)<16;
-    }))continue;
-    const q=sim.order(c.id,0,x,z,{autonomous:true});
-    if(!q)continue;
-    if(Math.abs(q.x-x)<=2&&Math.abs(q.z-z)<=1){berth=q;break}
-    sim.release(c.id);
-   }
-   if(!berth){retryAt.set(c.id,motion.state.time+1.5);continue;}
-   j={kind,path:c.path,elapsed:0,target:berth,travel:0};jobs.set(c.id,j);
-  }
-  j.travel+=dt;if(c.moving&&j.travel>24){sim.release(c.id);jobs.delete(c.id);continue;}
-  Object.assign(t,{kind:j.kind,action:c.moving?'前往生活工位':labels[j.kind],reason:'行为树：停船且无紧急任务 → '+labels[j.kind],working:!c.moving,progress:j.elapsed/18});
-  if(!c.moving&&c.deck===0&&Math.hypot(c.x-j.target.x,c.z-j.target.z)<1){if(!j.elapsed){const key=j.kind==='fishing'?'angling':j.kind;talk.speak(c.id,key)}j.elapsed+=dt;if(j.elapsed>=18){if(j.kind==='fishing')life.change('raw',1,'船员钓鱼');else s.clean=Math.min(100,s.clean+3);sim.release(c.id);jobs.delete(c.id);j.elapsed=0}}
- }
+ // DeckRoutine owns all reservations. Keep the exposed work-kit list a
+ // projection of the active jobs so the brushes and laundry use the same clock.
+ jobs.clear();
+ for(const [id,j] of routine.jobs)if(j.tool)jobs.set(id,j);
 }
 function refresh(){
  if(!document.body.classList.contains('captain-hud'))$('stock-list').innerHTML=Object.entries(DeckLife.names).map(([key,label])=>'<tr><td>'+label+'</td><td>'+s.stock[key]+'</td></tr>').join('');
@@ -109,7 +73,7 @@ function draw(clock,dt){
  for(const [i,kit] of tools.entries()){
   kit.root.visible=false;
   const j=jobs.get(i),m=sailors[i],c=sim.crew[i],task=rescue.state.tasks[i];
-  if(!j||!m.root.visible||c.moving||c.deck!==0||c.path!==j.path||task?.injured||task?.kind!==j.kind||!task.working||j.elapsed<=0||routine.jobs.has(i))continue;
+  if(!j||!m.root.visible||c.moving||c.deck!==0||c.path!==j.path||task?.injured||task?.kind!==j.kind||!task.working||j.elapsed<=0||routine.jobs.get(i)!==j)continue;
   if(j.kind==='clothes')laundry.visible=true;
   DeckPoses.work(m,i,c,kit,j.kind,clock,world,motion,j.elapsed);
  }

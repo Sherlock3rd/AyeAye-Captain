@@ -3,8 +3,8 @@
 'use strict';
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const [start,end]=W.ports,length=W.dist(start,end);
-const {project,lane:world}=W;
-const node=(id,name,x,y,hint,bonus)=>({id,name,...world(x,y),hint,bonus});
+const {project,lane:world,chartPoint,routeScale:k}=W;
+const node=(id,name,x,y,hint,bonus)=>({id,name,...chartPoint(x,y),hint,bonus});
 const stages=[
  [start],
  [{...W.targets.fish,hint:'渔船接济 · 鲜食 +6',bonus:['raw',6]},node('wreck','沉钟浅滩',2050,-1150,'回收浮木 · 修材 +8',['timber',8])],
@@ -12,9 +12,9 @@ const stages=[
  [{...W.targets.pirate,hint:'风暴航道 · 赏金 +90',bonus:['gold',90]},node('trade','白帆商道',6150,-1120,'商船接济 · 淡水 +12',['water',12])],
  [end]
 ];
-const nodes=stages.flat(),halfWidth=x=>2350-1100*Math.max(0,1-Math.abs(x-4100)/1550);
+const nodes=stages.flat(),halfWidth=x=>k*(2350-1100*Math.max(0,1-Math.abs(x/k-4100)/1550));
 const titles=['晨潮群岛','双灯海峡','风暴外海','铁湾引航','铁湾港'];
-const extent={left:-2400,right:length+950};
+const extent={left:-900*k,right:length+900*k};
 function create({motion,ports,life,journal,notify}){
  const state={stage:0,path:['a'],edge:'',notice:''};
  const next=()=>stages[state.stage+1]||[];
@@ -60,7 +60,7 @@ function create({motion,ports,life,journal,notify}){
  }
  function update(){
   const a=motion.state;
-  if(ports.state.docked){state.edge="";a.beltDrive=1;if(ports.state.docked==='b'&&state.stage===3)advance(end);return;}
+  if(ports.state.docked){state.edge="";if(ports.state.docked==='b'&&state.stage===3)advance(end);return;}
   if(!['sailing','approaching'].includes(ports.state.phase))return;
   const q=project(a),b=bounds(),x=Math.max(b.left,Math.min(b.right,q.x)),width=halfWidth(x),y=Math.max(-width,Math.min(width,q.y));
   const edge=q.y!==y?'无风带 · 转向航道内侧':q.x!==x?'航段边界 · 请查看海图':'';
@@ -69,7 +69,6 @@ function create({motion,ports,life,journal,notify}){
    if(!state.edge)notify(edge);
   }
   state.edge=edge;
-  a.beltDrive=.32+.68*Math.max(0,Math.min(1,(width-Math.abs(y))/330));
   if(ports.state.phase!=='sailing'||state.stage>=3||pending()||ports.inBattle()||a.anchored||ports.sinking())return;
   const n=choices().find(p=>W.dist(p,a)<=360);
   if(n){

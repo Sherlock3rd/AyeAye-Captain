@@ -87,7 +87,7 @@ body[data-wheel] #role{color:var(--mint)}
 #intent{font-size:11px;color:#ffc1ae}
 #distance{margin-left:auto;font:700 16px Consolas,"Microsoft YaHei UI";color:var(--white)}
 #battle .gauge{height:6px}
-#red-hp,#red-morale{background:linear-gradient(90deg,#d85545,#ff9773)}
+#red-morale{background:linear-gradient(90deg,#d85545,#ff9773)}
 #enemy-state{font-size:11px;margin:6px 0}
 #enemy-state b{color:#ffd5c5}
 #rangefinder{display:flex;align-items:center;gap:9px;margin:8px 0;padding:5px 0;border-block:1px solid #436271}

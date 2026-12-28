@@ -54,6 +54,15 @@ function create(beam){
     if(before>0)imbalance[section]*=water[section]/before;
     return d;
   }
+  // Water already driven through an opening by an impact belongs to
+  // that compartment even when the next wave exposes the hole.
+  function ingress(section,side,amount){
+    if(state.sinking||water[section]==null||!(amount>0)||!Number.isFinite(amount))return 0;
+    const admitted=min(1-water[section],amount);
+    water[section]+=admitted;imbalance[section]+=admitted*side;
+    state.total=water.reduce((v,n)=>v+n,0)/water.length;
+    return admitted;
+  }
   function reset(){
     water.fill(0);imbalance.fill(0);
     Object.assign(state,{total:0,rate:0,draft:0,list:0,trim:0,sinking:false,sink:0,sunk:false,capsize:0,critical:0});
@@ -115,7 +124,7 @@ function create(beam){
     state.rate=0;
     for(const m of modules)state.rate+=sampleOpening(m,sea,p)/water.length;
   }
-  return {modules,state,update,reset,syncSurface,pose:sea=>pose(sea,state)};
+  return {modules,state,update,reset,ingress,syncSurface,pose:sea=>pose(sea,state)};
 }
 const api={create,sampleOpening,pose,sections,heights,radii};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckFlood=api;

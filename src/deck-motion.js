@@ -5,7 +5,13 @@
   const waves=root.DeckWaves||(typeof require==='function'?require('./deck-waves.js'):null);
   const {min, max, sin, cos, exp, PI} = Math;
   const profiles=['平静','涌浪','风暴','交叉浪','阵飑','巨浪'];
-  const CRUISE = 11.5, UNITS_PER_KNOT = 5.4;
+  const CRUISE = 16, UNITS_PER_KNOT = 5.4;
+  const nauticalMiles=units=>units/(UNITS_PER_KNOT*3600);
+  const formatMiles=units=>{
+    const nm=nauticalMiles(units);
+    return (nm>0&&nm<.0005?'<0.001':nm.toFixed(nm<.1?3:2))+' 海里';
+  };
+  const seaFactor=roughness=>1-.18*roughness**1.5;
   const move = (v,target,step) => v+max(-step,min(step,target-v));
 
   function create() {
@@ -45,7 +51,7 @@
       }
 
       // Hull inertia slows both sail orders and the resistance of head seas.
-      const target=s.anchored?0:s.harborHold?(s.pilotSpeed||0):CRUISE*(s.shipSpeed||1)*(1+(s.speedBonus||0))*Math.pow(s.sail,.78)*damage*(1-.4*r*Math.sqrt(r))*(s.wind?.drive??1);
+      const target=s.anchored?0:s.harborHold?(s.pilotSpeed||0):CRUISE*(s.shipSpeed||1)*(1+(s.speedBonus||0))*Math.pow(s.sail,.78)*damage*seaFactor(r)*(s.wind?.drive??1);
       const old=s.speed;
       const tau=s.anchored?.46:old>target?1.32:2.15;
       s.speed=target+(old-target)*exp(-dt/tau);
@@ -91,7 +97,7 @@
     }
     return {state,setSea,setSail,setAnchor,update};
   }
-  const api={create,profiles,CRUISE,UNITS_PER_KNOT};
+  const api={create,profiles,CRUISE,UNITS_PER_KNOT,nauticalMiles,formatMiles,seaFactor};
   if(typeof module!=='undefined' && module.exports) module.exports=api;
   else root.DeckMotion=api;
 })(typeof window!=='undefined'?window:globalThis);

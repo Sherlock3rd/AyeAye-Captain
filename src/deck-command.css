@@ -35,7 +35,6 @@
 #debug .legend{margin:6px 1px 3px}
 #debug .row button{height:27px}
 #gun-report{margin:3px 1px}
-#debug #integrity{padding-top:5px}
 #team button[data-id="7"]{order:-1;border-color:#70bdbe}
 #team button[data-id="6"]{order:-2;margin:0}
 #team button[data-id="7"]:after{display:none}

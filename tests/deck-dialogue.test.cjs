@@ -9,7 +9,7 @@ function scene(){
   const talk=DeckTalk.create(DeckLines);
   const crew=Array.from(DeckLines,(c,id)=>({id,deck:id<2?0:2,x:id<2?150+id*30:600}));
   const tasks=crew.map((c,i)=>({kind:i<2?'patrol':i===6||i===7?'bridge':'battle',working:false,targetId:null}));
-  const tick=(dt=.1)=>talk.update(dt,crew,tasks,[],{sea:0},{revision:0},{health:100,fires:0,breaches:0},{total:0});
+  const tick=(dt=.1)=>talk.update(dt,crew,tasks,[],{sea:0},{revision:0},{danger:0,fires:0,breaches:0},{total:0});
   return {talk,crew,tasks,tick};
 }
 test('Nearby idle crew talk to each other: the line names its listener and the listener answers back',()=>{

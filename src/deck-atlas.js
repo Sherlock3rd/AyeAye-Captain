@@ -35,7 +35,8 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
  // Chart symbols are ink drawings of the 3D landmarks, never route buttons.
  const glyphs=new Map();
  const coasts=DeckWorld.islands.map(q=>{
-  const [x,y]=at(q),radius=q.r*scale;
+  // Enlarged cartographic symbols keep distant landmarks legible.
+  const [x,y]=at(q),radius=q.port?25:15;
   const rim=Array.from({length:60},(_,i)=>{
    const a=i*Math.PI/30,k=DeckWorld.coast(q,a)*radius*(q.port==='b'?-1:1);
    return [k*Math.cos(a-axis),k*Math.sin(a-axis)];
@@ -127,15 +128,13 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    for(const [f,color,stroke]of [[1.22,'#6dd6b734',null],[1.08,'#5abeaf4a','#84d5c2a0'],[1,'#e2c383','#ffdd9f'],[.78,'#6f9c75',null],[.55,'#497963',null]]){
     g.save();g.scale(f,f);line(rim,stroke,1.2/f,[],color);g.restore();
    }
-   const factor=q.port?(q.port==='a'?1.8:1.32):Math.min(1.32,radius/24);
+   const factor=q.port?1:.76;
    g.scale(factor,factor);
-   landmark(q.port||q.feature);
+   if(!q.port)landmark(q.feature);
    g.restore();
    if(!q.port&&!compact){
     const above=y<300;
-    let note=y+(above?-1:1)*(radius+13);
-    if(q.feature==='gull')note=74;
-    if(q.feature==='watch')note=531;
+    const note=y+(above?-1:1)*(radius+14);
     label(q.name,x,note,'#c6d9c3',15);
    }
   }
@@ -168,16 +167,15 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    line(edge,'#84bdbf',2,[12,5]);
    label('无  风  带',500,y+side*37,'#96babc',20);
   }
-  drawCoasts();
   for(const [x,y] of [[sx+87,sy-38],[sx-94,sy+26]]){
    line([[x+4,y-13],[x-6,y+1],[x,y+1],[x-4,y+12],[x+7,y-3],[x+1,y-3]],null,0,[],'#efd48cb3');
   }
   label('01   晨潮群岛',28,36,paper,18,'left');label('02   风暴外海',972,36,paper,18,'right');
   label('航程方向   →',972,565,gold,18,'right');
-  const bar=50*DeckTactics.metre*scale;line([[29,570],[29,564],[29+bar,564],[29+bar,570]],paper,2);
-  label('50 m',40+bar,566,paper,16,'left');
+  const bar=.5*3600*DeckMotion.UNITS_PER_KNOT*scale;line([[29,570],[29,564],[29+bar,564],[29+bar,570]],paper,2);
+  label('0.5 海里',38+bar,566,paper,16,'left');
   const {x:nx,y:ny}=A.project({north:1,east:0});
-  line([[189,573],[189+nx*36,573-ny*36]],paper,2);label('N',233,547,paper,17);
+  line([[231,573],[231+nx*36,573-ny*36]],paper,2);label('N',275,547,paper,17);
  }
  // Face fork names into navigable water. The east port's name sits above
  // its anchorage so that it never covers the dome on the island below.
@@ -191,6 +189,7 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    line([[x,y],[u,v]],color,sailed||open?3.3:2,sailed?[]:open?[11,6]:[4,7]);
    g.save();g.translate((x+u)/2,(y+v)/2);g.rotate(Math.atan2(v-y,u-x));line([[-6,-6],[2,0],[-6,6]],color,3);g.restore();
   }
+  drawCoasts();
   for(const p of A.nodes){
    const [x,y]=at(p),open=r.choices().includes(p),done=path.includes(p.id),color=open?gold:done?mint:'#a3b7bb';
    if(p.r&&['fishing','pirates'].includes(p.id)){g.setLineDash([5,7]);circle(x,y,p.r*scale,color+'12',color+'99',1.6);g.setLineDash([]);}
@@ -248,10 +247,14 @@ window.DeckAtlas=function({map,journal,ports,motion,helm,voyage,duel}){
    signature=key;$('passage-choices').replaceChildren();
    for(const p of options){
     const button=document.createElement('button');button.dataset.route=p.id;
-    button.innerHTML='<b>'+p.name+' →</b><span>'+(r.pending()?'返回任务区':p.hint||'终点 · 靠泊后交付委托')+'</span>';
+    button.innerHTML='<b>'+p.name+' · <em></em></b><span>'+(r.pending()?'返回任务区':p.hint||'终点 · 靠泊后交付委托')+'</span>';
     button.disabled=!!ports.state.docked;button.onclick=()=>choose(p);$('passage-choices').append(button);
    }
   }
+  options.forEach((p,i)=>{
+   const el=$('passage-choices').children[i].querySelector('em'),distance=DeckMotion.formatMiles(DeckWorld.dist(a,p));
+   if(el.textContent!==distance)el.textContent=distance;
+  });
   $('passage-note').textContent=message||(ports.state.docked?(stage===4?'航程完成 · '+r.state.path.map(id=>A.nodes.find(p=>p.id===id).name).join(' → '):'靠港预览 · 召回船员并收锚后可选择航线'):r.pending()?(r.required()?.id===DeckWorld.targets.fish.id?'抛锚后到甲板近景钓鱼，收齐 3 尾再出发。':'在锚地迎击黑鳍海盗，击沉或俘获 3 艘。'):(r.state.notice&&!r.state.notice.includes('当地委托')?r.state.notice:'')||'点击金色航标导航，或点亮区水面自由航行。抵达后锁定分支。');
   $('passage-job').textContent=m?window.DeckDemo.portView.missionText(ports.contracts()):'';
   $('passage-release').hidden=!m||!!ports.state.docked;const target=ports.contracts().find(q=>q.target.id===r.required()?.id)||m;if(target&&!armed)$('passage-release').textContent='放弃「'+target.name+'」';

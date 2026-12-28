@@ -2,11 +2,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 fs.mkdirSync('artifacts',{recursive:true});
 const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(exe)?exe:undefined,args:['--enable-unsafe-swiftshader']});
-const report={ships:[],errors:[],screens:[],online:!!process.env.SHIPS_URL};
 const url=new URL(process.env.SHIPS_URL||require('url').pathToFileURL(path.resolve('decks.html')));
+const report={ships:[],errors:[],screens:[],online:url.protocol!=='file:'};
+const output='artifacts/v051-ships'+(report.online?'-online':'');
 url.searchParams.set('sandbox','1');
 let page;
-const snap=async name=>{await page.locator('#game-loading').waitFor({state:'hidden'});const f='artifacts/v049-ships-'+name+(report.online?'-online':'')+'.png';await page.screenshot({path:f});report.screens.push(f)};
+const snap=async name=>{await page.locator('#game-loading').waitFor({state:'hidden'});const f=output+'-'+name+'.png';await page.screenshot({path:f});report.screens.push(f)};
+const health=()=>page.evaluate(()=>{
+ const d=DeckDemo,k=d.kraken.state;
+ return {check:d.ships.check('nemesis',d.ships.suggest('nemesis')),repair:d.ports.repairCost(),
+  kraken:{phase:k.phase,result:k.result,total:k.total,flooding:k.flooding,shots:k.hitCount,
+   strikes:k.strikes.map(({kind,at})=>[kind,at]),intercepts:k.intercepts.map(({kind,at})=>[kind,at])},
+  rum:d.life.stock.rum,gold:d.ports.state.gold,transports:d.rescue.transports,
+  crew:d.sim.crew.filter(c=>!c.ashore).map(c=>({id:c.id,name:c.name,deck:c.deck,x:c.x,z:c.z,
+   moving:c.moving,orders:c.ordered,aerial:c.aerialReturn,lookout:c.lookoutDuty,order:c.captainOrder,
+   task:d.rescue.tasks[c.id]}))};
+});
 async function start(){
  // The previous hull may have a valid departure save. Give every purchase
  // its own storage so we can verify the fleet before and after confirmation.
@@ -40,7 +51,8 @@ try{
     for(const i of [1,2,3,4]){
       const dest=DeckPassage.stages[i][0];
       if(!d.journal.select(dest))throw Error('route denied '+i);
-      for(let k=0;k<60&&d.journal.state.target&&!d.navigation.contacts;k++){d.advance(10);window.finishSeaEncounter();}
+      // Check before the 5.6 second warning and rise can pass unnoticed.
+      for(let k=0;k<120&&d.journal.state.target&&!d.navigation.contacts;k++){d.advance(5);window.finishSeaEncounter();}
       const s=d.sailing;
       legs.push({id:dest.id,...DeckWorld.project(s),heading:s.heading,speed:s.speed,distance:DeckWorld.dist(s,dest),contacts:d.navigation.contacts});
       if(d.journal.state.target||d.navigation.contacts)throw Error('navigation '+i+' '+JSON.stringify({
@@ -56,10 +68,12 @@ try{
    await page.locator('#shore-places summary').click();await page.locator('#shore-go-yard').click();
    await page.evaluate(()=>DeckDemo.advance(35));
    await page.locator('#port-choice-service').click();
-   assert.equal(await page.evaluate(()=>DeckDemo.ports.repair()),true);
+   await page.locator('#port-repair').click();
+   assert.equal(await page.evaluate(()=>DeckDemo.ports.repairCost()),0);
    await page.locator('#port-close').click();
   }
+  const ready=await health();assert.equal(ready.check,'',JSON.stringify(ready));
   await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="nemesis"]').click();assert.equal(await page.locator('[data-embark]:checked').count(),16);await page.locator('#ship-equip').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);report.ships.push({id,count,departure,voyage,arrival,restored:16});
  }
  assert.deepEqual(report.errors,[]);report.ok=true;
-}catch(e){report.state=await page.evaluate(()=>({check:DeckDemo.ships.check('nemesis',DeckDemo.ships.suggest('nemesis')),repair:DeckDemo.ports.repairCost(),crew:DeckDemo.sim.crew.map(c=>({id:c.id,ashore:c.ashore,aerial:c.aerialReturn,lookout:c.lookoutDuty,order:c.captainOrder}))}));report.failure=e.stack;await snap('failure');throw e;}finally{fs.writeFileSync('artifacts/v049-ships'+(report.online?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});
+}catch(e){report.state=await health();report.failure=e.stack;await snap('failure');throw e;}finally{fs.writeFileSync(output+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});

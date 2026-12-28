@@ -36,12 +36,12 @@ function battle(preset='duel',dt=.1,seed=171){
   function step(input=0){
     if(d.result)return;
     sim.update(dt);
-    const health=damage.state.speedFactor*(1-flood.total)*systems.drive;
-    const target=channel.guide(s,h,wind.state,duel.plan(health),duel.locked()||flood.sinking);
+    const propulsion=damage.state.speedFactor*(1-flood.total)*systems.drive;
+    const target=channel.guide(s,h,wind.state,duel.plan(propulsion),duel.locked()||flood.sinking);
     helm.update(dt,duel.locked()?0:input,s,flood.sinking,target);
     s.heading=h.heading;s.turnRate=h.rate;
     wind.update(dt,s,flood.sinking);
-    motion.update(dt,flood.sinking?0:health*d.throttle,wind.state);
+    motion.update(dt,flood.sinking?0:propulsion*d.throttle,wind.state);
     if(!duel.locked()&&!flood.sinking)channel.separate(s);
     flooding.update(dt,s);damage.update(dt);
     rescue.update(dt,modules,flood,damage,orders.state.phase==='cover'||duel.locked()?null:wind);
@@ -57,7 +57,7 @@ function battle(preset='duel',dt=.1,seed=171){
   function status(){
     const n=x=>+x.toFixed(1);
     return [n(s.time),d.result||d.phase,d.tactic,n(d.range),n(d.angle),n(h.heading),n(s.speed),
-      n(d.foe?.heading||0),n(d.foe?.speed||0),d.foe?.intent,n(damage.state.health),n(d.foe?.hp||0),
+      n(d.foe?.heading||0),n(d.foe?.speed||0),d.foe?.intent,n(flood.total*100),n((d.foe?.flood.total||0)*100),
       o.loaded,o.stationed,d.fired,d.hits,d.taken];
   }
   return {duel,orders,sim,s,h,d,o,wind,helm,motion,flood,flooding,damage,modules,rescue,log,channel,systems,

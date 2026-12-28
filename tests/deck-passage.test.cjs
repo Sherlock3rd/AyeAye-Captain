@@ -18,8 +18,8 @@ test('all passages point right and chart clicks invert onto clear water',()=>{
 test('custom water, helm and combat cannot skip a gate or go outside the belt',()=>{
  const {r,move,ports,motion}=fixture();
  assert.equal(r.restriction(A.world(812,-1100)),'');
- assert.ok(r.restriction(W.ports[1]));assert.match(r.restriction(A.world(1600,3000)),/无风/);
- move(A.world(8000,-5000));const p=A.project(motion.state);
+ assert.ok(r.restriction(W.ports[1]));assert.match(r.restriction(W.chartPoint(1600,3000)),/无风/);
+ move(W.chartPoint(8000,-5000));const p=A.project(motion.state);
  assert.ok(p.x<=r.bounds().right+.001);assert.ok(Math.abs(p.y)<=A.halfWidth(p.x)+.001);
  assert.equal(r.state.stage,0);
  ports.inBattle=()=>true;move(W.targets.fish);assert.equal(r.state.stage,0);
@@ -60,4 +60,24 @@ test('parallel fish and pirate jobs lock their own stages independently of accep
  const {ports,r,move}=fixture();let jobs=[{id:'cargo',status:'active'},{id:'pirates',status:'active'},{id:'fish',status:'active'}];const done=new Set();ports.contracts=()=>jobs;ports.ready=id=>done.has(id);
  assert.deepEqual(r.choices().map(p=>p.id),[W.targets.fish.id]);move(W.targets.fish);assert.ok(r.pending());done.add('fish');assert.equal(r.pending(),false);move(A.stages[2][0]);
  assert.deepEqual(r.choices().map(p=>p.id),[W.targets.pirate.id]);move(W.targets.pirate);assert.ok(r.pending());jobs=jobs.filter(m=>m.id!=='pirates');assert.equal(r.pending(),false);assert.deepEqual(jobs.map(m=>m.id),['cargo','fish']);
+});
+
+test('all eight links are physically ten times longer, with matching nautical miles and local arrival radii',()=>{
+ const M=require('../src/deck-motion.js');
+ const old={a:[0,0],fishing:[2050,1150],wreck:[2050,-1150],gate:[4100,0],pirates:[6150,1120],trade:[6150,-1120],b:[Math.hypot(7200,4300),0]};
+ let count=0;
+ for(let stage=1;stage<5;stage++)for(const from of A.stages[stage-1])for(const to of A.stages[stage]){
+  const [x,y]=old[from.id],[u,v]=old[to.id],expected=Math.hypot(x-u,y-v)*10;
+  assert.ok(Math.abs(W.dist(from,to)-expected)<1e-7);
+  assert.ok(Math.abs(M.nauticalMiles(W.dist(from,to))-expected/19440)<1e-10);
+  count++;
+ }
+ assert.equal(count,8);assert.equal(M.formatMiles(W.dist(W.ports[0],W.targets.fish)),'1.21 海里');
+ assert.equal(M.formatMiles(19440),'1.00 海里');assert.equal(M.formatMiles(360),'0.019 海里');
+ const {r,move,motion}=fixture();
+ move(W.lane(2050,1150));assert.equal(r.state.stage,0);
+ move(W.lane(20500-361,11500));assert.equal(r.state.stage,0);
+ move(W.lane(20500-359,11500));assert.equal(r.state.stage,1);
+ move(W.lane(30000,A.halfWidth(30000)-10));assert.equal(r.state.edge,'');
+ assert.equal(motion.state.beltDrive,undefined);
 });

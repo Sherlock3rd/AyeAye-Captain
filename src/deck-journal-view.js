@@ -38,7 +38,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  const manifest=make('p','cargo-contract',$('cargo-detail'));manifest.className='journal-note';
  const status=make('button','navigation-target',document.body);status.onclick=()=>{$('map-open').click()};
  function draw(){
-  const d=journal.distance(),label=s.target?s.target.name+' · '+Math.round(d/DeckTactics.metre)+' 米':s.status;
+  const d=journal.distance(),label=s.target?s.target.name+' · '+DeckMotion.formatMiles(d):s.status;
   $('chart-target').textContent=label+(s.target?' · '+s.status:'');$('chart-cancel').disabled=!s.target;
   manifest.textContent=s.harborMode?'委托封存货物与旅客登记在港口事务，不参与普通贸易。':s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
   const r=journal.passage,phase=window.DeckDemo?.ports.state.phase;

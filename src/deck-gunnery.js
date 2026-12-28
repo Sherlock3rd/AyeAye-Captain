@@ -53,7 +53,7 @@ function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modul
   const plate=ours?null:modules.find(m=>m.side===side&&m.band===band&&m.section===section);
   const column=(ours?[-126,-65,0,65,126][section]:plate.x-310)+(random()-.5)*(ours?35:40);
   const lateral=high?side*b*.55:ours?side*35:plate.z;
-  const y=high?(ours?-17:3):(ours?[-32,-46,-62][band]:plate.y);
+  const y=high?(ours?-17:3):(ours?[-32,-46,-73][band]:plate.y);
   return {...base,part:'hull',column,lateral,y,band,section};
 }
 function lands(q,p){

@@ -11,9 +11,15 @@ const hole=(section=2,band=2,side=1)=>({
   id:[side,band,section].join('/'),section,band,side,x:148+section*78,z:side*43,
   grade:2,patched:false,flow:band===2?.06:0
 });
-function setup() {
+function setup(brig=false) {
   const sim=routes.create(engine.fresh().crew,k=>k===0?[-24,27]:k===1?[-7,12]:[-6,12]);
-  const captain=sim.addCaptain(), ai=rescue.create(sim);
+  const captain=sim.addCaptain();
+  if(brig){
+    sim.addHelmsman();sim.enlist(engine.reserve());
+    const aboard=new Set([...sim.crew].sort(require('../src/deck-ships.js').compare).slice(0,8));
+    for(const c of sim.crew)c.ashore=!aboard.has(c);
+  }
+  const ai=rescue.create(sim);
   const tasks=ai.state.tasks, people=sim.crew;
   const modules=[], fires=[], extinguished=[], patches=[];
   const water=[0,0,0,0,0], pool={water,sunk:false,sinking:false,
@@ -243,6 +249,112 @@ test('a casualty stays on the original step until the medic can actually reach i
   run(10);
   assert.equal(victim.deck,1);
   assert.equal(people[3].ordered,false);
+});
+
+test('Kraken deck blows use the tip, not the plank below, and never select distant crew',()=>{
+  const {ai,tasks,people}=setup(),panel=hole(2,0);
+  const hit={x:304,y:0,z:32,kind:'deck'};
+  const stand=(id,deck,x,z)=>Object.assign(people[id],{deck,x,z,y:198+deck*40});
+  stand(0,0,340,24);stand(1,1,304,32);stand(2,0,304,-6);
+  stand(3,0,304,22);stand(4,0,380,27);stand(5,0,310,25);
+  people[5].ashore=true;
+  assert.equal(ai.impact(panel,hit),3);
+  assert.match(tasks[3].reason,/触手砸伤/);
+  assert.equal(ai.impact(panel,hit),0);
+  assert.equal(ai.impact(panel,hit),null);
+  // Covered crew and the cabin below the raised helm are not exposed.
+  stand(4,0,148,21);
+  assert.equal(ai.impact(hole(0,0),{...hit,x:148,y:28}),null);
+  Object.assign(tasks[4],{kind:'cover',progress:1});
+  assert.equal(ai.impact(hole(0,0),{...hit,x:148}),null);
+  assert.equal(ai.impact(panel),1);
+  assert.equal(tasks[1].reason,'炮击受伤，等待包扎');
+});
+
+test('a hull pierce injures only nearby personnel in the hold on the breached side',()=>{
+  const {ai,tasks,people}=setup(),panel=hole(2,2,-1);
+  const hit={x:304,y:-73,z:-50,kind:'pierce'};
+  for(const c of people)Object.assign(c,{deck:1,y:238,x:304,z:-8});
+  Object.assign(people[0],{deck:2,y:278,x:304,z:-9});
+  Object.assign(people[1],{deck:2,y:278,x:304,z:13});
+  Object.assign(people[2],{deck:2,y:278,x:420,z:-9});
+  assert.equal(ai.impact(panel,hit),0);
+  assert.match(tasks[0].reason,/船底被刺穿/);
+  assert.equal(ai.impact(panel,hit),null);
+});
+
+test('an eight-person brig intercepting eight piercing arms can still tend its casualties',t=>{
+  const Kraken=require('../src/deck-kraken.js'),Crew=require('../src/deck-kraken-crew.js');
+  const Guns=require('../src/deck-guns.js');
+  let seed=103849,casualties=0,peak=0;
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let trial=0;trial<24;trial++){
+    const {sim,ai,tasks,run,damage,pool,modules}=setup(true);
+    modules.push(...flood.create(()=>50).modules);
+    run(random()*20);
+    const kraken=Kraken.create({motion:{state:{north:0,east:0,heading:0,speed:4}},modules,random,
+      muzzle:g=>Guns.playerMuzzle(g,50),
+      onStrike(panel,hit){
+        panel.grade=2;panel.patched=false;
+        if(ai.impact(panel,hit)!=null)casualties++;
+        peak=Math.max(peak,tasks.filter(p=>p.injured).length);
+      }});
+    const crew=Crew.create({kraken,sim,tasks}),k=kraken.state;
+    kraken.start({count:8});
+    for(let i=0;i<750&&kraken.active();i++){
+      const arm=k.attackers.find(id=>k.arms[id].swing.kind==='pierce')??(k.alive===1?k.attackers[0]:null);
+      if(arm!=null&&k.selected!==arm)kraken.target(arm);
+      kraken.update(.1);crew.update(.1);sim.update(.1);ai.update(.1,modules,pool,damage);
+    }
+    assert.equal(k.result,'escaped');
+    assert.equal(k.hitCount,16);
+    assert.equal(k.strikes.length,7);
+    assert.ok(k.strikes.every(e=>e.kind==='deck'));
+    run(45);
+    assert.equal(tasks.filter(p=>p.injured).length,0,'trial '+trial);
+    assert.equal(ai.state.transports.length,0);
+  }
+  assert.ok(casualties>0&&peak<6);
+  t.diagnostic('24 brig encounters, '+casualties+' injuries, '+peak+' simultaneous injuries at most');
+});
+
+test('carriers can reach the infirmary even when nearby resting positions are reserved',()=>{
+  const {sim,ai,run,tasks,people}=setup();
+  for(const [id,x] of [[1,429],[2,445],[4,461]])sim.order(id,1,x,5,{berth:true});
+  people[5].ashore=true;
+  run(15);
+  ai.wound(0);
+  for(let i=0;i<400&&!ai.state.transports.length;i++)run(1/30);
+  const trip=ai.state.transports[0];
+  assert.equal(trip?.phase,'carry');
+  assert.equal(trip.helpers[0],3);
+  run(25);
+  assert.equal(tasks[0].injured,false);
+  assert.equal(ai.state.transports.length,0);
+});
+
+test('clearing movement at port entry resumes the carry without skipping travel or bandaging',()=>{
+  const {ai,run,tasks,people}=setup();
+  ai.wound(0);
+  for(let i=0;i<400&&!ai.state.transports.length;i++)run(1/30);
+  const trip=ai.state.transports[0];
+  assert.equal(trip?.phase,'carry');
+  const lead=people[trip.helpers[0]];
+  assert.ok(lead.moving);
+  for(const c of people)Object.assign(c,{path:[],moving:false,ordered:true});
+  const at=xyz(lead);
+  run(1/30);
+  assert.deepEqual(xyz(lead),at);
+  assert.ok(lead.moving);
+  for(let i=0;i<450&&trip.phase==='carry';i++)run(1/30);
+  assert.equal(trip.phase,'treat');
+  assert.equal(lead.deck,1);
+  assert.ok(Math.abs(lead.x-445)<30);
+  run(5);
+  assert.equal(tasks[0].injured,true);
+  run(1.1);
+  assert.equal(tasks[0].injured,false);
+  assert.equal(ai.state.transports.length,0);
 });
 
 test('when the medic is down, another worker can save them; repeated hits spare the captain',()=>{

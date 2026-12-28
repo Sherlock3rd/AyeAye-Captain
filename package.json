@@ -1,6 +1,6 @@
 {
   "name": "captaindemo",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "directories": {
     "doc": "docs"
   },
@@ -13,10 +13,13 @@
     "build:decks": "node build-decks.cjs",
     "build:manual": "node build-crew.cjs && node build-duel.cjs",
     "test:poses": "node tests/voices-poses-browser.cjs",
-    "test:duel": "node tests/duel-browser.cjs",
+    "test:duel": "node tests/enemy-hull-browser.cjs",
+    "test:crew-day": "node tests/routine-day-browser.cjs",
+    "test:wake": "node tests/wake-speed-browser.cjs",
+    "test:debug": "node tests/debug-roster-browser.cjs && node tests/reset-account-browser.cjs",
     "test:manual": "node tests/duel-manual.cjs",
     "test:life": "node tests/life-browser.cjs",
-    "test:decks": "node --test tests/deck-*.test.cjs && node tests/decks-browser.cjs && node tests/nemesis-browser.cjs && node tests/flood-browser.cjs && node tests/wind-browser.cjs && node tests/helm-browser.cjs && node tests/duel-browser.cjs && node tests/duel-manual.cjs",
+    "test:decks": "node --test tests/deck-*.test.cjs && node tests/decks-browser.cjs && node tests/nemesis-browser.cjs && node tests/flood-browser.cjs && node tests/wind-browser.cjs && node tests/helm-browser.cjs && node tests/enemy-hull-browser.cjs && node tests/duel-manual.cjs",
     "build": "node build-decks.cjs && node build-crew.cjs && node build-duel.cjs && node build-changelog.cjs && node build-fte.cjs",
     "test": "node --test tests/deck-*.test.cjs",
     "test:routine": "node tests/routine-browser.cjs",

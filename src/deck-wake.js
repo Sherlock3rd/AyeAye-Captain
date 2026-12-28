@@ -2,7 +2,8 @@
  * only the fresh stern section. The old streamers spread and break up. */
 window.DeckWake=function(scene){
  const T=THREE,{sin,cos,max,min,hypot,PI}=Math,rad=PI/180;
- const capacity=13*100*3*6,position=new Float32Array(capacity*3),water=new Float32Array(capacity*4);
+ const lifetime=12,limit=100;
+ const capacity=13*limit*3*6,position=new Float32Array(capacity*3),water=new Float32Array(capacity*4);
  const geometry=new T.BufferGeometry(),tracks=new Map();
  const xyz=new T.BufferAttribute(position,3),sample=new T.BufferAttribute(water,4);
  for(const a of [xyz,sample])a.setUsage(T.DynamicDrawUsage);
@@ -28,12 +29,12 @@ window.DeckWake=function(scene){
     }
     void main(){
      float u=trail.x;
-     vec2 p=vec2(trail.y,u*2.)+vec2(.3*time,.17*time);
+     vec2 p=vec2(trail.y,u*2.6)+vec2(.3*time,.17*time);
      float grain=noise(p*.7)*.48+noise(p*1.9)*.34+noise(p*4.)*.18;
      float lip=1.-smoothstep(.16,1.,abs(u+.25*sin(p.x*1.4)+.32*grain-.17));
-     float foam=smoothstep(.32,.74,grain+.13*lip-.15*trail.w);
-     vec3 tone=mix(vec3(.055,.47,.58),vec3(.85,1.,.97),foam);
-     gl_FragColor=vec4(tone*light,trail.z*lip*(.12+foam*.86));
+     float foam=smoothstep(.36,.72,grain+.19*lip-.24*trail.w);
+     vec3 tone=mix(vec3(.075,.63,.72),vec3(.93,1.,.97),foam);
+     gl_FragColor=vec4(tone*light,min(1.,trail.z*lip*(.2+foam*.8)));
     }`});
  const mesh=new T.Mesh(geometry,mat);
  mesh.name='All-vessel bow wash and trailing foam';mesh.renderOrder=1;mesh.frustumCulled=false;scene.add(mesh);
@@ -56,20 +57,29 @@ window.DeckWake=function(scene){
   fragmentShader:mat.fragmentShader.slice(0,mat.fragmentShader.indexOf('void main()'))+`
    void main(){
     float u=trail.x,v=trail.y;
-    float f=noise(vec2(15.*u-2.5*time,4.*v));
-    float speck=noise(vec2(44.*u-3.6*time,17.*v));
-    float shape=(1.-smoothstep(.45,.98,u))*(1.-smoothstep(.73,1.,v+.22*(f-.5)));
-    float white=smoothstep(.24,.95,speck*.53+f*.44+.53*(1.-abs(v-.58)*2.));
-    vec3 c=mix(vec3(.04,.55,.62),vec3(.87,1.,.98),white);
-    gl_FragColor=vec4(c*light,shape*trail.z*(.37+white*.58));
+    // The foam passes the hull at the same rate as the water beneath it.
+    float f=noise(vec2(trail.w*.087,4.*v-.48*time));
+    float speck=noise(vec2(trail.w*.36,17.*v-.86*time));
+    float crest=1.-smoothstep(.04,.32,abs(v-.57+.29*(f-.5)));
+    float shape=(1.-smoothstep(.51,1.,u+.20*(f-.5)))*(1.-smoothstep(.7,1.,v+.32*(f-.5)));
+    float white=smoothstep(.21,.8,speck*.55+f*.35+crest*.53-.19*u);
+    vec3 c=mix(vec3(.06,.72,.76),vec3(.97,1.,.98),white);
+    gl_FragColor=vec4(c*light,shape*min(1.,trail.z*(.4+white*.81)));
    }`
  }));
  breaker.name='Waterline · curling bow sheets';breaker.frustumCulled=false;breaker.renderOrder=2;scene.add(breaker);
  let sheets=0;
- function bowWash(s,ship,own){
-  const power=min(1,(ship.speed||0)/10)*(ship.wake??1);
+ // For vessels without an odometer integrate their centre positions.
+ // A change of speed or heading alone must not slide old foam along the hull.
+ function flow(ship,id){
+  if(id==='player'&&Number.isFinite(ship.travel))return ship.travel;
+  const prev=tracks.get(id)?.at(-1);
+  return prev?prev.travel+hypot(ship.north-prev.centerNorth,ship.east-prev.centerEast):0;
+ }
+ function bowWash(s,ship,own,id){
+  const power=DeckWaterline.wakePower(ship.speed)*(ship.wake??1);
   if(power<=.045||hypot(ship.north-s.north,ship.east-s.east)>1800)return;
-  const water=DeckWaterline.profile(ship,!own),t=s.time;
+  const water=DeckWaterline.profile(ship,!own),advance=flow(ship,id);
   const a=(ship.heading-s.heading)*rad,c=cos(a),sn=sin(a);
   const n=ship.north-s.north,e=ship.east-s.east,b=s.heading*rad;
   const cx=310+n*cos(b)+e*sin(b),cz=e*cos(b)-n*sin(b);
@@ -77,26 +87,27 @@ window.DeckWake=function(scene){
   const contact=DeckWaves.surface(s,cx+water.bow*c,cz+water.bow*sn)+72-(ship.heave||0)-water.bow*sin(ship.pitch||0);
   for(const side of [-1,1]){
    const load=rough*(.4+min(1,max(0,.46+contact/25)))*(1-side*wind*.28);
-   const run=(51+56*power+34*load)*size;
+   const run=(64+146*power+32*load)*size;
    for(let j=0;j<=rows;j++){
-    const u=j/rows,pulse=sin(21*u-t*4.1+side)*.15+.09*cos(28*u-t*7.);
-    const x=water.bow+(2.1-u*run/size)*size,r=water.beam(x);
-    const span=size*(5+power*31+load*16)*(1+pulse)*(.25+sin(PI*u*.71));
-    const z=side*(r+u*size*(6+11*power));
+    const u=j/rows,drift=u*run-advance,pulse=.09*sin(.11*drift+side)+.04*cos(.23*drift);
+    const x=water.bow+(3+power*8)*size-u*run,r=water.beam(x);
+    const span=size*(11+power*58+load*17)*(.23+sin(PI*u*.86))*(1+pulse);
+    const z=side*(r+u*size*(8+47*power));
     const X=cx+c*x-sn*z,Z=cz+sn*x+c*z;
     const from=DeckWaves.surface(s,X,Z),to=DeckWaves.surface(s,X-sn*span*side,Z+c*span*side);
     for(let k=0;k<=columns;k++){
      const v=k/columns,d=span*v*side;
-     const h=power*(5+12*load)*size*(.76+pulse)*sin(PI*v)*sin(PI*u)**.5;
+     const h=power*(12+16*load)*size*(.85+pulse)*sin(PI*v)*sin(PI*u)**.5;
      const index=(sheets*(rows+1)+j)*(columns+1)+k;
      lip.setXYZ(index,X-sn*d,from+(to-from)*v+1.03+h,Z+c*d);
-     depth.setXYZW(index,u,v,min(1,power*1.45),0);
+     depth.setXYZW(index,u,v,power,drift+side*100);
     }
    }
    sheets++;
   }
  }
- function deposit(ship,id,own,time){
+ const spread=(q,age)=>q.width+age*(3.4+q.speed*11+q.sea*3)*(.5+.5*q.size);
+ function deposit(ship,id,own,time,roughness=0){
   const profile=DeckWaterline.profile(ship,!own);
   let history=tracks.get(id);
   if(!history){history=[];tracks.set(id,history)}
@@ -106,12 +117,16 @@ window.DeckWake=function(scene){
   if(last&&(time<last.time||last.type!==profile.type||gap>max(640,profile.length*2))){
    history.length=0;last=null;
   }
-  while(history.length&&time-history[0].time>=12)history.shift();
-  const speed=min(1,(ship.speed||0)/9)*(ship.wake??1);
-  if(speed>.035&&(!history.length||gap>=profile.spacing)){
-   if(history.length>=100)history.shift();
+  while(history.length&&time-history[0].time>=lifetime)history.shift();
+  const speed=DeckWaterline.wakePower(ship.speed)*(ship.wake??1);
+  // At fast cruise a fixed spatial step filled all 100 slots in ~3 seconds.
+  // Reserve eight samples per second for the twelve-second fading trail.
+  const spacing=max(profile.spacing,(ship.speed||0)*DeckTactics.knot/8);
+  if(speed>.035&&(!history.length||gap>=spacing)){
+   if(history.length>=limit)history.shift();
    history.push({type:profile.type,north,east,heading:a,time,speed,width:profile.stern,
-    sea:ship.roughness||0,size:profile.scale,distance:history.length?last.distance+gap:0,
+    centerNorth:ship.north,centerEast:ship.east,travel:flow(ship,id),
+    sea:ship.roughness??roughness,size:profile.scale,distance:history.length?last.distance+gap:0,
     cut:!!last&&(gap>profile.length*.5||time-last.time>1.6)});
   }
   return history;
@@ -129,18 +144,18 @@ window.DeckWake=function(scene){
    const ship=ships[i],id=!i?'player':ship.id??'traffic-'+i;
    if(seen.has(id))continue;
    seen.add(id);
-   const history=deposit(ship,id,!i,s.time);
-   if(!inspect)bowWash(s,ship,!i);
+   const history=deposit(ship,id,!i,s.time,s.roughness);
+   if(!inspect)bowWash(s,ship,!i,id);
    if(inspect||history.length<2||hypot(ship.north-s.north,ship.east-s.east)>3500)continue;
    for(const side of [-1,1,0]){
     let left,right;
     for(const q of history){
-     const age=max(0,s.time-q.time),v=age/12;
-     const energy=q.speed,scale=.5+q.size*.5,rough=q.sea||s.roughness||0;
+     const age=max(0,s.time-q.time),v=age/lifetime;
+     const energy=q.speed,scale=.5+q.size*.5,rough=q.sea;
      const phase=q.distance*.063+side*1.8;
-     const width=scale*(side?(6+10*energy+5*rough+age*1.85):q.width*1.24+age*2.07);
-     const middle=side*(q.width+age*(3.4+energy*6+rough*3)*scale)+sin(phase)*scale*(2.9+3*rough+v*6);
-     const alpha=energy*(side?.94:.66)*(1-v)**(side?1.65:2.6);
+     const width=scale*(side?(7+16*energy+5*rough+age*1.85):q.width*1.45+age*2.4);
+     const middle=side*spread(q,age)+sin(phase)*scale*(2.9+3*rough+v*6);
+     const alpha=energy*(side?1.1:.8)*(1-v)**(side?1.4:2.3);
      function point(edge){
       const spread=middle+width*edge;
       const n=q.north-sin(q.heading)*spread-s.north,e=q.east+cos(q.heading)*spread-s.east;
@@ -157,5 +172,5 @@ window.DeckWake=function(scene){
   geometry.setDrawRange(0,count);xyz.needsUpdate=sample.needsUpdate=true;
   skin.setDrawRange(0,sheets*rows*columns*6);lip.needsUpdate=depth.needsUpdate=!!sheets;
  }
- return {mesh,breaker,draw,tracks,update};
+ return {mesh,breaker,draw,tracks,update,flow,spread,lifetime};
 };

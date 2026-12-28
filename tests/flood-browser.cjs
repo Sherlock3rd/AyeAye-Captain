@@ -30,7 +30,7 @@ async function check(){
     await wait(()=>{
       const {damage:d,flood:f,modules}=DeckDemo;
       return !f.sinking&&!f.sunk&&!f.sink&&!f.total&&!f.rate&&
-        f.water.every(n=>n===0)&&d.health===100&&d.fires===0&&d.breaches===0&&
+        f.water.every(n=>n===0)&&d.repairCost===0&&d.fires===0&&d.breaches===0&&
         modules.every(m=>!m.grade&&!m.patched&&!m.flow);
     });
   };
@@ -55,10 +55,10 @@ async function check(){
     await click('#strike');
     const scratch=await wait(()=>{
       const d=DeckDemo,m=d.modules.find(q=>q.band===2&&q.section===2&&q.grade===1);
-      return m&&{id:m.id,x:m.x,health:d.damage.health,time:d.sailing.time};
+      return m&&{id:m.id,x:m.x,cracks:d.damage.cracks,time:d.sailing.time};
     });
     assert.equal(scratch.x,304);
-    assert.equal(scratch.health,97);
+    assert.equal(scratch.cracks,1);
     await wait(t=>DeckDemo.sailing.time>t+.8,scratch.time);
     report.scrape=await p.evaluate(id=>{
       const d=DeckDemo,m=d.modules.find(q=>q.id===id);

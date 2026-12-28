@@ -42,6 +42,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const d=shore.dialogue(r);
   clearInput();
   DeckDialogueWindow.mount(chat,{kind:'shore',id:r.id,name:d.title,title:ports.port().name,
+    art:DeckPortArt[r.home]||DeckPortArt.harbor,artAlt:shore.locations[r.home]?.name||'码头与广场',
     text:d.lines.join(''),
     label:d.service?'办理事务':'结束交谈',showLabel:!!d.service,tap:!d.service,
     onNext(){chat.close();if(d.service)shore.go(d.service)}

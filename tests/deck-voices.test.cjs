@@ -89,7 +89,7 @@ test('The running speech selector can exhaust every new group without repeats',(
 test('Real weather, damage and flooding trigger specific warnings without repeating every frame',()=>{
   const player=talk.create(crew),actors=Array.from(crew,(c,id)=>({id,deck:0,x:140+id*32}));
   const tasks=actors.map((a,i)=>({kind:i===6||i===7?'bridge':'battle',working:false}));
-  const modules=[{grade:0,patched:false}],sea={sea:0},damage={health:100,fires:0,breaches:0},flood={total:0};
+  const modules=[{grade:0,patched:false}],sea={sea:0},damage={danger:0,fires:0,breaches:0},flood={total:0};
   const tick=(dt=.1)=>player.update(dt,actors,tasks,modules,sea,{revision:0},damage,flood);
   const count=kind=>player.log.filter(e=>e.kind===kind).length;
   tick();
@@ -100,7 +100,7 @@ test('Real weather, damage and flooding trigger specific warnings without repeat
   }
   modules[0].grade=2;damage.breaches=1;tick();
   assert.equal(count('hit'),1);
-  damage.fires=1;tick();
+  damage.fires=1;damage.danger=1;tick();
   assert.equal(count('danger'),1);
   flood.total=.46;tick(0);assert.equal(count('critical'),0);
   for(let i=0;i<35;i++)tick();

@@ -72,7 +72,7 @@ test('small sail telltales stay short in a breeze, lengthen in a gale and vanish
  s.gear.main.hp=1;assert.ok(draw().streaks>0);assert.equal(draw({sail:0}).streaks,0);
 });
 test('both ports and the six offshore terrain types have closed coastlines inside the navigable envelope',()=>{
- assert.equal(W.islands.length,20);
+ assert.equal(W.islands.length,10);
  assert.equal(new Set(W.islands.filter(i=>!i.port).map(W.terrain)).size,6);
  for(const island of W.islands){
   for(let j=0;j<128;j++){
@@ -127,12 +127,13 @@ test('only occupied berths display ramps and each meets its own deck before and 
 test('every outlying island has a distinct profile and animated landmarks advance with game time',()=>{
  const {motion,scene,env,s}=fixture();const view=env.DeckIslandsView(scene,motion);
  const outlying=view.entries.filter(e=>!e.island.port);
- assert.equal(new Set(outlying.map(e=>e.island.feature)).size,18);
- s.fteOcean=false;s.north=2000;s.east=0;view.draw('ship');
+ assert.equal(new Set(outlying.map(e=>e.island.feature)).size,8);
+ s.fteOcean=false;const visit=q=>{s.north=q.north;s.east=q.east;view.draw('ship')};visit(W.ports[1]);
  const fall=scene.getObjectByName('Iron Bay · cascades'),gulls=scene.getObjectByName('Circling gulls');
  const mark=gulls.instanceMatrix.version;
  assert.equal(fall.material.uniforms.clock.value,s.time);
- s.time+=1;view.draw('ship');assert.equal(fall.material.uniforms.clock.value,s.time);
+ s.time+=1;visit(W.ports[1]);assert.equal(fall.material.uniforms.clock.value,s.time);
+ visit(W.islands.find(i=>i.feature==='gull'));
  assert.ok(gulls.instanceMatrix.version>mark);
  for(const entry of view.entries)entry.g.traverse(obj=>{
   if(obj.geometry)assert.ok(obj.geometry.attributes.position.array.every(Number.isFinite),entry.island.name+' '+obj.name);

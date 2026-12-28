@@ -18,10 +18,10 @@ const scripts=['deck-ships','deck-ships-view','deck-character-art','deck-portrai
   'deck-speech','deck-people','deck-poses','deck-interior','deck-waves','deck-waterline','deck-sailcloth','deck-motion','deck-wake','deck-sea','deck-flood','deck-damage',
   'deck-rescue','deck-flood-fx','deck-control','deck-monitor','deck-wind','deck-sea-talk','deck-signals','deck-routine-lines','deck-dialogue','deck-landfalls','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
-  'deck-gunnery','deck-vessel-pose','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-social-view','deck-life-view',
-  'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-camera-director','deck-tutorial','deck-fte-chase','deck-kraken','deck-kraken-model','deck-kraken-view','deck-fte','deck-cutter','deck-checkpoint','deck-audio','deck-view'];
+  'deck-gunnery','deck-vessel-pose','deck-enemy-hull','deck-duel','deck-fleet','deck-raider','deck-fishing-view','deck-routine-view','deck-social-view','deck-life-view',
+  'deck-voyage','deck-journal','deck-journal-view','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-hud','deck-interactions','deck-camera-director','deck-tutorial','deck-fte-chase','deck-kraken','deck-kraken-model','deck-kraken-view','deck-kraken-crew','deck-fte','deck-cutter','deck-checkpoint','deck-audio','deck-view'];
 const output=read('src/decks.html')
-  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte','deck-dialogue-window','deck-tutorial','deck-kraken'].map(s=>read('src/'+s+'.css')).join('\n'))
+  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte','deck-dialogue-window','deck-tutorial','deck-kraken','deck-kraken-crew'].map(s=>read('src/'+s+'.css')).join('\n'))
   .replace('/*LOADING_CODE*/',()=>shipImages+read('src/deck-loading.js'))
   .replace('/*THREE*/',()=>read('vendor/three.min.js'))
   .replace('/*CODE*/',()=>scripts.map(s=>(prelude[s]||'')+read('src/'+s+'.js')).join('\n;\n'))

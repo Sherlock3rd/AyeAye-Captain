@@ -7,14 +7,14 @@ test('head-on and crossing collision report closing speed; separated hulls do no
 });
 test('ramming damages both real combat hulls and has a contact cooldown',()=>{
  const b=battle('duel'),f=b.d.foe;Object.assign(b.s,{north:0,east:0,heading:0,speed:11});Object.assign(f,{north:350,east:0,heading:180,speed:8});
- b.duel.update(.01);assert.ok(b.damage.state.health<100);assert.ok(f.hp<100);const health=f.hp;
- b.duel.update(.01);assert.equal(f.hp,health);assert.ok(b.modules.some(m=>m.grade>0));
+ b.duel.update(.01);assert.ok(b.damage.state.repairCost>0);assert.ok(f.modules.some(m=>m.grade>0));const panels=f.modules.map(m=>m.grade);
+ b.duel.update(.01);assert.deepEqual(f.modules.map(m=>m.grade),panels);assert.ok(b.modules.some(m=>m.grade>0));
 });
 test('reef contact exposes impact and depenetrates once, including enemy hull',()=>{
  for(const enemy of [false,true]){const c=Channel.create(),s={north:1900,east:26,heading:0,speed:10,waveX:0,waveZ:0,windTurn:0};const hit=c.separate(s,enemy);assert.ok(hit&&hit.speed===10);assert.ok(s.speed<4);assert.equal(c.separate(s,enemy),null);}
 });
 test('enemy reef damage is applied through the real combat tick',()=>{
- const b=battle('duel'),f=b.d.foe;Object.assign(f,{north:1920,east:26,heading:0,speed:9});b.duel.update(.01);assert.ok(f.hp<100);assert.ok(f.scars.length>0);
+ const b=battle('duel'),f=b.d.foe;Object.assign(f,{north:1920,east:26,heading:0,speed:9});b.duel.update(.01);assert.ok(f.modules.some(m=>m.grade>0));assert.ok(f.scars.length>0);
 });
 test('lookout warning precedes encounter and patrol approaches continuously',()=>{
  const starts=[],events=[],motion={state:{north:-8000,east:-8000,heading:0},setSea(){}},duel={all:[],history:[],encounterAt(s){starts.push({...s});return true}};
@@ -34,7 +34,7 @@ test('swing has eased departures and exact hand-to-rope length on both arcs',()=
  for(const t of [6.01,9,12.99,16.01,20,22.99]){const p=Routine.aerial({kind:'swing',elapsed:t});assert.ok(Math.abs(Math.hypot(p.x-p.anchor.x,p.height+15-p.anchor.y)-100)<1e-7);}
  const a=Routine.aerial({kind:'swing',elapsed:6}),b=Routine.aerial({kind:'swing',elapsed:6.01});assert.ok(Math.abs(b.x-a.x)<.01);
 });
-test('increased cruise retains real distance, inertia and anchor braking',()=>{const m=Motion.create();m.update(10);assert.equal(m.state.speed,11.5);assert.ok(m.state.travel>600);m.setAnchor(true);m.update(5);assert.equal(m.state.speed,0);const n=m.state.north;m.update(2);assert.equal(m.state.north,n);});
+test('increased cruise retains real distance, inertia and anchor braking',()=>{const m=Motion.create();m.update(10);assert.equal(m.state.speed,16);assert.ok(m.state.travel>600);m.setAnchor(true);m.update(5);assert.equal(m.state.speed,0);const n=m.state.north;m.update(2);assert.equal(m.state.north,n);});
 test('fresh encounter clears previous impact cooldown',()=>{const b=battle('duel');b.d.lastCollision=300;b.duel.start('duel');assert.equal(b.d.lastCollision,-10);});
 test('a recalled lookout descends continuously before rejoining the deck workforce',()=>{
  const Routes=require('../src/deck-routes.js'),Roster=require('../src/deck-roster.js'),Life=require('../src/deck-life.js');const sim=Routes.create(Roster.fresh().crew);sim.addCaptain();sim.addHelmsman();sim.enlist(Roster.reserve());

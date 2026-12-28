@@ -92,9 +92,14 @@ function view(scene,model,motion){
    let entry=boats.get(ship.id);if(!entry){const g=new T.Group();g.name=ship.name;scene.add(g);entry={g,boat:root.DeckRaider.brig(g,ship.id==='fte-pirate')};boats.set(ship.id,entry);}
    const {g,boat}=entry;g.visible=mode==='ship';
    pose(entry,ship,s);boat.crewDraw(ship.crew,s.time);
-   if(ship.id==='fte-pirate'&&!ship.aimGun){
-    Object.defineProperty(ship,'vessel',{value:boat.body,configurable:true});
-    Object.defineProperty(ship,'aimGun',{value:(gun,q,weight)=>aim(entry,ship,s,gun,q,weight),configurable:true});
+   if(ship.id==='fte-pirate'){
+    if(ship.vessel!==boat.body){
+     Object.defineProperty(ship,'vessel',{value:boat.body,configurable:true});
+     Object.defineProperty(ship,'pursuitCrew',{value:boat.people,configurable:true});
+     Object.defineProperty(ship,'aimGun',{value:(gun,q,weight)=>aim(entry,ship,s,gun,q,weight),configurable:true});
+    }
+    // Pose before the kraken takes the two hull snapshots.
+    if(s.vortex&&boat.body.visible)root.DeckKrakenCrew.pursuit(boat,s.vortex.time);
    }
    ship.renderMuzzles=DeckGuns.row(0,1).map(gun=>boat.muzzle(gun,s));
    boat.cabinLight.userData.lamps.visible=(s.daylight??1)<.4;

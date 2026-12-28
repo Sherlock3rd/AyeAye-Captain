@@ -1,7 +1,7 @@
-window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,legacy,flash,captainBusy}){
+window.DeckRoutineView=function({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,flash,captainBusy}){
 const $=id=>document.getElementById(id),D=DeckRoutine;
 const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood,duel,orders,
- socialSay:(id,text,to)=>talk.speak(id,'chat',text,to),wound:rescue.wound,legacyOwned:id=>legacy.has(id),releaseLegacy(id){if(legacy.has(id)){const j=legacy.get(id);if(sim.crew[id].path===j.path)sim.release(id);legacy.delete(id)}},
+ socialSay:(id,text,to)=>talk.speak(id,'chat',text,to),wound:rescue.wound,
  speak(id,kind,phase,target=null){const text=DeckSignals.pools[id]?.[kind]?.[phase];
   if(text)talk.speak(id,kind,text,target);
   // The patient answers the medic once treatment actually begins.
@@ -73,8 +73,8 @@ function meetingDraw(){
 }
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>船员生活验证</b></div><button id="debug-sickness">船员生病</button><button id="debug-hungry">全员饥饿</button><button id="debug-tired">全员疲劳</button><button id="debug-meeting">次日早会</button>';$('debug').append(debug);
 $('debug-sickness').onclick=()=>{model.infect(1);flash('阿砾生病，等待船医诊治')};
-$('debug-hungry').onclick=()=>s.needs.forEach(n=>n.hunger=90);
-$('debug-tired').onclick=()=>{s.needs.forEach(n=>{n.fatigue=95;n.hunger=0});life.state.seconds=14*3600;for(const id of model.jobs.keys())model.cancel(id)};
+$('debug-hungry').onclick=()=>s.needs.forEach(n=>{if(n.id!==6&&n.id!==7&&!sim.crew[n.id].ashore)n.hunger=90});
+$('debug-tired').onclick=()=>{s.needs.forEach(n=>{if(n.id!==7&&!sim.crew[n.id].ashore){n.fatigue=95;n.hunger=0}});life.state.seconds=14*3600;for(const id of model.jobs.keys())model.cancel(id)};
 $('debug-meeting').onclick=()=>{life.state.day++;life.state.seconds=7*3600;model.beginMeeting()};
 const lanterns=s.lamps.map(l=>{
  const g=StackShip.group(world.levels[l.deck].base);g.position.set(l.x,0,l.deck||l.x<140?l.z:(l.z>0?38:-38));
@@ -116,12 +116,13 @@ const closeRig=[['main',286],['aft',163],['fore',429]].map(([id,x])=>{
  return {id,group,x};
 });
 for(const spot of D.spots.filter(p=>p.pose==='sleep'))StackShip.batch(world.levels[1].base,p=>{p(spot.x,spot.bedZ,spot.height-2,23,11,2,'#e8dfb8');p(spot.x+6,spot.bedZ,spot.height,11,10,1,'#377487');p(spot.x-8,spot.bedZ,spot.height,5,9,2,'#fff4d5');for(const dx of [-11,11])p(spot.x+dx,spot.bedZ,0,1.2,12,spot.height,'#745238')});
-const props=sailors.map(m=>{
+const props=sailors.map((m,id)=>{
  const group=StackShip.group(m.root);group.visible=false;
  const bowl=StackShip.batch(group,p=>{p(0,0,-2.2,5.5,5,2.3,'#d7c5a3');p(0,0,.1,4.3,4,.4,'#df9d58')});
  const spoon=StackShip.batch(group,p=>p(0,0,-.5,.85,.85,1,'#b99261'));
  const bottle=StackShip.batch(group,p=>{p(0,0,-2,2.6,2.6,4,'#68b18c');p(0,0,2,1.4,1.4,1.4,'#bcbd91');p(0,1.35,-1,2,.5,2,'#eee3b7')});
  const scope=StackShip.batch(group,p=>{p(2,9.6,13.6,2.6,12,2.6,'#bba26b');p(2,15,13.4,3.2,1.3,3.2,'#443e36');p(3,4.4,12.5,2.5,1.8,1.7,'#bba26b')});
+ scope.name='Watch telescope '+id;
  const rag=StackShip.batch(group,p=>p(0,0,-.5,3,3,1,'#e2eddd'));
  const taper=StackShip.batch(group,p=>p(0,0,-.5,.7,.7,1,'#dc9b4e'));
  const ember=StackShip.batch(group,p=>p(0,0,-.8,1.2,1.2,1.6,'#ffdd61'));
@@ -159,15 +160,29 @@ function draw(clock,dt){
  for(const [id,kit] of props.entries()){
   kit.group.visible=false;const j=model.jobs.get(id),c=sim.crew[id],m=sailors[id];
   const task=rescue.state.tasks[id];
-  if(!j||c.moving||!m.root.visible||task.injured||!task.working||task.kind!==j.kind)continue;
+  if(!j||j.tool||c.moving||!m.root.visible||task.injured||!task.working||task.kind!==j.kind)continue;
   const {hand,bend,bar}=DeckPoses;
   const right=()=>hand(m,id),left=()=>hand(m,id,-1);
   m.parts.armL.rotation.x=m.parts.armR.rotation.x=0;m.parts.body.position.y=0;
   const f=Math.min(1,j.elapsed/3),w=Math.sin(clock*4);
   for(const part of ['bowl','spoon','bottle','scope','rag','taper','ember'])kit[part].visible=false;
   kit.group.visible=true;
-  if(j.kind==='cook'||j.kind==='eat'){
+  if(kit.ledger)kit.ledger.visible=false;
+  if(j.kind==='inventory'){
+   // Count the stacked boxes from the near side of the hold. The ledger
+   // follows the left hand while the right hand points to each row.
+   const ledger=kit.ledger??=StackShip.batch(kit.group,p=>{
+    p(0,0,0,5,4,.7,'#603521');p(0,0,.7,4.6,3.5,.25,'#f7e4be');
+    for(const y of [-1,0,1])p(0,y,1,3.2,.25,.15,'#704c35');
+   });
+   m.root.rotation.y=Math.PI+.24*Math.sin(clock*1.4);
+   bend(m,.14);m.parts.armL.rotation.x=-1.4;m.parts.armR.rotation.x=-1.25-.45*w;
+   ledger.name='Stores ledger '+id;
+   ledger.visible=true;ledger.position.copy(left()).add(new THREE.Vector3(1.5,.3,1));
+  }
+  if(j.kind==='cook'||j.kind==='eat'||j.dining){
    const cook=j.kind==='cook',bite=.5+.5*w;
+   if(cook)m.root.rotation.y=Math.PI;
    bend(m,cook?.14:.06);
    m.parts.armL.rotation.x=cook?-1.25:-1.3-.85*bite;
    m.parts.armR.rotation.x=cook?-1.65-.35*w:-1.35-.9*bite;
@@ -225,10 +240,10 @@ function draw(clock,dt){
   if(a){
    m.root.position.x=a.x;m.root.position.z=a.z;m.root.position.y+=a.height;
    m.root.rotation.y=0;
-   kit.scope.visible=j.kind==='lookout'&&(j.mast==='deck'||j.elapsed>=6);
+   kit.scope.visible=j.kind==='lookout'&&!j.dining&&(j.mast==='deck'||j.elapsed>=6);
    if(j.kind==='swing'){m.parts.body.rotation.z=a.lean||0;m.parts.armL.rotation.x=-Math.PI+(a.climbing?w*.45:0);m.parts.armR.rotation.x=-Math.PI-(a.climbing?w*.45:0);m.parts.legL.rotation.x=a.climbing?w*.45:.45;m.parts.legR.rotation.x=a.climbing?-w*.45:.35;}
    else if(j.elapsed<6&&j.mast!=='deck'){m.root.rotation.y=Math.PI;m.parts.armL.rotation.x=-2.5+w*.5;m.parts.armR.rotation.x=-2.5-w*.5;m.parts.legL.rotation.x=w*.4;m.parts.legR.rotation.x=-w*.4}
-   else{m.parts.armR.rotation.x=-2.38;m.root.rotation.y=Math.sin(clock*(id===11?.34:.21))*1.3}
+   else if(!j.dining){m.parts.armR.rotation.x=-2.38;m.root.rotation.y=Math.sin(clock*(id===11?.34:.21))*1.3}
    if(a.anchor){swingRope.visible=true;const v=swingRope.geometry.attributes.position.array;v.set([a.anchor.x,m.root.position.y-a.height+a.anchor.y,a.anchor.z,a.x,m.root.position.y+15,a.z,a.x-3.5,m.root.position.y+15,a.z,a.x+3.5,m.root.position.y+15,a.z]);swingRope.geometry.attributes.position.needsUpdate=true;}
   }
  }

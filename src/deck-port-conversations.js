@@ -31,6 +31,7 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
     isStage('crew')&&tab==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':def.intro;
   const place=shore.locations[tab].name;
   DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,
+   art:DeckPortArt[tab],artAlt:place,
    page:fte?.active()?'':ports.state.gold+' 金币',
    id:resident?.id??100,name:resident?resident.name+' · '+resident.role:place,text:reply||greeting});
   const choices=$('port-choices');

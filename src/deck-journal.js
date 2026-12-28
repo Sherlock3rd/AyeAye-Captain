@@ -11,7 +11,22 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  if(harborMode)state.mission={status:'inactive'};
  let day=life.state.day,startDistance=motion.state.distance,lastRegion=voyage.state.region.id,lastAnchor=motion.state.anchored,lastContacts=channel.state.contacts,lastSinking=false,tack=0,tackUntil=0;
  const seenShips=new Set(),seenResults=new Set();
- let autoStop=null,correcting=false;
+ let autoStop=null,correcting=false,canvasOrder=null;
+ // A later captain's order, even a repeated half sail, supersedes the watch.
+ function setCanvas(harbor){
+  if(!orders.issue(harbor?'sail50':'sail100'))return;
+  canvasOrder={harbor,revision:orders.sailRevision};
+  return true;
+ }
+ function harborWatch(){
+  if(!api.passage||!canvasOrder||canvasOrder.revision!==orders.sailRevision||
+     helm.state.owner!==7||motion.state.harborHold||orders.planned().anchor)return;
+  const near=root.DeckWorld.inHarbor(motion.state);
+  if(near!==canvasOrder.harbor&&setCanvas(near)){
+   const line=near?'吉布斯：进入港区，改用半帆。':'吉布斯：已出港区，升全帆巡航。';
+   record(line,'navigation');notify(line);
+  }
+ }
  function record(text,kind='voyage'){
   let page=state.days.find(p=>p.day===life.state.day);
   if(!page){page={day:life.state.day,events:[]};state.days.unshift(page)}
@@ -34,7 +49,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
   // Use the normal crew command queue; the anchor and canvas do not teleport.
   if(motion.state.anchored)orders.issue('weigh');
-  orders.issue('sail100');
+  canvasOrder=null;
+  setCanvas(harborMode&&root.DeckWorld.inHarbor(motion.state));
   notify('航向已记下：'+state.target.name+'。舵手按目标航行，近点收帆。');return true;
  }
  function cancel(){if(harborMode)root.DeckDemo?.ports.cancelApproach();if(!state.target)return false;record('取消前往'+state.target.name+'的导航。','navigation');state.target=null;state.status='导航已取消，保持当前航向';return true}
@@ -58,7 +74,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   const harborArrival=harborMode&&root.DeckWorld.ports.some(p=>p.id===state.target.id&&distance(p,state.target)<.01);
   // Lead the voice order by the distance the watch travels getting to the
   // winch. Keep the actual sail work, hull inertia and arrival radius intact.
-  const lead=api.passage?Math.min(205,motion.state.speed*UNITS_PER_KNOT*3.8):0;
+  const lead=api.passage?Math.min(435,motion.state.speed*UNITS_PER_KNOT*3.8):0;
   if(d<(harborArrival?500:correcting?270:330+lead)){
    if(orders.planned().sail!==0&&orders.issue('sail0'))autoStop=orders.sailRevision;
    if(harborArrival)motion.setSail(0);
@@ -69,7 +85,10 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
    if(api.passage&&autoStop!==null&&autoStop===orders.sailRevision&&d>360&&motion.state.speed<.7&&orders.issue('sail50')){
     autoStop=null;correcting=true;tack=0;state.status='越过航标，半帆回转';
    }else if(!api.passage||d>360){state.status='已停帆，升帆后继续导航';return}
-  }else state.status='舵手自动航行';
+  }else{
+   harborWatch();
+   state.status=api.passage&&orders.planned().sail===.5&&root.DeckWorld.inHarbor(motion.state)?'港区半帆':'舵手自动航行';
+  }
   if(d<=(harborArrival?500:api.passage?360:240)&&motion.state.speed<.7){
    const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
    record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
@@ -91,7 +110,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   // A bearing to a point a few centimetres astern can flip by 180 degrees.
   const heading=motion.state.heading;
   if(api.passage&&Number.isFinite(heading)&&Math.abs(((direct-heading+540)%360)-180)>90&&
-    distance(motion.state,state.target)<=360&&orders.planned().sail===0)return heading;
+    (distance(motion.state,state.target)<=360||autoStop!==null&&orders.sailRevision===autoStop)&&
+    orders.planned().sail===0)return heading;
   if(Number.isFinite(wind)){
    const delta=((direct-wind+540)%360)-180;
    // Square sails cannot make headway directly into the wind. Hold a tack

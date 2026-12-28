@@ -105,9 +105,8 @@ function create(library){
       if(weather!==sea.sea || sea.sea>=2&&now>=nextWeather){
         say(reporter(),forecast[sea.sea]);nextWeather=now+28;
       }
-      const water=flood?.total||0,hp=damage?.health??100;
-      const risk=water>=.45||hp<=35||damage?.fires>=4?2:
-        water>=.15||hp<=70||damage?.fires>0||damage?.breaches>=2?1:0;
+      const water=flood?.total||0;
+      const risk=Math.max(damage?.danger||0,water>=.45?2:water>=.15?1:0);
       const hits=modules.reduce((n,m)=>n+Number(m.grade>0&&!m.patched),0);
       if(hits>impacts&&now>=nextHit){say(reporter(),'hit');nextHit=now+2.5}
       if(risk>hazard&&(risk===2||now>=nextHazard)){

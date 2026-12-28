@@ -43,8 +43,8 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     const s=await page.evaluate(()=>{
       const a=DeckDemo,d=a.duel,f=d.foe;
       return {phase:d.phase,result:d.result,tactic:d.tactic,time:d.elapsed,speed:a.sailing.speed,
-        hull:a.damage.health,water:a.flood.total,heading:a.steering.heading,crew:a.orders.stationed,
-        enemy:f&&{hp:f.hp,rig:f.rig,speed:f.speed},range:d.range,hits:d.hits,fired:d.fired,taken:d.taken,
+        hull:a.damage.repairCost,water:a.flood.total,heading:a.steering.heading,crew:a.orders.stationed,
+        enemy:f&&{breaches:f.breaches,water:f.flood.total,rig:f.rig,speed:f.speed},range:d.range,hits:d.hits,fired:d.fired,taken:d.taken,
         incoming:d.incoming,melee:d.melee,side:a.orders.side,spray:{...a.spray},triangles:a.stats.triangles,
         gear:a.fittings,shots:d.records,crewCount:a.sim.crew.length};
     });
@@ -62,8 +62,8 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
   };
   const snapshots=()=>page.evaluate(()=>{
     const d=DeckDemo;
-    return [d.sailing.time,d.duel.elapsed,d.duel.foe?.hp,d.duel.shots,d.duel.melee,d.steering.heading,
-      d.damage.health,d.flood.total,d.orders.loaded,d.sim.crew.map(c=>[c.x,c.y,c.z])];
+    return [d.sailing.time,d.duel.elapsed,d.duel.foe?.flood.total,d.duel.shots,d.duel.melee,d.steering.heading,
+      d.damage.repairCost,d.flood.total,d.orders.loaded,d.sim.crew.map(c=>[c.x,c.y,c.z])];
   });
   const pauseCheck=async()=>{
     await key('Space');await wait(()=>DeckDemo.paused);
@@ -94,15 +94,15 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     await wait(()=>DeckDemo.duel.shots.some(q=>q.ours&&q.age/q.duration>.3));
     await capture('guns');
     await wait(()=>DeckDemo.duel.foe.warning);await capture('warning');
-    await wait(()=>DeckDemo.duel.taken>0&&DeckDemo.damage.health<100);await capture('hit');
+    await wait(()=>DeckDemo.duel.taken>0&&DeckDemo.damage.repairCost>0);await capture('hit');
     await speed(4);
     await wait(()=>DeckDemo.duel.result,null,48000);await page.waitForTimeout(780);
     const win=await capture('win');
-    assert.equal(win.result,'sunk');assert.ok(win.taken>0&&win.hits>=11&&win.hits<win.fired);
-    assert.equal(win.enemy.hp,0);assert.equal(win.incoming%4,0);
+    assert.equal(win.result,'sunk');assert.ok(win.taken>0&&win.hits>0&&win.hits<win.fired);
+    assert.ok(win.enemy.water>=.64);assert.equal(win.incoming%4,0);
     await hittable(['#rematch','#leave']);await click('#rematch');
-    await wait(()=>DeckDemo.duel.active&&!DeckDemo.duel.result&&DeckDemo.duel.foe.hp===100&&DeckDemo.duel.fired===0);
-    assert.equal(await page.evaluate(()=>DeckDemo.damage.health),100);
+    await wait(()=>DeckDemo.duel.active&&!DeckDemo.duel.result&&DeckDemo.duel.foe.breaches===0&&DeckDemo.duel.fired===0);
+    assert.equal(await page.evaluate(()=>DeckDemo.damage.repairCost),0);
     await click('#encounter');await wait(()=>!document.body.hasAttribute('data-fleet'));
     await click('[data-view="1"]');await elapse(.8);await shot('middle');
     await click('#encounter');await wait(()=>document.body.hasAttribute('data-fleet'));

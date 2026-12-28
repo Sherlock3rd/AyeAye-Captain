@@ -10,82 +10,8 @@ function mesh(parent,geo,mat,x=0,y=0,z=0){
 }
 
 function skin(){return new T.MeshStandardMaterial({vertexColors:true,roughness:.37,metalness:.05,side:T.DoubleSide});}
-function head(parent){
- const group=new T.Group();group.rotation.order='YXZ';group.name='Kraken · lantern eyes';parent.add(group);
- const sphere=new T.SphereGeometry(1,24,14),ring=new T.TorusGeometry(1,.12,8,36);
- const shell=new T.SphereGeometry(1,56,34),attr=shell.attributes.position;
- const mask=new Float32Array(attr.count*3),c=color(0),point=new V();
- const indigo=color(0x191931),velvet=color(0x694260),aqua=color(0x39bcca);
- for(let i=0;i<attr.count;i++){
-  const {x,y,z}=point.fromBufferAttribute(attr,i),a=Math.atan2(x,z);
-  const rib=cos(11*a+2*y),grain=cos(29*x-5*z)*sin(33*y+3*x);
-  c.copy(indigo).lerp(velvet,.42+.14*grain+.21*rib+.18*y);
-  c.lerp(aqua,clamp((cos(7*a+y*3+sin(9*y)*.22)-.79)*4)*ease(1.15-abs(y))*ease(y*3+.4));
-  if(grain>.76&&y>-.35)c.lerp(aqua,.46);
-  c.toArray(mask,3*i);
-  const w=(1-y*.16)*(1+.041*rib+.013*grain);
-  attr.setXYZ(i,x*w,y,z*w-.26*y-.37*y*y);
- }
- shell.setAttribute('color',new T.BufferAttribute(mask,3));shell.computeVertexNormals();
- mesh(group,shell,skin(),0,44,-19).scale.set(75,106,75);
- const iris=new T.MeshStandardMaterial({color:0xffbc46,emissive:0xf96808,emissiveIntensity:.85,roughness:.18});
- const pupil=new T.MeshStandardMaterial({color:0x130e21,roughness:.14});
- const dot=new T.MeshBasicMaterial({color:0xfffdda});
- const ridge=new T.MeshStandardMaterial({color:0x3b2446,roughness:.28});
- const trim=new T.MeshStandardMaterial({color:0xbb6061,roughness:.32});
- const accent=new T.MeshStandardMaterial({color:0x70d1c6,emissive:0x135355});
- const eyes=[],feelers=[];
- // Short paired barbels ripple below the eye ridges and merge into the water.
- // Taper the tube around its centreline rather than stretching a cone.
- function barbel(side,j){
-  const outer=j/3;
-  const path=new T.CatmullRomCurve3([
-   new V(0,0,0),new V(side*(5+j*2),-18,12),
-   new V(side*(6+j*7),-38-outer*13,24),
-   new V(side*(3+j*11),-66,22-outer*9),
-   new V(side*(17+j*11),-89+outer*10,38),
-   new V(side*(22+j*13),-76,51)
-  ]);
-  const geometry=new T.TubeGeometry(path,24,1,10,false);
-  const vertex=geometry.attributes.position,tint=[],c=color(0),a=color(0x37203e),b=color(0x855172);
-  const p=new V(),mid=new V();
-  for(let i=0;i<vertex.count;i++){
-   const u=Math.floor(i/11)/24;
-   path.getPointAt(u,mid);
-   const radius=(14-1.7*outer)*(1-u**1.35)+.55;
-   p.fromBufferAttribute(vertex,i).sub(mid).multiplyScalar(radius).add(mid);
-   vertex.setXYZ(i,p.x,p.y,p.z);
-   c.copy(a).lerp(b,.28+.23*sin(u*19+j)+.18*cos(i%11*.628));
-   if(i%11===4&&u<.76)c.lerp(aqua,.47);
-   c.toArray(tint,i*3);
-  }
-  geometry.setAttribute('color',new T.Float32BufferAttribute(tint,3));
-  const node=mesh(group,geometry,skin(),side*(8+j*14),22-j*3,45-j*6);
-  feelers.push(node);
- }
- for(const side of [-1,1]){
-  const socket=new T.Group();socket.position.set(side*39,40,35);socket.rotation.y=side*.42;group.add(socket);
-  mesh(socket,sphere,ridge).scale.set(33,32,25);
-  const lid=new T.Group();socket.add(lid);eyes.push(lid);
-  mesh(lid,sphere,pupil,0,0,14).scale.set(24,23,14);
-  mesh(lid,ring,trim,0,0,18).scale.set(23,21,22);
-  mesh(lid,sphere,iris,0,0,20).scale.set(20,18,12);
-  mesh(lid,sphere,pupil,0,0,29).scale.set(5,15,4);
-  mesh(lid,sphere,dot,5,6,32).scale.setScalar(2.8);
-  const brow=mesh(socket,sphere,ridge,0,19,15);brow.scale.set(33,9,12);brow.rotation.z=side*.34;
-  for(let j=0;j<3;j++)mesh(socket,sphere,accent,side*(23-j*7),-16-j*3,17).scale.setScalar(2.4-j*.3);
-  for(let j=0;j<4;j++)barbel(side,j);
-  for(let i=0;i<4;i++){
-   const line=mesh(socket,sphere,ridge,side*(19+i),15+i*7,5-i*6);
-   line.scale.set(20-i*2.5,5,8);line.rotation.z=side*.67;
-  }
- }
- return {group,pose(time,yaw,angle){
-   group.rotation.z=sin(time*1.8)*.038;group.rotation.x=sin(time*1.42)*.045-angle;
-   group.rotation.y=yaw;
-   for(let j=0;j<feelers.length;j++)feelers[j].rotation.set(.12*sin(time*2+j),.05*cos(time+j),.16*sin(time*1.92+j*.73));
-   for(const e of eyes)e.scale.y=1-.87*ease((sin(time*1.19)-.984)*64);}};
-}
+// Only the arms breach the surface. The mantle is a refracted shadow in
+// deck-sea, even while the two halves of the victim are pulled apart.
 const segments=48,sides=18;
 const grape=color(0x231e3c),plum=color(0x854966),body=color(0x252046),glow=color(0x1b8ea3);
 const belly=color(0xbc625b),lip=color(0xffbe80);
@@ -113,13 +39,15 @@ function arm(parent,id){
  const points=Array.from({length:9},()=>new V()),curve=new T.CatmullRomCurve3(points);
  const spine=Array.from({length:segments+1},()=>new V());
  const f=new V(),g=new V(),u=new V(),v=new V(),n=new V(),p=new V(),m=new T.Matrix4();
- function shape(cups,discs,pulse,hit){
+ function shape(cups,discs,pulse,hit,slam,pierce){
   for(let i=0;i<=segments;i++)curve.getPoint(i/segments,spine[i]);
   // Parallel transport a normal so the ribbons of suckers stay attached
   // through a grip, without the flips of an up-vector based sweep.
   u.set(sin(id*3)*.48,0,1).normalize();
   for(let i=0;i<=segments;i++){
-   const t=i/segments,r=.66+34*max(0,1-t**1.44)**.83*(1+.031*sin(t*61));
+   const t=i/segments;
+   const r=.66+34*max(0,1-t**1.44)**.83*(1+.031*sin(t*61))
+    +slam*10*ease((t-.71)/.23)*(1-ease((t-.94)/.06));
    const center=spine[i];
    f.subVectors(spine[min(i+1,segments)],spine[max(0,i-1)]).normalize();
    v.crossVectors(f,u).normalize();u.crossVectors(v,f).normalize();
@@ -141,7 +69,7 @@ function arm(parent,id){
    }
   }
   coords.needsUpdate=normals.needsUpdate=true;geo.computeBoundingSphere();
-  limb.material.emissive.set(hit?0xffaf69:0xff290d);
+  limb.material.emissive.set(hit?0xffaf69:pierce?0xcf116e:0xff470d);
   limb.material.emissiveIntensity=hit?hit:Math.max(0,pulse)*.58;
  }
  return {limb,points,shape};
@@ -191,7 +119,7 @@ function fracture(parent,source){
 function create({scene,world,kraken,motion}){
  const k=kraken.state,s=motion.state,base=new T.Group();
  base.name='Kraken · maelstrom';base.visible=false;scene.add(base);
- const beast=head(base),arms=Array.from({length:8},(_,id)=>arm(base,id));
+ const arms=Array.from({length:8},(_,id)=>arm(base,id));
  const cups=new T.InstancedMesh(new T.TorusGeometry(.82,.25,6,12),
   new T.MeshStandardMaterial({color:0xffb372,roughness:.39}),384);
  const discs=new T.InstancedMesh(new T.CircleGeometry(.81,12),
@@ -235,6 +163,59 @@ function create({scene,world,kraken,motion}){
    fx.puff(spray.x,spray.y,spray.z,32+t*63,42+t*87,j%3?0xffe5b9:0x654553,.85*clamp(1-t/.76));
   }
  }
+ function impact(a,age,pierce){
+  if(age<0||age>=.86)return;
+  const {x,y,z}=hitPoint,fade=1-age/.86;
+  if(pierce){
+   // The tip vanishes below the surface. A rising jet marks the point of
+   // entry, just outside the opening, even when the wave covers the hull.
+   splash(x,z+a.side*28,age,a.wave,1.6);
+  }else{
+   // Splinters spray outwards from the plank instead of the waterline.
+   for(let i=0;i<23;i++){
+    const angle=i*2.4+a.wave,r=4+age*(66+i%6*23);
+    const h=age*(84+i%8*19)-age*age*238;
+    if(h<0)continue;
+    spray.set(x+r*cos(angle),y+h+4,z+r*sin(angle)).applyMatrix4(base.matrixWorld);
+    fx.oval(spray.x,spray.y,spray.z,3*fade,(7+i%4*3)*fade,3*fade,i%3?0xc88950:0xffdf97,
+     cos(angle),sin(angle+age*15),sin(angle));
+   }
+   spray.set(x,y+12,z).applyMatrix4(base.matrixWorld);
+   fx.puff(spray.x,spray.y+age*36,spray.z,82+age*98,47+age*88,0xffdc9c,fade*.88);
+  }
+ }
+ function swing(a,p,age,weight,pierce){
+  const {x,z,side,swing:target}=a;
+  hitPoint.set(310+target.x,target.y,target.z).applyMatrix4(world.root.matrixWorld).applyMatrix4(toLair);
+  const h=hitPoint,dx=h.x-x;
+  // Wind up, accelerate into contact, then pull free. Keep the root and
+  // the exposed target at p[2] fixed throughout both kinds of attack.
+  const back=1-clamp(1+age/(pierce?.48:.56))**2;
+  const wave=sin(k.elapsed*3.4+a.wave)*back;
+  const place=(i,x,y,z)=>p[i].lerp(grip.set(x,y,z),weight);
+  if(pierce){
+   // Coil outboard and drive the last section straight through the side.
+   const inboard=20*ease(age/.11)*(1-ease((age-.16)/.21));
+   const tip=h.z+side*(111*back-inboard);
+   place(3,x+.07*dx,71+24*back,z+side*(27+32*back));
+   place(4,x+.31*dx,65+23*back,z+side*(34+65*back));
+   place(5,x+.71*dx,h.y+77+30*back,z+side*(4+65*back));
+   place(6,h.x,h.y+17+35*back,tip+side*94);
+   place(7,h.x,h.y+36*back,tip+side*45);
+   place(8,h.x,h.y+39*back+7*wave,tip);
+  }else{
+   // Lift the heavy pad clear of the rail. At impact the final section
+   // is vertical, with its tip on the deck even while the vessel rolls.
+   const top=h.y+back*185+wave*12;
+   place(3,x+.13*dx,93+23*back,z+side*13);
+   place(4,x+.37*dx,137+51*back,z-side*22);
+   place(5,x+.76*dx,h.y+143+85*back,h.z+side*99);
+   place(6,h.x,h.y+97+149*back,h.z+side*(29+16*back));
+   place(7,h.x,h.y+47+190*back,h.z+side*6*back);
+   place(8,h.x,top,h.z+side*(back*14+wave*7));
+  }
+  impact(a,age,pierce);
+ }
  function poseArm(a,up,hoist,split,submerge,grab,finish){
   const limb=arms[a.id],p=limb.points,side=a.side,x=a.x,z=a.z,t=k.elapsed,w=t*1.84+a.wave;
   const since=a.sunkAt===null?-1:k.clock-a.sunkAt+(k.phase==='retreat'?k.time:0);
@@ -243,9 +224,10 @@ function create({scene,world,kraken,motion}){
   limb.limb.visible=alive;
   if(!alive)return;
   const blink=clamp(1-(k.clock-a.lastHit+(k.phase==='fight'?0:k.time))*4.2),lean=x>=0?-1:1;
-  const at=a.swing?k.clock-a.swing.at:-20;
-  const prepare=ease((at+1.32)/.84)*(1-ease((at+.49)/.49));
-  const strike=ease((at+.49)/.49)*(1-ease(at/.83));
+  const elapsed=a.swing?k.clock-a.swing.at:-20,pierce=a.swing?.kind==='pierce';
+  const at=Math.abs(elapsed)<1e-8?0:elapsed;
+  const charge=ease((at+DeckKraken.telegraph)/2.4);
+  const strike=charge*(1-ease((at-.15)/.8));
   const curl=sin(.81*t+1.93*a.id),sway=sin(w*.64+a.id*2);
   const dx=sin(w)*25,reach=24+cos(w)*18,shrug=sin(w*.75)*23+blink*17+17*cos(a.id*2.7);
   const twist=lean*(a.id%3===0?1:-1)*sway*38,fan=side*(.85+.32*curl);
@@ -253,22 +235,14 @@ function create({scene,world,kraken,motion}){
   p[0].set(x+lean*41,-159,z+side*33);
   p[1].set(x-dx*.37,-69,z);
   p[2].set(x,18,z);
-  p[3].set(x+dx*.88,74+shrug*.41,z+side*(reach*.71+prepare*14));
-  p[4].set(x+dx+lean*14+twist*.4,120+shrug,z+side*(reach*.34+prepare*45));
-  p[5].set(x+dx+lean*27+twist*.71,149+shrug+prepare*33,z-fan*33);
-  p[6].set(x+dx*.67+lean*45+twist,133+shrug+prepare*91+24*curl,z-fan*81);
-  p[7].set(x+lean*49+twist*.85,87+shrug+prepare*123+20*curl,z-fan*80);
-  p[8].set(x+lean*30+twist*.48,99+shrug+prepare*135+9*sway,z-fan*43);
+  p[3].set(x+dx*.88,74+shrug*.41,z+side*reach*.71);
+  p[4].set(x+dx+lean*14+twist*.4,120+shrug,z+side*reach*.34);
+  p[5].set(x+dx+lean*27+twist*.71,149+shrug,z-fan*33);
+  p[6].set(x+dx*.67+lean*45+twist,133+shrug+24*curl,z-fan*81);
+  p[7].set(x+lean*49+twist*.85,87+shrug+20*curl,z-fan*80);
+  p[8].set(x+lean*30+twist*.48,99+shrug+9*sway,z-fan*43);
   if(k.scripted)for(let j=3;j<p.length;j++)p[j].y*=scale;
-  if(strike>0){
-   const a1=a.swing;
-   hitPoint.set(310+a1.x,a1.y,a1.z).applyMatrix4(world.root.matrixWorld).applyMatrix4(toLair);
-   for(let j=3;j<=8;j++){
-    const u=(j-2)/6;
-    grip.copy(p[2]).lerp(hitPoint,u);grip.y+=sin(PI*u)*91;
-    p[j].lerp(grip,strike);
-   }
-  }
+  if(strike>0)swing(a,p,at,strike,pierce);
   if(finish){
    const sign=x<0||x===0&&side<0?-1:1;
    // Some limbs brace the keel; others curl over the bulwarks.
@@ -285,7 +259,8 @@ function create({scene,world,kraken,motion}){
   }
   const drop=(1-up)*363+fall*314+submerge*367;
   for(const pos of p)pos.y-=drop;
-  limb.shape(cups,discs,at<0&&at>-1.32?.64+.36*cos(at*24):0,blink);
+  const pulse=a.swing&&at<0?.47+.3*charge+.22*cos(at*(7-1.8*at)):0;
+  limb.shape(cups,discs,pulse,blink,pierce?0:strike,pierce);
   if(up>.54&&fall<.4&&submerge<.35)foam(x,z,33,t,a.wave);
   if(k.phase==='rise')splash(x,z,k.time-.3-a.id*.046,a.wave,1.6);
   if(since>=0)splash(x,z,since-.24,a.wave,1.55);
@@ -301,7 +276,7 @@ function create({scene,world,kraken,motion}){
    fx.puff(spray.x,spray.y,spray.z,94,94,0xffd094,fade);
   }
  }
- function draw(yaw=0,pitch=1){
+ function draw(){
   fx.begin();cups.count=discs.count=0;
   if(!kraken.active()){
    base.visible=false;release();fx.end();return;
@@ -338,15 +313,6 @@ function create({scene,world,kraken,motion}){
    }
   }
   fragments(tearTime,split);
-  beast.group.visible=up>0&&submerge<1;
-  // Swim up behind the victim, into the gap between the broken halves.
-  const show=k.scripted?1:ease((hoist/189-.15)/.85);
-  const hx=-339+show*315,hz=-31-show*(172-134*split);
-  beast.group.position.set(hx+sin(t*.86)*7,-52-(1-up)*264+sin(t*1.89)*9+hoist*.27-submerge*313,hz+sin(t*.9)*8);
-  beast.group.scale.setScalar(1+.31*show);
-  beast.pose(t,yaw+.18*(1-show),pitch*.77);
-  if(up>.66&&submerge<.54)foam(hx,hz,77+show*22,t,4);
-  if(stage==='rise')splash(hx,hz,k.time-.45,4,2.45);
   for(const limb of arms)limb.limb.visible=false;
   for(const a of k.arms)poseArm(a,up,hoist,split,submerge,grab,finish);
   for(const q of k.shots)fx.flight(s,q);

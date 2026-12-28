@@ -27,6 +27,6 @@ test('enemy selector moves to stations, interrupts attack for fire and repairs o
  const start=crew.map(c=>[c.x,c.z]);E.update(crew,f,d,1,sys);assert.notDeepEqual(crew.map(c=>[c.x,c.z]),start);
  sys.damage('main',100);E.update(crew,f,d,1,sys);assert.equal(sys.parts.main.hp,0);assert.equal(sys.parts.main.work,0);
  for(let i=0;i<600;i++)E.update(crew,f,d,.1,sys);assert.equal(sys.parts.main.hp,100);
- f.fire=2;for(let i=0;i<200;i++)E.update(crew,f,d,.1,sys);assert.equal(f.fire,0);
+ f.hull=require('../src/deck-enemy-hull.js').create(f,{});f.hull.ignite(1,2);f.hull.ignite(-1,2);for(let i=0;i<200;i++)E.update(crew,f,d,.1,sys);assert.equal(f.fire,0);
  const frozen=JSON.stringify(crew);E.update(crew,f,d,0,sys);assert.equal(JSON.stringify(crew),frozen);
 });

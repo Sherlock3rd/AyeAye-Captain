@@ -7,7 +7,7 @@ const Motion=root.DeckMotion||(typeof require==='function'&&require('./deck-moti
 const {abs,atan2,cos,exp,hypot,max,min,PI,sin,sqrt}=Math;
 const {delta,polarSpeed}=Wind,rad=PI/180;
 const knot=Motion.UNITS_PER_KNOT,metre=knot*3600/1852;
-const ownMax=Motion.CRUISE,enemyMax=10.5;
+const ownMax=Motion.CRUISE,enemyMax=ownMax*10.5/11.5;
 const norm=a=>(a%360+360)%360,clamp=(v,l,h)=>max(l,min(v,h));
 const bearing=(n,e)=>norm(atan2(e,n)/rad);
 function offset(s,x,z){
@@ -23,7 +23,7 @@ function relative(p,q){
   return {x,z,range,angle:a,side:z<0?-1:1,off:abs(abs(delta(a,0))-90)};
 }
 function weather(sea,w){
-  return (1-.4*sea.roughness**1.5)*min(1.1,sqrt(w.knots/14));
+  return Motion.seaFactor(sea.roughness)*min(1.1,sqrt(w.knots/14));
 }
 // The fastest course away is not necessarily dead astern. Score the rate
 // of separation against the actual polar, including the cost of coming about.
@@ -58,7 +58,7 @@ function intercept(wind,s,f,dn,de,top,fallback){
   }
   return high>0?heading:fallback;
 }
-function guidance(d,s,w,h,health){
+function guidance(d,s,w,h,propulsion){
   d.throttle=1;
   d.course=null;
   if(!d.active||h.engaged||h.owner!==7||s.anchored||s.targetSail===0||d.result)return;
@@ -91,7 +91,7 @@ function guidance(d,s,w,h,health){
   let requested=hypot(vn,ve);
   const desired=bearing(vn,ve);
   d.course=sailCourse(w.world,desired,s.heading);
-  const top=ownMax*s.sail**.78*health*weather(s,w);
+  const top=ownMax*s.sail**.78*propulsion*weather(s,w);
   if(closing&&requested>top*polarSpeed(w.world-desired)&&
      abs(delta(w.world,desired))<86){
     d.course=intercept(w.world,s,f,dn,de,top,d.course);
@@ -132,7 +132,7 @@ function advanceFoe(dt,d,s,w,channel){
   // In the line of battle the brig shortens sail to keep her ports on
   // target. She gives chase outside gun range, or runs if badly hurt.
   let heading=d.line,canvas=.86;
-  const running=f.hp<26&&d.tactic!=='evade';
+  const running=(f.flood.total>.38||f.fire>=3)&&d.tactic!=='evade';
   // A stern chase cannot continue indefinitely at almost identical speeds.
   // After the pursuer loses its firing solution it breaks off to patrol.
   const opening=d.tactic==='evade'&&!s.anchored&&s.speed>2&&dist>26&&
@@ -170,7 +170,7 @@ function advanceFoe(dt,d,s,w,channel){
   f.rate+=(rate-f.rate)*(1-exp(-dt/.86));
   f.heading=norm(f.heading+f.rate*dt);
   const target=enemyMax*weather(s,w)*polarSpeed(w.world-f.heading)*canvas*
-    (f.rig/100)*(.73+.27*f.hp/100);
+    (f.rig/100)*(1-f.flood.total);
   f.speed+=(target-f.speed)*(1-exp(-dt/2.1));
   Object.assign(f,offset(f,knot*f.speed*dt,0));
 }
@@ -205,7 +205,8 @@ function separate(p,f,l=181,beam=103){
   if(closing>.7){p.speed*=.7;f.speed*=.7;}
   return impact;
 }
-const api={norm,clamp,rad,knot,metre,ownMax,enemyMax,bearing,offset,local,relative,
+const rangeLabel=metres=>Motion.formatMiles(metres*metre);
+const api={rangeLabel,norm,clamp,rad,knot,metre,ownMax,enemyMax,bearing,offset,local,relative,
   guidance,advanceFoe,separate,weather,bestCourse,avoidTraffic};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTactics=api;
 })(typeof window==='undefined'?globalThis:window);

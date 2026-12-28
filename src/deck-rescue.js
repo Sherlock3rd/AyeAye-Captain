@@ -55,8 +55,11 @@ function create(sim,systems,pay=()=>true) {
     nextDecision=now;
     return true;
   }
+  // Only a player's destination survives an interruption. The routine
+  // planner must be able to reassign a missed meal or watch after a rescue.
+  const manualTarget=c=>c.ordered&&!c.captainOrder&&!c.autonomousOrder;
   function remember(a) {
-    if (!a.job && a.c.ordered && !a.c.captainOrder) a.saved=point(a.c.path.at(-1)||a.c);
+    if (!a.job && manualTarget(a.c)) a.saved=point(a.c.path.at(-1)||a.c);
   }
   function hold(c) {
     // An impact can occur midway along a flight. Preserve that exact point.
@@ -74,11 +77,22 @@ function create(sim,systems,pay=()=>true) {
     return a.c.id;
   }
   function wound(id,reason='摔伤，等待救援'){const a=agents.find(a=>a.c.id===id);return a?injure(a,reason):null}
-  function impact(m) {
+  function impact(m,hit) {
     if (!m) return null;
+    const exposed=agents.filter(a=>!a.c.ashore&&!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1));
+    if(hit?.kind==='deck'||hit?.kind==='pierce'){
+      // The tentacle strikes in model space, not at the damaged plank's
+      // band. Decks are 32 units apart here (40 in the crew route map).
+      const deck=Math.round(-hit.y/32);
+      const range=c=>Math.hypot(c.x-hit.x,c.z-hit.z,(198-c.y)*.8-hit.y);
+      // A bottom opening can lie ~41 units outboard of the walking lane.
+      const nearest=exposed.filter(({c})=>c.deck===deck&&!c.portAway&&!c.lookoutDuty&&!c.aerialReturn&&
+        c.z*hit.z>=0&&range(c)<=44).sort((a,b)=>range(a.c)-range(b.c))[0];
+      if(!nearest)return null;
+      return injure(nearest,hit.kind==='deck'?'触手砸伤，等待包扎':'船底被刺穿，碎片划伤，等待包扎');
+    }
     const p={deck:levelFor(m),x:m.x,z:m.z??m.side*30};
-    const nearest=agents.filter(a=>!a.c.ashore&&!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1))
-      .sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
+    const nearest=exposed.sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
     return nearest ? injure(nearest,'炮击受伤，等待包扎') : null;
   }
   function setEnabled(value) {
@@ -146,7 +160,7 @@ function create(sim,systems,pay=()=>true) {
       return true;
     }
     const c=a.c;
-    const saved=!previous && c.ordered && !c.captainOrder ? point(c.path.at(-1)||c) : a.saved;
+    const saved=!previous && manualTarget(c) ? point(c.path.at(-1)||c) : a.saved;
     // order() reserves a position and replaces the path on the actor. If a
     // crowded berth pushes it out of reach, keep its previous path untouched
     // and try another crew member, including one already occupying the berth.
@@ -275,6 +289,14 @@ function create(sim,systems,pay=()=>true) {
     sailsAndWatches();
   }
 
+  const atInfirmary=p=>p?.deck===1&&p.y===floorY(1)&&Math.abs(p.x-445)<30;
+  function takeToInfirmary(c,lead) {
+    // Use a free spot first. When resting crew displace the carrier outside
+    // the treatment area, route to the actual bed like other berth orders.
+    const z=lead?5:15;
+    if(!atInfirmary(sim.order(c.id,1,445,z)))sim.order(c.id,1,445,z,{berth:true});
+  }
+
   function work(a,dt,flood,damage,fires,wind) {
     const {job:j,c,ui}=a;
     if (!j) return;
@@ -298,7 +320,7 @@ function create(sim,systems,pay=()=>true) {
       const patient=j.patient,helper=agents.filter(b=>!b.c.ashore&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
       const helpers=[a,...(helper?[helper]:[])];
       const t={patient:patient.c.id,helpers:helpers.map(h=>h.c.id),mode:helper?'stretcher':'drag',elapsed:0,phase:'carry'};state.transports.push(t);
-      for(const h of helpers){remember(h);h.job=null;h.path=null;sim.order(h.c.id,1,445,h===a?5:15);Object.assign(h.ui,{kind:'rescue',action:helper?'担架抬送伤员':'拖送伤员',reason:patient.c.name+' → 医务舱',targetId:patient.c.id,working:true});}
+      for(const h of helpers){remember(h);h.job=null;h.path=null;takeToInfirmary(h.c,h===a);Object.assign(h.ui,{kind:'rescue',action:helper?'担架抬送伤员':'拖送伤员',reason:patient.c.name+' → 医务舱',targetId:patient.c.id,working:true});}
       return;
     }
     if (j.kind==='retreat') { ui.action='避险待命'; return; }
@@ -356,10 +378,12 @@ function create(sim,systems,pay=()=>true) {
       if(!state.enabled||helpers.some(h=>h.ui.injured)){state.transports.splice(state.transports.indexOf(t),1);for(const h of helpers)if(!h.ui.injured)resume(h);continue;}
       const lead=helpers[0].c;
       if(t.phase==='carry'){
+        // Docking clears walking orders but must not strand an active carry.
+        for(const {c} of helpers)if(!c.moving&&!atInfirmary(c))takeToInfirmary(c,c===lead);
         const p=patient.c,dx=lead.x-p.x,dz=lead.z-p.z,dy=lead.y-p.y,dist=Math.hypot(dx,dy,dz),f=dist?Math.min(1,dt*48/dist):1;
         Object.assign(patient.where,{x:p.x+dx*f,z:p.z+dz*f,y:p.y+dy*f,deck:lead.deck});
         patient.ui.transport=t.mode;patient.ui.reason=t.mode==='stretcher'?'两人担架转运':'一人拖送医务舱';
-        if(!lead.moving&&lead.deck===1&&Math.abs(lead.x-445)<30&&dist<5){t.phase='treat';t.elapsed=0;}
+        if(!lead.moving&&atInfirmary(lead)&&dist<5){t.phase='treat';t.elapsed=0;}
       }else{t.elapsed+=dt;patient.ui.reason='医务舱包扎';if(t.elapsed>=6){if(!pay('rum',-1,'伤员包扎')){patient.ui.reason='缺少治疗用酒';continue;}patient.ui.injured=false;delete patient.ui.transport;patient.burn=patient.soak=0;patient.grace=now+5;state.transports.splice(state.transports.indexOf(t),1);resume(patient);helpers.forEach(resume);}}
     }
     if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}

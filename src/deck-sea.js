@@ -14,6 +14,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},
     track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
+    lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
     vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
   };
   const material=new T.ShaderMaterial({
@@ -56,6 +57,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec4 bays[5];
       uniform vec4 lampSpill[8];
       uniform vec4 track,vortex;
+      uniform vec2 lairAxis;
+      uniform vec4 submergedArms[8];
       uniform vec4 vessels[12];
       uniform vec2 vesselMotion[12];
       varying vec2 pos,swell;
@@ -68,6 +71,36 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         vec2 f=fract(p),i=floor(p);
         f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+      }
+      // The entire mantle stays below the surface. Light passing through
+      // ripples distorts its outline and the submerged roots of the arms.
+      float leviathan(vec2 delta,float time,float rip){
+        vec2 p=mat2(lairAxis.x,-lairAxis.y,lairAxis.y,lairAxis.x)*delta;
+        p+=vec2(swell.y,swell.x)*7.+vec2(6.,-9.)*(rip-.5);
+        p+=vec2(3.5*sin(.072*p.y-time*1.73),4.*sin(.045*p.x+.76*time));
+        float approach=1.-smoothstep(.0,4.5,time);
+        float breath=sin(time*1.68);
+        vec2 center=vec2(-322.-approach*180.+19.*sin(.86*time),-30.+26.*cos(.89*time));
+        vec2 mantle=(p-center)/vec2(180.+breath*8.,140.-breath*6.);
+        mantle.y-=.21*mantle.x;
+        mantle.y*=1.+.24*mantle.x+.036*sin(21.*mantle.x+time);
+        float d=length(mantle);
+        float shade=1.-smoothstep(.84,1.09,d);
+        // Each shadow bends independently and ends exactly at the position
+        // where its corresponding arm rises out of the water.
+        for(int j=0;j<8;j++){
+          vec4 limb=submergedArms[j];
+          if(limb.z<=0.)continue;
+          vec2 root=center+vec2(81.,sign(limb.y)*44.);
+          vec2 axis=limb.xy-root;
+          float u=clamp(dot(p-root,axis)/max(1.,dot(axis,axis)),0.,1.);
+          vec2 across=vec2(axis.y,-axis.x)/max(1.,length(axis));
+          float bend=u*(1.-u)*(limb.w+45.*sin(time*.98+u*8.+float(j)*2.3));
+          float span=length(p-root-u*axis-across*bend);
+          float width=mix(39.,25.,u);
+          shade=max(shade,limb.z*(1.-smoothstep(width-11.,width+19.,span)));
+        }
+        return shade;
       }
       void main(){
         vec2 q=floor(pos*.53)*1.89;
@@ -160,6 +193,13 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
           deep+=vec3(.01,.17,.21)*(.3+.65*noise)*smoothstep(.18,.87,strand);
           vec3 edge=mix(vec3(.05,.46,.53),vec3(.84,1.,.95),smoothstep(.4,.86,salt));
           sea=mix(sea,mix(deep,edge,salt*smoothstep(38.,162.,r)),fade);
+          if(r<780.){
+            float shade=leviathan(rel,u,rip)*min(1.,vortex.z*1.55);
+            // Keep the foam and glints on the surface, over the silhouette.
+            vec3 abyssal=vec3(.006,.018,.063)+sea*(.052+.13*rip);
+            abyssal+=vec3(.005,.026,.037)*step(.91,rip);
+            sea=mix(sea,abyssal,shade*(1.-.34*salt*fade));
+          }
         }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
@@ -215,7 +255,15 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
     u.clock.value=state.time;
     const whirl=state.vortex;
-    if(whirl)u.vortex.value.set(whirl.x,whirl.z,whirl.amount,whirl.time);
+    if(whirl){
+      u.vortex.value.set(whirl.x,whirl.z,whirl.amount,whirl.time);
+      u.lairAxis.value.set(Math.cos(whirl.angle),Math.sin(whirl.angle));
+      u.submergedArms.value.forEach((v,i)=>{
+        const a=whirl.arms[i];
+        if(!a){v.set(0,0,0,0);return}
+        v.set(a.x,a.z,a.hp>0?1:.38,72*Math.sin(a.wave+whirl.time*.93));
+      });
+    }
     else u.vortex.value.z=0;
     const bearing=state.heading*Math.PI/180;
     u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));
@@ -242,7 +290,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.last=state.time;
     u.drift.value=state.travel;
     u.rough.value=state.roughness;
-    u.run.value=Math.min(state.speed/7.2,1);
+    u.run.value=DeckWaterline.wakePower(state.speed);
     const spec=DeckWaves.params(state);u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
     // In inspection views the outer sea is a backdrop. Only compartment
     // water occludes the deck, even when the ship rolls below a high crest.
@@ -254,7 +302,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     if(duel?.active)traffic.push({...duel.foe,id:duel.worldId||'combat-main',wake:duel.result==='sunk'?Math.max(0,1-duel.after/4):1});
     u.vesselMotion.value.forEach(v=>v.set(0,0));
     if(!inspect)traffic.slice(0,12).forEach((ship,i)=>{const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
-      u.vessels.value[i].set(310+n*Math.cos(bearing)+e*Math.sin(bearing),e*Math.cos(bearing)-n*Math.sin(bearing),Math.cos(a),Math.sin(a));u.vesselMotion.value[i].set(ship.wake??1,Math.max(0,Math.min(1,(ship.speed||0)/6.6)));
+      u.vessels.value[i].set(310+n*Math.cos(bearing)+e*Math.sin(bearing),e*Math.cos(bearing)-n*Math.sin(bearing),Math.cos(a),Math.sin(a));
+      u.vesselMotion.value[i].set(ship.wake??1,DeckWaterline.wakePower(ship.speed));
     });
     foamRibbons.draw({...state,trafficWakes:traffic},inspect||sink>.5);
     streaks.visible=state.rain>.025;

@@ -24,12 +24,12 @@ function abeam(i){
 const key=i=>'coast-'+i.feature;
 
 test('Sixteen crew can each draw the full set of their own 18 landmark conversations',()=>{
-  assert.equal(islands.length,18);
+  assert.equal(islands.length,8);assert.equal(DeckWorld.landmarks.length,18);
   assert.equal(DeckLines.length,16);
   const all=new Set();
   for(const [id,c] of DeckLines.entries()){
     const talk=DeckTalk.create(DeckLines);
-    for(const island of islands){
+    for(const island of DeckWorld.landmarks){
       const topic=key(island),lines=DeckTalk.catalogue(c,id)[topic];
       assert.equal(DeckSignals.labels[topic],'望见'+island.name);
       assert.ok(lines.length>=2);
@@ -68,7 +68,7 @@ function watch(opts={}){
   if(opts.scripted)talk.setScripted(true);
   if(opts.order)talk.speak(6,'manual');
   const island=opts.island||islands[0],sea={...abeam(island),...opts.sea};
-  talk.update(opts.order?2:6,crew,tasks,[],sea,{revision:0},{health:opts.hp??100},{total:0},opts.quiet??true);
+  talk.update(opts.order?2:6,crew,tasks,[],sea,{revision:0},{danger:opts.danger||0},{total:0},opts.quiet??true);
   return talk;
 }
 test('Recognition takes an idle upper-deck slot and yields to gameplay and danger reports',()=>{
@@ -77,10 +77,10 @@ test('Recognition takes an idle upper-deck slot and yields to gameplay and dange
     assert.equal(talk.active.kind,key(island));assert.equal(talk.active.id,0);
     assert.equal(talk.log.length,1);
   }
-  assert.equal(watch({hp:32}).active.kind,'critical');
+  assert.equal(watch({danger:2}).active.kind,'critical');
   assert.equal(watch({duty:'bridge'}).active.kind,key(islands[0]));
   assert.equal(watch({duty:'lookout',person:{lookoutDuty:true}}).active.kind,key(islands[0]));
-  for(const opts of [{quiet:false},{hp:50},{scripted:true},{order:true},
+  for(const opts of [{quiet:false},{danger:1},{scripted:true},{order:true},
       ...['fteActive','fteOcean','docked','anchored','harborHold'].map(k=>({sea:{[k]:true}})),
       {sea:{speed:0}},{person:{portAway:true}},{person:{deck:2}},{person:{dead:true}},
       {duty:'lookout',person:{lookoutDuty:true,moving:true}},{duty:'patch'}]){

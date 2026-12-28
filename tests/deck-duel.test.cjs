@@ -45,22 +45,33 @@ test('The voice queue precedes manoeuvre. A silent broadside leads the moving br
   assert.equal(voices[0][0],6);assert.equal(voices[1][0],7);
   assert.ok(voices[1][2]-voices[0][2]>=1);
   issue('both');assert.ok(until(()=>idle(o)&&o.loaded===8));
-  assert.ok(issue('volley'));assert.ok(until(()=>d.shots.length>0));
-  assert.equal(d.shots.length,4);assert.equal(d.fired,4);assert.equal(d.foe.hp,100);
+  let atLaunch;
+  assert.ok(issue('volley'));assert.ok(until(()=>{
+    if(d.shots.length)return true;
+    atLaunch={...d.foe};return false;
+  }));
+  assert.equal(d.shots.length,4);assert.equal(d.fired,4);assert.equal(d.foe.breaches,0);assert.ok(!('hp' in d.foe));
   assert.equal(o.stations.filter(g=>g.ammo&&g.side===1).length,4);
   assert.equal(new Set(d.shots.map(q=>q.gun)).size,4);
   for(const q of d.shots){
     assert.ok(q.ours&&q.side===-1&&q.duration>q.age);
     const from=T.local(s,q.start),gun=Guns.ship.find(g=>g.key===q.gun);
     close(from.x,gun.x-310,.1);assert.ok(from.z< -60);
-    const landing=T.local(d.foe,q.end);
-    close(landing.x,q.aim.column+d.foe.speed*T.knot*(q.duration-q.age),1);
-    close(landing.z,q.aim.lateral,.25);
+    // A turning brig travels an arc. Compare against small independent
+    // integration steps from the instant of firing, not the next frame.
+    const predicted={...atLaunch},dt=q.duration/100;
+    for(let i=0;i<100;i++){
+      predicted.heading+=predicted.rate*dt;
+      Object.assign(predicted,T.offset(predicted,predicted.speed*T.knot*dt,0));
+    }
+    const landing=T.local(predicted,q.end);
+    close(landing.x,q.aim.column,.1);
+    close(landing.z,q.aim.lateral,.1);
   }
   assert.ok(until(()=>d.records.length===4));
   assert.equal(d.hits,3);assert.equal(d.records.filter(r=>r.part==='miss').length,1);
   assert.ok(d.records.every(r=>r.skill===b.sim.crew[r.shooter].aim));
-  close(d.foe.hp,100-d.hits*guns.solid.hp);
+  assert.equal(d.foe.breaches,d.foe.modules.filter(m=>m.grade===2).length);assert.ok(d.foe.breaches>0);
   assert.ok(!issue('volley'),'reload cooldown');
   assert.equal(d.incoming,0);
 });
@@ -98,13 +109,13 @@ test('Normal battle uses actual crew and hull damage, then freezes the result at
       assert.ok(q.part==='hull'?q.y<=-27:q.part==='miss'?q.y===-72:q.part==='rudder'?q.y===-50:q.y>30);
     }
     assert.ok(until(()=>d.taken>0));
-    assert.ok(b.damage.state.health<100&&b.modules.some(m=>m.grade===2));
+    assert.ok(b.damage.state.repairCost>0&&b.modules.some(m=>m.grade===2));
     assert.ok(until(()=>d.result,80),b.status().join(' '));
-    assert.equal(d.result,'sunk');assert.equal(d.foe.hp,0);
+    assert.equal(d.result,'sunk');assert.equal(d.foe.flood.sunk,true);assert.ok(d.foe.flood.total>=.64);
     assert.equal(d.shots.length,0);assert.ok(idle(o));
-    const stats=[d.hits,d.taken,d.fired,d.foe.hp,d.elapsed];
+    const stats=[d.hits,d.taken,d.fired,d.foe.flood.total,d.elapsed];
     for(const t of [0,NaN,-3,.1,4])b.duel.update(t);
-    assert.deepEqual([d.hits,d.taken,d.fired,d.foe.hp,d.elapsed],stats);
+    assert.deepEqual([d.hits,d.taken,d.fired,d.foe.flood.total,d.elapsed],stats);
     assert.equal(issue('chase'),false);
   }
 });
@@ -118,11 +129,10 @@ test('Chain aims high, slows the brig, then burning shot sets a persistent deck 
   assert.ok(d.shots.some(q=>q.aim.roll>=q.aim.chance&&q.part==='miss'));
   assert.ok(until(()=>d.foe.rig<55));const initial=d.foe.speed;
   issue('silent');b.run(5);
-  assert.ok(d.foe.speed<initial);assert.ok(d.foe.hp>80);
+  assert.ok(d.foe.speed<initial);assert.ok(d.foe.flood.total<.1);
   issue('fireball');assert.ok(until(()=>b.o.ammo==='fireball'&&b.o.loaded===4));
   assert.ok(issue('volley'));assert.ok(until(()=>d.foe.fire));
-  const after=d.foe.hp;b.run(2);
-  assert.ok(d.foe.hp<after);assert.equal(d.foe.fire,3);
+  b.run(2);assert.ok(d.foe.fires.some(p=>p.age>1));assert.equal(d.foe.flood.total,0);
 });
 
 test('Holding range, chasing and evading produce different track geometry with no automatic cannon in pursuit',()=>{
@@ -209,7 +219,7 @@ test('Course correction clears a real reef and resumes the watch without stealin
     near(h.heading,0,.11);assert.equal(channel.state.contacts,0);
   }
   const b=battle(null);b.helm.approach();assert.ok(b.until(()=>b.h.engaged));
-  b.channel.ahead(b.s);b.run(6);
+  b.channel.ahead(b.s);b.run(4);
   assert.equal(b.channel.state.avoiding,false);assert.ok(b.channel.state.hazard);
   near(b.h.heading,0);
   assert.ok(b.until(()=>b.channel.state.contact,20));assert.ok(b.s.speed<require('../src/deck-motion.js').CRUISE*.56);

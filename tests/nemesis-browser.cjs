@@ -107,9 +107,9 @@ async function check() {
     await wait(()=>DeckDemo.damage.breaches===1);
     report.damage.hit=await damage();
     assert.equal(report.damage.hit.breaches,1);
-    assert.ok(report.damage.hit.health<100 && report.damage.hit.speedFactor<1);
+    assert.ok(report.damage.hit.repairCost>0 && report.damage.hit.speedFactor<1);
     await click('#ignite');
-    await wait(h=>DeckDemo.damage.fires>0 && DeckDemo.damage.health<h-.15,report.damage.hit.health);
+    await wait(h=>DeckDemo.damage.fires>0 && DeckDemo.damage.repairCost>h,report.damage.hit.repairCost);
     await key('Space');
     assert.ok(await p.evaluate(()=>DeckDemo.paused));
     const snapshot=()=>p.evaluate(()=>({
@@ -140,15 +140,15 @@ async function check() {
     assert.deepEqual(await snapshot(),frozen,'navigation, damage or crew advanced during pause');
     report.paused=true;
     await key('Space');
-    await wait(h=>DeckDemo.damage.health<h,report.damage.burning.health);
+    await wait(t=>DeckDemo.sailing.time>t,frozen.sailing.time);
     await click('#douse');
     report.damage.doused=await damage();
     assert.equal(report.damage.doused.fires,0);
     assert.equal(report.damage.doused.breaches,1);
     await click('#repair');
     report.damage.repaired=await damage();
-    assert.deepEqual(report.damage.repaired,{health:100,breaches:0,fires:0,speedFactor:1});
-    await wait(()=>document.querySelector('#hp').textContent==='100%' &&
+    assert.deepEqual(report.damage.repaired,{cracks:0,patched:0,repairCost:0,danger:0,breaches:0,fires:0,speedFactor:1});
+    await wait(()=>!document.querySelector('#hp') &&
       document.querySelector('#holes').textContent==='0' && document.querySelector('#fires').textContent==='0');
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.network,[]);

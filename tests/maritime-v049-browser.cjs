@@ -86,7 +86,7 @@ fs.mkdirSync('artifacts',{recursive:true});
   for(const id of ['a','b']){
    if(id==='b')await p.evaluate(()=>{
     const d=DeckDemo;Object.assign(d.ports.state,{docked:'b',phase:'moored',fleetOffset:0});
-    Object.assign(d.sailing,{north:7200,east:4300,docked:true,heading:180});
+    Object.assign(d.sailing,{north:DeckWorld.ports[1].north,east:DeckWorld.ports[1].east,docked:true,heading:180});
     d.steering.heading=180;d.shore.state.port=null;d.advance(1);
    });
    await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
@@ -107,7 +107,7 @@ fs.mkdirSync('artifacts',{recursive:true});
     });
     report.ports.push({width,...result});
     assert.equal(result.port,id);assert.equal(result.buildings,5);assert.equal(result.signs.length,5);
-    assert.equal(result.ports,2);assert.equal(result.islands,20);assert.equal(result.activeLights,0);
+    assert.equal(result.ports,2);assert.equal(result.islands,10);assert.equal(result.activeLights,0);
     assert.equal(result.ramps.length,1);assert.ok(result.terrain>3000);
     for(const [i,b]of result.signs.entries()){
      assert.ok(b.x>=0&&b.x+b.w<=width&&b.y>=95&&b.y+b.h<height-100);

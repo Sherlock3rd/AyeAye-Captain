@@ -1,5 +1,5 @@
 window.DeckFishingView=function({life,sim,motion,world,sailors,camera,view,getMode,clearInput,safe,flash,talk,rescue,getRoutine}){
-const T=THREE,A=DeckAdventure,$=id=>document.getElementById(id),s=life.state,saveKey='ayeaye-catch-journal-v1';
+const T=THREE,A=DeckAdventure,$=id=>document.getElementById(id),s=life.state,saveKey=DeckCheckpoint.CATCH_KEY;
 let active=false,oldMode='ship',lastFish=null,celebration=0,saveWarning='',lastPhase='',specimen=null,meshId='',attendees=[];
 try{s.collection=A.cleanBook(JSON.parse(localStorage.getItem(saveKey)||'{}'))}catch{saveWarning='图鉴存储不可用，本次捕获仅在当前页面保留。'}
 const group=new T.Group();world.root.add(group);group.visible=false;group.name='Captain fishing';

@@ -36,7 +36,7 @@ window.DeckDialogueWindow=(()=>{
   const [name,role]=String(o.name).split(' · ');
   const label=o.label||'继续';
   const stage=document.createElement('div');
-  stage.className='dialogue-stage dialogue-'+kind+(o.illustration?' illustrated':'')+(select?' has-options':'');
+  stage.className='dialogue-stage dialogue-'+kind+(o.art?' illustrated':'')+(select?' has-options':'');
   stage.dataset.actorId=id;
   stage.setAttribute('role','group');stage.setAttribute('aria-label',o.title||name);
   const atPort=kind==='port',atSea=kind==='brief',story=kind==='story';
@@ -58,16 +58,16 @@ window.DeckDialogueWindow=(()=>{
        '<path d="M17 6 36 20 17 34" fill="none" stroke="#d39846" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>'+
        '<path d="M17 4 36 18" fill="none" stroke="#f4c776" stroke-width="5" stroke-linecap="round"/></svg></button>':'')+
     '</footer></div>';
-  if(story&&o.art){
+  if(o.art){
     const layer=stage.querySelector('.dialogue-scenery');
     const old=host.querySelector('.dialogue-scenery img');
     const img=old&&old.getAttribute('src')===o.art?old:new Image();
     img.alt=o.artAlt||o.title;layer.append(img);
-    if(img!==old){
+    if(img!==old){img.fetchPriority='high';img.src=o.art;}
+    if(story&&img!==old){
       // The first line waits for the full-bleed plate. Following lines reuse
       // the same decoded image and never replay the reveal.
       stage.classList.add('waiting-for-art');
-      img.fetchPriority='high';img.src=o.art;
       const decode=img.decode?img.decode().catch(()=>{}):Promise.resolve();
       const delay=ms=>new Promise(r=>setTimeout(r,ms));
       Promise.race([decode,delay(2400)]).then(async()=>{
@@ -97,10 +97,21 @@ window.DeckDialogueWindow=(()=>{
   if(o.onNext&&host.open)stage.querySelector('.dialogue-next').focus({preventScroll:true});
   return stage;
  }
+ // A standalone painting has no active speaker, line or reply controls.
+ function showEvent(host,plate,onNext){
+  const button=document.createElement('button'),img=new Image(),cue=document.createElement('span');
+  button.type='button';button.id='fte-cg-next';button.className='story-event';
+  button.setAttribute('aria-label',plate.title+' · 继续');
+  img.fetchPriority='high';img.alt=plate.alt;img.src=plate.src;img.draggable=false;
+  cue.textContent='继续';
+  button.append(img,cue);host.replaceChildren(button);
+  button.onclick=()=>{if(button.isConnected&&host.open)onNext();};
+  if(host.open)button.focus({preventScroll:true});
+ }
  function spoken(){
   const line=document.querySelector('dialog[open] .dialogue-stage .dialogue-words');
   if(!line||line.closest('[hidden]'))return null;
   return {id:Number(line.closest('.dialogue-stage').dataset.actorId),text:line.textContent.trim()};
  }
- return {mount,portrait,spoken,words};
+ return {mount,showEvent,portrait,spoken,words};
 })();
