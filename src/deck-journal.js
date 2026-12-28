@@ -1,6 +1,7 @@
 /* The captain's voyage ledger and cargo contract share the simulation clock. */
 (function(root){
 'use strict';
+const {UNITS_PER_KNOT}=root.DeckMotion||(typeof require==='function'&&require('./deck-motion.js'));
 const points=[{id:'a',name:'地点 A · 装货地',north:0,east:0},{id:'b',name:'地点 B · 交货地',north:3200,east:1100}];
 const distance=(a,b)=>Math.hypot(a.north-b.north,a.east-b.east);
 const bearing=(a,b)=>(Math.atan2(b.east-a.east,b.north-a.north)*180/Math.PI+360)%360;
@@ -10,6 +11,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  if(harborMode)state.mission={status:'inactive'};
  let day=life.state.day,startDistance=motion.state.distance,lastRegion=voyage.state.region.id,lastAnchor=motion.state.anchored,lastContacts=channel.state.contacts,lastSinking=false,tack=0,tackUntil=0;
  const seenShips=new Set(),seenResults=new Set();
+ let autoStop=null,correcting=false;
  function record(text,kind='voyage'){
   let page=state.days.find(p=>p.day===life.state.day);
   if(!page){page={day:life.state.day,events:[]};state.days.unshift(page)}
@@ -28,7 +30,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
   if(harborMode){if(ports&&!ports.authorizeNavigation(point))return false;}
   state.target={id:point.id||'custom',name:point.name||'自选航行点',north:point.north,east:point.east};
-  tack=0;tackUntil=0;
+  tack=0;tackUntil=0;autoStop=null;correcting=false;
   state.status='目标已指定';record('下达航向：'+state.target.name+'。','navigation');
   // Use the normal crew command queue; the anchor and canvas do not teleport.
   if(motion.state.anchored)orders.issue('weigh');
@@ -49,17 +51,25 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   for(const result of duel.history){const key=result.worldId||result; if(!seenResults.has(key)){seenResults.add(key);record('海战结束：'+((root.DeckDuel?.results||{})[result.result]||result.result)+'。','battle')}}
   if(!state.target)return;
   const reason=blocked();
-  if(reason){state.status=reason;return}
-  if(motion.state.anchored){state.status='等待船员起锚';return}
+  if(reason||motion.state.anchored){
+   autoStop=null;correcting=false;state.status=reason||'等待船员起锚';return;
+  }
   const d=distance(motion.state,state.target);
   const harborArrival=harborMode&&root.DeckWorld.ports.some(p=>p.id===state.target.id&&distance(p,state.target)<.01);
-  // Brake early enough for the normal sail mechanism and hull inertia.
-  if(d<(harborArrival?500:330)){
-   if(orders.planned().sail!==0)orders.issue('sail0');
+  // Lead the voice order by the distance the watch travels getting to the
+  // winch. Keep the actual sail work, hull inertia and arrival radius intact.
+  const lead=api.passage?Math.min(205,motion.state.speed*UNITS_PER_KNOT*3.8):0;
+  if(d<(harborArrival?500:correcting?270:330+lead)){
+   if(orders.planned().sail!==0&&orders.issue('sail0'))autoStop=orders.sailRevision;
    if(harborArrival)motion.setSail(0);
    state.status='接近目标，收帆减速';
-  }else if(motion.state.targetSail===0&&!orders.state.sail&&!orders.state.pending&&!orders.state.queue.length){state.status='已停帆，升帆后继续导航';return}
-  else state.status='舵手自动航行';
+  }else if(motion.state.targetSail===0&&!orders.state.sail&&!orders.state.pending&&!orders.state.queue.length){
+   // A hand diverted to repairs may have finished furling past the mark.
+   // Correct only our own automatic stop. A captain's manual stop must hold.
+   if(api.passage&&autoStop!==null&&autoStop===orders.sailRevision&&d>360&&motion.state.speed<.7&&orders.issue('sail50')){
+    autoStop=null;correcting=true;tack=0;state.status='越过航标，半帆回转';
+   }else if(!api.passage||d>360){state.status='已停帆，升帆后继续导航';return}
+  }else state.status='舵手自动航行';
   if(d<=(harborArrival?500:api.passage?360:240)&&motion.state.speed<.7){
    const target=state.target;state.target=null;state.arrivals++;state.status='已抵达'+target.name;
    record('抵达'+target.name+'，船只已减速。','arrival');notify(state.status);
@@ -77,12 +87,23 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  function course(){
   if(!state.target||blocked()||motion.state.anchored)return null;
   const direct=bearing(motion.state,state.target),wind=motion.state.wind?.world;
+  // Once the mark passes abeam, finish coasting through the arrival zone.
+  // A bearing to a point a few centimetres astern can flip by 180 degrees.
+  const heading=motion.state.heading;
+  if(api.passage&&Number.isFinite(heading)&&Math.abs(((direct-heading+540)%360)-180)>90&&
+    distance(motion.state,state.target)<=360&&orders.planned().sail===0)return heading;
   if(Number.isFinite(wind)){
    const delta=((direct-wind+540)%360)-180;
    // Square sails cannot make headway directly into the wind. Hold a tack
    // long enough for the riggers to brace the yards, then re-evaluate.
    if(Math.abs(delta)<48){
-    if(!tack||motion.state.time>=tackUntil){tack=delta<0?-1:1;tackUntil=motion.state.time+24}
+    if(!tack||motion.state.time>=tackUntil){
+     // At rest after an overrun, favour the shorter turn onto the first
+     // tack when either side makes progress into a nearly direct headwind.
+     const initial=correcting&&!tack&&Math.abs(delta)<20&&Number.isFinite(heading);
+     const side=initial?((heading-wind+540)%360)-180:delta;
+     tack=side<0?-1:1;tackUntil=motion.state.time+24;
+    }
     state.status='迎风折线航行';return (wind+tack*58+360)%360;
    }
   }

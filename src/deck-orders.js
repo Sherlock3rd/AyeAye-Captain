@@ -33,7 +33,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   const runners=new Map();
   const returning=new Set();
   const state={};
-  let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null;
+  let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
   function idle(i){
     return !hands[i].ashore&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
   }
@@ -96,6 +96,8 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
     if(!p.battle&&!tactical&&!Object.hasOwn(canvas,key)&&!['ready','anchor','weigh'].includes(key))return false;
     if(key==='anchor'&&p.anchor||key==='weigh'&&!p.anchor)return false;
     if(key==='volley'&&p.phase==='cover')return false;
+    // A later manual furl, even a repeat, supersedes an autopilot stop.
+    if(Object.hasOwn(canvas,key))sailRevision++;
     state.queue.push(key);
     speak();
     return true;
@@ -447,7 +449,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onVo
   function cancelQueue(){
     state.pending=null;state.queue.length=0;delay=reply=0;
   }
-  return {state,issue,planned,volley,update,reset,cancelQueue,connect:other=>{duel=other}};
+  return {state,issue,planned,volley,update,reset,cancelQueue,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
 }
 const api={create,labels,maneuvers,anchorCenter,anchorPoint};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;

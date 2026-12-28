@@ -37,7 +37,7 @@ function create(onSpeak=()=>{}){
     return list;
   }
   const own={},enemies=new WeakMap(); const enemyFor=p=>{if(!enemies.has(p))enemies.set(p,{});return enemies.get(p)};
-  function clear(a){a.rock=null;a.course=null;a.side=0;a.contact=false;a.sweep=false}
+  function clear(a){a.rock=null;a.course=null;a.side=0;a.contact=false;a.sweep=false;a.previous=null}
   function reset(){
     clear(own);extra=null;
     Object.assign(state,{avoiding:false,contact:false,side:0,enemyAvoiding:false,hazard:null,
@@ -67,9 +67,17 @@ function create(onSpeak=()=>{}){
       if(abs(turn)>21&&along<length+r+205&&along<inside&&rock!==a.rock){
         const now=local(p,rock);
         const angle=W.delta(T.bearing(now.x,now.z),0);
-        if(now.x> -length&&angle*turn>0&&abs(angle)<abs(turn)+39&&
+        if(now.x> -length&&abs(now.z)<=length+r+119&&angle*turn>0&&abs(angle)<abs(turn)+39&&
           (abs(angle)<abs(turn)+12||abs(q.z)<r+75)){
-          sweep=rock;inside=along;
+          // A ship already swinging around the inside headland can clear it
+          // with both ends of the hull. Reversing the wheel here can send the
+          // watch out of the channel. Check the outer radius of the turning
+          // capsule, then the outgoing ray. Keep the usual margin on both.
+          const rate=(p.turnRate||0)*Math.sign(turn);
+          const radius=rate>0?max(9,p.speed)*T.knot/(rate*rad):Infinity;
+          const arcClear=rate>0&&abs(turn)>45&&
+            hypot(now.x,now.z-Math.sign(turn)*radius)>hypot(length,radius)+r+73;
+          if(!arcClear||q.x>=0&&abs(q.z)<=r+73){sweep=rock;inside=along}
         }
       }
       if(q.x<0||q.x>sight||abs(q.z)>r+73||q.x>=dist)continue;

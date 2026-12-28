@@ -561,7 +561,19 @@ function advance(step){
     s.heading=steering.heading;s.turnRate=steering.rate;
     wind.update(step,s,goingDown);ships.update(step);
     motion.update(step,health*combat.throttle*(s.beltDrive??1),wind.state);
-    if(!duel.locked()&&!goingDown){const hit=channel.separate(s);if(hit&&hit.speed>.7){const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('触礁警报：船壳受损，立即检查进水！',true);}}
+    if(!duel.locked()&&!goingDown){
+      const hit=channel.separate(s);
+      // When the swept hull rolls back, the wheel must resume from that
+      // accepted bearing, not from a heading on the other side of the bank.
+      if(hit&&s.heading!==steering.heading){
+        steering.heading=s.heading;steering.rate=s.turnRate=0;
+      }
+      if(hit&&hit.speed>.7){
+        const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];
+        if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);
+        flash('触礁警报：船壳受损，立即检查进水！',true);
+      }
+    }
     current.update(s);
     flooding.update(step,s);
     if(!goingDown&&flood.sinking){

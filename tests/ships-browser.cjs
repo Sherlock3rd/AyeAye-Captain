@@ -34,7 +34,21 @@ try{
   await snap(id+'-equipped');await page.locator('#ship-close').click();await page.evaluate(()=>DeckDemo.advance(25));await page.locator('#shore-recall').click();
   const departure=await page.evaluate(()=>{const d=DeckDemo;for(let i=0;i<30&&d.ports.state.phase!=='awaiting';i++)d.advance(10);return {phase:d.ports.state.phase,crew:d.sim.crew.filter(c=>!c.ashore).length,anchor:d.sailing.anchored,scale:d.world.root.scale.toArray()};});assert.equal(departure.phase,'awaiting',id+JSON.stringify(departure));assert.equal(departure.anchor,false);assert.equal(departure.crew,count);
   assert.ok(await page.locator('#shore-ship-overview').isHidden());assert.equal(await page.evaluate(()=>DeckDemo.ships.equip('nemesis',DeckDemo.ships.suggest('nemesis'))),false);
-  const voyage=await page.evaluate(()=>{const d=DeckDemo;for(const i of [1,2,3,4]){if(!d.journal.select(DeckPassage.stages[i][0]))throw Error('route denied '+i);for(let k=0;k<60&&d.journal.state.target;k++)d.advance(10);if(d.journal.state.target)throw Error('stalled '+i+' '+JSON.stringify({sail:d.sailing.sail,speed:d.sailing.speed,orders:d.orders,wind:d.wind}));}return {contacts:d.navigation.contacts,phase:d.ports.state.phase,canDock:d.ports.canDock(),distance:DeckWorld.dist(d.sailing,DeckWorld.ports[1]),crew:d.sim.crew.filter(c=>!c.ashore).length};});assert.equal(voyage.contacts,0);assert.equal(voyage.canDock,true);await snap(id+'-sailing');
+  const voyage=await page.evaluate(()=>{
+    const d=DeckDemo,legs=[];
+    for(const i of [1,2,3,4]){
+      const dest=DeckPassage.stages[i][0];
+      if(!d.journal.select(dest))throw Error('route denied '+i);
+      for(let k=0;k<60&&d.journal.state.target&&!d.navigation.contacts;k++)d.advance(10);
+      const s=d.sailing;
+      legs.push({id:dest.id,...DeckWorld.project(s),heading:s.heading,speed:s.speed,distance:DeckWorld.dist(s,dest),contacts:d.navigation.contacts});
+      if(d.journal.state.target||d.navigation.contacts)throw Error('navigation '+i+' '+JSON.stringify({
+        legs,helm:d.steering,hazard:d.navigation.hazard?.id,orders:d.orders,wind:d.wind.world,sail:s.sail,targetSail:s.targetSail
+      }));
+    }
+    return {legs,contacts:d.navigation.contacts,phase:d.ports.state.phase,canDock:d.ports.canDock(),distance:DeckWorld.dist(d.sailing,DeckWorld.ports[1]),crew:d.sim.crew.filter(c=>!c.ashore).length};
+  });
+  assert.equal(voyage.contacts,0);assert.equal(voyage.canDock,true);await snap(id+'-sailing');
   await page.locator('#harbor-badge').click();const arrival=await page.evaluate(()=>{const d=DeckDemo;for(let i=0;i<50&&!d.ports.state.docked;i++)d.advance(10);return {port:d.ports.state.docked,phase:d.ports.state.phase,anchor:d.sailing.anchored};});assert.equal(arrival.port,'b',id+JSON.stringify(arrival));assert.equal(arrival.anchor,true);await page.evaluate(()=>DeckDemo.advance(25));
   await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="nemesis"]').click();assert.equal(await page.locator('[data-embark]:checked').count(),16);await page.locator('#ship-equip').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);report.ships.push({id,count,departure,voyage,arrival,restored:16});
  }
