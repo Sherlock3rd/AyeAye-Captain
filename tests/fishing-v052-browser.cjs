@@ -28,7 +28,7 @@ async function run(b,width,crewOnly){
   // A crew-only voyage must still finish with no bait in the captain's box.
   if(crewOnly)await p.evaluate(()=>{DeckDemo.life.stock.bait=0;});
   await action('#shore-recall');await wait(()=>DeckDemo.ports.state.phase==='awaiting',40,2);
-  await target('#harbor-badge');await target('[data-route="fishing"]');
+  await target('#harbor-badge');await require('./chart-lesson.cjs')(p);await target('[data-route="fishing"]');
   await require('./galley-flow.cjs')(p,tick,shot);
   await wait(()=>!!document.querySelector('#fte-briefing[data-fish=anchor][open]'),750,24);
   assert.equal(await p.evaluate(()=>DeckDemo.navigation.contacts),0);
@@ -116,14 +116,12 @@ async function run(b,width,crewOnly){
   assert.equal(await p.evaluate(()=>DeckDemo.duel.tactic),'engage');
   await wait(()=>DeckDemo.duel.incoming>0,40,1);await shot('battle');
   console.log({width,drift,crew:m.crewCaught,captain:m.captainCaught||0,volley:(await enemy()).shots});
-  if(!crewOnly)await deliver(p,tick,wait,action,shot);
+  await deliver(p,tick,wait,action,shot);
   assert.deepEqual(errors,[]);
  }catch(e){console.error(await p.evaluate(()=>{const d=DeckDemo;return [d.fte.state.stage,d.galley.phase,d.ports.state.phase,d.journal.state.status,d.duel.tactic,d.duel.elapsed,d.sailing.speed,d.journal.passage.state.stop,d.life.stock.bait,document.querySelector('dialog[open]')?.id]}));console.error(errors.slice(0,4));await shot('failure');throw e;}finally{await p.close();}
 }
 async function deliver(p,tick,wait,action,snap){
- if(!await p.locator('[data-order="evade"]').isVisible())await action('#helm-toggle');
- if(!await p.locator('[data-order="evade"]').isVisible())await action('#combat');
- await action('[data-order="evade"]');await tick(2);
+ await action('body > #maneuvers [data-order="evade"]');await tick(2);
  await wait(()=>!DeckDemo.duel.active,180,3);
 
  await wait(()=>DeckDemo.ports.canDock(),300,4);
@@ -135,8 +133,10 @@ async function deliver(p,tick,wait,action,snap){
  assert.deepEqual(await p.evaluate(()=>DeckDemo.journal.passage.state.path),['a','b']);
  await tick(5);await snap('ironbay');
  await action('#shore-go-board');await tick(36);await snap('commissioner');
- await action('#port-choice-deliver');await snap('reward');
- const gold=await p.evaluate(()=>DeckDemo.ports.state.gold);await action('#port-deliver');await tick(.1);
+ await action('#port-choice-deliver.fte-target');
+ const reward='#port-panel #port-deliver.fte-target';
+ await p.locator(reward).waitFor({timeout:7000});await snap('reward');
+ const gold=await p.evaluate(()=>DeckDemo.ports.state.gold);await action(reward);await tick(.1);
  assert.deepEqual(await p.evaluate(()=>[DeckDemo.ports.state.gold,DeckDemo.ports.state.completed.at(-1).id,DeckDemo.ports.state.missions.length]),[gold+180,'fish',0]);
  console.log('Delivered to Iron Bay for 180 gold');
 

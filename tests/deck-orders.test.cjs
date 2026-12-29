@@ -9,7 +9,7 @@ const Motion=require('../src/deck-motion.js');
 const Flood=require('../src/deck-flood.js');
 
 const dt=1/30;
-function setup(){
+function setup(reserves=false){
   const sim=routes.create(engine.fresh().crew,(k,x)=>{
     if(k===-1)return [-28,28];
     if(k===0)return [[163,286,429].some(n=>Math.abs(x-n)<13)?0:-27,27];
@@ -17,6 +17,7 @@ function setup(){
     return [-9,15];
   });
   sim.addCaptain();sim.addHelmsman();
+  if(reserves)sim.enlist(engine.reserve());
   const ai=rescue.create(sim),wind=Wind.create(),motion=Motion.create();
   const {state:flood,modules}=Flood.create(()=>45);
   const log=[],shots=[],tasks=ai.state.tasks;
@@ -43,6 +44,20 @@ function setup(){
   }
   return {sim,ai,wind,motion,flood,modules,damage,ctl,state,issue,tasks,log,shots,run,wait,tick};
 }
+
+test('Skipping the cutter chase cancels the captain’s own sail assignment before changing ships',()=>{
+  const {sim,motion,ctl,state,issue,wait,tasks}=setup(true);
+  Object.assign(motion.state,{sail:.5,targetSail:.5,compactRig:true,compactRigReady:true,fteCaptainSail:true});
+  assert.ok(issue('sail100'));
+  wait(()=>sim.crew[6].captainOrder);
+  assert.equal(state.sail,'sail100');
+  assert.equal(tasks[6].kind,'sail');
+  ctl.reset();
+  assert.equal(state.sail,null);
+  assert.ok(!sim.crew[6].captainOrder);
+  assert.equal(tasks[6].kind,'bridge');
+  assert.equal(tasks[6].working,false);
+});
 
 test('The captain calls sail orders before work, releases the anchor quickly and weighs it with hands',()=>{
   const {sim,motion,ctl,state,issue,tasks,log,run,wait}=setup();

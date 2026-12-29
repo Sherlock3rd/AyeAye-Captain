@@ -43,6 +43,14 @@ test('account reset removes only the two local game records and verifies both',(
  assert.equal(C.resetAccount(storage),'');
 });
 
+test('the first chart briefing updates only its completion flag on an existing departure',()=>{
+ const data=fixture(),items=new Map(),storage={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)};
+ const c=C.create({storage,capture:()=>data});c.completeChart();assert.equal(items.size,0);
+ assert.ok(c.save('a'));const expected=JSON.parse(storage.getItem(C.KEY));
+ data.ports.gold=0;data.motion.north=5000;c.completeChart();c.completeChart();
+ expected.data.fte.chartDone=true;
+ assert.deepEqual(JSON.parse(storage.getItem(C.KEY)),expected);
+});
 test('a completed kitchen lesson persists without saving the current position or cargo',()=>{
  const data=fixture(),items=new Map(),storage={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)};
  const c=C.create({storage,capture:()=>data});assert.ok(c.save('a'));

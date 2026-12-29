@@ -31,7 +31,6 @@ body.captain-hud #helm,body.captain-hud #helm:not(.folded){display:block;positio
 body.captain-hud #helm.folded{top:auto;width:160px;height:auto;max-height:none;padding:6px}
 body.captain-hud #helm-toggle{height:33px;font-size:14px;background:#173b4c;position:sticky;top:0;z-index:1}
 body.captain-hud #helm-toggle #knots{display:none}
-body.captain-hud #helm-menu #maneuvers{position:static;display:block;width:auto;padding:0;margin:6px 0;background:none;border:0;box-shadow:none}
 body.captain-hud #helm-menu .row:has(>button):not(:has(>button:not([hidden]))){display:none}
 body.captain-hud #helm-menu>#captain-fish,body.captain-hud #helm-menu>#morning-open{height:32px;margin:5px 2px;padding:5px;border:1px solid #557781}
 body.captain-hud #battle{display:block;position:fixed;left:16px;top:135px;bottom:auto;width:235px;transform:none;max-height:calc(100dvh - 240px)}
@@ -151,8 +150,6 @@ body.captain-hud #preview-hint{margin:4px 3px;font-size:11px;color:#bed2d6;text-
  body.captain-hud #bottom-nav{bottom:8px}body.captain-hud #bottom-nav button{height:31px}
 }
 
-body.captain-hud #helm #helm-menu #maneuvers{visibility:visible}
-body.captain-hud #helm-menu .tactical-grid{grid-template-columns:repeat(2,1fr)}
 body.captain-hud #helm.folded{top:auto;height:auto;max-height:none}
 
 /* Compact navigation keeps full touch targets while freeing the scene. */

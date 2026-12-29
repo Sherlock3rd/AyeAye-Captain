@@ -68,9 +68,8 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  }
  status.prepend(speed);$('helm-menu').prepend($('morning-open'));document.body.append($('captain-fish'));
  const tools=document.querySelector('header .tools');$('debug-menu').prepend(tools);tools.append($('controls'),$('stairs'));
- // Reuse the real controls for the short, unarmed prologue. The normal
- // battle bar otherwise lives independently of the folded helm.
- $('tactical-guns').append($('battery'));
+ // Both the chase and armed encounters use the same bottom action bar.
+ $('tactical-guns').append($('prepare-battle'),$('battery'));
  const lights=make('div','lighting-commands','<div class="legend">船灯 <b id="lighting-state">自动</b></div><div class="row"><button data-lighting="on">开灯</button><button data-lighting="off">关灯</button><button data-lighting="auto">自动</button></div>',$('helm-menu'));
  lights.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(r.setLighting(b.dataset.lighting))flash('船灯：'+b.textContent);draw()});
  const panel=r.panel;panel.querySelector('h2').textContent='全船船员';
@@ -170,7 +169,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  // safe tools live and ignore scripted clicks on unavailable controls too.
  $('debug').addEventListener('click',event=>{
   if(!(motion.state.fteActive||ports.state.docked))return;
-  if(event.target.closest('#debug-title,#pause,#help,#speech-options,#sim-rate,#behavior-open,#reset-account,#scene-debug-open'))return;
+  if(event.target.closest('#debug-title,#pause,#help,#speech-options,#sim-rate,#behavior-open,#reset-account,#scene-debug-open,#fte-skip-island'))return;
   event.preventDefault();event.stopImmediatePropagation();
  },true);
  const behaviorPanel=make('dialog','behavior-panel','');workspace(behaviorPanel,'行为树调试','当前执行节点 / 触发原因 / 工作进度');
@@ -200,14 +199,8 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   const sea=motion.state.sea,night=life.daylight<.2;
   $('hud-weather').textContent=(sea>=2?'☂':night?'☾':'☀')+' '+DeckMotion.profiles[sea]+' · '+voyage.state.region.name;$('hud-weather').title='天气与海况';
   const open=!$('monitor').classList.contains('folded');preview.setAttribute('aria-expanded',open);preview.setAttribute('aria-label',open?'收起船舱预览':'展开船舱预览');preview.title=(open?'收起':'展开')+'船舱预览（M）';
-  const lesson=motion.state.fteStage==='battle';
-  if(lesson&&$('maneuvers').parentNode!==$('helm-menu')){
-   $('helm-menu').prepend($('maneuvers'),$('prepare-battle'));
-  }else if(!lesson&&$('maneuvers').parentNode!==document.body){
-   document.body.append($('maneuvers'));
-  }
-  if(!lesson&&$('prepare-battle').parentNode!==$('tactical-guns'))$('tactical-guns').prepend($('prepare-battle'));
-  $('prepare-battle').hidden=!lesson&&(!duel.state.active||!!duel.state.result);
+  $('prepare-battle').hidden=!duel.state.active||!!duel.state.result;
+  $('tactical-toggle').disabled=motion.state.fteStage==='battle';
   $('maneuvers').hidden=!duel.state.active||!!duel.state.result||duel.locked();
   $('lighting-state').textContent=({on:'开灯',off:'关灯',auto:'自动'})[r.state.lighting];
   lights.querySelectorAll('button').forEach(b=>{b.hidden=!!duel.state.result||flood.sinking||b.dataset.lighting===r.state.lighting});

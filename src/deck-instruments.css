@@ -72,7 +72,7 @@ body.captain-hud.in-harbor #debug{top:158px;max-height:calc(var(--app-height,100
 body.captain-hud #debug #behavior-open{width:100%;margin:6px 0;background:#214657;border-color:#618084;color:#f0dfb7}
 body:is([data-fte=sea],[data-fte=port],.in-harbor) #debug-note{display:block}
 body:is([data-fte=sea],[data-fte=port],.in-harbor) #debug>:not(#debug-title,#debug-menu),
-body:is([data-fte=sea],[data-fte=port],.in-harbor) #debug-menu>:not(.tools,#speech-options,#sim-rate,#behavior-open,#reset-account,#debug-note,#scene-debug-open),
+body:is([data-fte=sea],[data-fte=port],.in-harbor) #debug-menu>:not(.tools,#speech-options,#sim-rate,#behavior-open,#reset-account,#debug-note,#scene-debug-open,#fte-skip-island),
 body:is([data-fte=sea],[data-fte=port],.in-harbor) #debug .tools>:not(#pause,#help){display:none!important}
 
 body.captain-hud #debug #reset-account{width:100%;margin-bottom:6px;border-color:#a16c56;background:#382d2b;color:#ffcbaf;min-height:38px}

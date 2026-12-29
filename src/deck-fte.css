@@ -1,4 +1,15 @@
 /* Only the current task stays on the HUD between conversations. */
+/* The first leg sits on the left of the real chart. Keep it readable. */
+#fte-briefing[data-chart] .dialogue-stage{--axis:85vw}
+#fte-briefing[data-chart] .dialogue-portrait{--stand:min(178cqh,82vw)}
+@media(orientation:portrait){
+ #fte-briefing[data-chart] .dialogue-portrait{--stand:min(136cqh,116vw)}
+}
+body.captain-hud dialog#fte-briefing[open][data-chart]::backdrop{background:#071f301c;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.captain-hud #debug #fte-skip-island{width:100%;min-height:44px;margin:2px 0 6px;border:1px solid #eed294;border-radius:5px;background:#e6c17f;color:#142f38;font-weight:700}
+body.captain-hud #debug #fte-skip-island:hover{background:#ffde9f}
+body.captain-hud #debug #fte-skip-island[hidden]{display:none!important}
+body[data-fte-stage=world] #shore-go-board{min-width:98px;min-height:44px;justify-content:center;font-size:14px;touch-action:manipulation}
 #fte-guide{position:fixed;z-index:40;left:50%;color:#fff2da;pointer-events:none;background:linear-gradient(110deg,#102936f2,#163b46ed);border:1px solid #d6bc7e;box-shadow:0 12px 36px #0007}
 #fte-guide[hidden]{display:none}#fte-guide>div:first-child{display:flex;align-items:center;gap:13px;color:#fff0c7;font:600 14px/1.35 system-ui}
 #fte-guide small{font-size:inherit}#fte-guide strong:empty{display:none}
@@ -7,7 +18,7 @@
 #fte-guide{top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:8px 15px;border-radius:20px}
 @media(max-width:1100px){#fte-guide{top:max(76px,calc(env(safe-area-inset-top) + 65px))}}
 @media(max-height:490px){#fte-guide{top:8px;padding:5px 12px}#fte-guide>div:first-child{font-size:12px}}
-body:has(#fte-briefing[open])>:not(#fte-briefing):not(#stage):not(#game-loading):not(svg),body:has(#fte-cg[open])>:not(#fte-cg):not(#stage):not(#game-loading):not(svg){visibility:hidden!important}
+body:has(#fte-briefing[open])>:not(#fte-briefing):not(#stage):not(#chart-panel):not(#game-loading):not(svg),body:has(#fte-cg[open])>:not(#fte-cg):not(#stage):not(#game-loading):not(svg){visibility:hidden!important}
 body[data-fte-stage="transfer"] #shore-toolbar,body[data-fte-stage="transfer"] #shore-building-labels,body[data-fte-stage="transfer"] #shore-captain-marker,body[data-fte-stage="transfer"] #shore-conversations{visibility:hidden!important}
 body[data-fte-stage=welcome] :is(#shore-toolbar,#shore-building-labels,#shore-conversations),
 body[data-fte=port] #shore-toolbar:has(#shore-transfer:not([hidden])) :is(#shore-recall,#shore-warehouse,#shore-crew-overview,#shore-ship-overview){display:none!important}
@@ -19,13 +30,7 @@ body.captain-hud[data-fte=sea] #helm:not(.folded){
 }
 body.captain-hud[data-fte=sea] #helm-menu>:is(#steer,.legend:not(.separator),#ship-status,#order-progress,.row:has([data-order=anchor])),
 body.captain-hud[data-fte=sea]:not([data-fte-stage=sail]) #helm-menu>:is(.separator,.row:has([data-order=sail100])),
-body.captain-hud[data-fte=sea]:not([data-fte-stage=battle]) #helm-menu>.row:has(#combat),
-body.captain-hud.fte-maneuvers #helm-menu>.row:has(#combat),
-body.captain-hud.fte-maneuvers #maneuvers :is(button:disabled,#instruction),
-body.captain-hud.fte-maneuvers #maneuvers>.row:not(:has([data-order=evade])){display:none!important}
-body.captain-hud.fte-maneuvers #maneuvers .tactical-grid{grid-template-columns:1fr}
-body.captain-hud.fte-maneuvers #maneuvers button[data-order=evade],
-body.captain-hud[data-fte-stage=battle] #combat{width:100%;min-height:39px}
+body.captain-hud[data-fte-stage=battle] #helm{display:none!important}
 body.captain-hud[data-fte=port] #port-choices:has(:is(#port-choice-inheritance,#port-choice-world)){padding-left:clamp(58px,8vw,98px)}
 body.captain-hud[data-fte=port] #port-choices :is(#port-choice-inheritance,#port-choice-world){white-space:normal}
 body[data-fte=sea] #gold-resource,body[data-fte=port]:not(.in-harbor) :is(#gold-resource,#view-dock),
@@ -35,7 +40,6 @@ body[data-fte=sea] #notice:not(.alarm){display:none!important}
 @media(max-height:490px){
  body[data-fte=port] #fte-guide{top:66px}
  body.captain-hud[data-fte=sea] #helm:not(.folded){bottom:12px;width:196px}
- body.captain-hud[data-fte=sea] #helm-menu #maneuvers .legend{display:none}
  body.captain-hud[data-fte=sea]:has(#helm:not(.folded)) #bottom-nav{visibility:hidden}
 }
 @media(max-height:490px) and (max-width:745px){
@@ -55,7 +59,7 @@ body[data-fte-stage=rail] #helm,body[data-fte-stage=chat] #helm,body[data-fte-st
 
 /* Keep the performance, speech and the debug entry during automated beats. */
 body.fte-auto>:not(#stage,#shore-camera,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#fte-enemy-speech,#kraken-ui,dialog,svg,script,style),
-body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#fte-enemy-speech,#kraken-ui,#helm,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
+body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#fte-enemy-speech,#kraken-ui,#helm,#maneuvers,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
 body[data-fte-stage=helm] :is(#helm,#handover),body[data-fte-stage=handover] :is(#helm,[data-turn]),
 body[data-kraken=story] #kraken-ui :is(.kraken-bar,#kraken-pause,#kraken-status){visibility:hidden!important;pointer-events:none!important}
 body.fte-auto[data-kraken=story] :is(#debug-toggle,#debug,#crew-speech){visibility:visible!important}

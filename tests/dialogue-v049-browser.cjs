@@ -167,7 +167,7 @@ async function firstMeeting(browser){
  const {page,click,check,tick,snap}=await open(browser,'meeting');
  await click('#shore-recall');
  for(let n=0;n<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';n++)await tick(10);
- await click('#harbor-badge');await page.locator('#passage-choices button').first().click();
+ await click('#harbor-badge');await require('./chart-lesson.cjs')(page);await page.locator('#passage-choices button').first().click();
  for(let n=0;n<165&&await page.evaluate(()=>DeckDemo.routine.meeting.phase)!=='open';n++)await tick(1);
  const cards=page.locator('#morning-box [data-policy]');
  assert.equal(await cards.count(),3);

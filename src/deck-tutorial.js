@@ -6,7 +6,7 @@ window.DeckTutorial=function(){
  root.id='fte-focus';root.setAttribute('aria-hidden','true');root.hidden=true;
  if(root.showPopover)root.setAttribute('popover','manual');
  root.innerHTML=
-  '<i class="guide-ring"></i><i class="guide-ring"></i>'+
+  '<i class="guide-ring"><i class="guide-sweep"></i></i>'.repeat(2)+
   '<div class="guide-hand">'+
   '<svg viewBox="0 0 130 130" class="guide-hook" xmlns="http://www.w3.org/2000/svg" fill="none">'+
   '<defs>'+
@@ -92,14 +92,16 @@ window.DeckTutorial=function(){
   root.classList.toggle('guide-dialog',!!modal);
  }
  function point(selectors,alternatives=false){
-  if(!selectors||DeckLoading.opening){clear();return;}
-  const modal=document.querySelector('dialog[open]:modal')||document.querySelector('dialog[open]');
+  if(!selectors||DeckLoading.opening||document.querySelector('#debug:not([hidden])')){clear();return;}
+  // A service can open another dialog above the conversation. Let the
+  // hit test in rectOf determine which controls are reachable on screen.
   let items=[];
   for(const selector of selectors){
-   items=[...(modal||document).querySelectorAll(selector)].map(el=>({el,r:rectOf(el)})).filter(x=>x.r);
+   items=[...document.querySelectorAll(selector)].map(el=>({el,r:rectOf(el)})).filter(x=>x.r);
    if(items.length)break;
   }
   if(!items.length){clear();return;}
+  const modal=items[0].el.closest('dialog[open]');
   items=items.slice(0,alternatives?2:1);
   if(targets.length!==items.length||targets.some((el,i)=>items[i].el!==el)){
    clear();targets=items.map(({el})=>el);

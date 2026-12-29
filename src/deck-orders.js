@@ -46,10 +46,14 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(!order)return;
     if(release&&idle(i)&&c.path===order.path)sim.release(i);
     delete c.captainOrder;
+    if(i===6&&tasks[i]?.kind==='sail'){
+      Object.assign(tasks[i],{kind:'bridge',action:'',reason:'舵楼值守',working:false,progress:0,targetId:null,yardId:null});
+    }
     work[i]=null;
   }
   function clear(){
-    for(const c of staff)forget(c.id,true);
+    // The cutter's sail is handled by the captain, outside the regular crew.
+    for(const c of hands)forget(c.id,true);
     returning.clear();
     delay=reply=0;
     sail=anchor=formation=null;

@@ -5,8 +5,10 @@ const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./d
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('./deck-expeditions.js'));
-const KEY='ayeaye-departure-v1',clone=value=>JSON.parse(JSON.stringify(value));
-const CATCH_KEY='ayeaye-catch-journal-v1';
+// Trial links share the game, but never read or replace the player's ordinary records.
+const trialSuffix=new URLSearchParams(root.location?.search).get('fte')==='trial'?'-fte-trial':'';
+const KEY='ayeaye-departure-v1'+trialSuffix,clone=value=>JSON.parse(JSON.stringify(value));
+const CATCH_KEY='ayeaye-catch-journal-v1'+trialSuffix;
 // Clear only this game's records. Preserve unrelated data on shared origins.
 function resetAccount(storage){
  const keys=[KEY,CATCH_KEY],before=[];
@@ -93,7 +95,7 @@ function create({storage,capture,apply,notify=()=>{}}){
    storage.setItem(KEY,JSON.stringify(next));latest=next;
   }catch(e){notify('引导进度未能保存。');}
  }
- return {save,restore,completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
+ return {save,restore,completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),completeChart:()=>completeLesson('chartDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
 }
 const api={KEY,CATCH_KEY,resetAccount,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -4,6 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),fs=require('node:fs'),path=require('node:path');
 const address=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
 const fixture=require('./fixtures/fte-departure.json');
+fixture.data.fte.chartDone=true;
 fixture.data.ports.missions=fixture.data.ports.missions.filter(m=>m.id==='fish');
 fs.mkdirSync('artifacts',{recursive:true});
 (async()=>{

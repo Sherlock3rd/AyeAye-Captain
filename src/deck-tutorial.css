@@ -7,15 +7,27 @@
 }
 #fte-focus::backdrop{background:none;pointer-events:none}
 .guide-ring,.guide-hand{position:absolute;display:block;box-sizing:border-box}
-.guide-ring{
+.guide-ring,.guide-sweep{
  border:2px solid #fff6bd;box-shadow:0 0 0 1px #ae6719,0 0 9px 3px #ffbd49ca,inset 0 0 7px #ffcb6799;
+}
+/* One viewport-wide arrival per target. The stationary outline and hook
+   remain usable while the large ring travels to the live hit rectangle. */
+.guide-sweep{
+ position:fixed;box-sizing:border-box;left:inherit;top:inherit;width:inherit;height:inherit;border-radius:inherit;
+ opacity:0;animation:guide-sweep 1.05s cubic-bezier(.32,.04,.32,1) both;
+}
+@keyframes guide-sweep{
+ 0%,6%{left:8px;top:8px;width:calc(100% - 16px);height:calc(100% - 16px);border-radius:50%;border-width:3px;opacity:1}
+ 70%{border-radius:50%}
+ 85%{opacity:1}
+ 100%{opacity:0}
 }
 .guide-ring:before,.guide-ring:after{
  content:"";position:absolute;left:50%;top:50%;width:var(--halo);height:var(--halo);
  border:2px solid #fff8b7;border-radius:50%;box-shadow:0 0 9px 3px #ffb823b0,inset 0 0 8px 2px #ffd531bb;
- opacity:0;animation:guide-gather 1.62s cubic-bezier(.38,.1,.43,.98) infinite;
+ opacity:0;animation:guide-gather 1.62s cubic-bezier(.38,.1,.43,.98) 1.05s infinite;
 }
-.guide-ring:after{animation-delay:.16s;border-width:1px}
+.guide-ring:after{animation-delay:1.21s;border-width:1px}
 .guide-hand{transform-origin:89.23077% 43.07692%;filter:drop-shadow(0 2px 1px #1a0c0ada) drop-shadow(0 2px 5px #3b210b88)}
 #fte-focus .guide-hook{display:block;width:100%;height:100%;overflow:visible;animation:guide-nod 1.8s ease-in-out infinite}
 @keyframes guide-gather{
@@ -25,5 +37,5 @@
 }
 @keyframes guide-nod{0%,100%{transform:translateX(-3%)}58%,70%{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){
- #fte-focus .guide-hook,.guide-ring:before,.guide-ring:after{animation:none}
+ #fte-focus .guide-hook,.guide-sweep,.guide-ring:before,.guide-ring:after{animation:none}
 }

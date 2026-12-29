@@ -26,14 +26,20 @@ window.DeckEncounterLesson=function({fte,duel,motion,orders,prepare,remember}){
  }
  return {tick,draw,holding};
 };
-window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput}){
+window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput,simulate,closeDebug}){
  const enabled=!new URLSearchParams(location.search).has('sandbox');
  const state={stage:enabled?'intro':'off',elapsed:0,turn:0,manual:0,countdown:10,granted:false,joined:false,bought:false,history:[]};
  const exposure=5;
  const s=motion.state,c=sim.crew[6],mate=sim.crew[7],$=id=>document.getElementById(id);
  const seaStages=new Set(['intro','helm','handover','joke','rail','chat','weather','cruise','sail','pull','battle','escape','kraken']);
  const active=()=>!['off','done'].includes(state.stage),atSea=()=>seaStages.has(state.stage);
+ const canSkip=()=>atSea()||state.stage==='approach'||state.stage==='landing';
+ const skip=document.createElement('button');
+ skip.type='button';skip.id='fte-skip-island';skip.textContent='跳过海上教学 · 直接上岛';
+ skip.title='前往晨潮港码头，从酒馆引导继续';skip.onclick=skipToIsland;
+ if(enabled)$('debug-menu').prepend(skip);
  const panel=document.createElement('section');panel.id='fte-guide';panel.hidden=!enabled;panel.setAttribute('aria-label','新手航程');document.body.append(panel);
+ const evade=document.querySelector('#maneuvers [data-order="evade"]'),evadeTitle=evade.title;
  const guide=DeckTutorial();
  const cg=document.createElement('dialog');cg.id='fte-cg';document.body.append(cg);
  const briefing=document.createElement('dialog');briefing.id='fte-briefing';briefing.setAttribute('aria-label','船上交谈');document.body.append(briefing);
@@ -50,6 +56,29 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   });
   briefing.showModal();draw(true);
  }
+ // All routes into the chart (including the harbor badge) go through
+ // map-open. Keep the real chart underneath the conversation.
+ $('map-open').addEventListener('click',()=>{
+  if(!active()||atSea()||state.chartDone||briefing.open||cg.open||!$('chart-panel').open)return;
+  clearInput();talk.cancel();guide.clear();panel.hidden=true;
+  const pages=[
+   ['金色虚线','船长，瞧见岛与岛之间的金色虚线了吗？那是咱们能走的航道。沿线选个航点，到了下一座岛才能换道。'],
+   ['漩涡','千万别抄近路！航道之间藏着漩涡，海流会把船推回来。看见白沫打旋，就赶紧把舵转回航道中央。'],
+   ['无风带','再往外就是无风带，升满帆也走不动。'+(journal.passage.required()?.id==='fishing'?
+    '这趟先去银鳞渔场，钓够三尾鱼，再去铁湾港交差。':'咱们沿着航道走，别往海图边上跑。')]
+  ];
+  function show(i){
+   const [focus,text]=pages[i];
+   DeckDialogueWindow.mount(briefing,{kind:'brief',id:7,name:'吉布斯',text,focus,tap:true,
+    onNext(){
+     if(i+1<pages.length){show(i+1);return;}
+     clearInput();briefing.close();delete briefing.dataset.chart;
+     state.chartDone=true;rememberChart();draw(true);
+    }
+   });
+  }
+  briefing.dataset.chart='true';show(0);briefing.showModal();
+ });
  const performance=DeckFTEChase({scene,camera});
  let heading=0,enemy=null,last='',oldScale=life.state.scale;
  // Bring the next illustrated scene into the HTTP cache during the walk
@@ -131,6 +160,21 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   shore.state.port=null;view('ship');stage('approach');
   ports.dock();
  }
+ function skipToIsland(){
+  if(!canSkip()||DeckLoading.opening||document.querySelector('dialog[open]'))return;
+  closeDebug();clearInput();
+  if(atSea()){
+   performance.stop();performance.state.shots.length=0;
+   if(kraken.active()&&kraken.state.scripted)kraken.stop('skipped');
+   delete s.vortex;s.fteCaptainSail=false;
+   arrive();
+  }
+  // Run the real pilot, anchor and gangway without rendering the trip.
+  // Bound the work if the route is ever blocked. The normal FTE then resumes.
+  for(let i=0;i<100&&canSkip();i++)simulate(.05);
+  DeckAudio.silence();
+  if(state.stage==='tavern')$('notice').classList.remove('show');
+ }
  function grant(){if(state.granted)return;state.granted=true;if(!ships.state.owned.includes('nemesis'))ships.state.owned.push('nemesis');journal.record('伊芙交还船籍，先迁移物资，再邀请老船员。','harbor');}
  function joinCrew(){if(state.joined)return;state.joined=true;for(const p of sim.crew){p.shipReserve=false;p.ashore=false;p.portAway=false;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:'patrol',working:false});}journal.record('Nemesis 十六位船员全员归位，准备领取第一份委托。','harbor');}
  const lines={
@@ -184,7 +228,7 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   if(step==='helm'&&!state.touched)return ['[data-turn]'];
   if(step==='handover')return helm.state.engaged?['#handover']:null;
   if(step==='sail')return [open?'[data-order="sail100"]':'#helm-toggle'];
-  if(step==='battle')return [!open?'#helm-toggle':state.battleOpen?'#maneuvers [data-order="evade"]':'#combat'];
+  if(step==='battle')return ['#maneuvers [data-order="evade"]'];
   if(step==='switch')return ['#shore-transfer'];
   if(['tavern','world','mission'].includes(step)){
    if(portView.panel.open){
@@ -193,7 +237,8 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
     return ['#port-choice-service','#accept-fish'];
    }
    const place=step==='tavern'?'crew':'board';
-   if(shore.state.actors[6]?.moving)return;
+   if(shore.state.actors[6]?.moving||window.DeckDemo.cameraDirector.transitioning)return;
+   if(window.DeckDemo.shoreView.shot==='board')return ['#shore-go-board'];
    return ['#shore-go-'+place,'#shore-camera'];
   }
   if(step==='depart'){
@@ -220,6 +265,8 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   const step=state.stage,info=lines[step]||waits[step];
   document.body.classList.toggle('fte-auto',automatic());
   if(document.body.dataset.fteStage!==step){
+   skip.hidden=!canSkip();
+   evade.title=step==='battle'?'双人小船没有炮组，趁顺风甩开黑帆':evadeTitle;
    document.body.dataset.fte=atSea()?'sea':active()?'port':'done';
    document.body.dataset.fteStage=step;
   }
@@ -254,19 +301,18 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   subtitle();
   if(!active()){panel.hidden=true;return;}
   for(const button of document.querySelectorAll('[data-order]')){
-   const key=button.dataset.order,allowed=!state.committed&&(state.stage==='sail'&&key==='sail100'||state.stage==='battle'&&(key==='ready'||state.battleOpen&&key==='evade'));
+   const key=button.dataset.order,allowed=!state.committed&&(state.stage==='sail'&&key==='sail100'||state.stage==='battle'&&key==='evade');
    if(atSea()){button.disabled=!allowed;button.hidden=false;}
   }
   if(atSea()){
    $('pilot').disabled=state.stage!=='handover';$('handover').disabled=state.stage!=='handover';
-   $('battle').hidden=true;$('maneuvers').hidden=!(state.stage==='battle'&&state.battleOpen);
-   if(state.stage==='battle'&&state.battleOpen){$('instruction').textContent='双人小船没有炮组，只能避战逃离。';}
+   $('battle').hidden=true;$('maneuvers').hidden=state.stage!=='battle'||state.committed||briefing.open;
   }
   draw();
   const selector=hint();
-  document.body.classList.toggle('fte-maneuvers',!!state.battleOpen&&state.stage==='battle');
-  // The ring itself is sufficient for single-tap actions.
-  panel.hidden=DeckLoading.opening||!!document.querySelector('dialog[open]')||
+  // Let the camera lead the eye to the sign before the ring appears.
+  const framingOffice=state.stage==='world'&&window.DeckDemo.shoreView.shot==='board';
+  panel.hidden=framingOffice||DeckLoading.opening||!!document.querySelector('dialog[open]')||
    !!selector&&state.stage!=='helm'||!(lines[state.stage]||waits[state.stage]);
   guide.point(selector,state.stage==='helm');
  }
@@ -275,7 +321,6 @@ window.DeckFTE=function({camera,scene,world,cutter,kraken,sim,helm,motion,orders
   if(atSea()){
    if(state.committed||briefing.open)return false;
    if(state.stage==='sail'&&key==='sail100'){s.fteCaptainSail=true;helm.release(true);if(!issue(key))return false;commitAction();return true;}
-   if(state.stage==='battle'&&key==='ready'&&!state.battleOpen){DeckAudio.command('ready');state.battleOpen=true;draw(true);return true;}
    if(state.stage==='battle'&&key==='evade'){talk.speak(6,'evade','吉布斯，保持航向！我守住帆索，我们冲过这道浪！');commitAction();return true;}
    return false;
   }

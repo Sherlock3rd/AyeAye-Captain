@@ -568,7 +568,7 @@ function toggleHelm(){
   updateHud();
 }
 function fixedShot(){
- return ['transfer','welcome','cruise','sail','pull','battle','escape'].includes(motion.state.fteStage)&&fte.active();
+ return shoreView.shot==='board'||['transfer','welcome','cruise','sail','pull','battle','escape'].includes(motion.state.fteStage)&&fte.active();
 }
 function panKeys(dt){
  if(!keys.size||fixedShot()||kraken.active()||cardCamera||dive.active()||living.fishing.stats.active||document.querySelector('dialog[open]'))return;
@@ -1206,7 +1206,13 @@ function practiceStart(){
  voyage.state.ships.length=0;shore.update(0);
  kraken.start({practice:true,count:number||undefined});
 }
-const fte=DeckFTE({camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput(){keys.clear();command.clear()}});
+const fte=DeckFTE({rememberChart:()=>!preview&&checkpoint.completeChart(),camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,simulate,
+ clearInput(){keys.clear();command.clear()},
+ closeDebug(){
+  command.debug(false);fold('helm',true);fold('monitor',true);
+  pointers.clear();pinch=null;touchLock=false;
+ }
+});
 const encounterLesson=DeckEncounterLesson({fte,duel,motion,orders,prepare(){
   keys.clear();command.clear();command.debug(false);fold('helm',true);fold('monitor',true);
   if(mode!=='ship'||follow)view('ship');
