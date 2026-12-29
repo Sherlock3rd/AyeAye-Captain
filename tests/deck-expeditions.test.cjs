@@ -44,10 +44,10 @@ test('Each passage offers one named commission per stop in both directions, paid
  assert.equal(new Set([...E.catalogue.values()].map(q=>q.title)).size,E.catalogue.size);
  for(const e of A.links)for(const back of [false,true]){
   const {j,r,to,from,ports,land,fish}=setup(e,back),route=j.local().find(q=>q.route===e);
-  const kinds=['ruin','wreck','harvest','fish'];
-  if(e===A.haunted)kinds.push('shoal');
-  assert.equal(route.to,to);assert.equal(route.offers.length,kinds.length);
-  assert.deepEqual(new Set(route.offers.map(q=>q.site.kind)),new Set(kinds));
+  const stops=e.sites.filter(p=>A.divable(p)||p.kind==='fish');
+  if(e===A.haunted)stops.push(A.zone);
+  assert.equal(route.to,to);assert.equal(route.offers.length,stops.length);
+  assert.deepEqual(new Set(route.offers.map(q=>q.id)),new Set(stops.map(p=>p.id)));
   let distance=-1,total=0;
   for(const q of route.offers){
    const t=A.along(q.site,from,to);
@@ -58,7 +58,7 @@ test('Each passage offers one named commission per stop in both directions, paid
    total+=q.reward;
   }
   assert.equal(j.next(),route.offers[0].site);
-  assert.equal(j.assignments().length,kinds.length);
+  assert.equal(j.assignments().length,stops.length);
   for(const q of route.offers){
    assert.ok(r.choices().includes(q.site));assert.ok(r.commit(q.site));
    r.state.stop=q.id;
@@ -69,7 +69,7 @@ test('Each passage offers one named commission per stop in both directions, paid
    }else r.state.salvage[q.id]=q.targets.slice(0,q.need);
    assert.equal(j.progress(q.id),q.need);assert.ok(j.ready(q.id));assert.equal(j.claim(q.id),false);
   }
-  assert.ok(E.valid(r.state.jobs));land();assert.equal(j.deliverable().length,kinds.length);
+  assert.ok(E.valid(r.state.jobs));land();assert.equal(j.deliverable().length,stops.length);
   for(const q of route.offers){
    assert.equal(j.claim(q.id),true);assert.equal(j.claim(q.id),false);
    assert.equal(j.entry(q.id).paid,5);assert.equal(j.abandon(q.id),false);assert.equal(j.accept(q.id),false);
@@ -224,5 +224,25 @@ test('Only valid commission ids, adjacent origins, bounded counts and receipts s
  for(const book of [[],null,{gate:row},{'wreck-0':{...row,from:'island-4'}},{fishing:{...row,caught:5}},
   {fishing:{...row,serial:-1}},{'harvest-0':{...row,paid:-4}},{fishing:{...row,caught:1.1}}]){
   assert.equal(E.valid(book),false,JSON.stringify(book));
+ }
+});
+test('relocated sites honour old signatures in both directions without copying treasure or paying twice',()=>{
+ const moved=[...E.catalogue.values()].filter(q=>q.route!==A.previousRoute(q.id));
+ assert.equal(moved.length,21);
+ for(const q of moved)for(const back of [false,true]){
+  const old=A.previousRoute(q.id),{r,j,from,to,land}=setup(old,back);
+  assert.equal(q.route.danger,old.danger);
+  const item={from:from.id,caught:q.site.kind==='fish'?q.need:0,serial:2,paid:0};
+  r.state.jobs[q.id]=item;r.state.salvage[q.id]=q.targets.slice();
+  r.state.geography=3;
+  assert.ok(E.valid(r.state.jobs,true));
+  A.relocate({passage:r.state},from);
+  assert.ok(E.valid(r.state.jobs));assert.ok(item.prior);
+  assert.ok(j.ready(q.id));assert.equal(j.target(q.id),to);land();
+  assert.equal(j.claim(q.id),true);assert.equal(j.claim(q.id),false);
+  A.relocate({passage:r.state},to);
+  assert.equal(j.claim(q.id),false);assert.equal(item.paid,5);
+  const fresh=setup(q.route,back);
+  assert.ok(fresh.j.accept(q.id));assert.equal(fresh.j.target(q.id),fresh.to);
  }
 });

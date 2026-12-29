@@ -125,12 +125,23 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
    <h2><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 0v5m0 22v5M0 16h5m22 0h5M9 23l4-10 10-4-4 10Z"/><path fill="currentColor" d="M13 13l10-4-4 10Z"/></svg>群岛海图</h2>
    <div><small>当前目标</small><strong id="chart-target"></strong></div>
    <div id="chart-outlook"><small>预估天气</small><strong id="chart-weather"></strong></div>
+   <button id="chart-overview" type="button" aria-pressed="false" aria-controls="map-layout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg><span>总览</span></button>
    <button id="chart-close" aria-label="关闭海图">×</button>
   </header>
   <div id="map-layout"><div id="map-main">
-   <canvas id="chart" aria-label="从晨潮港向东出发。选择相连的岛屿或航线上的渔场、探险点和采集点。"></canvas>
+   <canvas id="chart" aria-label="从晨潮港向东出发。选择相连的岛屿或航道两侧的渔场、探险点和采集点。"></canvas>
    <div id="passage-choices" role="group" aria-label="可选航点"></div>
-  </div></div>`);
+  </div></div>
+  <footer id="chart-tools">
+   <strong id="chart-leg"></strong>
+   <span id="chart-hint">拖动海图 · 滚轮或双指缩放</span>
+   <div id="chart-zoom" role="group" aria-label="海图缩放">
+    <button id="chart-out" type="button" aria-label="缩小海图">−</button>
+    <output id="chart-scale" aria-live="off"></output>
+    <button id="chart-in" type="button" aria-label="放大海图">+</button>
+   </div>
+   <button id="chart-locate" type="button" title="回到当前航段"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>定位</button>
+  </footer>`);
  map.setAttribute('aria-label','群岛海图');
  mapOpen.onclick=()=>{clearInput();map.showModal();atlas.open()};$('chart-close').onclick=()=>map.close();
  for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();if(id==='routine-open'){crewId=null;renderCrew();panel.scrollTop=0;}draw()});

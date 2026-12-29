@@ -8,7 +8,8 @@ function lane(x,y){return {north:x*c+y*s,east:x*s-y*c};}
 function project(p){return {x:p.north*c+p.east*s,y:p.north*s-p.east*c};}
 const chartPoint=(x,y)=>lane(x*routeScale,y*routeScale);
 // Leave room for a westbound turn and both half-sail harbour approaches.
-const iron=lane(14300,6000);
+const Fairway=root.DeckFairway||(typeof require==='function'&&require('./deck-fairway.js'));
+const iron=lane(14700,7100);
 const ports=[
  {id:'a',name:'晨潮港',stage:0,north:0,east:0,islandNorth:0,islandEast:-1050,r:720,color:'#e4c790',roof:'#409ca0',subtitle:'背风湾 / 补给与启航'},
  {id:'b',name:'铁湾港',stage:1,...iron,islandNorth:iron.north,islandEast:iron.east+750,r:470,color:'#b9aba0',roof:'#b8664e',subtitle:'东部商路 / 船厂与远航'}
@@ -18,7 +19,7 @@ const landmarks=['tails 燕尾岛','shell 贝壳洲','palms 棕榈岛','fangs �
  .map((entry,i)=>{const [feature,name]=entry.split(' ');return {id:'island-'+i,feature,name};});
 // Stage, terrain seed, safe anchorage in chart axes, shore radius.
 // The trading boat and navigation target share this point, never the island centre.
-const shores=[
+const formerShores=[
  [1,4,11150,-5120,380],
  [2,13,23700,10100,380], [2,7,25700,1260,440], [2,8,21100,-9420,290],
  [3,2,32900,8040,360], [3,1,35100,-1760,300], [3,6,31700,-10400,360],
@@ -28,23 +29,87 @@ const shores=[
  [7,14,73200,5390,450], [7,16,74600,-5170,450],
  [8,17,85600,0,510]
 ];
+// The former anchorage centres are retained for departure saves and
+// the established provision tiers. A quay and its island move together.
+const former=new Map([['a',lane(0,0)],['b',lane(14300,6000)],...formerShores.map(([,i,x,y])=>[landmarks[i].id,lane(x,y)])]);
+const previousIsles=[
+ [13000,-6450],
+ [25800,12660],[27200,1490],[25200,-12250],
+ [37500,10240],[39000,-2370],[37800,-13420],
+ [51000,6480],[49500,-7430],
+ [63000,12950],[62800,1090],[63400,-12530],
+ [76000,9160],[75100,-1720],[76600,-13800],
+ [89000,6800],[89400,-6730],
+ [102000,0]
+];
+const previous=new Map(formerShores.map(([,i],n)=>[landmarks[i].id,lane(...previousIsles[n])]));
+const positions=[
+ [11740,-5940],
+ [24380,10880],
+ [26660,-440],
+ [24220,-11640],
+ [33900,11660],
+ [39960,-3450],
+ [38680,-14200],
+ [47460,7980],
+ [47760,-6400],
+ [60380,15300],
+ [60300,3040],
+ [61920,-10640],
+ [72220,10040],
+ [70820,-1880],
+ [72640,-12940],
+ [84820,6170],
+ [84200,-5300],
+ [95680,-520]
+];
+const shores=formerShores.map(([stage,i,,,r],n)=>[stage,i,...positions[n],r]);
 const roadsteads=shores.map(([stage,i,x,y])=>({...landmarks[i],stage,...lane(x,y),boat:true,r:850}));
 const waypoints=[...ports,...roadsteads];
+// Set the shore back from the fairway on the open side of its anchorage.
+const shoreAngles={4:-40,7:-30,1:-55,0:75,5:-45,11:-5,3:10,9:-25,12:-10};
+function shore(i,x,y,r){
+ const a=(shoreAngles[i]||0)*Math.PI/180,d=r+1250;
+ return lane(x+d*Math.sin(a),y+(Math.sign(y)||1)*d*Math.cos(a));
+}
 const islands=[
  ...ports.map(p=>({id:'island-'+p.id,name:p.name,north:p.islandNorth,east:p.islandEast,r:p.r,port:p.id,color:p.color})),
- ...shores.map(([,i,x,y,r])=>({...landmarks[i],...lane(x,y+(Math.sign(y)||1)*(r+1250)),r,color:i%3?'#cebe8b':'#b6aaa0'}))
+ ...shores.map(([,i,x,y,r])=>({...landmarks[i],...shore(i,x,y,r),r,color:i%3?'#cebe8b':'#b6aaa0'}))
 ];
 const reefs=[];
-for(const [x,y] of [[4150,8140],[15900,-12660],[28600,12500],[37500,-12800],[46500,10100],[57800,-12600],[69800,10300],[79500,-10000]]){
- for(let i=0;i<5;i++){
+for(const [x,y] of [[4850,11200],[16900,-15100],[32300,15700],[42700,-16500],[49900,15700],[69000,-16300],[82400,13400],[95000,-12900]]){
+ for(let i=0;i<3;i++){
   const id=reefs.length;
   reefs.push({id:'chain-'+id,...lane(x+i*320,y+Math.sin(id*1.7)*480),r:30+(id%5)*9});
  }
 }
+// Inside bends are marked by real rocks, shared by the lookout, the
+// collision model and the chart. Each one interrupts a direct bearing.
+const station=id=>waypoints.find(q=>q.id===(typeof id==='number'?'island-'+id:id));
+const shoals=[
+ ["a","b",0.61],
+ ["b",7,0.32],
+ [4,8,0.29],
+ [7,2,0.54],
+ [7,1,0.25],
+ [8,6,0.73],
+ [2,0,0.48],
+ [6,5,0.72],
+ [0,10,0.29],
+ [0,11,0.36],
+ [5,12,0.47],
+ [10,3,0.54],
+ [12,9,0.66],
+ [12,15,0.54],
+ [15,16,0.49],
+ [14,17,0.35]
+].map(([from,to,t],i)=>({id:'bend-'+i,...Fairway.line(station(from),station(to),t),r:61+9*(i%5)}));
+reefs.push(...shoals);
+const firstTrack=Fairway.chart(ports[0],ports[1],[-1690,340]);
 const targets={
- fish:{id:'fishing',kind:'fish',name:'银鳞渔场',...chartPoint(2050,1150),r:650},
- gate:{id:'gate',kind:'strait',name:'双灯海峡',...lane(12750,6040),r:1000},
- pirate:{id:'pirates',kind:'hunt',name:'黑帆锚地',...lane(12480,5340),r:850}
+ fish:{id:'fishing',kind:'fish',name:'银鳞渔场',...firstTrack.at(.5,620),r:650},
+ gate:{id:'gate',kind:'strait',name:'双灯海峡',...firstTrack.at(.846),r:1000},
+ pirate:{id:'pirates',kind:'hunt',name:'黑帆锚地',...firstTrack.at(.735,-880),r:850}
 };
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},dist=(a,b)=>Math.hypot(a.north-b.north,a.east-b.east);
 const regions=[{id:'bay',name:'背风港湾',sea:0,color:'#427d7e'},{id:'swell',name:'群岛长涌',sea:1,color:'#275c72'},{id:'cross',name:'东部交叉浪',sea:3,color:'#4f7b87'},{id:'storm',name:'北境风暴',sea:2,color:'#514963'},{id:'squall',name:'西部阵飑',sea:4,color:'#536778'},
@@ -64,7 +129,7 @@ function environment(north,east,time=0){
  const channel=1-smooth((Math.abs(y)-12000)/3500);
  const band=(a,b,fade)=>channel*smooth((x-a)/fade)*smooth((b-x)/fade);
  const jade=band(830,2730,460),race=band(2210,4600,830);
- const shower=band(3970,6700,870),silver=band(7130,10900,970);
+ const shower=band(3970,6700,870),silver=band(6520,10300,690);
  const pulse=.5+.5*Math.sin(time*.06+north*.0004+east*.0007);
  const swell=.38+.57*storm+.2*cross+.25*squall*pulse+shoal;
  const roughness=clamp((swell-.24*jade+.28*race+(.32+.13*pulse)*shower-.19*silver)*(1-.92*bay)*(1-shelter));
@@ -131,5 +196,5 @@ function ground(i,x,z){
  return base+i.r*ridge*fold*(1-smooth((k-.53)/.34));
 }
 const harborRadius=1500,inHarbor=p=>ports.some(q=>dist(p,q)<=harborRadius);
-const api={routeScale,chartPoint,landmarks,lane,project,ports,waypoints,roadsteads,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,terrain,terrainBearing,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
+const api={previous,shoals,firstTrack,former,routeScale,chartPoint,landmarks,lane,project,ports,waypoints,roadsteads,islands,reefs,targets,regions,environment,obstacles,dist,landSeed,terrain,terrainBearing,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
 })(typeof window==='undefined'?globalThis:window);

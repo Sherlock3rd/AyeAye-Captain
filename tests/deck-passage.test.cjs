@@ -38,11 +38,95 @@ test('20 real islands, 29 connected links and a reachable eastern landfall from 
  assert.equal(A.sites.filter(A.divable).length,87);
  assert.equal(new Set(A.sites.map(p=>p.name)).size,A.sites.length);
 });
-test('mileage on the original fishery leg is halved in physics and nautical mile displays',()=>{
- const p=W.targets.fish,d=W.dist(W.ports[0],p),old=Math.hypot(2050,1150)*10;
- assert.equal(W.routeScale,5);assert.ok(Math.abs(d*2-old)<1e-7);
- assert.ok(Math.abs(Motion.nauticalMiles(d)*2-Motion.nauticalMiles(old))<1e-8);
- assert.equal(p.r,650);
+test('a variable number of stops sits on both sides of each fairway, clear of land, eddies and other stops',()=>{
+ const stops=A.sites.filter(p=>A.divable(p)||p.kind==='fish');
+ assert.equal(stops.length,116);
+ assert.equal(new Set(stops.map(s=>s.id)).size,116);
+ const counts=A.links.map(e=>e.sites.filter(p=>stops.includes(p)).length);
+ assert.deepEqual([...new Set(counts)].sort(),[2,3,4,5,6]);
+ assert.deepEqual(counts.slice(0,4),[3,5,2,6]);
+ assert.ok(counts.filter(n=>n!==4).length>20);
+ for(const e of A.links){
+  const from=e.from,to=e.to,visits=e.sites.filter(p=>stops.includes(p));
+  assert.ok(visits.length>=2&&visits.length<=6);
+  const sides=new Set();
+  for(const p of visits){
+   const t=A.along(p,from,to),axis=A.point(from,to,t);
+   assert.ok(t>0&&t<1,p.name);
+   assert.equal(A.sourceOf(p.id),e);
+   const offset=W.dist(axis,p);
+   assert.ok(offset>0&&offset+360<A.radius,p.name+' must allow room to stop');
+   sides.add(Math.sign((p.east-axis.east)*(to.north-from.north)-(p.north-axis.north)*(to.east-from.east)));
+   const {x,y}=W.project(p);
+   assert.ok(x>A.extent.left+p.r&&x<A.extent.right-p.r&&y>A.extent.bottom+p.r&&y<A.extent.top-p.r);
+   assert.ok(W.obstacles().every(q=>W.dist(q,p)>q.r+p.r),p.name+' on land');
+   assert.ok(A.currents.every(q=>W.dist(q,p)>q.r+302+360),p.name+' in current');
+   assert.ok(stops.every(q=>p===q||W.dist(q,p)>q.r+p.r),p.name+' overlaps another stop');
+  }
+  assert.deepEqual(sides,new Set([-1,1]),e.id);
+  for(const back of [false,true]){
+   const {r,aim,move}=fixture();
+   const [a,b]=back?[to,from]:[from,to];
+   r.state.path=back?[b.id,a.id]:[a.id];r.state.stage=a.stage;
+   move(a);
+   for(const p of visits.slice().sort((p,q)=>A.along(p,a,b)-A.along(q,a,b))){
+    aim(p);move(p);assert.equal(r.siteHere(),p);assert.equal(r.goal(),b);
+    assert.equal(r.state.edge,'');assert.equal(r.state.leg.serial,1);
+   }
+  }
+ }
+ assert.deepEqual(A.links[0].sites.slice(-3),[W.targets.fish,W.targets.gate,W.targets.pirate]);
+});
+test('first fishery and survey commission are at mid-passage on opposite banks',()=>{
+ const e=A.links[0],fish=W.targets.fish,ruin=A.siteById('ruin-0');
+ const u=e.track.nearest(fish),v=e.track.nearest(ruin);
+ assert.ok(Math.abs(u.t-.5)<1e-6&&Math.abs(v.t-.5)<.035);
+ assert.ok(u.side*v.side<0&&W.dist(ruin,fish)>fish.r+ruin.r);
+ const {r,motion,journal,aim}=fixture();
+ const miles=r.remaining(fish);
+ assert.ok(miles>W.dist(e.from,fish)&&Math.abs(miles/e.distance-.5)<.02);
+ assert.ok(Motion.nauticalMiles(miles)>.42&&Motion.nauticalMiles(miles)<.46);
+ assert.equal(fish.r,650);
+ aim(e.to);journal.state.target=e.to;
+ const start=r.remaining(e.to);
+ assert.ok(Math.abs(e.distance-start)<5);
+ for(const t of [.1,.4,.6,.85]){
+  Object.assign(motion.state,e.track.at(t));
+  assert.ok(Math.abs(r.remaining(e.to)-start*(1-t))<30);
+  assert.ok(e.track.nearest(r.ahead(e.to)).t>t);
+ }
+});
+test('short runs and long sweeps have reversible curved tracks with clearance past real shoals',()=>{
+ const F=require('../src/deck-fairway.js');
+ let before=0,after=0,bends=0,shallow=0,wide=0;
+ for(const e of A.links){
+  const {from,to,track}=e;
+  before+=e.rationBasis;after+=e.distance;
+  assert.ok(e.distance>e.rationBasis&&e.distance>W.dist(from,to),e.id);
+  const chord=F.path([from,to]);
+  const bow=track.points.map(p=>chord.nearest(p).side);
+  const depth=Math.max(...bow.map(Math.abs));
+  if(depth<500)shallow++;
+  if(depth>2300)wide++;
+  assert.ok(depth>100,e.id);
+  if(Math.min(...bow)<-140&&Math.max(...bow)>140)bends++;
+  for(const t of [.13,.37,.5,.89]){
+   const mark=A.point(from,to,t,600);
+   assert.ok(W.dist(mark,A.point(to,from,1-t,-600))<.001,e.id);
+   assert.ok(Math.abs(A.along(mark,to,from)+A.along(mark,from,to)-1)<1e-6);
+  }
+  for(const rock of W.shoals)assert.ok(track.nearest(rock).gap>rock.r+350,e.id+' '+rock.id);
+  for(const c of A.currents)assert.ok(track.nearest(c).gap>c.r+290,e.id+' '+c.id);
+ }
+ assert.ok(after>1.25*before);assert.ok(bends>=8);
+ assert.ok(shallow>=4&&wide>=6);
+ const miles=A.links.map(e=>e.distance);
+ assert.ok(Math.max(...miles)>1.9*Math.min(...miles));
+ assert.ok(W.shoals.length>=12);
+ for(const rock of W.shoals){
+  assert.ok(W.obstacles().includes(rock));
+  assert.ok(A.links.some(e=>F.path([e.from,e.to]).nearest(rock).gap<1));
+ }
 });
 test('currents hold a manual helm and combat inside a branch, only outer boundaries are windless',()=>{
  const {motion,r,ports,move,aim}=fixture();

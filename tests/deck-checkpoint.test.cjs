@@ -109,3 +109,28 @@ test('departure restores real diving equipment and rejects overcommitted tools',
   const copy=JSON.parse(raw);corrupt(copy.data.ports.diveGear);assert.equal(C.valid(copy),false);
  }
 });
+
+test('a saved anchorage moves with its island exactly once and keeps the survey ledger',()=>{
+ const W=require('../src/deck-world.js'),A=require('../src/deck-passage.js');
+ const history=n=>n.id==='a'?['a']:[...history(A.links.find(e=>e.to===n).from),n.id];
+ for(const geography of [undefined,3])for(const n of W.roadsteads){
+  const old=(geography===3?W.previous:W.former).get(n.id),data=fixture(),path=history(n),salvage={'ruin-0':[1,4]};
+  Object.assign(data.passage,{chart:2,geography,stage:n.stage,path,salvage,jobs:{}});
+  Object.assign(data.ports,{docked:null,phase:'sailing'});
+  Object.assign(data.motion,{north:old.north+37,east:old.east-56});
+  const raw={version:1,port:n.id,data};
+  let restored,stored=JSON.stringify(raw);
+  const load=()=>C.create({storage:{getItem:()=>stored,setItem:(k,v)=>{stored=v}},capture:()=>restored,apply:d=>{restored=d}});
+  const first=load();assert.equal(first.restore(),true,n.name);
+  assert.ok(W.dist(restored.motion,{north:n.north+37,east:n.east-56})<.001,n.name);
+  assert.deepEqual(restored.passage.path,path);assert.deepEqual(restored.passage.salvage,salvage);
+  assert.equal(restored.passage.geography,A.initial().geography);
+  const here={...restored.motion};
+  assert.ok(first.save(n.id));assert.ok(load().restore());assert.deepEqual(restored.motion,here);
+  data.passage.geography=A.initial().geography;
+  if(W.dist(n,data.motion)>=n.r)assert.equal(C.valid(raw),false,'current saves cannot use previous locations');
+  delete data.passage.geography;
+  Object.assign(data.motion,{north:old.north+99999,east:old.east-99999});
+  assert.equal(C.valid(raw),false,'unknown locations cannot be moved');
+ }
+});

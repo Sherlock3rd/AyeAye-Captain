@@ -28,7 +28,7 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
    localStorage.getItem('ayeaye-departure-v1'),localStorage.getItem('ayeaye-catch-journal-v1')];
  });
  const frameLoaded=async()=>{
-  const frame=await page.locator('#lab-frame').elementHandle().then(el=>el.contentFrame());
+  const frame=await page.locator('#lab-frame').elementHandle({timeout:60000}).then(el=>el.contentFrame());
   await load(frame);await frame.waitForFunction(()=>window.DeckSceneLab?.preview===true);
   await frame.evaluate(()=>DeckDemo.advance(.02));
   for(const name of ['#lab-leave','#lab-change','#lab-replay']){
@@ -65,8 +65,13 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
     for(const choice of l.options){
      l.value=choice.value;l.dispatchEvent(new Event('change'));
      const e=DeckPassage.link(l.value);links.add(opt.value+':'+l.value);
-     for(const p of e.sites)if(p.kind!=='hunt'&&document.querySelector('[data-scene="'+p.kind+'"] small').textContent!==p.name)
-      throw Error('wrong site in '+l.value);
+     const origin=DeckPassage.byId(opt.value),goal=origin===e.from?e.to:e.from;
+     for(const kind of ['wreck','ruin','harvest','fish','strait']){
+      const options=e.sites.filter(p=>p.kind===kind).sort((a,b)=>DeckPassage.along(a,origin,goal)-DeckPassage.along(b,origin,goal));
+      const hint=document.querySelector('[data-scene="'+kind+'"] small').textContent;
+      const label=options[0]?.name+(options.length>1?' 等'+options.length+'处':'');
+      if(options.length?hint!==label:!hint.includes('航道'))throw Error('wrong '+kind+' in '+l.value+' '+hint);
+     }
     }
    }
    return links.size;
@@ -82,6 +87,16 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
   for(const [term,kind] of [['沉船搜舱','wreck'],['遗迹解谜','ruin'],['遗迹探险','ruin'],['潜水采集','harvest']]){
    await search.fill(term);
    assert.equal(await page.locator('#lab-hits [data-play="'+kind+'"]').count(),29,term);
+  }
+  // The two reefs share this channel. A named practice must not silently
+  // open the first reef on the original chart instead of the chosen one.
+  for(const [name,id] of [['珊瑚扇礁','harvest-0'],['碧螺礁','harvest-1']]){
+   await search.fill(name);
+   await tap('#lab-hits [data-place="'+id+'"] [data-play="harvest"]');
+   const f=await frameLoaded();
+   assert.deepEqual(await f.evaluate(()=>[DeckDemo.dive.state.site.id,DeckDemo.journal.passage.active().id]),[id,'a>island-4']);
+   await tap('#lab-change');assert.ok(f.isDetached());
+   assert.deepEqual(await status(),anchor);
   }
   await search.fill('铜星盘');
   assert.equal(await page.locator('#lab-hits [data-place]').count(),1);
@@ -134,14 +149,14 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
    });
    const start=await read();
    assert.equal(start.stage,key==='delivery'?'island-16':key==='shoal'?'island-13':origin,JSON.stringify(start));
-   if(!['office','chart','delivery','outfitter'].includes(key))assert.equal(start.route,key==='shoal'?'island-13>island-2':link,key+' flight');
+   if(!['office','chart','delivery','outfitter'].includes(key))assert.equal(start.route,key==='shoal'?'island-13>island-2':['shark','breath','ladder','outfit','trench'].includes(key)?'a>island-4':link,key+' flight');
    if(key==='office'){
-    assert.equal(await f.locator('[data-accept-site]').count(),4);
+    assert.equal(await f.locator('[data-accept-site]').count(),5);
     await f.locator('[data-accept-site]').first().click();assert.equal((await read()).jobs,1);
     await f.locator('#survey-close').click();await step(.3);
    }else if(key==='delivery'){
-    assert.equal(await f.locator('[data-claim-site]').count(),4);
-    await f.locator('[data-claim-site]').first().click();assert.equal((await read()).jobs,3);
+    assert.equal(await f.locator('[data-claim-site]').count(),2);
+    await f.locator('[data-claim-site]').first().click();assert.equal((await read()).jobs,1);
     await f.locator('#survey-close').click();await step(.3);
    }else if(key==='chart'){
     assert.ok(await f.locator('#chart-panel').isVisible());assert.equal(await f.locator('[data-commission]').count(),1);

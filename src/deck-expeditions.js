@@ -97,9 +97,11 @@ const surveys=[
  ['白羽采珠图','晴空渔簿'],['天光双珠','归鸟岛鱼汛']
 ];
 const catalogue=new Map();
-for(const [i,e] of A.links.entries()){
+for(const e of A.links){
  for(const p of e.sites){
   if(!labels[p.kind])continue;
+  // A relocated site keeps the same client, relics and evidence requirements.
+  const i=p.survey??0;
   const catchCount=2+Math.floor((e.danger-1)/3);
   const [diver,...samples]=fields[i%fields.length];
   const [client,title,task,targets,icon,count]=p.kind==='wreck'?wrecks[i]:
@@ -116,12 +118,17 @@ catalogue.set(A.zone.id,{id:A.zone.id,site:A.zone,route:A.haunted,label:labels.s
  client:'守钟人',title:'三声丧钟',objective:'驶入椰风海峡的丧钟海域，击沉从海底跃出的三艘骷髅船',
  targets:[],icon:'ammo',need:A.zone.count,reward:260,landmark:null});
 const get=id=>catalogue.get(id);
-function valid(book){
+function signedRoute(id,row,previous=false){
+ return previous||row.prior?A.previousRoute(id):get(id).route;
+}
+function valid(book,previous=false){
  if(book===undefined)return true; // Older departures predate the survey ledger.
  if(!book||typeof book!=='object'||Array.isArray(book))return false;
  return Object.entries(book).every(([id,row])=>{
   const q=get(id);
-  return q&&row&&[q.route.from.id,q.route.to.id].includes(row.from)&&
+  if(!q||!row||row.prior!==undefined&&row.prior!==true)return false;
+  const route=signedRoute(id,row,previous);
+  return [route.from.id,route.to.id].includes(row.from)&&
    Number.isInteger(row.caught)&&row.caught>=0&&row.caught<=q.need&&Number.isSafeInteger(row.serial)&&row.serial>=0&&
    (!row.paid||Number.isSafeInteger(row.paid)&&row.paid>0);
  });
@@ -130,7 +137,7 @@ function create({ports,passage:r,life,motion,journal,access,notify=()=>{}}){
  const book=()=>r.state.jobs??={};
  const entry=id=>book()[id];
  const reverse=(e,p)=>e.from===p?e.to:e.from;
- const target=id=>entry(id)&&reverse(get(id).route,A.byId(entry(id).from));
+ const target=id=>entry(id)&&reverse(signedRoute(id,entry(id)),A.byId(entry(id).from));
  function progress(id){
   const q=get(id);if(!q)return 0;
   if(q.site.kind==='fish'||q.site.kind==='shoal')return entry(id)?.caught||0;

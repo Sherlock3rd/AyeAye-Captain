@@ -76,7 +76,10 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   // Lead the voice order by the distance the watch travels getting to the
   // winch. Keep the actual sail work, hull inertia and arrival radius intact.
   const lead=api.passage?Math.min(435,motion.state.speed*UNITS_PER_KNOT*3.8):0;
-  if(d<(harborArrival?500:correcting?270:330+lead)){
+  // A second broad reach can overshoot the anchorage while the crew
+  // furl the half sail. Lead it by speed, still inside the 360 arrival radius.
+  const recovery=Math.min(330,270+lead*.5);
+  if(d<(harborArrival?500:correcting?recovery:330+lead)){
    if(orders.planned().sail!==0&&orders.issue('sail0'))autoStop=orders.sailRevision;
    if(harborArrival)motion.setSail(0);
    state.status='接近目标，收帆减速';
@@ -106,7 +109,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  }
  function course(){
   if(!state.target||blocked()||motion.state.anchored)return null;
-  const direct=bearing(motion.state,state.target),wind=motion.state.wind?.world;
+  const aim=api.passage?.ahead?.(state.target)||state.target;
+  const direct=bearing(motion.state,aim),wind=motion.state.wind?.world;
   // Once the mark passes abeam, finish coasting through the arrival zone.
   // A bearing to a point a few centimetres astern can flip by 180 degrees.
   const heading=motion.state.heading;
@@ -130,7 +134,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   tack=0;return direct;
  }
- const api={state,points:routePoints,record,select,cancel,update,course,deliver,distance:()=>state.target?distance(motion.state,state.target):null};return api;
+ const api={state,points:routePoints,record,select,cancel,update,course,deliver,distance:()=>state.target?(api.passage?.remaining?.(state.target)??distance(motion.state,state.target)):null};return api;
 }
 const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
 })(typeof window==='undefined'?globalThis:window);

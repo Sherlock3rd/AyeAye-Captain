@@ -205,7 +205,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   if(!chart)return [];
   const from=chart.current(),active=chart.goal(),stock=life.state.stock;
   return (active?[active]:chart.next()).map(to=>{
-   const need=P.required(diners(),W.dist(from,to));
+   const need=P.required(diners(),Passage.between(from,to)?.rationBasis??W.dist(from,to));
    const {food,water}=active&&life.provisions.remaining()||need;
    return {id:to.id,name:to.name,active:!!active,long:need.long,food,water,
     missingFood:Math.max(0,food-stock.food),missingWater:Math.max(0,water-stock.water)};

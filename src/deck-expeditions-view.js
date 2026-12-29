@@ -41,8 +41,8 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
   const note=$('survey-route-note');
   if(settle)note.textContent='交付已完成的调查，带回的物品归船队所有。';
   else{
-   const need=DeckProvisions.required(ports.diners(),live.route.distance),range=ports.endurance();
-   note.textContent=origin.name+' → '+live.to.name+'　·　危险 '+live.route.danger+'/8　·　按航行顺序排列';
+   const need=DeckProvisions.required(ports.diners(),live.route.rationBasis),range=ports.endurance();
+   note.textContent=origin.name+' → '+live.to.name+'　·　危险 '+live.route.danger+'/8　·　沿途 '+(live.offers.length-(live.route.zone?1:0))+' 处'+(live.route.zone?'，另有海域探索':'')+'，按航程排列';
    if(ports.diners()){
     const missing=['food','water'].filter(k=>range.free[k]<need[k]).map(k=>(k==='food'?'熟食':'淡水')+' '+(need[k]-range.free[k]));
     const info=node(note,'span',missing.length?'short':'',missing.length?'缺 '+missing.join(' / '):

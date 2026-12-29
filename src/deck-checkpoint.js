@@ -34,11 +34,11 @@ function valid(s){
  const place=Passage.byId(s.port),path=d.passage?.path;
  if(!place||!Array.isArray(path))return false;
  if(d.passage.chart===2){
-  if(!Expeditions.valid(d.passage.jobs)||path[0]!=='a'||path.at(-1)!==s.port||d.passage.leg||d.passage.stage!==place.stage||
+  if(!Expeditions.valid(d.passage.jobs,d.passage.geography!==Passage.geography)||path[0]!=='a'||path.at(-1)!==s.port||d.passage.leg||d.passage.stage!==place.stage||
      !path.every((id,i)=>!i||Passage.link(path[i-1]+'>'+id)))return false;
  }else if(place.boat||d.passage.stage>4)return false;
  const stopped=place.boat?d.ports?.docked===null&&d.ports.phase==='sailing'&&
-   !d.motion?.docked&&Math.hypot(d.motion?.north-place.north,d.motion?.east-place.east)<place.r:
+   !d.motion?.docked&&(Math.hypot(d.motion?.north-place.north,d.motion?.east-place.east)<place.r||!!Passage.previousStop(d,place)):
    d.ports?.docked===s.port&&d.ports.phase==='moored';
  return safeTree(s)&&stopped&&
   ['nemesis','brig8','cutter2'].includes(d.ships?.current)&&Array.isArray(d.crew)&&d.crew.length===16&&
@@ -69,6 +69,7 @@ function hydrate(target,source){
 // their actual boards, fires and water. Drop it only on the local copy.
 function normalize(s){
  if(!valid(s))throw Error('invalid departure state');
+ Passage.relocate(s.data,Passage.byId(s.port));
  delete s.data.damage.health;delete s.data.damage.hp;
  // Previous saves carried the old hourly illness default in crew state.
  if(s.data.routine.illnessChance===.035)s.data.routine.illnessChance=Provisions.illnessChance;

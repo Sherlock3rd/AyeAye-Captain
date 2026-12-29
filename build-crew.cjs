@@ -1,7 +1,7 @@
 // Export the same dialogue definitions the offline scene uses for design review.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const ctx={};ctx.window=ctx;
-for(const s of ['deck-roster','deck-sea-talk','deck-signals','deck-adventure','deck-routine','deck-routine-lines','deck-dialogue','deck-world','deck-landfalls','deck-talk']){
+for(const s of ['deck-roster','deck-sea-talk','deck-signals','deck-adventure','deck-routine','deck-routine-lines','deck-dialogue','deck-fairway','deck-world','deck-landfalls','deck-talk']){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'src',s+'.js'),'utf8'),ctx);
 }
 const {DeckTalk,DeckSignals,DeckLines,DeckRoster:{ROLES,fresh,reserve,aim}}=ctx;

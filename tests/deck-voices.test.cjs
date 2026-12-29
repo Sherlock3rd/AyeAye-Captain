@@ -5,7 +5,7 @@ const ctx={};ctx.window=ctx;
 const load=key=>vm.runInNewContext(fromRoot('src','deck-'+key+'.js'),ctx,{filename:key});
 load('roster');load('lines-a');load('lines-b');
 const source=structuredClone(ctx.window.DeckLines);
-load('sea-talk');load('signals');load('routine');load('routine-lines');load('dialogue');load('world');load('landfalls');load('talk');
+load('sea-talk');load('signals');load('routine');load('routine-lines');load('dialogue');load('fairway');load('world');load('landfalls');load('talk');
 const {DeckLines:crew,DeckVoiceLabels:extra,DeckTalk:talk}=ctx.window;
 const {labels}=talk;
 const normalize=t=>t.replace(/[\p{P}\s]/gu,'');

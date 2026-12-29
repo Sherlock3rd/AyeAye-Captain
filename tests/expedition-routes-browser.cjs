@@ -1,6 +1,6 @@
 /* A real helmsman, simulated at .05 s steps. Spawn only at the departure
  * port. All navigation, sail changes, stops and anchor orders are normal.
- * Take all four jobs, collect the actual items and land every payment
+ * Take every job on that route, collect the actual items and land every payment
  * before starting a fresh game in the opposite direction. Combat and
  * random events have separate coverage in the full crossing suite. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),A=require('../src/deck-passage.js');
@@ -36,11 +36,11 @@ const errors=[],results=[];
     d.shore.state.port=null;d.shore.update(0);
     if(!from.boat){d.advance(15);d.shore.go('board');d.advance(48);}
     else{for(const c of d.sim.crew)c.portAway=false;d.advance(.2);}
-    // This suite visits the four stationary survey sites. The moving
+    // This suite visits all stationary survey sites. The moving
     // fleet, its map and its commission run in skeleton-fleet-browser.
     const route=jobs.local().find(q=>q.route===e),stops=[],report={i,back,from:from.id,to:to.id,stops};
     route.offers=route.offers.filter(q=>q.site.kind!=='shoal');
-    if(route.offers.length!==4)throw Error('Missing survey site on '+e.id);
+    if(route.offers.length!==e.sites.filter(p=>A.divable(p)||p.kind==='fish').length)throw Error('Missing survey site on '+e.id);
     d.voyage.skeletonWait=600;
     const fail=(why,id)=>({...report,why,id,status:j.state.status,phase:ps.phase,target:j.state.target?.id,notice:ps.message,anchor:s.anchored,
       sail:s.sail,speed:s.speed,coords:[Math.round(s.north),Math.round(s.east)],edge:r.state.edge,contact:d.navigation.contacts});
@@ -111,7 +111,7 @@ const errors=[],results=[];
      if(!d.ports.dock())return fail('dock unavailable',to.id);
      d.advance(420);d.shore.go('board');d.advance(48);
     }else d.advance(17);
-    if(d.navigation.contacts||r.current()!==to||!s.anchored||jobs.deliverable().length!==4)return fail('office unavailable',to.id);
+    if(d.navigation.contacts||r.current()!==to||!s.anchored||jobs.deliverable().length!==route.offers.length)return fail('office unavailable',to.id);
     const before=ps.gold;
     for(const q of route.offers)if(!jobs.claim(q.id)||jobs.claim(q.id))return fail('payment',q.id);
     report.paid=ps.gold-before;

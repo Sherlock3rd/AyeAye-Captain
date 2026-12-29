@@ -4,8 +4,9 @@ const World=require('../src/deck-world.js'),Dolphins=require('../src/deck-dolphi
 test('the first route crosses distinct water and weather with continuous boundaries',()=>{
  const regions=new Set();
  let peakRain=0,peakCross=0,previous;
- for(let i=0;i<=2050*World.routeScale;i+=World.routeScale){
-  const q=World.lane(i,i*1150/2050),e=World.environment(q.north,q.east,36);
+ const route=require('../src/deck-fairway.js').excursion(World.firstTrack,World.ports[0],World.targets.fish);
+ for(let i=0;i<=2050;i++){
+  const q=route.at(i/2050),e=World.environment(q.north,q.east,36);
   regions.add(e.region.id);peakRain=Math.max(peakRain,e.rain);peakCross=Math.max(peakCross,e.cross);
   if(previous)for(const key of ['roughness','rain','cross','jade','silver']){
    assert.ok(Math.abs(previous[key]-e[key])<.025,'smooth '+key+' at '+i);

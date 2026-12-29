@@ -4,17 +4,29 @@
 'use strict';
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const {project,lane:world,waypoints:nodes}=W;
+const Fairway=root.DeckFairway||(typeof require==='function'&&require('./deck-fairway.js'));
 const titles=['晨潮群岛','铁湾水道','沉钟浅滩','月湾外海','燕尾水道','雾松列岛','望潮海域','黑塔海域','归鸟岛'];
 const stages=titles.map((_,i)=>nodes.filter(n=>n.stage===i));
 const byId=id=>nodes.find(n=>n.id===id);
-const length=project(stages.at(-1)[0]).x,extent={left:-3400,right:length+3560,top:14700,bottom:-14700};
-const radius=1980;
+const length=project(stages.at(-1)[0]).x,extent={left:-3400,right:length+3560,top:18800,bottom:-18800};
+const radius=2580,geography=4;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const routes=new Map();
+function between(a,b){
+ if(!a?.id||!b?.id)return;
+ return routes.get(a.id+'>'+b.id)||routes.get(b.id+'>'+a.id);
+}
 function point(from,to,t,side=0){
- const dn=to.north-from.north,de=to.east-from.east,k=side/(W.dist(from,to)||1);
- return {north:from.north+t*dn-k*de,east:from.east+t*de+k*dn};
+ const e=between(from,to);
+ if(!e)return Fairway.line(from,to,t,side);
+ return e.from.id===from.id?e.track.at(t,side):e.track.at(1-t,-side);
 }
 function along(p,from,to){
+ const e=between(from,to);
+ if(e){
+  const u=e.track.nearest(p).t;
+  return e.from.id===from.id?u:1-u;
+ }
  const dn=to.north-from.north,de=to.east-from.east;
  return clamp(((p.north-from.north)*dn+(p.east-from.east)*de)/(dn*dn+de*de));
 }
@@ -29,11 +41,45 @@ const paths=[
  ['fangs','crown'],['watch','crown','black-tower'],['pipes','black-tower'],
  ['crown','return'],['black-tower','return']
 ];
+// Three signed bend amplitudes plus the skew of the bends in percent.
+// A shallow run can sit beside a tight meander. The first is surveyed
+// in DeckWorld so the tutorial can use it even before the chart loads.
+const bends=[
+ null,
+ [2460,480,-310,21],
+ [-310,40,0,-44],
+ [-1080,-1510,-260,14],
+ [-550,-320,-210,27],
+ [1080,1310,40,-13],
+ [-380,-160,0,-35],
+ [-2390,-490,340,-26],
+ [460,1420,510,-14],
+ [2030,-1280,250,-12],
+ [-2940,140,350,14],
+ [-460,-1150,100,-29],
+ [180,-20,0,27],
+ [1240,-1220,180,-8],
+ [-1530,-650,-580,-24],
+ [1760,1290,-130,-14],
+ [-260,-670,55,-23],
+ [2570,-840,-360,4],
+ [-2410,860,80,26],
+ [-2530,260,400,21],
+ [60,440,0,-20],
+ [-1530,1240,290,-7],
+ [2100,-420,0,27],
+ [-1670,-970,-520,10],
+ [-1250,370,0,-49],
+ [1100,1440,390,8],
+ [2450,650,-640,-18],
+ [-1460,-1390,120,5],
+ [260,120,0,-38]
+];
 const links=[],currents=[];
 const feature=key=>nodes.find(n=>(n.feature||n.id)===key);
-// Every passage has its own named wreck, submerged landmark, reef,
-// fishing ground and strait. Site ids stay stable across both directions
-// so the return trip cannot duplicate rewards or refresh looted chests.
+// The original survey sheets give each site a permanent name, treasure
+// ledger and commission. The number in an id identifies that sheet,
+// not the channel the mark is now on.
 const kinds=['wreck','ruin','harvest','fish','strait'];
 const names=[
  '秋穗沉船 旧关税所 珊瑚扇礁 银鳞渔场 双灯海峡',
@@ -66,32 +112,69 @@ const names=[
  '朝圣沉船 白羽圣堂 白羽礁 晴空渔场 飞羽海峡',
  '归途沉船 尽头灯塔 天光礁 归鸟渔场 归乡门'
 ].map(row=>row.split(' '));
+// Each entry is [permanent id, fraction of route miles, offset to starboard].
+// The chart was scattered once, then checked in both directions. Nothing
+// moves when the player changes course or reloads an existing voyage.
+const fixes=[
+ [['wreck-0',.194,-1080],['ruin-0',.475,-1250]], // 晨潮港 → 铁湾港
+ [['wreck-1',.476,780],['ruin-1',.59,2040],['harvest-1',.822,610],['fish-1',.183,-1880],['harvest-0',.35,-1040],['strait-1',.66,0]], // 晨潮港 → 绿脊岛
+ [['wreck-2',.686,1000],['ruin-2',.431,-1970],['strait-2',.22,0]], // 铁湾港 → 沉钟岛
+ [['wreck-3',.72,1610],['ruin-3',.397,-730],['harvest-3',.524,1290],['fish-3',.304,970],['fish-2',.845,600],['harvest-2',.634,620],['strait-3',.72,0]], // 铁湾港 → 断帆岛
+ [['wreck-4',.189,-2020],['harvest-4',.723,1060],['fish-4',.37,-1490],['strait-4',.54,0]], // 绿脊岛 → 断帆岛
+ [['wreck-5',.147,-1000],['ruin-5',.597,2050],['harvest-5',.395,1800],['fish-5',.301,850],['ruin-4',.829,700],['strait-5',.52,0]], // 绿脊岛 → 灰鸥岛
+ [['ruin-6',.267,1550],['harvest-6',.554,-1410],['strait-6',.5,0]], // 沉钟岛 → 棕榈岛
+ [['wreck-6',.138,-690],['ruin-7',.336,750],['wreck-7',.48,1710],['fish-7',.699,1500],['fish-6',.872,1540],['strait-7',.61,0]], // 断帆岛 → 棕榈岛
+ [['harvest-7',.141,-950],['fish-8',.379,-1080],['wreck-8',.504,1120],['harvest-8',.652,1830],['ruin-8',.858,1500],['strait-8',.76,0]], // 断帆岛 → 贝壳洲
+ [['wreck-9',.511,-810],['ruin-9',.763,-1750],['harvest-9',.189,2000],['fish-9',.373,1250],['strait-9',.25,0]], // 灰鸥岛 → 月湾岛
+ [['wreck-10',.697,-2020],['ruin-10',.16,1490],['harvest-10',.596,-620],['fish-10',.441,1770],['wreck-11',.285,950],['harvest-11',.864,-730],['strait-10',.72,0]], // 棕榈岛 → 燕尾岛
+ [['fish-11',.151,1080],['fish-12',.394,1920],['ruin-11',.812,-1520],['strait-11',.59,0]], // 贝壳洲 → 燕尾岛
+ [['wreck-12',.292,1410],['harvest-12',.737,-1490],['strait-12',.53,0]], // 贝壳洲 → 龟背岛
+ [['harvest-13',.161,-1020],['fish-13',.264,-1910],['ruin-12',.405,-1310],['wreck-13',.582,600],['ruin-13',.759,-760],['strait-13',.3,0]], // 月湾岛 → 龟背岛
+ [['ruin-14',.201,1370],['harvest-14',.449,980],['fish-14',.642,-620],['strait-14',.32,0]], // 燕尾岛 → 赤岩岛
+ [['wreck-15',.168,-1140],['ruin-15',.446,1650],['harvest-15',.301,980],['fish-15',.849,1190],['wreck-14',.68,1520],['ruin-16',.549,740],['strait-15',.75,0]], // 燕尾岛 → 雾松岛
+ [['fish-16',.225,1290],['wreck-16',.408,1880],['harvest-16',.769,-600],['strait-16',.58,0]], // 龟背岛 → 雾松岛
+ [['wreck-17',.451,-1060],['ruin-17',.806,2000],['harvest-17',.671,1260],['fish-17',.267,-2000],['strait-17',.32,0]], // 龟背岛 → 小锚岛
+ [['wreck-18',.535,-1490],['ruin-18',.241,-920],['harvest-18',.416,-2040],['fish-18',.781,1630],['strait-18',.65,0]], // 赤岩岛 → 双牙岛
+ [['fish-19',.238,-650],['wreck-19',.327,670],['harvest-19',.51,1330],['ruin-19',.668,1520],['wreck-20',.803,1590],['strait-19',.75,0]], // 雾松岛 → 双牙岛
+ [['ruin-20',.769,-1220],['fish-20',.315,1780],['strait-20',.52,0]], // 雾松岛 → 望潮岛
+ [['fish-21',.139,-860],['fish-22',.379,-1560],['ruin-21',.513,-810],['harvest-20',.643,-670],['harvest-21',.729,700],['wreck-21',.823,-700],['strait-21',.34,0]], // 小锚岛 → 望潮岛
+ [['wreck-22',.441,730],['ruin-22',.827,-1890],['harvest-22',.258,2030],['strait-22',.66,0]], // 小锚岛 → 风笛岛
+ [['wreck-23',.174,1490],['ruin-23',.563,-770],['harvest-23',.812,-780],['fish-23',.72,-2050],['ruin-24',.396,-1280],['strait-23',.28,0]], // 双牙岛 → 碎冠岛
+ [['wreck-24',.558,-1580],['harvest-24',.309,1460],['strait-24',.77,0]], // 望潮岛 → 碎冠岛
+ [['wreck-25',.872,-1440],['ruin-25',.654,1220],['harvest-25',.255,-1370],['fish-25',.755,-990],['fish-24',.393,1110],['harvest-26',.505,1610],['strait-25',.47,0]], // 望潮岛 → 黑塔岛
+ [['wreck-26',.219,-1740],['ruin-26',.53,-1910],['fish-26',.757,660],['strait-26',.34,0]], // 风笛岛 → 黑塔岛
+ [['fish-28',.096,1660],['wreck-27',.247,1010],['ruin-27',.367,-960],['harvest-27',.479,-1110],['wreck-28',.637,-1030],['fish-27',.845,-1570],['strait-27',.77,0]], // 碎冠岛 → 归鸟岛
+ [['ruin-28',.301,1430],['harvest-28',.532,-1550],['strait-28',.76,0]], // 黑塔岛 → 归鸟岛
+];
 const divable=p=>!!p&&['wreck','ruin','harvest'].includes(p.kind);
 for(const [source,...destinations] of paths){
  const from=feature(source);
  for(const key of destinations){
   const to=feature(key),id=from.id+'>'+to.id,i=links.length,danger=to.stage;
-  const sites=[];
-  // Offset the marks along the route, leaving separate stopping circles.
-  // The two original approaches and the first tutorial keep their fixes.
-  const marks=i===0?[.19,.38,.57,0,0]:i===1?[.33,.515,.71,.16,.886]:
-   [[.19,.59,.39,.79,.50],[.42,.21,.81,.62,.51],[.79,.39,.59,.19,.49],[.60,.80,.20,.40,.50]][i%4];
-  for(const [slot,kind] of kinds.entries()){
-   if(!i&&kind==='fish'){sites.push(W.targets.fish);continue;}
-   if(!i&&kind==='strait'){sites.push(W.targets.gate,W.targets.pirate);continue;}
-   const id=kind+'-'+i;
-   sites.push({id,name:names[i][slot],kind,...point(from,to,marks[slot]),r:kind==='strait'?860:620});
+  const sites=[],track=i?Fairway.chart(from,to,bends[i]):W.firstTrack;
+  // Ration tiers belong to the island pair. Extending a fairway changes
+  // the miles sailed, without charging an extra pack on the same voyage.
+  const rationBasis=W.dist(W.former.get(from.id),W.former.get(to.id));
+  const entry={id,from,to,sites,danger,track,distance:track.length,rationBasis,enemies:Math.ceil(danger/2)};
+  routes.set(id,entry);
+  for(const [id,t,side] of fixes[i]){
+   const [kind,sheet]=id.split('-'),survey=Number(sheet);
+   const name=names[survey][kinds.indexOf(kind)];
+   sites.push({id,name,kind,survey,...point(from,to,t,side),r:kind==='strait'?860:620});
   }
-  links.push({id,from,to,sites,danger,distance:W.dist(from,to),enemies:Math.ceil(danger/2)});
+  if(!i)sites.push(W.targets.fish,W.targets.gate,W.targets.pirate);
+  links.push(entry);
  }
  if(destinations.length===2){
   const [a,b]=destinations.map(feature);
-  const mid=point(a,b,.5);
-  currents.push({id:'eddy-'+from.id,...point(from,mid,.71),r:Math.min(1380,W.dist(a,b)*.23)});
+  // Iron Bay's southern exit first turns north around the jetty.
+  const split=from.id==='b'?.85:.72;
+  const left=point(from,a,split),right=point(from,b,split);
+  currents.push({id:'eddy-'+from.id,...Fairway.line(left,right,from.id==='b'?.4:.5),r:Math.min(1580,W.dist(left,right)*.19)});
  }
 }
 const sites=links.flatMap(e=>e.sites);
-// The haunted water occupies the strait, independently of the four
+// The haunted water occupies the strait, independently of the
 // stopping marks. The chart and both directions share one commission.
 const haunted=links.find(e=>e.from===feature('bell')&&e.to===feature('palms'));
 const zone={...haunted.sites.find(p=>p.kind==='strait'),id:'skeleton-sea',name:'丧钟海域',kind:'shoal',r:735,count:3};
@@ -103,13 +186,37 @@ const sourceOf=id=>sources.get(id);
 const marks=new Map(sites.map(s=>[s.id,s]));
 marks.set(zone.id,zone);
 const siteById=id=>marks.get(id);
-function forecast(a,b,time=0){
- const route=[.22,.48,.76].map(t=>{const p=point(a,b,t);return W.environment(p.north,p.east,time+t*W.dist(a,b)/74);});
+const previousRoute=id=>links[siteById(id)?.survey]||sourceOf(id);
+function forecast(a,b,time=0,course=null){
+ const route=[.22,.48,.76].map(t=>{const p=course?course.at(t):point(a,b,t);return W.environment(p.north,p.east,time+t*(course?.length||W.dist(a,b))/74);});
  const peak=route.reduce((w,v)=>v.roughness>w.roughness?v:w);
  return {region:peak.region.name,wind:Math.round(peak.wind),rain:Math.max(...route.map(v=>v.rain)),roughness:peak.roughness,
   weather:peak.roughness>.86?'风暴':route.some(v=>v.rain>.48)?'阵雨':peak.cross>.52?'交叉浪':peak.roughness>.56?'长涌':'晴间多云'};
 }
-const initial=()=>({chart:2,stage:0,path:['a'],leg:null,stop:'',edge:'',notice:'',visits:{a:true},salvage:{},jobs:{},serial:0});
+// Chart 2 saves use the same route ids. Only translate a verified old
+// anchorage, retaining the offset of the moored hull from the trade boat.
+function previousStop(data,port){
+ const oldStops=data?.passage?.geography===3?W.previous:data?.passage?.geography==null?W.former:null;
+ const old=oldStops?.get(port?.id),p=data?.motion;
+ return port?.boat&&old&&
+  Number.isFinite(p?.north)&&Number.isFinite(p.east)&&W.dist(p,old)<port.r?old:null;
+}
+function relocate(data,port){
+ const old=previousStop(data,port);
+ if(old){
+  data.motion.north+=port.north-old.north;
+  data.motion.east+=port.east-old.east;
+ }
+ // For an already signed commission honour the original delivery island.
+ // Salvage, catches and payments remain keyed by the same site id.
+ if(data.passage.chart===2&&data.passage.geography!==geography){
+  for(const [id,row] of Object.entries(data.passage.jobs||{})){
+   if(previousRoute(id)!==sourceOf(id))row.prior=true;
+  }
+  data.passage.geography=geography;
+ }
+}
+const initial=()=>({chart:2,geography,stage:0,path:['a'],leg:null,stop:'',edge:'',notice:'',visits:{a:true},salvage:{},jobs:{},serial:0});
 function create({motion,ports,life,journal,voyage,orders,random=Math.random,notify=()=>{}}){
  const state=initial();
  life?.provisions?.connect(()=>state.leg);
@@ -118,6 +225,41 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
  const active=()=>link(state.leg?.id);
  const goal=()=>byId(state.leg?.to);
  const progress=()=>state.leg?along(motion.state,current(),goal()):0;
+ let plan=null;
+ function itinerary(target){
+  const e=sourceOf(target?.id)||between(current(),target);
+  if(!e)return;
+  const p=motion.state;
+  if(plan?.e===e&&plan.target===target&&plan.n===p.north&&plan.x===p.east)return plan;
+  const route=Fairway.excursion(e.track,p,target);
+  return plan={e,target,n:p.north,x:p.east,route};
+ }
+ // Maintain a fixed path for a sailing order. Project the ship back
+ // onto it after a manual detour or a fight. Braking still uses the
+ // actual distance to the stop and the crew's usual arrival tolerance.
+ let pilot=null;
+ function pilotLeg(target){
+  const e=active();
+  if(!target||!e)return;
+  if(pilot?.target!==target||pilot.e!==e||pilot.leg!==state.leg){
+   const route=Fairway.excursion(e.track,motion.state,target);
+   pilot={e,leg:state.leg,target,route};
+  }
+  return pilot.route;
+ }
+ function ahead(target){
+  const route=pilotLeg(target),p=motion.state;
+  if(!route||W.dist(p,target)<980||!route.length)return target;
+  const here=route.nearest(p);
+  const look=clamp(760+p.speed*14,680,1040);
+  return route.at(here.t+look/route.length);
+ }
+ function remaining(target){
+  const p=motion.state,route=target===journal.state.target&&pilotLeg(target);
+  if(!route)return itinerary(target)?.route.length??W.dist(p,target);
+  const here=route.nearest(p);
+  return Math.max(W.dist(p,target),route.length*(1-here.t)+here.gap);
+ }
  const west=()=>!!state.leg?.back;
  const title=()=>titles[state.stage];
  const dockable=()=>goal()?.id==='b'||goal()?.id==='a'?goal().id:current()?.id;
@@ -194,7 +336,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    const to=other(e),previous=state.leg;
    state.leg={id:e.id,serial:++state.serial,to:to.id,back:e.to!==to,locked:false,danger:e.danger,seen:[],spawned:0,
     kraken:e.danger>4&&random()<.22,krakenSeen:false};
-   life?.provisions?.prepare(state.leg,ports.diners?.()??14,W.dist(current(),to),previous);
+   life?.provisions?.prepare(state.leg,ports.diners?.()??14,e.rationBasis,previous);
   }
   // The return passage uses the opposing seasonal wind. The ordinary
   // wind model still turns the yards and handles gusts and head seas.
@@ -230,7 +372,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    Object.assign(a,world(px,py));warning='外缘无风带 · 请转回群岛';
   }
   if(state.leg){
-   const from=current(),to=goal(),q=point(from,to,along(a,from,to)),d=W.dist(q,a);
+   const course=active().track,near=course.nearest(a),q=course.at(near.t),d=near.gap;
    // Deflect the ship back toward its own fairway before the hard limit.
    // Anchoring stops the drift. The central course never needs correction.
    const drift=a.anchored?0:dt*54*clamp((d/radius-.81)/.19);
@@ -327,8 +469,8 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   Object.assign(state,initial());
   if(port==='b')depart('b');
  }
- return {state,current,next,choices,required,pending,contractRoute,restriction,update,west,title,depart,dockable,commit,active,goal,available,progress,siteHere,restore};
+ return {state,current,next,choices,required,remaining,itinerary,ahead,pending,contractRoute,restriction,update,west,title,depart,dockable,commit,active,goal,available,progress,siteHere,restore};
 }
-const api={create,stages,nodes,sites,links,link,byId,sourceOf,siteById,divable,point,along,currents,project,world,radius,titles,extent,length,forecast,initial,haunted,zone};
+const api={create,geography,previousRoute,previousStop,relocate,between,stages,nodes,sites,links,link,byId,sourceOf,siteById,divable,point,along,currents,project,world,radius,titles,extent,length,forecast,initial,haunted,zone};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPassage=api;
 })(typeof window==='undefined'?globalThis:window);

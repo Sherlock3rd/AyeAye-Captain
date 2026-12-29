@@ -34,7 +34,7 @@ const errors=[],ids=['fish-1','wreck-1','ruin-1','harvest-1'];
   });
   await shot('conversation');await press('#port-choice-expeditions');
   await shot('main');await press('[data-branch="a>island-4"]');
-  assert.deepEqual(await page.locator('#survey-list article').evaluateAll(els=>els.map(el=>el.dataset.site)),ids);
+  assert.deepEqual(await page.locator('#survey-list article').evaluateAll(els=>els.map(el=>el.dataset.site)),[ids[0],'harvest-0',...ids.slice(1)]);
   for(const id of ['ruin-1','wreck-1'])await press('[data-accept-site="'+id+'"]');
   await shot('accept');
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){

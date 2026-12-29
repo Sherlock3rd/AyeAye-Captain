@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const ctx={};ctx.window=ctx;
-for(const id of ['world','roster','sea-talk','signals','adventure','routine','routine-lines','dialogue','landfalls','talk']){
+for(const id of ['fairway','world','roster','sea-talk','signals','adventure','routine','routine-lines','dialogue','landfalls','talk']){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/deck-'+id+'.js'),'utf8'),ctx,{filename:id});
 }
 const {DeckLandfalls,DeckTalk,DeckWorld,DeckLines,DeckSignals}=ctx;

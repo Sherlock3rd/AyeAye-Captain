@@ -3,9 +3,35 @@
 window.DeckAtlas=function({map,journal,ports,motion}){
  const $=id=>document.getElementById(id),A=DeckPassage,r=journal.passage,canvas=$('chart');
  const world=DeckWorld,wrap=$('map-layout'),buttons=$('passage-choices'),jobs=ports.expeditions;
- const width=1500,height=710,axis=Math.atan2(world.lane(1,0).east,world.lane(1,0).north);
- const at=p=>{const {x,y}=A.project(p);return [89+1322*x/A.length,height/2-y*.0237];};
+ const width=2040,height=1080,axis=Math.atan2(world.lane(1,0).east,world.lane(1,0).north);
+ const sx=(width-230)/A.length,sy=(height/2-52)/A.extent.top;
+ const at=p=>{const {x,y}=A.project(p);return [115+x*sx,height/2-y*sy];};
+ const angle=heading=>Math.atan2(sy*Math.sin(heading-axis),sx*Math.cos(heading-axis));
+ const courses=new Map(A.links.map(e=>[e,e.track.points.map(at)]));
+ const halfMile=DeckMotion.UNITS_PER_KNOT*1800*sx,ruler=74+halfMile/2;
  const gold='#ffd382',mint='#77f9d8',ink='#092c34',paper='#d9e9cf';
+ // Only findings brought back aboard count. Commission progress can be
+ // complete after one item, and a failed ascent can leave the site untouched.
+ const cacheIds=new Map(),finds=new Map();
+ const chest='M-8 -2 L-9 -7 Q-9 -9 -7 -9 H6 Q8 -9 8 -7 L9 -2 H6 L5 -6 H-6 L-5 -2 Z M-9 0 H-2 V3 H2 V0 H9 L8 7 H-8 Z';
+ const legend=document.createElement('aside');
+ legend.id='chart-key';legend.hidden=true;
+ legend.innerHTML='<span><svg viewBox="-12 -12 24 24"><circle r="9"/><path d="M0 -9A9 9 0 0 1 0 9"/></svg>尚有宝藏</span>'+
+  '<span><svg viewBox="-12 -12 24 24"><circle r="11"/><path d="'+chest+'"/></svg>探索完成</span>';
+ $('chart-outlook').before(legend);
+ function readFinds(){
+  finds.clear();
+  for(const [id,saved] of Object.entries(r.state.salvage||{})){
+   const p=A.siteById(id);
+   if(!A.divable(p)||!Array.isArray(saved)||!saved.length)continue;
+   if(!cacheIds.has(id))cacheIds.set(id,DeckDive.deposits(p).map(q=>q.id));
+   const ids=cacheIds.get(id),total=ids.length,found=ids.filter(n=>saved.includes(n)).length;
+   if(!found)continue;
+   const full=found===total;
+   finds.set(id,{found,total,full,label:(full?'探索完成':'已探索')+' '+found+'/'+total});
+  }
+  legend.toggleAttribute('hidden',finds.size===0);
+ }
  canvas.width=width*2;canvas.height=height*2;
  let g=canvas.getContext('2d',{alpha:false}),paperLayer=null;
  g.scale(2,2);g.lineJoin=g.lineCap='round';
@@ -130,7 +156,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
   ctx.putImageData(data,0,0);g.drawImage(field,0,0);
   for(let x=30;x<width;x+=90)line([[x,0],[x,height]],'#a2d0bc1b',.9);
   for(let y=40;y<height;y+=90)line([[0,y],[width,y]],'#a2d0bc1b',.9);
-  for(let i=0;i<230;i++){
+  for(let i=0;i<435;i++){
    const x=rand()*width,y=rand()*height;
    line([[x-6,y+1],[x-3,y-1],[x,y+1],[x+3,y-1],[x+6,y+1]],'#b2d5c029',1);
   }
@@ -140,7 +166,6 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    const l=x%75===42?8:3;
    line([[x,0],[x,l]],'#adbf9d77');line([[x,height],[x,height-l]],'#adbf9d77');
   }
-  for(const y of [19,height-18])label('外 缘 无 风 带',width/2,y,'#87a89a',13,'center',400);
   for(const c of A.currents){
    const [x,y]=at(c);g.save();g.translate(x,y);g.scale(1,.76);
    for(let i=0;i<4;i++){
@@ -153,8 +178,16 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    }
    g.restore();
   }
+  // Dark teeth and a line of surf mark real rocks on the inside of bends.
+  for(const q of world.shoals){
+   const [x,y]=at(q);
+   g.save();g.translate(x,y);
+   line([[-12,4],[-7,-3],[-3,0],[1,-7],[6,0],[9,-2],[12,4]],'#9d9272',1.3,[],'#122b32');
+   line([[-13,6],[-7,5],[-3,7],[3,4],[9,6],[13,5]],'#8ebbb6',1.4);
+   line([[-6,10],[2,9],[7,10]],'#659a9c',1.2);g.restore();
+  }
   // Orientation and mileage are engraved on the chart itself.
-  g.save();g.translate(107,107);g.rotate(-axis);
+  g.save();g.translate(107,107);g.rotate(angle(0));
   circle(0,0,37,null,'#ccbb8b77');circle(0,0,30,null,'#ccbb8b55');
   for(let i=0;i<32;i++){
    g.rotate(Math.PI/16);
@@ -167,10 +200,9 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    g.rotate(Math.PI/2);
   }
   circle(0,0,4,ink,'#cdbe92');g.restore();
-  label('N',155,77,'#e2cea0',14);
-  line([[74,636],[74,642],[224,642],[224,636]],'#ccbf98b0',1.5);
-  line([[149,637],[149,642]],'#ccbf98b0',1.5);
-  label('0.5 海里',149,624,'#b8bea7',13,'center',500);
+  const y=height-68;
+  line([[74,y-6],[74,y],[74+halfMile,y],[74+halfMile,y-6]],'#ccbf98b0',1.5);
+  line([[ruler,y-5],[ruler,y]],'#ccbf98b0',1.5);
  }
  function terrain(){
   if(!paperLayer){
@@ -179,74 +211,151 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    g=paperLayer.getContext('2d',{alpha:false});g.scale(2,2);relief();g=screen;
   }
   g.drawImage(paperLayer,0,0,width,height);
- }
- const wobble=(e,t)=>Math.sin(t*Math.PI*2)*Math.min(e.distance/2100,7);
- function track(e,color,w,visited,open){
-  const [x,y]=at(e.from),[u,v]=at(e.to),path=[];
-  for(let i=0;i<=28;i++){
-   const t=i/28;path.push([x+(u-x)*t,y+(v-y)*t+wobble(e,t)]);
+  if(!view.turned){
+   for(const y of [19,height-18])label('外 缘 无 风 带',width/2,y,'#87a89a',13,'center',400);
+   label('N',155,77,'#e2cea0',14);
+   label('0.5 海里',ruler,height-86,'#b8bea7',13,'center',500);
+  }else{
+   g.save();g.translate(155,77);g.rotate(Math.PI/2);label('N',0,0,'#e2cea0',22);g.restore();
+   g.save();g.translate(ruler,height-103);g.rotate(Math.PI/2);label('0.5 海里',0,0,'#b8bea7',22);g.restore();
   }
+ }
+ function track(e,color,w,visited,open,leading){
+  const path=courses.get(e);
+  if(view.overview)w=Math.max(w,(open||visited?1.85:1.04)/view.scale);
+  if(leading)line(path,'#ffc7693a',w+8);
   line(path,'#092a30af',w+2);
-  line(path,color,w,visited?[12,6]:open?[10,7]:[6,6]);
+  const dash=visited?[12,6]:open?[10,7]:[6,6];
+  line(path,color,w,view.overview?dash.map(n=>n*Math.max(1,.67/view.scale)):dash);
+  if(leading){
+   const dir=e.to===r.current()?-1:1,i=Math.round((path.length-1)*(dir===1?.62:.38));
+   const [a,b]=path[i],[m,n]=path[i+dir];
+   g.save();g.translate(a,b);g.rotate(Math.atan2(n-b,m-a));
+   line([[-4,-6],[5,0],[-4,6]],ink,6);line([[-4,-6],[5,0],[-4,6]],'#ffde91',3);
+   g.restore();
+  }
+ }
+ const pinScale=()=>view.overview?Math.min(1.24,Math.max(1,.8/view.scale)):Math.min(1,Math.sqrt(1.14/view.scale));
+ function islandMetrics(p,available){
+  const home=p===r.current(),k=pinScale(),size=home||focus===p?26:available?23:20;
+  const font=Math.max(home||available?19:16,Math.min(38,11/(view.scale*k)));
+  return {size,k,font,offset:size+8+font*.56};
  }
  function island(p,available){
-  const [x,y]=at(p),home=p===r.current(),passed=r.state.visits[p.id],hover=focus===p;
+  const [x,y]=at(p),home=p===r.current(),passed=r.state.visits[p.id];
   const bright=available||home||passed;
   const color=home||passed&&!available?mint:available?gold:'#9bb9b4';
   g.save();g.translate(x,y);
+  if(view.turned)g.rotate(Math.PI/2);
+  const {k,size,font,offset}=islandMetrics(p,available);g.scale(k,k);
   if(home||available){
    const glow=g.createRadialGradient(0,0,14,0,0,43);
    glow.addColorStop(0,home?'#48e8b963':'#ffc47058');glow.addColorStop(1,'transparent');circle(0,0,43,glow);
   }
   if(!bright)g.globalAlpha=.81;
-  const size=home||hover?26:available?23:20;
   circle(0,0,size+3,'#0b2e35',color,available||home?2.3:1.1);
   circle(0,0,size,home?'#327166':available?'#78572e':'#32565a',color+'66',1);
   const factor=(size-1)/20;
-  g.scale(factor,factor);landmark(p.feature||p.id);g.restore();
-  label(p.name,x,y+size+18,bright?color:'#c0d1c5',home||available?19:16);
+  g.save();g.scale(factor,factor);landmark(p.feature||p.id);g.restore();
+  label(p.name,0,offset,bright?color:'#c0d1c5',font);g.restore();
  }
- // A short leader keeps four distinct touch targets readable even on
- // the shortest channel. Positions on the course itself stay exact.
+ // Keep the chart pin and touch target together. Where a symbol must
+ // move for clearance, lead it back to the exact sailing position.
  const markers=new Map();
+ const chartSites=A.links.flatMap(e=>e.sites.map(p=>e.zone&&p.kind==='strait'?e.zone:p));
  function layOut(options){
   markers.clear();
-  const taken=A.nodes.map(n=>{const [x,y]=at(n);return {x,y,r:options.includes(n)||n===r.current()?63:52};});
-  function fits(x,y){
-   if(x<38||x>width-38||y<40||y>height-40)return false;
-   if(taken.some(q=>Math.hypot(q.x-x,q.y-y)<q.r))return false;
-   return !A.nodes.some(n=>{const [a,b]=at(n);return Math.abs(x-a)<61&&Math.abs(y-b-40)<32;});
+  const islands=A.nodes.map(n=>{
+   const [x,y]=at(n),available=options.includes(n);
+   if(!view.overview)return {x,y,r:available||n===r.current()?Math.max(34,25/view.floor):24,lx:x,ly:y+40,w:30,h:6};
+   // In a tall overview the sheet turns, but the names stay horizontal.
+   // Lay out the survey seals against those names in sheet coordinates.
+   const {k,size,font,offset}=islandMetrics(n,available),radius=(size+4)*k;
+   const w=n.name.length*font*k*.5,h=font*k*.55;
+   return view.turned?{x,y,r:radius,lx:x-offset*k,ly:y,w:h,h:w}:{x,y,r:radius,lx:x,ly:y+offset*k,w,h};
+  });
+  const pins=world.shoals.map(q=>[...at(q),11]),history=A.sites.filter(p=>finds.has(p.id)&&!options.includes(p));
+  // At a dive stop retain the actual ship position and move its seal clear
+  // of both the ship and any unpaid commission badge.
+  if(finds.has(r.siteHere()?.id))pins.push([...at(motion.state),24]);
+  // Reserve room for neighbouring pins. Start close to the islands,
+  // where branching routes and labels leave the least room.
+  function nearIsland(p){
+   const e=A.sourceOf(p.id);
+   return Math.min(world.dist(p,e.from),world.dist(p,e.to));
   }
-  for(const p of options){
-   if(!p.kind)continue;
-   const [a,b]=at(p),edge=A.sourceOf(p.id),[x,y]=at(edge.from),[u,v]=at(edge.to);
-   const heading=Math.atan2(v-y,u-x)+Math.PI/2;
-   let pos=null;
-   for(let d=0;d<=139&&!pos;d+=8)for(let i=0;i<24&&!pos;i++){
-    const angle=heading+(i%2)*Math.PI+Math.floor(i/2)*Math.PI/12;
-    const q=a+Math.cos(angle)*d,l=b+Math.sin(angle)*d;
-    if(fits(q,l))pos=[q,l];
+  const live=options.filter(p=>p.kind).sort((a,b)=>nearIsland(a)-nearIsland(b));
+  const pending=live.map(at);
+  // Use the local tangent and the neighbouring bends, including the
+  // return route. A chord could put the marker on the wrong bank.
+  const tracks=r.available().map(e=>{
+   const pts=courses.get(e).filter((_,i)=>i%4===0);
+   const spans=pts.slice(1).map(([h,k],i)=>{
+    const [x,y]=pts[i],dx=h-x,dy=k-y;
+    return {x,y,dx,dy,sq:dx*dx+dy*dy};
+   });
+   return {e,gap(h,k){
+    let sq=Infinity;
+    for(const {x,y,dx,dy,sq:l} of spans){
+     const t=Math.max(0,Math.min(1,((h-x)*dx+(k-y)*dy)/l));
+     sq=Math.min(sq,(h-x-t*dx)**2+(k-y-t*dy)**2);
+    }
+    return Math.sqrt(sq);
+   }};
+  });
+  for(const p of [...live,...history]){
+   pending.shift();
+   const [a,b]=at(p),edge=A.sourceOf(p.id),t=edge.track.nearest(p).t;
+   const [x,y]=at(edge.track.at(t)),[u,v]=at(edge.track.at(t+.01));
+   const small=!options.includes(p),rad=small?14:view.overview?27:Math.max(27,21/view.floor);
+   const L=Math.hypot(u-x,v-y),tx=(u-x)/L,ty=(v-y)/L;
+   const side=Math.sign(tx*(b-y)-ty*(a-x))||1;
+   let pos=[a,b],best=Infinity;
+   for(let d=0;d<Math.max(140,rad*5)&&d<best;d+=5)for(let i=0;i<(d?24:1);i++){
+    const angle=i*Math.PI/12,h=a+d*Math.cos(angle),k=b+d*Math.sin(angle);
+    if(h<38||h>width-38||k<40||k>height-40)continue;
+    if(islands.some(t=>Math.hypot(h-t.x,k-t.y)<t.r+rad||
+     Math.abs(h-t.lx)<t.w+rad&&Math.abs(k-t.ly)<t.h+rad))continue;
+    if(pins.some(([m,n,r])=>Math.hypot(h-m,k-n)<rad+r))continue;
+    // Keep the pin near its own route, on the same side if possible.
+    const across=(k-y)*tx-(h-x)*ty;
+    let score=d+.55*Math.abs((h-a)*tx+(k-b)*ty)+
+     2.4*Math.max(0,rad+(small?0:5)-side*across);
+    for(const [m,n] of pending)score+=.7*Math.max(0,Math.max(48,rad*2)-Math.hypot(h-m,k-n));
+    if(!small)for(const t of tracks)if(t.e!==edge)score+=Math.max(0,Math.abs(across)+5-t.gap(h,k));
+    if(score<best){pos=[h,k];best=score;}
    }
-   pos||=[a,b];markers.set(p.id,pos);
-   taken.push({x:pos[0],y:pos[1],r:56});
+   markers.set(p.id,pos);pins.push([...pos,rad]);
   }
  }
- function symbol(p,open){
+ function symbol(p,open,highlight){
   const origin=at(p),[x,y]=markers.get(p.id)||origin,locked=r.required()?.id===p.id;
   const picked=journal.state.target?.id===p.id||focus?.id===p.id;
-  const passive=p.kind==='strait',haunted=p.kind==='shoal';
-  const color=haunted?'#ffd29a':open||picked?gold:passive?'#91c0c2':'#9ccebf';
+  const progress=finds.get(p.id),passive=p.kind==='strait',haunted=p.kind==='shoal';
+  const color=haunted?'#ffd29a':progress?.full?mint:open||picked?gold:passive?'#91c0c2':'#9ccebf';
   if(p.kind==='hunt'&&!locked)return;
-  if(Math.hypot(x-origin[0],y-origin[1])>8){
-   line([origin,[x,y]],'#e7c688cf',1.35);circle(...origin,2.5,gold);
+  if(view.overview&&view.scale<.67&&!open&&!picked&&!haunted&&!progress&&!jobs.active(p.id)){
+   if(!passive)circle(x,y,2.3,'#9ccebf8c');
+   return;
+  }
+  if(Math.hypot(x-origin[0],y-origin[1])>19){
+   line([origin,[x,y]],color+'ad',1.35,[3,3]);circle(...origin,2.2,color);
   }
   g.save();g.translate(x,y);
-  const signed=jobs.active(p.id),size=open||picked?15:haunted?10:passive?7:5;
-  if(!open&&!picked)g.globalAlpha=signed?1:passive?.78:.65;
+  const signed=jobs.active(p.id),here=r.state.stop===p.id;
+  const size=(open||picked?15:haunted?10:progress?(here?12:8.5):passive?7:5)*Math.min(1,pinScale());
+  if(view.turned)g.rotate(Math.PI/2);
+  if(!open&&!picked&&!signed&&!here)g.globalAlpha=passive?.78:.65;
   g.scale(size/12,size/12);
   if(haunted){
    circle(0,0,16,'#441f35',color,1.5);
    circle(0,0,20,null,'#ec8e5099',1);
+  }else if(progress){
+   circle(0,0,14,ink,progress.full?mint:'#577b74',1.2);
+   if(!progress.full){
+    g.beginPath();g.arc(0,0,14,-Math.PI/2,Math.PI*(2*progress.found/progress.total-.5));
+    g.lineWidth=2.7;g.strokeStyle=mint;g.stroke();
+   }
   }else if(!passive){
    line([[-15,0],[0,-15],[15,0],[0,15],[-15,0]],color,1.6,[],'#0c333d');
   }
@@ -257,6 +366,10 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    g.fill(new Path2D('M-7 -3C-7 -12 7 -12 7 -3Q7 0 4 1V5H-4V1Q-7 0 -7 -3'));
    for(const x of [-3,3])circle(x,-3,2,'#441f35');
    line([[-1,1],[0,-1],[1,1]],'#441f35',1.1);
+  }else if(progress?.full){
+   circle(0,0,12,mint);
+   if(!glyphs.has(chest))glyphs.set(chest,new Path2D(chest));
+   g.fillStyle=ink;g.fill(glyphs.get(chest));
   }else if(p.kind==='fish'){
    draw('M-4 0Q1 -8 8 0Q1 8 -4 0L-8 -4V4Z');circle(4,-.7,1,color);
   }else if(p.kind==='strait'){
@@ -275,88 +388,118 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    if(ready)line([[a-3,b],[a-1,b+3],[a+4,b-3]],mint,2);
    else{line([[a,b-4],[a,b+.5]],gold,2);circle(a,b+3,1.2,gold);}
   }
-  if(locked||picked||p.id==='fishing'&&open&&optionsCount<=2){
-   label(p.name,x,y-30,color,15);
+  if(!view.overview&&(highlight===p.id||!highlight&&p.id==='fishing'&&open&&optionsCount<=2)){
+   // Put the selected name on the open side. Avoid drawing the text
+   // over the fairway or over another selectable survey marker.
+   const route=A.sourceOf(p.id),k=pinScale(),font=Math.max(15*k,Math.min(20,12/view.scale));
+   const w=(p.name.length*font+6)/2,h=font*.65,offset=22*k+h;
+   const dx=w+21*k,dy=y<at(route.track.at(route.track.nearest(p).t))[1]?-offset:offset;
+   const gaps=[[0,dy],[0,-dy],[-dx,0],[dx,0]];
+   const spots=[...markers.values(),...A.nodes.map(at)];
+   for(const [u,v] of gaps){
+    if(spots.some(([m,n])=>(m!==x||n!==y)&&Math.abs(x+u-m)<w+22&&Math.abs(y+v-n)<h+23))continue;
+    if(courses.get(route).some(([m,n])=>Math.abs(x+u-m)<w&&Math.abs(y+v-n)<h+5))continue;
+    label(p.name,x+u,y+v,color,font);break;
+   }
   }
  }
  function ship(){
   const s=motion.state,[x,y]=at(s);
-  const moored=A.nodes.find(p=>world.dist(s,p)<1450)||A.sites.find(p=>world.dist(s,p)<750);
-  const ox=moored?-20:0,oy=moored?-18:0;
-  g.save();g.translate(x+ox,y+oy);circle(0,0,12,'#08272e',mint,1.7);
-  g.rotate((s.heading||0)*Math.PI/180-axis);
+  const moored=!finds.has(r.siteHere()?.id)&&(A.nodes.some(p=>world.dist(s,p)<1450)||A.sites.some(p=>world.dist(s,p)<750));
+  const k=pinScale(),ox=moored?-20*k:0,oy=moored?-18*k:0;
+  g.save();g.translate(x+ox,y+oy);g.scale(k,k);circle(0,0,12,'#08272e',mint,1.7);
+  g.rotate(angle((s.heading||0)*Math.PI/180));
   line([[9,0],[-7,6],[-4,0],[-7,-6]],mint,1,[],mint);g.restore();
  }
  let signature='',focus=null,lastDraw=-1,warning='',until=0,optionsCount=0;
- const edgeOf=p=>p.kind?A.sourceOf(p.id):r.available().find(e=>e.from===p||e.to===p);
+ const edgeOf=p=>p&&(A.sourceOf(p.id)||r.available().find(e=>e.from.id===p.id||e.to.id===p.id));
+ const destination=()=>journal.state.target||r.required()||jobs.next()||r.goal();
+ const other=e=>e.from===r.current()?e.to:e.from;
+ function frame(){
+  targets(r.choices());
+  const open=r.available(),p=destination(),ship=at(motion.state);
+  const route=edgeOf(p)||r.active(),choice=route?[route]:open;
+  const goal=p||r.next().find(n=>n.stage>r.state.stage)||r.next()[0]||r.current();
+  const pos=t=>markers.get(t.id)||at(t);
+  const points=[at(r.current()),pos(goal),...choice.map(e=>at(other(e)))];
+  for(const e of choice)points.push(...courses.get(e).filter((_,i)=>i%5===0));
+  for(const t of r.choices())if(t.kind&&choice.includes(edgeOf(t)))points.push(pos(t));
+  return {ship,goal:pos(goal),points,adjacent:open.map(e=>at(other(e)))};
+ }
+ const view=DeckAtlasView({map,wrap,buttons,width,height,frame,redraw:()=>{
+  if(view.overview)focus=null;
+  draw(true);
+ }});
  function choose(p){
   const why=r.restriction(p);
   if(!why&&journal.select(p)){map.close();return;}
   warning=why||ports.state.message||'当前无法出发';until=performance.now()+2300;draw(true);
  }
  function targets(options){
-  const key=options.map(p=>p.id+(jobs.active(p.id)?'*':'')).join('/')+'-'+ports.state.phase;
-  if(key===signature)return;
-  signature=key;buttons.replaceChildren();focus=null;optionsCount=options.length;layOut(options);
+  const layout=view.overview?'all/'+view.turned+'/'+view.scale+'/':'leg/'+view.floor+'/';
+  const stamp=layout+options.map(p=>p.id+(jobs.ready(p.id)?'+':jobs.active(p.id)?'*':'')).join('/')+'-'+ports.state.phase+'-'+r.state.stop+
+   Array.from(finds,([id,q])=>id+'='+q.found).join('/');
+  if(stamp===signature)return;
+  signature=stamp;buttons.replaceChildren();focus=null;optionsCount=options.length;layOut(options);
   for(const p of options){
    const [x,y]=markers.get(p.id)||at(p),b=document.createElement('button');
    b.dataset.route=p.id;
    const kind=p.kind&&DeckExpeditions.labels[p.kind];
    if(jobs.active(p.id))b.dataset.commission='true';
-   b.setAttribute('aria-label',(kind?kind+' · ':'')+p.name+(jobs.active(p.id)?' · 已接委托':''));
+   const progress=finds.get(p.id);
+   if(progress)b.dataset.exploration=progress.full?'complete':'partial';
+   b.setAttribute('aria-label',(kind?kind+' · ':'')+p.name+(progress?' · '+progress.label:'')+
+    (jobs.ready(p.id)?' · 委托可交付':jobs.active(p.id)?' · 已接委托':''));
    b.style.left=x/width*100+'%';b.style.top=y/height*100+'%';
    b.className=p.kind?'site':'isle';b.onclick=()=>choose(p);
-   const hover=()=>{focus=p;draw(true)},leave=()=>{if(focus===p){focus=null;draw(true)}};
+   const hover=()=>{if(!view.overview&&!view.moving){focus=p;draw(true)}},leave=()=>{if(focus===p){focus=null;draw(true)}};
    b.onmouseenter=hover;b.onmouseleave=leave;b.onfocus=hover;b.onblur=leave;
    buttons.append(b);
   }
  }
  function info(){
   const s=motion.state,target=journal.state.target;
-  const order=jobs.next();
-  const p=focus||target||order||r.required()||r.goal()||r.next().find(n=>n.stage>r.state.stage)||r.next()[0]||r.current();
-  const selected=focus||target||order||r.required()||r.goal();
-  const e=selected?edgeOf(p)||r.active():null,d=world.dist(s,p);
-  const f=A.forecast(s,p,s.time);
+  const selected=focus||destination();
+  const p=selected||r.next().find(n=>n.stage>r.state.stage)||r.next()[0]||r.current();
+  const e=selected?edgeOf(p)||r.active():null,d=r.remaining(p);
+  const f=A.forecast(s,p,s.time,r.itinerary(p)?.route);
   const place=r.siteHere(),stage=r.state.stage;
   const local=ports.state.docked?'整备后出航':ports.canDock()?'申请停靠':place?.kind==='fish'&&r.pending()?'下锚钓鱼':stage===8?'群岛航程完成':'选择下一航点';
-  const label=focus||target||order||r.required()||r.goal()?(jobs.pending(p.id)?'委托 · ':'')+p.name+' · '+DeckMotion.formatMiles(d):
+  const label=selected?(jobs.pending(p.id)?'委托 · ':'')+p.name+' · '+DeckMotion.formatMiles(d):
    (place||r.current()).name+' · '+local;
+  const progress=finds.get(p.id),localFinds=!focus&&!target&&finds.get(place?.id);
   const danger=p.kind==='shoal'?' · 骷髅船 × 3':e?' · 危险 '+e.danger+'/8':'';
-  $('chart-target').textContent=performance.now()<until?warning:label+((focus||target||order||r.required()||r.goal())?danger:'');
+  const summary=localFinds?place.name+' · '+localFinds.label+(selected?' → '+p.name:''):
+   label+(progress?' · '+progress.label:'')+danger;
+  $('chart-target').textContent=performance.now()<until?warning:summary;
   $('chart-weather').textContent=f.weather+' · '+f.wind+' 节';
+  const open=r.available(),lead=e||(open.length===1?open[0]:null);
+  $('chart-leg').textContent=view.overview?A.nodes.length+' 座岛 · '+A.links.length+' 条航道':
+   r.current().name+(lead?' → '+other(lead).name:' · '+open.length+' 条航道');
+  return lead;
  }
  function draw(force=false){
   const now=performance.now();
   if(!force&&now-lastDraw<135)return;
   lastDraw=now;
   const options=r.choices(),open=r.available(),path=r.state.path;
-  targets(options);info();terrain();
+  readFinds();targets(options);const lead=info();terrain();
   for(const e of A.links){
    const visited=path.includes(e.from.id)&&path.includes(e.to.id);
-   const live=open.includes(e),active=r.active()===e;
+   const live=open.includes(e),active=lead===e;
    const color=active?gold:visited?mint:live?'#e4c37b':e.danger>6?'#b59b89a8':'#aac7b7a6';
-   track(e,color,active?4.6:visited?4:live?3.4:2.1,visited,live);
+   track(e,color,active?4.6:visited?4:live?3.4:2.1,visited,live,active);
   }
-  for(const e of A.links)for(const p of e.sites){
-   const mark=e.zone&&p.kind==='strait'?e.zone:p;
-   symbol(mark,options.includes(mark));
-  }
+  const highlight=(focus||destination())?.id;
+  for(const p of chartSites)if(!markers.has(p.id))symbol(p,false,highlight);
+  for(const p of chartSites)if(markers.has(p.id))symbol(p,options.includes(p),highlight);
   for(const p of A.nodes)island(p,options.includes(p));
   ship();
  }
- function center(){
-  if(!map.open)return;
-  const p=journal.state.target||jobs.next()||r.required()||r.goal()||r.current(),s=motion.state;
-  const [x,y]=at(A.point(s,p,.6));
-  wrap.scrollLeft=x/width*canvas.clientWidth-wrap.clientWidth/2;
-  wrap.scrollTop=y/height*canvas.clientHeight-wrap.clientHeight/2;
- }
  function open(){
-  until=0;focus=null;signature='';draw(true);center();
-  requestAnimationFrame(center);
+  until=0;focus=null;signature='';
+  readFinds();view.open();draw(true);
  }
- window.addEventListener('resize',center);
  map.addEventListener('close',()=>{focus=null;});
  return {draw,open};
 };

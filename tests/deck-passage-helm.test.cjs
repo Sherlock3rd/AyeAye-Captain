@@ -87,6 +87,13 @@ test('a long furling delay at the outer roadstead recovers at half sail on the s
  for(let i=2;i<commands.length;i+=2)assert.deepEqual(commands.slice(i,i+2),['sail50','sail0']);
 });
 
+test('delayed furling on a broad approach avoids repeated runs across Palms',()=>{
+ const commands=sail(3,0,72,1.12,16,.1);
+ assert.deepEqual(commands.slice(0,2),['sail100','sail0']);
+ assert.ok(commands.length>=4&&commands.length<=8);
+ for(let i=2;i<commands.length;i+=2)assert.deepEqual(commands.slice(i,i+2),['sail50','sail0']);
+});
+
 test('a repeated captain stop, takeover or anchor cancels automatic overrun recovery',()=>{
  for(const action of ['manual','captain','anchor','auto']) {
   const {motion,helm,journal,orders}=setup(),s=motion.state,p=W.targets.fish;

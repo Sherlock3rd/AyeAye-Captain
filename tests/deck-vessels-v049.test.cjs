@@ -160,10 +160,15 @@ test('All 18 outer islands clear every connected lane and the outer reef chains'
   const {x,y}=w.project(q);
   assert.ok(x-q.r>a.extent.left&&x+q.r<a.extent.right&&Math.abs(y)+q.r<chartHeight/2,q.name);
   assert.ok(w.reefs.every(r=>w.dist(r,q)>=q.r+r.r+180),q.name+' reef overlap');
-  for(const {from:p,to:end} of a.links){
-   const dn=end.north-p.north,de=end.east-p.east;
-   const t=Math.max(0,Math.min(1,((q.north-p.north)*dn+(q.east-p.east)*de)/(dn*dn+de*de)));
-   assert.ok(Math.hypot(q.north-p.north-t*dn,q.east-p.east-t*de)>q.r+450,q.name+' near '+end.name);
+  // Check the actual fairway segment by segment. The straight chord
+  // between ports can now run through an island inside a bend.
+  for(const {to,track} of a.links){
+   for(let i=1;i<track.points.length;i++){
+    const p=track.points[i-1],end=track.points[i];
+    const dn=end.north-p.north,de=end.east-p.east;
+    const t=Math.max(0,Math.min(1,((q.north-p.north)*dn+(q.east-p.east)*de)/(dn*dn+de*de)));
+    assert.ok(Math.hypot(q.north-p.north-t*dn,q.east-p.east-t*de)>q.r+450,q.name+' near '+to.name);
+   }
   }
  }
 });

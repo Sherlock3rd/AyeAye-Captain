@@ -34,14 +34,20 @@ function fixture(){
 }
 
 test('the standard load covers three ordinary or two long legs across the actual chart',()=>{
- const {ports,stock,life,sim}=fixture();
+ const {ports,stock,life,sim,chart}=fixture();
  assert.deepEqual(stock(),[32,40]);
  assert.equal(ports.diners(),14);assert.equal(P.extra(sim.crew),4);
  assert.equal(ports.refillQuote().cost,0);assert.equal(ports.refillQuote().ready,false);
  assert.equal(ports.endurance().regular,3);assert.equal(ports.endurance().long,2);
  const lengths=new Set();
  for(const e of A.links){
-  const b=P.required(14,World.dist(e.from,e.to));
+  const b=P.required(14,e.rationBasis);
+  assert.equal(e.rationBasis,World.dist(World.former.get(e.from.id),World.former.get(e.to.id)));
+  const original=chart.state.path;
+  chart.state.path=[e.from.id];
+  const offer=ports.provisionRoutes().find(o=>o.id===e.to.id);
+  chart.state.path=original;
+  assert.deepEqual([offer.food,offer.water],[b.food,b.water]);
   lengths.add(b.long);assert.deepEqual([b.food,b.water],b.long?[12,14]:[10,12]);
   for(const k of ['food','water'])assert.equal(Math.floor(life.state.stock[k]/b[k]),b.long?2:3);
  }

@@ -12,6 +12,7 @@
     "test:dialogue": "node tests/dialogue-v049-browser.cjs",
     "test:illustrations": "node tests/illustrations-v049-browser.cjs",
     "test:marine": "node --test tests/deck-vessels-v049.test.cjs && node tests/maritime-v049-browser.cjs",
+    "test:atlas": "node tests/atlas-browser.cjs && node tests/atlas-view-browser.cjs",
     "test:passage": "node --test tests/deck-passage.test.cjs && node tests/passage-browser.cjs",
     "test:encounter": "node tests/encounter-browser.cjs",
     "test:dive": "node --test tests/deck-dive.test.cjs tests/deck-dive-depth.test.cjs && node tests/dive-browser.cjs && node tests/dive-sites-browser.cjs && node tests/dive-depth-browser.cjs",

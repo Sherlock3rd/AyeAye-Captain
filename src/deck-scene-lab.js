@@ -49,17 +49,34 @@ function trail(p){
  const incoming=A.links.find(e=>e.to===p);
  return incoming?[...trail(incoming.from),p.id]:[p.id];
 }
+// Prefer the actual bookmarked mark, even when two fisheries or wrecks
+// share the channel. A generic practice card may need a nearby channel.
+function exercise(e,from,key,id){
+ if(key==='shoal'||id===A.zone.id){
+  const leg=A.haunted;
+  return {e:leg,from:from===leg.to?from:leg.from,site:A.zone};
+ }
+ const kind=['shark','breath','ladder','outfit','trench'].includes(key)?'harvest':key;
+ const type=['wreck','ruin','harvest','fish','strait'].includes(kind);
+ const chosen=e.sites.find(p=>p.id===id&&(!type||p.kind===kind));
+ if(chosen||!type)return {e,from,site:chosen};
+ for(const leg of [e,...adjacent(from),...A.links]){
+  const options=leg.sites.filter(p=>p.kind===kind);
+  const start=leg.to===from?leg.to:leg.from;
+  const site=options.sort((a,b)=>A.along(a,start,other(leg,start))-A.along(b,start,other(leg,start)))[0];
+  if(site)return {e:leg,from:start,site};
+ }
+ return {e,from};
+}
 function plan(){
  const requested=A.byId(query.get('origin'));
- const from=markedRoute?(requested===markedRoute.to?requested:markedRoute.from):requested||A.nodes[0];
- const routes=adjacent(from);
- const e=markedRoute||routes.find(q=>q.id===query.get('leg'))||routes[0];
+ const start=markedRoute?(requested===markedRoute.to?requested:markedRoute.from):requested||A.nodes[0];
+ const routes=adjacent(start);
+ const leg=markedRoute||routes.find(q=>q.id===query.get('leg'))||routes[0];
+ const {from,e,site}=exercise(leg,start,scenario,bookmark?.id);
  const to=other(e,from);
  const path=e.to===from?[...trail(to),from.id]:trail(from);
- // Practice the shared hazards and ascent in open water. No cabin or
- // mechanism should have to be completed to set up a recovery drill.
- const kind=['shark','breath','ladder','outfit','trench'].includes(scenario)?'harvest':scenario;
- const site=kind==='shoal'?e.zone:e.sites.find(p=>p.kind===kind);
+
  return {from,to,e,path,site};
 }
 function mount({clear}){
@@ -140,9 +157,12 @@ function mount({clear}){
   const origin=A.byId(from.value),e=A.link(to.value);
   if(!origin||!e)return;
   $('lab-distance').textContent='危险 '+e.danger+'/8 · '+DeckMotion.formatMiles(e.distance);
-  for(const p of e.sites){
-   const hint=list.querySelector('[data-scene="'+p.kind+'"] small');
-   if(hint)hint.textContent=p.name;
+  for(const kind of ['wreck','ruin','harvest','fish','strait']){
+   const hint=list.querySelector('[data-scene="'+kind+'"] small');
+   const trial=exercise(e,origin,kind);
+   const count=e.sites.filter(p=>p.kind===kind).length;
+   const note=trial.e!==e?' · '+other(trial.e,trial.from).name+'航道':count>1?' 等'+count+'处':'';
+   if(hint)hint.textContent=trial.site.name+note;
   }
   if(search.value)findSites();
  };
@@ -163,13 +183,13 @@ function mount({clear}){
   if(!cards.has(key))return;
   if(!lab.open)show();
   current=key;mark=id;lab.classList.add('playing');
-  const e=key==='shoal'?A.haunted:A.link(to.value),chosen=A.byId(from.value);
-  const origin=chosen===e.from||chosen===e.to?chosen:e.from,dest=other(e,origin);
+  const {e,from:origin,site:stop}=exercise(A.link(to.value),A.byId(from.value),key,id);
+  const dest=other(e,origin);
   const url=new URL(location.href);url.hash='';url.search='sandbox=1&seed=171';
   if(query.has('v'))url.searchParams.set('v',query.get('v'));
   url.searchParams.set('scene',key);url.searchParams.set('origin',origin.id);url.searchParams.set('leg',e.id);
   if(key==='kraken')url.searchParams.set('kraken','6');
-  const stop=key==='shoal'||id===e.zone?.id?e.zone:e.sites.find(p=>p.kind===key&&A.divable(p))||e.sites.find(p=>p.id===id);
+
   if(stop)url.searchParams.set('place',stop.id);
   title.textContent=cards.get(key)[1]+' · '+(stop?stop.name:origin.name+' → '+dest.name);
   const frame=document.createElement('iframe');frame.title=title.textContent;
@@ -213,7 +233,8 @@ function mount({clear}){
 function start(d,battle,voyage,damage){
  if(!cards.has(scenario))return;
  const {from,to,e,path,site}=plan(),r=d.journal.passage,s=d.sailing,ps=d.ports.state;
- const {bearing}=DeckJournal,heading=bearing(from,to);
+ // Start parallel to the quay, keeping the stern clear of the jetty.
+ const {bearing}=DeckJournal,heading=scenario==='chart'&&!from.boat?0:bearing(from,to);
  const outfitter=scenario==='outfitter';
  const office=scenario==='office'||scenario==='delivery'||outfitter,chart=scenario==='chart';
  const port=scenario==='delivery'?to:from;
@@ -258,7 +279,7 @@ function start(d,battle,voyage,damage){
   return;
  }
  if(chart){
-  s.anchored=!!port.boat;s.harborHold=!s.anchored;sign(e.sites.find(p=>p.kind==='ruin'));
+  s.anchored=!!port.boat;s.harborHold=!s.anchored;sign(site||e.sites.find(p=>p.kind==='ruin')||e.sites.find(A.divable)||e.sites[0]);
   d.advance(.05);$('map-open').click();return;
  }
  const diving=A.divable(site),stop=diving||site?.kind==='fish';

@@ -58,7 +58,7 @@ const report={runs:[],errors:[]};
     }
     assert.deepEqual(await p.evaluate(()=>{
      const d=DeckDemo,j=d.journal;
-     return [j.select(DeckPassage.stages.at(-1)[0]),j.select(DeckWorld.lane(400,16000)),j.select(DeckWorld.targets.gate),d.ports.state.phase];
+     return [j.select(DeckPassage.stages.at(-1)[0]),j.select(DeckWorld.lane(400,DeckPassage.extent.top+1000)),j.select(DeckWorld.targets.gate),d.ports.state.phase];
     }),[false,false,false,'awaiting']);
    }
    if(!index&&stage===5)await shot('map-east');
@@ -108,6 +108,13 @@ const report={runs:[],errors:[]};
   if(index===0&&!process.env.SAIL_BACK){
    await p.reload({waitUntil:'domcontentloaded',timeout:120000});
    await p.waitForFunction(()=>window.DeckDemo);await p.locator('#game-loading').waitFor({state:'hidden'});
+   // Dropping anchor commits the checkpoint. The hull can still be
+   // shedding the last fraction of a knot when the page first paints.
+   const landing=await p.evaluate(()=>({anchored:DeckDemo.sailing.anchored,speed:DeckDemo.sailing.speed,
+    savedSpeed:JSON.parse(localStorage.getItem('ayeaye-departure-v1')).data.motion.speed}));
+   assert.ok(landing.anchored&&landing.speed<.7,JSON.stringify(landing));
+   await p.waitForFunction(()=>DeckDemo.sailing.speed<.2,null,{timeout:5000});
+   console.log('Anchored arrival on reload',landing);
    const restore=await p.evaluate(()=>[DeckDemo.journal.passage.state.stage,DeckDemo.journal.passage.current().feature,DeckDemo.sailing.anchored,DeckDemo.ports.canTrade()]);
    assert.deepEqual(restore,[8,'return',true,true]);await shot('landfall');
   }
