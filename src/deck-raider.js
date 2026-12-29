@@ -54,6 +54,13 @@ function brig(parent,blackSails=false,role='patrol'){
       p(-122,33*m,10,69,3,3,brass);
       for(const g of DeckGuns.row(1,m)){
         const x=g.enemy,z=beam(x),tip=DeckGuns.enemyMuzzle(g);
+        // A real gun deck and carriage behind the lower port. The
+        // weather deck occludes this crew just like the rest of the hull.
+        if(role!=='patrol'){
+          p(x,m*16,-53,32,32,2,oak);
+          p(x,m*31,-51,14,17,7,'#662e2b');
+          p(x,m*32,-44.5,6,12,6,'#424252');
+        }
         p(x,m*(z-6),-49,16,3,15,black);
         for(const a of [-1,1])p(x+a*7,m*(z+1),-49,3,5,15,copper);
         p(x,m*(z+1),-49,15,5,3,copper);
@@ -192,11 +199,13 @@ function brig(parent,blackSails=false,role='patrol'){
   const barrels={};
   for(const gun of DeckGuns.ship){
     const tip=DeckGuns.enemyMuzzle(gun);
-    const part=(z,d)=>originals.findIndex(({elements:e})=>
-      e[12]===tip.x&&e[13]===tip.y&&e[14]===z&&e[10]===d);
+    const part=(z,d,y=tip.y)=>originals.findIndex(({elements:e})=>
+      e[12]===tip.x&&e[13]===y&&e[14]===z&&e[10]===d);
     const index=part(tip.z-gun.side,2);
     if(index<0)throw Error('Missing bore '+gun.key);
-    barrels[gun.key]={index,gun,tip,tube:gun.deck?-1:part(gun.side*38,24)};
+    const tube=gun.deck?-1:part(gun.side*38,24),cart=gun.deck?-1:part(gun.side*30,17,-14.5);
+    if(!gun.deck&&(tube<0||cart<0))throw Error('Missing gun carriage '+gun.key);
+    barrels[gun.key]={index,gun,tip,tube,cart};
   }
   const bore=new T.Matrix4(),muzzlePoint=new T.Vector3(),boreAxis=new T.Vector3();
   function muzzle(gun,s){
@@ -205,21 +214,25 @@ function brig(parent,blackSails=false,role='patrol'){
     muzzlePoint.set(0,0,gun.side*.5).applyMatrix4(bore);
     boreAxis.set(0,0,gun.side).transformDirection(bore);
     const p=DeckTactics.offset(s,muzzlePoint.x-310,muzzlePoint.z),a=s.heading*rad;
-    return {...p,y:muzzlePoint.y,axis:{north:boreAxis.x*cos(a)-boreAxis.z*sin(a),
+    return {...p,y:muzzlePoint.y,station:barrels[gun.key].station,axis:{north:boreAxis.x*cos(a)-boreAxis.z*sin(a),
       east:boreAxis.x*sin(a)+boreAxis.z*cos(a),y:boreAxis.y}};
   }
-  // The two exposed pursuit guns pivot on deck. Transform both the tube
-  // and the bore about the same trunnion, preserving all eight ports.
+  // Pivot at the carriage instead of pushing the pivot out over the rail
+  // when the pursuit guns train forward. Only the tube and bore elevate.
   function train(gun,aim,amount){
-    const {index,tube,tip}=barrels[gun.key];
+    const {index,tube,cart,tip}=barrels[gun.key];
     if(tube<0||gun.deck)return;
-    const joint=new T.Vector3(tip.x,tip.y,tip.z-gun.side*12);
-    const forward=new T.Vector3(0,0,gun.side),goal=joint.clone();
-    goal.z+=gun.side*6*amount;goal.y+=4*amount;
-    const dir=hull.worldToLocal(aim.clone()).sub(goal).normalize();
+    const joint=new T.Vector3(tip.x,tip.y,tip.z-gun.side*21);
+    const forward=new T.Vector3(0,0,gun.side);
+    const dir=hull.worldToLocal(aim.clone()).sub(joint).normalize();
     const q=new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(forward,dir),amount);
-    const swivel=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(goal)
-      .multiply(new T.Matrix4().makeTranslation(-joint.x,-joint.y,-joint.z));
+    const axis=forward.clone().applyQuaternion(q);
+    barrels[gun.key].station=DeckGuns.enemyStation(gun,joint.clone().addScaledVector(axis,21),axis);
+    const centre=new T.Matrix4().makeTranslation(-joint.x,-joint.y,-joint.z);
+    const swivel=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(joint).multiply(centre);
+    const yaw=Math.atan2(gun.side*axis.x,gun.side*axis.z);
+    const carriage=new T.Matrix4().makeRotationY(yaw).setPosition(joint).multiply(centre);
+    hull.setMatrixAt(cart,carriage.multiply(originals[cart]));
     for(const i of [index,tube])hull.setMatrixAt(i,new T.Matrix4().multiplyMatrices(swivel,originals[i]));
     hull.instanceMatrix.needsUpdate=true;
   }
@@ -250,8 +263,9 @@ function brig(parent,blackSails=false,role='patrol'){
       const m=people[i],a=actors?.[i],moving=!!a?.moving,step=moving?sin(time*10+i)*.55:0;
       const x=a?.x??(-100+(i%4)*62),z=a?.z??(i<4?-22:22),node=a?.node;
       m.root.visible=!a?.dead;
-      m.root.position.set(x,floor(x),z);
-      m.shadow.lift=x<-100?1.86:.68;m.shadow.slope.set(x>=-100&&x<-82?-26/18:0,0);
+      m.root.userData.enemyHand=i;
+      m.root.position.set(x,a?.deck===1?-51:floor(x),z);
+      m.shadow.lift=!a?.deck&&x<-100?1.86:.68;m.shadow.slope.set(!a?.deck&&x>=-100&&x<-82?-26/18:0,0);
       m.shadow.bounds.set(-153-x,155-x,-beam(x)-z,beam(x)-z);
       m.sword.visible=tied&&!a?.injured;
       m.gun.visible=node==='musket'&&!a.injured&&!tied;
@@ -283,11 +297,11 @@ function brig(parent,blackSails=false,role='patrol'){
         armR.rotation.x=-1.05+swing*.84;
         armL.rotation.x=node==='pump'?armR.rotation.x:-.85;
       }else if(!moving&&node==='attack'){
-        const aim=a.voiceStage==='aim';
-        m.root.rotation.x=aim?.3:.13+.14*sin(time*3+i);
-        armR.rotation.x=aim?-1.23:-.89+.52*sin(time*4+i);
-        armL.rotation.x=aim?-1.1:-.72-.41*sin(time*4+i);
-        if(i>=4)m.root.rotation.y+=.42*sin(time*1.6+i);
+        const kick=(a.gunKick||0)/.55,aim=a.voiceStage==='aim';
+        m.root.rotation.x=kick?.23-.48*kick:aim?.28:.15+.13*sin(time*3+i);
+        armR.rotation.x=kick?-1.4-.54*kick:aim?-1.35:-.89+.52*sin(time*4+i);
+        armL.rotation.x=kick?-1.1-.28*kick:aim?-1.24:-.72-.41*sin(time*4+i);
+        if(!a.gunKey)m.root.rotation.y+=.42*sin(time*1.6+i);
       }else if(tied){
         armR.rotation.x=-.8+sin(time*7+i)*.4;armL.rotation.x=-.5;
       }
@@ -438,7 +452,7 @@ function create(scene,world,sailors){
     const deck=(x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(boat.body.matrixWorld);
     const ours=(x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(world.root.matrixWorld);
     for(const a of d.foe.crew){
-      if(a.dead||(!a.injured&&!(a.bandage>=13)))continue;
+      if(a.dead||a.deck===1||(!a.injured&&!(a.bandage>=13)))continue;
       const y=boat.floor(a.x)+(a.injured?25:35)+1.7*sin(time*4);
       const at=deck(a.x,a.z,y);
       const tint=a.injured?(a.medical>0?0x53ffba:0xff6254):0x83fdb8;
@@ -519,7 +533,7 @@ function create(scene,world,sailors){
       }
     }
     for(let i=0;i<(d.foe.crew?.length||6);i++){
-      const actor=d.foe.crew?.[i];if(actor?.dead)continue;
+      const actor=d.foe.crew?.[i];if(actor?.dead||actor?.deck===1)continue;
       const row=i%2;
       const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;

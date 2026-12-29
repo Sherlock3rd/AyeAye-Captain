@@ -388,13 +388,14 @@ function cameraFrame(dt,snap){
   pitch+=((section?tilt*.33:tilt)-pitch)*a;
   const pursuit=motion.state.fteOcean&&fte.pursuit(w,h,!$('helm').classList.contains('folded')&&$('helm').clientWidth>0);
   const immersion=dive.framing(),turn=immersion||0,sideOn=min(1,turn*3.4);
-  const close=crewShot();
-  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn)+(close?close*(DeckWind.delta(motion.state.heading,combat.foe.heading)*PI/180-.15-yaw):0);
+  const close=crewShot(),gunView=close&&combat.foe.observeCrew==='guns';
+  // Look along the shrouds so the near edge of the sail clears both breeches.
+  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn)+(close?close*(DeckWind.delta(motion.state.heading,combat.foe.heading)*PI/180-(gunView?.49:.15)-yaw):0);
   // At a shallow angle the submerged hull can pass behind our own
   // sails. Follow the descent from higher up while both ships are in view.
   const sinking=battle.fleet&&!follow&&combat.active?combat.foe?.sink||0:0;
   const watch=sinking*sinking*(3-2*sinking)*clamp((4-(combat.after||0))/1.5,0,1);
-  const elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn+close*(.81-pitch)+watch*max(0,1.1-pitch);
+  const elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn+close*((gunView?.68:.81)-pitch)+watch*max(0,1.1-pitch);
   const s=sin(angle),c=cos(angle),v=sin(elevation),u=cos(elevation);
   const wide=w>h,small=h<=490;
   const helmOpen=!$('helm').classList.contains('folded');
@@ -468,8 +469,10 @@ function cameraFrame(dt,snap){
   }
   if(battle.fleet&&!follow&&!kraken.active()&&!motion.state.fteOcean)framing=fleetFraming(s,c,v,u);
   if(close&&framing){
-    const deck={x:300+combat.x,y:-16,z:combat.z,dx:w>720?-76:0,dy:w>720?0:30,
-      fit:min(w/(w>720?303:162),max(120,h-192)/118)};
+    const deck=gunView?{x:310+combat.x,y:-31,z:combat.z+23,dx:w>720?-35:0,dy:0,
+      fit:min(w/(w>720?303:204),max(120,h-192)/139)}:
+      {x:300+combat.x,y:-16,z:combat.z,dx:w>720?-76:0,dy:w>720?0:30,
+       fit:min(w/(w>720?303:162),max(120,h-192)/118)};
     for(const k of Object.keys(deck))framing[k]+=(deck[k]-framing[k])*close;
   }
   if(fishingFrame)framing=fishingFrame;

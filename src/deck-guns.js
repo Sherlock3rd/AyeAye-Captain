@@ -4,10 +4,10 @@
 (function(root){
 'use strict';
 const positions=[
-  {post:0,deck:0,x:248,enemy:-55,crew:0},
-  {post:1,deck:0,x:340,enemy:55,crew:4},
-  {post:2,deck:1,x:226,enemy:-82,crew:1},
-  {post:3,deck:1,x:382,enemy:82,crew:3}
+  {post:0,deck:0,x:248,enemy:-55,gunner:1,crew:0},
+  {post:1,deck:0,x:340,enemy:55,gunner:3,crew:4},
+  {post:2,deck:1,x:226,enemy:-82,gunner:0,crew:1},
+  {post:3,deck:1,x:382,enemy:82,gunner:2,crew:3}
 ];
 const ship=Object.freeze(positions.flatMap(p=>[-1,1].map(side=>Object.freeze({
   ...p,side,key:[p.deck,p.x,side].join('/'),z:side*(p.deck?14:24)
@@ -20,6 +20,18 @@ function playerMuzzle(g,beam){
 }
 function enemyMuzzle(g){
   return {x:g.enemy,y:g.deck?-41.5:-8.5,z:g.side*(g.deck?52:51)};
+}
+// Ship-local coordinates. The carriage ends 29.5 units inboard of the
+// muzzle. Stand another 5.5 units behind it, facing along the barrel.
+const enemyGun=(id,side)=>ship.find(g=>g.gunner===id&&g.side===side);
+function enemyStation(g,tip=enemyMuzzle(g),axis={x:0,z:g.side}){
+  const r=35/Math.hypot(axis.x,axis.z);
+  return {gunKey:g.key,deck:g.deck,x:tip.x-r*axis.x,z:tip.z-r*axis.z,heading:Math.atan2(axis.x,axis.z)};
+}
+function enemyReady(g,p,seat=enemyStation(g)){
+  return !!p&&p.id===g.gunner&&p.node==='attack'&&!p.dead&&!p.injured&&p.hp>0&&!p.moving&&
+    p.gunKey===g.key&&p.deck===g.deck&&Math.hypot(p.x-seat.x,p.z-seat.z)<=1&&
+    Math.cos(p.heading-seat.heading)>.99;
 }
 // The simulation and effects sample exactly the same ocean-space parabola.
 // A shot which sailed over its intended target keeps falling past t = 1.
@@ -52,6 +64,6 @@ function waterContact(q,s,from,to){
     low=high;
   }
 }
-const api={row,ship,find,battery,playerMuzzle,enemyMuzzle,point,surface,waterContact};
+const api={row,ship,find,battery,playerMuzzle,enemyMuzzle,enemyGun,enemyStation,enemyReady,point,surface,waterContact};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGuns=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -163,7 +163,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     // Rendered bore offsets already include heel and pitch. Rebase on this
     // simulation tick, so skipped display frames cannot move the origin.
     const start=rendered?offset(source,rendered.fore,rendered.beam):offset(source,from.x-(ours?310:0),from.z);
-    const shooter=ours?crew[g.id]:Gunnery.enemy[g.post+(g.side===1?4:0)];
+    const shooter=ours?crew[g.id]:Gunnery.enemy[g.gunner];
     const aim=Gunnery.aim({ours,ammo,side:other.side,crew:shooter,distance:d.range,
       limit:cal.range,roughness:s.roughness,rate:ours?h.rate:d.foe.rate,
       off:ours?d.off:relative(d.foe,s).off,random,modules});
@@ -207,15 +207,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       onSpeak(7,'incoming');
     }
     if(f.reload>0)return;
-    if(!f.crew.slice(0,4).some(p=>!p.dead&&!p.moving&&p.node==='attack'))return;
+    // Give the gunner a short beat to face and settle on the breech.
+    const ready=Guns.battery(view.side<0?'port':'starboard')
+      .filter(g=>Guns.enemyReady(g,f.crew[g.gunner])&&f.crew[g.gunner].work>=.2);
+    if(!ready.length)return;
     f.bursts++;
     const ammo=f.bursts%3===2?'fireball':f.bursts%3===0?'chain':'solid';
-    const battery=Guns.battery(view.side<0?'port':'starboard');
-    for(const [i,g] of battery.entries()){
-      const hand=f.crew[i];if(hand.dead||hand.moving||hand.node!=='attack')continue;
+    for(const g of ready){
+      const i=g.post,hand=f.crew[g.gunner];
       const kind=i||d.range>guns[ammo].range?'solid':ammo;
       shoot(false,{...g,ammo:kind},i,f.bursts);
-      hand.attacks++;
+      hand.attacks++;hand.gunKick=.55;hand.action='点火开炮';
     }
     f.warning=warning=false;
     f.reload=12.8+f.flood.total*4+f.fire*1.6;
@@ -316,8 +318,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   const enemyDead=()=>d.foe.crew.length>0&&d.foe.crew.every(c=>c.dead===true);
   const enemyStrength=()=>d.foe.crew.reduce((n,c)=>n+(c.dead?0:c.hp??100),0)/d.foe.crew.length;
-  function hurtEnemy(amount,x=0){
-    const targets=d.foe.crew.filter(c=>!c.dead).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
+  function hurtEnemy(amount,x=0,exposedOnly=false){
+    const targets=d.foe.crew.filter(c=>!c.dead&&(!exposedOnly||c.deck===0)).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
     for(const c of targets){
       const hit=min(c.hp,amount);
       EnemyCrew.hurt(d.foe,c,hit);amount-=hit;
@@ -411,7 +413,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     for(const c of crew){const t=rescue.state.tasks[c.id];if(!t)continue;t.shotFlash=max(0,(t.shotFlash||0)-dt);t.weaponReload=max(0,(t.weaponReload||0)-dt);
       if(c.ashore||c.dead||t.injured||c.moving||!t.working||t.weapon!=='musket'||!['smallarms','boarding'].includes(t.kind)||t.weaponReload||d.range>35||d.off>60||o.phase==='cover')continue;
       t.weaponReload=6;t.shotFlash=.2;t.action='火枪射击';d.foe.reload+=.25;
-      const victim=hurtEnemy(8,local(d.foe,offset(s,c.x-310,c.z)).x);
+      const victim=hurtEnemy(8,local(d.foe,offset(s,c.x-310,c.z)).x,true);
       if(victim)musket(true,c,victim,true);
       d.smallarms.unshift({id:c.id,time:d.elapsed,target:d.foe.name||'敌船',effect:'压制装填'});d.smallarms.length=min(30,d.smallarms.length);
     }

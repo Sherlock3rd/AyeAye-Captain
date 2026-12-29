@@ -12,8 +12,18 @@ const voices=[
  ['木匠','谁又把炮轮撞裂了？','炮床稳着，放心打！','楔块给我，别让炮倒走！','想过跳板？问我这把斧！']
 ];
 const Control=root.DeckDamageControl||(typeof require==='function'&&require('./deck-damage-control.js'));
+// The standalone bundle installs DeckGuns after this module.
+const weapons=()=>root.DeckGuns||require('./deck-guns.js');
 const stations=new WeakMap();
-function create(){return Array.from({length:8},(_,i)=>({id:i,role:voices[i][0],profession:i===7?'carpenter':'sailor',hp:100,dead:false,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
+function create(){
+ return Array.from({length:8},(_,i)=>{
+  // Lower crews start in their own compartment, inside the gun ports.
+  const gun=weapons().enemyGun(i,1),deck=gun?.deck??0;
+  return {id:i,role:voices[i][0],profession:i===7?'carpenter':'sailor',hp:100,dead:false,deck,
+   x:deck?gun.enemy*.75:-110+i*29,z:gun?(deck?-7:10):i%2?18:-18,
+   action:gun?'前往炮位':'准备弹药',node:'attack',work:0,moving:false,attacks:0};
+ });
+}
 function hurt(f,p,amount){
  if(!p||p.dead||!(amount>0))return;
  p.hp=Math.max(0,p.hp-amount);p.flinch=.55;
@@ -24,7 +34,7 @@ function hurt(f,p,amount){
   p.medical=p.medical||0;
  }else return;
  p.objective=null;p.work=p.progress=p.aimTime=p.shotFlash=0;p.moving=false;
- p.routeKey=null;
+ p.routeKey=p.gunKey=null;p.gunKick=0;
  if(f.speech?.id===p.id)f.speech=null;
 }
 // A solid hit breaks wood at deck level. Only a nearby, exposed hand
@@ -32,7 +42,7 @@ function hurt(f,p,amount){
 function splinters(f,x,side,band){
  if(band===2)return;
  const range=p=>Math.hypot(p.x-x,side*30-p.z);
- const nearest=f.crew.filter(p=>!p.dead&&!p.injured).sort((a,b)=>range(a)-range(b))[0];
+ const nearest=f.crew.filter(p=>!p.dead&&!p.injured&&p.deck===band).sort((a,b)=>range(a)-range(b))[0];
  if(nearest&&range(nearest)<(band===0?53:32))hurt(f,nearest,band===0?40:30);
 }
 // Reserve real hands for medical and shipboard duties. Retain a job
@@ -74,11 +84,12 @@ function update(crew,f,d,dt,systems){
  if(!(dt>0&&Number.isFinite(dt))||f.flood?.sinking||f.flood?.sunk)return;
  f.voiceClock=(f.voiceClock||0)+dt;if(f.speech)f.speech.ttl-=dt;
  if(!stations.has(f))stations.set(f,Control.create());
- const control=stations.get(f),assignments=detail(crew,f,control,systems,d);
+ const control=stations.get(f),assignments=detail(crew,f,control,systems,d),guns=weapons();
  for(const p of crew){
   p.flinch=Math.max(0,(p.flinch||0)-dt);
   p.bandage=Math.max(0,(p.bandage||0)-dt);
   p.shotFlash=Math.max(0,(p.shotFlash||0)-dt);
+  p.gunKick=Math.max(0,(p.gunKick||0)-dt);
   p.weaponReload=Math.max(0,(p.weaponReload||0)-dt);
   if(p.dead){p.moving=false;p.node='dead';p.action='战死';continue;}
   if(p.injured){p.moving=false;p.node='wounded';p.action=f.medicine?'受伤待救':'缺少药品';continue;}
@@ -88,36 +99,56 @@ function update(crew,f,d,dt,systems){
   if(p.node!==node||p.objective!==objective)p.work=p.aimTime=0;
   p.objective=objective;
   const side=f.facingSide||(d.side<0?1:-1);
-  const goal=node==='medic'?{x:objective.x,z:objective.z+(objective.z>0?-9:9)}:
+  const gun=node==='attack'&&guns.enemyGun(p.id,side);
+  if(p.gunKey!==gun?.key)p.gunKick=p.work=0;
+  p.gunKey=gun?.key;
+  const goal=node==='medic'?{x:objective.x,z:objective.z+(objective.z>0?-9:9),deck:objective.deck}:
    node==='musket'?{x:objective?32:-66,z:side*28}:
    node==='patch'?{x:leak.x-310,z:leak.side*(leak.band===2?24:leak.band===1?17:10)}:node==='pump'?{x:objective?18:-18,z:3}:
    node==='fire'?{x:fire?.x??0,z:(fire?.side??1)*(p.id===6?10:20)}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
-   node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:{x:-82+(p.id%4)*54,z:side*(p.id<4?(f.reload<3?29:12):(f.reload<3?14:-4))};
-  const routeKey=node+':'+goal.x+':'+goal.z;
-  if(p.routeKey!==routeKey){const lane=goal.x<p.x?21:-21;p.routeKey=routeKey;p.route=!order&&Math.abs(goal.x-p.x)>8?[{x:p.x,z:lane},{x:goal.x,z:lane},goal]:[goal];}
-  while(p.route.length>1&&Math.hypot(p.route[0].x-p.x,p.route[0].z-p.z)<3)p.route.shift();
+   node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:
+   gun?guns.enemyStation(gun):{x:[-77,-26,28,85][p.id-4],z:side*7};
+  const deck=goal.deck??0,routeKey=[node,deck,goal.x,goal.z].join(':');
+  if(p.routeKey!==routeKey){
+   p.routeKey=routeKey;p.route=[];
+   if(p.deck!==deck){
+    const cost=x=>Math.abs(x-p.x)+Math.abs(x-goal.x);
+    const hatch=[-71,8,96].sort((a,b)=>cost(a)-cost(b))[0];
+    p.route.push({x:hatch,z:0,deck});
+   }else if(!order&&Math.abs(goal.x-p.x)>8){
+    const lane=goal.x<p.x?12:-12;
+    p.route.push({x:p.x,z:lane},{x:goal.x,z:lane});
+   }
+   p.route.push(goal);
+  }
+  while(p.route.length>1&&Math.hypot(p.route[0].x-p.x,p.route[0].z-p.z)<3){
+   const passed=p.route.shift();p.deck=passed.deck??p.deck;
+  }
   const waypoint=p.route[0]||goal;
   const distance=Math.hypot(waypoint.x-p.x,waypoint.z-p.z),walk=Math.min(distance,dt*(order?48:24));
-  p.moving=Math.hypot(goal.x-p.x,goal.z-p.z)>(order?6:1);p.node=node;
+  p.moving=p.deck!==deck||Math.hypot(goal.x-p.x,goal.z-p.z)>(order?6:1);p.node=node;
   if(order&&!p.moving)p.heading=Math.atan2(goal.x-p.x,goal.z-p.z);
   if(distance>0&&p.moving){
    const heading=Math.atan2(waypoint.z-p.z,waypoint.x-p.x);
    // Small local detours keep crossing crew from locking each other's aisle.
    for(const turn of [0,.65,-.65,1.25,-1.25,1.7,-1.7]){
     const nx=p.x+Math.cos(heading+turn)*walk,nz=p.z+Math.sin(heading+turn)*walk;
-    if(Math.abs(nz)>33||crew.some(q=>q!==p&&!q.dead&&Math.hypot(q.x-nx,q.z-nz)<5))continue;
+    if(Math.abs(nz)>33||crew.some(q=>q!==p&&!q.dead&&q.deck===p.deck&&Math.hypot(q.x-nx,q.z-nz)<5))continue;
     p.heading=Math.atan2(nx-p.x,nz-p.z);p.x=nx;p.z=nz;break;
    }
   }
   if(!p.moving){
    if(node==='medic')p.heading=Math.atan2(objective.x-p.x,objective.z-p.z);
-   if(node==='attack'||node==='musket')p.heading=side>0?0:Math.PI;
+   if(gun)Object.assign(p,goal);
+   else if(node==='attack'||node==='musket')p.heading=side>0?0:Math.PI;
   }
   p.action=p.moving?'前往'+({medic:'伤员身边',musket:'迎敌舷',patch:'破口',pump:'舱泵',fire:'火点',repair:'损坏桅座',boarding:'接舷点',attack:'炮位'})[node]:({medic:'包扎伤员',musket:p.weaponReload?'装填火枪':'举枪瞄准',patch:'堵漏',pump:'排水',fire:'扑火',repair:'拉索维修',boarding:'攻击玩家船员',attack:f.reload<3?'瞄准玩家':'装填炮弹'})[node];
-  const stage=node==='attack'?(p.moving?'approach':f.reload<3?'aim':'load'):node+(p.moving?'-walk':'');
+  if(node==='attack'&&!gun)p.action=p.moving?'前往弹药箱':'准备弹药';
+  if(p.gunKick)p.action='点火开炮';
+  const stage=node==='attack'?(p.moving?'approach':gun&&f.reload<3?'aim':'load'):node+(p.moving?'-walk':'');
   if(stage!==p.voiceStage){p.voiceStage=stage;p.spoken=false}
   if(f.speech?.id===p.id&&f.speech.stage!==stage)f.speech.ttl=0;
-  if(!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
+  if(!p.deck&&!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
    const v=voices[p.id],lines={approach:v[1],aim:v[2],load:v[3],boarding:v[4],
     'medic-walk':'让开，我去救人！',medic:'按住这里，我来包扎！',
     'musket-walk':'火枪手，到舷边！',musket:'等他们露头再打！',

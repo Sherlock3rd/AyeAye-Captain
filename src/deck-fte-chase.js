@@ -15,11 +15,21 @@ window.DeckFTEChase=function({scene,camera}){
   const duration=[1.02,1.08,1.32][index];
   const end=DeckTactics.offset(s,aft+s.speed*DeckTactics.knot*duration,lateral);
   const q={end,y:DeckGuns.surface(s,end),lift:Math.max(38,36*duration**2),duration};
+  const hand=e.crew[gun.gunner];
+  if(!DeckGuns.enemyReady(gun,hand,hand?.station))return;
   const muzzle=e.aimGun(gun,q,weight);
-  return {gun:gun.key,muzzle,...q};
+  // Both pursuit gunners start at their carriages. As a swivel turns,
+  // follow the actual bore in ship coordinates, including the final frame.
+  const seat=muzzle.station;
+  if(!seat)return;
+  Object.assign(hand,seat,{station:seat,voiceStage:'aim'});
+  if(DeckGuns.enemyReady(gun,hand,seat))return {gun:gun.key,gunner:hand.id,muzzle,...q};
  }
  function fire(s,e){
-  const q=prepare(s,e,serial,1),start={north:q.muzzle.north,east:q.muzzle.east};
+  const q=prepare(s,e,serial,1);
+  if(!q){serial++;return;}
+  const start={north:q.muzzle.north,east:q.muzzle.east};
+  e.crew[q.gunner].gunKick=.55;
   const shot={...q,id:++serial,age:0,ammo:'solid',start,y0:q.muzzle.y,result:'in-flight'};
   window.DeckAudio?.naval('cannon',q.muzzle);state.shots.push(shot);say('开炮！把那条小船打沉！');
  }
@@ -29,7 +39,14 @@ window.DeckFTEChase=function({scene,camera}){
   node('aim',()=>[1,4,7][serial]<=state.elapsed,()=>say('瞄准船尾！别让他们跑了！')),
   node('pursue',()=>true,()=>say('追上去！今天就干掉他们！'))
  ];
- function start(s,e){Object.assign(state,{active:true,elapsed:0,startRange:Math.hypot(s.north-e.north,s.east-e.east),startSpeed:s.speed,peakSpeed:s.speed,phase:''});serial=0;state.history=[];state.shots=[];e.speed=3.3;}
+ function start(s,e){
+  Object.assign(state,{active:true,elapsed:0,startRange:Math.hypot(s.north-e.north,s.east-e.east),startSpeed:s.speed,peakSpeed:s.speed,phase:''});
+  serial=0;state.history=[];state.shots=[];e.speed=3.3;
+  e.crew??=[];
+  for(const g of DeckGuns.row(0,1)){
+   e.crew[g.gunner]??={id:g.gunner,hp:100,node:'attack',voiceStage:'load',...DeckGuns.enemyStation(g)};
+  }
+ }
  function tick(dt,s,e,time){
   state.elapsed=time;state.peakSpeed=Math.max(state.peakSpeed,s.speed);
   e.speed+=(3.3-e.speed)*(1-Math.exp(-dt));
@@ -43,6 +60,10 @@ window.DeckFTEChase=function({scene,camera}){
    if(water){p.impact=water;p.result='miss';window.DeckAudio?.naval('splash',water);}
   }
   if(!state.active)return state;
+  for(const hand of e.crew)if(hand?.gunKick){
+   hand.gunKick=Math.max(0,hand.gunKick-dt);
+   if(!hand.gunKick)hand.voiceStage='load';
+  }
   const chosen=tree.find(n=>n.test());
   if(chosen.name==='aim')prepare(s,e,serial,Math.min(1,(1.2+time-firingTimes[serial])/1.15));
   // Keep the order audible for the interval after each discharge.

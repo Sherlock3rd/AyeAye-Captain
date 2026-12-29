@@ -296,16 +296,19 @@ function start(d,battle,voyage,damage){
   voyage.ambush(leg,A.point(from,to,.49,-400),from);
  }else if(['ram','board','battle'].includes(scenario)){
   const close=scenario==='battle'&&query.get('drill')==='crew';
+  const gunnery=scenario==='battle'&&query.get('drill')==='guns';
   const seabed=scenario==='battle'&&query.get('drill')==='seabed';
-  battle.start(seabed?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close);
+  battle.start(seabed?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close||gunnery);
   const foe=d.duel.foe;
   foe.planks=6+2*e.danger;
   if(scenario==='battle'){
    // Put the damaged starboard side in view for this rehearsal. Actual
    // encounters retain their patrol position, heading and damage.
-   Object.assign(foe,DeckTactics.offset(s,close?30:185,close?-300:-495),{heading:s.heading,course:s.heading});
+   Object.assign(foe,DeckTactics.offset(s,close||gunnery?30:185,close?-300:gunnery?-505:-495),{heading:s.heading,course:s.heading});
    Object.assign(d.duel,DeckTactics.relative(s,foe));
-   if(seabed){
+   if(gunnery){
+    foe.observeCrew='guns';foe.reload=7;
+   }else if(seabed){
     // Start late in the damage drill. The regular hull solver and
     // combat camera take it all the way through to the wreck handoff.
     Object.assign(s,{speed:0,sail:0,targetSail:0,anchored:true});
