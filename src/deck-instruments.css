@@ -17,6 +17,10 @@ body.captain-hud #view-dock #layers button.lv,body.captain-hud #view-dock #previ
 body.captain-hud #view-dock #layers button.lv.active,body.captain-hud #view-dock #preview-open[aria-expanded=true]{background:#ead8a8!important;border-color:#f9ebbf;color:#1b3c47!important;box-shadow:0 3px 12px #041a3022}
 body.captain-hud #view-dock #monitor{top:calc(100% + 12px);border:1px solid #82959088;border-radius:14px;background:#102c36f5;box-shadow:0 14px 36px #06171e66}
 body.captain-hud #view-dock #monitor-toggle{background:transparent;color:#e7d2a5}
+/* Keep the selected deck and preview state when commands cover the phone rail. */
+@media(max-width:600px), (max-height:520px) and (max-width:1000px){
+ body.captain-hud:has(#helm:not(.folded)) #view-dock{display:none}
+}
 body.captain-hud #debug-toggle{top:108px}
 body.captain-hud #debug{top:156px}
 #notice.alarm{background:#a5232b!important;color:#fff4ef!important;border:1px solid #ffb2a0!important;box-shadow:0 6px 28px #66151a66;padding:14px 22px;max-width:min(620px,calc(100vw - 36px));line-height:1.6;white-space:normal;font-weight:700;z-index:30}

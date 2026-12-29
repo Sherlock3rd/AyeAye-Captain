@@ -6,7 +6,19 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  }
  const centerButton=make('button','shore-camera',DeckCargoArt.icon('hudCenter'));
  centerButton.title='回到岛屿全景';centerButton.setAttribute('aria-label',centerButton.title);
- const labels=make('div','shore-building-labels',''),bubbles=make('div','shore-conversations',''),captainTag=make('button','shore-captain-marker','▼ 船长');captainTag.title='定位船长';captainTag.onclick=()=>{const a=shore.state.actors[6];if(a){manualCamera=true;orbit.panX=a.x;orbit.panZ=a.z;}};
+ const labels=make('div','shore-building-labels',''),bubbles=make('div','shore-conversations','');
+ const captainTag=make('button','shore-captain-marker',
+  '<span>船长</span><svg aria-hidden="true" viewBox="0 0 22 16"><path d="M1 1h20L11 15Z" fill="#ffdd81" stroke="#40291e" stroke-width="2" stroke-linejoin="round"/><path d="M5 3h12l-6 8Z" fill="#fff4c8"/><path d="M11 3h6l-6 8Z" fill="#dfa749"/></svg>'+
+  '<svg class="bearing" aria-hidden="true" viewBox="0 0 22 16"><path d="M3 1L11 5L19 1L11 15Z" fill="#ffdf8b" stroke="#40291e" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 4L11 6V13Z" fill="#fff8d5"/></svg>');
+ captainTag.title='定位船长';captainTag.setAttribute('aria-label',captainTag.title);
+ captainTag.onclick=()=>{
+  const a=shore.state.actors[6];
+  if(!a||!ports.state.docked||shot!=='free')return;
+  manualCamera=true;orbit.panX=a.x;orbit.panZ=a.z;
+  // Bring the captain into view even under a roof or at a low viewing angle.
+  orbit.zoom=Math.max(orbit.zoom,stage.clientWidth<600?5:3);
+  orbit.tilt=Math.max(orbit.tilt,.72);
+ };
  const labelIcons={board:'hudBoard',market:'hudMarket',crew:'hudTavern',yard:'hudYard',story:'hudBeacon'};
  const leaders=document.createElementNS('http://www.w3.org/2000/svg','svg');leaders.setAttribute('class','shore-label-leaders');labels.append(leaders);
  const signs=Object.entries(labelIcons).map(([id,art])=>{const b=document.createElement('button');b.id='shore-go-'+id;b.className='shore-building-label';b.dataset.place=id;b.innerHTML=DeckCargoArt.icon(art)+'<span>'+shore.locations[id].name+'</span>';b.onclick=()=>{clearInput();shore.go(id)};labels.append(b);const line=document.createElementNS('http://www.w3.org/2000/svg','line');leaders.append(line);return {id,b,line};});
@@ -15,7 +27,8 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   e.append(document.createElement('strong'),document.createElement('span'));bubbles.append(e);return e;
  });
  const chat=make('dialog','shore-dialogue');chat.setAttribute('aria-labelledby','shore-talk-title');
- const marker=new T.Mesh(new T.RingGeometry(8,10,32),new T.MeshBasicMaterial({color:'#ffe1a0',side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;
+ const marker=new T.Mesh(new T.RingGeometry(7.5,10,32),new T.MeshBasicMaterial({color:'#ffda74',side:T.DoubleSide,depthTest:false,depthWrite:false}));
+ marker.rotation.x=-Math.PI/2;marker.renderOrder=30;
  const puppets=sim.crew.map(c=>person(scene,c.id)),locals=Array.from({length:7},(_,i)=>person(scene,8+i));
  // A local prop in the carriers' hands follows their pose across the quay.
  for(const id of [6,7]){
@@ -109,7 +122,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  }
  function draw(clock,frameDt=.016){
   const active=!!ports.state.docked,dt=Math.max(0,Math.min(.1,frameDt));document.body.classList.toggle('in-harbor',active);bar.hidden=centerButton.hidden=!active;labels.hidden=bubbles.hidden=captainTag.hidden=!active;
-  puppets.forEach(m=>m.root.visible=false);locals.forEach(m=>m.root.visible=false);marker.visible=active&&!window.DeckDemo?.fte?.automatic();
+  puppets.forEach(m=>m.root.visible=false);locals.forEach(m=>m.root.visible=false);marker.visible=false;
   if(active!==wasActive||active&&lastPort!==ports.state.docked){
    wasActive=active;
    if(active){manualCamera=false;delete bar.dataset.cameraStep;reset();Object.assign(smooth,orbit)}
@@ -133,7 +146,6 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   if(shot!=='free'){
    bar.hidden=centerButton.hidden=bubbles.hidden=captainTag.hidden=true;
    labels.hidden=shot!=='board';
-   marker.visible=false;
   }
   if(active&&t){
    const nowYaw=harborYaw();
@@ -155,8 +167,37 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const captain=shore.state.actors[6];if(!captain)return;
   for(const a of shore.state.actors){const c=sim.crew[a.id];if(!a.welcome&&!a.veteran&&(!c.portAway||c.ashore))continue;sailors[a.id].root.visible=false;poseActor(puppets[a.id],a);}
   shore.state.residents.forEach((a,i)=>poseActor(locals[i],a));
-  if(marker.parent!==t)t.add(marker);marker.position.set(captain.x,4.4,captain.z);
-  marker.scale.setScalar(1.3+Math.sin(clock*3)*.12);marker.material.depthTest=false;marker.renderOrder=30;
+  if(marker.parent!==t)t.add(marker);
+ }
+ // Project after the director's final camera pass. Reserve the captain's
+ // real position before arranging signs, never move the pointer to a free slot.
+ function placeCaptain(w,h,top,bottom,occupied,overlap){
+  const actor=puppets[6],a=shore.state.actors[6];
+  const head=(actor.root.visible?actor.parts.body.localToWorld(new T.Vector3(0,24,0)):point(a.x,a.z,29)).project(camera);
+  const x=(1+head.x)*w/2,y=(1-head.y)*h/2-3;
+  const bw=captainTag.offsetWidth,bh=captainTag.offsetHeight;
+  const left=8,right=w-bw-8,low=bottom-bh;
+  let spot={x:clamp(x-bw/2,left,right),y:clamp(y-bh,top,low),w:bw,h:bh};
+  for(const o of occupied){
+   if(!overlap(spot,o))continue;
+   const options=[[o.x+o.w+6,spot.y],[o.x-bw-6,spot.y],[spot.x,o.y+o.h+6],[spot.x,o.y-bh-6]]
+    .map(([x,y])=>({x,y,w:bw,h:bh})).filter(r=>r.x>=left&&r.x<=right&&r.y>=top&&r.y<=low&&!occupied.some(a=>overlap(r,a)));
+   const dist=r=>Math.hypot(r.x-spot.x,r.y-spot.y);
+   if(options.length)spot=options.sort((a,b)=>dist(a)-dist(b))[0];
+  }
+  const dx=x-spot.x-bw/2,dy=y-spot.y-bh;
+  const edge=Math.abs(dx)>0.5||Math.abs(dy)>0.5;
+  captainTag.classList.toggle('offscreen',edge);
+  captainTag.style.left=spot.x+'px';captainTag.style.top=spot.y+'px';
+  captainTag.style.setProperty('--bearing',edge?Math.atan2(-dx,dy+bh/2)+'rad':'0rad');
+  occupied.push(spot);
+  if(!actor.root.visible)return;
+  marker.position.copy(actor.root.position);
+  marker.parent.worldToLocal(marker.position);marker.position.y+=.3;
+  const pixelsPerUnit=h*camera.zoom/(camera.top-camera.bottom);
+  // The outer radius is ten local units. Keep it at least ten CSS pixels.
+  marker.visible=true;marker.scale.setScalar(Math.max(1.1,1/pixelsPerUnit));
+  if(!edge)occupied.push({x:x-12,y,w:24,h:Math.max(18,28*pixelsPerUnit)});
  }
  function drawOverlays(){
   for(const e of speechNodes)e.hidden=true;
@@ -165,14 +206,20 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const captain=shore.state.actors[6],clock=shore.state.clock;
   const w=stage.clientWidth,h=stage.clientHeight,project=(x,z,y)=>{const p=point(x,z,y).project(camera);return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1}};
   const recalling=shore.state.recalling;
-  captainTag.hidden=recalling||pointing;
-  // Buildings own their slots. A walking captain must never displace a
-  // clickable sign, even when the destination is directly under the marker.
-  const cp=project(captain.x,captain.z,38);
+  captainTag.hidden=recalling||pointing||!!document.querySelector('dialog[open]');
   const topEdge=h<=500?74:110,bottomEdge=h-bar.offsetHeight-20;
   const occupied=[],overlap=(a,b)=>a.x<b.x+b.w+4&&a.x+a.w+4>b.x&&a.y<b.y+b.h+4&&a.y+a.h+4>b.y;
   const debug=$('debug-toggle').getBoundingClientRect();
   if(debug.width)occupied.push({x:debug.x,y:debug.y,w:debug.width,h:debug.height});
+  const back=$('scene-exit')?.getBoundingClientRect();
+  if(back?.width)occupied.push({x:back.x,y:back.y,w:back.width,h:back.height});
+  const notice=$('notice'),banner=notice.classList.contains('show')&&notice.getBoundingClientRect();
+  if(banner?.width)occupied.push({x:banner.x,y:banner.y,w:banner.width,h:banner.height});
+  if(!captainTag.hidden){
+   // In short landscape views the hat can sit just above the sign grid.
+   const hudBottom=Math.max($('navigation-bar').getBoundingClientRect().bottom,$('gold-resource').getBoundingClientRect().bottom);
+   placeCaptain(w,h,Math.max(hudBottom+3,topEdge-4),bottomEdge,occupied,overlap);
+  }
   const compact=!pointing&&w<600&&smooth.zoom<1.66,centre=project(0,100,7);
   for(const {id,b,line}of signs){
    if(pointing&&(id!=='board'||window.DeckDemo.cameraDirector.transitioning)){
@@ -194,12 +241,13 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
    }else if(compact){
     const dx=p.x-centre.x,dy=p.y-centre.y;
     const top=dy<0&&Math.abs(dx)<Math.max(20,-dy*.67);
-    if(top){px=centre.x+dx*1.35;py=p.y-bh-54;}
+    if(top){px=centre.x+dx*1.35;py=Math.max(p.y-bh-54,banner?.width?banner.bottom+5:topEdge);}
     else {px=p.x+(dx<0?-1:1)*Math.max(60,w*.204);py=p.y-bh*.48+(dy>0?12:-10);}
    }else if(smooth.zoom<1.5&&Math.abs(p.x-centre.x)>26){
     px+=Math.sign(p.x-centre.x)*37;
    }
-   for(const row of (compact?[0,1,-1,2,-2,3,-3,4]:[0,1,-1,2,-2,3,4,5])){
+   // A half-row gap often fits between the resource strip and the captain.
+   for(const row of (compact?[0,-.5,.5,1,-1,2,-2,3,-3,4]:[0,1,-1,2,-2,3,4,5])){
     if(placed)break;
     for(const dx of [0,-55,55,-102,102]){
      const r={x:clamp(px+dx-bw*.5,6,w-bw-6),y:clamp(py+row*(bh+6),topEdge,bottomEdge-bh),w:bw,h:bh};
@@ -215,28 +263,12 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   }
 
   if(pointing)return;
-  if(!recalling){
-   captainTag.classList.toggle('offscreen',!cp.visible);captainTag.textContent=cp.visible?'▼ 船长':'◎ 船长';
-   const tw=captainTag.offsetWidth,th=captainTag.offsetHeight;
-   let spot;
-   for(const dy of [0,-1,1,-2,2,-3,3]){
-    for(const dx of [0,-1,1,-2,2]){
-     const r={x:clamp(cp.x-tw/2+dx*(tw+6),6,w-tw-6),y:clamp(cp.y-th+dy*(th+6),topEdge,bottomEdge-th),w:tw,h:th};
-     if(!occupied.some(o=>overlap(r,o))){spot=r;break;}
-    }
-    if(spot)break;
-   }
-   captainTag.hidden=!spot;
-   if(spot){occupied.push(spot);captainTag.style.left=spot.x+tw/2+'px';captainTag.style.top=spot.y+th+'px';}
-  }
 
   // Follow the same body transform as the deck. Never shift a reply to a
   // different character to make it fit between two clickable signs.
   const remaining=shore.state.actors.filter(a=>sim.crew[a.id].portAway).length;
   const lines=shore.state.recallSpeech.filter(q=>q.start<=clock&&q.until>clock),line=lines.at(-1);
   $('shore-recall-line').hidden=!line;$('shore-recall-line').textContent=line?(sim.crew[line.id]?.name||'船长')+'：'+line.text:'';
-  const back=$('scene-exit')?.getBoundingClientRect();
-  if(back?.width)occupied.push({x:back.x,y:back.y,w:back.width,h:back.height});
   const limit=Math.min(speechNodes.length,Number($('speech-limit')?.value)||speechNodes.length);
   let shown=0;
   function reply(a,m,text){

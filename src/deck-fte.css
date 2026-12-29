@@ -67,3 +67,7 @@ body[data-fte-stage=helm] :is(#helm,#handover),body[data-fte-stage=handover] :is
 body[data-kraken=story] #kraken-ui :is(.kraken-bar,#kraken-pause,#kraken-status){visibility:hidden!important;pointer-events:none!important}
 body.fte-auto[data-kraken=story] :is(#debug-toggle,#debug,#crew-speech){visibility:visible!important}
 body.fte-auto[data-kraken=story] :is(#debug-toggle,#debug){pointer-events:auto!important;z-index:140}
+/* Track the captain through the walk. Dialogue and scripted close-ups still own the screen. */
+body.captain-hud.in-harbor.fte-auto:is([data-fte-stage=landing],[data-fte-stage=tavern],[data-fte-stage=returnDock],[data-fte-stage=world],[data-fte-stage=mission]) #shore-captain-marker:not([hidden]){
+ visibility:visible!important;pointer-events:none!important
+}
