@@ -243,3 +243,47 @@ test('All three real THREE yard pivots carry their square sails, spars and movin
   run(5);update();checks.forEach(check=>check());
   assert.ok(w.yards.every(y=>y.angle>0&&Math.abs(y.angle-y.target)<.1));
 });
+
+test('Jibs and the driver trim clear of the yards even before the crew catches a wind shift',()=>{
+  const world=makeShip(),{s,w,tick}=voyage();
+  tick(false);
+  const sails=['Outer jib','Inner jib','Mizzen driver'].map(name=>{
+    const m=world.rig.getObjectByName(name),sheet=world.rig.getObjectByName(name+' sheet');
+    const p=m.geometry.getAttribute('position'),end=sheet.geometry.getAttribute('position');
+    const vertex=i=>new THREE.Vector3().fromBufferAttribute(p,i);
+    const tack=Array.from(m.geometry.attributes.uv.array).findIndex((u,i)=>i%2===0&&u===1)/2;
+    return {name,m,sheet,p,end,vertex,tack,low:Infinity,high:-Infinity,gap:Infinity};
+  });
+  for(const angle of [-62,-50,-30,0,30,50,62])for(let bearing=0;bearing<360;bearing+=30){
+    w.yards.forEach(y=>y.angle=angle);w.bearing=bearing;w.load=1;
+    s.roughness=1;s.sail=1;s.time+=.43;world.trim(s);
+    const a=angle*Math.PI/180;
+    for(const [i,v] of sails.entries()){
+      const {p,end,vertex}=v,corner=vertex(p.count-1),aft=i===2;
+      assert.ok(v.m.visible&&v.sheet.visible);
+      assert.ok(corner.distanceTo(new THREE.Vector3().fromBufferAttribute(end,0))<1e-4);
+      v.low=Math.min(v.low,corner.z);v.high=Math.max(v.high,corner.z);
+      v.top??=vertex(0);v.bottom??=vertex(v.tack);
+      assert.ok(v.top.equals(vertex(0))&&v.bottom.equals(vertex(v.tack)));
+      // Signed distance to the vertical plane through the rotating yards.
+      for(let j=0;j<p.count;j++){
+        const d=(p.getX(j)-(aft?163:429))*Math.cos(a)-(p.getZ(j)+10)*Math.sin(a);
+        v.gap=Math.min(v.gap,aft?-d:d);
+      }
+    }
+  }
+  for(const [i,v] of sails.entries()){
+    assert.ok(v.high-v.low>18,v.name+' did not change tack');
+    assert.ok(v.gap>(i===2?7:16),v.name+' swept into a yard: '+v.gap);
+  }
+  const reach=v=>new THREE.Line3(v.top,v.bottom).closestPointToPoint(v.vertex(v.p.count-1),true,new THREE.Vector3()).distanceTo(v.vertex(v.p.count-1));
+  const full=sails.map(reach);
+  s.sail=.5;world.trim(s);
+  sails.forEach((v,i)=>assert.ok(Math.abs(reach(v)/full[i]-.5)<.001));
+  s.sail=0;world.trim(s);
+  assert.ok(sails.every(v=>!v.m.visible&&!v.sheet.visible));
+  s.gear={aft:{hp:100},fore:{hp:0},main:{hp:100}};s.sail=1;world.trim(s);
+  assert.deepEqual(sails.map(v=>v.m.visible),[false,false,true]);
+  s.gear.fore.hp=100;s.gear.aft.hp=0;world.trim(s);
+  assert.deepEqual(sails.map(v=>v.m.visible),[true,true,false]);
+});
