@@ -9,7 +9,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  const stamp=(el,v)=>{if(el.textContent!==String(v))el.textContent=v;};
  const btn=(key,name,cls='')=>'<button type="button" data-do="'+key+'" class="'+cls+'">'+name+'</button>';
  const frame=(name,tag)=>'<div class="hold-label"><h3>'+name+'</h3>'+tag+'</div>';
- const emptyText='点箱子看内部，拖到空格移动，拖到同类补给上合并。';
+ const emptyText='点箱子看内部，点空格取消选择，拖动物品可移位。';
  const esc=t=>String(t).replace(/[&<>]/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[a]));
  const size=cell=>{const {w,h}=C.span(cell);return w+'×'+h;};
  const {COLS,ROWS,MAIN}=C;
@@ -419,12 +419,12 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   if(selection&&identity!==stackKey(b)){select();message('库存已变化，请重新选择',true);render(true);return;}
   if(moving&&b&&addr!==selection){doMove(selection,addr);return;}
   if(key){reveal(key);message(C.boxes[key].hint+' · 箱内按实际尺寸摆放，可旋转');}
-  else if(!crafting&&b?.id&&addr!==selection&&(!a||a.id===b.id&&a.value&&a.value<G.get(a.id).capacity)){
+  else if(!crafting&&b?.id&&addr!==selection&&a?.id===b.id&&a.value&&a.value<G.get(a.id).capacity){
    doMove(selection,addr);return;
   }else if(a?.id){
    crafting=false;
    if(addr.startsWith('main:'))open=C.binFor(a.id)||open;
-   select(addr);message(a.value?'点空格整件移动，点同类补给合并，多出的留在原位。':'点空格移动。要交换位置，请点「移位」再选另一件。');
+   select(addr);message(a.value?'点空格取消选择。点同类补给合并，多出的留在原位。':'点空格取消选择。拖动或点「移位」调整位置。');
   }else{select();message();}
   render(true);
   if(a&&addr.startsWith('main:'))inspect();
@@ -592,7 +592,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   if(ingredient){
    const item=c.location(ingredient);
    if(!item?.id||!C.boxes.galley.accept(G.get(item.id)))return respond(false,'');
-   select(ingredient);message('点「放入烹饪材料箱」或点上方空格，整件交给厨师长。');
+   select(ingredient);message('点「放入烹饪材料箱」交给厨师长，点空格取消选择。');
    render(true);return;
   }
   if(action==='galley'||action==='ingredients'){

@@ -71,8 +71,21 @@ async function play(browser,touch=false){
   assert.ok(await p.locator('#hold-find').isVisible());assert.deepEqual(await value(()=>DeckDemo.life.hold),original);
   check(await p.locator('#hold-grid .hold-match').count()===0,'locate items in crates and on deck without moving them');
   assert.equal(await p.locator('#stack-qty,[data-do=half],[data-do=less]').count(),0);
+  const cancelAt=async slot=>{
+   const before=await value(()=>DeckDemo.life.hold);
+   assert.ok(await p.locator('#cargo-selected .hold-stack-actions').isVisible());
+   await click('[data-slot="'+slot+'"][data-kind=empty]');
+   assert.equal(await p.locator('#cargo-layout [data-slot][aria-pressed=true],#cargo-selected .hold-stack-actions').count(),0);
+   assert.deepEqual(await value(()=>DeckDemo.life.hold),before);
+  };
+  await cancelAt('main:233');
+  await click('[data-slot="pantry:0"]');await click('[data-do=move]');
   await click('[data-slot="main:233"]');
   assert.deepEqual(await value(()=>[DeckDemo.cargo.location('main:233').value,DeckDemo.life.stock.bait,DeckDemo.cargo.location('pantry:0')]),[10,10,null]);
+  await cancelAt('main:255');
+  await click('[data-slot="main:233"]');await cancelAt('pantry:0');
+  check(true,'empty main and crate slots clear selection without moving items, explicit move still places them');
+  await click('[data-slot="main:233"]');
   await click('[data-do=transfer]');assert.equal(await value(()=>DeckDemo.cargo.location('pantry:0').value),10);
   if(!touch){
    await p.locator('[data-slot="pantry:0"]').dragTo(p.locator('[data-slot="main:255"]'));
@@ -96,6 +109,7 @@ async function play(browser,touch=false){
   await fits('#bin-grid','#galley-note','#galley-pick');
   assert.equal(await p.locator('#galley-pick [data-ingredient]').count(),10);
   assert.doesNotMatch(await p.locator('#galley-pick').innerText(),/鱼饵|熟食|菜种/);
+  await click('[data-ingredient="pantry:1"]');await cancelAt('galley:0');
   await click('[data-ingredient="pantry:1"]');
   await click('[data-do=reserve]');
   assert.ok(await p.locator('#bin-grid[data-bin=galley] [data-item=raw]').isVisible());
