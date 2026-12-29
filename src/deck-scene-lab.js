@@ -5,7 +5,7 @@ window.DeckSceneLab=(()=>{
 'use strict';
 const A=DeckPassage,query=new URLSearchParams(location.search);
 const scenario=query.has('sandbox')?query.get('scene'):'';
-const preview=query.has('sandbox')&&(['kraken','encounter','dive','hudKraken'].some(k=>query.has(k))||!!scenario);
+const preview=query.has('sandbox')&&(['kraken','giant','encounter','dive','fishery'].some(k=>query.has(k))||!!scenario);
 const $=id=>document.getElementById(id);
 const sections=[
  ['航道与委托',[
@@ -37,6 +37,7 @@ const sections=[
   ['skeleton','骷髅船突袭','破浪出水，击沉敌船','hudWreck'],
   ['shoal','丧钟海域','三艘骷髅船破浪围攻','bell'],
   ['kraken','克拉肯','六条触腕围攻','shrimp'],
+  ['giant','烬鳃巨鲨','航行选弹，整舷齐射','raw'],
   ['current','漩涡海流','航道边界的阻挡','hudCurrent']
  ]]
 ];
@@ -362,6 +363,9 @@ function start(d,battle,voyage,damage){
  }else if(scenario==='kraken'){
   leg.krakenSeen=true;
   d.kraken.start({practice:true,count:6});
+ }else if(scenario==='giant'){
+  leg.giantSeen=true;
+  d.giant.start({practice:true});
  }else if(scenario==='encounter'){
   voyage.ambush(leg,A.point(from,to,.49,-400),from);
  }else if(scenario==='shoal'){

@@ -24,12 +24,15 @@ window.DeckAudio=(()=>{
  const navalSources=new Set(),bursts=new Map();
  let cheerBuffer;
  state.cheers=0;
- let navalBuffer,navalBus;
+ let navalBuffer,navalBus,lookoutBank;
+ const lookoutCues=window.DeckGiantCalls?.cues||{};
  state.naval={cannon:0,splash:0,timber:0,musket:0};
  const pending=[];
  Object.assign(state,{calls:0,lastCall:'',speaking:''});
  function warm(){
   if(!ctx||decoding)return;
+  if(window.DeckGiantCalls)fetch(DeckGiantCalls.src).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
+   .then(buffer=>{lookoutBank=buffer;state.lookoutReady=true;pump();}).catch(()=>state.errors.push('giant-lookout'));
   fetch(DeckNavalFoley).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
    .then(buffer=>{navalBuffer=buffer;state.navalReady=true;}).catch(()=>state.errors.push('naval'));
   fetch(DeckCrewCheer).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
@@ -119,13 +122,25 @@ window.DeckAudio=(()=>{
   while(pending.length){
    const {key,time}=pending.shift();
    if(ctx.currentTime-time>3.1)continue;
-   const [start,duration]=cues[key],source=ctx.createBufferSource();
-   source.buffer=bank;source.connect(master);
+   const isLookout=key.startsWith('giant-'),call=key.slice(6);
+   if(isLookout&&(!lookoutBank||window.DeckDemo?.giant?.state.call?.audio!==call))continue;
+   const [start,duration]=isLookout?lookoutCues[call]:cues[key],source=ctx.createBufferSource();
+   source.buffer=isLookout?lookoutBank:bank;source.connect(master);
+   if(isLookout)state.lastLookout=call;
    voice=source;
    state.speaking=state.lastCall=key;state.calls++;
    source.onended=()=>{source.disconnect();if(voice===source){voice=null;state.speaking='';pump();}};
    source.start(0,start,duration);return;
   }
+ }
+ function lookout(key){
+  if(!Object.hasOwn(lookoutCues,key)||!enabled||!ctx||document.hidden||window.DeckDemo?.paused)return;
+  // The deckhand must be heard while a counter can still be chosen.
+  // Never queue it behind a stale captain's order or restart a live bark.
+  if(state.speaking==='giant-'+key)return;
+  if(['solid','fireball','chain'].includes(key)&&voice)silence();
+  pending.length=0;
+  pending.push({key:'giant-'+key,time:ctx.currentTime});pump();
  }
  function command(key){
   if(!Object.hasOwn(cues,key)||!enabled||!ctx||document.hidden||window.DeckDemo?.paused)return false;
@@ -145,7 +160,7 @@ window.DeckAudio=(()=>{
  }
  async function unlock(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;master.connect(ctx.destination);noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(!seaGain){seaGain=ctx.createGain();windGain=ctx.createGain();for(const [gain,hz]of [[seaGain,450],[windGain,1300]]){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value=hz;gain.gain.value=0;source.connect(filter).connect(gain).connect(master);source.start();}}warm();await ctx.resume();ready=true;pump();}
  function effect(kind){if(!ready||!enabled||document.hidden)return;const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=noiseBuffer;filter.type='lowpass';const splash=kind==='splash',anchor=kind==='anchor';filter.frequency.value=splash?1700:anchor?900:3500;const length=splash?.5:anchor?.35:.045;gain.gain.setValueAtTime(splash?.18:anchor?.13:.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+length);source.connect(filter).connect(gain).connect(master);source.start(now);source.stop(now+length);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};state.effects++;}
- function choose(d){if(d.fte?.cinematic||d.galley?.phase==='cg')return 'story';if(d.duel?.active||['battle','escape'].includes(d.fte?.state.stage))return 'battle';if(document.querySelector('#chart-panel[open]'))return 'chart';if(d.fishing?.active||d.dive?.active())return 'fishing';if(d.ports.state.docked){const service=d.shore.state.service,node=d.shore.state.actors?.[6]?.node?.replace(/Inside$/,'');return ({crew:'tavern',market:'market',yard:'workshop',board:'commission',story:'lighthouse'})[service||node]||(d.ports.state.docked==='b'?'ironharbor':'harbor');}if(d.sailing.roughness>.65)return 'storm';return 'voyage';}
+ function choose(d){if(d.fte?.cinematic||d.galley?.phase==='cg')return 'story';if(d.duel?.active||d.giant?.state.active||['battle','escape'].includes(d.fte?.state.stage))return 'battle';if(document.querySelector('#chart-panel[open]'))return 'chart';if(d.fishing?.active||d.dive?.active())return 'fishing';if(d.ports.state.docked){const service=d.shore.state.service,node=d.shore.state.actors?.[6]?.node?.replace(/Inside$/,'');return ({crew:'tavern',market:'market',yard:'workshop',board:'commission',story:'lighthouse'})[service||node]||(d.ports.state.docked==='b'?'ironharbor':'harbor');}if(d.sailing.roughness>.65)return 'storm';return 'voyage';}
 
  function update(d){if(!d)return;const scene=choose(d);state.scene=scene;if(!ready)return;const paused=d.paused||d.dive?.state.paused||document.hidden;
   if(paused||!enabled)silence();
@@ -157,5 +172,5 @@ window.DeckAudio=(()=>{
  }
  button.onclick=async()=>{await unlock();enabled=!enabled;if(!enabled)silence();state.enabled=enabled;button.innerHTML=DeckCargoArt.icon(enabled?'hudSound':'hudMute');button.title=enabled?'声音：开启 · 点击静音':'声音：关闭 · 点击开启';button.setAttribute('aria-label',button.title);};
  document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();for(const a of tracks.values())a.pause();}});
- return {update,effect,naval,kraken,coo,cheer,command,silence,state,choose,unlock};
+ return {update,effect,naval,kraken,coo,cheer,command,lookout,silence,state,choose,unlock};
 })();

@@ -32,7 +32,7 @@
         if(value===5&&state.packet<.01)state.packetTime=0;
       }
     }
-    function step(dt,damage) {
+    function step(dt,damage,runSpeed) {
       const s=state;
       s.time+=dt;
       s.sail=move(s.sail,s.targetSail,dt*.58);
@@ -54,7 +54,10 @@
       const target=s.anchored?0:s.harborHold?(s.pilotSpeed||0):CRUISE*(s.shipSpeed||1)*(1+(s.speedBonus||0))*Math.pow(s.sail,.78)*damage*seaFactor(r)*(s.wind?.drive??1);
       const old=s.speed;
       const tau=s.anchored?.46:old>target?1.32:2.15;
-      s.speed=target+(old-target)*exp(-dt/tau);
+      // The fish encounter has a short, commanded run. Its speed must
+      // advance the hull, wave phase, distance and wake together.
+      s.speed=Number.isFinite(runSpeed)&&!s.anchored&&!s.harborHold?
+        max(0,runSpeed):target+(old-target)*exp(-dt/tau);
       if(target===0 && s.speed<.015) s.speed=0;
       const leg=dt*(old+s.speed)*.5;
       if(!s.harborHold)s.distance+=leg/3600;
@@ -96,12 +99,12 @@
       s.roll+=(roll-s.roll)*response;
       s.pitch+=(pitch-s.pitch)*response;
     }
-    function update(dt,damageSpeedFactor=1,wind) {
+    function update(dt,damageSpeedFactor=1,wind,runSpeed) {
       if(!Number.isFinite(dt) || dt<=0) return state;
       if(wind)state.wind=wind;
       const damage=Number.isFinite(damageSpeedFactor)?max(0,min(1,damageSpeedFactor)):1;
       const n=Math.ceil(dt*60);
-      for(let i=0;i<n;i++) step(dt/n,damage);
+      for(let i=0;i<n;i++) step(dt/n,damage,runSpeed);
       return state;
     }
     return {state,setSea,setSail,setAnchor,update};

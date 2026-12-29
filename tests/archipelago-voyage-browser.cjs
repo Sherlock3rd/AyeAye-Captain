@@ -28,6 +28,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
     if(i<4)l.spawned=r.active().enemies;
     if(i<4&&l.kraken)throw Error('early kraken');
     l.kraken=i===4;
+    l.giant=false; // Fixed Kraken/traffic fixture. See giant-voyage.cjs for early shark passages.
     window.trial={leg:l,visited:0,seen:false,start:d.sailing.time,maxFoes:0,wave:0};
     return {id:l.id,to:n.id,serial:l.serial,expected:r.active().enemies,danger:l.danger};
    },{i,key});

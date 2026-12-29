@@ -10,8 +10,9 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   const coasts=new T.DataTexture(strip,N,islands.length,T.RedFormat,T.UnsignedByteType);
   coasts.wrapS=T.RepeatWrapping;coasts.magFilter=coasts.minFilter=T.LinearFilter;coasts.needsUpdate=true;
   const u={
+    sharkBend:{value:0},shark:{value:new T.Vector4()},sharkMotion:{value:new T.Vector4(0,0,0,0)},breakers:{value:Array.from({length:7},()=>new T.Vector4())},
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
-    waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
     track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
     riseOrigin:{value:Array.from({length:3},()=>new T.Vector4())},
@@ -33,6 +34,32 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec4 bands[${DeckWaves.count}];
       uniform float rough,amp;
       uniform vec4 vortex;
+      uniform float sharkBend;
+      uniform vec4 shark,sharkMotion,breakers[7];
+      varying float stirred;
+      float fishHeight(vec2 pt){
+        vec2 d=pt-shark.xy;
+        float x=dot(d,shark.zw),z=dot(d,vec2(-shark.w,shark.z));
+        float y=0.;
+        if(sharkMotion.x>0.&&x<315.&&x> -1010.&&abs(z)<630.){
+          float turn=clamp((-x-54.)/465.,0.,1.35);
+          z-=sharkBend*turn*turn;
+          float r=224.-x,depth=24.+max(0.,r)*.031;
+          float n=(abs(z)-27.-.373*r-8.*sin(.032*r+3.8*sharkMotion.z))/depth;
+          float taper=smoothstep(-63.,72.,r)*(1.-smoothstep(465.,1155.,r));
+          float f=(z-sharkMotion.y+26.*sin(.026*x+4.*sharkMotion.z))/67.;
+          float tail=smoothstep(185.,337.,-x)*smoothstep(-910.,-518.,x);
+          y=sharkMotion.x*(taper*(13.*exp(-n*n)-5.*exp(-.55*(n-1.6)*(n-1.6))+
+            4.8*exp(-.65*(n-3.1)*(n-3.1)))+tail*exp(-f*f)*(6.+4.*sin(.052*x+5.*sharkMotion.z)));
+        }
+        for(int i=0;i<7;i++){
+          vec4 a=breakers[i];
+          if(a.w==0.)continue;
+          float n=(length(pt-a.xy)-a.z)/(20.+.042*a.z);
+          if(abs(n)<5.)y+=a.w*(exp(-n*n)-.44*exp(-.66*(n+1.62)*(n+1.62)));
+        }
+        return y;
+      }
       uniform vec2 front;
       varying vec2 pos;
       varying vec2 swell,packet;
@@ -64,10 +91,13 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         // The surface itself occludes the keel and the lower spray.
         w.y+=breach.x;
         displacement=breach;
+        stirred=sharkMotion.w>0.?fishHeight(p):0.;
+        w.y+=stirred;
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
       uniform vec3 waterMass;
+      uniform float stormShade;
       uniform float clock,drift,run,rough,wake,curve,daylight,mirror;uniform vec2 hullScale;
       uniform sampler2D coast;
       uniform vec4 bays[5];
@@ -81,6 +111,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec2 vesselMotion[12];
       uniform vec4 bands[${DeckWaves.count}];
       varying vec2 pos,swell,packet;
+      varying float stirred;
       float hash(vec2 p) {
         vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
         a+=dot(a,a.yzx+33.33);
@@ -241,6 +272,18 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float lace=spilling*(topLine*(.22+.85*spritz)+.46*washout*smoothstep(.561,.827,.68*rip+.32*silver)+.33*frill*spritz);
         float cap=lace*(.67+.33*soft)+.062*stripe*spilling;
         sea=mix(sea,foamTint,min(1.,cap));
+        if(stormShade>.0001){
+          // Low clouds pass over chart space. Preserve sunlit holes and
+          // the ivory whitecaps, even at the darkest stage of the squall.
+          vec2 blown=R*warped/vec2(731.,426.)-vec2(.105,.043)*t;
+          float cloud=.68*field(blown)+.32*field(2.41*blown+5.28*currents);
+          float over=stormShade*(.35+.65*smoothstep(.26,.71,cloud));
+          vec3 under=sea*vec3(.64,.68,.81)+vec3(.002,.006,.018);
+          sea=mix(sea,under,over);
+          float chop=smoothstep(.48,.94,relief+.31*rip-.11)*smoothstep(.48,.83,rip);
+          sea=mix(sea,foamTint,.49*chop*stormShade);
+        }
+
         // A shallow jade shelf darkens over submerged stone. Thin parallel
         // fronts wash in on the beach but leave open shipping lanes clear.
         for(int i=0;i<5;i++){
@@ -409,6 +452,13 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
             sea=mix(sea,abyssal,shade*(1.-.34*salt*fade));
           }
         }
+        if(abs(stirred)>.06){
+          float force=smoothstep(.06,9.,abs(stirred)),wall=smoothstep(.5,8.,stirred);
+          float froth=smoothstep(2.6,11.,stirred+8.*(rip-.55)+1.4*sin(t*6.+warped.x*.13));
+          sea=mix(sea,vec3(.004,.078,.119),force*.59);
+          sea=mix(sea,vec3(.04,.64,.58),wall*.63);
+          sea=mix(sea,foamTint,froth*(.43+.52*smoothstep(.35,.66,rip)));
+        }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
           vec4 lamp=lampSpill[i];
@@ -467,6 +517,16 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.daylight.value=state.daylight??1;
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
     u.clock.value=state.time;
+    const fish=state.giantWake;
+    if(fish){
+      u.sharkBend.value=fish.curve||0;
+      u.shark.value.set(fish.x,fish.z,fish.c,fish.s);
+      u.sharkMotion.value.set(fish.strength,fish.swing,fish.time,1);
+      u.breakers.value.forEach((v,i)=>{
+        const a=fish.rings[i];
+        if(a)v.set(a.x,a.z,a.r,a.a);else v.set(0,0,0,0);
+      });
+    }else u.sharkMotion.value.w=0;
     const whirl=state.vortex;
     if(whirl){
       u.vortex.value.set(whirl.x,whirl.z,whirl.amount,whirl.time);
@@ -502,8 +562,10 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-Math.max(0,state.time-(u.last??0))*.84));
     u.last=state.time;
     u.drift.value=state.travel;
-    u.rough.value=state.roughness;
-    u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,state.rain||0);
+    const rain=(state.rain||0)+(1-(state.rain||0))*(state.giantWeather?.rain||0);
+    u.stormShade.value=state.giantWeather?.shade||0;
+    u.rough.value=DeckWaves.params(state).r;
+    u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,rain);
     u.run.value=DeckWaterline.wakePower(state.speed);
     const spec=DeckWaves.params(state);u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
     // In inspection views the outer sea is a backdrop. Only compartment
@@ -511,7 +573,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     material.depthWrite=!inspect;
     const profile=DeckWaterline.profile(state);
     u.wake.value=Math.max(0,1-sink*3);
-    u.mirror.value=inspect?0:u.wake.value*(1-.83*state.roughness)*(1-(whirl?.amount||0));
+    u.mirror.value=inspect?0:u.wake.value*(1-.83*u.rough.value)*(1-(whirl?.amount||0));
     u.hullScale.value.set(profile.length/356,profile.width/48);
     const traffic=[...(state.trafficWakes||[])];
     const times=u.riseTime.value,origins=u.riseOrigin.value;
@@ -551,8 +613,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     }
     const foamSurface=count?(x,z)=>DeckSkeletonWater.surface(state,x,z):null;
     foamRibbons.draw({...state,trafficWakes:traffic,foamSurface},inspect||sink>.5);
-    streaks.visible=state.rain>.025;
-    streaks.material.uniforms.rain.value=state.rain;
+    streaks.visible=rain>.001;
+    streaks.material.uniforms.rain.value=rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);
   };
 };

@@ -53,9 +53,10 @@ const cache=new WeakMap();
 function params(s){
   let c=cache.get(s);
   if(!c){c={data:new Float32Array(4*bands.length),front:new Float32Array(2)};cache.set(s,c)}
-  if(c.t===s.time&&c.r===s.roughness&&c.d===s.travel&&c.heading===s.heading)return c;
+  const energy=s.roughness+(1-s.roughness)*(s.giantWeather?.swell||0);
+  if(c.t===s.time&&c.r===energy&&c.d===s.travel&&c.heading===s.heading)return c;
   c.heading=s.heading;
-  const r=c.r=s.roughness;
+  const r=c.r=energy;
   c.t=s.time;c.d=s.travel;c.amp=amplitude(r);
   const rotation=(s.windTurn||0)-(s.heading||0)*PI/180,cs=cos(rotation),sn=sin(rotation);
   c.front[0]=(600-((s.packetTime||0)*98)%1200);
@@ -68,8 +69,33 @@ function params(s){
   });
   return c;
 }
+// The wake rides on the same CPU triangles as the sea shader. The forward
+// pressure wave peels off either side. The tail throws a second, narrower
+// wake. Dives, surfacing and collisions leave free, radial wave fronts.
+function displaced(w,x,z){
+ if(!w)return 0;
+ const dx=x-w.x,dz=z-w.z,along=dx*w.c+dz*w.s;
+ let cross=dz*w.c-dx*w.s;
+ let y=0;
+ if(w.strength>0&&along<315&&along> -1010&&abs(cross)<630){
+  const turn=min(1.35,max(0,(-along-54)/465));
+  cross-=(w.curve||0)*turn*turn;
+  const r=224-along,width=24+max(0,r)*.031;
+  const d=(abs(cross)-27-.373*r-8*sin(.032*r+3.8*w.time))/width;
+  const taper=smooth((r+63)/135)*smooth((1155-r)/690);
+  const f=(cross-w.swing+26*sin(.026*along+4*w.time))/67;
+  const tail=smooth((-along-185)/152)*smooth((910+along)/392);
+  y=w.strength*(taper*(13*Math.exp(-d*d)-5*Math.exp(-.55*(d-1.6)**2)+
+   4.8*Math.exp(-.65*(d-3.1)**2))+tail*Math.exp(-f*f)*(6+4*sin(.052*along+5*w.time)));
+ }
+ for(const a of w.rings){
+  const d=(Math.hypot(x-a.x,z-a.z)-a.r)/(20+.042*a.r);
+  if(abs(d)<5)y+=a.a*(Math.exp(-d*d)-.44*Math.exp(-.66*(d+1.62)**2));
+ }
+ return y;
+}
 function sample(s,x,z){
-  const {amp,data,front}=params(s);
+  const {amp,data,front,r}=params(s);
   const weight=filter(x,z);
   let h=0;
   for(let i=0;i<data.length;i+=4){
@@ -84,7 +110,7 @@ function sample(s,x,z){
     const r=Math.hypot(x+310-s.vortex.x,z-s.vortex.z),curl=(r-262)/51;
     depression=s.vortex.amount*(6.5*Math.exp(-curl*curl)-12*Math.exp(-r*r/26000));
   }
-  return amp*(h+.21*s.roughness*(h*h-.17))+crest+depression;
+  return amp*(h+.21*r*(h*h-.17))+crest+depression+(s.giantWake?displaced(s.giantWake,x,z):0);
 }
 function cell(array,v){
   let l=0,r=array.length-1;
@@ -100,7 +126,7 @@ function surface(s,x,z){
     sample(s,a,c)*(1-u-v)+sample(s,b,c)*u+sample(s,a,d)*v:
     sample(s,b,d)*(u+v-1)+sample(s,b,c)*(1-v)+sample(s,a,d)*(1-u));
 }
-const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,params,sample,surface,count:bands.length};
+const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,params,sample,surface,displaced,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -355,7 +355,10 @@ async function play(browser,touch=false){
   assert.deepEqual([active[0].id,active[0].active,active[0].food,active[0].water],[island,true,10,12]);
   const result=await p.evaluate(()=>{
    const d=DeckDemo,leg=d.journal.passage.state.leg;
-   leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;d.advance(300);
+   // Exercise the actual trade passage without a random battle tutorial
+   // pausing the clock before docking. Patrols have their own timer.
+   leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;leg.giant=false;
+   d.voyage.skeletonWait=600;d.advance(300);
    return {id:d.journal.passage.current().id,anchored:d.sailing.anchored,trade:d.ports.canTrade(),check:d.ports.state.customs};
   });
   assert.equal(result.id,island);assert.ok(result.anchored&&result.trade);assert.equal(!!result.check,false);
@@ -382,7 +385,8 @@ async function play(browser,touch=false){
   await click('#map-open');await click('[data-route=a]');
   await p.evaluate(()=>{
    const d=DeckDemo,leg=d.journal.passage.state.leg;
-   leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;d.advance(310);
+   leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;leg.giant=false;
+   d.voyage.skeletonWait=600;d.advance(310);
   });
   assert.ok(await value(()=>DeckDemo.ports.canDock()));await click('#harbor-badge');
   // Select the inspection outcome only. Do not call the customs or inventory

@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const url=new URL(process.env.GAME_URL||require('node:url').pathToFileURL(path.resolve('decks.html')));
 fs.mkdirSync('artifacts',{recursive:true});
 const errors=[],tested=[];
-const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','dive-skeleton','rescue','shark','breath','ladder','strait','encounter','ram','board','battle','skeleton','shoal','kraken','current'];
+const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','dive-skeleton','rescue','shark','breath','ladder','strait','encounter','ram','board','battle','skeleton','shoal','kraken','giant','current'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:900}});
@@ -225,6 +225,23 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
     assert.ok(!await f.locator('#encounter-coach').isVisible());
    }else if(key==='kraken'){
     assert.notEqual(start.kraken,'idle');await step(6);assert.equal(await f.evaluate(()=>DeckDemo.kraken.state.arms.length),6);
+   }else if(key==='giant'){
+    assert.equal(start.kraken,'idle');
+    assert.equal(await f.locator('#giant-ui [data-aim]').count(),0);
+    const fire=f.locator('#giant-ui [data-shell="fireball"]');
+    await fire.click();
+    // The first approach is a body strike. Wait for contact rather than
+    // assuming that a particular frame is the firing frame.
+    const contact=await f.evaluate(()=>{
+     const d=DeckDemo,k=d.giant.state;
+     for(let i=0;i<80&&!k.wins&&!k.bites.length;i++)d.advance(.2);
+     return {move:k.attacks[0]?.phase,ammo:k.volleys[0]?.ammo,volleys:k.volleys.length,
+      shells:k.spent,expected:DeckGiant.broadside,wins:k.wins,injuries:k.bites.length,
+      overlap:d.kraken.active()||d.fleet.some(q=>q.active)};
+    });
+    assert.ok(contact.expected>0);
+    assert.deepEqual(contact,{move:'pass',ammo:'fireball',volleys:1,shells:contact.expected,
+     expected:contact.expected,wins:1,injuries:0,overlap:false});
    }else if(key==='current'){
     await step(.3);assert.match((await read()).edge,/漩涡海流/);
    }else if(key==='ram'){

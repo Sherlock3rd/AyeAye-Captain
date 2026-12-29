@@ -7,6 +7,7 @@ const {min,max,abs,sin,cos,sqrt,exp}=Math;
 const clamp=n=>max(0,min(1,n));
 // Separate the three physical cuts. The top row is centred on the gun
 // ports, the middle lip normally stays dry and the bottom row admits water.
+const danger=.64,criticalSeconds=1.2;
 const sections=[148,226,304,382,460], heights=[-16,waves.waterline+14,waves.waterline-1], radii=[13,9,6];
 function modulesFor(beam){
   const result=[];
@@ -145,8 +146,8 @@ function create(beam){
     f.draft+=k*(f.total*(41+34*f.total)-f.draft);
     f.list+=k*(.24*Math.tanh(heel*1.65)-f.list);
     f.trim+=k*(-.089*Math.tanh(trim*.72)-f.trim);
-    f.critical=f.total>=.64?f.critical+dt:0;
-    if(f.critical>=1.2){
+    f.critical=f.total>=danger?f.critical+dt:0;
+    if(f.critical>=criticalSeconds){
       f.sinking=true;f.capsize=f.list<0?-1:1;
       // The gun deck and raised quarterdeck sit at different heights on
       // the two models. Both admit water through the same immersion test.
@@ -171,6 +172,6 @@ function create(beam){
   }
   return {modules,state,update,reset,ingress,syncSurface,pose:sea=>pose(sea,state)};
 }
-const api={create,sampleOpening,pose,sections,heights,radii};
+const api={create,sampleOpening,pose,sections,heights,radii,danger,criticalSeconds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckFlood=api;
 })(typeof window==='undefined'?globalThis:window);
