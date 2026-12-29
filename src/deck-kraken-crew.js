@@ -100,6 +100,16 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
   };
   const c=people.sort((a,b)=>rank(a)-rank(b))[0];
   if(!c)return;
+  // Keep direction, arm number and timing for every tactical cue.
+  const personal={
+   warning:{0:'灯影全往中间打转！抓牢！',7:'舵在自己转！抓紧，船长！',11:'上面看得清，咱们在转圈！'},
+   rise:{5:'那第八声……是触手！',9:'这根会动！是触手！',11:'触手！它比我这根桅杆还高！'},
+   lift:{6:'离水了！都抓紧身边的人！',7:'舵空了！抱住桅杆，快！'},
+   tear:{6:'龙骨断了！弃船，我最后走！',13:'船裂了！两人一组跳！'},
+   stations:{6:'铁鸥，白浪！两舷都给我架炮！',13:'两舷就位！谁落下了，喊我！'},
+   retreat:{6:'它松手了！让我听见你们的声音！',13:'松开了！从船头开始报数！'}
+  };
+  text=personal[kind]?.[c.id]||text;
   const msg={id:c.id,name:c.name,kind,text,arm:arm?.id,at:k.elapsed,until:k.elapsed+duration};
   state.current=msg;state.calls.push(msg);next=k.elapsed+Math.min(duration,1.65);
  }
@@ -108,13 +118,13 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
   phase=k.phase;
   if(state.current?.until<=k.elapsed)state.current=null;
   if(changed){
-   if(phase==='warning')return call('warning','海面在转！抓紧缆绳！',2.15,['navigator','lookout','helmsman']);
-   if(phase==='rise')return call('rise','那不是礁石……是触手！',1.85,['lookout','sailor','rigger']);
-   if(phase==='lift')return call('lift','船离水了！抱住桅杆！',2.2,['helmsman','captain']);
-   if(phase==='tear')return call('tear','龙骨断了！快跳船！',1.5,['captain','boatswain']);
-   if(phase==='retreat')return call('retreat','它松开了！快清点人数！',2.4,['boatswain','captain']);
+   if(phase==='warning')return call('warning','水往中间打转！抓住绳子！',2.15,['navigator','lookout','helmsman']);
+   if(phase==='rise')return call('rise','礁石抬起来了……触手！',1.85,['lookout','sailor','rigger']);
+   if(phase==='lift')return call('lift','船底都露了！快抱紧桅杆！',2.2,['helmsman','captain']);
+   if(phase==='tear')return call('tear','龙骨裂开了！跳，快！',1.5,['captain','boatswain']);
+   if(phase==='retreat')return call('retreat','松开了！看看身边少没少人！',2.4,['boatswain','captain']);
   }
-  if(phase==='warning'&&k.time>=2.15&&!state.current)return call('stations','两舷炮手，快就位！',1.85,['captain','boatswain']);
+  if(phase==='warning'&&k.time>=2.15&&!state.current)return call('stations','两舷架炮！别让它缠上！',1.85,['captain','boatswain']);
   if(phase!=='fight')return;
   const strikesNow=k.strikes.length,blocksNow=k.intercepts?.length||0;
   const wave=k.strikes.slice(strikes),hit=wave.find(e=>e.kind==='pierce')||wave[0];
@@ -123,16 +133,16 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
   if(hit){
    const pierce=hit.kind==='pierce';
    const deck=wave.find(e=>e.kind==='deck');
-   const text=pierce&&deck?side(deck)+'挨砸，'+side(hit)+'进水了！':side(hit)+(pierce?'穿了！水正往里灌！':'甲板挨砸了！趴下！');
+   const text=pierce&&deck?side(deck)+'挨了一记，'+side(hit)+'进水了！':side(hit)+(pierce?'扎穿了！拿板来堵！':'砸到甲板了！伏低！');
    return call(pierce?'breach':'strike',text,1.98,
     pierce?['carpenter','engineer','boatswain']:['sailor','guard','rigger'],k.arms[hit.arm]);
   }
-  if(cutoff)return call('intercept',number(k.arms[cutoff.arm])+'缩回去了！打得好！',1.7,['guard','loader','boatswain'],k.arms[cutoff.arm]);
+  if(cutoff)return call('intercept',number(k.arms[cutoff.arm])+'松了！这炮算谁的？',1.7,['guard','loader','boatswain'],k.arms[cutoff.arm]);
   if(state.current&&special.has(state.current.kind)&&k.elapsed<next)return;
   const selected=k.arms[k.selected],incoming=threats();
   if(selected?.hp&&selection!==selected.id){
    selection=selected.id;
-   return call('aim','收到！瞄准'+side(selected)+number(selected)+'！',1.6,['guard','loader','boatswain'],selected);
+   return call('aim','我盯上了，'+side(selected)+number(selected)+'！',1.6,['guard','loader','boatswain'],selected);
   }
   if(!selected?.hp)selection=null;
   const threat=incoming.find(a=>a.swing.kind==='pierce')||incoming[0];
@@ -140,18 +150,18 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
    const key=threat.id+'/'+threat.swing.at;
    if(warning!==key&&k.elapsed>=next){
     warning=key;
-    return call('danger',side(threat)+number(threat)+(threat.swing.kind==='pierce'?'要扎船底了！':'要砸下来了！'),1.8,['lookout','rigger','sailor','navigator'],threat);
+    return call('danger',side(threat)+number(threat)+(threat.swing.kind==='pierce'?'往船底钻了！':'扬起来了！当心砸！'),1.8,['lookout','rigger','sailor','navigator'],threat);
    }
   }
   if(k.elapsed<next)return;
   const shot=k.lastFire;
   if(shot&&shot!==fire&&k.clock-shot.at<1){
-   fire=shot;return call('fire',side(k.arms[shot.arm])+'开火！快装下一发！',1.7,['loader','guard'],k.arms[shot.arm]);
+   fire=shot;return call('fire',side(k.arms[shot.arm])+'开炮了！下一发递来！',1.7,['loader','guard'],k.arms[shot.arm]);
   }
   if(!state.current&&(!state.calls.length||k.elapsed-state.calls.at(-1).at>3.6)){
-   if(k.remaining<10)return call('panic','船身撑不住了！快！',2,['helmsman','sailor']);
-   if(!k.hitCount)return call('panic','它缠住我们了！快开炮！',2,['sailor','guard']);
-   return call('panic','手别抖，稳住炮口！',2,['boatswain','guard']);
+   if(k.remaining<10)return call('panic','船在裂！再快一点！',2,['helmsman','sailor']);
+   if(!k.hitCount)return call('panic','越缠越紧了，开炮啊！',2,['sailor','guard']);
+   return call('panic','别看那只眼，盯着炮口！',2,['boatswain','guard']);
   }
  }
  function update(dt){

@@ -1,16 +1,103 @@
 (function(root){
 'use strict';
-// Each position has a recognizable voice and a separate approach call.
+// Rows follow crew ids. A call is picked only after the original combat
+// scheduler has a free speech slot and an exposed, able speaker.
+const roles=['炮长','装药手','老炮手','新兵','索手','弹药手','救火手','木匠'];
+const stages=['approach','aim','load','boarding-walk','boarding'];
 const voices=[
- ['炮长','炮组归位，等我点火！','炮口压低，打她的腰！','压实了，别给我留哑炮！','守桥头，别放一个上来！'],
- ['装药手','借道！火药怕碰！','火门清了，就等你一句！','药包送到底，火星离远点！','药箱先锁，刀给我！'],
- ['老炮手','让老骨头过去！','我等她从浪尖下来。','这门老炮吃得可真多。','来，尝尝老子的刀背！'],
- ['新兵','给我留个炮位！','我、我瞄住黑旗了！','药、弹、推杆……没漏吧？','别挤，我可不想下海！'],
- ['索手','先松炮索，我来牵！','扣紧炮索，等她露舷！','绳圈里那只脚，挪开！','钩索一咬，谁也别想跑！'],
- ['弹药手','铁丸来了，给我让条道！','稳住炮架，我盯弹着！','炮子管够，别省着！','把弹箱推过来堵路！'],
- ['救火手','火桶边上给我留条路！','火绳有我盯着。','先备湿布，再碰火药！','别让他们碰火药！'],
- ['木匠','谁又把炮轮撞裂了？','炮床稳着，放心打！','楔块给我，别让炮倒走！','想过跳板？问我这把斧！']
-];
+`
+到炮位！小的跟着老的。|看船身！别追那面旗！|装好了挨个报给我！|跳板口集合！我先上！|背靠背！守住这头！
+当心药包，借个道！|我等你喊，别催我先点。|我数着呢，别塞第二包！|收好火药，我去守跳板！|先护住药箱，刀给我！
+给这把老腰挪条道。|浪一落，正好。瞧着啊。|别急，咱俩头一回也慢。|来，跟着我踩这几块板。|小的，后背交给我！
+这门归我？好、好！|我瞧见他们船长了！|刚数到哪儿了？我再数一遍。|等等，刀鞘还没拔掉！|师父！这回我没闭眼！
+给炮绳留条缝！|我盯着炮索，大胆瞄！|往里拉，哎，别压我手！|索头在我手里，跟上！|谁砍我的绳，我跟谁急！
+让让！这兜铁球没长眼！|炮口挪点，我看不见落点！|最后一排先别动，我得数！|别搬弹箱了，跟我去堵人！|把他们挡在弹箱外头！
+水桶搁这儿，都绕开走！|火绳离我这桶水远点。|湿布接着！别又燎了眉毛！|桶放下了，我也去守！|别过来！我手里可有桶！
+我来瞧瞧谁又踹了炮轮。|炮床没晃，瞄不准别赖我。|先把轮子卡牢，我刚修好！|让让，我带斧子去桥头！|拿我补的板子挡刀？！
+`,
+`
+各回各位！别让我再点名！|别瞄海鸟！压低些！|装好了再叫，听见没？|守跳板的，跟我走！|护着后面的人！别挤！
+我手里这包可怕火！|炮长，我这头等你的信儿。|你递药，我来推。别抢。|扣上箱盖，抄家伙！|火药在后头呢，退不得！
+这门炮比你岁数大，轻点。|见着舷窗再打，不差这一眨眼。|我来推。小的，歇口气。|我先去试试那桥结不结实。|手抖什么？我在呢！
+老规矩是……站哪边来着？|师父，是那条白线吗？|药包进去了！这回没洒！|我跟上了！您慢点儿！|我也能挡了！看我这刀！
+解绳的来这头！|索扣压住了，让它响吧！|拽这头，别踩那头！|等我拽住跳板再走！|绳子别放！桥上还有人！
+我在送弹！别把路占了！|我倒要看看这发值不值。|哎，谁拿走我脚边那发了？|弹先搁着，我去挡一阵！|来，猜猜这箱子有多重！
+炮位边上别堆引火的！|火门有人照看，专心瞄！|上回烧掉的袖子还没补呢！|带桶过去，兴许用得上。|当心脚底！我刚洒了水！
+我那块垫木谁借走了？|架子我撑着，你看准再打。|这门炮一响，就得换俩轮。|桥头缺人？锤子也算一把！|别剁桥！我的脚也在上头！
+`];
+const bones=[
+`
+按老规矩点名！一副骨头只答一次！|瞄船！别挑你生前的仇人！|拿铁弹！谁又把头塞进去了？|到桥头去！胳膊腿儿带齐！|守住这条船！底下太冷了！
+把火药递来！别从我肋骨缝里塞！|我这儿干了，你瞄吧！|药包漏了？哦，是我漏了。|收药箱！别让活人碰！|别砍我手！上回找了半年！
+又到这门炮了，老伙计。|我生前等浪落，现在也等。|学着点，指头得留在外头。|我带路。桥下那条路走腻了。|跟着我！断一根还能接上！
+师父，我的炮位还留着啊？|瞄准了！两只眼窝都对着呢！|师父，刚掉进去的是我的手指吗？|我来啦！谁帮我扣一下下巴？|我上来了！师父你看见没！
+别拿我脊梁当绳梯！|绳结锁住了，比我关节还紧。|索头别穿我身子，解不开！|去桥头！绳子拴腰……算了。|砍绳的！把我的手还来！
+抱紧铁弹！肋骨漏得慌！|这距离，我那颗头都扔得到。|圆的是弹，带牙的放回去！|弹先放下，去抢块干甲板！|我不回海底去数炮弹了！
+我去看火！谁身上还有海水？|点火时躲开我的胡子……哦。|先抖干净，骨头里还藏着水。|让我去！桶套头上还能挡刀！|那是我的桶，拿你自己的头挡！
+让个道！先修炮，后接腿！|炮架补好了，比我这腰直。|装弹慢些！这炮跟我同岁。|去桥头看看，谁的腿又卡了？|想拆船？先过我这把锯！
+`,
+`
+都到炮位！缺胳膊的两人一组！|等他们转身，别光顾着笑！|快点装！咱们没一辈子……有倒是有。|去守桥！别叫人踩散了！|别追！回头捡齐自己！
+药箱借过，这次得保持干燥！|我等口令，反正等得起。|装实点！上回泡了三十年！|我去守桥。箱盖谁扣上？|刀收着点！那是我仅剩的手！
+老炮还在，炮台倒换了几回。|瞄低些。上回听我的就不至于了。|手伸进去几个，出来也得几个。|小的，桥滑，抓我这根骨头。|过了一百年，还用这招啊？
+我第一次……死后第一次上炮位！|那艘船上有人冲我挥手！|我记得下一步！别提醒我！|师父，等我把腿换个边！|谁说新来的没骨气！
+把绳子从我眼窝里抽出来！|炮索归我，眼神归你！|打个死结。笑什么？|我把桥系紧，你们先别散架！|脚下是缆绳，别连我一块儿砍！
+有牙印的那颗别推走！|水花起多高，我就记多高。|数少了一颗，谁拿去当脑袋了？|往桥边去，弹箱给我留着！|别挤！你们踩着我半个脚了！
+刚晒干的桶又要上工了。|瞄稳点，火星我来盯。|药渣掸掉！我这骨头怕烤。|我也去，谁敢再把我踹下去？|活的别乱扔火把！
+腿借我撑一下炮架！|瞄准点，我不想白钉这一回。|先卡住轮子！别再拿我的腿垫！|让我先过，我比这桥结实。|别拿我的骨头补跳板！
+`];
+function parseRows(page){
+ return page.trim().split('\n').map(row=>Object.fromEntries(row.split('|').map((line,i)=>[stages[i],line])));
+}
+const crews=[voices.map(parseRows),bones.map(parseRows)];
+// These jobs can be reassigned. Use the actual patient or damaged part.
+const support={
+ 'medic-walk':['谁在叫我？我带药来了！','把路让出来，先让我看伤！','先别动他！我这就到！'],
+ medic:['按住这儿。疼就掐我。','先欠我一杯，活着回来还。','看着我，慢点喘。'],
+ 'musket-walk':['给火枪留个空！','提枪的往舷边来！','我带枪去盯着跳板！'],
+ musket:['别探头！我替你盯着。','看准再打，别伤了自己人。','我守着这道缝，谁也别露头。'],
+ 'fire-walk':['我去抢火，路给我腾开！','桶递来！火要跑了！','着火的地方我去！'],
+ fire:['往底下泼！别光泼我！','这头我压着，再来桶水！','还有火星，给我块湿布！'],
+ 'patch-walk':['我去堵漏！把干木头给我！','谁空着手，帮我拿块板！','靴子里有水！找破口去！'],
+ patch:['拿肩顶住，手给我腾出来！','别撒手，钉子还差两颗！','都按稳，水在往外顶！'],
+ 'pump-walk':['泵在哪儿？我去搭手！','水都漫上来了，去开泵！','让我过去，泵那儿缺人！'],
+ pump:['接着压！换手别停！','我一松手你就接，排水！','又灌进来了！把泵压到底！'],
+ 'repair-walk':['锤子在我这儿！我去修！','拿上铜箍，跟我来！','木头裂了，我去补！'],
+ rudder:['给我托住舵链，上箍了！','别急着转！舵轴还差一锤！','先扶正舵，我来套链！'],
+ repair:['扛住桅杆，我来打楔！','缆绳绷紧！别让桅杆倒了！','再抱会儿桅杆，我下钉！']
+};
+const drowned={
+ 'medic-walk':['散了的先别动！我来拼！','谁少了根骨头？我这儿有！','别踩，底下躺着咱们的人！'],
+ medic:['还认得我不？下巴给你安回去。','别笑，骨头接歪了又得拆。','躺好！这回我照我自己给你装。'],
+ 'musket-walk':['带上枪去舷边！指头也带上！','把枪捡上，牙掉了回头找！','给我把枪，我去舷边守着！'],
+ musket:['别晃，我拿你肩骨架下枪。','手指够用，枪也能响。','瞄稳了，别拿自己人试枪。'],
+ 'fire-walk':['哪个骨头冒烟了？水来！','快拿桶！我这把老骨头怕火！','糟糕，船上要有骨灰了！'],
+ fire:['泼准点！我昨天才晾干！','把火压下去！别烧了我的脚！','还冒烟呢，桶底给我翻过来！'],
+ 'patch-walk':['漏了！我可不想又沉回去！','谁拆船补的腿？还我块板！','带板子来！底下在漏水！'],
+ patch:['按住板子！别把我手也钉了！','钉船！我这把骨头经不起敲！','把缝封死，海底那帮人认识我！'],
+ 'pump-walk':['我去开泵！刚跟海底告完别！','让让，膝盖里进水了！得抽！','泵在那头！爬也得爬过去！'],
+ pump:['骨头缝里都进水了！接着压！','抽出去！我不想再见那条鱼！','一起压！下面没给咱们留床！'],
+ 'repair-walk':['拿锤来！这回修船不接骨！','我去修！别拿我当木料！','把手借我！我得带上两把锤！'],
+ rudder:['把舵扶正！我的手别卷进去！','舵链卡了，谁的肋骨在里面？','我来套舵链，脚趾头先拿开！'],
+ repair:['顶住桅杆！别拿我的腿当楔子！','补桅杆要木头，不要骨头！','桅座还得敲两下，手先数好！']
+};
+const voiceTurns=new WeakMap();
+function voice(f,p,stage,job){
+ const undead=f.kind==='skeleton',key=stage==='repair'&&job?.id==='rudder'?'rudder':stage;
+ let counts=voiceTurns.get(p);
+ if(!counts){counts=Object.create(null);voiceTurns.set(p,counts)}
+ const n=counts[key]||0;
+ counts[key]=n+1;
+ const special=crews[Number(undead)][n%2][p.id][key];
+ if(special)return special;
+ if(key==='medic'&&roles[job?.id]&&n%3===0){
+  if(p.id===2&&job.id===3)return undead?'小的，腿没丢！在我手上呢。':'小的，跟着我喘。学过的，记得吗？';
+  if(p.id===3&&job.id===2)return undead?'师父，这回换我把您拼回去。':'师父，您教过我的。让我来！';
+  return roles[job.id]+'，'+(undead?'别急着散架，我给你接。':'看着我，先把血止住。');
+ }
+ const pool=(undead?drowned:support)[key];
+ return pool[(n+p.id)%pool.length];
+}
 const Control=root.DeckDamageControl||(typeof require==='function'&&require('./deck-damage-control.js'));
 // The standalone bundle installs DeckGuns after this module.
 const weapons=()=>root.DeckGuns||require('./deck-guns.js');
@@ -19,7 +106,7 @@ function create(){
  return Array.from({length:8},(_,i)=>{
   // Lower crews start in their own compartment, inside the gun ports.
   const gun=weapons().enemyGun(i,1),deck=gun?.deck??0;
-  return {id:i,role:voices[i][0],profession:i===7?'carpenter':'sailor',hp:100,dead:false,deck,
+  return {id:i,role:roles[i],profession:i===7?'carpenter':'sailor',hp:100,dead:false,deck,
    x:deck?gun.enemy*.75:-110+i*29,z:gun?(deck?-7:10):i%2?18:-18,
    action:gun?'前往炮位':'准备弹药',node:'attack',work:0,moving:false,attacks:0};
  });
@@ -149,20 +236,7 @@ function update(crew,f,d,dt,systems){
   if(stage!==p.voiceStage){p.voiceStage=stage;p.spoken=false}
   if(f.speech?.id===p.id&&f.speech.stage!==stage)f.speech.ttl=0;
   if(!p.deck&&d.phase!=='rising'&&!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
-   const v=voices[p.id],lines={approach:v[1],aim:v[2],load:v[3],boarding:v[4],
-    'medic-walk':'让开，我去救人！',medic:'按住这里，我来包扎！',
-    'musket-walk':'火枪手，到舷边！',musket:'等他们露头再打！',
-    'boarding-walk':'跳板那头有刀，跟紧我！','fire-walk':p.id===6?'火桶让路！':'我去截火，守住舱口！',
-    fire:p.id===6?'水往火根泼！':'湿毯给我，别烧穿船板！',
-    'patch-walk':'船壳破了！把木楔递过来！',patch:'扶住补板，别松手！',
-    'pump-walk':'舱底进水，快去开泵！',pump:'再使把劲，把水排出去！',
-    'repair-walk':'让开，木匠带楔子来了！',repair:job?.id==='rudder'?'压住舵链，我上铜箍！':'桅座给我顶住，落锤了！'};
-   if(f.kind==='skeleton')Object.assign(lines,{
-    approach:'捡好下巴，各就炮位！',aim:'等浪头过去，瞄水线！',load:'装铁弹！别把指骨塞进去。',
-    boarding:'把他们赶回去！',patch:'快钉上！我可刚从海底回来。',
-    pump:'骨头缝里全是水！',fire:'快！别烧了我的腿！'
-   });
-   f.speech={id:p.id,stage,text:lines[stage],ttl:4};p.spoken=true;f.nextVoice=f.voiceClock+5;
+   f.speech={id:p.id,stage,text:voice(f,p,stage,job),ttl:4};p.spoken=true;f.nextVoice=f.voiceClock+5;
   }
   p.progress=0;
   if(!p.moving){
@@ -190,5 +264,5 @@ function update(crew,f,d,dt,systems){
  for(const p of crew)if(p.node==='medic'&&!p.moving&&p.objective?.injured)p.objective.action='正在包扎';
  for(const p of Object.values(f.gear))p.delay=Math.max(0,p.delay-dt);
 }
-const api={create,update,hurt,splinters};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckEnemyCrew=api;
+const api={create,update,hurt,splinters,voice};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckEnemyCrew=api;
 })(typeof window==='undefined'?globalThis:window);

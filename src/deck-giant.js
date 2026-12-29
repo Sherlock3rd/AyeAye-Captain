@@ -151,7 +151,7 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
   const a=k.attack;
   if(!firing()||a?.result!=='closing'||k.ammo===a.ammo||a.locked)return;
   if(k.call?.want===a.ammo)return;
-  const text={pass:'船长！它要横撞，换燃烧弹！',rush:'船长！当心扑咬，换实心弹！',tail:'船长！它要甩尾，换链弹！'};
+  const text={pass:'船长，横着撞过来了！燃烧弹！',rush:'船长，冲着咱们咬来了！实心弹！',tail:'船长，看那尾巴！快上链弹！'};
   call(a.ammo,text[a.phase],2.16,a.ammo);
  }
  function beginAttack(move){
@@ -162,7 +162,7 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
    lockAt:k.elapsed+choiceSeconds,locked:false,volley:null,result:'closing'};
   k.attacks.push(a);
   phase(move==='rush'?'leap':move);warn();
-  if(!k.call)call('incoming',tell[move]+'！'+rounds[a.ammo].name+'准备！',1.84);
+  if(!k.call)call('incoming',tell[move]+'！递'+rounds[a.ammo].name+'来！',1.84);
  }
  function lock(){
   const a=k.attack;
@@ -181,7 +181,7 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
   k.front=beginFront(s);
   waves.length=0;k.pulsePhase=0;k.lastTail=-1;k.spine=[];k.trace=[];k.bend=Array(9).fill(0);
   prepare('pass');
-  phase('stalk');sea();call('sight','船长！船尾有条巨鲨！',2.33);return true;
+  phase('stalk');sea();call('sight','船长，船尾那座山……是巨鲨！',2.33);return true;
  }
  function finish(result){
   if(result!=='defeated')motion.setSail(k.sailOrder);
@@ -612,7 +612,7 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
   // A full-sail order never cancels a leap in mid-air or its landing wave.
   if(k.attack?.result==='closing')k.attack.result='evaded';
   if(k.phase!=='leap')pursue();
-  call('pursuit','船长！它追上来了，准备挨撞！');return true;
+  call('pursuit','追上来了！船长，抓牢，要撞了！');return true;
  }
  function overwhelm(){
   if(!k.active||['founder','lost'].includes(k.phase)||k.run?.hit)return false;
@@ -760,13 +760,13 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
   if(k.run?.hit){
    const age=k.elapsed-k.run.hit.elapsed;
    if(age>=.54&&!k.run.celebrating){
-    k.run.celebrating=true;call('victory','船长！咱们干掉它了！',1.48);
+    k.run.celebrating=true;call('victory','船长！咱们真把它打趴了！',1.48);
    }
    if(age>=1.98&&!k.run.cheered){
-    k.run.cheered=true;call('cheer','好啊！',1.84);
+    k.run.cheered=true;call('cheer','赢啦！都还在吧？',1.84);
    }
    if(age>=3.86&&!k.run.resumed){
-    k.run.resumed=true;call('onward','前方畅通，满帆前进！',2.49);
+    k.run.resumed=true;call('onward','船长，路让出来了。满帆走！',2.49);
    }
   }
   if(k.phase==='evade'){
@@ -779,7 +779,7 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
    }
    return;
   }
-  if(k.phase==='clear'&&k.time>=1.35&&k.time-dt<1.35)call('clear','船长！甩开它了！',1.6);
+  if(k.phase==='clear'&&k.time>=1.35&&k.time-dt<1.35)call('clear','船长，甩掉了！我腿还软呢。',1.6);
   shoot();
   if(k.phase==='charge'){
    const r=k.run,next=bow(s,shipPose());
@@ -806,7 +806,7 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
    case 'flinch':case 'bite':
     if(k.wins>=required)stageRam();else dive();
     break;
-   case 'roll':phase('window');call('ram','船长！趁现在，撞过去！',2.9);break;
+   case 'roll':phase('window');call('ram','船长，它翻过来了！撞上去！',2.9);break;
    case 'window':message('巨鲨又绕回来了，准备再撞','warn',3.5);dive();break;
    case 'impact':phase('sink');break;
    case 'sink':finish('defeated');break;

@@ -3,6 +3,25 @@
 'use strict';
 const G=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
 const locations=G.locations,nodes=G.layout('a').nodes,edges=G.layout('a').edges;
+// Each visitor has an ordinary and an urgent answer, plus a conversation with a local.
+const ashore=`
+灯都没灭呢，就叫咱们上船啦？ 贺岩，前面我领路！ 到这儿还会有人等末班船吗？ 你爹那条船开多久，就等多久。
+我拿了颗旧钉，这就回去。 砚青，工具先扔给我！ 借我听听这块木头的响。 你跟你师父一样，摸两下还要敲两下。
+劳驾把方子写背面，我该走啦。 铁鸥，盘子撂下！跑了！ 十六个人吃饭，得支几张桌？ 你们那张桌子，往两头再各挤一个。
+谁脚上起泡了，路上找我。 当心栈桥！摔了我还得背你！ 以前义诊棚总备着姜糖。 现在也是。走时揣两块。
+我等后头那个，没耽误吧？ 白浪，跑快点儿！ 你看见刚才那大嗓门没？ 那位也在找你。说要还你半杯酒。
+钟响第二声我就到。 隼尾，快！我听见船长在喊！ 这儿夜里也能听见回声吗？ 能。你下回晚上来，喊我一声。
+一会儿还坐一桌。 回船，快！ 窗边那桌还能坐下十六个吗？ 给你们拼好了，就缺你来。
+来了船长。还欠着酒呢，我记得。 让让！你们还得靠我掌舵！ 能先欠两壶酒吗？ 我认得你们船长。也认得你的欠条。
+我把尺寸记下就回去。 阿砾，抓紧了！咱们跑！ 有张旧桌子，我想找截木头配它。 你小时候刻了名字那张？我还认得。
+给我留根绳，我很快就到。 我先到栈桥等你们！ 这儿的绳结怎么跟我学的不一样？ 坐下，教我你的，我也教你一招。
+铁鸥走了没？我还得跟他算一炮。 铁鸥，咱俩比到船头！ 旧炮台现在谁在值更？ 你走后那口钟，就没再敲准过。
+我瞧见船长了，马上回去。 栈桥上还有人！我去喊！ 原来从岸边也看得见桅顶。 看得见。上回你挥手，我还挥回去了。
+账对完了。等我把零钱收好。 找零下回拿！先跑了！ 这回零头怎么少一个？ 你同伴拿去买糖了，给你也留了一颗。
+我压队，你们先走。 听到的往后传！跑步回船！ 交班的时候，你们也点两遍名？ 我们不点名，数桌上有几双筷子。
+白糖！要想跟来就自己飞呀！ 铜铃！快把账本夹紧！ 你们管那只海鸥叫什么？ 不知道。你一喊白糖，它倒真回头。
+我认得船头那盏灯，这就来。 星禾，看我手势！往这儿跑！ 灯塔上还缺守夜的吗？ 你想回去？那怎么老朝船上看？
+`.trim().split('\n').map(line=>line.split(' '));
 const residentNames={
  a:['米拉','老珀','伊芙','罗恩','阿灯','诺拉','阿洛'],
  b:['赛拉','铜胡子','蒂雅','赫克','守灯人','林恩','凯恩']
@@ -154,11 +173,10 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   }
   const pending=state.actors.filter(a=>sim.crew[a.id].portAway&&!sim.crew[a.id].ashore&&!rescue.state.tasks[a.id]?.injured);
   if(!urgent)onCommand('aboard');
-  state.recallSpeech=[{id:6,text:urgent?'别磨蹭了！所有人立刻跑回船上！':'收拾东西，回船集合！',start:state.clock,until:state.clock+4.5}];
-  const replies=urgent?['是，船长！这就跑！','酒杯放下了！马上到！','收到！别落下，跟我跑！','来了来了，栈桥上让一让！']:['收到，沿原路回船。','这就收拾，船上见。','告辞了，下次靠港再聊！'];
+  state.recallSpeech=[{id:6,text:urgent?'快！全员跑步回船，别落下人！':'回船啦！还有谁没跟老朋友道别？',start:state.clock,until:state.clock+4.5}];
   for(const [i,a]of pending.entries()){
    if(!urgent)reroute(a,'ship');a.kind='return';a.action=urgent?'加急召回 · 跑步登船':'召回 · 沿栈桥返船';a.wait=0;
-   if(a.id!==6){const start=state.clock+1.2+(i%4)*1.3;state.recallSpeech.push({id:a.id,text:urgent?(({crew:'酒杯放下了！马上到！',market:'东西拿齐了，这就跑！',yard:'工具收好了，马上归队！',board:'告示不看了，立刻回船！',story:'不看风景了！这就下去！'})[serviceKey(a.node)]||replies[i%replies.length]):replies[i%replies.length],start,until:start+3.5});}
+   if(a.id!==6){const start=state.clock+1.2+(i%4)*1.3;state.recallSpeech.push({id:a.id,text:ashore[a.id][urgent?1:0],start,until:start+3.5});}
   }
   return true;
  }
@@ -284,7 +302,7 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   for(const a of state.residents){if(a.welcome){welcomeWalk(a,dt);continue;}if(a.path.length){walk(a,dt);continue;}if(a.stationary||a.welcome)continue;else if(state.talking!==a.id){a.wait-=dt;if(a.wait<=0){const spots=['dock','square','market','crew','board'].filter(k=>k!==a.node);assign(a,spots[Math.floor(random(a)*spots.length)]);}}}
   state.conversations=state.conversations.filter(c=>c.until>state.clock);state.socialWait-=dt;
   if(!root.DeckDemo?.fte?.active()&&!state.recalling&&state.socialWait<=0){state.socialWait=7;const visitor=state.actors.find(a=>a.id!==6&&(a.socialAt||0)<=state.clock&&sim.crew[a.id].portAway&&!a.moving&&!state.conversations.some(c=>c.a===a.id||c.b===a.id)&&state.residents.some(r=>!r.moving&&Math.hypot(r.x-a.x,r.z-a.z)<65));
-   if(visitor){const r=state.residents.find(r=>!r.moving&&Math.hypot(r.x-visitor.x,r.z-visitor.z)<65),key=serviceKey(visitor.node),lines=({market:['老板，淡水和鲜果还够吗？','够的，上船前记得清点补给。'],crew:['这一趟风浪可真不小。','坐下来歇歇，热汤刚端上桌。'],board:['今天有什么适合我们的委托？','新告示在桌上，先看看航程。'],yard:['这块船板要顺着纹理修吗？','对，补缝之前先量好尺寸。'],story:['昨晚的灯火隔着雾也看得见。','我会一直守着灯塔，放心出海。']})[key]||['你们刚靠港？一路辛苦了。','多谢，等船长办完事再出航。'];visitor.socialAt=state.clock+35;visitor.heading=Math.atan2(r.x-visitor.x,r.z-visitor.z);r.heading=visitor.heading+Math.PI;visitor.wait=Math.max(visitor.wait,7);r.wait=Math.max(r.wait,7);state.conversations.push({a:visitor.id,b:r.id,start:state.clock,until:state.clock+6.5,lines,place:key});}
+   if(visitor){const r=state.residents.find(r=>!r.moving&&Math.hypot(r.x-visitor.x,r.z-visitor.z)<65),key=serviceKey(visitor.node),lines=ashore[visitor.id].slice(2);visitor.socialAt=state.clock+35;visitor.heading=Math.atan2(r.x-visitor.x,r.z-visitor.z);r.heading=visitor.heading+Math.PI;visitor.wait=Math.max(visitor.wait,7);r.wait=Math.max(r.wait,7);state.conversations.push({a:visitor.id,b:r.id,start:state.clock,until:state.clock+6.5,lines,place:key});}
   }
   if(state.talking!=null&&!state.talkShown){const r=state.residents.find(r=>r.id===state.talking),a=state.actors[6];if(r&&!a.moving&&!r.moving&&Math.hypot(r.x-a.x,r.z-a.z)<65){state.talkShown=true;a.heading=Math.atan2(r.x-a.x,r.z-a.z);r.heading=a.heading+Math.PI;onTalk(r);}}
   if(state.recalling&&state.actors.every(a=>!sim.crew[a.id].portAway)){state.recalling=false;state.urgent=false;state.recallSpeech=[];ports.leave();}

@@ -31,13 +31,13 @@ window.DeckFTEChase=function({scene,camera}){
   const start={north:q.muzzle.north,east:q.muzzle.east};
   e.crew[q.gunner].gunKick=.55;
   const shot={...q,id:++serial,age:0,ammo:'solid',start,y0:q.muzzle.y,result:'in-flight'};
-  window.DeckAudio?.naval('cannon',q.muzzle);state.shots.push(shot);say('开炮！把那条小船打沉！');
+  window.DeckAudio?.naval('cannon',q.muzzle);state.shots.push(shot);say(['开炮！给他们洗个脸！','再开炮！这回别打鱼了！','开炮！……谁在底下撞船？'][shot.id-1]);
  }
  const tree=[
-  node('lost-target',()=>state.elapsed>=9,()=>say('太快了！炮弹追不上……')),
+  node('lost-target',()=>state.elapsed>=9,()=>say('别追了！水下有只眼睛……')),
   node('fire',()=>firingTimes[serial]<=state.elapsed,(s,e)=>fire(s,e)),
-  node('aim',()=>[1,4,7][serial]<=state.elapsed,()=>say('瞄准船尾！别让他们跑了！')),
-  node('pursue',()=>true,()=>say('追上去！今天就干掉他们！'))
+  node('aim',()=>[1,4,7][serial]<=state.elapsed,()=>say(['瞄船尾！两个人里谁在掌舵？','新来的，瞄船尾，往前让点！','瞄准船尾！这浪怎么还会拐弯？'][serial])),
+  node('pursue',()=>true,()=>say('追！就俩人，还能跑得过咱们？'))
  ];
  function start(s,e){
   Object.assign(state,{active:true,elapsed:0,startRange:Math.hypot(s.north-e.north,s.east-e.east),startSpeed:s.speed,peakSpeed:s.speed,phase:''});
