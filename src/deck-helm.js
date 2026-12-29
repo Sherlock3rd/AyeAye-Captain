@@ -24,7 +24,7 @@ function create(sim,say=()=>{}){
     if(walkAway&&s.engaged)sim.order(captain.id,-1,118,0);
     s.engaged=s.approaching=false;
   }
-  function exchange(dt){
+  function exchange(dt,sea){
     if(locked&&distance()>11)locked=false;
     if(s.engaged&&(distance()>.001||captain.moving))release(false);
     if(s.approaching&&captain.path.length){
@@ -32,7 +32,8 @@ function create(sim,say=()=>{}){
       if(goal.deck!==-1||goal.x!==wheel.x||goal.z!==wheel.z)s.approaching=false;
     }
     if(!locked&&!s.engaged&&!s.approaching&&distance()<=10&&!captain.path.length)approach();
-    const yieldWheel=s.engaged||distance()<=10||s.approaching&&distance()<26;
+    const clearingRail=sea.fteOcean&&sea.fteStage==='rail'&&captain.x<wheel.x+36;
+    const yieldWheel=clearingRail||s.engaged||distance()<=10||s.approaching&&distance()<26;
     // Step aft along the same planks. No teleport when the watch changes.
     const gap=(yieldWheel?96:wheel.x)-mate.x;
     mate.moving=abs(gap)>.001;
@@ -61,7 +62,7 @@ function create(sim,say=()=>{}){
       s.owner=null;s.rudder=s.rate=0;s.course=s.heading;
       return 0;
     }
-    exchange(dt);
+    exchange(dt,sea);
     if(s.owner===7&&Number.isFinite(bearing)){
       coast=false;
       s.course=norm(bearing);

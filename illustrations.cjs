@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const story={
-  escapeCG:{key:'escape',title:'黑帆之下',alt:'船长和吉布斯驾着小船冲出暴雨，向晨潮港的灯火驶去。'},
+  escapeCG:{key:'escape',title:'黑帆之下',alt:'克拉肯撕断了黑帆船，船长指向晨潮港的灯塔，吉布斯掌舵冲过风浪。'},
   giftCG:{key:'gift',title:'老位置还空着',alt:'在水手酒馆，伊芙把盖着火漆的船籍交还给船长。'},
   transferCG:{key:'transfer',title:'把航程搬上新船',alt:'船长和吉布斯搬起行李箱，准备登上隔壁泊位的旗舰。'},
   nemesisCG:{key:'nemesis',title:'Nemesis · 交到你手里',alt:'晨光照亮了泊在港内的三桅旗舰，金色船首像迎向海面。'},
@@ -18,12 +18,17 @@ const cast={
   8:'carpenter',9:'rigger',10:'veteran',11:'lookout',12:'loader',13:'boatswain',14:'sailor',15:'marksman',
   100:'commissioner',101:'merchant',102:'eve',103:'shipwright',104:'keeper',105:'islander',106:'docker'
 };
-const originals={captain:'captain-v035',helm:'helm-v035',eve:'eve-v040'};
+const originals={captain:'captain-v035',helm:'helm-v035',eve:'eve-v040',captainStorm:'captain-squall',helmStorm:'helm-squall'};
+const scenes={galley:'galley-v052',deck:'deck-squall',escape:'escape-squall',escapePortrait:'escape-squall-portrait'};
 function image(key){
-  const file=path.join(__dirname,'assets',originals[key]?'characters/'+originals[key]+'.webp':'illustrations/'+key+(key==='galley'?'-v052.webp':key==='deck'?'-v051.webp':'-v049.webp'));
+  const stem=originals[key]?'characters/'+originals[key]:'illustrations/'+(scenes[key]||key+'-v049');
+  const file=path.join(__dirname,'assets',stem+'.webp');
   return 'data:image/webp;base64,'+fs.readFileSync(file).toString('base64');
 }
 function plates(){
-  return Object.fromEntries(Object.entries(story).map(([id,{key,...info}])=>[id,{...info,src:image(key)}]));
+  const plates=Object.fromEntries(Object.entries(story).map(([id,{key,...info}])=>[id,{...info,src:image(key)}]));
+  plates.escapeCG.portraitSrc=image('escapePortrait');
+  plates.escapeCG.portraitMedia='(max-aspect-ratio: 9/10)';
+  return plates;
 }
 module.exports={story,places,vessels,cast,image,plates};

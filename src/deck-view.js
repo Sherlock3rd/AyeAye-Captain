@@ -179,7 +179,12 @@ const feet=p=>{
   const v=new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
   if(motion.state.shipId!=='cutter2')return v;
   cutter.point(v);
-  if(p.id===7&&p.deck===-1)v.z+=23*clamp((118-p.x)/22,0,1);
+  if(p.id===7&&p.deck===-1){
+    const offWheel=clamp((118-p.x)/22,0,1);
+    // On the two-man cutter Gibbs waits aft, clear of the path to the rail.
+    if(motion.state.fteOcean){v.x-=10*offWheel;v.z+=4*offWheel;}
+    else v.z+=23*offWheel;
+  }
   return v;
 };
 const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
@@ -447,7 +452,7 @@ function cameraFrame(dt,snap){
     framing={x:310,y:8,z:0,fit:Math.max(.25,Math.min(spaceX/304,spaceY/251)),dx:0,dy:7};
   }
   if(motion.state.fteOcean){
-    const beat=motion.state.fteStage,quiet=['joke','rail','chat'].includes(beat),chase=!quiet&&!['intro','helm','handover'].includes(beat),portrait=w<700;
+    const beat=motion.state.fteStage,quiet=['rail','chat'].includes(beat),chase=!quiet&&!['intro','helm','handover'].includes(beat),portrait=w<700;
     framing={x:chase?150:305,y:chase?-8:3,z:chase?45:22,
       fit:Math.min((w-(portrait?30:helmOpen?280:100))/(chase?1100:338),Math.max(h*.48,h-280)/(chase?650:292)),
       dx:portrait?0:helmOpen?80:0,dy:portrait&&helmOpen?-120:chase?25:-13};
@@ -581,7 +586,9 @@ function toggleHelm(){
   keys.clear();command.clear();
   if(steering.engaged||steering.approaching){
     const cancel=steering.approaching;
-    helm.release();DeckAudio.command('handover');
+    if(motion.state.fteOcean){if(!fte.handover())return;}
+    else helm.release();
+    DeckAudio.command('handover');
     flash(cancel?'已取消前往舵轮':combat.tactic?'交还舵手 · 恢复'+DeckOrders.labels[combat.tactic]:'交还舵手 · 保持新航向');
   }else{
     select(captain.id,true);
@@ -806,7 +813,7 @@ function frame(dt,snap=false){
   bridge.draw(step);
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   krakenView.cameraFrame(w,h);
-  const cameraOwner=kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['joke','rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
+  const cameraOwner=kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
   camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
   diveLadder.align(dive.state,camera,w,h,project);
@@ -1026,6 +1033,9 @@ function stationDraw(){interactions.draw()}
 function drawSpeech(){
  scene.updateMatrixWorld(true);
  const entries=talk.visible.flatMap(e=>{
+  // A moving bubble can cover Gibbs as he returns to the wheel. Use the
+  // existing FTE subtitle for this line, then resume anchored dialogue.
+  if(motion.state.fteStage==='rail'&&e.kind==='passage')return [];
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
   return [{...e,key:'crew-'+e.id,head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,

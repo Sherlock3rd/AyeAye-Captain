@@ -207,6 +207,16 @@ function create(roster, clearance,{capstan=false}={}) {
     if(c.id!==6&&privateRoom(deck,x,z))return null;
     if (c === captain) {steered = false;if(!options.autonomous)c.inputSerial=(c.inputSerial||0)+1;}
     c.ordered = true;c.autonomousOrder=!!options.autonomous;
+    // The cutter helm and rail share one open deck. Going via the flagship's
+    // cabin and stairs would take the captain back through the wheel.
+    if(options.cutterRail&&c===captain&&deck===0&&c.deck===-1){
+      // Only the flagship has a ladder opening at x=210. The cutter
+      // renderer applies the actual hull clearance at the rail.
+      const target=point(deck,x,z);
+      c.deck=deck;c.y=target.y;
+      c.path=[point(deck,135,0),point(deck,179,6),target];
+      facing(c);return target;
+    }
     if(options.berth){const target=reachable(deck,x,z);c.path=route(c,target,capstan);facing(c);return target;}
     return send(c,deck,x,z);
   }

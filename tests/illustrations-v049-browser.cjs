@@ -37,17 +37,21 @@ async function checkGame(page){
   for(const [key,url] of Object.entries(DeckPortArt))await examine(key,url);
   for(const [key,url] of Object.entries(DeckShipImages))await examine(key,url);
   for(const [id,key] of Object.entries(DeckCast))await examine(+id,DeckCharacterArt.urls[key],true);
+  for(const key of ['captainStorm','helmStorm'])await examine(key,DeckCharacterArt.urls[key],true);
+  await examine('escapePortrait',DeckCinematicArt.escapeCG.portraitSrc);
   return {pictures,crew:DeckDemo.sim.crew.map(p=>p.id),ids:Object.keys(DeckCast).map(Number)};
  });
  assert.deepEqual(results.crew,Array.from({length:16},(_,i)=>i));
  assert.deepEqual(results.ids,[...results.crew,100,101,102,103,104,105,106]);
  for(const p of results.pictures){
   let key;
-  if(typeof p.key==='number'){
-   key=art.cast[p.key];
+  if(typeof p.key==='number'||p.key.endsWith('Storm')){
+   key=art.cast[p.key]||p.key;
    assert.ok(p.w>=1000&&p.h>=1500&&Math.abs(p.w/p.h-2/3)<.035,JSON.stringify(p));
    if([6,7].includes(p.key))assert.ok(p.cutout,JSON.stringify(p));
    else assert.ok(p.coverage>.12&&p.coverage<.76&&!p.cutout,JSON.stringify(p));
+  }else if(p.key==='escapePortrait'){
+   key=p.key;assert.ok(p.w>=800&&p.h>=1600&&p.w/p.h<.6,JSON.stringify(p));
   }else{
    key=art.story[p.key]?.key||art.places[p.key]||art.vessels[p.key];
    assert.ok(p.w>=1280&&p.w/p.h>1.68&&p.w/p.h<1.86,JSON.stringify(p));
@@ -56,8 +60,8 @@ async function checkGame(page){
   const hash=createHash('sha256').update(Buffer.from(file.split(',')[1],'base64')).digest('hex');
   assert.equal(p.hash,hash,'wrong illustration for '+p.key);
  }
- assert.equal(results.pictures.length,40);
- assert.equal(new Set(results.pictures.map(p=>p.hash)).size,40,'no reused story or cast portraits');
+ assert.equal(results.pictures.length,43);
+ assert.equal(new Set(results.pictures.map(p=>p.hash)).size,43,'no reused story or cast portraits');
  report.pictures=results.pictures;
 }
 async function checkGallery(page){
@@ -65,7 +69,7 @@ async function checkGallery(page){
  await page.goto(guide.href,{waitUntil:'domcontentloaded',timeout:180000});
  await page.locator('#gallery').scrollIntoViewIfNeeded();
  const tiles=page.locator('.plate'),large=page.locator('#lightbox');
- assert.equal(await tiles.count(),40);
+ assert.equal(await tiles.count(),43);
  const hashes=await tiles.evaluateAll(async items=>{
   const values=[];
   for(const tile of items){
@@ -117,6 +121,8 @@ async function checkGallery(page){
    await Promise.all([...document.querySelectorAll('.portraits img')].slice(0,8).map(i=>{i.loading='eager';return i.decode()}));
   });
   if(width===1440||width===390)await shot('crew-'+width);
+  await tiles.nth(42).click();await inspect(42);await shot('squall-'+width);
+  await page.keyboard.press('Escape');await large.waitFor({state:'hidden'});
   await tiles.nth(25).click();await inspect(25);await shot('carpenter-'+width);
   await page.keyboard.press('Escape');await large.waitFor({state:'hidden'});
  }

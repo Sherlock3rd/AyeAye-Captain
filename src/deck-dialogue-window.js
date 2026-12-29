@@ -58,6 +58,13 @@ window.DeckDialogueWindow=(()=>{
        '<path d="M17 6 36 20 17 34" fill="none" stroke="#d39846" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>'+
        '<path d="M17 4 36 18" fill="none" stroke="#f4c776" stroke-width="5" stroke-linecap="round"/></svg></button>':'')+
     '</footer></div>';
+  if(o.portrait&&DeckCharacterArt.urls[o.portrait]){
+    // Scene-specific cutouts have their own alpha, unlike the normal painted sheets.
+    const face=stage.querySelector('.dialogue-actor');
+    face.style.setProperty('--art-image','var(--character-'+o.portrait+')');
+    face.style.setProperty('--costume','none');
+    face.parentElement.dataset.sheet=o.portrait;
+  }
   if(o.art){
     const layer=stage.querySelector('.dialogue-scenery');
     const old=host.querySelector('.dialogue-scenery img');
@@ -102,9 +109,16 @@ window.DeckDialogueWindow=(()=>{
   const button=document.createElement('button'),img=new Image(),cue=document.createElement('span');
   button.type='button';button.id='fte-cg-next';button.className='story-event';
   button.setAttribute('aria-label',plate.title+' · 继续');
-  img.fetchPriority='high';img.alt=plate.alt;img.src=plate.src;img.draggable=false;
+  img.fetchPriority='high';img.alt=plate.alt;img.draggable=false;
+  // A native picture swaps composition on rotation without advancing the story.
+  if(plate.portraitSrc){
+    const picture=document.createElement('picture'),source=document.createElement('source');
+    source.media=plate.portraitMedia;source.srcset=plate.portraitSrc;
+    picture.append(source,img);button.append(picture);
+  }else button.append(img);
+  img.src=plate.src;
   cue.textContent='继续';
-  button.append(img,cue);host.replaceChildren(button);
+  button.append(cue);host.replaceChildren(button);
   button.onclick=()=>{if(button.isConnected&&host.open)onNext();};
   if(host.open)button.focus({preventScroll:true});
  }

@@ -23,10 +23,10 @@ let number=0;
 function shelf(title,items,format='landscape'){
  const portrait=format==='portraits';
  const size=portrait?'width="1024" height="1536"':'width="1672" height="941"';
- const buttons=items.map(({src,title,alt})=>{
+ const buttons=items.map(({src,title,alt,dimensions=size})=>{
   const n=String(++number).padStart(2,'0');
   return '<button type="button" class="plate" aria-label="放大 '+escape(title)+'" aria-haspopup="dialog">'+
-    '<img '+size+' loading="lazy" src="'+src+'" alt="'+escape(alt)+'">'+
+    '<img '+dimensions+' loading="lazy" src="'+src+'" alt="'+escape(alt)+'">'+
     '<span><small>'+n+'</small><b>'+escape(title)+'</b></span></button>';
  }).join('\n');
  return '<h3>'+title+'</h3><div class="plates '+format+'">'+buttons+'</div>';
@@ -37,7 +37,11 @@ const gallery=[
  shelf('三种船型',companions(shipLabels,art.vessels)),
  '<div id="cast" class="heading"><h2>人物立绘</h2><a href="#gallery">回到首航七幕 ↑</a></div>',
  shelf('船长与伙伴',people(crew),'portraits'),
- shelf('岛民 · 晨潮港 / 铁湾港',people(locals),'portraits')
+ shelf('岛民 · 晨潮港 / 铁湾港',people(locals),'portraits'),
+ shelf('风暴中的小船',[
+  ...companions({6:'船长 · 指向灯塔',7:'吉布斯 · 掌舵脱险'},{6:'captainStorm',7:'helmStorm'}),
+  {title:'黑帆之下 · 竖屏',alt:art.story.escapeCG.alt,src:art.image('escapePortrait'),dimensions:'width="863" height="1822"'}
+ ],'portraits')
 ].join('\n');
 const html=fs.readFileSync('src/fte-guide.html','utf8').replace('<!-- ARTICLE -->',()=>body).replace('<!-- GALLERY -->',()=>gallery);
 fs.writeFileSync('docs/fte-design-v052.html',html);

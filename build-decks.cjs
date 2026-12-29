@@ -10,7 +10,7 @@ const inject=(name,values)=>'window.'+name+'='+JSON.stringify(values)+';\n';
 const shipImages=inject('DeckShipImages',index(Object.keys(art.vessels),key=>art.image(art.vessels[key])));
 const prelude={
   'deck-cargo-art':inject('DeckHoldArt',media('illustrations/cargo-hold.png','image/png')),
-  'deck-character-art':inject('DeckCast',art.cast)+inject('DeckCharacterImages',index(Object.values(art.cast),art.image)),
+  'deck-character-art':inject('DeckCast',art.cast)+inject('DeckCharacterImages',index([...Object.values(art.cast),'captainStorm','helmStorm'],art.image)),
   'deck-port-art':inject('DeckPortArt',index(Object.keys(art.places),key=>art.image(art.places[key]))),
   'deck-fte':inject('DeckCinematicArt',art.plates()),
   'deck-audio':inject('DeckAudioData',index(music,k=>media('audio/'+k+'.mp3','audio/mpeg')))+

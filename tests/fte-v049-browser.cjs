@@ -30,13 +30,19 @@ await dismiss();await tick(14);assert.equal(await stage(),'helm');assert.equal(a
 if(width===390)await page.locator('[data-turn]').last().click();else await page.keyboard.press('d');
 await tick(8);assert.equal(await stage(),'helm');await noGuide();await shot('helm');
 await tick(2.1);assert.equal(await stage(),'handover');assert.equal(await page.evaluate(()=>DeckDemo.fte.state.manual),10);
-await dismiss();await page.locator('#handover').click();
-// Drive the scripted shots on simulation time. Screen capture time must not
-// advance the dialogue, storm or countdown between checks on a slow GPU.
+await dismiss();
+// Freeze before clicking. The input itself must start the walk, even with zero ticks.
 await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
-await tick(1.35);assert.equal(await stage(),'joke');
+await page.locator('#handover').click();
+assert.equal(await stage(),'rail');
+assert.deepEqual(await page.evaluate(()=>{const c=DeckDemo.sim.crew[6],to=c.path.at(-1);
+ return [c.moving,c.climbing,to.x,to.z,DeckDemo.steering.owner]}),[true,false,210,27,null]);
+await tick(.25);assert.ok(await page.evaluate(()=>DeckDemo.sim.crew[6].x>118&&DeckDemo.steering.owner===null));
+assert.match(await page.locator('#fte-caption').innerText(),/舵归你/);
+await shot('walk');
+await tick(1.25);assert.equal(await stage(),'rail');
 assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),7);await shot('joke');
-await tick(2.4);assert.equal(await stage(),'rail');await shot('walk');
+await tick(1.2);assert.ok(await page.evaluate(()=>DeckDemo.fte.state.seating>0));
 for(let i=0;i<14&&await stage()==='rail';i++)await tick(.5);assert.equal(await stage(),'chat');
 for(let i=0;i<3;i++){
  await tick(i?3.2:1);assert.equal(await stage(),'chat');
@@ -104,13 +110,28 @@ const finishCG=async()=>{
    const img=el.querySelector('img'),plate=DeckCinematicArt[key];
    await img.decode();
    const r=img.getBoundingClientRect();
-   return img.getAttribute('src')===plate.src&&img.alt===plate.alt&&getComputedStyle(img).objectFit==='contain'&&
+   const variant=key==='escapeCG'&&innerWidth<innerHeight?plate.portraitSrc:plate.src;
+   return img.currentSrc===new URL(variant,document.baseURI).href&&img.getAttribute('src')===plate.src&&
+    img.alt===plate.alt&&getComputedStyle(img).objectFit==='contain'&&
     r.width>=innerWidth-1&&r.height>=innerHeight-1&&DeckDialogueWindow.spoken()===null&&
     !el.closest('dialog').querySelector('.dialogue-stage,.dialogue-actor,.dialogue-words');
   },key);
   assert.ok(ok,'standalone painting '+key);
   (report.events??=[]).push({key,width,after:index});
-  await shot('event-'+key);await button.click();
+  await shot('event-'+key);
+  if(key==='escapeCG'&&width===390){
+   for(const [w,h] of [[844,390],[320,568],[390,844]]){
+    await page.setViewportSize({width:w,height:h});
+    await page.waitForFunction(([w,h])=>{
+     const img=document.querySelector('#fte-cg .story-event img'),p=DeckCinematicArt.escapeCG;
+     return innerWidth===w&&innerHeight===h&&img?.complete&&img.naturalWidth>0&&
+      img.currentSrc===new URL(w<h?p.portraitSrc:p.src,document.baseURI).href&&
+      (img.naturalWidth<img.naturalHeight)===(w<h);
+    },[w,h]);
+    assert.equal(await stage(),key);
+   }
+  }
+  await button.click();
  };
  const intro=await page.evaluate(()=>Object.values(DeckCinematicArt).map(p=>p.src).every((s,i,a)=>
   (s.startsWith('data:image/webp;base64,')||/^media\/[a-f0-9]{20}\.webp$/.test(s))&&a.indexOf(s)===i));
@@ -132,7 +153,11 @@ const finishCG=async()=>{
     const inside=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1&&e.scrollWidth<=e.clientWidth+1};
     const art=image.getBoundingClientRect(),sheet=find('.story-copy').getBoundingClientRect(),button=action.getBoundingClientRect();
     const expected=scene==='nemesis'?p.src:DeckPortArt[scene];
-    const verified=image.getAttribute('src')===expected&&!!image.alt&&el.getAttribute('aria-label')===p.title&&
+    const cutout=key==='escapeCG',face=find('.dialogue-actor'),actor=+el.dataset.actorId;
+    const costume=cutout?(actor===7?'helmStorm':'captainStorm'):DeckCast[actor];
+    const verified=face.parentElement.dataset.sheet===costume&&
+     getComputedStyle(face).backgroundImage.includes(DeckCharacterArt.urls[costume])&&
+     (!cutout||getComputedStyle(face).clipPath==='none')&&image.getAttribute('src')===expected&&!!image.alt&&el.getAttribute('aria-label')===p.title&&
      (scene==='nemesis'||Object.values(DeckCinematicArt).every(p=>p.src!==expected));
     // The skewed ribbon projects past its text box by design. Check its actual words.
     const controls=[...el.querySelectorAll('.story-copy,.story-copy p,.dialogue-caption,.dialogue-ribbon>*,#fte-cg-next')];
@@ -156,7 +181,7 @@ const finishCG=async()=>{
    await page.locator('#fte-cg .dialogue-words').click();
    assert.equal(await stage(),key,'clicking the words cannot commit '+key);
   }
-  if(index===0||actor===8||key==='worldCG'&&index===2||key==='giftCG'&&index===1)await shot(key+'-'+(index+1));
+  if(key==='escapeCG'||index===0||actor===8||key==='worldCG'&&index===2||key==='giftCG'&&index===1)await shot(key+'-'+(index+1));
   await page.locator(index===0?'#fte-cg .dialogue-words':'#fte-cg-next').click();
  }
  await event(actors.length);

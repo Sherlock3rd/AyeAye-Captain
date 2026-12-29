@@ -88,8 +88,13 @@ async function firstJob(p){
  assert.deepEqual(await orbit(),before);
  for(const [width,height]of [[320,568],[667,375],[844,390],[1440,900],[390,844]]){
   await p.setViewportSize({width,height});
-  await p.waitForFunction(()=>document.querySelector('#stage').clientWidth===innerWidth&&
-   document.querySelector('#shore-go-board.fte-target')&&!DeckDemo.cameraDirector.transitioning);
+  // CSS reflows before the next mobile render projects the harbor sign.
+  // Wait until that projection has caught up to the requested orientation.
+  await p.waitForFunction(([w,h])=>{
+   const sign=document.querySelector('#shore-go-board.fte-target'),r=sign?.getBoundingClientRect();
+   return innerWidth===w&&innerHeight===h&&document.querySelector('#stage').clientWidth===w&&
+    r&&Math.abs(r.x+r.width/2-w/2)<.05*w&&!DeckDemo.cameraDirector.transitioning;
+  },[width,height]);
   const v=await p.evaluate(()=>{
    const d=DeckDemo,sign=document.querySelector('#shore-go-board'),r=sign.getBoundingClientRect();
    const a=d.shore.locations.board,door=d.shoreView.point(a.x,a.z,7).project(d.camera);
