@@ -22,6 +22,8 @@ window.DeckAudio=(()=>{
   timber:{offsets:[7.72,8.79],length:.98,level:1}
  };
  const navalSources=new Set(),bursts=new Map();
+ let cheerBuffer;
+ state.cheers=0;
  let navalBuffer,navalBus;
  state.naval={cannon:0,splash:0,timber:0,musket:0};
  const pending=[];
@@ -30,6 +32,8 @@ window.DeckAudio=(()=>{
   if(!ctx||decoding)return;
   fetch(DeckNavalFoley).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
    .then(buffer=>{navalBuffer=buffer;state.navalReady=true;}).catch(()=>state.errors.push('naval'));
+  fetch(DeckCrewCheer).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
+   .then(buffer=>{cheerBuffer=buffer;state.cheerReady=true;}).catch(()=>state.errors.push('crew-cheer'));
   fetch(DeckKrakenFoley).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
    .then(buffer=>{krakenBuffer=buffer;state.krakenReady=true;}).catch(()=>state.errors.push('kraken'));
   fetch(DeckPigeon).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{cooBuffer=buffer;}).catch(()=>state.errors.push('pigeon'));
@@ -93,6 +97,13 @@ window.DeckAudio=(()=>{
   source.onended=()=>{navalSources.delete(source);source.disconnect();filter.disconnect();gain.disconnect();stereo.disconnect();};
   source.start(now+i*.021,offset,clip.length);state.effects++;
  }
+ function cheer(){
+  if(!ready||!enabled||!cheerBuffer||document.hidden||window.DeckDemo?.paused||window.DeckDemo?.dive?.state.paused)return;
+  const source=ctx.createBufferSource();
+  source.buffer=cheerBuffer;source.connect(master);navalSources.add(source);
+  source.onended=()=>{navalSources.delete(source);source.disconnect()};
+  source.start();state.cheers++;state.effects++;
+ }
  function silence(){
   for(const source of navalSources)source.stop();
   navalSources.clear();bursts.clear();
@@ -146,5 +157,5 @@ window.DeckAudio=(()=>{
  }
  button.onclick=async()=>{await unlock();enabled=!enabled;if(!enabled)silence();state.enabled=enabled;button.innerHTML=DeckCargoArt.icon(enabled?'hudSound':'hudMute');button.title=enabled?'声音：开启 · 点击静音':'声音：关闭 · 点击开启';button.setAttribute('aria-label',button.title);};
  document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();for(const a of tracks.values())a.pause();}});
- return {update,effect,naval,kraken,coo,command,silence,state,choose,unlock};
+ return {update,effect,naval,kraken,coo,cheer,command,silence,state,choose,unlock};
 })();

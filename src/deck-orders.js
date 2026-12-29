@@ -95,13 +95,18 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     onSpeak(6,state.pending);onCommand(state.pending);
   }
   const apiGate=key=>!motion.state.harborOrderGate||motion.state.harborOrderGate(key);
-  function issue(key){
+  function issue(key,options){
     if(flood.sinking||typeof key!=='string'||!Object.hasOwn(labels,key))return false;
     if(apiGate(key)===false)return false;
     const p=planned();
     const tactical=Object.hasOwn(maneuvers,key);
     if(tactical&&!duel||duel&&!duel.permit(key,p))return false;
     if(!p.battle&&!tactical&&!Object.hasOwn(canvas,key)&&!['ready','anchor','weigh'].includes(key))return false;
+    // The crew hears the end of the engagement as a group. Use the normal
+    // gun-stowing jobs, without a second spoken order or command delay.
+    if(key==='standDown'&&options?.afterBattle&&!duel?.state.active){
+      cancelQueue();dispatch(key);state.summary=summarize();return true;
+    }
     if(key==='anchor'&&p.anchor||key==='weigh'&&!p.anchor)return false;
     if(key==='anchor'){
       // Pull the pawl immediately, even in the middle of another command.

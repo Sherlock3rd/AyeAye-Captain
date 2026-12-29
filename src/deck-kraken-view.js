@@ -152,17 +152,17 @@ window.DeckKrakenView=function({scene,camera,world,motion,kraken,paused,pause,re
    write($('#kraken-lost button'),k.practice?'再次挑战':'返回上次出航点');
   }
   const small={warning:'海面出现漩涡',rise:'触手正在出水',fight:'触手 '+k.alive+' / '+k.total,
-   lift:'船身被举起',tear:'龙骨断裂',retreat:'触手全部击退'};
+   lift:'船身被举起',tear:'龙骨断裂'};
   write($('.kraken-heading small'),halt?'已暂停':small[stage]||'');
   const remaining=Math.ceil(k.remaining-1e-7);
-  write($('time'),stage==='retreat'?'脱险':ending&&k.overwhelmed?Math.round(k.flooding*100)+'%':ending?'00:00':remaining>=60?'01:00':'00:'+String(remaining).padStart(2,'0'));
-  write($('.kraken-clock span'),stage==='retreat'?'恢复航行':ending?(k.overwhelmed?'进水失控':'终结攻击'):'距终结攻击');
+  write($('time'),ending&&k.overwhelmed?Math.round(k.flooding*100)+'%':ending?'00:00':remaining>=60?'01:00':'00:'+String(remaining).padStart(2,'0'));
+  write($('.kraken-clock span'),ending?(k.overwhelmed?'进水失控':'终结攻击'):'距终结攻击');
   $('.kraken-meter i').style.transform='scaleX('+k.remaining/60+')';
   if(stop.dataset.paused!==String(halt)){
    stop.dataset.paused=halt;stop.setAttribute('aria-label',halt?'继续':'暂停');
    $('use').setAttribute('href',halt?'#i-play':'#i-pause');
   }
-  const feedback=stage==='warning'?'深海异动 · 准备迎击':stage==='rise'?'点选触手持续集火 · 每根两发':stage==='retreat'?'已挣脱克拉肯':'';
+  const feedback=stage==='warning'?'深海异动 · 准备迎击':stage==='rise'?'点选触手持续集火 · 每根两发':'';
   battery.hidden=threats.hidden=flood.hidden=!fight;notice.hidden=fight;
   status.hidden=!fight&&!halt&&!feedback;
   if(fight){telegraph();gunnery();}

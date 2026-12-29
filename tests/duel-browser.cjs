@@ -42,7 +42,7 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
   const capture=async name=>{
     const s=await page.evaluate(()=>{
       const a=DeckDemo,d=a.duel,f=d.foe;
-      return {phase:d.phase,result:d.result,tactic:d.tactic,time:d.elapsed,speed:a.sailing.speed,
+      return {phase:d.phase,result:d.result||(!d.active&&a.battleHistory.at(-1)?.result),tactic:d.tactic,time:d.elapsed,speed:a.sailing.speed,
         hull:a.damage.repairCost,water:a.flood.total,heading:a.steering.heading,crew:a.orders.stationed,
         enemy:f&&{breaches:f.breaches,water:f.flood.total,rig:f.rig,speed:f.speed},range:d.range,hits:d.hits,fired:d.fired,taken:d.taken,
         incoming:d.incoming,melee:d.melee,side:a.orders.side,spray:{...a.spray},triangles:a.stats.triangles,
@@ -96,11 +96,11 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     await wait(()=>DeckDemo.duel.foe.warning);await capture('warning');
     await wait(()=>DeckDemo.duel.taken>0&&DeckDemo.damage.repairCost>0);await capture('hit');
     await speed(4);
-    await wait(()=>DeckDemo.duel.result,null,48000);await page.waitForTimeout(780);
+    await wait(()=>!DeckDemo.duel.active,null,48000);await page.waitForTimeout(780);
     const win=await capture('win');
     assert.equal(win.result,'sunk');assert.ok(win.taken>0&&win.hits>0&&win.hits<win.fired);
     assert.ok(win.enemy.water>=.64);assert.equal(win.incoming%4,0);
-    await hittable(['#leave']);await click('#leave');
+    assert.ok(await page.locator('#duel-result').isHidden());
     await wait(()=>!DeckDemo.duel.active);
     assert.equal(await page.locator('#remove-duel').count(),0);
     assert.ok(!await page.getByText('敌舰已移除',{exact:false}).count());
@@ -139,25 +139,25 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     await pauseCheck();
     const plays={assault:'guard',guard:'flank',flank:'assault'};
     for(let i=1;i<=6;i++){
-      await wait(n=>DeckDemo.duel.result||DeckDemo.duel.melee.round===n,i);
-      if(await page.evaluate(()=>!!DeckDemo.duel.result))break;
+      await wait(n=>!DeckDemo.duel.active||DeckDemo.duel.result||DeckDemo.duel.melee?.round===n,i);
+      if(await page.evaluate(()=>!DeckDemo.duel.active||!!DeckDemo.duel.result))break;
       const enemy=await page.evaluate(()=>DeckDemo.duel.melee.enemy),k=plays[enemy];
       await hittable(['[data-order="'+k+'"]','[data-order="castOff"]']);
       await hit('[data-order="'+k+'"]');
-      await wait(k=>DeckDemo.duel.melee.choice===k,k);
+      await wait(k=>!DeckDemo.duel.active||DeckDemo.duel.melee?.choice===k,k);
       if(i===1||i===2)await capture((mobile?'tap-':'')+'clash'+i);
     }
     const won=await capture(mobile?'tap-capture':'capture');
-    assert.equal(won.result,'captured');assert.ok(won.melee.blue>0&&won.melee.red===0);
-    await hit('#leave');await wait(()=>!DeckDemo.duel.active);
+    assert.equal(won.result,'captured');assert.equal(won.melee,null);
+    assert.ok(await page.locator('#duel-result').isHidden());await wait(()=>!DeckDemo.duel.active);
     assert.ok(await page.locator('#encounter').isEnabled());
   }
   async function risks(){
     await reboot();
     await speed(4);
     await click('#encounter');await order('evade');
-    await wait(()=>DeckDemo.duel.result);assert.equal((await capture('escaped')).result,'escape');
-    await click('#leave');await reboot();await speed(4);
+    await wait(()=>!DeckDemo.duel.active);assert.equal((await capture('escaped')).result,'escape');
+    assert.ok(await page.locator('#duel-result').isHidden());await reboot();await speed(4);
     await key('b');await click('[data-spawn="near"]');
     await wait(()=>DeckDemo.duel.result);assert.equal((await capture('lost-deck')).result,'overrun');
     await click('#leave');await reboot();

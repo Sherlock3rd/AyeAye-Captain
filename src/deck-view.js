@@ -115,7 +115,16 @@ function fire(shots){
 }
 const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onCommand:DeckAudio.command,onVolley:fire,pay:life.change});
 const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world,tracks);
-const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:(id,kind,...args)=>{if(kind!=='sighted'&&(kind!=='incoming'||!$('debug').hidden))talk.speak(id,kind,...args)},onEvent:flash,
+function celebrate(){
+  if(!flood.sinking&&!flood.sunk&&talk.celebrate(sim.crew))DeckAudio.cheer();
+}
+const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,
+  onSpeak(id,kind,...args){
+    if(kind==='sighted')return talk.stopCheer();
+    if(kind==='victory'||kind==='incoming'&&$('debug').hidden)return;
+    talk.speak(id,kind,...args);
+  },
+  onClear(won){battle.resume();if(won)celebrate()},onEvent:flash,
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
   muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)});
@@ -124,10 +133,18 @@ function patrolVisible(p,margin=600){
  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  return frustum.intersectsSphere(new T.Sphere(new T.Vector3(310+n*Math.cos(a)+e*Math.sin(a),70,e*Math.cos(a)-n*Math.sin(a)),margin));
 }
+function sighting(text,distance,guard){
+  const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6/DeckRoster.factor(c,3));
+  const inSight=p&&distance<=1800+DeckRoster.stats(p)[3]*12;
+  if(!inSight&&!guard)return false;
+  talk.speak(inSight?p.id:7,'sighted',text);
+  flash((inSight?p.name+'（瞭望员）警报：':'吉布斯：')+text,true,'sighting');
+  return true;
+}
 const drillSeed=new URLSearchParams(location.search).get('seed');
 const voyage=DeckVoyage.create({motion,duel,
  random:DeckSceneLab.scenario&&drillSeed?DeckGunnery.source(Number(drillSeed)):Math.random,
- isVisible:patrolVisible,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:(text,distance,guard)=>{const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6/(DeckRoster.factor(c,3)));if(!p||distance>1800+DeckRoster.stats(p)[3]*12){if(guard){talk.speak(7,'sighted',text);flash('吉布斯：'+text,true);return true;}return false;}talk.speak(p.id,'sighted',text);flash(p.name+'（瞭望员）警报：'+text,true);return true;}}),voyageView=DeckVoyage.view(scene,voyage,motion);
+ isVisible:patrolVisible,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:sighting}),voyageView=DeckVoyage.view(scene,voyage,motion);
 const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
 const journal=DeckJournal.create({life,motion,helm,orders,channel,voyage,duel,flood,notify:flash,harborMode:true});
@@ -269,10 +286,11 @@ function setFollow(){
   zoom=1;updateHud();
 }
 let notification;
-function flash(message,alert=false){
+function flash(message,alert=false,source=''){
   if(alert&&message.includes('碰撞'))journal.record(message,'danger');
   const warning=alert||/警报|敌舰|敌船|进水失控/.test(message);
   if(!warning&&$('notice').dataset.until>performance.now())return;
+  $('notice').toggleAttribute('data-sighting',source==='sighting');
   $('notice').textContent=message;$('notice').className=warning?'show alarm':'show';
   $('notice').setAttribute('role',warning?'alert':'status');$('notice').dataset.until=warning?performance.now()+6500:0;
   clearTimeout(notification);notification=setTimeout(()=>$('notice').className='',warning?6500:2200);
@@ -819,6 +837,18 @@ function frame(dt,snap=false){
   salvo.draw(step,mode);
   duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
   living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);petView.draw(mode);
+  if(!combat.active&&!flood.sinking&&!kraken.active())for(const c of sim.crew){
+    const t=talk.cheerAge(c.id),actor=sailors[c.id],job=tasks[c.id];
+    if(t<0||t>=2.3||!actor?.root.visible||c.dead||c.climbing||job?.injured||
+       c.id===6&&steering.engaged||c.id===7&&!steering.engaged||
+       ['patch','pump','fire','rescue','refit','rest','sleep','sick','treat'].includes(job?.kind))continue;
+    const {armL,armR}=actor.parts,k=Math.min(1,t/.17,(2.3-t)/.34);
+    const lift=-2.49+.36*sin(t*9+c.id);
+    for(const arm of [armL,armR]){
+      arm.rotation.x+=(lift-arm.rotation.x)*k;
+      arm.rotation.z+=((arm===armL?.36:-.36)-arm.rotation.z)*k;
+    }
+  }
   for(const c of sim.crew){const b=document.querySelector('#team [data-id="'+c.id+'"]');if(b)b.disabled=!!c.ashore;}
   if(s.fteOcean)fte.sitPose(sailors[6]);
   hud.draw();portView.draw();islandsView.draw(mode,fte.harborShips());sitesView.draw(mode);
@@ -996,18 +1026,15 @@ const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,fla
     view('ship');reset();
     fold('helm',w<1000||h<680);
   },
-  restore(fresh){
-    if(fresh)duel.reset();else duel.continueVoyage();
-    if(fresh){
-      if(steering.engaged||steering.approaching)helm.release();
-      orders.reset();control.repair();motion.setSail(1);
-      if(!rescue.state.enabled)$('auto-rescue').click();
-      steering.rudder=steering.rate=0;
-      steering.course=steering.heading;
-      wind.setDirection(225);
-      if(paused)setPause();
-    }else if(orders.state.battle)orders.issue('standDown');
-    if(!steering.engaged)steering.course=steering.heading;
+  restore(){
+    duel.reset();
+    if(steering.engaged||steering.approaching)helm.release();
+    orders.reset();control.repair();motion.setSail(1);
+    if(!rescue.state.enabled)$('auto-rescue').click();
+    steering.rudder=steering.rate=0;
+    steering.course=steering.heading;
+    wind.setDirection(225);
+    if(paused)setPause();
   }
 });
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView,focusCards,clearInput:()=>{keys.clear();command.clear()}});
@@ -1071,7 +1098,7 @@ function drawOrderAim(){
 function drawSpeech(){
  scene.updateMatrixWorld(true);
  const entries=talk.visible.flatMap(e=>{
-  if(e.kind==='incoming'&&$('debug').hidden)return [];
+  if((e.kind==='incoming'||e.kind==='sighted'&&combat.active)&&$('debug').hidden)return [];
   // A moving bubble can cover Gibbs as he returns to the wheel. Use the
   // existing FTE subtitle for this line, then resume anchored dialogue.
   if(motion.state.fteStage==='rail'&&e.kind==='passage')return [];
@@ -1079,7 +1106,7 @@ function drawSpeech(){
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
   return [{...e,key:'crew-'+e.id,head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
-   name:e.to?e.name+' → '+e.to:e.name,color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
+   name:e.to?e.name+' → '+e.to:e.name,color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='victory'?18:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
  });
  if(!$('debug').hidden)duel.all.forEach((d,i)=>{
   const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);
@@ -1269,7 +1296,7 @@ kraken=DeckKraken.create({motion,modules,
   if(scripted)return;
   if(result==='escaped'){
    journal.record('击退克拉肯的 '+kraken.state.total+' 根触手，成功脱险。','combat');
-   flash('克拉肯退入深海 · 恢复航行');
+   celebrate();
   }else if(result==='lost'){
    motion.state.speed=0;journal.record('克拉肯折断了龙骨，船只沉没。','danger');
   }
@@ -1386,7 +1413,7 @@ window.DeckDemo={dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,k
   get physics(){return world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).map(o=>({name:o.name,...o.userData.physics}))},
   get anchorPhysics(){return {drop:world.anchor.userData.drop,paid:world.anchor.userData.paid,broken:world.anchor.broken,haul:world.anchor.haulProgress}},
   get steering(){return steering},get orders(){return orders.state},get salvo(){return salvo.state},
-  get duel(){return combat},get rate(){return battle.speed},get fittings(){return systems.parts},
+  get duel(){return combat},get battleHistory(){return duel.history},get rate(){return battle.speed},get fittings(){return systems.parts},
   get navigation(){return channel.state},get spray(){return current.stats},get guns(){return DeckGuns.ship},
   get wheel(){return project(cutter.root.visible?cutter.wheel.position:world.wheel.position.clone().add(new T.Vector3(0,shipFloor(0),0)))},
   get sailing(){return motion.state},get damage(){return damage.state},

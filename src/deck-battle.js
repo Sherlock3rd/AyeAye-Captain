@@ -66,7 +66,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   }
   function start(preset='duel',fresh=false,closeAction=false){
     if(s.fteActive)return flash('请先完成序航教学，再进行自由遭遇战。');
-    if(fresh)restore(true);
+    if(fresh)restore();
     if(!duel.start(preset))return flash('请先修复船体或重新试航');
     if(!fresh&&preset==='duel'&&!closeAction){
       // Start well within visual contact (the fleet loses a target at 157 m).
@@ -82,9 +82,9 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     if(preset==='far')command.issue('ram');
     draw('ship');
   }
-  function leave(){
-    restore(false);rate(1);command.debug(false);closeCamera();clearInput();
-    draw('ship');
+  function resume(){
+    if(!h.engaged)h.course=h.heading;
+    rate(1);command.debug(false);closeCamera();clearInput();
   }
   $('encounter').onclick=()=>{
     if(!d.active)return start();
@@ -92,8 +92,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   };
   for(const b of document.querySelectorAll('[data-spawn]'))b.onclick=()=>start(b.dataset.spawn,true);
   $('reset-duel').onclick=()=>start(setup,true);
-  $('rematch').hidden=true;
-  $('leave').onclick=leave;
+  $('leave').onclick=()=>{duel.continueVoyage();resume();draw('ship')};
   $('closer').onclick=()=>duel.setRange(d.hold-10);
   $('farther').onclick=()=>duel.setRange(d.hold+10);
   function expand(open){
@@ -133,6 +132,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     oldPhase=d.phase;
     const fleet=d.active&&!zoomed&&mode==='ship';
     const debug=!$('debug').hidden;
+    const defeat=d.result==='wreck'||d.result==='overrun';
     const key=[fleet,d.active,h.engaged,clash,d.result,mode,debug].join(',');
     if(key!==query){
       query=key;
@@ -140,13 +140,13 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       body.toggleAttribute('data-duel',d.active&&!d.result);
       body.toggleAttribute('data-wheel',h.engaged&&!clash&&!d.result);
       body.toggleAttribute('data-clash',clash);
-      body.toggleAttribute('data-end',!!d.result);
+      body.toggleAttribute('data-end',defeat);
       const live=d.active&&!d.result&&!clash;
       $('battle').hidden=!live||!debug;
       $('battle-feed').hidden=!live;
       if(!live){expand(false);$('switch-foe').hidden=true}
       $('boarding').hidden=!clash||!!d.result;
-      $('duel-result').hidden=!d.result;
+      $('duel-result').hidden=!defeat;
       $('encounter').disabled=!!d.result||clash;
       const button=!d.active?'遭遇战':clash?'接舷中':fleet?'近看本船':'双船视角';
       $('encounter').lastElementChild.textContent=button;
@@ -176,12 +176,9 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     if(!d.active)return;
     const f=d.foe,rising=d.phase==='rising',bones=f.kind==='skeleton',group=f.squad;
     if(d.result){
-      const fleet=group?.count>1,cleared=fleet&&group.sunk===group.count;
-      const partial=fleet&&!cleared&&['sunk','lost','escape'].includes(d.result);
-      text('result-kicker',partial?'脱离  /  CLEAR':['sunk','captured'].includes(d.result)?'胜利  /  VICTORY':
-        ['lost','escape'].includes(d.result)?'脱离  /  CLEAR':'战败  /  DEFEAT');
-      text('result-title',cleared?(group.site?'丧钟海域已肃清':'两艘骷髅船已沉没'):
-       partial?'击沉骷髅船 '+group.sunk+' / '+group.count:bones&&d.result==='sunk'?'骷髅船已沉没':DeckDuel.results[d.result]);
+      if(d.result!=='wreck'&&d.result!=='overrun')return;
+      text('result-kicker','战败  /  DEFEAT');
+      text('result-title',DeckDuel.results[d.result]);
       text('final-score',round(d.elapsed)+' 秒 · 命中 '+d.hits+' / '+d.fired+' · 我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%');
       return;
     }
@@ -262,5 +259,5 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       f.reload>0?'敌炮装填 '+ceil(f.reload)+'s':'敌炮已就绪');
     $('enemy-volley').classList.toggle('alert',!!warning||f.warning);
   }
-  return {draw,sync,start,rate,get speed(){return speed},get fleet(){return body.hasAttribute('data-fleet')}};
+  return {draw,sync,start,resume,rate,get speed(){return speed},get fleet(){return body.hasAttribute('data-fleet')}};
 };

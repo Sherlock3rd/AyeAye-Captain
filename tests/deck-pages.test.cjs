@@ -26,7 +26,8 @@ test('Pages reuses all 43 original image files across the two entry points and k
  const original=fs.readFileSync(path.join(__dirname,'..','decks.html'),'utf8').replace(/\r\n/g,'\n');
  assert.equal(files[style].toString('utf8'),original.match(/<style>([\s\S]*?)<\/style>/)[1]);
  assert.ok(files[style].includes('#scene-lab')&&files[style].includes('#dive-hud'));
- assert.equal(suffix('.webp').length,43);assert.equal(suffix('.mp3').length,17);
+ assert.equal(suffix('.webp').length,43);assert.equal(suffix('.mp3').length,18);
+ assert.ok(game.includes('window.DeckCrewCheer="media/'));
  assert.ok(game.includes('window.DeckNavalFoley="media/'));
  for(const key of suffix('.webp'))assert.ok(game.includes(key)&&gallery.includes(key));
  for(const key of suffix('.mp3'))assert.ok(game.includes(key)&&!gallery.includes(key));

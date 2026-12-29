@@ -33,7 +33,7 @@ fs.mkdirSync(out,{recursive:true});
      const seen=[];
      d.world.root.parent.traverseVisible(o=>{if(/musket|dressing|bandaged|enemy wreck/i.test(o.name))seen.push(o.name)});
      return {elapsed:+d.duel.elapsed.toFixed(2),range:+d.duel.range.toFixed(1),sink:f.sink,total:f.flood.total,
-      ended:!d.duel.active,result:d.duel.result,shots:f.rifleShots,hits:f.rifleHits,treated:f.treated,medicine:f.medicine,seen,
+      ended:!d.duel.active,sunk:f.flood.sunk,result:d.duel.result,shots:f.rifleShots,hits:f.rifleHits,treated:f.treated,medicine:f.medicine,seen,
       injured:d.rescue.tasks.filter(t=>t?.injured&&t.reason.includes('火枪')).length,
       hud:document.querySelector('#foe-duty').innerText};
     };
@@ -66,6 +66,8 @@ fs.mkdirSync(out,{recursive:true});
   const settled=report.settled=await step(1.4);await shot('settled');
   const after=report.after=await step(5);await shot('voyage');
   assert.ok(mid.sink>.3&&mid.sink<.6&&below.sink>.85&&settled.seen.includes('Enemy wreck')&&after.ended&&after.seen.includes('Enemy wreck'));
+  assert.ok(settled.sunk&&settled.ended&&!settled.result);
+  assert.ok(await p.locator('#duel-result').isHidden());
   assert.equal(await p.getByText('敌舰已移除',{exact:false}).count(),0);
   await start('both');
   report.pair=await p.evaluate(()=>{
@@ -91,7 +93,7 @@ fs.mkdirSync(out,{recursive:true});
   }
   assert.ok(rows.every(q=>q.shots.every(n=>n===0)));
   assert.deepEqual(errors,[]);
-  console.log({width,shots:late.shots,hits:late.hits,treated:late.treated,settled:settled.result,kept:after.seen,holes:end.holes,errors});
+  console.log({width,shots:late.shots,hits:late.hits,treated:late.treated,settled:settled.sunk,kept:after.seen,holes:end.holes,errors});
  }finally{
   fs.writeFileSync(path.join(out,'checks.json'),JSON.stringify({...report,errors},null,2));
   if(errors.length)console.error(errors);

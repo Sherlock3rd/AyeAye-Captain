@@ -323,8 +323,8 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
    !!selector&&state.stage!=='helm'||!(lines[state.stage]||waits[state.stage]);
   guide.point(selector,state.stage==='helm');
  }
- const issue=orders.issue;orders.issue=function(key){
-  if(!active())return issue(key);
+ const issue=orders.issue;orders.issue=function(key,...args){
+  if(!active())return issue(key,...args);
   if(atSea()){
    if(state.committed||briefing.open)return false;
    if(state.stage==='sail'&&key==='sail100'){s.fteCaptainSail=true;helm.release(true);if(!issue(key))return false;commitAction();return true;}

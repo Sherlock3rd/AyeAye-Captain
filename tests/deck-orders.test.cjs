@@ -45,6 +45,17 @@ function setup(reserves=false){
   return {sim,ai,wind,motion,flood,modules,damage,ctl,state,issue,tasks,log,shots,run,wait,tick};
 }
 
+test('Automatic stand-down starts the real stowing jobs without a spoken command or delay',()=>{
+  const {state,issue,log,wait,tasks,run}=setup(true);
+  assert.ok(issue('ready'));wait(()=>state.battle);run(2);
+  assert.ok(issue('standDown',{afterBattle:true}));
+  assert.equal(state.pending,null);assert.equal(state.battle,false);assert.equal(state.phase,'standDown');
+  assert.equal(log.filter(e=>e.key==='standDown').length,0);
+  run(.1);assert.ok(tasks.some(t=>t.kind==='standDown'));
+  wait(()=>state.phase!=='standDown',90);
+  assert.ok(state.stations.every(g=>!g.ready));
+});
+
 test('Skipping the cutter chase cancels the captain’s own sail assignment before changing ships',()=>{
   const {sim,motion,ctl,state,issue,wait,tasks}=setup(true);
   Object.assign(motion.state,{sail:.5,targetSail:.5,compactRig:true,compactRigReady:true,fteCaptainSail:true});

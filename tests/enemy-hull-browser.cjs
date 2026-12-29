@@ -37,13 +37,13 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
       mine:d.flood.total,crew:f.crew.slice(-2).map(c=>c.action)};
    });
    assert.ok(!q.oldHealth);report.push(q);
-   if(!q.result){
+   if(q.active&&!q.result){
     assert.equal(q.feed,'破口 '+q.holes+' · 积水 '+Math.round(q.water*100)+'%');
     assert.ok(Math.abs(parseFloat(q.readout)-q.water*100)<.001);
    }
-   const name=q.result?'result':q.sinking?'sinking':q.water>.1?'water':q.holes?'hole':null;
+   const name=q.sunk?'sunk':q.sinking?'sinking':q.water>.1?'water':q.holes?'hole':null;
    if(name&&!events.has(name)){await shot(name);events.add(name)}
-   if(q.water>.05&&!q.result&&!events.has('layouts')){
+   if(q.water>.05&&q.active&&!q.result&&!events.has('layouts')){
     events.add('layouts');
     for(const [width,height] of [[390,844],[844,390],[1440,900]]){
      await p.setViewportSize({width,height});await tick(.01);
@@ -65,9 +65,10 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
   assert.ok(report.some(q=>q.sinking&&!q.sunk&&!q.result&&q.water>=.64));
   const twenty=report.find(q=>q.water>=.20),lost=report.find(q=>q.sinking);
   assert.ok(lost.t-twenty.t>10,'flooding leaves time for several more broadsides');
-  assert.ok(report.at(-1).sunk);assert.equal(report.at(-1).result,'sunk');
+  assert.ok(report.at(-1).sunk);assert.equal(report.at(-1).active,false);
+  assert.equal(report.at(-1).result,null);
   assert.equal(await p.locator('#remove-duel').count(),0);
-  await click('#leave');await tick(.2);
+  assert.ok(await p.locator('#duel-result').isHidden());await tick(.2);
   assert.ok(await p.locator('#battle').isHidden());
   assert.ok(!await p.getByText('已移除',{exact:false}).count());
   await shot('continue');

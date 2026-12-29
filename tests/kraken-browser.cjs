@@ -137,7 +137,13 @@ fs.mkdirSync('artifacts',{recursive:true});
     await hold(false);await click(aim(target.id));await hold(true);
     await until(5*(wave+1)-.1);assert.ok(await aim(target.id).isHidden(),'order failed for '+target.id);
    }
+   if((await status()).phase==='retreat'){
+    assert.ok(!await page.locator('#kraken-ui .kraken-clock').isVisible());
+    assert.ok(await page.locator('#kraken-pause').isVisible());
+    assert.doesNotMatch(await page.locator('#kraken-ui').innerText(),/脱险|已挣脱|恢复航行|触手全部击退/);
+   }
    await advance(3);const done=await status();assert.equal(done.result,'escaped');assert.equal(done.phase,'idle');
+   assert.ok(await e(()=>DeckDemo.log.some(entry=>entry.kind==='victory')));
    assert.equal(initial.ammo-done.ammo,2*count);assert.equal(done.hits,count*2);
    assert.equal(await e(()=>DeckDemo.kraken.state.strikes.filter(a=>a.kind==='pierce').length),0);
    assert.ok(await e(()=>!document.body.dataset.kraken&&!DeckDemo.sailing.vortex&&DeckDemo.world.root.visible&&

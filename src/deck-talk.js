@@ -21,6 +21,41 @@ function create(library){
   const forecast=['calm','swell','storm','cross','squall','giant'];
   const options=(id,k)=>lines[id]?.[k];
   const replies=[];
+  let chorus=null;
+  const aboard=c=>c&&!c.dead&&!c.ashore&&!c.portAway;
+  function stopCheer(){
+    chorus=null;
+    for(const [id,e] of live)if(e.kind==='victory')live.delete(id);
+  }
+  function celebrate(crew){
+    stopCheer();
+    const ids=crew.filter(aboard).map(c=>c.id);
+    if(!ids.length)return false;
+    // Captain and mate lead. Each sailor gets one line without queueing up
+    // individual announcements that would outlast the celebration.
+    const lead=id=>id===6?0:id===7?1:2;
+    ids.sort((a,b)=>lead(a)-lead(b));
+    chorus={ids,start:now,next:0};
+    nextIdle=now+7;
+    return true;
+  }
+  function cheerAge(id){
+    if(!chorus||!chorus.ids.includes(id))return -1;
+    return now-chorus.start-(id*7%11)*.028;
+  }
+  function cheerLines(crew){
+    if(!chorus)return;
+    const {ids,start}=chorus;
+    while(chorus.next<ids.length&&now-start>=chorus.next*.19){
+      const id=ids[chorus.next++];
+      if(!aboard(crew[id])||!library[id])continue;
+      const entry={id,kind:'victory',time:now,name:library[id].name,
+       text:root.DeckSignals.victory[id]||'咱们赢啦！',serial:++serial};
+      log.unshift(entry);if(log.length>90)log.pop();
+      present(entry);
+    }
+    if(now-start>3.4&&chorus.next===ids.length)chorus=null;
+  }
   const replyText=(id,target)=>{const bag=choose(id,'reply');return bag?bag.replace('{to}',library[target]?.name||''):null};
   const daily=new Set([...Object.keys(root.DeckRoutine?.labels||{}),'deck','flag','clothes','angling']);
   const priority=e=>urgency(e.kind)+(e.command?20:rank[e.kind]??(e.kind.startsWith('coast-')?0:daily.has(e.kind)?2:6));
@@ -66,6 +101,7 @@ function create(library){
   function update(dt,crew,tasks,modules,sea,wind,damage,flood,watchQuiet=true){
     if(!(dt>0))return;
     now+=dt;
+    cheerLines(crew);
     const idle=[];
     for(let i=0;i<tasks.length;i++){
       if(crew[i]?.ashore){pending.delete(i);live.delete(i);continue;}
@@ -177,10 +213,16 @@ function create(library){
       nextIdle=Math.max(nextIdle,now+6);
     }
   }
-  function cancel(){active=null;live.clear();pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
+  function cancel(){chorus=null;active=null;live.clear();pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
   // Queue an answer from `id` to `to` once the current line has finished.
   function respond(id,to,text=null,kind='reply',delay=1,ttl=6){if(scripted&&!text)return;if(library[id]&&id!==to)replies.push({at:now+delay,id,to,text,kind,ttl})}
-  return {setScripted(value){scripted=value;cancel()},update,cancel,speak,respond,log,get active(){return active},get visible(){return [...live.values()].sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial)}};
+  return {setScripted(value){scripted=value;cancel()},update,cancel,speak,respond,celebrate,stopCheer,cheerAge,log,
+    get active(){return active},
+    get visible(){
+      const lines=[...live.values()];
+      const shown=chorus?lines.filter(e=>e.kind==='victory'||e.command||urgency(e.kind)):lines;
+      return shown.sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial);
+    }};
 }
 function urgency(kind){return ['critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
 const api={create,labels,urgency,catalogue};

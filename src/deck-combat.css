@@ -60,6 +60,7 @@ body.captain-hud #debug #battle #enemy-state span{display:inline}
 body.captain-hud #debug #battle #rangefinder>div{flex-wrap:wrap}
 body:has(#debug[hidden]) #boarding :is(#duel-red,.gauge:has(#red-morale)){display:none}
 body:has(#debug[hidden]) :is(#enemy-behavior-title,#enemy-jobs){display:none}
+body[data-duel]:has(#debug[hidden]) #notice[data-sighting]{display:none}
 body.captain-hud[data-duel]:has(#debug:not([hidden])) #scene-exit{display:none!important}
 body.captain-hud[data-duel] #debug{top:112px;max-height:calc(100dvh - 190px - env(safe-area-inset-bottom))}
 @media(orientation:portrait){

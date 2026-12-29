@@ -59,5 +59,12 @@ window.DeckSignals=(()=>{
   for(const c of [...DeckRoster.fresh().crew,...DeckRoster.reserve()])
     pools[c.id].refit=[['楔子打紧，留神回弹！','帮我固定这段木头。','支撑架在这里！','铜箍再紧一圈。'][c.id%4],
       c.id===8?'刨掉木刺，新木正好合榫。':'按住这边，等我敲完。'];
-  return {labels,pools};
+  // The chorus is a single staged exchange, separate from the random watch book.
+  const victory=[
+    '赢啦！咱们赢啦！','好样的，伙计们！','这杯敬大伙儿！','乌拉！赢了！',
+    '好身手！','干得漂亮！','咱们赢了，伙计们！','赢了！稳住航向！',
+    '哈！痛快！','给咱们船长喝彩！','今晚得加菜！','哟吼！赢啦！',
+    '全船好样的！','为大伙儿干杯！','海上又清静啦！','好哇！咱们赢了！'
+  ];
+  return {labels,pools,victory};
 })();

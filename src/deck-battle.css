@@ -141,7 +141,6 @@ body[data-end] :is(#team,#helm,#focus,#controls,#dispatch,nav,#guide,#debug-togg
 #final-score{font-size:13px;color:#c1dee2;margin-bottom:13px}
 #duel-result .row{gap:7px}
 #duel-result button{height:37px;font-size:14px}
-#rematch{color:#3c2615;background:linear-gradient(#ffdf92,#e6a746);border-color:#fff2bd}
 @media(min-width:960px) and (max-height:808px){
  #battle{padding:10px 12px}
  #rangefinder svg{width:70px;height:70px}

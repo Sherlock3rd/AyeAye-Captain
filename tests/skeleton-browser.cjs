@@ -45,8 +45,8 @@ fs.mkdirSync(out,{recursive:true});
    feed:el('foe-flood').textContent,volleyWarn:!!f.warning,coach:!el('encounter-coach').hidden,
    muzzles:Object.keys(f.renderMuzzles||{}).length,
    hp:'hp' in f||!!el('foe-hp'),fired:q.fired,hits:q.hits,incoming:q.incoming,taken:q.taken,
-   sinking:f.flood.sinking,sink:f.flood.sink,sunk:f.sunk,result:q.result,
-   title:q.result?el('result-title').textContent:null,visibleError:!el('failure').hidden,
+   sinking:f.flood.sinking,sink:f.flood.sink,sunk:f.sunk,result:q.result||(!q.active&&DeckDemo.battleHistory.at(-1)?.result),
+   panelHidden:el('duel-result').hidden,visibleError:!el('failure').hidden,
    history:d.voyage.history.slice(),warned:!!d.voyage.ships.find(s=>s.id===q.worldId)?.warned,
    wake:(d.sailing.trafficWakes||[]).length};
  });
@@ -71,7 +71,7 @@ fs.mkdirSync(out,{recursive:true});
   }
   if(state.result){
    assert.equal(state.result,'sunk');assert.equal(state.sink,1);
-   assert.ok(state.sunk&&state.sinking);assert.equal(state.title,'骷髅船已沉没');
+   assert.ok(state.sunk&&state.sinking);assert.ok(state.idle&&state.panelHidden);
   }
   return state;
  };
@@ -80,7 +80,7 @@ fs.mkdirSync(out,{recursive:true});
   for(let i=0;i<160;i++){
    await page.evaluate(()=>DeckDemo.advance(1));
    const state=check(await view());
-   records.push(state);assert.ok(!state.idle);
+   records.push(state);assert.equal(state.idle,!!state.result);
    const mark=state.result?'victory':state.sink>.49?'roll':state.sinking?'sinking':
     state.water>.1?'flood':state.work.includes('patch')&&state.wet?'patch':
     state.incoming&&state.fired?'crossfire':state.volleyWarn?'aim':null;
@@ -96,7 +96,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(end.result,'sunk');
   assert.ok(Math.abs(end.time-start.time-10*(1-start.sink))<.12);
   console.log(prefix,{seconds:end.time,shots:end.fired,hits:end.hits,enemyShots:end.incoming,repairs:end.patches,outcome:end.result});
-  await page.locator('#leave').click();
+  assert.ok(await page.locator('#leave').isHidden());
   await page.evaluate(()=>DeckDemo.advance(.3));
   assert.ok(await page.locator('#battle').isHidden());
   const wreck=await page.evaluate(()=>{

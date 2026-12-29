@@ -332,7 +332,8 @@ function start(d,battle,voyage,damage){
  }else if(['ram','board','battle'].includes(scenario)){
   const close=scenario==='battle'&&query.get('drill')==='crew';
   const gunnery=scenario==='battle'&&query.get('drill')==='guns';
-  const seabed=scenario==='battle'&&query.get('drill')==='seabed';
+  const victory=scenario==='battle'&&query.get('drill')==='victory';
+  const seabed=scenario==='battle'&&(victory||query.get('drill')==='seabed');
   battle.start(seabed?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close||gunnery);
   const foe=d.duel.foe;
   foe.planks=6+2*e.danger;
@@ -346,7 +347,9 @@ function start(d,battle,voyage,damage){
    }else if(seabed){
     // Start late in the damage drill. The regular hull solver and
     // combat camera take it all the way through to the wreck handoff.
-    Object.assign(s,{speed:0,sail:0,targetSail:0,anchored:true});
+    // Keep the seabed inspection moored. The victory replay sails past it.
+    if(victory)Object.assign(s,{speed:4,sail:.5,targetSail:.5,anchored:false});
+    else Object.assign(s,{speed:0,sail:0,targetSail:0,anchored:true});
     Object.assign(foe,DeckTactics.offset(s,150,-525),{speed:0,planks:0});
     for(let i=0;i<5;i++){
      foe.hull.hit(1,2,i,2);

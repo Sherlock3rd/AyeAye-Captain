@@ -8,7 +8,12 @@ window.DeckFleet={create(options){
  const api={state,all,history,get active(){return active},
   start(preset){for(const d of all)d.reset();active=0;return all[0].start(preset)},
   reset(){for(const d of all)d.reset();active=0},
-  continueVoyage(){for(const d of all)if(d.state.active&&d.state.result){d.state.active=false;d.state.result=null;d.state.phase='idle';d.state.melee=null;d.state.throttle=1;d.state.tactic=d.state.course=null;}if(!all.some(d=>d.state.active)&&sharedOrders.state.battle)sharedOrders.issue('standDown');},
+  continueVoyage(){
+   for(const d of all)if(d.state.active&&d.state.result){
+    Object.assign(d.state,{active:false,result:null,phase:'idle',melee:null,throttle:1,tactic:null,course:null});
+   }
+   if(!all.some(d=>d.state.active)&&sharedOrders.state.battle)sharedOrders.issue('standDown',{afterBattle:true});
+  },
   encounterAt(ship){
    let d=all.find(d=>!d.state.active);
    if(!d){if(all.filter(d=>d.state.active).length>=3)return false;d=make();all.push(d)}
@@ -63,7 +68,16 @@ window.DeckFleet={create(options){
      history.push(record);q.recorded=true;q.endedAt=options.motion.state.time;
     }
    }
-   if(all.some(d=>d.state.active)&&all.filter(d=>d.state.active).every(d=>d.state.result)&&all.filter(d=>d.state.active).every(d=>options.motion.state.time-(d.state.endedAt||0)>4)&&!options.flood.sinking)api.continueVoyage();
+   // Resolve the group once, after every ship (including its wreck) is in history.
+   // A lost contact is a safe return to sailing, never a victory over the fleet.
+   const group=all.filter(d=>d.state.active);
+   if(group.length&&!options.flood.sinking&&!options.flood.sunk&&group.every(d=>d.state.result)){
+    if(group.every(d=>['sunk','captured','escape','lost'].includes(d.state.result))){
+     const won=group.every(d=>['sunk','captured'].includes(d.state.result));
+     api.continueVoyage();
+     options.onClear?.(won);
+    }else if(group.every(d=>options.motion.state.time-(d.state.endedAt||0)>4))api.continueVoyage();
+   }
    const afloat=all.filter(d=>d.state.active&&!d.state.result&&d.state.phase!=='rising'&&!d.state.foe.flood.sinking&&!d.locked());
    for(let pass=0;pass<2;pass++)for(let i=0;i<afloat.length;i++)for(let j=i+1;j<afloat.length;j++){
     const a=afloat[i].state.foe,b=afloat[j].state.foe,hit=DeckTactics.separate(a,b,121,86),now=options.motion.state.time;

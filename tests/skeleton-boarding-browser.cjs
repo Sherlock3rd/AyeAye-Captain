@@ -15,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
    range:+q.range.toFixed(1),speed:+s.speed.toFixed(1),runup:!!q.ramRunup,
    rams:q.rams,ammo:d.life.stock.ammo,fired:q.fired,incoming:q.incoming,
    holes:f.breaches,water:+f.flood.total.toFixed(4),sinking:f.flood.sinking,
-   sink:+f.flood.sink.toFixed(4),result:q.result};
+   sink:+f.flood.sink.toFixed(4),result:q.result||(!q.active&&DeckDemo.battleHistory.at(-1)?.result)};
  });
  const shot=tag=>page.screenshot({path:path.join(out,'board-'+tag+'.jpg'),type:'jpeg',quality:93});
  try{

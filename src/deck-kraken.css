@@ -16,6 +16,8 @@ body[data-kraken=story] #stage{cursor:default}
 .kraken-clock time{font:700 23px/1.12 Georgia,serif;color:var(--gold);font-variant-numeric:tabular-nums}
 #kraken-pause{height:34px;min-width:34px;padding:0;background:#183748;border:1px solid #70989f;border-radius:50%}
 #kraken-pause:hover{background:#35657a}
+#kraken-ui[data-phase=retreat] .kraken-bar{width:auto;left:auto;right:max(12px,env(safe-area-inset-right));transform:none;padding:0;box-shadow:none;border:0;background:none}
+#kraken-ui[data-phase=retreat] .kraken-bar>:not(#kraken-pause){display:none}
 .kraken-meter{height:4px;background:#102331;overflow:hidden;position:absolute;left:8px;right:8px;bottom:2px}
 .kraken-meter i{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#2da193,var(--aqua))}
 #kraken-ui.urgent time,#kraken-flood.high b{color:#ffb087}

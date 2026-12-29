@@ -17,6 +17,7 @@ const prelude={
     inject('DeckPigeon',media('audio/pigeon.mp3','audio/mpeg'))+
     inject('DeckKrakenFoley',media('audio/kraken-foley.mp3','audio/mpeg'))+
     inject('DeckNavalFoley',media('audio/naval-foley.mp3','audio/mpeg'))+
+    inject('DeckCrewCheer',media('audio/deck-cheer.mp3','audio/mpeg'))+
     inject('DeckCaptainOrders',{src:media('audio/captain-orders.mp3','audio/mpeg'),cues:JSON.parse(read('assets/audio/captain-orders.json'))})
 };
 const scripts=['deck-ships','deck-ships-view','deck-character-art','deck-portrait-masks','deck-dialogue-window','deck-fairway','deck-world','deck-goods','deck-stowage','deck-cargo','deck-provisions','deck-trade','deck-dive-gear','deck-passage','deck-expeditions','deck-scene-lab','deck-atlas-view','deck-atlas','deck-harbor-geometry','deck-berthing','deck-shore','deck-shore-view','deck-ports','deck-scenery','deck-islands-view','deck-port-art','deck-port-conversations','deck-expeditions-view','deck-ports-view','deck-physics','deck-adventure','deck-art','deck-life','deck-rest','deck-social','deck-routine','deck-damage-control','deck-enemy-crew','deck-roster','deck-personnel','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',

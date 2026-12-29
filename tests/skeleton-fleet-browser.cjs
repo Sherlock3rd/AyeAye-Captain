@@ -31,7 +31,7 @@ fs.mkdirSync(out,{recursive:true});
    from:r.current().id,goal:r.goal()?.id,active:d.duel.active,
    target:d.duel.foe?.ordinal,order:d.duel.tactic,coach:!document.getElementById('encounter-coach').hidden,
    count:raid?.launched,sunk:raid?.sunk,signed:j.active(zone.id),credit:j.progress(zone.id),ready:j.ready(zone.id),
-   title:document.getElementById('result-title').textContent,history:d.voyage.history.map(q=>q.result),
+   panelHidden:document.getElementById('duel-result').hidden,history:d.voyage.history.map(q=>q.result),
    time:d.sailing.time,wait:d.voyage.skeletonWait,plans:raid?.entries.map(q=>q.at),
    ships:d.fleet.filter(q=>q.active).map(q=>({id:q.worldId,kind:q.foe.kind,crew:q.foe.crew.length,
      age:q.elapsed,phase:q.phase,side:q.side,shots:q.foe.bursts,sink:q.foe.sink,
@@ -116,14 +116,14 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(down.sunk,n);assert.equal(down.credit,n);assert.equal(down.ready,n===3);
    assert.equal(down.history.filter(q=>q==='sunk').length,n);
    if(n<3){assert.ok(down.active);assert.equal(down.order,'engage');assert.notEqual(down.target,listing.target);}
-   else assert.equal(down.title,'丧钟海域已肃清');
+   else assert.ok(!down.active&&down.panelHidden);
    if(n<3){
     await click('#tactical-toggle');await step(0);
     assert.equal(await page.locator('#switch-foe').isVisible(),n===1);
     await noIntel();await click('#tactical-toggle');
    }
   }
-  await snap('complete');await click('#leave');await step(.5);
+  await snap('complete');assert.ok(await page.locator('#leave').isHidden());await step(.5);
   assert.equal((await read()).active,false);
   assert.equal((await read()).count,3);
   const voyage=await page.evaluate(()=>{
@@ -167,8 +167,7 @@ fs.mkdirSync(out,{recursive:true});
   const gone=report.left=await read();
   assert.deepEqual(gone.history,['escape','escape','escape']);
   assert.equal(gone.credit,0);assert.equal(gone.ready,false);
-  // The result remains visible for four seconds after the last escape.
-  await step(4.2);assert.equal((await read()).active,false);
+  assert.ok(!gone.active&&gone.panelHidden);
   await step(4);assert.equal((await read()).history.length,3);
 
   await open('delivery',route);
