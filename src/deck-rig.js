@@ -3,8 +3,8 @@
 window.deckRig = function(parent,group,batch){
   'use strict';
   const T=THREE, {sin,cos,round,abs,PI}=Math;
-  const tar='#382328',rope='#382323',oak='#794129',light='#be8043',
-    gold='#e6b762',iron='#242031',linen='#fff4d8',blue='#182339';
+  const tar='#442921',rope='#774728',oak='#81482c',light='#d6954b',
+    gold='#f0ba5b',iron='#242031',linen='#fff3d7',blue='#182339';
   const lines=[],flags=[],cloths=[],braces=[],ties=[];
   function line(a,b,owner){
     const tied=p=>p[2]<24||p[0]>550&&p[2]<61?null:p[0]<212?163:p[0]<366?286:429;
@@ -102,6 +102,7 @@ window.deckRig = function(parent,group,batch){
         uniform vec4 anchor;
         uniform float brig,time,sail,gust,seed,kind,load,tack;
         varying vec3 ink;
+        varying vec2 canvasUV;
         void main(){
           vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
           float u=(p.z+10.)/(.88*anchor.z);
@@ -114,7 +115,10 @@ window.deckRig = function(parent,group,batch){
           float area=smoothstep(.0,1.,clamp(sail*1.18-seed*.18,0.,1.));
           float flutter=sin(3.6*time+seed*5.+u*6.+v*2.)*(1.25+gust*1.8)
                        +sin(6.1*time+u*11.+v*4.)*(.52+gust*.85);
-          float belly=sin(3.14159*v)*(.145*anchor.w*load+flutter*(1.+.65*(1.-load)));
+          float drop=kind>.5?max(.035,.92*(1.-u)):1.;
+          float f=clamp(v/drop,0.,1.);
+          float arch=sin(3.14159*f);
+          float belly=arch*drop*(.151*anchor.w*load+flutter*(1.+.65*(1.-load)));
           float hem=flutter*smoothstep(.40,1.,v);
           float bundle=sin(42.*v+5.*u)*(1.-area);
           p.y=yard-(yard-p.y)*(.062+.938*area)+hem*area+bundle*.85;
@@ -124,7 +128,21 @@ window.deckRig = function(parent,group,batch){
           }else{
             p.z+=(belly*tack+hem)*area*.67+bundle*1.6;
           }
-          ink=instanceColor*(.89+.105*sin(3.14159*v)+.07*sin(41.*u+seed)+.025*flutter);
+          // Use the slope of the filled sheet rather than the box normals.
+          // Backlit flax transmits a warm centre but not the doubled hem.
+          float span=kind>.5?u-.5:u;
+          float tilt=.475*load*area*cos(3.14159*f);
+          vec3 local=kind>.5?vec3(.15+span*.32,tilt*tack*.67,1.):vec3(1.,tilt,.54+span*.52);
+          float facing=dot(normalize(mat3(modelMatrix)*local),normalize(vec3(-.49,1.,.62)));
+          float rim=smoothstep(.25,.51,abs(span+.05*tack));
+          float underYard=1.-smoothstep(.0,.19,f+.032*span);
+          float lower=smoothstep(.49,1.,f);
+          float trough=clamp(underYard*.75+lower*.55+rim*.45,0.,1.);
+          float folds=.03*sin(39.*u+1.8*f+seed)+.012*flutter;
+          float beam=.865+.23*facing+.19*arch-.29*trough+folds;
+          vec3 transmitted=vec3(.127,.071,.012)*arch*area*(1.-rim)*(1.-max(facing,0.));
+          ink=instanceColor*beam*mix(vec3(1.06,1.,.93),vec3(.83,.88,1.06),trough)+transmitted;
+          canvasUV=vec2((u+.5)*anchor.z,v*anchor.w);
           if(brig>.5&&kind<.5){
             float edge=abs(u);
             if(edge>.404||v<.043||v>.94)ink=vec3(.022,.19,.23);
@@ -141,9 +159,13 @@ window.deckRig = function(parent,group,batch){
         }`,
       fragmentShader:`
         varying vec3 ink;
+        varying vec2 canvasUV;
         uniform float daylight;
         void main(){
-          gl_FragColor=vec4(ink*(.22+.78*daylight),1.);
+          // Fade the woven grain before it is smaller than a screen pixel.
+          float detail=1.-smoothstep(.45,1.45,length(fwidth(canvasUV)));
+          float fibre=sin(dot(canvasUV,vec2(1.6,.06)))*sin(canvasUV.y*2.45);
+          gl_FragColor=vec4(ink*(1.+.027*fibre*detail)*(.22+.78*daylight),1.);
           #include <colorspace_fragment>
         }`
     });
@@ -157,9 +179,8 @@ window.deckRig = function(parent,group,batch){
         for(let j=-half;j<half;j+=2){
           const u=j/half;
           if(i>h-6*(1-u*u))continue;
-          const c=abs(u)>.965||i<2||i>h-5*(1-u*u)-3?'#c69357':
-            j%16===0?'#dbc299':f<.09||abs(u)>.84||f>.88+.055*cos(j*.3)?'#ecd2a9':
-            (f<.63+.04*cos(j*.36)?linen:'#f9e6c6');
+          const c=abs(u)>.965||i<2||i>h-5*(1-u*u)-3?'#dda662':
+            j%16===0?'#ecd7b6':abs(u)>.88?'#fae4c2':linen;
           const [a,b,cY]=at(x,y-i,j);
           p(a,b,cY-2,2.8,2.05,2.05,c);
         }
@@ -173,7 +194,12 @@ window.deckRig = function(parent,group,batch){
       for(let j=0;j<w;j+=2){
         const f=j/w,drop=h*(1-f)*.92;
         const base=y-h*f-drop;
-        if(drop>.5)p(x+j,dz,base,2.1,2.5,drop,j%18===0?'#e1c595':'#ffefd1');
+        // A single tall box cannot follow the luff's curved light or shape.
+        // Keep neighbouring strips on matching fractions of their drop.
+        if(drop>.5)for(let k=0;k<12;k++){
+          const c=j<2||k===0||k===11?'#e5ba7e':j%18===0?'#ecd5b0':'#fff0d5';
+          p(x+j,dz,base+drop*k/12,2.1,2.5,drop/12+.15,c);
+        }
       }
     });
   }
@@ -183,7 +209,7 @@ window.deckRig = function(parent,group,batch){
     [[429,-10,160],[280,-10,50]],[[286,-10,203],[158,-10,64]]])line(a,b);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));
-  const stays=new T.LineSegments(geo,new T.LineBasicMaterial({color:rope}));
+  const stays=new T.LineSegments(geo,new T.LineBasicMaterial({color:rope,transparent:true,opacity:.78,depthWrite:false}));
   stays.frustumCulled=false;parent.add(stays);
   const banners=flags.map(([x,z,y,w],index)=>{
     const o=group(pivots.get(x)?.column||parent);o.position.set(x,y,z);
@@ -222,6 +248,7 @@ window.deckRig = function(parent,group,batch){
       }
     }
     lastTime=state.time;
+    stays.material.color.set(rope).multiplyScalar(.21+.79*(state.daylight??1));
     common.daylight.value=state.daylight??1;common.time.value=state.time;common.sail.value=state.sail;common.gust.value=state.roughness;
     const wind=state.wind;
     if(wind){

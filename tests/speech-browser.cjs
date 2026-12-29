@@ -23,8 +23,19 @@
    ui.draw([entry('a',0)],true);result.blocked=ui.shown.length===0;
    return result;
   });assert.ok(Object.values(checks).every(Boolean),JSON.stringify(checks));report.checks.push(checks);
-  const url=process.env.DEMO_URL||pathToFileURL(path.resolve(__dirname,'../decks.html')).href;
-  await p.setViewportSize({width:1440,height:900});await p.goto(url);await p.waitForFunction(()=>window.DeckDemo);await p.keyboard.press('Space');
+  // The tutorial starts on a cutter and pins its own camera. Exercise free
+  // deck changes aboard the flagship after recalling the crew and sailing.
+  const url=new URL(process.env.DEMO_URL||pathToFileURL(path.resolve(__dirname,'../decks.html')));
+  url.searchParams.set('sandbox','1');url.searchParams.set('seed','35');
+  await p.setViewportSize({width:1440,height:900});await p.goto(url.href);await p.waitForFunction(()=>window.DeckDemo);
+  await p.locator('#game-loading').waitFor({state:'hidden'});
+  await p.evaluate(()=>{
+   const d=DeckDemo;if(!d.paused)document.querySelector('#pause').click();
+   d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.social.state.enabled=false;d.advance(15);
+  });
+  await p.locator('#shore-recall').click();await p.evaluate(()=>DeckDemo.advance(110));
+  await p.locator('#map-open').click();await p.locator('[data-route="fishing"]').click();
+  await p.evaluate(()=>DeckDemo.advance(63.611));await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
   const fixture=()=>p.evaluate(()=>{const d=DeckDemo;d.view('0');d.clearSpeech();[0,5,6,9,10,11,13].forEach(i=>d.say(i,'manual'));});await fixture();await p.waitForFunction(()=>DeckDemo.speechVisible.length>0);
   let shown=await p.evaluate(()=>DeckDemo.speechVisible);assert.ok(shown.length<=3);assert.equal(await p.locator('#speech').isVisible(),false);
   await p.screenshot({path:'artifacts/speech-desktop.png'});
@@ -33,12 +44,18 @@
   await p.waitForFunction(()=>DeckDemo.speechVisible.length===1&&DeckDemo.speechVisible[0].urgent);assert.equal(await p.locator('.crew-bubble.urgent:visible').count(),1);
   await p.screenshot({path:'artifacts/speech-emergency.png'});
   await p.evaluate(()=>DeckDemo.view('2'));await p.waitForFunction(()=>!DeckDemo.speechVisible.some(e=>e.urgent));
-  await p.evaluate(()=>{DeckDemo.view('0');DeckDemo.clearSpeech();DeckDemo.say(11,'manual');});await p.waitForFunction(()=>DeckDemo.speechVisible.length===1);
-  const before=await p.evaluate(()=>DeckDemo.speechVisible[0].head.x);await p.evaluate(()=>DeckDemo.sim.crew[11].x-=35);await p.waitForFunction(x=>Math.abs(DeckDemo.speechVisible[0]?.head.x-x)>10,before);
-  await p.evaluate(()=>DeckDemo.sim.crew[11].x=9000);await p.waitForFunction(()=>DeckDemo.speechVisible.length===0);
+  // Watch assignments vary. Track the visible speaker we just observed.
+  await p.evaluate(id=>{DeckDemo.view('0');DeckDemo.clearSpeech();DeckDemo.say(id,'manual');},who);
+  await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning&&DeckDemo.speechVisible.length===1);
+  const before=await p.evaluate(()=>DeckDemo.speechVisible[0].head.x);
+  const home=await p.evaluate(id=>{const c=DeckDemo.sim.crew[id],x=c.x;c.x-=35;return x},who);
+  await p.waitForFunction(x=>Math.abs(DeckDemo.speechVisible[0]?.head.x-x)>10,before);
+  await p.evaluate(id=>DeckDemo.sim.crew[id].x=9000,who);await p.waitForFunction(()=>DeckDemo.speechVisible.length===0);
+  await p.evaluate(([id,x])=>DeckDemo.sim.crew[id].x=x,[who,home]);
   report.checks.push('actual crew head follows movement; offscreen and hidden deck suppress; urgent displaces captain order at limit one');
   for(const [width,height] of [[320,568],[390,844],[768,1024],[844,390],[1440,900]]){
-   await p.setViewportSize({width,height});await p.evaluate(()=>{DeckDemo.sim.crew[11].x=460;document.getElementById('speech-limit').value='auto'});await fixture();await p.waitForTimeout(180);
+   await p.setViewportSize({width,height});await p.evaluate(()=>{document.getElementById('speech-limit').value='auto'});await fixture();
+   await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
    const rows=await p.evaluate(()=>DeckDemo.speechVisible);assert.ok(rows.length<=(width<600?2:3));
    for(const r of rows){assert.ok(r.box.x>=8&&r.box.y>=8&&r.box.x+r.box.width<=width-8);assert.ok(Math.abs(r.box.x+r.box.width/2-r.head.x)<1)}
    await p.screenshot({path:`artifacts/speech-${width}.png`});report.checks.push({width,height,visible:rows.length});

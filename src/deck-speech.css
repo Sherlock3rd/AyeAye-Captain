@@ -1,4 +1,10 @@
 #crew-speech{position:fixed;inset:0;pointer-events:none;z-index:8}
+.crew-leader{position:absolute;left:0;top:0;height:1px;background:linear-gradient(90deg,#ffdf93aa,#ffedb0e8);transform-origin:0 50%;box-shadow:0 1px 1px #07243980;z-index:-1}
+.crew-leader:before{content:"";position:absolute;width:5px;height:5px;left:-3px;top:-3px;background:#ffe3a0;border:1px solid #714220;border-radius:50%}
+.crew-bubble.offset:after{display:none}
+#crew-speech .crew-bubble.at-sea:not(.urgent):not(.enemy){background:#102c37f2;color:#fff6df;border:1px solid #c9ad71;border-radius:7px;box-shadow:0 3px 8px #0517204d;padding:7px 11px;font-weight:500}
+#crew-speech .crew-bubble.at-sea:not(.urgent):not(.enemy) strong{color:#ffdf99;background:none;margin:0 0 2px;padding:0 0 0 5px;border-left:3px solid var(--speaker);border-radius:0}
+#crew-speech .crew-bubble.at-sea:not(.urgent):not(.enemy):after{background:#102c37;border-color:#c9ad71}
 .crew-bubble{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:min(240px,66vw);padding:8px 11px;background:#fff1d3;color:#202734;border:2px solid #233746;border-radius:11px;box-shadow:0 3px 0 #14253670;font:600 13px/1.5 system-ui;text-align:left}
 .crew-bubble[hidden]{display:none}
 .crew-bubble strong{display:block;font-size:11px;color:#304958;margin-bottom:3px;border-left:3px solid var(--speaker);padding-left:5px}

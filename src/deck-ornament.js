@@ -36,14 +36,17 @@ window.deckOrnament=function deckOrnament(p){
       trim(x,z-4,3,12,10,27,black);
       trim(x,z+1,5,12,2,1.5,gold);
       trim(x,z+1,7,11,2,15,bronze);
-      trim(x,z+2,8,9,2,13,'#df8733');
-      trim(x,z+3,10,8,2,10,'#ffcd71');
-      trim(x,z+4,8,1.5,2,13,oak);
-      trim(x,z+4,14,10,2,1.5,oak);
+      trim(x,z+2,8,9,2,13,'#d76c24');
+      trim(x,z+3,9,8,2,11,'#ffae3b');
+      trim(x,z+3.3,14,8,2,6,'#ffe590');
+      trim(x-2,z+3.55,16,2,2,4,'#fff1be');
+      trim(x,z+4,8,1.2,2,13,oak);
+      trim(x,z+4,14,10,2,1.2,oak);
+      trim(x,z+3,6,11,3,1.3,light);
       trim(x,z+1,23,12,3,2,bronze);
       trim(x,z+2,25,12,3,1.5,light);
       trim(x,z-2,27,12,9,2,black);
-      trim(x,z-2,29,12,11,1.5,gold);
+      trim(x,z-2,29,12,11,1.5,light);
     }
     trim(109,47,31,62,3,6,black);
     for(let j=0;j<5;j++){
@@ -111,7 +114,11 @@ window.deckOrnament=function deckOrnament(p){
   for(const s of [-1,1]){
     p(558,s*7,25,3,1.5,2,black);
     p(557,s*7,27,6,2,1.6,gleam);
-    for(let j=0;j<5;j++)p(551-j,s*7,11+j*2,4,2,1.5,light);
+    for(let j=0;j<5;j++){
+      p(551-j,s*7,11+j*2,4,2,1.5,light);
+      p(550-j*2,s*(7+j*.58),10+j*2,6,1.5,1.3,bronze);
+      p(547-j*2,s*(7+j*.58),11+j*2,4,1.6,1.1,gleam);
+    }
   }
   // Brass sun at the centre of the taffrail, flanked by curling leaves.
   p(76,0,29,4,86,10,black);

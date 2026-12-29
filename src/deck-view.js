@@ -987,7 +987,9 @@ const interactions=DeckInteractions({stations,
    flash(p.id==='sleep'?'船长前往自己的舱室休息':'船长前往甲板站岗');
   }else flash('当前紧急任务中，暂不能休息或站岗');
  }});
-const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)]});
+const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)],
+ framing:()=>({world,sailors,mode,time:motion.state.time,cutter:motion.state.shipId==='cutter2',
+   cruise:mode==='ship'&&!ports.state.docked&&!motion.state.fteOcean&&!combat.active&&!kraken.active()&&!follow&&!living.fishing.shot})});
 function stationDraw(){interactions.draw()}
 function drawSpeech(){
  scene.updateMatrixWorld(true);

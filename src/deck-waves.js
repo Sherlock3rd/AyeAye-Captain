@@ -3,7 +3,7 @@
 (function(root){
 'use strict';
 const {sin,cos,PI,max,min,abs,sqrt,fround}=Math;
-const width=160,depth=144,mean=-72;
+const mean=-72;
 // Still-water marks in hull coordinates. On the flagship the sea meets
 // the dark joint above the lowest gilt strake. The cutter's deck is at
 // -42 and the raider's lower gun ports extend to -48, so each needs its
@@ -33,8 +33,21 @@ const bands=[
   return {x:fround(k*cos(rad)),z:fround(k*sin(rad)),omega:sqrt(46*k),a,p,r};
 });
 function stretch(v,span){return fround(v*span+1320*v**5+9000*v**17)}
-const xs=Array.from({length:width+1},(_,i)=>stretch(2*i/width-1,442));
-const zs=Array.from({length:depth+1},(_,i)=>stretch(2*i/depth-1,323));
+// Keep the original waterline samples. At low angles a single outer quad
+// used to span a whole swell, making its interpolated crest run backwards.
+// Split only those outer intervals, on the common CPU / GPU grid.
+function axis(n,span){
+ const a=[stretch(-1,span)];
+ for(let i=1;i<=n;i++){
+  const lo=a[a.length-1],hi=stretch(2*i/n-1,span);
+  const step=max(74,abs(hi+lo)*.0125);
+  const parts=abs(hi+lo)<8300?Math.ceil((hi-lo)/step):1;
+  for(let k=1;k<parts;k++)a.push(fround(lo+(hi-lo)*k/parts));
+  a.push(hi);
+ }
+ return a;
+}
+const xs=axis(160,442),zs=axis(144,323),width=xs.length-1,depth=zs.length-1;
 const amplitude=r=>.84+7.5*r+12.5*r*r;
 const cache=new WeakMap();
 function params(s){

@@ -50,9 +50,65 @@ function runs(a,b,ink,flush){
     }
   }
 }
+// A deck-local receiver keeps the three moving yard shadows inside the
+// timber, including at open hatches. No second scene render on mobile.
+function deckLight(floor,rig){
+  const spars=[0,1,2].map(()=>new T.Vector4());
+  const shadow={value:0},sun={value:1};
+  const material=floor.material===mat?(floor.material=mat.clone()):floor.material;
+  material.customProgramCacheKey=()=>'upper-planks-1';
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{spars:{value:spars},showCloth:shadow,plankSun:sun});
+    shader.vertexShader='varying vec2 board;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n board=(instanceMatrix*vec4(position,1.)).xz;');
+    shader.fragmentShader=`
+      varying vec2 board;
+      uniform vec4 spars[3];
+      uniform float showCloth,plankSun;
+      float contact(vec2 p,vec2 halfSize){
+        vec2 d=abs(p)-halfSize;
+        return 1.-smoothstep(0.,4.6,length(max(d,vec2(0.))));
+      }
+      // Inverse of the projection from yard span and height to x/z.
+      float canvas(vec2 p,vec4 spar,float width,float yard,float drop){
+        vec2 ray=vec2(.52,-.30);
+        float det=dot(spar.xy,vec2(-ray.y,ray.x));
+        float inv=1./max(abs(det),.085);
+        float height=(p.x*spar.y-p.y*spar.x)*sign(det)*inv;
+        float across=abs(dot(p,vec2(-ray.y,ray.x)))*inv;
+        float weight=smoothstep(.025,.17,abs(det))*spar.w;
+        float hem=yard-spar.z*drop*(1.-.15*pow(clamp(across/width,0.,1.),2.));
+        return weight*(1.-smoothstep(width-6.,width+5.,across))
+               *smoothstep(hem-6.,hem+6.,height)*(1.-smoothstep(yard-5.,yard+5.,height));
+      }
+    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec2 a=board-vec2(163.,-10.),m=board-vec2(286.,-10.),f=board-vec2(429.,-10.);
+      float shade=max(canvas(a,spars[0],44.,111.,50.),
+                  max(canvas(m,spars[1],78.,137.,84.),canvas(f,spars[2],61.,119.,65.)));
+      float foot=max(contact(a,vec2(8.)),max(contact(m,vec2(9.)),contact(f,vec2(8.))));
+      float hatch=max(contact(board-vec2(196.,16.),vec2(16.,10.)),
+                      contact(board-vec2(406.,16.),vec2(16.,10.)));
+      float ao=max(foot,max(hatch*.76,smoothstep(44.,56.,abs(board.y))*.63));
+      float grain=sin(board.y*6.4+.45*sin(.17*board.x)+sin(board.y*1.6))*sin(board.x*.13+board.y);
+      vec3 wash=mix(vec3(1.12,1.09,1.02),vec3(.43,.51,.70),shade*showCloth);
+      outgoingLight*=mix(vec3(1.),wash,plankSun)*(1.-.38*ao+.046*grain);
+      #include <opaque_fragment>
+    `);
+  };
+  floor.onBeforeRender=()=>{shadow.value=rig.visible?1:0};
+  return state=>{
+    sun.value=state.daylight??1;
+    if(!state.wind?.yards)return;
+    for(const y of state.wind.yards){
+      const i=y.id==='aft'?0:y.id==='main'?1:2,angle=y.angle*PI/180;
+      const intact=state.gear?.[y.id]?.hp!==0&&(!state.shipMasts||state.shipMasts.includes(y.id));
+      spars[i].set(sin(angle),cos(angle),state.sail,intact?Math.min(1,state.sail*4):0);
+    }
+  };
+}
 function deckFloor(put,k){
   const {aft,bow,beam}=slice(-32*k);
-  const colors=k===0?['#ab704a','#b87b50','#af744a','#bd8252','#c0885a']:
+  const colors=k===0?['#ab6b43','#ba7a4d','#b16f46','#c78753','#ca905d']:
     ['#b06b3e','#c37b40','#c98750','#b97849','#b4723e'];
   // Texture occupies one slice. Discontinuities in the run leave actual hatch holes.
   for(let z=-60;z<60;z+=4){
@@ -81,10 +137,10 @@ function deckFloor(put,k){
 function shell(put,k,s){
   // Continue the black wales around both ends. The solid keel below the
   // gun decks keeps a dark red waterline under the last gilded strake.
-  const ebony='#201f22', pitch='#171920', ochre='#b87a38', gilt='#e4b461';
+  const ebony='#261d22', pitch='#211a20', ochre='#a76530', gilt='#f6bf63';
   const tones=k===2?['#73352b','#702820','#6d3029','#652925','#79372b']:
-    k===1?['#552e28','#69392d','#62312a','#713e2c','#5a3026']:
-    ['#81432d','#894e35','#965638','#81442c','#79432d'];
+    k===1?['#512c23','#633323','#56291f','#633c2b','#472426']:
+    ['#773e24','#914d26','#a55e31','#90512c','#74391e'];
   for(let row=0;row<16;row++){
     const y=-32*k-row*2;
     if(k===2&&row===0)continue;
@@ -95,7 +151,11 @@ function shell(put,k,s){
     runs(aft,bow,x=>beam(x+1),(x,w,b)=>{
       if(!b)return;
       const d=k===2?b+lip:min(b,5)+lip;
-      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,tint);
+      // Keep highlights on the actual two-unit courses. Separate overlays
+      // would span an opening when a broadside cuts that course in two.
+      const wood=k===0&&!stripe&&row%3===2?'#824326':tint;
+      const edge=k<2&&row===0?(k?'#d4964c':'#ffd37e'):wood;
+      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,edge);
     });
     put(aft,s*beam(aft)/2,-row*2-2,5,beam(aft),2,tint);
     put(bow-2,s*2,-row*2-2,4,4,2,tint);
@@ -138,7 +198,8 @@ function shell(put,k,s){
       face(0,0,-25,23,17,ebony);
       for(const i of [-1,1]){
         face(i*5,1,-24,9,15,ochre);face(i*5,2,-22,7,11,'#a64c23');
-        face(i*5,3,-21,6,9,'#ffba57');face(i*5,4,-22,1,11,ebony);
+        face(i*5,3,-21,6,9,k?'#ed9340':'#ffc460');
+        face(i*5,3.35,-16,6,4,k?'#ffbe5c':'#ffe498');face(i*5,4,-22,1,11,ebony);
         face(i*5,4,-17,7,1,pitch);
         face(i*10,2,-24,1,14,gilt);
       }
@@ -154,9 +215,14 @@ function shell(put,k,s){
     face(0,5,-19,6,6,'#272332');
     face(0,6,-19,6,5,'#4a4442');
     face(0,7,-18,4,3,'#100f15');
-    face(0,3,-11,18,2,'#96612e');
-    face(0,4,-10,18,1,gilt);
-    for(const i of [-1,1])face(i*7,3,-22,1,11,'#d29e50');
+    face(0,3,-11,18,2,'#8b4422');
+    face(0,4,-10,18,1.4,'#ffda86');
+    face(0,3,-23,17,1.4,'#ecaf55');
+    face(0,6.6,-14.8,5,1,'#83715b');
+    for(const i of [-1,1]){
+      face(i*7,3,-22,1.5,11,'#e9a246');
+      face(i*5,4,-11,2,2,ebony);
+    }
   }
   // Splayed ebony ribs on the stern quarters, away from all breach stations.
   for(const x of k?[125,149]:[88,109,135,158]){
@@ -221,8 +287,11 @@ function fittings(p){
     for(let x=80;x<=538;x+=6){
       const b=s*(beam(x)-2);
       const h=8+max(0,round((159-x)/7),round((x-440)/6));
-      p(x,b,0,6,4,h-2,teal);p(x,b,h-2,6,5,2,timber);p(x,b,h,6,5,1.5,gold);
-      if((x-80)%18===0){p(x,b,0,4,6,h+2,timber);p(x,b,h+2,4,6,2,brass)}
+      p(x,b,0,6,4,h-2,teal);p(x,b,h-2,6,5,2,timber);p(x,b,h,6,5,1.5,'#f2b258');
+      if((x-80)%18===0){
+        p(x,b,0,4,6,h+2,'#6b3525');p(x,b,h+2,4,6,2,brass);
+        p(x,b,h+4,4.5,6.3,.65,'#ffdc88');
+      }
     }
     for(const {x} of DeckGuns.row(0,s)){
       const z=s*(beam(x)-13);
@@ -394,8 +463,23 @@ function create(scene){
     const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
     levels.push({base,floor,cargo,hull,stairs,walls});
   }
-  const rig=group(levels[0].base),trim=deckRig(rig,group,batch);
-  const cabinRoof=batch(levels[0].base,p=>{p(109,0,27,62,91,3,timber);for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey)});
+  const rig=group(levels[0].base),trimRig=deckRig(rig,group,batch);
+  let shadeDeck;
+  function trim(state){
+    trimRig(state);
+    // Install after the camera has cloned each cutaway material.
+    (shadeDeck??=deckLight(levels[0].floor,rig))(state);
+  }
+  const cabinRoof=batch(levels[0].base,p=>{
+    p(109,0,27,62,91,3,timber);
+    for(let i=-10;i<=10;i++){
+      const cut=99+((i+10)*13)%22;
+      p((78+cut)/2,i*4,30,cut-78,3.75,1,i%2?'#bd6932':'#cb7437');
+      p((140+cut)/2,i*4,30,139.45-cut,3.75,1,i%3?'#cd7c41':'#b96835');
+    }
+    for(const end of [81,137])p(end,0,31,3,85,.8,'#814224');
+    for(const side of [-1,1])p(109,side*41,31,60,2,.8,'#e2a250');
+  });
   cabinRoof.name='Captain cabin roof';
   const wheel=steeringWheel(levels[0].base);
   // Vertical sternpost and hinged blade below the quarterdeck. The wheel

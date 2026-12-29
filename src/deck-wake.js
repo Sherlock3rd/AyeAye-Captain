@@ -31,10 +31,13 @@ window.DeckWake=function(scene){
      float u=trail.x;
      vec2 p=vec2(trail.y,u*2.6)+vec2(.3*time,.17*time);
      float grain=noise(p*.7)*.48+noise(p*1.9)*.34+noise(p*4.)*.18;
-     float lip=1.-smoothstep(.16,1.,abs(u+.25*sin(p.x*1.4)+.32*grain-.17));
-     float foam=smoothstep(.36,.72,grain+.19*lip-.24*trail.w);
-     vec3 tone=mix(vec3(.075,.63,.72),vec3(.93,1.,.97),foam);
-     gl_FragColor=vec4(tone*light,min(1.,trail.z*lip*(.2+foam*.8)));
+     float lip=1.-smoothstep(.27,.93,abs(u+.17*sin(p.x*1.4)+.48*grain-.24));
+     // Frayed islands of foam with a dark channel between the two shoulders.
+     float salt=grain+.095*lip-.16*trail.w;
+     float foam=smoothstep(.48,.61,salt);
+     float vein=1.-smoothstep(.0,.048,abs(salt-.50));
+     vec3 tone=mix(vec3(.09,.61,.65),vec3(.97,1.,.95),max(foam,vein*.76));
+     gl_FragColor=vec4(tone*light,min(1.,trail.z*lip*(.12+.88*max(foam,vein))));
     }`});
  const mesh=new T.Mesh(geometry,mat);
  mesh.name='All-vessel bow wash and trailing foam';mesh.renderOrder=1;mesh.frustumCulled=false;scene.add(mesh);
@@ -60,11 +63,11 @@ window.DeckWake=function(scene){
     // The foam passes the hull at the same rate as the water beneath it.
     float f=noise(vec2(trail.w*.087,4.*v-.48*time));
     float speck=noise(vec2(trail.w*.36,17.*v-.86*time));
-    float crest=1.-smoothstep(.04,.32,abs(v-.57+.29*(f-.5)));
-    float shape=(1.-smoothstep(.51,1.,u+.20*(f-.5)))*(1.-smoothstep(.7,1.,v+.32*(f-.5)));
-    float white=smoothstep(.21,.8,speck*.55+f*.35+crest*.53-.19*u);
-    vec3 c=mix(vec3(.06,.72,.76),vec3(.97,1.,.98),white);
-    gl_FragColor=vec4(c*light,shape*min(1.,trail.z*(.4+white*.81)));
+    float crest=1.-smoothstep(.035,.23,abs(v-.47+.38*(f-.5)+.1*(speck-.5)));
+    float shape=(1.-smoothstep(.48,1.,u+.24*(f-.5)))*(1.-smoothstep(.76,1.,v));
+    float white=smoothstep(.46,.63,speck*.47+f*.42+crest*.42-.145*u);
+    vec3 c=mix(vec3(.20,.75,.78),vec3(1.,1.,.96),white);
+    gl_FragColor=vec4(c*light,shape*min(1.,trail.z*(.1+white*.87+.23*crest)));
    }`
  }));
  breaker.name='Waterline · curling bow sheets';breaker.frustumCulled=false;breaker.renderOrder=2;scene.add(breaker);
@@ -91,7 +94,7 @@ window.DeckWake=function(scene){
    for(let j=0;j<=rows;j++){
     const u=j/rows,drift=u*run-advance,pulse=.09*sin(.11*drift+side)+.04*cos(.23*drift);
     const x=water.bow+(3+power*8)*size-u*run,r=water.beam(x);
-    const span=size*(11+power*58+load*17)*(.23+sin(PI*u*.86))*(1+pulse);
+    const span=size*(10+power*42+load*21)*(.23+sin(PI*u*.86))*(1+pulse);
     const z=side*(r+u*size*(8+47*power));
     const X=cx+c*x-sn*z,Z=cz+sn*x+c*z;
     const from=DeckWaves.surface(s,X,Z),to=DeckWaves.surface(s,X-sn*span*side,Z+c*span*side);
@@ -153,9 +156,9 @@ window.DeckWake=function(scene){
      const age=max(0,s.time-q.time),v=age/lifetime;
      const energy=q.speed,scale=.5+q.size*.5,rough=q.sea;
      const phase=q.distance*.063+side*1.8;
-     const width=scale*(side?(7+16*energy+5*rough+age*1.85):q.width*1.45+age*2.4);
+     const width=scale*(side?(6+12*energy+5*rough+age*1.12):q.width*.86+age*1.4);
      const middle=side*spread(q,age)+sin(phase)*scale*(2.9+3*rough+v*6);
-     const alpha=energy*(side?1.1:.8)*(1-v)**(side?1.4:2.3);
+     const alpha=energy*(side?1.17:.24)*(1-v)**(side?1.34:2.6);
      function point(edge){
       const spread=middle+width*edge;
       const n=q.north-sin(q.heading)*spread-s.north,e=q.east+cos(q.heading)*spread-s.east;

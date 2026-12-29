@@ -271,7 +271,21 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
    return {left:r.left-8,right:r.right+8,top:r.top-(aim?10:6),bottom:r.bottom+(aim?16:6)};
   });
   const bw=bubble.offsetWidth,bh=bubble.offsetHeight;
-  const rect=place(x,y,bw,bh,w,h,tiles);
+  // Route the callout around the projected strike, including the brief
+  // impact after it leaves the warning queue. Flight and input stay intact.
+  const hazards=[];
+  if(!actor&&k.phase==='fight'){
+   const avoid=(x,y,z,r)=>{
+    const point=new root.THREE.Vector3(x,y,z).applyMatrix4(world.root.matrixWorld).project(camera);
+    const u=(point.x+1)*w/2,v=(1-point.y)*h/2;
+    hazards.push({left:u-r,right:u+r,top:v-r,bottom:v+r});
+   };
+   for(const a of k.arms)if(a.hp&&a.swing){
+    const s=a.swing;avoid(310+s.x,s.y,s.z,35);
+   }
+   for(const x of [136,219,310,406,490])avoid(x,0,0,Math.min(62,Math.max(37,w*.09)));
+  }
+  const rect=place(x,y,bw,bh,w,h,tiles.concat(hazards))||place(x,y,bw,bh,w,h,tiles);
   if(!rect){bubble.hidden=true;return}
   bubble.style.transform='translate('+rect.left+'px,'+rect.top+'px)';
   const dx=Math.max(rect.left+10,Math.min(rect.left+bw-10,x))-x;
@@ -283,7 +297,7 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
  return {state,update,draw};
 }
 function place(x,y,bw,bh,w,h,tiles){
- for(const space of [22,47,78,110,150])for(const dy of [-bh-space,space])for(const dx of [0,-.42,.42,-.82,.82]){
+ for(const space of [22,47,78,110,150,190,230,270])for(const dy of [-bh-space,space])for(const dx of [0,-.42,.42,-.82,.82]){
   const left=Math.round(Math.max(7,Math.min(w-bw-7,x+dx*bw-bw/2))),top=Math.round(y+dy);
   if(top<7||top+bh>h-7)continue;
   if(!tiles.some(r=>left<r.right&&left+bw>r.left&&top<r.bottom&&top+bh>r.top))return {left,top};

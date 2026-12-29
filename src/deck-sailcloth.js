@@ -96,6 +96,9 @@ function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=
    drop+=twist*(folds+.65*flutter*gust)+f*(1.-x*x)*reach*(1.-lug)*2.8;
    vec3 p=mix(vec3(belly,drop,span),vec3(span,drop,belly),lug);
    shadow=(.22+.78*sun)*(.95+.10*twist+.064*folds-.14*f-.11*x*x+.035*flutter*gust);
+   vec3 normalLug=normalize(mat3(modelMatrix)*vec3(.16*x,.54*cos(f*3.14159265)*power*reach,1.));
+   float incidence=dot(normalLug,normalize(vec3(-.49,1.,.62)));
+   shadow*=mix(1.,.68+.28*smoothstep(0.,.16,f)+.16*twist-.13*x*x+.18*incidence,lug);
    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }`,fragmentShader:`
   uniform sampler2D linen;

@@ -1212,6 +1212,12 @@ body.station-menu-open #bottom-nav{align-items:center}
 @media(max-width:760px){#journal-tabs{margin:14px}#journal-log,#journal-mission{padding:0 15px 20px}#journal-events li{gap:10px;font-size:13px}#journal-pages button{font-size:11px;padding:6px}#journal-mission h3{font-size:24px}#navigation-target{max-width:84vw;font-size:11px}}
 
 #crew-speech{position:fixed;inset:0;pointer-events:none;z-index:8}
+.crew-leader{position:absolute;left:0;top:0;height:1px;background:linear-gradient(90deg,#ffdf93aa,#ffedb0e8);transform-origin:0 50%;box-shadow:0 1px 1px #07243980;z-index:-1}
+.crew-leader:before{content:"";position:absolute;width:5px;height:5px;left:-3px;top:-3px;background:#ffe3a0;border:1px solid #714220;border-radius:50%}
+.crew-bubble.offset:after{display:none}
+#crew-speech .crew-bubble.at-sea:not(.urgent):not(.enemy){background:#102c37f2;color:#fff6df;border:1px solid #c9ad71;border-radius:7px;box-shadow:0 3px 8px #0517204d;padding:7px 11px;font-weight:500}
+#crew-speech .crew-bubble.at-sea:not(.urgent):not(.enemy) strong{color:#ffdf99;background:none;margin:0 0 2px;padding:0 0 0 5px;border-left:3px solid var(--speaker);border-radius:0}
+#crew-speech .crew-bubble.at-sea:not(.urgent):not(.enemy):after{background:#102c37;border-color:#c9ad71}
 .crew-bubble{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:min(240px,66vw);padding:8px 11px;background:#fff1d3;color:#202734;border:2px solid #233746;border-radius:11px;box-shadow:0 3px 0 #14253670;font:600 13px/1.5 system-ui;text-align:left}
 .crew-bubble[hidden]{display:none}
 .crew-bubble strong{display:block;font-size:11px;color:#304958;margin-bottom:3px;border-left:3px solid var(--speaker);padding-left:5px}
@@ -10210,8 +10216,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 window.deckRig = function(parent,group,batch){
   'use strict';
   const T=THREE, {sin,cos,round,abs,PI}=Math;
-  const tar='#382328',rope='#382323',oak='#794129',light='#be8043',
-    gold='#e6b762',iron='#242031',linen='#fff4d8',blue='#182339';
+  const tar='#442921',rope='#774728',oak='#81482c',light='#d6954b',
+    gold='#f0ba5b',iron='#242031',linen='#fff3d7',blue='#182339';
   const lines=[],flags=[],cloths=[],braces=[],ties=[];
   function line(a,b,owner){
     const tied=p=>p[2]<24||p[0]>550&&p[2]<61?null:p[0]<212?163:p[0]<366?286:429;
@@ -10309,6 +10315,7 @@ window.deckRig = function(parent,group,batch){
         uniform vec4 anchor;
         uniform float brig,time,sail,gust,seed,kind,load,tack;
         varying vec3 ink;
+        varying vec2 canvasUV;
         void main(){
           vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
           float u=(p.z+10.)/(.88*anchor.z);
@@ -10321,7 +10328,10 @@ window.deckRig = function(parent,group,batch){
           float area=smoothstep(.0,1.,clamp(sail*1.18-seed*.18,0.,1.));
           float flutter=sin(3.6*time+seed*5.+u*6.+v*2.)*(1.25+gust*1.8)
                        +sin(6.1*time+u*11.+v*4.)*(.52+gust*.85);
-          float belly=sin(3.14159*v)*(.145*anchor.w*load+flutter*(1.+.65*(1.-load)));
+          float drop=kind>.5?max(.035,.92*(1.-u)):1.;
+          float f=clamp(v/drop,0.,1.);
+          float arch=sin(3.14159*f);
+          float belly=arch*drop*(.151*anchor.w*load+flutter*(1.+.65*(1.-load)));
           float hem=flutter*smoothstep(.40,1.,v);
           float bundle=sin(42.*v+5.*u)*(1.-area);
           p.y=yard-(yard-p.y)*(.062+.938*area)+hem*area+bundle*.85;
@@ -10331,7 +10341,21 @@ window.deckRig = function(parent,group,batch){
           }else{
             p.z+=(belly*tack+hem)*area*.67+bundle*1.6;
           }
-          ink=instanceColor*(.89+.105*sin(3.14159*v)+.07*sin(41.*u+seed)+.025*flutter);
+          // Use the slope of the filled sheet rather than the box normals.
+          // Backlit flax transmits a warm centre but not the doubled hem.
+          float span=kind>.5?u-.5:u;
+          float tilt=.475*load*area*cos(3.14159*f);
+          vec3 local=kind>.5?vec3(.15+span*.32,tilt*tack*.67,1.):vec3(1.,tilt,.54+span*.52);
+          float facing=dot(normalize(mat3(modelMatrix)*local),normalize(vec3(-.49,1.,.62)));
+          float rim=smoothstep(.25,.51,abs(span+.05*tack));
+          float underYard=1.-smoothstep(.0,.19,f+.032*span);
+          float lower=smoothstep(.49,1.,f);
+          float trough=clamp(underYard*.75+lower*.55+rim*.45,0.,1.);
+          float folds=.03*sin(39.*u+1.8*f+seed)+.012*flutter;
+          float beam=.865+.23*facing+.19*arch-.29*trough+folds;
+          vec3 transmitted=vec3(.127,.071,.012)*arch*area*(1.-rim)*(1.-max(facing,0.));
+          ink=instanceColor*beam*mix(vec3(1.06,1.,.93),vec3(.83,.88,1.06),trough)+transmitted;
+          canvasUV=vec2((u+.5)*anchor.z,v*anchor.w);
           if(brig>.5&&kind<.5){
             float edge=abs(u);
             if(edge>.404||v<.043||v>.94)ink=vec3(.022,.19,.23);
@@ -10348,9 +10372,13 @@ window.deckRig = function(parent,group,batch){
         }`,
       fragmentShader:`
         varying vec3 ink;
+        varying vec2 canvasUV;
         uniform float daylight;
         void main(){
-          gl_FragColor=vec4(ink*(.22+.78*daylight),1.);
+          // Fade the woven grain before it is smaller than a screen pixel.
+          float detail=1.-smoothstep(.45,1.45,length(fwidth(canvasUV)));
+          float fibre=sin(dot(canvasUV,vec2(1.6,.06)))*sin(canvasUV.y*2.45);
+          gl_FragColor=vec4(ink*(1.+.027*fibre*detail)*(.22+.78*daylight),1.);
           #include <colorspace_fragment>
         }`
     });
@@ -10364,9 +10392,8 @@ window.deckRig = function(parent,group,batch){
         for(let j=-half;j<half;j+=2){
           const u=j/half;
           if(i>h-6*(1-u*u))continue;
-          const c=abs(u)>.965||i<2||i>h-5*(1-u*u)-3?'#c69357':
-            j%16===0?'#dbc299':f<.09||abs(u)>.84||f>.88+.055*cos(j*.3)?'#ecd2a9':
-            (f<.63+.04*cos(j*.36)?linen:'#f9e6c6');
+          const c=abs(u)>.965||i<2||i>h-5*(1-u*u)-3?'#dda662':
+            j%16===0?'#ecd7b6':abs(u)>.88?'#fae4c2':linen;
           const [a,b,cY]=at(x,y-i,j);
           p(a,b,cY-2,2.8,2.05,2.05,c);
         }
@@ -10380,7 +10407,12 @@ window.deckRig = function(parent,group,batch){
       for(let j=0;j<w;j+=2){
         const f=j/w,drop=h*(1-f)*.92;
         const base=y-h*f-drop;
-        if(drop>.5)p(x+j,dz,base,2.1,2.5,drop,j%18===0?'#e1c595':'#ffefd1');
+        // A single tall box cannot follow the luff's curved light or shape.
+        // Keep neighbouring strips on matching fractions of their drop.
+        if(drop>.5)for(let k=0;k<12;k++){
+          const c=j<2||k===0||k===11?'#e5ba7e':j%18===0?'#ecd5b0':'#fff0d5';
+          p(x+j,dz,base+drop*k/12,2.1,2.5,drop/12+.15,c);
+        }
       }
     });
   }
@@ -10390,7 +10422,7 @@ window.deckRig = function(parent,group,batch){
     [[429,-10,160],[280,-10,50]],[[286,-10,203],[158,-10,64]]])line(a,b);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));
-  const stays=new T.LineSegments(geo,new T.LineBasicMaterial({color:rope}));
+  const stays=new T.LineSegments(geo,new T.LineBasicMaterial({color:rope,transparent:true,opacity:.78,depthWrite:false}));
   stays.frustumCulled=false;parent.add(stays);
   const banners=flags.map(([x,z,y,w],index)=>{
     const o=group(pivots.get(x)?.column||parent);o.position.set(x,y,z);
@@ -10429,6 +10461,7 @@ window.deckRig = function(parent,group,batch){
       }
     }
     lastTime=state.time;
+    stays.material.color.set(rope).multiplyScalar(.21+.79*(state.daylight??1));
     common.daylight.value=state.daylight??1;common.time.value=state.time;common.sail.value=state.sail;common.gust.value=state.roughness;
     const wind=state.wind;
     if(wind){
@@ -10568,14 +10601,17 @@ window.deckOrnament=function deckOrnament(p){
       trim(x,z-4,3,12,10,27,black);
       trim(x,z+1,5,12,2,1.5,gold);
       trim(x,z+1,7,11,2,15,bronze);
-      trim(x,z+2,8,9,2,13,'#df8733');
-      trim(x,z+3,10,8,2,10,'#ffcd71');
-      trim(x,z+4,8,1.5,2,13,oak);
-      trim(x,z+4,14,10,2,1.5,oak);
+      trim(x,z+2,8,9,2,13,'#d76c24');
+      trim(x,z+3,9,8,2,11,'#ffae3b');
+      trim(x,z+3.3,14,8,2,6,'#ffe590');
+      trim(x-2,z+3.55,16,2,2,4,'#fff1be');
+      trim(x,z+4,8,1.2,2,13,oak);
+      trim(x,z+4,14,10,2,1.2,oak);
+      trim(x,z+3,6,11,3,1.3,light);
       trim(x,z+1,23,12,3,2,bronze);
       trim(x,z+2,25,12,3,1.5,light);
       trim(x,z-2,27,12,9,2,black);
-      trim(x,z-2,29,12,11,1.5,gold);
+      trim(x,z-2,29,12,11,1.5,light);
     }
     trim(109,47,31,62,3,6,black);
     for(let j=0;j<5;j++){
@@ -10643,7 +10679,11 @@ window.deckOrnament=function deckOrnament(p){
   for(const s of [-1,1]){
     p(558,s*7,25,3,1.5,2,black);
     p(557,s*7,27,6,2,1.6,gleam);
-    for(let j=0;j<5;j++)p(551-j,s*7,11+j*2,4,2,1.5,light);
+    for(let j=0;j<5;j++){
+      p(551-j,s*7,11+j*2,4,2,1.5,light);
+      p(550-j*2,s*(7+j*.58),10+j*2,6,1.5,1.3,bronze);
+      p(547-j*2,s*(7+j*.58),11+j*2,4,1.6,1.1,gleam);
+    }
   }
   // Brass sun at the centre of the taffrail, flanked by curling leaves.
   p(76,0,29,4,86,10,black);
@@ -10714,9 +10754,65 @@ function runs(a,b,ink,flush){
     }
   }
 }
+// A deck-local receiver keeps the three moving yard shadows inside the
+// timber, including at open hatches. No second scene render on mobile.
+function deckLight(floor,rig){
+  const spars=[0,1,2].map(()=>new T.Vector4());
+  const shadow={value:0},sun={value:1};
+  const material=floor.material===mat?(floor.material=mat.clone()):floor.material;
+  material.customProgramCacheKey=()=>'upper-planks-1';
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{spars:{value:spars},showCloth:shadow,plankSun:sun});
+    shader.vertexShader='varying vec2 board;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n board=(instanceMatrix*vec4(position,1.)).xz;');
+    shader.fragmentShader=`
+      varying vec2 board;
+      uniform vec4 spars[3];
+      uniform float showCloth,plankSun;
+      float contact(vec2 p,vec2 halfSize){
+        vec2 d=abs(p)-halfSize;
+        return 1.-smoothstep(0.,4.6,length(max(d,vec2(0.))));
+      }
+      // Inverse of the projection from yard span and height to x/z.
+      float canvas(vec2 p,vec4 spar,float width,float yard,float drop){
+        vec2 ray=vec2(.52,-.30);
+        float det=dot(spar.xy,vec2(-ray.y,ray.x));
+        float inv=1./max(abs(det),.085);
+        float height=(p.x*spar.y-p.y*spar.x)*sign(det)*inv;
+        float across=abs(dot(p,vec2(-ray.y,ray.x)))*inv;
+        float weight=smoothstep(.025,.17,abs(det))*spar.w;
+        float hem=yard-spar.z*drop*(1.-.15*pow(clamp(across/width,0.,1.),2.));
+        return weight*(1.-smoothstep(width-6.,width+5.,across))
+               *smoothstep(hem-6.,hem+6.,height)*(1.-smoothstep(yard-5.,yard+5.,height));
+      }
+    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec2 a=board-vec2(163.,-10.),m=board-vec2(286.,-10.),f=board-vec2(429.,-10.);
+      float shade=max(canvas(a,spars[0],44.,111.,50.),
+                  max(canvas(m,spars[1],78.,137.,84.),canvas(f,spars[2],61.,119.,65.)));
+      float foot=max(contact(a,vec2(8.)),max(contact(m,vec2(9.)),contact(f,vec2(8.))));
+      float hatch=max(contact(board-vec2(196.,16.),vec2(16.,10.)),
+                      contact(board-vec2(406.,16.),vec2(16.,10.)));
+      float ao=max(foot,max(hatch*.76,smoothstep(44.,56.,abs(board.y))*.63));
+      float grain=sin(board.y*6.4+.45*sin(.17*board.x)+sin(board.y*1.6))*sin(board.x*.13+board.y);
+      vec3 wash=mix(vec3(1.12,1.09,1.02),vec3(.43,.51,.70),shade*showCloth);
+      outgoingLight*=mix(vec3(1.),wash,plankSun)*(1.-.38*ao+.046*grain);
+      #include <opaque_fragment>
+    `);
+  };
+  floor.onBeforeRender=()=>{shadow.value=rig.visible?1:0};
+  return state=>{
+    sun.value=state.daylight??1;
+    if(!state.wind?.yards)return;
+    for(const y of state.wind.yards){
+      const i=y.id==='aft'?0:y.id==='main'?1:2,angle=y.angle*PI/180;
+      const intact=state.gear?.[y.id]?.hp!==0&&(!state.shipMasts||state.shipMasts.includes(y.id));
+      spars[i].set(sin(angle),cos(angle),state.sail,intact?Math.min(1,state.sail*4):0);
+    }
+  };
+}
 function deckFloor(put,k){
   const {aft,bow,beam}=slice(-32*k);
-  const colors=k===0?['#ab704a','#b87b50','#af744a','#bd8252','#c0885a']:
+  const colors=k===0?['#ab6b43','#ba7a4d','#b16f46','#c78753','#ca905d']:
     ['#b06b3e','#c37b40','#c98750','#b97849','#b4723e'];
   // Texture occupies one slice. Discontinuities in the run leave actual hatch holes.
   for(let z=-60;z<60;z+=4){
@@ -10745,10 +10841,10 @@ function deckFloor(put,k){
 function shell(put,k,s){
   // Continue the black wales around both ends. The solid keel below the
   // gun decks keeps a dark red waterline under the last gilded strake.
-  const ebony='#201f22', pitch='#171920', ochre='#b87a38', gilt='#e4b461';
+  const ebony='#261d22', pitch='#211a20', ochre='#a76530', gilt='#f6bf63';
   const tones=k===2?['#73352b','#702820','#6d3029','#652925','#79372b']:
-    k===1?['#552e28','#69392d','#62312a','#713e2c','#5a3026']:
-    ['#81432d','#894e35','#965638','#81442c','#79432d'];
+    k===1?['#512c23','#633323','#56291f','#633c2b','#472426']:
+    ['#773e24','#914d26','#a55e31','#90512c','#74391e'];
   for(let row=0;row<16;row++){
     const y=-32*k-row*2;
     if(k===2&&row===0)continue;
@@ -10759,7 +10855,11 @@ function shell(put,k,s){
     runs(aft,bow,x=>beam(x+1),(x,w,b)=>{
       if(!b)return;
       const d=k===2?b+lip:min(b,5)+lip;
-      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,tint);
+      // Keep highlights on the actual two-unit courses. Separate overlays
+      // would span an opening when a broadside cuts that course in two.
+      const wood=k===0&&!stripe&&row%3===2?'#824326':tint;
+      const edge=k<2&&row===0?(k?'#d4964c':'#ffd37e'):wood;
+      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,edge);
     });
     put(aft,s*beam(aft)/2,-row*2-2,5,beam(aft),2,tint);
     put(bow-2,s*2,-row*2-2,4,4,2,tint);
@@ -10802,7 +10902,8 @@ function shell(put,k,s){
       face(0,0,-25,23,17,ebony);
       for(const i of [-1,1]){
         face(i*5,1,-24,9,15,ochre);face(i*5,2,-22,7,11,'#a64c23');
-        face(i*5,3,-21,6,9,'#ffba57');face(i*5,4,-22,1,11,ebony);
+        face(i*5,3,-21,6,9,k?'#ed9340':'#ffc460');
+        face(i*5,3.35,-16,6,4,k?'#ffbe5c':'#ffe498');face(i*5,4,-22,1,11,ebony);
         face(i*5,4,-17,7,1,pitch);
         face(i*10,2,-24,1,14,gilt);
       }
@@ -10818,9 +10919,14 @@ function shell(put,k,s){
     face(0,5,-19,6,6,'#272332');
     face(0,6,-19,6,5,'#4a4442');
     face(0,7,-18,4,3,'#100f15');
-    face(0,3,-11,18,2,'#96612e');
-    face(0,4,-10,18,1,gilt);
-    for(const i of [-1,1])face(i*7,3,-22,1,11,'#d29e50');
+    face(0,3,-11,18,2,'#8b4422');
+    face(0,4,-10,18,1.4,'#ffda86');
+    face(0,3,-23,17,1.4,'#ecaf55');
+    face(0,6.6,-14.8,5,1,'#83715b');
+    for(const i of [-1,1]){
+      face(i*7,3,-22,1.5,11,'#e9a246');
+      face(i*5,4,-11,2,2,ebony);
+    }
   }
   // Splayed ebony ribs on the stern quarters, away from all breach stations.
   for(const x of k?[125,149]:[88,109,135,158]){
@@ -10885,8 +10991,11 @@ function fittings(p){
     for(let x=80;x<=538;x+=6){
       const b=s*(beam(x)-2);
       const h=8+max(0,round((159-x)/7),round((x-440)/6));
-      p(x,b,0,6,4,h-2,teal);p(x,b,h-2,6,5,2,timber);p(x,b,h,6,5,1.5,gold);
-      if((x-80)%18===0){p(x,b,0,4,6,h+2,timber);p(x,b,h+2,4,6,2,brass)}
+      p(x,b,0,6,4,h-2,teal);p(x,b,h-2,6,5,2,timber);p(x,b,h,6,5,1.5,'#f2b258');
+      if((x-80)%18===0){
+        p(x,b,0,4,6,h+2,'#6b3525');p(x,b,h+2,4,6,2,brass);
+        p(x,b,h+4,4.5,6.3,.65,'#ffdc88');
+      }
     }
     for(const {x} of DeckGuns.row(0,s)){
       const z=s*(beam(x)-13);
@@ -11058,8 +11167,23 @@ function create(scene){
     const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
     levels.push({base,floor,cargo,hull,stairs,walls});
   }
-  const rig=group(levels[0].base),trim=deckRig(rig,group,batch);
-  const cabinRoof=batch(levels[0].base,p=>{p(109,0,27,62,91,3,timber);for(let i=-10;i<=10;i++)p(109,i*4,30,62,3.7,1,i%2?oak:honey)});
+  const rig=group(levels[0].base),trimRig=deckRig(rig,group,batch);
+  let shadeDeck;
+  function trim(state){
+    trimRig(state);
+    // Install after the camera has cloned each cutaway material.
+    (shadeDeck??=deckLight(levels[0].floor,rig))(state);
+  }
+  const cabinRoof=batch(levels[0].base,p=>{
+    p(109,0,27,62,91,3,timber);
+    for(let i=-10;i<=10;i++){
+      const cut=99+((i+10)*13)%22;
+      p((78+cut)/2,i*4,30,cut-78,3.75,1,i%2?'#bd6932':'#cb7437');
+      p((140+cut)/2,i*4,30,139.45-cut,3.75,1,i%3?'#cd7c41':'#b96835');
+    }
+    for(const end of [81,137])p(end,0,31,3,85,.8,'#814224');
+    for(const side of [-1,1])p(109,side*41,31,60,2,.8,'#e2a250');
+  });
   cabinRoof.name='Captain cabin roof';
   const wheel=steeringWheel(levels[0].base);
   // Vertical sternpost and hinged blade below the quarterdeck. The wheel
@@ -11104,7 +11228,7 @@ return {batch,group,create,slice,timbers};
 /* Speech shares the actor's rendered transform and the camera's depth test. */
 window.DeckSpeech=(()=>{
  'use strict';
- function create({camera,obstacles}){
+ function create({camera,obstacles,framing=()=>null}){
   const T=THREE,ray=new T.Raycaster(),nodes=new Map(),layer=document.createElement('div');
   layer.id='crew-speech';layer.setAttribute('aria-label','船员对话');document.body.append(layer);
   const setting=document.getElementById('speech-limit'),counter=document.getElementById('speech-count');
@@ -11123,10 +11247,78 @@ window.DeckSpeech=(()=>{
     return !(m.clippingPlanes?.length&&(m.clipIntersection?m.clippingPlanes.every(p=>p.distanceToPoint(hit.point)<0):m.clippingPlanes.some(p=>p.distanceToPoint(hit.point)<0)));
    });
   }
+  const overlaps=(a,b,gap=6)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
+  const rect=(left,top,width,height)=>({left,top,right:left+width,bottom:top+height,width,height});
+  const inside=b=>b.left>=8&&b.right<=innerWidth-8&&b.top>=8&&b.bottom<=innerHeight-8;
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  function silhouette(frame){
+   const points=frame.cutter?[[202,-65,0],[421,-65,0],[310,128,0]]:
+    [[80,-63,35],[537,-63,30],[606,55,0],[163,180,-10],[286,271,-10],[429,208,-10]];
+   const box={left:Infinity,top:Infinity,right:-Infinity,bottom:-Infinity};
+   for(const xyz of points){
+    const p=project(new T.Vector3(...xyz).applyMatrix4(frame.world.root.matrixWorld));
+    box.left=Math.min(box.left,p.x);box.right=Math.max(box.right,p.x);
+    box.top=Math.min(box.top,p.y);box.bottom=Math.max(box.bottom,p.y);
+   }
+   return box;
+  }
+  function route(box){
+   const flag=document.getElementById('navigation-target');
+   if(!flag)return;
+   const reset=()=>{flag.style.removeProperty('left');flag.style.removeProperty('top')};
+   if(!box||flag.hidden||innerWidth<720||document.querySelector('#harbor-badge:not([hidden]),#anchorage-actions.trading,body[data-fleet]')){
+    if(flag.style.left)reset();return;
+   }
+   const bar=document.getElementById('gold-resource').getBoundingClientRect();
+   const w=flag.offsetWidth,h=flag.offsetHeight;
+   if(!w||!bar.width)return;
+   // Keep the route stable as the lookout bobs. Short landscape screens
+   // have a second space to the left of the two-row resource strip.
+   const free=[...document.querySelectorAll('#navigation-bar,#gold-resource,#layers,#audio-toggle,#notice.show,#debug-toggle,#monitor:not(.folded),#helm:not(.folded)')]
+    .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
+   const y=Math.ceil(bar.bottom)+8;
+   for(const [left,top] of [[bar.left,y],[bar.right-w,y],[bar.left-w-12,Math.max(bar.top,78)],[82,94],[innerWidth-w-68,110],[innerWidth*.5-w/2,y]]){
+    const r=rect(left,top,w,h);
+    if(!inside(r)||overlaps(r,box,12)||free.some(b=>overlaps(r,b)))continue;
+    flag.style.left=Math.round(left+w/2)+'px';flag.style.setProperty('top',Math.round(top)+'px','important');
+    return;
+   }
+   reset();
+  }
+  function locate(p,w,h,boat,protectedAreas,panels,urgent){
+   const valid=b=>inside(b)&&!panels.some(r=>overlaps(b,r))&&!protectedAreas.some(r=>overlaps(b,r,3));
+   const normal=rect(p.x-w/2,p.y-h-7,w,h);
+   if(!boat&&valid(normal))return normal;
+   const x=clamp(p.x-w/2,9,innerWidth-w-9);
+   if(boat){
+    const above=boat.top-h-14,below=boat.bottom+18;
+    const spots=[rect(x,above,w,h),rect(x,below,w,h),
+     rect(boat.left-w-18,p.y-h/2,w,h),rect(boat.right+18,p.y-h/2,w,h)];
+    for(const y of [above,below])for(const dx of [-w*.65,w*.65])spots.push(rect(clamp(x+dx,9,innerWidth-w-9),y,w,h));
+    const dist=b=>Math.hypot(b.left+w/2-p.x,b.top+h/2-p.y);
+    const best=spots.filter(valid).sort((a,b)=>dist(a)-dist(b))[0];
+    if(best)return best;
+   }
+   for(const pad of [7,35,64,100]){
+    const b=rect(boat?x:p.x-w/2,p.y-pad-h,w,h);
+    if(valid(b))return b;
+   }
+   if(urgent){
+    for(const dy of [42,78,112,-h-12]){
+     const b=rect(x,p.y+dy,w,h);
+     if(valid(b))return b;
+    }
+   }
+   return null;
+  }
+  let focus=0,until=0;
   function draw(entries,blocked=false){
-   shown=[];for(const n of nodes.values())n.hidden=true;
+   shown=[];for(const n of nodes.values())n.hidden=n.tail.hidden=true;
    const limit=setting.value==='auto'?(innerWidth<600?2:3):Number(setting.value);
    if(blocked){counter.textContent='0 / '+limit;return}
+   const frame=framing(),boat=frame?.cruise?silhouette(frame):null;
+   route(boat);
+   if(!entries.length){counter.textContent='0 / '+limit;return}
    meshes=[];
    for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
     if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -11135,27 +11327,57 @@ window.DeckSpeech=(()=>{
    const occupied=[];
    const panels=[...document.querySelectorAll('dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#monitor:not(.folded),#gold-resource,#navigation-bar,#navigation-target:not([hidden]),#galley-guide:not([hidden]),#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
     .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
-   const overlaps=(a,b,gap=6)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
-   for(const e of entries.sort((a,b)=>b.priority-a.priority||a.serial-b.serial)){
+   const keep=[];
+   if(frame&&(boat||frame.mode==='0'||frame.mode==='1'||frame.mode==='2')){
+    for(const actor of frame.sailors){
+     if(!visible(actor.root))continue;
+     const a=project(actor.parts.body.localToWorld(new T.Vector3(0,18,0)));
+     const b=project(actor.root.getWorldPosition(new T.Vector3()));
+     const radius=clamp(Math.abs(a.y-b.y)*.38,5,24);
+     keep.push(rect(a.x-radius,Math.min(a.y,b.y)-3,2*radius,Math.abs(b.y-a.y)+7));
+    }
+   }
+   if(boat){
+    for(const n of document.querySelectorAll('#notice.show,#layers,#helm-toggle,#audio-toggle,#debug-toggle,#ship-interactions button:not([hidden])')){
+     if(n.checkVisibility())panels.push(n.getBoundingClientRect());
+    }
+   }
+   const compact=boat&&setting.value==='auto'&&(innerWidth<600||innerHeight<480);
+   const order=e=>!compact?0:frame.time<until?(e.serial===focus?-1:0):(e.serial<=focus?1:0);
+   for(const e of entries.sort((a,b)=>b.priority-a.priority||order(a)-order(b)||a.serial-b.serial)){
     if(shown.length>=limit)break;
+    if(compact&&shown.length&&!e.urgent)continue;
     if(e.owner&&!visible(e.owner))continue;
     const p=project(e.head);
     if(p.z < -1||p.z>1||p.x<10||p.x>innerWidth-10||p.y<12||p.y>innerHeight-16)continue;
     if(!e.samples.some(s=>clear(s,e.owner)))continue;
     let n=nodes.get(e.key);
-    if(!n){n=document.createElement('div');n.className='crew-bubble';n.innerHTML='<strong></strong><span></span>';layer.append(n);nodes.set(e.key,n)}
+    if(!n){
+     n=document.createElement('div');n.className='crew-bubble';n.innerHTML='<strong></strong><span></span>';
+     n.tail=document.createElement('i');n.tail.className='crew-leader';n.tail.hidden=true;
+     layer.append(n.tail,n);nodes.set(e.key,n);
+    }
+    n.classList.toggle('at-sea',!!boat);
     n.classList.toggle('urgent',e.urgent);n.classList.toggle('enemy',!!e.enemy);
     n.dataset.speaker=e.key;n.dataset.kind=e.kind;n.dataset.priority=e.priority;
     n.firstElementChild.textContent=(e.urgent?'紧急 · ':'')+e.name;
     n.lastElementChild.textContent=e.text;n.style.setProperty('--speaker',e.color||'#f4b6a0');
-    n.style.left=p.x+'px';n.style.top=(p.y-7)+'px';n.hidden=false;
-    // Keep the tail anchored. If the rectangle will not fit, omit it rather
-    // than inventing an off-screen radio or shifting it onto another actor.
-    const box=n.getBoundingClientRect();
-    if(box.left<8||box.right>innerWidth-8||box.top<8||box.bottom>innerHeight-8||
-      occupied.some(r=>overlaps(box,r))||panels.some(r=>overlaps(box,r))||
-      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom))n.hidden=true;
-    else {occupied.push(box);shown.push({key:e.key,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}})}
+    if(panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom)||
+       shown.some(r=>Math.hypot(p.x-r.head.x,p.y-r.head.y)<9))continue;
+    n.hidden=false;
+    const box=locate(p,n.offsetWidth,n.offsetHeight,boat,keep,[...panels,...occupied],e.urgent);
+    if(!box){n.hidden=true;continue}
+    const cx=box.left+box.width/2;
+    n.style.left=cx+'px';n.style.top=box.bottom+'px';
+    const leader=Math.abs(cx-p.x)>1||Math.abs(box.bottom-p.y+7)>1;
+    n.classList.toggle('offset',leader);
+    if(leader){
+     const dx=clamp(p.x,box.left+6,box.right-6)-p.x,dy=clamp(p.y,box.top+5,box.bottom-5)-p.y;
+     n.tail.hidden=false;n.tail.style.width=Math.hypot(dx,dy)+'px';
+     n.tail.style.transform='translate('+p.x+'px,'+p.y+'px) rotate('+Math.atan2(dy,dx)+'rad)';
+    }
+    if(compact&&focus!==e.serial){focus=e.serial;until=frame.time+1.65}
+    occupied.push(box);shown.push({key:e.key,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.left,y:box.top,width:box.width,height:box.height}});
    }
    counter.textContent=shown.length+' / '+limit;
   }
@@ -11754,7 +11976,7 @@ window.deckFurnish = function deckFurnish(add) {
 (function(root){
 'use strict';
 const {sin,cos,PI,max,min,abs,sqrt,fround}=Math;
-const width=160,depth=144,mean=-72;
+const mean=-72;
 // Still-water marks in hull coordinates. On the flagship the sea meets
 // the dark joint above the lowest gilt strake. The cutter's deck is at
 // -42 and the raider's lower gun ports extend to -48, so each needs its
@@ -11784,8 +12006,21 @@ const bands=[
   return {x:fround(k*cos(rad)),z:fround(k*sin(rad)),omega:sqrt(46*k),a,p,r};
 });
 function stretch(v,span){return fround(v*span+1320*v**5+9000*v**17)}
-const xs=Array.from({length:width+1},(_,i)=>stretch(2*i/width-1,442));
-const zs=Array.from({length:depth+1},(_,i)=>stretch(2*i/depth-1,323));
+// Keep the original waterline samples. At low angles a single outer quad
+// used to span a whole swell, making its interpolated crest run backwards.
+// Split only those outer intervals, on the common CPU / GPU grid.
+function axis(n,span){
+ const a=[stretch(-1,span)];
+ for(let i=1;i<=n;i++){
+  const lo=a[a.length-1],hi=stretch(2*i/n-1,span);
+  const step=max(74,abs(hi+lo)*.0125);
+  const parts=abs(hi+lo)<8300?Math.ceil((hi-lo)/step):1;
+  for(let k=1;k<parts;k++)a.push(fround(lo+(hi-lo)*k/parts));
+  a.push(hi);
+ }
+ return a;
+}
+const xs=axis(160,442),zs=axis(144,323),width=xs.length-1,depth=zs.length-1;
 const amplitude=r=>.84+7.5*r+12.5*r*r;
 const cache=new WeakMap();
 function params(s){
@@ -12005,6 +12240,9 @@ function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=
    drop+=twist*(folds+.65*flutter*gust)+f*(1.-x*x)*reach*(1.-lug)*2.8;
    vec3 p=mix(vec3(belly,drop,span),vec3(span,drop,belly),lug);
    shadow=(.22+.78*sun)*(.95+.10*twist+.064*folds-.14*f-.11*x*x+.035*flutter*gust);
+   vec3 normalLug=normalize(mat3(modelMatrix)*vec3(.16*x,.54*cos(f*3.14159265)*power*reach,1.));
+   float incidence=dot(normalLug,normalize(vec3(-.49,1.,.62)));
+   shadow*=mix(1.,.68+.28*smoothstep(0.,.16,f)+.16*twist-.13*x*x+.18*incidence,lug);
    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }`,fragmentShader:`
   uniform sampler2D linen;
@@ -12177,10 +12415,13 @@ window.DeckWake=function(scene){
      float u=trail.x;
      vec2 p=vec2(trail.y,u*2.6)+vec2(.3*time,.17*time);
      float grain=noise(p*.7)*.48+noise(p*1.9)*.34+noise(p*4.)*.18;
-     float lip=1.-smoothstep(.16,1.,abs(u+.25*sin(p.x*1.4)+.32*grain-.17));
-     float foam=smoothstep(.36,.72,grain+.19*lip-.24*trail.w);
-     vec3 tone=mix(vec3(.075,.63,.72),vec3(.93,1.,.97),foam);
-     gl_FragColor=vec4(tone*light,min(1.,trail.z*lip*(.2+foam*.8)));
+     float lip=1.-smoothstep(.27,.93,abs(u+.17*sin(p.x*1.4)+.48*grain-.24));
+     // Frayed islands of foam with a dark channel between the two shoulders.
+     float salt=grain+.095*lip-.16*trail.w;
+     float foam=smoothstep(.48,.61,salt);
+     float vein=1.-smoothstep(.0,.048,abs(salt-.50));
+     vec3 tone=mix(vec3(.09,.61,.65),vec3(.97,1.,.95),max(foam,vein*.76));
+     gl_FragColor=vec4(tone*light,min(1.,trail.z*lip*(.12+.88*max(foam,vein))));
     }`});
  const mesh=new T.Mesh(geometry,mat);
  mesh.name='All-vessel bow wash and trailing foam';mesh.renderOrder=1;mesh.frustumCulled=false;scene.add(mesh);
@@ -12206,11 +12447,11 @@ window.DeckWake=function(scene){
     // The foam passes the hull at the same rate as the water beneath it.
     float f=noise(vec2(trail.w*.087,4.*v-.48*time));
     float speck=noise(vec2(trail.w*.36,17.*v-.86*time));
-    float crest=1.-smoothstep(.04,.32,abs(v-.57+.29*(f-.5)));
-    float shape=(1.-smoothstep(.51,1.,u+.20*(f-.5)))*(1.-smoothstep(.7,1.,v+.32*(f-.5)));
-    float white=smoothstep(.21,.8,speck*.55+f*.35+crest*.53-.19*u);
-    vec3 c=mix(vec3(.06,.72,.76),vec3(.97,1.,.98),white);
-    gl_FragColor=vec4(c*light,shape*min(1.,trail.z*(.4+white*.81)));
+    float crest=1.-smoothstep(.035,.23,abs(v-.47+.38*(f-.5)+.1*(speck-.5)));
+    float shape=(1.-smoothstep(.48,1.,u+.24*(f-.5)))*(1.-smoothstep(.76,1.,v));
+    float white=smoothstep(.46,.63,speck*.47+f*.42+crest*.42-.145*u);
+    vec3 c=mix(vec3(.20,.75,.78),vec3(1.,1.,.96),white);
+    gl_FragColor=vec4(c*light,shape*min(1.,trail.z*(.1+white*.87+.23*crest)));
    }`
  }));
  breaker.name='Waterline · curling bow sheets';breaker.frustumCulled=false;breaker.renderOrder=2;scene.add(breaker);
@@ -12237,7 +12478,7 @@ window.DeckWake=function(scene){
    for(let j=0;j<=rows;j++){
     const u=j/rows,drift=u*run-advance,pulse=.09*sin(.11*drift+side)+.04*cos(.23*drift);
     const x=water.bow+(3+power*8)*size-u*run,r=water.beam(x);
-    const span=size*(11+power*58+load*17)*(.23+sin(PI*u*.86))*(1+pulse);
+    const span=size*(10+power*42+load*21)*(.23+sin(PI*u*.86))*(1+pulse);
     const z=side*(r+u*size*(8+47*power));
     const X=cx+c*x-sn*z,Z=cz+sn*x+c*z;
     const from=DeckWaves.surface(s,X,Z),to=DeckWaves.surface(s,X-sn*span*side,Z+c*span*side);
@@ -12299,9 +12540,9 @@ window.DeckWake=function(scene){
      const age=max(0,s.time-q.time),v=age/lifetime;
      const energy=q.speed,scale=.5+q.size*.5,rough=q.sea;
      const phase=q.distance*.063+side*1.8;
-     const width=scale*(side?(7+16*energy+5*rough+age*1.85):q.width*1.45+age*2.4);
+     const width=scale*(side?(6+12*energy+5*rough+age*1.12):q.width*.86+age*1.4);
      const middle=side*spread(q,age)+sin(phase)*scale*(2.9+3*rough+v*6);
-     const alpha=energy*(side?1.1:.8)*(1-v)**(side?1.4:2.3);
+     const alpha=energy*(side?1.17:.24)*(1-v)**(side?1.34:2.6);
      function point(edge){
       const spread=middle+width*edge;
       const n=q.north-sin(q.heading)*spread-s.north,e=q.east+cos(q.heading)*spread-s.east;
@@ -12336,7 +12577,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   const u={
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
     waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
-    bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},
+    bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
     track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
     lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
     vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
@@ -12350,7 +12591,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec4 vortex;
       uniform vec2 front;
       varying vec2 pos;
-      varying vec2 swell;
+      varying vec2 swell,packet;
       void main(){
         vec4 w=modelMatrix*vec4(position,1.);
         pos=w.xz;
@@ -12370,7 +12611,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float strength=front.y*spectralGain.w;
         float peak=exp(-d*d)*strength;
         w.y+=49.*peak-13.*strength*exp(-.20*(d-1.7)*(d-1.7));
-        swell+=vec2(peak*1.65,-d*peak*3.);
+        packet=vec2(peak*1.65,-d*peak*3.);
         if(vortex.z>0.){
           float r=length(pos-vortex.xy);
           float curl=(r-262.)/51.;
@@ -12380,7 +12621,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       }`,
     fragmentShader:`
       uniform vec3 waterMass;
-      uniform float clock,drift,run,rough,wake,curve,daylight;uniform vec2 hullScale;
+      uniform float clock,drift,run,rough,wake,curve,daylight,mirror;uniform vec2 hullScale;
       uniform sampler2D coast;
       uniform vec4 bays[5];
       uniform vec4 lampSpill[8];
@@ -12389,7 +12630,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec4 submergedArms[8];
       uniform vec4 vessels[12];
       uniform vec2 vesselMotion[12];
-      varying vec2 pos,swell;
+      uniform vec4 bands[${DeckWaves.count}];
+      varying vec2 pos,swell,packet;
       float hash(vec2 p) {
         vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
         a+=dot(a,a.yzx+33.33);
@@ -12399,6 +12641,31 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         vec2 f=fract(p),i=floor(p);
         f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+      }
+      // A convex or concave lens across each moving band. The physical
+      // phase is shared with the hull. Group energy follows local gusts.
+      vec3 wave(vec4 b,vec2 p){
+        float a=dot(p,b.xy)+b.z;
+        return b.w*vec3(sin(a),b.xy*cos(a));
+      }
+      vec3 surfaceWaves(vec2 p,vec2 shift,vec2 mixWind){
+        vec2 a=p+shift;
+        vec2 b=p+vec2(-shift.y,shift.x)*.68;
+        vec3 deep=wave(bands[0],p)*(.86+.68*mixWind.y)
+                 +wave(bands[1],p)*(.92-.74*mixWind.x)
+                 +wave(bands[2],p)*(.94+.83*mixWind.x);
+        vec3 longFace=wave(bands[3],a)+wave(bands[4],b)*.63;
+        vec3 chop=wave(bands[5],p+shift*.54)+wave(bands[6],b)*.81+wave(bands[8],a)*.58;
+        vec3 shape=deep+longFace*(.69+.86*mixWind.x)+chop*(.57-.75*mixWind.y);
+        if(bands[11].w>0.)shape+=wave(bands[11],p)+wave(bands[12],p)+wave(bands[13],b);
+        return shape;
+      }
+      // Piecewise planes at oblique angles. No repeating tile or fixed
+      // diagonal highlight. Edge intensity comes from the neighbouring faces.
+      float planeLight(vec2 p){
+        vec2 i=floor(p),f=fract(p);
+        float a=hash(i),b=hash(i+vec2(1,0)),c=hash(i+vec2(0,1)),d=hash(i+1.);
+        return a+(b-a)*f.x+(c-a)*f.y+(a+d-b-c)*max(f.x+f.y-1.,0.);
       }
       // The entire mantle stays below the surface. Light passing through
       // ripples distorts its outline and the submerged roots of the arms.
@@ -12431,31 +12698,83 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         return shade;
       }
       void main(){
-        vec2 q=floor(pos*.53)*1.89;
+        vec2 q=pos;
         float t=clock;
-        vec2 uv=mat2(track.z,track.w,-track.w,track.z)*(q-vec2(310.,0.))+track.xy;
-        uv+=vec2(310.+2.*t,sin(t+uv.x*.04)*(1.6+2.5*rough));
-        float tide=field(uv/vec2(135.,94.))*.65+field(uv/vec2(72.,41.))*.35;
-        float rip=field(uv/vec2(24.,9.)+t*.17)+.3*field(uv/vec2(9.,8.));
-        float relief=swell.x*.52+swell.y*.79;
-        float tone=smoothstep(.05,.95,(8.*tide+1.6*rip+(1.+rough*3.1)*relief)/10.);
-        vec3 abyss=mix(vec3(.023,.32,.525),vec3(.025,.081,.186),rough);
-        vec3 shallows=mix(vec3(.042,.717,.78),vec3(.08,.375,.478),rough);
-        // Shifting sandbanks and silver ripples follow world coordinates.
-        abyss=mix(abyss,vec3(.018,.49,.51),waterMass.x);
-        shallows=mix(shallows,vec3(.31,.93,.79),waterMass.x);
+
+        vec2 offsetFromShip=q-vec2(310.,0.);
+        mat2 bearing=mat2(track.z,track.w,-track.w,track.z);
+        vec2 world=bearing*offsetFromShip+track.xy+vec2(310.,0.);
+        const mat2 R=mat2(.798636,.601815,-.601815,.798636);
+        const mat2 S=mat2(.438371,-.898794,.898794,.438371);
+        // Two oblique group scales drift through chart space at different
+        // rates. Zooming never rearranges them or changes their speed.
+        vec2 currents=vec2(field(R*world/vec2(262.,356.)+t*vec2(.026,-.011)),
+                           field(S*world/vec2(199.,209.)+t*vec2(-.017,.031)))-.5;
+        vec2 warped=world+currents*vec2(138.,126.);
+        float reach=smoothstep(130.,393.,length(offsetFromShip));
+        vec2 shift=mat2(track.z,-track.w,track.w,track.z)*(currents*vec2(106.,98.))*reach;
+        vec3 form=surfaceWaves(offsetFromShip,shift,currents*reach);
+        vec2 slope=form.yz*(1.+.42*rough*form.x);
+        vec2 refraction=bearing*slope;
+        vec2 rolling=vec2(form.x,dot(refraction,vec2(30.,-23.)));
+        vec2 ocean=mix(swell,rolling,reach)+packet;
+        // Deep water is calm in the troughs. Curved, shorter crests pass
+        // through a larger patch of light without lighting its whole area.
+        vec2 uv=world+refraction*112.+currents*31.+vec2(1.8*t,-.81*t);
+        float basin=field(R*warped/vec2(712.,545.)+vec2(3.7,29.));
+        float shelf=field(S*(warped+204.*refraction)/vec2(197.,136.)+vec2(11.,2.));
+        float shoal=planeLight(S*(warped+132.*refraction)/vec2(94.,76.)+vec2(43.,15.));
+        float tide=.29*basin+.42*shelf+.29*shoal;
+        vec2 driftUV=(R*uv)/vec2(19.,8.)+t*vec2(.12,.14);
+        float rip=field(driftUV)+.32*field(S*uv/vec2(7.,12.)-t*.11);
+        float veil=smoothstep(.27,.73,.41*basin+.59*shelf-.27*currents.x);
+        float relief=.55*ocean.x+.43*ocean.y;
+        float tone=smoothstep(.05,.94,tide*.77+.026*rip+.075+(.103+rough*.19)*relief);
+        vec3 abyss=mix(vec3(.006,.298,.424),vec3(.012,.366,.456),waterMass.x);
+        vec3 shallows=mix(vec3(.006,.585,.657),vec3(.02,.692,.677),waterMass.x);
+        abyss=mix(abyss,vec3(.025,.081,.186),rough);
+        shallows=mix(shallows,vec3(.08,.375,.478),rough);
         vec3 sea=mix(abyss,shallows,tone);
-        sea=mix(sea,vec3(.36,.76,.91),waterMass.y*(.14+.32*tone));
+        sea=mix(sea,vec3(.27,.65,.81),waterMass.y*(.15+.25*tone));
         sea=mix(sea,vec3(.095,.19,.32),.42*waterMass.z);
-        sea+=vec3(.17,.17,.12)*waterMass.x*smoothstep(.58,.83,tide);
-        sea+=vec3(.45,.46,.36)*waterMass.y*step(1.02,rip);
-        sea+=vec3(.035,.075,.07)*step(.94,rip);
-        float gleam=step(1.057,rip)*smoothstep(.0,.7,sin(t*2.+hash(floor(q/vec2(12.,6.)))*25.));
-        sea=mix(sea,vec3(.64,1.,.94),gleam*(.94-.71*rough));
-        // Break into short foam lines only near high wave crests.
-        float cap=step(1.27-.59*rough,swell.x+.36*(rip-.42)+.24*swell.y)*step(.40,rip)*rough;
+        vec2 lens=world+currents*68.+122.*refraction+vec2(3.1,-1.35)*t;
+        vec2 cell=vec2(planeLight(R*lens/vec2(87.,59.)),planeLight(S*lens/vec2(55.,84.)+vec2(7.,4.)));
+        float clearWater=(1.-rough)*(1.-.73*waterMass.z);
+        float jade=smoothstep(.348,.766,tide+.088*ocean.x+.17*currents.y)*clearWater;
+        float sunSlope=dot(refraction,vec2(29.,-31.));
+        float face=smoothstep(-.29,.19,sunSlope+.31*ocean.x+.55*(cell.x-.5)+.34*currents.x);
+        float facet=abs(cell.x-.73*cell.y-.21*shoal-.036+.023*ocean.y);
+        float ridge=1.-smoothstep(.001,.058,facet);
+        float gleamFalloff=1.-.59*smoothstep(1.9,5.2,max(fwidth(world.x),fwidth(world.y)));
+        float focus=jade*smoothstep(.16,.63,cell.y+.24*currents.x+.13*ocean.x)*(.42+.58*veil)*gleamFalloff;
+        sea+=vec3(.012,.051,.046)*(face-.43)*clearWater;
+        sea+=vec3(.0,.105,.035)*(jade+.53*waterMass.x*clearWater);
+        sea+=vec3(.308,.323,.142)*focus*ridge*ridge;
+        sea+=vec3(.054,.138,.078)*focus*(1.-smoothstep(.02,.24,facet));
+        sea+=vec3(.01,.079,.081)*(cell.x-.48)*clearWater;
+        sea+=vec3(.001,.041,.038)*(smoothstep(.448,.526,shoal)-.51)*clearWater;
+        // Sunlight gathers into isolated groups of glints, with quiet water between.
+        float sunPath=smoothstep(.48,.925,field(R*warped/vec2(411.,713.)+vec2(14.9,2.7)));
+        float lightPatch=smoothstep(.49,.936,.83*cell.y+.17*shoal+.16*sunSlope+.15*ocean.x+.12*currents.x+.24*sunPath);
+        sea+=vec3(.155,.112,.043)*sunPath*(.17+.83*lightPatch)*clearWater;
+        float gleam=smoothstep(.96,1.15,rip)*smoothstep(.16,.69,ocean.y+.24)
+          *(.04+.96*lightPatch)*(1.-rough*.88);
+        float glint=1.-smoothstep(.02,.17,abs(ocean.x+.52*rip-.87));
+        // At shallow angles a narrow glint can span less than a pixel.
+        // Suppress those dashes before they turn into dotted lines.
+        float footprint=fwidth(uv.y);
+        float silver=field(uv/vec2(38.,4.9)+.23*t);
+        float stripe=smoothstep(.725,.963,silver)*smoothstep(.589,1.02,rip)*lightPatch;
+        float soft=1.-smoothstep(1.43,5.96,footprint);
+        float sheen=(gleam*(.13+1.46*glint)*(.53+.47*soft)
+                    +(1.41+.66*sunPath)*stripe*soft*(1.-rough))*(.4+.6*daylight);
+        sea=mix(sea,vec3(1.,.955,.737),min(1.,sheen));
+        sea+=vec3(.11,.13,.14)*waterMass.y*smoothstep(.96,1.19,rip);
+        // Break into short foam lines only near high crests.
+        float cap=smoothstep(1.17-.55*rough,1.36-.52*rough,ocean.x+.38*(rip-.51)+.24*ocean.y+.43*currents.x*reach)*smoothstep(.38,.61,rip)*rough*rough;
         vec3 foamTint=mix(vec3(.74,1.,.95),vec3(.63,.846,.89),rough);
         sea=mix(sea,foamTint,cap*(.32+.49*rip));
+
         // A shallow jade shelf darkens over submerged stone. Thin parallel
         // fronts wash in on the beach but leave open shipping lanes clear.
         for(int i=0;i<5;i++){
@@ -12467,9 +12786,10 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
          vec2 local=mat2(track.z,track.w,-track.w,track.z)*delta*sign(b.z);
          float angle=atan(local.y,local.x)/6.2831853+.001953125;
          float offshore=range-radius*texture2D(coast,vec2(angle,b.w)).r;
-         float d=offshore+9.*(rip-.5)+3.*swell.x;
+         float d=offshore+9.*(rip-.5)+3.*ocean.x;
          float shoal=1.-smoothstep(0.,260.,d);
          vec3 jade=mix(vec3(.045,.53,.63),vec3(.18,.83,.76),.52*tide+.48*tone);
+         jade+=vec3(.035,.068,.053)*(face-.36+.36*ocean.x)+vec3(.13,.15,.08)*focus*ridge;
          jade=mix(jade,vec3(.72,.94,.78),.53*(1.-smoothstep(2.,50.,d)));
          sea=mix(sea,jade,shoal*(.94-.41*rough));
          float wash=(1.-smoothstep(1.,10.,abs(d-8.-4.*sin(t*1.7+angle*26.))))*.93;
@@ -12481,7 +12801,26 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float dx=clamp(q.x,164.,404.);
         float radius=length(vec2((q.x-dx)*.57,q.y));
         float shade=length(vec2((q.x-dx-10.)*.54,q.y-9.));
-        sea=mix(sea,abyss*.52,wake*.82*(1.-smoothstep(30.,78.,shade+7.*rip)));
+        sea=mix(sea,abyss*.52,wake*.82*(1.-smoothstep(34.,90.,shade+7.*rip)));
+        // Approximate a reflected hull by projecting the waterline towards
+        // the viewer. Only the narrow band beside the ship needs this work.
+        if(mirror>0. && radius<240.){
+          vec2 eye=vec2(viewMatrix[0].z,viewMatrix[2].z);
+          vec2 p=q-vec2(310.,0.);
+          float streak=field(vec2(uv.x*.068,uv.y*.34)+vec2(t*.31,t*.23));
+          float split=10.*(rip-.56)+17.*(streak-.5)+swell.x*5.;
+          vec2 shadow=p-eye*96.+vec2(1.4*split,split*.53);
+          float end=abs(shadow.x-clamp(shadow.x,-140.,123.));
+          float edge=length(vec2(end*.81,shadow.y));
+          float dark=(1.-smoothstep(48.,88.,edge))*mirror;
+          float timber=p.x-eye.x*96.+split*2.;
+          float depth=abs(p.y+split)-43.;
+          float gilt=1.-smoothstep(.7,3.8,min(abs(depth-43.),abs(depth-63.)+1.));
+          float window=(1.-smoothstep(15.,33.,abs(timber+150.)))*smoothstep(30.,49.,depth);
+          float gold=max(.68*gilt,window)*smoothstep(.42,.83,streak+.24*rip);
+          vec3 image=mix(abyss*vec3(.49,.49,.52),vec3(.79,.555,.205),gold);
+          sea=mix(sea,image,dark*(.48+.31*streak));
+        }
         // Two diverging stern trails, a lower-contrast patch of churned water
         // down the middle, and two narrow bow wakes. Furling calms all three.
         float rear=154.-q.x;
@@ -12489,7 +12828,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float aftSide=abs(q.y-curve*max(0.,rear)*max(0.,rear)*.0017);
         float crest=aftSide-44.-(.10+.08*run+.06*rough)*rear+bend;
         float trail=smoothstep(-35.,3.,rear)*(1.-smoothstep(0.,45.+420.*run,rear));
-        float churn=step(aftSide,38.+rear*.12)*step(.58,rip)*.28;
+        float churn=step(aftSide,38.+rear*.12)*step(.65,rip)*.13;
         float edge=step(abs(crest),3.+rough*6.+rip*8.)*step(.55-rough*.08,rip);
         float aft=trail*max(churn,edge)*run*(1.-smoothstep(0.,80.,rear));
         float bowWave=step(abs(side-16.-(.23+.19*run+.09*rough)*(486.-q.x)+bend),2.+5.*rip+6.*rough)
@@ -12636,6 +12975,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     material.depthWrite=!inspect;
     const profile=DeckWaterline.profile(state);
     u.wake.value=Math.max(0,1-sink*3);
+    u.mirror.value=inspect?0:u.wake.value*(1-.83*state.roughness)*(1-(whirl?.amount||0));
     u.hullScale.value.set(profile.length/356,profile.width/48);
     const traffic=[...(state.trafficWakes||[])];
     if(duel?.active)traffic.push({...duel.foe,id:duel.worldId||'combat-main',wake:duel.result==='sunk'?Math.max(0,1-duel.after/4):1});
@@ -24590,7 +24930,21 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
    return {left:r.left-8,right:r.right+8,top:r.top-(aim?10:6),bottom:r.bottom+(aim?16:6)};
   });
   const bw=bubble.offsetWidth,bh=bubble.offsetHeight;
-  const rect=place(x,y,bw,bh,w,h,tiles);
+  // Route the callout around the projected strike, including the brief
+  // impact after it leaves the warning queue. Flight and input stay intact.
+  const hazards=[];
+  if(!actor&&k.phase==='fight'){
+   const avoid=(x,y,z,r)=>{
+    const point=new root.THREE.Vector3(x,y,z).applyMatrix4(world.root.matrixWorld).project(camera);
+    const u=(point.x+1)*w/2,v=(1-point.y)*h/2;
+    hazards.push({left:u-r,right:u+r,top:v-r,bottom:v+r});
+   };
+   for(const a of k.arms)if(a.hp&&a.swing){
+    const s=a.swing;avoid(310+s.x,s.y,s.z,35);
+   }
+   for(const x of [136,219,310,406,490])avoid(x,0,0,Math.min(62,Math.max(37,w*.09)));
+  }
+  const rect=place(x,y,bw,bh,w,h,tiles.concat(hazards))||place(x,y,bw,bh,w,h,tiles);
   if(!rect){bubble.hidden=true;return}
   bubble.style.transform='translate('+rect.left+'px,'+rect.top+'px)';
   const dx=Math.max(rect.left+10,Math.min(rect.left+bw-10,x))-x;
@@ -24602,7 +24956,7 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
  return {state,update,draw};
 }
 function place(x,y,bw,bh,w,h,tiles){
- for(const space of [22,47,78,110,150])for(const dy of [-bh-space,space])for(const dx of [0,-.42,.42,-.82,.82]){
+ for(const space of [22,47,78,110,150,190,230,270])for(const dy of [-bh-space,space])for(const dx of [0,-.42,.42,-.82,.82]){
   const left=Math.round(Math.max(7,Math.min(w-bw-7,x+dx*bw-bw/2))),top=Math.round(y+dy);
   if(top<7||top+bh>h-7)continue;
   if(!tiles.some(r=>left<r.right&&left+bw>r.left&&top<r.bottom&&top+bh>r.top))return {left,top};
@@ -30160,7 +30514,9 @@ const interactions=DeckInteractions({stations,
    flash(p.id==='sleep'?'船长前往自己的舱室休息':'船长前往甲板站岗');
   }else flash('当前紧急任务中，暂不能休息或站岗');
  }});
-const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)]});
+const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)],
+ framing:()=>({world,sailors,mode,time:motion.state.time,cutter:motion.state.shipId==='cutter2',
+   cruise:mode==='ship'&&!ports.state.docked&&!motion.state.fteOcean&&!combat.active&&!kraken.active()&&!follow&&!living.fishing.shot})});
 function stationDraw(){interactions.draw()}
 function drawSpeech(){
  scene.updateMatrixWorld(true);
