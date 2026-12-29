@@ -19,12 +19,16 @@ module.exports={crew,labels,total};
 if(require.main===module){
 const lines=['# nemesis 对白语料附录','','[离线试玩](../decks.html) · [海战手册](duel.md)','',
   '船上 16 人，每人 1,000 句。合计 '+total+' 句，其中有 1,320 句认岛对白，涵盖海图上的 18 座外岛。','',
-  '这里导出游戏选句时实际使用的台词。巡视、领命、灭火、濒危、赶去堵漏和闲聊仍使用 192 句逐角色编写的整句对白。其他情境保留原有语料。','',
+  '基础语料含 192 句按人物编写的巡视、领命、灭火、濒危、堵漏和闲聊台词。两人当面搭话的完整来回另见文末，含通用开场和熟人之间的对话。','',
   '| 船员 | 岗位 | 瞄准 | 性格 | 经历与习惯 |','| --- | --- | --- | --- | --- |'];
 for(const c of crew)lines.push('| '+[c.name,c.role,c.aim,c.trait,c.persona].join(' | ')+' |');
 for(const [id,c] of crew.entries()){
   lines.push('','## '+c.name+' · '+roles[id]+' · '+c.trait,'',c.persona);
   for(const [k,label] of Object.entries(labels))if(c.lines[k])lines.push('','### '+label,'',...c.lines[k].map(t=>'- '+t));
+}
+lines.push('','## 甲板上的两人对话','','同一层甲板上相遇时，听者会接上刚才的话题。分开、受伤或转去干活，就把话头搁下。','','| 开口 | 听者 | 上句 | 接话 |','| --- | --- | --- | --- |');
+for(const {from,to,turns} of ctx.DeckDialogue.scenes){
+ for(const [a,b] of turns)lines.push('| '+crew[from].name+' | '+(to==null?'身边的人':crew[to].name)+' | '+a+' | '+b+' |');
 }
 fs.writeFileSync(path.join(__dirname,'docs','crew.md'),lines.join('\n')+'\n');
 console.log('docs/crew.md',crew.length,'people',total,'lines');

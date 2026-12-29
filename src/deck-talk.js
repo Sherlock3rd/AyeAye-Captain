@@ -63,8 +63,8 @@ function create(library){
     const old=live.get(entry.id);
     if(!old||old.until<=now||priority(entry)>=priority(old))live.set(entry.id,{...entry,start:now,until:now+Math.min(7,Math.max(3,entry.text.length*.18))});
   }
-  function choose(id,kind){
-    const key=id+'/'+kind,lines=options(id,kind);
+  function choose(id,kind,lines=options(id,kind)){
+    const key=id+'/'+kind;
     let bag=bags.get(key);
     if(!bag){bag={items:[],last:null};bags.set(key,bag)}
     if(!bag.items.length){
@@ -106,7 +106,7 @@ function create(library){
     for(let i=0;i<tasks.length;i++){
       if(crew[i]?.ashore){pending.delete(i);live.delete(i);continue;}
       const t=tasks[i],old=previous[i],kind=t.kind;
-      if(kind==='patrol'&&!t.injured)idle.push(i);
+      if(kind==='patrol'&&!t.injured&&aboard(crew[i]))idle.push(i);
       const changed=!old||old.kind!==kind||old.id!==t.targetId;
       if(changed||old.working!==t.working){
         const sealed=old?.kind==='patch'&&modules.some(m=>m.id===old.id&&m.patched);
@@ -120,7 +120,7 @@ function create(library){
       previous[i]={kind,id:t.targetId,working:t.working};
     }
     const full=!!library[7];
-    if(full&&idle.length)for(const id of [6,7])if(tasks[id]?.kind==='bridge'&&!tasks[id].injured&&!idle.includes(id))idle.push(id);
+    if(full&&idle.length)for(const id of [6,7])if(aboard(crew[id])&&tasks[id]?.kind==='bridge'&&!tasks[id].injured&&!idle.includes(id))idle.push(id);
     if(windChange!==wind.revision){
       windChange=wind.revision;
       const speaker=tasks.findIndex(t=>t.kind==='trim'&&!t.working);
@@ -184,8 +184,11 @@ function create(library){
       const id=idle[turn++%idle.length],p=crew[id];
       const friend=idle.find(j=>j!==id&&crew[j].deck===p.deck&&Math.hypot(crew[j].x-p.x,(crew[j].z||0)-(p.z||0))<110);
       const chat=friend!==undefined;
-      say(id,chat?'chat':'patrol',false,null,chat&&friend!==undefined?friend:null);
-      if(chat&&friend!==undefined&&options(friend,'reply')?.length)replies.push({at:now+1.2,id:friend,to:id,kind:'reply',ttl:6});
+      const scene=chat&&root.DeckDialogue?.conversation?.(id,friend);
+      const opener=scene?choose(id,'chat/'+friend,scene.lines):null;
+      say(id,chat?'chat':'patrol',false,opener,chat?friend:null);
+      // Keep a matched reply subject to the same proximity and interruption checks as idle chatter.
+      if(chat&&options(friend,'reply')?.length)replies.push({at:now+1.2,id:friend,to:id,kind:'reply',ttl:6,answer:scene?.answers.get(opener)});
       nextIdle=now+8;
     }
     // A reply waits until the line it answers has finished, then follows it.
@@ -199,7 +202,7 @@ function create(library){
       if(answering||active&&!(pq>priority(active)&&now-active.start>1.3)||[...pending.values()].some(e=>priority(e)>=pq))break;
       replies.splice(r,1);
       if(crew[q.id]?.ashore||!tasks[q.id]||tasks[q.id].injured||!library[q.id]||(!q.text&&(!idle.includes(q.id)||!idle.includes(q.to)||crew[q.id].deck!==crew[q.to].deck||Math.hypot(crew[q.id].x-crew[q.to].x,(crew[q.id].z||0)-(crew[q.to].z||0))>110))){r--;continue}
-      const text=q.text||replyText(q.id,q.to);if(!text){r--;continue}
+      const text=q.text||q.answer||replyText(q.id,q.to);if(!text){r--;continue}
       const entry={id:q.id,kind:q.kind,time:now,name:library[q.id].name,text,to:library[q.to]?.name||'',toId:q.to,serial:++serial};
       pending.set(q.id,entry);log.unshift({...entry});if(log.length>90)log.pop();
       present(entry);

@@ -390,7 +390,8 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    const reason=n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+(Rest.sample(j)?.phase||action):j.slot?'今日分工 · '+action:j.meal?'轮流用餐 · '+action:action;
    Object.assign(t,{kind:j.kind,action:ready?action:'前往'+action,reason,working:ready,progress:Math.min(1,j.elapsed/(durations[j.kind]||12)),targetId:j.lamp??j.spot??j.patient??j.slot??j.kind,deck:j.deck,x:j.x,z:j.z});
    if(!ready)continue;
-   if(j.kind==='pet'){if(j.elapsed>=7){socialSay(id,(id===12?'爪子不许摸钥匙，':id===14?'小海盗，摸够啦！':'小水手，下一更再陪你。')+j.cat+'，去巡甲板吧。');event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
+   if(j.kind==='pet'){if(j.elapsed>=7){socialSay(id,j.cat+'，'+(['下一更再来找我呀。','跟谁学的，爪子这么黑？','你等我洗完手再来。','爪子挺好，放我走吧。','明天还在这儿等我啊。','还想听？等我忙完。','好啦，你来当船长。','不许跟我去掌舵。','木屑都蹭我身上了。','这根线就送你了。','这回算你赢了。','想上去呀？自己爬。','爪子松开，那是我的钥匙。','好，今天也点过你名了。','去吧，别欺负鸟。','下回别偷偷绕到背后。'][id]));
+event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
    else if(j.kind==='captainPatrol'&&j.elapsed>=7){cancel(id);captainIdle=8;}
    else if(j.kind==='swing'&&j.elapsed>=30){c.x=429;c.z=2;cancel(id);}
    else if(j.kind==='light'&&j.elapsed>=2){state.lamps[j.lamp].lit=true;event(c.name+'点亮船灯');cancel(id)}
