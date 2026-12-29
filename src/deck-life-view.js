@@ -47,7 +47,7 @@ const tools=sailors.map(DeckPoses.workKit);
 const laundry=StackShip.group(world.levels[0].base);
 StackShip.batch(laundry,p=>{for(const x of [206,266])p(x,-19,0,1.6,1.6,15,'#a4774b');p(236,-19,14,60,.65,.65,'#c8be9b')});
 laundry.visible=false;
-const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,flash,captainBusy:()=>!!captainJob||helm.state.engaged||helm.state.approaching});
+const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,flash,captainBusy:()=>rescue.state.tasks[6]?.injured||rescue.state.tasks[7]?.dive?.cutter||!!captainJob||helm.state.engaged||helm.state.approaching});
 const socialView=DeckSocialView({routine,sim,tasks:rescue.state.tasks,sailors,world,talk,flash,getMode,camera,isCloseView,focusCards});
 // Anchor the fishing prompt to the captain's spot at the rail instead of a
 // fixed corner, clamped inside the viewport and kept clear of the bottom bar.

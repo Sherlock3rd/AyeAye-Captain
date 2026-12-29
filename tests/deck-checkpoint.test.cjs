@@ -1,5 +1,44 @@
+const {units}=require('../src/deck-goods.js');
 const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('../src/deck-checkpoint.js');
 function fixture(){return {ports:{docked:'a',phase:'moored',gold:100},ships:{current:'nemesis'},crew:Array.from({length:16},(_,id)=>({id})),motion:{north:0,east:0,anchored:true},flood:{sinking:false,water:[0,0,0,0,0]},modules:Array.from({length:30},(_,id)=>({id})),life:{stock:{food:10}},journal:{},passage:{stage:0,path:['a']},voyage:{ships:[]},fte:{stage:'depart'},rescue:{tasks:[]},systems:{},wind:{},steering:{},routine:{},damage:{fires:[]},fleetHistory:[]};}
+test('a recovered pearl and its lead persist together without checkpointing an entire dive',()=>{
+ const Life=require('../src/deck-life.js'),A=require('../src/deck-passage.js'),data=fixture();
+ const pearl={id:0,key:'pearl',n:1},site=A.firstDive;
+ data.life=Life.create().state;data.passage=A.initial();
+ data.ports.missions=[{id:'fish',status:'active',firstSalvage:true}];
+ let raw,restored;
+ const opts={storage:{setItem:(k,v)=>{raw=v},getItem:()=>raw},capture:()=>data,apply:d=>restored=d};
+ const c=C.create(opts);assert.ok(c.save('a'));const before=raw;
+ assert.equal(c.rememberSalvage(site,[]),false);
+ assert.equal(c.rememberSalvage(A.siteById('harvest-0'),[pearl]),false);
+ assert.equal(c.rememberSalvage(site,[{...pearl,id:4}]),false);assert.equal(raw,before);
+ data.ports.gold=0;data.life.stock.rum=0;
+ assert.ok(c.rememberSalvage(site,[pearl]));const after=raw;
+ assert.ok(!c.rememberSalvage(site,[pearl]));assert.equal(raw,after);
+ assert.ok(C.create(opts).restore());assert.equal(restored.ports.gold,100);
+ assert.deepEqual(restored.passage.salvage[site.id],[0]);assert.equal(restored.passage.leg,null);
+ const count=d=>Object.values(d.life.hold.bins).flat().reduce((sum,q)=>sum+(q?.id==='pearl'?units(q):0),0);
+ assert.equal(count(restored),count(JSON.parse(before).data)+1);
+ assert.equal(restored.life.ledger.filter(q=>q.key==='pearl').length,1);
+ assert.equal(restored.life.stock.rum,JSON.parse(before).data.life.stock.rum);
+ const bad=JSON.parse(after);for(const invalid of [[10],[0,0],[-1],[1.4],['0']]){bad.data.passage.salvage[site.id]=invalid;assert.equal(C.valid(bad),false);}
+});
+test('A buddy-only early return and a mixed haul persist exactly the stored ids once',()=>{
+ const Life=require('../src/deck-life.js'),A=require('../src/deck-passage.js'),D=require('../src/deck-dive.js');
+ for(const ids of [[1],[9,3,1,0],[0,1,2,3,4,5,6,7,8,9]]){
+  const data=fixture();data.life=Life.create().state;data.passage=A.initial();
+  data.ports.missions=[{id:'fish',status:'active',firstSalvage:true}];
+  let raw,reload;const storage={setItem:(k,v)=>raw=v,getItem:()=>raw};
+  const opts={storage,capture:()=>data,apply:d=>reload=d},m=C.create(opts);
+  assert.ok(m.save('a'));const before=JSON.parse(raw).data;
+  const goods=ids.map(id=>({...D.deposits(A.firstDive)[id],who:id===1?9:6}));
+  assert.ok(!m.rememberSalvage(A.firstDive,[goods[0],goods[0]]));
+  assert.ok(m.rememberSalvage(A.firstDive,goods));assert.ok(!m.rememberSalvage(A.firstDive,goods));
+  assert.ok(C.create(opts).restore());assert.deepEqual(reload.passage.salvage[A.firstDive.id],ids);
+  const count=(d,key)=>Object.values(d.life.hold.bins).flat().reduce((n,q)=>n+(q?.id===key?units(q):0),0);
+  for(const k of new Set(goods.map(q=>q.key)))assert.equal(count(reload,k)-count(before,k),goods.filter(q=>q.key===k).length);
+ }
+});
 test('checkpoint retains last successful departure on failed write and snapshots independently',()=>{
  const data=fixture(),items=new Map(),storage={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)};let restored;
  const c=C.create({storage,capture:()=>data,apply:d=>restored=d});assert.equal(c.save('a'),true);data.ports.gold=0;
@@ -41,8 +80,8 @@ test('hydrate preserves captured arrays, objects and functions while removing vo
  C.hydrate(target,{stock:{food:20},crew:[{id:0,hp:30}]});assert.equal(target.stock,stock);assert.equal(target.crew,crew);assert.equal(target.fn,fn);assert.equal(crew[0].hp,30);assert.ok(!('seaOnly'in target));
 });
 
-test('account reset removes only the two local game records and verifies both',()=>{
- const items=new Map([[C.KEY,'departure'],[C.CATCH_KEY,'collection'],['other-game','unrelated']]);
+test('account reset removes only the local game records including any legacy hold backup',()=>{
+ const items=new Map([[C.KEY,'departure'],[C.CATCH_KEY,'collection'],[C.LEGACY_HOLD_KEY,'old hold'],['other-game','unrelated']]);
  const storage={getItem:k=>items.get(k)??null,setItem:(k,v)=>items.set(k,v),removeItem:k=>items.delete(k)};
  const before=[...items].sort();
  for(const fail of ['blocked','silent']){

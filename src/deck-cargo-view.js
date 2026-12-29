@@ -1,5 +1,5 @@
-/* The main hold uses a physical grid. A crate opens into its own stack
-   slots. Crafting is independent of the grid and survives rearranging it. */
+/* The main hold and open crates share rectangular cell placement.
+   Crafting is independent of the grid and survives rearranging it. */
 window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput}){
  const $=id=>document.getElementById(id),C=DeckCargo,G=DeckGoods,H=DeckHudData,{icon}=DeckCargoArt;
  const c=life.cargo,s=life.state,panel=living.panel,book=$('catch-book-open');
@@ -9,7 +9,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  const stamp=(el,v)=>{if(el.textContent!==String(v))el.textContent=v;};
  const btn=(key,name,cls='')=>'<button type="button" data-do="'+key+'" class="'+cls+'">'+name+'</button>';
  const frame=(name,tag)=>'<div class="hold-label"><h3>'+name+'</h3>'+tag+'</div>';
- const emptyText='点箱子管理内部堆叠，拖放或点选货物再点目标格移动。';
+ const emptyText='点箱子看内部，拖到空格移动，拖到同类补给上合并。';
  const esc=t=>String(t).replace(/[&<>]/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[a]));
  const size=cell=>{const {w,h}=C.span(cell);return w+'×'+h;};
  const {COLS,ROWS,MAIN}=C;
@@ -41,8 +41,8 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
      <button id="hold-next" aria-label="下一处匹配" title="下一处">›</button>
      <button id="hold-end-find" aria-label="结束找货" title="结束找货">×</button>
     </div>
-    <div id="grid-scroll"><div id="hold-grid" role="group" aria-label="主货舱，20 行 40 列"></div></div>
-    <div id="grid-help"><span>整箱与整堆占格</span><span>按 R 旋转</span></div>
+    <div id="grid-scroll"><div id="hold-grid" role="group" aria-label="主货舱，${ROWS} 行 ${COLS} 列"></div></div>
+    <div id="grid-help"><span>每件物品单独占格</span><span>按 R 旋转</span></div>
    </section>
    <section id="hold-open" class="hold-frame">
     <div id="hold-interior"></div><div id="cargo-selected"></div>
@@ -84,7 +84,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   report.hidden=true;show();panel.querySelector('[data-do=log]').click();
  };
  let previousVisit=null,reportUntil=0;
- let open='pantry',selection='',identity='',qty=1,armed=false,moving=false,turn=false,focusId='',previous='',drag=null;
+ let open='pantry',selection='',identity='',armed=false,moving=false,turn=false,focusId='',previous='';
  let crafting=false,allRecipes=false,zoom=false,gridVersion=-1,cursor=0,hover='';
  const target=()=>c.location(selection),stackKey=cell=>cell?.id||cell?.box||'';
  const gearAddr=k=>{
@@ -102,12 +102,12 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  function clearPreview(){preview.hidden=true;hover='';}
  function select(addr='',preferred=''){
   selection=addr;const a=target();$('cargo-selected').dataset.sig='';
-  identity=stackKey(a);qty=a?.n||1;
+  identity=stackKey(a);
   focusId=a?.id||preferred;moving=armed=turn=false;clearPreview();
  }
  function reveal(key,id=''){
   crafting=false;open=key;
-  const n=c.bin(key).findIndex(a=>a&&(!id||a.id===id));
+  const n=id?c.bin(key).findIndex(a=>a?.id===id):-1;
   select(n>=0?key+':'+n:gearAddr(key),id);
  }
  function find(id){
@@ -122,7 +122,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  function show(id){
   if(panel.open)return;
   clearInput();drawer.hidden=true;crafting=false;allRecipes=false;closeSearch();toggleRoutes(false);
-  if(id==='galley')reveal('galley');
+  if(Object.hasOwn(C.boxes,id))reveal(id);
   else if(id||c.count('bait'))find(id||'bait');else reveal('pantry','bait');
   if(id&&G.get(id)?.illegal&&selection.startsWith('main:'))message('本批私货在明仓，点「藏入暗格」防止被查收。');
   else if(!s.stock.bait)message('船长鱼饵用尽。点「制作」补充鱼饵，船员仍能垂钓。',true);
@@ -189,7 +189,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const finished=s.hold.jobs.workshop?.left===0;
   if(loose){
    find(loose.id);
-   message('明仓内有'+title(loose.id)+'，选件数再点「藏入暗格」。进港抽检会查收未藏的私货。',true);
+   message('明仓内有'+title(loose.id)+'，点「藏入暗格」。进港抽检会查收未藏的私货。',true);
   }else if(finished){
    select();crafting=true;allRecipes=false;
    message('作坊里已完工的私货也会被查收，请先收货再藏入暗格。',true);
@@ -245,7 +245,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    bin.forEach((a,i)=>{
     if(!a)return;
     const id=stackKey(a),g=G.get(id),group=g?G.groups[g.group]:'箱子';
-    if([title(id),group,id,DeckLife.names[id],labels[id]].some(n=>n?.toLowerCase().includes(term)))out.push(k+':'+i);
+    if([title(id),group,id,DeckLife.names[id],labels[id],G.tags[g?.tag||'special']].some(n=>n?.toLowerCase().includes(term)))out.push(k+':'+i);
    });
   }
   return out;
@@ -268,13 +268,13 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  function seek(step=0){
   const found=matches();
   if(!found.length){
-   select();message(query.value.trim()?'未找到这种货物。试试「食物」「酒水」或「违禁品」。':'输入货名或类别，查找主仓和箱内的堆叠。');
+   select();message(query.value.trim()?'未找到这种货物。试试「食物」「酒水」或「违禁品」。':'输入货名或类别，查找主仓和箱内的物品。');
   }else{
    const i=found.indexOf(selection),n=step&&i>=0?(i+step+found.length)%found.length:step<0?found.length-1:0;
    const addr=found[n],a=c.location(addr),key=addr.split(':')[0];
    open=key==='main'?a.box||C.binFor(a.id)||open:key;
    select(addr);
-   message((key==='main'?'主货舱':title(key))+' · '+title(stackKey(a))+(a.n?' × '+a.n:'')+'，点 ‹ › 查找其他位置。');
+   message((key==='main'?'主货舱':title(key))+' · '+title(stackKey(a))+(a.value?' · '+G.contents(G.get(a.id),a.value):'')+'，点 ‹ › 查找其他位置。');
   }
   render(true);centerSelection();
  }
@@ -282,7 +282,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   crafting=armed=moving=turn=false;clearPreview();
   search.previousElementSibling.hidden=true;search.hidden=false;
   $('hold-find').setAttribute('aria-expanded','true');
-  render(true);query.focus();message('输入货名或类别，查找主仓和箱内的堆叠。');
+  render(true);query.focus();message('输入货名或类别，查找主仓和箱内的物品。');
  };
  query.oninput=e=>{if(!e.isComposing)seek();};
  query.oncompositionend=()=>seek();
@@ -302,23 +302,24 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
     if(owner>=0&&owner!==i){
      if(!b.hidden){
       b.hidden=true;b.textContent='';b.tabIndex=-1;b.draggable=false;
-      delete b.dataset.draw;delete b.dataset.item;delete b.dataset.kind;
+      delete b.dataset.draw;delete b.dataset.item;delete b.dataset.kind;delete b.dataset.tag;
      }
      continue;
     }
     b.hidden=false;
-    const id=stackKey(cell),extra=cell?.box?C.used(c.bin(id))+'/'+c.bin(id).length:cell?.n||'';
+    const id=stackKey(cell),extra=cell?.box?C.used(c.bin(id))+'/'+c.bin(id).length:cell?.value||'';
     const token=[id,extra,!!cell?.rot].join('|');
     if(b.dataset.draw===token)continue;
     const {w,h}=cell?C.span(cell):{w:1,h:1};
-    b.dataset.draw=token;b.dataset.item=id;b.draggable=!!cell;
+    b.dataset.draw=token;b.dataset.item=id;b.draggable=false;
     b.dataset.kind=cell?.box?'box':cell?'stack':'empty';
-    b.className='deck-square'+(G.get(id)?.illegal?' illegal':'')+(w===1&&h===1?' tiny':'')+(w<4||h<3?' mini':'');
+    b.className='deck-square'+(G.get(id)?.illegal?' illegal':'')+(w===1&&h===1?' tiny':'')+(!cell?.box&&(w<4||h<3)?' mini':'');
     b.style.setProperty('--w',w);b.style.setProperty('--h',h);
     b.tabIndex=cell?0:-1;
-    b.title=cell?title(id)+' · '+(cell.box?extra+' 堆':'× '+extra)+' · '+size(cell)+' 格':'';
+    b.dataset.tag=cell?(cell.box?'special':G.get(id).tag):'';
+    b.title=cell?title(id)+' · '+G.tags[b.dataset.tag]+(cell.box?' · '+extra+' 格已用':extra?' · '+G.contents(G.get(id),extra):'')+' · '+size(cell)+' 格':'';
     b.setAttribute('aria-label',b.title||'空位，第 '+(Math.floor(i/COLS)+1)+' 行第 '+(i%COLS+1)+' 列');
-    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span><b>'+extra+'</b>':'';
+    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span>'+(extra?'<b>'+extra+'</b>':''):'';
    }
   }
   for(const el of grid.querySelectorAll('.opened,[aria-pressed=true]')){
@@ -329,8 +330,8 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    if(selection.startsWith('main:'))grid.children[Number(selection.split(':')[1])].setAttribute('aria-pressed','true');
   }
   const a=target(),cell=a&&turn?DeckStowage.turn(a):a;
-  stamp($('grid-help').firstElementChild,cell?title(stackKey(cell))+' · '+size(cell)+' 格'+(a?.n?' · 已选 '+qty+' 件':''):'选择一堆货物查看占地');
-  stamp($('grid-help').lastElementChild,moving?'点目标格放下 · Esc 取消':'整堆可旋转 · R');
+  stamp($('grid-help').firstElementChild,cell?title(stackKey(cell))+' · '+size(cell)+' 格'+(a?.value?' · '+G.contents(G.get(a.id),a.value):''):'选择物品查看占格');
+  stamp($('grid-help').lastElementChild,moving?'点目标格放下 · Esc 取消':'按 R 旋转');
   grid.classList.toggle('placing',moving);
  }
  function galleyInfo(){
@@ -350,53 +351,61 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   el.hidden=$('cargo-selected').hidden=crafting;$('craft-view').hidden=!crafting;
   if(crafting){drawCraft();return;}
   const addr=gearAddr(open),a=c.location(addr),cells=c.bin(open);
-  const sig=[open,moving,selection===addr,a?.rot,!!a].join('/');
+  const sig=[open,moving,moving&&selection===addr,a?.rot,!!a].join('/');
   if(el.dataset.sig!==sig){
    el.dataset.sig=sig;
    const controls=a?btn('turn-box','旋转')+btn('module',moving&&selection===addr?'取消':'移位'):'';
-   el.innerHTML=frame(box.name,'<span id="bin-used"></span>'+btn('sort','并堆')+controls)+
-    '<div id="bin-grid" class="hold-grid" data-bin="'+open+'">'+cells.map((v,i)=>'<button type="button" class="hold-cell" data-slot="'+open+':'+i+'"></button>').join('')+'</div>'+
+   el.innerHTML=frame(box.name,'<span id="bin-used"></span>'+btn('sort','整理')+controls)+
+    '<div id="bin-grid" class="crate-grid" role="group" aria-label="'+box.name+' '+box.w+' 列 '+box.h+' 行" data-bin="'+open+'" style="--cols:'+box.w+';--rows:'+box.h+'">'+
+     cells.map((v,i)=>'<button type="button" class="hold-cell crate-piece" style="--x:'+i%box.w+';--y:'+Math.floor(i/box.w)+'" data-slot="'+open+':'+i+'"></button>').join('')+'</div>'+
     (open==='galley'?'<div id="galley-note"><strong></strong><span></span></div>':
      open==='pantry'?'<div class="hold-hint pantry-link"><span>食物箱里的货物不会下锅</span>'+btn('galley','烹饪材料箱 ›')+'</div>':
-     '<p class="hold-hint">'+size(a)+' 格 · '+box.hint+'</p>');
+     '<p class="hold-hint">'+box.w+'×'+box.h+' 格 · '+box.hint+'</p>');
   }
   if(open==='galley')galleyInfo();
   if(open==='pantry')stamp(el.querySelector('[data-do="galley"]'),'烹饪材料箱 '+C.used(c.bin('galley'))+'/'+C.boxes.galley.size+' ›');
   const bin=$('bin-grid');
-  stamp($('bin-used'),C.used(cells)+' / '+box.size);
+  stamp($('bin-used'),C.used(cells)+' / '+box.size+' 格');
   cells.forEach((cell,i)=>{
-   const b=bin.children[i],id=cell?.id,token=id+'|'+cell?.n;
+   const b=bin.children[i],id=cell?.id,owner=c.owner(i,open),token=[id,cell?.value,cell?.rot].join('|');
+   b.hidden=owner>=0&&owner!==i;
+   if(b.hidden){b.textContent='';b.draggable=false;delete b.dataset.draw;delete b.dataset.item;delete b.dataset.kind;delete b.dataset.tag;return;}
    if(b.dataset.draw!==token){
-    b.dataset.draw=token;b.draggable=!!cell;b.dataset.item=id||'';
+    b.dataset.draw=token;b.draggable=false;b.dataset.item=id||'';
     b.dataset.kind=cell?'stack':'empty';
-    const label=cell?title(id)+' × '+cell.n+' · 取出占 '+size(cell)+' 格':'空栏 '+(i+1);
+    const {w,h}=cell?C.span(cell):{w:1,h:1};
+    b.style.setProperty('--w',w);b.style.setProperty('--h',h);
+    b.classList.toggle('compact',w<2||h<2);
+    b.dataset.tag=G.get(id)?.tag||'';
+    const label=cell?title(id)+(cell.value?' · '+G.contents(G.get(id),cell.value):'')+' · '+G.tags[b.dataset.tag]+' · '+size(cell)+' 格':'空格，第 '+(Math.floor(i/box.w)+1)+' 行第 '+(i%box.w+1)+' 列';
     b.setAttribute('aria-label',label);b.title=label;
-    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span><b>'+cell.n+'</b>':'<i></i>';
+    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span>'+(cell.value?'<b>'+cell.value+'</b>':''):'<i></i>';
    }
    b.setAttribute('aria-pressed',String(b.dataset.slot===selection));
   });
  }
- function amountFor(a,b,n){
-  return a?.id&&a.id===b?.id&&a!==b?Math.min(n,G.get(a.id).stack-b.n):n;
- }
- function doMove(from,to,n,flip=turn){
-  const a=c.location(from),b=c.location(to),amount=amountFor(a,b,n);
-  if(!amount){message('这一堆已满',true);return;}
-  const ok=c.move(from,to,amount,flip);
+ function doMove(from,to,flip=turn){
+  const a=c.location(from),b=c.location(to),merge=a?.value&&a!==b&&a.id===b?.id;
+  const ok=c.move(from,to,undefined,flip);
+  let result=a?.id?title(a.id)+'已移动':'箱子位置已调整';
+  if(ok&&merge){
+   const rest=c.location(from)?.value,g=G.get(a.id);
+   result=title(a.id)+'已合并至 '+G.contents(g,c.location(to).value)+(rest?'，原位剩 '+rest+g.unit:'');
+  }
   if(ok){
    crafting=false;
    if(a.box)open=a.box;
    else if(to.startsWith('main:'))open=C.binFor(a.id)||open;
-   if(to.startsWith('main:'))to='main:'+c.owner(Number(to.split(':')[1]));
+   const [key,i]=to.split(':');to=key+':'+c.owner(Number(i),key);
    select(to);
   }
-  respond(ok,a?.id?title(a.id)+' × '+amount+' 已移动':'箱子位置已调整');
+  respond(ok,result);
  }
  function rotate(addr){
   const a=c.location(addr);if(!a)return;
   const {w,h}=C.span(a);
   if(w===h){message('该物品为正方形，无需旋转。');return;}
-  if(!addr.startsWith('main:')||!c.rotate(addr)){
+  if(!c.rotate(addr)){
    if(selection!==addr)select(addr);
    turn=!turn;moving=true;armed=false;clearPreview();
    const cell=turn?DeckStowage.turn(a):a;
@@ -408,87 +417,65 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  function tap(addr){
   const a=c.location(addr),b=target(),key=a?.box;
   if(selection&&identity!==stackKey(b)){select();message('库存已变化，请重新选择',true);render(true);return;}
-  if(moving&&b&&addr!==selection){doMove(selection,addr,qty);return;}
-  if(key){reveal(key);message(C.boxes[key].hint+' · 每栏一堆，取出时按商品尺寸占格');}
-  else if(!crafting&&b?.id&&addr!==selection&&(!a||a.id===b.id&&qty<b.n)){
-   doMove(selection,addr,qty);return;
+  if(moving&&b&&addr!==selection){doMove(selection,addr);return;}
+  if(key){reveal(key);message(C.boxes[key].hint+' · 箱内按实际尺寸摆放，可旋转');}
+  else if(!crafting&&b?.id&&addr!==selection&&(!a||a.id===b.id&&a.value&&a.value<G.get(a.id).capacity)){
+   doMove(selection,addr);return;
   }else if(a?.id){
    crafting=false;
    if(addr.startsWith('main:'))open=C.binFor(a.id)||open;
-   select(addr);message('选数量后点空格移动。要交换位置，请点「移位」再选另一堆。');
+   select(addr);message(a.value?'点空格整件移动，点同类补给合并，多出的留在原位。':'点空格移动。要交换位置，请点「移位」再选另一件。');
   }else{select();message();}
   render(true);
   if(a&&addr.startsWith('main:'))inspect();
  }
- function gridPoint(e){
-  const rect=grid.getBoundingClientRect();
-  return {x:Math.floor((e.clientX-rect.left)*COLS/rect.width),y:Math.floor((e.clientY-rect.top)*ROWS/rect.height)};
- }
- function destination(e,b){
-  const addr=b.dataset.slot;
-  if(!addr.startsWith('main:'))return {addr};
-  const pos=gridPoint(e),held=c.location(drag?.from||selection),cell=c.location(addr);
-  if(drag&&cell?.box&&held?.id&&drag.from.split(':')[0]!==cell.box)return {addr,box:cell.box};
-  if(cell&&cell!==held)return {addr};
-  const x=pos.x-(drag?.dx||0),y=pos.y-(drag?.dy||0);
-  if(x<0||y<0||x>=COLS||y>=ROWS)return {};
-  return {addr:'main:'+(y*COLS+x)};
- }
- function guide(e,b){
-  const from=drag?.from||selection,a=c.location(from);
-  if(!a||crafting&&!drag)return;
-  const {addr,box}=destination(e,b);
-  if(!addr||addr===from||!addr.startsWith('main:')||box){clearPreview();return;}
-  const i=Number(addr.split(':')[1]),d=c.location(addr);
-  const amount=amountFor(a,d,drag?.n??qty);
-  const flip=drag?.turn??turn,token=[from,addr,amount,flip,c.revision].join('/');
+ const gesture=DeckItemDrag.attach(panel,{
+  source(e){
+   const handle=e.target.closest('[data-slot]'),from=handle?.dataset.slot,cell=c.location(from);
+   if(!cell||!drawer.hidden)return;
+   return {handle,from,cell,flip:from===selection&&turn};
+  },
+  start(){clearPreview();moving=armed=turn=false;},
+  locate(d,node){
+   const button=node.closest('[data-slot]');if(!button)return;
+   const addr=button.dataset.slot,[key,slot]=addr.split(':'),cell=c.location(addr);
+   const surface=key==='main'?grid:$('bin-grid'),dims=DeckStowage.grid(key);
+   const point=DeckItemDrag.square(surface,dims,d);if(!point)return;
+   if(cell?.box&&d.cell.id&&d.from.split(':')[0]!==cell.box){
+    return {box:cell.box,valid:c.previewTransfer(d.from,cell.box),area:point.area(Number(slot),C.span(cell))};
+   }
+   const over=cell&&cell!==d.cell;
+   const index=over?Number(slot):point.at,to=key+':'+index;
+   const rect=over&&cell.id===d.cell.id&&cell.value?C.span(cell):C.span(DeckItemDrag.shape(d));
+   return {to,valid:index>=0&&c.preview(d.from,to,undefined,d.flip),area:point.area(index<0?point.hit:index,rect)};
+  },
+  drop(d,spot){
+   if(!spot)return;
+   if(c.location(d.from)!==d.cell){message('库存已变化，请重新选择',true);return;}
+   if(spot.box){
+    const ok=c.transfer(d.from,undefined,spot.box);
+    if(ok)reveal(spot.box,d.cell.id);
+    respond(ok,'已装入'+title(spot.box));
+   }else if(spot.to!==d.from||d.flip)doMove(d.from,spot.to,d.flip);
+  }
+ });
+ // The explicit “移位” action also works without dragging.
+ panel.addEventListener('pointermove',e=>{
+  if(gesture.current())return;
+  const addr=e.target.closest('[data-slot]')?.dataset.slot,a=target();
+  if(!addr||e.pointerType!=='mouse'||!moving||!a||addr===selection){clearPreview();return;}
+  const [key,num]=addr.split(':'),i=Number(num),token=[selection,addr,turn,c.revision].join('/');
   if(hover===token)return;
   hover=token;
-  const {w,h}=C.span(flip?DeckStowage.turn(a):a);
-  const valid=amount>0&&c.preview(from,addr,amount,flip);
-  preview.classList.toggle('blocked',!valid);
-  Object.assign(preview.style,{left:(i%COLS/COLS*100)+'%',top:(Math.floor(i/COLS)/ROWS*100)+'%',
-   width:Math.min(w,COLS-i%COLS)*100/COLS+'%',height:Math.min(h,ROWS-Math.floor(i/COLS))*100/ROWS+'%'});
+  const {w:cols,h:rows}=DeckStowage.grid(key),{w,h}=C.span(turn?DeckStowage.turn(a):a);
+  preview.classList.toggle('blocked',!c.preview(selection,addr,undefined,turn));
+  const surface=key==='main'?grid:$('bin-grid');
+  if(preview.parentNode!==surface)surface.append(preview);
+  Object.assign(preview.style,{left:i%cols/cols*100+'%',top:Math.floor(i/cols)/rows*100+'%',
+   width:Math.min(w,cols-i%cols)*100/cols+'%',height:Math.min(h,rows-Math.floor(i/cols))*100/rows+'%'});
   preview.hidden=false;
- }
- grid.onpointermove=e=>{
-  const b=e.target.closest('[data-slot]');
-  if(b&&e.pointerType==='mouse'&&!drag&&(moving||target()?.id&&!b.dataset.item))guide(e,b);else if(!drag)clearPreview();
- };
- grid.onpointerleave=clearPreview;
- panel.addEventListener('dragstart',e=>{
-  const addr=e.target.closest('[data-slot]')?.dataset.slot,a=c.location(addr);
-  if(!a){e.preventDefault();return;}
-  const point=gridPoint(e),i=Number(addr.split(':')[1]),main=addr.startsWith('main:');
-  const {w,h}=C.span(a);
-  drag={from:addr,n:addr===selection?qty:(a.n||1),id:stackKey(a),turn:addr===selection&&turn,
-   dx:main?Math.max(0,Math.min(w-1,point.x-i%COLS)):0,dy:main?Math.max(0,Math.min(h-1,point.y-Math.floor(i/COLS))):0};
-  e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',addr);
  });
- panel.addEventListener('dragover',e=>{
-  const b=e.target.closest('[data-slot]');
-  if(!b||!drag)return;
-  e.preventDefault();guide(e,b);
-  if(b.dataset.item||!b.dataset.slot.startsWith('main:'))b.classList.add('drop');
- });
- panel.addEventListener('dragleave',e=>e.target.closest('[data-slot]')?.classList.remove('drop'));
- function stopDrag(){drag=null;clearPreview();panel.querySelectorAll('.drop').forEach(b=>b.classList.remove('drop'));}
- panel.addEventListener('dragend',stopDrag);
- panel.addEventListener('drop',e=>{
-  e.preventDefault();
-  const b=e.target.closest('[data-slot]');
-  if(drag&&b&&stackKey(c.location(drag.from))===drag.id){
-   const {addr,box}=destination(e,b);
-   if(box){
-    if(!C.boxes[box].accept(G.get(drag.id))){message(title(box)+'不能装入'+title(drag.id),true);stopDrag();return;}
-    const ok=c.transfer(drag.from,drag.n,box);
-    if(ok)reveal(box,drag.id);
-    respond(ok,'已装入'+title(box));
-   }else if(addr&&addr!==drag.from)doMove(drag.from,addr,drag.n,drag.turn);
-   else if(!addr)message('已超出主货舱边缘，货物保留在原位。',true);
-  }
-  stopDrag();
- });
+ panel.addEventListener('pointerleave',clearPreview);
  panel.addEventListener('keydown',e=>{
   if(e.target.matches('input,select')||e.altKey||e.metaKey||e.ctrlKey)return;
   if(e.code==='KeyR'&&!e.repeat&&target()&&!crafting&&drawer.hidden){e.preventDefault();rotate(selection);return;}
@@ -557,20 +544,20 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const stacks=[];
   for(const key of ['pantry','main'])c.bin(key).forEach((a,i)=>{
    if(!a?.id||!C.boxes.galley.accept(G.get(a.id)))return;
-   const item=title(a.id)+' × '+a.n,addr=key+':'+i;
+   const item=title(a.id)+(a.value?' · '+G.contents(G.get(a.id),a.value):''),addr=key+':'+i;
    stacks.push('<button data-ingredient="'+addr+'" title="'+(key==='main'?'主仓':'食物箱')+' · '+item+'">'+icon(a.id)+'<span>'+item+'</span></button>');
   });
-  return '<div id="galley-pick"><h3>可放入的食材</h3><p>选好食材和数量后交给厨师长，随时可以取回。</p><div>'+
+  return '<div id="galley-pick"><h3>可放入的食材</h3><p>整件食材交给厨师长，随时可以取回。</p><div>'+
    (stacks.join('')||'<small>暂无可放入的食材。可去钓鱼、种菜或到集市购买。</small>')+'</div></div>';
  }
  function detail(){
   const a=target(),id=focusId,g=G.get(id),el=$('cargo-selected');
-  const sig=[id,a?.n,selection,open,c.revision,moving,turn,armed,qty,s.day,diners()].join('|');
+  const sig=[id,a?.value,selection,open,c.revision,moving,turn,armed,s.day,diners()].join('|');
   if(el.dataset.sig===sig)return;
   el.dataset.sig=sig;
   if(!g){
    if(open==='galley'&&!moving){el.innerHTML=ingredients();return;}
-   el.innerHTML='<div class="hold-empty">'+icon(open)+'<h3>'+title(open)+'</h3><p>'+(moving?'点主仓空位移动箱子，也可以跟其他整堆交换。':open==='secret'?'选择明仓中的私货，点「藏入暗格」。每栏只藏一堆。':'点选物品可拆堆、装箱，或取回主货舱。')+'</p></div>';
+   el.innerHTML='<div class="hold-empty">'+icon(open)+'<h3>'+title(open)+'</h3><p>'+(moving?'点主仓空位移动箱子，也可以跟其他物品交换。':open==='secret'?'选择明仓中的私货，点「藏入暗格」。':'点选物品可装箱或取回主货舱。同类补给可以合并。')+'</p></div>';
    return;
   }
   const inside=selection&&!selection.startsWith('main:'),destination=inside?'main':C.binFor(id);
@@ -578,36 +565,23 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const held=selection.startsWith('galley:');
   const reserve=C.boxes.galley.accept(g)&&!held;
   const use=id==='soap'?'刷洗 · 清洁 +15':id==='kit'||id==='tonic'?'照料病员':'';
-  const amount=a?.id===id?a.n:0;
+  const selected=a?.id===id;
   const where=held?'厨师长留用':g.illegal?(inside?'暗格保护':'明仓 · 查收风险'):G.groups[g.group];
-  const supply=Object.hasOwn(G.capacities,id)&&id!=='bait'?H.supplies(id,s.stock,diners(),galleyPlan()):null;
+  const supply=G.supplies.includes(id)&&id!=='bait'?H.supplies(id,s.stock,diners(),galleyPlan()):null;
   const estimate=id==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':supply?.hours!=null&&supply.count?
    '普通航程约需 '+ports.endurance().normal[id]+' 份，停泊可供 '+supply.remaining:supply?.remaining||'';
-  el.innerHTML='<div class="hold-info">'+icon(id)+'<div><h3>'+title(id)+'</h3><span class="'+(g.illegal&&!inside?'short':'')+'">'+where+' · 全船 '+c.count(id)+(G.capacities[id]?' / '+G.capacities[id]:'')+'</span></div>'+
+  el.innerHTML='<div class="hold-info">'+icon(id)+'<div><h3>'+title(id)+'</h3><span class="'+(g.illegal&&!inside?'short':'')+'">'+where+' · 全船 '+c.count(id)+g.unit+'</span></div>'+
    '<button data-do="quotes" title="参考基价，点此查看各岛实际买卖价格">'+icon('gold')+g.base+'</button></div>'+
    '<p>'+(held?'留给厨师长的食材，不会被卖出或用于制作。':g.note)+(estimate?' '+estimate+'。':'')+'</p>'+
-   (amount?'<div class="hold-quantity"><span>本堆 '+amount+' / '+g.stack+' · '+size(a)+' 格</span><div>'+
-     btn('less','−')+'<input id="stack-qty" type="number" inputmode="numeric" min="1" max="'+amount+'" value="'+qty+'" aria-label="移动数量">'+btn('more','＋')+'</div>'+
-     btn('half','分半')+btn('all','整堆')+'</div><div class="hold-stack-actions">'+
-     (armed?btn('discard','确认丢弃 '+qty+' 件','hold-alert')+btn('cancel','取消'):
+   (selected?'<div class="hold-item-size"><span>'+G.tags[g.tag]+' · '+size(a)+' 格</span>'+
+     (g.capacity?'<strong>余量 '+G.contents(g,a.value)+'</strong>':'')+'</div><div class="hold-stack-actions">'+
+     (armed?btn('discard','确认丢弃'+(a.value?' '+a.value+g.unit:'这件物品'),'hold-alert')+btn('cancel','取消'):
       (reserve?btn('reserve','放入烹饪材料箱','hold-primary'):held?btn('reclaim','退回食物箱','hold-primary'):'')+
       (open==='galley'&&!moving?
-       (held?btn('transfer','取出到主仓'):'')+btn('ingredients',held?'添加食材':'重新挑选'):
+       (held?btn('transfer','取出到主仓')+btn('move','移位')+(g.w!==g.h?btn('rotate','旋转'):''):'')+btn('ingredients',held?'添加食材':'重新挑选'):
        (destination?btn('transfer',action,reserve?'':'hold-primary'):'')+(use?btn('use',use,'hold-gold'):'')+btn('move',moving?'取消移位':'移位')+(g.w!==g.h?btn('rotate','旋转'):'')+btn('arm','丢弃','danger')))+'</div>':
       '<p class="hold-hint">暂无库存 · 可在集市进货</p>');
  }
- function quantity(n){
-  const wasArmed=armed;
-  qty=Math.max(1,Math.min(target()?.n||1,Math.floor(Number(n))||1));armed=false;
-  if($('stack-qty'))$('stack-qty').value=qty;
-  if(wasArmed)detail();
-  clearPreview();
-  if(target()?.id)stamp($('grid-help').firstElementChild,title(identity)+' · '+size(target())+' 格 · 已选 '+qty+' 件');
- }
- panel.addEventListener('input',e=>{
-  if(e.target.id==='stack-qty'&&e.target.value!=='')quantity(e.target.value);
- });
- panel.addEventListener('change',e=>{if(e.target.id==='stack-qty')quantity(e.target.value);});
  function drawLog(){
   $('stock-log').innerHTML=s.ledger.map(r=>'<div><span>第 '+r.day+' 日 '+String(r.hour).padStart(2,'0')+' 时</span><b>'+esc(r.why)+'</b><span>'+esc(title(r.key)||'物资')+'</span><em class="'+(r.n<0?'short':'')+'">'+(r.n>0?'+':'')+r.n+'</em></div>').join('')||'<p>还没有收支记录。</p>';
   $('hold-log-tip').textContent=ports.state.customs?.text||'最近 50 笔物资变动。海关查验也会写入船长日志。';
@@ -618,17 +592,17 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   if(ingredient){
    const item=c.location(ingredient);
    if(!item?.id||!C.boxes.galley.accept(G.get(item.id)))return respond(false,'');
-   select(ingredient);message('选好数量后，点「放入烹饪材料箱」或点上方空栏。');
+   select(ingredient);message('点「放入烹饪材料箱」或点上方空格，整件交给厨师长。');
    render(true);return;
   }
   if(action==='galley'||action==='ingredients'){
    crafting=false;open='galley';select();
-   message('材料箱由厨师长领用。点击食材选择数量，随时可以取回。');
+   message('材料箱由厨师长领用。点选食材放入，随时可以取回。');
    render(true);centerSelection();inspect();return;
   }
   if(slot){
-   if(moving&&slot===selection&&slot.startsWith('main:')&&e.detail){
-    const {x,y}=gridPoint(e);return tap('main:'+(y*COLS+x));
+   if(moving&&slot===selection&&e.detail){
+    const key=slot.split(':')[0],{x,y,cols}=gridPoint(e,key);return tap(key+':'+(y*cols+x));
    }
    return tap(slot);
   }
@@ -646,7 +620,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   if(action==='close-log'){drawer.hidden=true;return;}
   if(action==='compact'||action==='sort'){
    const ok=c.compact(action==='compact'?'main':open);if(ok)select();
-   return respond(ok,action==='compact'?'主货舱已重新排放，箱内货物不变':'已合并箱内同类堆叠');
+   return respond(ok,action==='compact'?'主货舱已重新排放，箱内货物不变':'已整理箱子并合并同类补给');
   }
   if(action==='module'){
    if(moving&&selection===gearAddr(open)){moving=turn=false;message();clearPreview();}
@@ -657,15 +631,11 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const a=target(),id=a?.id;
   if(!id||id!==identity){select();render(true);message('库存已变化，请重新选择',true);return;}
   if(action==='rotate')return rotate(selection);
-  if(['less','more','half','all'].includes(action)){
-   quantity(({less:qty-1,more:qty+1,half:Math.floor(a.n/2),all:a.n})[action]);
-   message('已选 '+qty+' 件，点空格可拆分或移动');return;
-  }
-  if(action==='move'){moving=!moving;turn=false;clearPreview();message(moving?'点主仓目标格放下。整堆也可以和其他货物交换。':'');}
+  if(action==='move'){moving=!moving;turn=false;clearPreview();message(moving?'点目标格放下。也可与其他物品交换，或合并同类补给。':'');}
   if(action==='arm'){armed=true;moving=turn=false;message('丢弃的货物无法找回。',true);}
   if(action==='cancel'){armed=moving=turn=false;message();}
   if(action==='discard'){
-   const ok=c.discard(selection,qty);if(ok)select();
+   const ok=c.discard(selection);if(ok)select();
    return respond(ok,'已丢弃所选货物');
   }
   if(action==='use'){
@@ -674,12 +644,14 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   }
   if(['transfer','reserve','reclaim'].includes(action)){
    const key=selection.split(':')[0],dest=action==='reserve'?'galley':action==='reclaim'?'pantry':key==='main'?C.binFor(id):'main';
-   const n=qty,ok=c.transfer(selection,n,dest);
+   const old=c.bin(dest),from=selection,ok=c.transfer(from,undefined,dest);
    if(ok){
-    if(dest==='main')select('main:'+c.bin('main').findIndex(a=>a?.id===id));
-    else reveal(dest,id);
+    const at=c.bin(dest).findIndex((v,i)=>v?.id===id&&G.units(v)!==G.units(old[i]));
+    if(dest!=='main'){crafting=false;open=dest;}
+    select(dest+':'+at);
    }
-   return respond(ok,title(id)+' × '+n+' 已移至'+(dest==='main'?'主货舱':title(dest)));
+   const rest=ok&&c.location(from)?.value;
+   return respond(ok,title(id)+'已移至'+(dest==='main'?'主货舱':title(dest))+(rest?'，原位剩 '+rest+G.get(id).unit:''));
   }
   render(true);
  });
@@ -699,7 +671,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    row.title=labels[k]+' · '+(provision?range.detail+' 停泊可供 '+v.remaining:k==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':v.remaining);
    row.classList.toggle('chosen',focusId===k);
    stamp(row.cells[1],v.count);
-   stamp(row.cells[2],v.count===0?'用尽':provision?trips?'约 '+trips+' 趟':'不足 1 趟':k==='raw'?'留用 '+c.reserved(k):v.hours!==null?v.hours>=24?(v.hours/24).toFixed(1)+'天':Math.floor(v.hours)+'时':'/ '+G.capacities[k]);
+   stamp(row.cells[2],v.count===0?'用尽':provision?trips?'约 '+trips+' 趟':'不足 1 趟':k==='raw'?'留用 '+c.reserved(k):v.hours!==null?v.hours>=24?(v.hours/24).toFixed(1)+'天':Math.floor(v.hours)+'时':G.get(k).unit);
   }
   stamp($('cleanliness'),'清洁 '+Math.round(s.clean)+'%');
   stamp($('bait-left'),s.stock.bait);
@@ -723,11 +695,10 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   if(!routes.hidden)drawRoutes();
   const sig=[c.revision,s.day,ports.state.gold,open,focusId,innerWidth<=380,diners(),!!life.provisions.remaining(),Math.round(s.clean),s.hold.autoFish,crafting,allRecipes].join('/');
   if(force||sig!==previous){
-   if(!force&&(drag||panel.querySelector('button:active')||document.activeElement?.id==='stack-qty'))return;
+   if(!force&&(gesture.current()||panel.querySelector('button:active')))return;
    previous=sig;
    const a=target();
    if(selection&&stackKey(a)!==identity){select();message('库存已变化，请重新选择');}
-   if(a?.n&&qty>a.n){qty=a.n;armed=false;}
    stamp($('hold-gold'),ports.state.gold);
    stamp($('hold-cap'),'仓位 '+space+' / '+MAIN);
    stamp($('hold-free'),'空余 '+(MAIN-space)+' 格');

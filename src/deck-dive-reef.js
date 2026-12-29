@@ -172,7 +172,7 @@ function wreck(parent,nest){
     cord(p,top+j*4,y-29,x-j*32-82,Y0,-94,9,1.8,tar);
    }
   }
-  // The chest rests on the ruined fighting top, not a floating platform.
+  // A pennant marks the broken fighting top above the first cabin.
   for(let j=0;j<4;j++)p(X,-101,Y-j*5,89-j*12,50,4.9,j===0?pale:j%2?wood:dark);
   for(let i=-2;i<=2;i++)p(X+20*i,-101,Y,3,4,15,i%2?honey:dark);
   p(X,-101,Y+15,86,5,2.5,honey);
@@ -192,13 +192,13 @@ function wreck(parent,nest){
 // voussoirs and the bell share the ship's one-pixel box geometry.
 function ruins(parent,site,nest){
  const id=Number(site.id.split('-').at(-1))||0,random=rng(910+id);
- const x=nest.x,y=-nest.y-21,side=id%2?-1:1;
+ const x=nest.x,y=-nest.y-29,side=nest.id===-1?(id%2?-1:1):nest.id===-2?1:-1;
  const colors=[['#565348','#726c57','#908565','#ad9d75','#d3bb80'],
   ['#3f5356','#5e6e6b','#839084','#9aaa8d','#c6c89a'],['#503f41','#725447','#9b7055','#bd915d','#edbd78']][id%3];
  const [shade,stone,wall,light,cap]=colors;
  const room=group(parent);room.name='潮下遗迹 · '+site.name;
  batch(room,p=>{
-  function pier(a,z,top,w,bottom=-972){
+  function pier(a,z,top,w,bottom=y-360){
    p(a,z, bottom,w,52,top-bottom,shade);
    for(let i=0;top-i*16>bottom;i++){
     const level=top-16*(i+1),v=round(random()*4);
@@ -242,7 +242,7 @@ function ruins(parent,site,nest){
   for(const i of [-3,-1,1,3])pier(x+i*74,-129,y-(abs(i)===1?100:136),43);
   lintel(x,-120,y-13,474);lintel(x,-78,y-4,160);
   const a=x+side*167,b=y+117,z=-178;
-  const landmark=DeckExpeditions.get(site.id)?.landmark||'bell';
+  const landmark=nest.id===-1?(DeckExpeditions.get(site.id)?.landmark||'bell'):nest.id===-2?'moons':'orrery';
   if(landmark==='bell'){
    // Bell with a bronze skirt, clapper, yoke and a loose hemp pull.
    pier(a-55,z,b,28,y);pier(a+55,z,b,28,y);
@@ -273,9 +273,21 @@ function ruins(parent,site,nest){
    const A=x+sign*305;
    pier(A,-136,y-131+round(random()*69),47);
    for(let i=0;i<7;i++){
-    const u=A+sign*(i+1)*27,v=-D.seabed(u)+12;
+    const u=A+sign*(i+1)*27,v=y-325-i*8;
     p(u,-90,v,31,56,12+random()*18,stone);
     if(i%2)fan(p,u,-50,v+8,.83,i);
+   }
+  }
+  // Seat the piers on a fractured quay. Its centre has fallen away
+  // below the arch, leaving a clear vertical channel to the next ruin.
+  for(let i=-9;i<=9;i++){
+   const a=x+i*38,b=y-351+round(11*sin(i*3.5)),h=44+round(38*sin(i*7)+60*random());
+   p(a,-160,b-h,41,113,h+1,shade);
+   p(a,-105,b-20,39,25,20,stone);
+   p(a,-95,b-9,41,11,8,light);
+   if(i%2===0)weed(p,a+12,-87,b,41,i);
+   if(abs(i)>3)for(let j=0;j<6;j++){
+    p(a+j*Math.sign(i)*24,-230-69*j,b-h-48-j*27,62,102,114,colors[j%2]);
    }
   }
   for(let i=0;i<23;i++){
@@ -310,187 +322,216 @@ function underside(parent,compact=false){
  });
  return keel;
 }
-// A broken column field replaces the shallow sand below the reef.
-function trench(parent,random,floorY,vents){
- const slate=['#253344','#243548','#303952','#193d49','#293656'];
- const opal=['#447485','#665c91','#41adb1','#836b9d'];
- function bloom(p,x,z,y,size,hue){
-  const a=hue%2?['#553871','#9866ae','#df92dd','#ffe4be']:['#28516b','#1c8798','#70dfcb','#dffff0'];
-  for(let i=-2;i<=2;i++){
-   const h=(5+round(2*cos(hue+i*3.32)))*size,dx=i*1.8*size;
-   for(let j=0;j<5;j++){
-    const k=(i+j)%2===0?1:.85;
-    p(x+dx*j,z+i,y+j*h,4*size*k,5*size,h+1,a[j>>1]);
+function bloom(p,x,z,y,size,hue){
+ const a=hue%2?['#553871','#9866ae','#df92dd','#ffe4be']:['#28516b','#1c8798','#70dfcb','#dffff0'];
+ for(let i=-2;i<=2;i++){
+  const h=(5+round(2*cos(hue+i*3.32)))*size,dx=i*1.8*size;
+  for(let j=0;j<5;j++){
+   const k=(i+j)%2===0?1:.85;
+   p(x+dx*j,z+i,y+j*h,4*size*k,5*size,h+1,a[j>>1]);
+  }
+  p(x+dx*4,z+i,y+h*5-1,8*size,8*size,5*size,a[2]);
+  p(x+dx*4,z+i+2,y+h*5+3*size,4*size,4*size,3*size,a[3]);
+ }
+}
+// Distant cliffs stay behind the swimming plane. Near outcrops alternate
+// between walls so each depth band has an open channel to the next one.
+function cavern(p,level,top,bottom,random){
+ const [shadow,face,edge,gem]=[
+  ['#193942','#294f53','#659779','#9bcc68'],
+  ['#182c3d','#2a4c5d','#52838e','#76bcb9'],
+  ['#19243d','#334067','#55588c','#5bd4dd'],
+  ['#201f3b','#443257','#885981','#e995d1'],
+  ['#0d2335','#1b3443','#296969','#67e7ba']
+ ][level];
+ for(let i=-1;i<34;i++){
+  const x=i*65+round(random()*23),z=-702+round(random()*98);
+  const peak=top+93*sin(i*.64+level)+round(random()*229);
+  const length=round(384+random()*484);
+  p(x,z,-peak-length,54+random()*51,78,length,shadow);
+  p(x-9,z+46,-peak-length+14,34,29,length-3,face);
+  p(x+19,z+39,-peak-length,13,31,length*.71,edge);
+  if(i%4===0)p(x,z+33,-peak-10,87,51,15,edge);
+  for(let j=0;j<3;j++){
+   const u=x+round(15*sin(j+i)),v=-peak-length+round((j+.33)*length/3);
+   p(u,z+66,v,18+j*8,9,15,shadow);
+   p(u-4,z+68,v+16,24,11,5,edge);
+  }
+  // Taper the lower end back into the rock, rather than leaving long
+  // square-ended blocks suspended in the middle of the water column.
+  for(let j=0;j<3;j++)p(x+j*7,z-24-j*47,-peak-length-j*31-32,72-j*14,98,40,shadow);
+ }
+ for(const side of [-1,1]){
+  for(let j=0;j<9;j++){
+   const sideX=side===1?D.width:0;
+   const span=(bottom-top)/9;
+   const y=-top-j*span+round(37*sin(j+side+level));
+   const reach=102+round(60*cos(j*1.54+side)+random()*126);
+   const x=sideX-reach*side*.5,z=-390+round(random()*80);
+   p(x,z,y-span-51,reach+20,100,span+59,shadow);
+   for(let k=0;k<6;k++){
+    const a=sideX-side*k*reach/6,u=y-span-28,h=span+round(random()*41);
+    p(a,z+53,u,reach*.21,65,h,k%2?shadow:face);
+    p(a-side*7,z+88,u,9,7,h*.92,face);
+    p(a,z+70,u+h-11,reach*.24,52,12,k%3?face:edge);
    }
-   p(x+dx*4,z+i,y+h*5-1,8*size,8*size,5*size,a[2]);
-   p(x+dx*4,z+i+2,y+h*5+3*size,4*size,4*size,3*size,a[3]);
   }
  }
- batch(parent,p=>{
-  for(let layer=0;layer<3;layer++){
-   const z=-712+layer*144,step=37+layer*11;
-   for(let x=-60;x<2190;x+=step){
-    const y=926+layer*310+104*sin(x*.013+layer)+85*cos(x*.009)+random()*174;
-    p(x,z,-2590,step+1,96,2590-y,slate[(layer+3)%5]);
-    for(let i=0;i<4;i++){
-     const top=-y+random()*86,w=step*(.32+random()*.5);
-     const u=x+(i-2)*step*.29;
-     p(u,z+46,-2560,w,54,2560+top,slate[floor(random()*5)]);
-     p(u,z+67,top-12,w+1,36,12,opal[(i+layer)%4]);
-     if(random()<.32)p(u,z+78,top-93,w*.21,34,92,'#355671');
+ for(let j=0;j<6;j++){
+  const sign=(j+level)%2?-1:1;
+  const x=(sign<0?0:D.width)-sign*round(101+random()*411);
+  const y=-top-(bottom-top)*(j+.4)/6,z=-224+round(random()*80);
+  // Unsupported rock at the rim recedes into the background in steps.
+  for(let k=0;k<8;k++){
+   const a=x+sign*k*49,b=y-k*16+round(13*sin(j+k)),c=z-k*19;
+   p(a,c,b-103,81,79,107,shadow);
+   p(a,c+39,b-42,61,27,41,face);
+   p(a,c+26,b-7,77,64,8,edge);
+   if(k%3===0)p(a,c+54,b-38,4,4,31,gem);
+  }
+  if(level<2){
+   outcrop(p,random,x,z+13,y,148,119,level===0);
+   weed(p,x+12,z+47,y,101,j);fan(p,x-41,z+35,y,1.23,j);
+  }else if(level===3){
+   // Amethyst fans grow from the sulphur terraces.
+   for(let k=-3;k<=3;k++){
+    const n=round(7+5*sin(k*17+j));
+    for(let l=0;l<n;l++){
+     const a=x+k*(11+2*l),b=y+l*9;
+     p(a,z+32,b,18,16,11,edge);p(a-5,z+42,b,5,4,8,gem);
+     if(l===n-1)p(a,z+34,b+9,9,16,6,'#ffd3bd');
     }
    }
-  }
-  // Basalt stacks have shaded faces, lily-like polyps and luminous seams.
-  for(let j=0;j<36;j++){
-   const x=-50+j*64,top=-1090-random()*855+102*cos(j*.44);
-   const tall=171+random()*440,z=-360+random()*206;
-   for(let i=0;i<6;i++){
-    const u=x+i*12-34,y=top+sin(i*1.1+j)*21+random()*23;
-    p(u,z,y-tall,15,64,tall,slate[i%5]);
-    p(u-4,z+32,y-tall,6,7,tall,'#263e56');
-    p(u,z+5,y-7,16,65,7,opal[i%4]);
-    if(i===1||i===5)p(u,z+34,y-32,2,6,26,'#72bfbf');
-    if(i===2&&j%3)bloom(p,u,z+26,y,.6+random()*.66,j);
+  }else{
+   bloom(p,x,z+51,y,1.9,j);
+   if(level===4)for(let k=0;k<4;k++){
+    const a=x+sign*(k+1)*26,h=23+round(73*random());
+    p(a,z+56,y-48,19,24,h+48,face);
+    p(a,z+56,y+h,22,26,6,gem);
+    for(let l=0;l<6;l++)p(a+7*sin(k+l),z+58,y+h+15+l*13,5,5,5,l%2?edge:gem);
    }
   }
-  for(let j=0;j<52;j++){
-   const x=j*41+random()*12,y=-floorY(x);
-   p(x,-74,y-52,26,68,43+random()*44,slate[j%5]);
-   bloom(p,x,-41,y,random()*1.6+.45,j);
-  }
-  for(const v of vents){
-   outcrop(p,random,v.x,-55,-v.y-45,139,112,false);
-   for(let i=-2;i<=2;i++){
-    const x=v.x+i*13,y=-v.y-19-abs(i)*9;
-    p(x,-21,y-47,17,16,47,'#295869');p(x,-14,y-12,9,5,10,'#20abac');
-    p(x,-20,y-3,16,14,6,'#9af4d7');p(x,-20,y+3,9,8,3,'#235966');
-   }
-  }
- });
+ }
 }
-function build(parent,site,vents){
+// Split vertical scenery into separate instanced batches. A horizontal
+// strip can be wider than the viewport, so a bounding sphere alone tends
+// to submit many decks of invisible coral as the player descends.
+function build(parent,site,vents,loot,gates){
  const seed=Number(site.id.split('-').at(-1))||0;
- const nodes=D.deposits(site),random=rng((site.kind==='wreck'?27:91)+seed*93),floorY=x=>D.seabed(x,site),rich=site.kind==='harvest';
- if(rich)trench(parent,random,floorY,vents);
+ const random=rng((site.kind==='wreck'?27:91)+seed*93),floorY=x=>D.seabed(x,site);
  const detail=rng((site.kind==='wreck'?537:117)+seed*337);
- // Remote ledges and stone arches. The furthest rows fade into fog.
- batch(parent,p=>{
-  for(let row=0;row<3;row++){
-   const z=-835+182*row;
-   for(let x=-42;x<2160;x+=39){
-    const y=277+row*157+153*sin(x*.006+row*4)+random()*105;
-    const c=['#406765','#335358','#304e53'][row];
-    const foot=rich?1150+random()*240+sin(x*.015)*96:1140;
-    p(x,z,-foot,40,86,foot-y,c);
-    const lean=detail()*22-11;
-    p(x+lean,z+22,-y-9,27+detail()*21,57,18+detail()*19,row===0?'#557671':'#446061');
-    if(detail()<.32)p(x-4,z+36,-y-8,47+detail()*17,75,10,row===0?'#839d76':'#617e6d');
-    for(let i=0;i<4;i++){
-     const off=random()*34,shade=['#263d48','#39565d','#456664','#345359'][i];
-     p(x+off-18,z+42,-y-310,9+random()*10,random()*36+14,300-random()*32,shade);
+ const strips=[];
+ // A diagonal stack set into the rear reef supports the cold springs,
+ // the sunken timbers and the thinner lips of the mineral shelves.
+ function spur(p,x,y,dir,span,z=-102){
+  for(let j=0;j<8;j++){
+   const a=x+dir*j*span*.32,b=y-32*j,c=z-76*j,w=span+j*11;
+   p(a,c,b-87,w,107,88,'#22394a');
+   p(a-dir*.28*w,c+46,b-69,w*.26,33,66,j%2?'#294456':'#304859');
+   p(a,c+24,b-13,w*.93,77,13,'#49626a');
+   if(j===1||j===4)bloom(p,a-dir*.31*w,c+49,b,.68,j);
+  }
+ }
+ function strip(paint){
+  const mesh=batch(parent,paint);
+  if(!mesh)return;
+  mesh.computeBoundingBox();
+  strips.push({mesh,top:-mesh.boundingBox.max.y-100,bottom:-mesh.boundingBox.min.y+100});
+ }
+ function rock(p,x,z,y,r){
+  for(let j=0;j<4;j++){
+   const width=r*(1-j*.166),t=round(r*.18);
+   p(x-j*r*.053,z,y+t*j,width,r*.65,t+.35,['#1e3338','#324848','#49615b','#677467'][j]);
+  }
+ }
+ const limits=D.bands.map(b=>b.start*D.fathom);
+ limits.push(D.deepHeight);
+ for(let i=0;i<limits.length-1;i++){
+  const start=limits[i],end=limits[i+1];
+  strip(p=>{
+   cavern(p,i,i===0?168:start,end,random);
+   for(const v of vents){
+    if(v.y<start||v.y>=end)continue;
+    spur(p,v.x,-v.y-57,v.x<D.width*.5?-1:1,123);
+    outcrop(p,random,v.x,-55,-v.y-45,139,112,false);
+    for(let k=-2;k<=2;k++){
+     const x=v.x+k*13,y=-v.y-19-abs(k)*9;
+     p(x,-21,y-47,17,16,47,'#295869');p(x,-14,y-12,9,5,10,'#20abac');
+     p(x,-20,y-3,16,14,6,'#9af4d7');p(x,-20,y+3,9,8,3,'#235966');
     }
    }
-  }
-  for(const [x,y,r]of [[357,388,155],[1098,508,204],[1800,392,191]]){
-   for(let i=0;i<38;i++){
-    const a=PI*i/37;
-    const u=x+r*cos(a),v=-y+r*sin(a);
-    p(u,-580,v,37,48,35+26*random(),'#415e60');
-    p(u+6,-559,v+detail()*18,25,26,19+detail()*52,i%3?'#3e6060':'#49655d');
-    if(i%3===2)p(u,-554,v-10*detail(),22,17,27,'#314e56');
-   }
-   for(const v of [-1,1])p(x+v*r,-580,-y-500,68,98,530,'#314e51');
-  }
- });
- batch(parent,p=>{
-  function rock(x,z,y,r){
-   for(let j=0;j<4;j++){
-    const width=r*(1-j*.166),t=round(r*.18);
-    p(x-j*r*.053,z,y+t*j,width,r*.65,t+.35,['#1e3338','#324848','#49615b','#677467'][j]);
-   }
-  }
-  for(const [a,z,h,r]of [[34,-115,165,109],[190,-220,431,127],[376,-340,602,133],[610,-260,735,168],
-    [1633,-273,620,198],[1878,-168,350,167],[2022,-101,184,112]]){
-   let y=h;
-   for(let j=0;j<10&&y<925;j++){
-    const span=57+round(detail()*58),w=r*(.72+detail()*.38)+j*10,x=a+round(sin(j*.63)*48+detail()*25);
-    p(x,z,-y-span-23,w,108,span+21,['#2b4344','#304748','#334749'][j%3]);
-    const tone=['#34484b','#51635a','#415552','#2b4144','#5e7061'];
-    for(let l=-5;l<=5;l++){
-     const u=x+l*w*.095,base=-y-span-14,lip=round(detail()*5)*3;
-     const front=z+55+round(detail()*9)*2;
-     p(u,front,base,w*(.10+detail()*.12),22,span+10-lip,tone[floor(detail()*5)]);
-     p(u+4,front+11,base+span*.24,5+detail()*10,6,span*.6-lip,tone[floor(detail()*5)]);
-     if(detail()<.59)p(u-2,front+12,base+span*detail(),8+detail()*14,10,4+detail()*8,tone[detail()<.5?0:3]);
+   // Real shelves below all stationary deposits, including those along
+   // the open sides of the wreck and the submerged arcade.
+   for(const q of loot){
+    if(q.y<start||q.y>=end||q.kind==='school')continue;
+    const x=q.x,y=-q.y-22;
+    if(q.y>=floorY(x)-45){
+     // A flat socket under the chest bridges the step between adjacent
+     // samples of a steep seabed, including sites with a shifted cache.
+     p(x,-31,y-48,83,69,50,'#324454');
+     p(x,-15,y-9,86,61,14,'#59878a');
+     p(x,-11,y+4,81,52,4,'#93bba4');
+     continue;
     }
-    if(!j||j%3!==2){
-     outcrop(p,detail,x,z+6,-y+2,w+25+detail()*28,140,false);
-     const side=x+(a<900?1:-1)*w*.36;
-     if(!j||j%3===1){
-      fan(p,side,z+64,-y,1+detail()*.65,j+round(a));weed(p,x-13,z+52,-y,48+detail()*34,j);
-     }else sponges(p,side,z+68,-y,1.2,j+round(a));
+    if(q.kind==='crate'&&q.y<710){
+     for(const sign of [-1,1])cord(p,x+17*sign,y+38,x,y+69,-16,3,2.1,rope);
+     cord(p,x,y+68,x+24,0,-19,9,1.8,rope);barrel(p,x,-22,y+66,.81);
+     p(x+24,-18,-7,40,24,10,wood);p(x+24,-18,2,45,22,4,pale);
+     continue;
     }
-    y+=span;
-   }
-  }
-  // The collectible ledges are spurs of a reef or the remains of a pier.
-  for(const q of nodes){
-   const x=q.x,y=-q.y-22;
-   if(rich?q.kind==='school'||q.y>=floorY(x)-45:q.y>=710||q.id===6)continue;
-   if(q.kind==='crate'&&q.y<710){
-    for(const sign of [-1,1])cord(p,x+17*sign,y+38,x,y+69,-16,3,2.1,rope);
-    cord(p,x,y+68,x+24,0,-19,9,1.8,rope);barrel(p,x,-22,y+66,.81);
-    p(x+24,-18,-7,40,24,10,wood);p(x+24,-18,2,45,22,4,pale);
-    continue;
-   }
-   const span=119+q.id%3*24;
-   for(let j=0;j<6;j++){
-    const z=-96-j*19,off=(q.id%2===0?1:-1)*j*14,w=span*.86+j*7;
-    p(x+off,z,y-48-j*53,w,78,57,'#354e4e');
-    for(let l=0;l<5;l++){
-     const a=x+off-w*.45+l*w/5+(j%2)*6,face=z+44+detail()*17;
-     const hue=['#465a53','#3d5352','#586c60','#354848'];
-     p(a,face,y-57-j*53,w*(.21+.06*detail()),34+14*random(),42+18*random(),hue[floor(detail()*4)]);
-     p(a-4,face+19,y-43-j*53,9+detail()*7,7,21+14*detail(),hue[floor(detail()*4)]);
-     if(detail()<.5)p(a,face+20,y-57-j*53,16+detail()*15,10,7,'#3b4c47');
+    const span=117+q.id%3*23;
+    spur(p,x+(x<D.width*.5?-140:140),y-189,x<D.width*.5?-1:1,span,-370);
+    const hue=i<2?['#465a53','#3d5352','#586c60','#354848']:['#343951','#2c4358','#504466','#222c49'];
+    for(let j=0;j<5;j++){
+     const z=-124-j*52,off=(x<D.width*.5?-1:1)*j*23,w=span*.86+j*12;
+     p(x+off,z,y-48-j*44,w,99,56,hue[j%4]);
+     for(let k=0;k<5;k++){
+      const a=x+off-w*.4+k*w/5+(j%2)*6,face=z+47+detail()*17;
+      p(a,face,y-51-j*44,w*(.21+.06*detail()),31,42+18*random(),hue[floor(detail()*4)]);
+      p(a-4,face+17,y-43-j*44,9+detail()*7,7,21+14*detail(),hue[floor(detail()*4)]);
+     }
     }
+    outcrop(p,detail,x,-67,y,span+7,113,i===0);
+    if(i<2){
+     if(q.id%2===0)sponges(p,x+span*.33,-19,y,.7,q.id);
+     else rock(p,x-span*.33,-38,y-9,31);
+     fan(p,x-42,-28,y+1,.68,q.id);weed(p,x+42,-20,y,34,q.id);
+    }else bloom(p,x-47,-26,y,.86,q.id);
    }
-   outcrop(p,detail,x,-67,y,span+7,113,q.y<1030);
-   if(q.id%2===0)sponges(p,x+span*.33,-19,y,.7,q.id);
-   else rock(x-span*.33,-38,y-9,31);
-   fan(p,x-42,-28,y+1,.68,q.id);weed(p,x+42,-20,y,34,q.id);
-  }
+  });
+ }
+ strip(p=>{
   for(let j=0;j<181;j++){
    const x=j*11.5,y=-floorY(x);
-   if(rich){
-    p(x,-48,-2550,13,146,2550+y,'#18263b');
-    p(x,-12,y-37,13,90,37,['#374557','#344965','#3e4e70'][j%3]);
-    p(x,18,y-16,12,37,14,j%2?'#6f6489':'#526d82');
-    p(x,15,y-6,13,45,6,j%2?'#8eaeb7':'#6eaba8');
-    if(j%4===0)p(x-3,40,y-12,7,6,5,'#97e2c7');
-    continue;
-   }
-   p(x,-48,-1090,12,145,1090+y,'#635b46');
-   p(x,0,y-32,12,58,29,j%2?'#ac8852':'#a7824e');
-   p(x,-10,y-20,12,78,21,['#d1ad73','#cba664','#e5c384','#dbb672'][j%4]);
-   p(x,31,y-22,12,14,9,j%3?'#806842':'#b59352');
-   if(j%2===0)p(x+3,35,y-9,5,5,3,'#f4d590');
-   if(j%4===0)rock(x+3,-31,y-5,12+random()*36);
-   if(j%12===0)barrel(p,x+75,-57,-floorY(x+75)-3,.66);
-   if(j%5===1)weed(p,x,-16,y,30+random()*57,j);
-   if(j%7===2)fan(p,x,-29,y,random()*.95+.45,j);
-   if(j%3===1)p(x,46,y-29,10,7,7,'#5e543c');
-  }
-  // Dark foreground rocks frame the sand while leaving loot visible.
-  for(let j=0;j<70;j++){
-   const x=j*30,y=-floorY(x)-98-random()*44;
-   rock(x,85,y,55+random()*59);
-   if(j%3===0)weed(p,x+12,77,y+50,61+random()*24,j);
+   p(x,-48,-D.deepHeight-138,13,146,D.deepHeight+138+y,'#18263b');
+   p(x,-12,y-37,13,90,37,['#374557','#344965','#3e4e70'][j%3]);
+   p(x,18,y-16,12,37,14,j%2?'#6f6489':'#526d82');
+   p(x,15,y-6,13,45,6,j%2?'#8eaeb7':'#6eaba8');
+   if(j%4===0)p(x-3,40,y-12,7,6,5,'#97e2c7');
+   if(j%5===1)bloom(p,x,-67,y,random()*1.39+.45,j);
+   if(j%3===1)rock(p,x,85,y-117-random()*44,60+random()*59);
   }
  });
- if(site.kind==='wreck')wreck(parent,nodes[6]);
- else if(site.kind==='ruin')ruins(parent,site,nodes[6]);
+ if(site.kind==='wreck'){
+  const spars=group(parent),bow=D.centers.cargo;
+  spars.position.set(bow.x-690,1234-bow.y,-348);
+  wreck(spars,{x:1112,y:548});
+  for(const {x,y} of Object.values(D.centers))strip(p=>{
+   const dir=x<D.width*.5?-1:1;
+   spur(p,x+dir*296,-y-178,dir,326,-207);
+   spur(p,x+dir*113,-y-197,dir,189,-291);
+   for(let i=0;i<12;i++){
+    const a=x+dir*(322+i*16),b=-y-162-8*i;
+    p(a,-156,b-45,32,152,57,i%2?'#334553':'#273e51');
+    if(i%3===0)bloom(p,a,-73,b+7,1,i);
+   }
+  });
+ }else if(site.kind==='ruin'){
+  for(const gate of gates)ruins(parent,site,gate);
+ }
+ return cam=>{
+  for(const {mesh,top,bottom}of strips)mesh.visible=top<cam.y+cam.h&&bottom>cam.y;
+ };
 }
 return {build,underside};
 })();

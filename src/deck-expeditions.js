@@ -77,10 +77,10 @@ const mechanisms=['顺读石刻，依次按下主机关的图案','倒读石刻�
 // Deep finds are alternative samples at the same reef. Keep the original
 // shallow IDs first so existing surveys and unequipped dives still work.
 const fields=[
- ['采珠人','从两处贝床或巨蚌里各采一次珍珠',[0,2,4,8,12,16,19],'pearl',2],
- ['药剂师','从浅滩、虾篓或深水虾群取得一份红壳虾',[3,11,14,17],'shrimp',1],
- ['金工师','从两处浅滩或深水矿点各采一次红榴石',[5,9,13,21],'ruby',2],
- ['海图师','在三处贝床或巨蚌采集珍珠样本',[0,2,4,8,12,16,19],'pearl',3]
+ ['采珠人','从两处贝床或巨蚌里各采一次珍珠',[0,2,4,8,12,16,19,24,28,32],'pearl',2],
+ ['药剂师','从浅滩、虾篓或深水虾群取得一份红壳虾',[3,11,14,17,22,27,31],'shrimp',1],
+ ['金工师','从两处浅滩或深水矿点各采一次红榴石',[5,9,13,21,23,29],'ruby',2],
+ ['海图师','在三处贝床或巨蚌采集珍珠样本',[0,2,4,8,12,16,19,24,28,32],'pearl',3]
 ];
 // A fishery measures the local catch. No species, hour or season is
 // required, so an unbaited watch can always complete the request.
@@ -184,6 +184,7 @@ function create({ports,passage:r,life,motion,journal,access,notify=()=>{}}){
  function abandon(id){
   if(!active(id))return false;
   const q=get(id);delete book()[id];save();
+  if(A.divable(q.site)&&journal.state?.target?.id===id)journal.cancel();
   return message('放弃「'+q.site.name+' · '+q.title+'」，已入舱的收获保留。');
  }
  function claim(id){

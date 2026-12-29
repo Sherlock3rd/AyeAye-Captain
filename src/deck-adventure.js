@@ -78,13 +78,13 @@ const species=speciesRows.map(([name,shape,minKg,maxKg,minCm,maxCm,color,text],i
 const names={raw:'鲜食',food:'熟食',water:'淡水',rum:'酒',cargo:'货物',timber:'修材',ammo:'炮弹',morale:'生活士气'};
 function effects(e){return Object.entries(e).map(([k,n])=>names[k]+' '+(n>0?'+':'')+n).join(' · ')||'维持现状'}
 function shuffled(list,random=Math.random){const out=[...list];for(let i=out.length-1;i>0;i--){const j=Math.min(i,Math.floor(random()*(i+1)));[out[i],out[j]]=[out[j],out[i]]}return out}
-function canPay(stock,e,capacities=root.DeckLife?.capacities){return Object.entries(e).every(([k,n])=>k==='morale'||Number.isFinite(stock[k])&&Number.isFinite(n)&&stock[k]+n>=0&&stock[k]+n<=(capacities?.[k]??Infinity))}
+function canPay(stock,e){return Object.entries(e).every(([k,n])=>k==='morale'||Number.isFinite(stock[k])&&Number.isFinite(n)&&stock[k]+n>=0)}
 function canApply(life,e){
  const {morale,...changes}=e;
- return canPay(life.state.stock,e,life.capacities)&&(!life.cargo||life.cargo.can(changes));
+ return canPay(life.state.stock,e)&&(!life.cargo||life.cargo.can(changes));
 }
 function apply(life,needs,e,why){
- if(!canPay(life.state.stock,e,life.capacities))return false;
+ if(!canPay(life.state.stock,e))return false;
  const {morale,...changes}=e;
  if(life.cargo){if(!life.cargo.exchange(changes,why))return false;}
  else for(const [k,n] of Object.entries(changes))life.change(k,n,why);

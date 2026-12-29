@@ -1,6 +1,6 @@
-/* Guided first commission. Progress comes from the live cast and the two
- * actual rail jobs. Every stage remains optional after the voyage tutorial. */
-window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journal,kraken,flood,view,fold,clearInput}){
+/* The first commission follows the actual dive ledger, casts and rail jobs.
+ * Existing fishing contracts without the lead still sail directly to the fishery. */
+window.DeckFishMission=function({fte,diveReady,motion,life,living,orders,ports,shore,journal,kraken,flood,view,fold,clearInput}){
  const $=id=>document.getElementById(id),s=motion.state,spot=DeckWorld.targets.fish;
  const note=$('fte-briefing'),guide=fte.guide,meter=document.createElement('aside');
  meter.id='fish-watch';meter.hidden=true;meter.setAttribute('aria-label','银鳞渔场');
@@ -9,13 +9,15 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
  const total=meter.querySelector('strong'),fill=meter.querySelector('progress'),status=meter.querySelector('span'),count=meter.querySelector('small'),cast=meter.querySelector('em');
  const mission=()=>ports.contracts().find(m=>m.id==='fish'&&m.status==='active');
  const active=()=>!fte.active()&&!ports.inBattle()&&!orders.state.battle&&!kraken.active()&&!flood.sinking;
+ const passage=journal.passage;
+ const onShallow=()=>passage.siteHere()===DeckPassage.firstDive&&!journal.state.target&&s.speed<.7;
  const near=()=>DeckWorld.dist(s,spot)<=spot.r;
  const reached=()=>journal.passage.state.stop==='fishing'&&!journal.state.target&&s.speed<.7&&near();
  const busy=()=>!!(orders.state.anchor||['anchor','weigh'].includes(orders.state.pending)||orders.state.queue.some(k=>['anchor','weigh'].includes(k)));
  let opening=0,flight=0,lastRun=null,owned=false,lastStop='';
- function tell(key,text){
+ function tell(key,text,focus){
   clearInput();guide.clear();note.dataset.fish=key;
-  DeckDialogueWindow.mount(note,{kind:'brief',id:7,name:'吉布斯',text,tap:true,onNext(){
+  DeckDialogueWindow.mount(note,{kind:'brief',id:7,name:'吉布斯',text,focus,tap:true,onNext(){
    clearInput();delete note.dataset.fish;note.close();
   }});
   note.showModal();
@@ -25,6 +27,22 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
   if(!m||!active()||ports.state.docked){opening=flight=0;return;}
   if(lastRun!==m.run){lastRun=m.run;flight=opening=0;}
   if(document.querySelector('dialog[open]')||living.fishing.stats.active)return;
+  if(m.firstSalvage){
+   if(passage.firstSalvage()==='pending'){
+    flight=opening=0;
+    if(!m.diveTold&&onShallow()&&!busy()&&diveReady()){
+     m.diveTold=true;
+     const launch=s.anchored?'下潜整备':'下锚整备';
+     tell('salvage','银鳞浅滩到了！点「'+launch+'」，带一位伙伴下水。浅处有珍珠和宝箱，留意两人的氧气。谁捞到都算，带回一件就行。',launch);
+    }
+    return;
+   }
+   if(!m.pearlTold&&passage.state.stop===DeckPassage.firstDive.id&&!journal.state.target){
+    m.pearlTold=true;
+    tell('pearl','收获装船了！趁着鱼汛正好，打开海图，点「银鳞渔场」。咱们还欠铁湾的孩子三尾鲜鱼呢。','银鳞渔场');
+    return;
+   }
+  }
   if(m.caught>=3){
    flight=opening=0;
    if(!m.deliveryTold&&!journal.state.target&&journal.passage.state.stop==='fishing'){
@@ -67,7 +85,6 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
   cast.style.width=(n>=need?100:progress*100)+'%';
  }
  function route(){
-  const passage=journal.passage;
   if(ports.state.docked==='b'){
    if($('port-panel').open){
     if(!shore.canUse('board'))return;
@@ -79,14 +96,15 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
   if(ports.state.phase!=='sailing'||journal.state.target||busy()||s.speed>=.7)return;
   if(ports.canDock())return ['#harbor-badge'];
   if($('chart-panel').open){
-   const choices=passage.choices(),next=choices.find(p=>p.id==='b')||choices[0];
+   const choices=passage.choices(),next=passage.required()||choices.find(p=>p.id==='b')||choices[0];
    if(next)return ['#passage-choices [data-route="'+next.id+'"]'];
   }else return ['#map-open','#navigation-target'];
  }
  function draw(){
-  if(fte.active())return;
+  if(fte.active()||document.body.dataset.diving||$('dive-outfit')?.open)return;
   const m=mission(),ok=m&&active(),fishing=living.fishing.stats.active;
-  const local=ok&&journal.passage.state.stop==='fishing'&&!ports.state.docked&&!journal.state.target;
+  const salvage=ok&&passage.firstSalvage();
+  const local=ok&&salvage!=='pending'&&journal.passage.state.stop==='fishing'&&!ports.state.docked&&!journal.state.target;
   // Close an unattended gathering once per landfall. Its vote remains
   // available in the morning menu and the captain can reopen it.
   const stop=ok&&!journal.state.target&&ports.state.phase==='sailing'&&(s.speed<.7||ports.canDock())?m.run+'-'+journal.passage.state.stage:'';
@@ -105,7 +123,11 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
   if(!ok){if(owned){guide.clear();owned=false;}return;}
   owned=true;
   let target;
-  if(fishing){
+  if(salvage==='pending'){
+   if(onShallow()){
+    if(m.diveTold&&!busy())target=['#dive-launch'];
+   }else target=route();
+  }else if(fishing){
    const f=life.state.fish;
    $('quit-fish').textContent=m.caught>=3?'收竿去交付':'结束钓鱼';
    if(m.caught>=3&&(!f||f.done))target=['#quit-fish'];
@@ -115,7 +137,7 @@ window.DeckFishMission=function({fte,motion,life,living,orders,ports,shore,journ
    if(!near())target=route();
    else if(!s.anchored&&m.anchorTold)target=[$('helm').classList.contains('folded')?'#helm-toggle':'[data-order="anchor"]'];
    else if(s.anchored&&m.invited&&!m.captainCaught)target=['#captain-fish'];
-  }
+  }else if(salvage==='done'&&!local)target=route();
   guide.point(target);
  }
  return {draw,tick,camera};

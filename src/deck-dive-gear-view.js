@@ -56,9 +56,11 @@ function outfit({ports,sim,confirm}){
   const effects=G.bonuses(draft),rate=(effects.captain.draw+effects.crew.draw)*.5;
   const total=DeckDive.air+effects.reserve;
   q('.kit-heading small').textContent=site.name;
-  q('.kit-heading strong').textContent='共用氧气 '+total+' · 浅水约 '+Math.floor(total/rate)+' 秒';
-  q('#dive-plan').textContent=site.kind==='harvest'?'靠近自动采集 · 超过 25 / 48 英寻，耗氧 ×1.45 / ×2.1':
-   site.kind==='wreck'?'游至舱门，逐舱搜查 · 舱内持续耗氧':'游至石台，按线索解开机关 · 解谜持续耗氧';
+  const air=role=>DeckDive.air+(draft[role].includes('tank')?16:0);
+  q('.kit-heading strong').textContent=DeckDiveFirst.is(site)?
+   '氧气 · 船长 '+air('captain')+' / 副手 '+air('crew'):'共用氧气 '+total+' · 浅水约 '+Math.floor(total/rate)+' 秒';
+  q('#dive-plan').textContent=site.kind==='harvest'?'靠近自动搜寻 · 为上浮留足氧气，遇险会丢失本潜收获':
+   site.kind==='wreck'?'游进四层残骸 · 靠近箱柜自动搜寻，留氧返航':'靠近石台显现机关 · 看石刻解谜，留氧返航';
   function member(key){
    const captain=key==='captain',c=sim.crew[captain?6:draft.mate];
    return '<section><div class="kit-actor">'+DeckCharacterArt.html(c.id,'kit-face',c.name)+'<div>'+
@@ -78,6 +80,7 @@ function outfit({ports,sim,confirm}){
     const hint=!draft.owned[id]?'集市购买':draft[role].includes(id)?'已穿戴':spare?'可用 '+spare:'对方使用中';
     return '<button data-equip="'+id+'"'+(!spare||draft[role].includes(id)?' disabled':'')+'>'+image(id)+'<span><b>'+name+'</b><small>'+effect+'</small><em>'+hint+'</em></span></button>';
    }).join('')+'</div>';
+  DeckDiveFirst.outfit(panel,site);
   if(relief){
    const why=last.lookoutDuty?'正在瞭望':last.climbing?'正在爬梯':last.ashore||last.portAway?'在岸上':last.injured?'正在养伤':'本次不能同行';
    const next=sim.crew[draft.mate].name;

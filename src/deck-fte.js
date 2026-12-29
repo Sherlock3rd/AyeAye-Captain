@@ -65,7 +65,8 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   const pages=[
    ['金色虚线','船长，瞧见岛与岛之间的金色虚线了吗？那是咱们能走的航道。沿线选个航点，到了下一座岛才能换道。'],
    ['漩涡','千万别抄近路！航道之间藏着漩涡，海流会把船推回来。看见白沫打旋，就赶紧把舵转回航道中央。'],
-   ['无风带','再往外就是无风带，升满帆也走不动。'+(journal.passage.required()?.id==='fishing'?
+   ['无风带','再往外就是无风带，升满帆也走不动。'+(journal.passage.firstSalvage()==='pending'?
+    '先点银鳞浅滩打捞，再去银鳞渔场钓鱼，最后到铁湾港交差。':journal.passage.required()?.id==='fishing'?
     '这趟先去银鳞渔场，钓够三尾鱼，再去铁湾港交差。':'咱们沿着航道走，别往海图边上跑。')]
   ];
   function show(i){
@@ -107,7 +108,9 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  transferCG:{lines:[[7,'小船上最后一箱也搬过来了。粮水、工具，还有你的行李，一样没落。'],[6,'这只箱子小时候怎么也抬不动。现在倒觉得……有点轻了。']]},
  nemesisCG:{lines:[[7,'她一直在等这一天。船舱收拾好了，船长。'],[6,'父亲，我接住她了。接下来的航程，我会自己走。']]},
  crewCG:{lines:[[102,'看见你把行李搬好了，我就带大家过来了。老伙计们，船长在这儿呢！'],[8,'厨房、药箱和工具都准备好了。十六个人，一个不少，随时可以归队，船长。'],[6,'今天我亲眼见过克拉肯的厉害。答应我，下次遇上它，十六个人也得一个不少地回来。'],[7,'粮水已经装好。米拉那儿，应该有咱们的第一份差事。']]},
- worldCG:{lines:[[100,'晨潮港靠来往的船活着。有人送粮，有人带药，也有人替远方捎一句平安。'],[6,'父亲也是这样走过这些岛的？'],[100,'是啊。先替我去银鳞渔场钓三尾鲜鱼，带到铁湾港。铁湾的孩子们，天天盼着这口鲜味呢。'],[7,'双灯海峡外也有船见过那种漩涡。放心吧，船长，这次有咱们的炮手在。']]}
+ worldCG:{lines:[[100,'晨潮港靠来往的船活着。有人送粮，有人带药，也有人替远方捎一句平安。'],[6,'父亲也是这样走过这些岛的？'],[100,'是啊。替我去银鳞渔场钓三尾鲜鱼，带到铁湾港。那儿的孩子天天盼着这口鲜味呢。'],
+  [100,'对了，今早收网的渔民捎来个消息。昨夜大浪翻开了银鳞浅滩的白沙，露出一片珠蚌，还有沉在沙里的宝箱。'],
+  [7,'浅滩就在去渔场的路上！趁潮还没涨，咱们先下水，说不定有月湾珍珠。带回一件，再去钓鱼。']]}
  };
  // A painting interrupts the dialogue after this many lines. The moored
  // Nemesis is already an empty location, so it serves as scenery only.
@@ -131,6 +134,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   const portrait=kind==='escapeCG'?(id===7?'helmStorm':'captainStorm'):null;
   DeckDialogueWindow.mount(cg,{kind:'story',art:scenery,artAlt:alt||plate.alt,portrait,
     id,name:actorNames[id],text:line,title:plate.title,
+    focus:kind==='worldCG'?({2:'三尾鲜鱼',3:'银鳞浅滩',4:'月湾珍珠'})[page]:undefined,
     label,showLabel:confirm,tap:!confirm,onNext:next});
  }
  function next(){page++;render();}
@@ -255,7 +259,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
     return ['#shore-recall'];
    }
    if(ports.state.phase==='awaiting')return $('chart-panel').open?
-    ['#passage-choices [data-route="fishing"]','#passage-choices button']:['#harbor-badge','#map-open'];
+    ['#passage-choices [data-route="'+journal.passage.required()?.id+'"]','#passage-choices button']:['#harbor-badge','#map-open'];
   }
  }
  const waits={approach:['引航员接管'],landing:['正在上岸'],returnDock:['返回码头'],transfer:['搬运行李']};
@@ -294,6 +298,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   if(step==='approach'){
    target=({approaching:'引航员接管 · 收帆',berthing:'自动靠泊 · 晨潮港',anchoring:'正在下锚',moored:'放下跳板'})[ports.state.phase]||'驶入晨潮港';
   }
+  if(step==='depart'&&journal.passage.firstSalvage()==='pending')target='前往银鳞浅滩打捞';
   if(step==='depart'&&shore.state.recalling)target='船员正在登船';
   if(step==='depart'&&!ports.state.docked&&ports.state.phase!=='awaiting')target=ports.state.phase==='weighing'?'正在起锚':'领航离港';
   if(walking&&['world','tavern'].includes(step))target='前往'+target;
@@ -337,7 +342,14 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  wrap(ports,'personnel',(id,hire)=>state.stage==='recruit'&&hire&&sim.crew.filter(p=>!p.ashore).length<8);
  wrap(ports,'trade',(key,n,sell)=>state.stage==='supply'&&!sell&&['food','water'].includes(key),()=>{state.bought=true});
  wrap(shore,'go',key=>key==='dock'||state.stage==='depart'&&key==='board'||key===({tavern:'crew',crew:'crew',world:'board',mission:'board'})[state.stage]);wrap(shore,'recall',()=>state.stage==='depart');
- wrap(ports,'refill',()=>false);wrap(ports,'accept',()=>['mission','depart','worldCG'].includes(state.stage));wrap(ports,'leave',()=>state.stage==='depart');
+ wrap(ports,'refill',()=>false);
+ wrap(ports,'accept',()=>['mission','depart','worldCG'].includes(state.stage),id=>{
+  if(id!=='fish')return;
+  const m=ports.contracts().find(q=>q.id==='fish');
+  m.firstSalvage=true;
+  journal.record('米拉捎来的消息 · 银鳞浅滩露出了珠蚌。带回任意一件收获，再去银鳞渔场钓三尾鲜鱼。','mission');
+ });
+ wrap(ports,'leave',()=>state.stage==='depart');
  for(const name of ['buyRound','upgrade','repair','abandon'])wrap(ports,name,()=>false);
  wrap(ships,'buy',()=>false);wrap(ships,'equip',(id)=>state.stage==='transfer'&&id==='nemesis'&&ships.state.transfer?.moved.length===4);
  for(const name of ['start','spawn','encounterAt'])wrap(duel,name,()=>false);

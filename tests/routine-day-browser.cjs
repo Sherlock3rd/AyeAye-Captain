@@ -16,7 +16,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    const d=DeckDemo;if(!d.paused)document.querySelector('#pause').click();
    d.voyage.chance=0;d.life.scale=0;d.life.seconds=0;
    d.routine.illnessChance=d.routine.fallChance=0;
-   if(!d.cargo.transfer('pantry:1',4,'galley'))throw new Error(d.cargo.reason);
+   if(!d.cargo.transfer('pantry:1',12,'galley'))throw new Error(d.cargo.reason);
    d.social.state.enabled=false;d.advance(15);d.shore.recall();d.advance(90);
   });
   await page.waitForFunction(()=>DeckDemo.ports.state.phase==='awaiting');
@@ -82,7 +82,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
   assert.ok(daily.work.deckAM.hour<12&&daily.work.deckPM.hour>=12);
   for(const key of [...Object.keys(daily.work),'rest','sleep','patrol'])assert.ok(report.coverage.includes(key),key);
   assert.deepEqual([daily.work.lunch.id,daily.work.dinner.id],[2,2]);
-  assert.deepEqual(report.reserved,[4,0]);
+  assert.deepEqual(report.reserved,[12,8]);
   assert.equal(models.inventory.id,daily.work.inventory.id);
   assert.equal(models.day.id,daily.shifts[0].to);assert.equal(models.night.id,daily.shifts[1].to);
   for(const model of Object.values(models)){

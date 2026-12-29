@@ -53,7 +53,9 @@ test('Each passage offers one named commission per stop in both directions, paid
    const t=A.along(q.site,from,to);
    assert.ok(t>distance&&t<1);distance=t;
    assert.equal(q.route,e);assert.equal(A.sourceOf(q.id),e);assert.ok(q.need>0&&q.reward>0);
-   assert.ok(j.accept(q.id));assert.equal(j.target(q.id),to);assert.ok(j.pending(q.id));
+   assert.equal(r.charted(q.site),!A.divable(q.site),'only fisheries start visible');
+   if(A.divable(q.site))assert.ok(!r.choices().includes(q.site));
+   assert.ok(j.accept(q.id));assert.ok(r.charted(q.site));assert.equal(j.target(q.id),to);assert.ok(j.pending(q.id));
    assert.equal(j.accept(q.id),false);
    total+=q.reward;
   }
@@ -66,17 +68,35 @@ test('Each passage offers one named commission per stop in both directions, paid
     for(let k=0;k<q.need;k++)fish(q.site);
    }else if(q.site===A.zone){
     r.state.leg.raid={site:q.id,sunk:q.need};j.tick();
-   }else r.state.salvage[q.id]=q.targets.slice(0,q.need);
+   }else{
+    r.state.salvage[q.id]=q.targets.slice(0,q.need-1);
+    assert.equal(r.charted(q.site),true,'unfinished '+q.id);
+    r.state.salvage[q.id]=q.targets.slice(0,q.need);
+    assert.equal(r.charted(q.site),false,'recovered '+q.id);
+    assert.equal(r.choices().includes(q.site),false);
+   }
    assert.equal(j.progress(q.id),q.need);assert.ok(j.ready(q.id));assert.equal(j.claim(q.id),false);
   }
   assert.ok(E.valid(r.state.jobs));land();assert.equal(j.deliverable().length,stops.length);
   for(const q of route.offers){
    assert.equal(j.claim(q.id),true);assert.equal(j.claim(q.id),false);
-   assert.equal(j.entry(q.id).paid,5);assert.equal(j.abandon(q.id),false);assert.equal(j.accept(q.id),false);
+   assert.equal(r.charted(q.site),!A.divable(q.site));assert.equal(j.entry(q.id).paid,5);assert.equal(j.abandon(q.id),false);assert.equal(j.accept(q.id),false);
   }
   assert.equal(ports.state.gold,200+total);assert.equal(j.assignments().length,0);
   assert.ok(E.valid(r.state.jobs));
  }
+});
+test('dropping an underwater lead removes its target, without losing a partial haul',()=>{
+ const {r,j,journal}=setup(),q=E.get('harvest-0');
+ assert.equal(A.divable(A.byId('wreck')),false);
+ assert.equal(r.charted({id:'wreck'}),true);
+ r.state.salvage[q.id]=[q.targets[0]];
+ assert.ok(!r.charted(q.site));
+ assert.ok(j.accept(q.id));assert.ok(j.pending(q.id));assert.ok(r.charted(q.site));
+ journal.state.target=q.site;journal.cancel=()=>{journal.state.target=null;};
+ assert.ok(j.abandon(q.id));assert.equal(journal.state.target,null);
+ assert.ok(!r.charted(q.site));assert.ok(!r.choices().includes(q.site));
+ assert.ok(j.accept(q.id));assert.equal(j.progress(q.id),1);assert.ok(r.charted(q.site));
 });
 test('Iron Bay contracts defer the Green Ridge branch without losing signed jobs or blocking a stop on the way',()=>{
  const {r,j,ports}=setup();
@@ -93,14 +113,7 @@ test('Iron Bay contracts defer the Green Ridge branch without losing signed jobs
  assert.equal(j.routeNote(),'');assert.equal(j.assignments().length,3);
  assert.equal(j.pending('ruin-1'),true);assert.ok(r.choices().includes(E.get('ruin-1').site));
 });
-function solveMechanism(model,q){
- const {mode,clue,dials}=model.state.puzzle;
- const hint={forward:'顺读石刻',reverse:'倒读石刻',dial:'转盘对齐石刻'};
- assert.ok(q.objective.includes(hint[mode]),q.id+' '+q.objective);
- const moves=mode==='dial'?clue.flatMap((value,i)=>Array((value-dials[i]+3)%3).fill(i)):
-  mode==='reverse'?[...clue].reverse():clue;
- for(const i of moves){assert.ok(model.press(i),q.id);model.update(.25);}
-}
+const swim=require('./dive-actions.cjs');
 function completeDive(q,r,j){
  const {id}=q,kind=q.site.kind;
  const model=D.create({settle(items){r.state.salvage[id].push(...items.map(x=>x.id));}});
@@ -111,27 +124,23 @@ function completeDive(q,r,j){
   model.update(D.transition+.1);
   const before=j.progress(id);
   assert.ok(s.nodes.some(n=>n.marked),id);
-  assert.ok(model.nearest().marked,id);
-  while(model.playing()&&s.survey.progress<s.survey.need&&s.o2>3){
-   if(s.area==='puzzle'){
-    assert.equal(kind,'ruin');
-    assert.equal(s.puzzle.gate.name,'主机关');
-    visited=true;solveMechanism(model,q);
-    assert.equal(s.survey.progress,q.need,id);
-   }else if(s.area==='cabin'&&s.captain.job===null){
-    assert.equal(kind,'wreck');
-    const n=s.nodes.find(n=>n.marked&&!n.taken);
-    assert.ok(n,id+' has no marked fixture');
-    const room=D.rooms[n.room][0];
-    assert.ok(q.objective.includes(room)&&q.objective.includes(n.fixture),id+' '+q.objective);
-    visited=true;model.room(n.room);assert.ok(model.order(n.id),id);
-   }else if(s.captain.job===null&&!s.captain.hurt)model.order();
-   model.update(.25);
+  const goal=D.targets(s).find(n=>n.marked);
+  assert.ok(goal&&goal.marked,id);
+  if(kind==='wreck'){
+   const name=D.rooms[goal.room][0];
+   assert.ok(q.objective.includes(name)&&q.objective.includes(goal.fixture),q.id);
+   visited=true;
   }
+  if(kind==='ruin'){
+   assert.ok(goal.gate&&goal.name==='主机关');
+   const row=['顺读石刻','倒读石刻','转盘对齐石刻'][Number(q.id.split('-')[1])%3];
+   assert.ok(q.objective.includes(row));visited=true;
+  }
+  swim({model,seconds:48});
+  if(kind==='ruin')assert.ok(s.sealCount>0,id);
   assert.equal(j.progress(id),before,'Only returned goods count toward '+id);
-  if(s.area==='cabin')assert.ok(model.leave());
   if(model.playing())model.recall();
-  model.update(14);assert.equal(s.phase,'summary');assert.equal(model.close(),true);
+  model.update(18);assert.ok(!s.emergency,id+' '+s.reason);assert.equal(s.phase,'summary');assert.equal(model.close(),true);
  }
  assert.equal(visited,kind!=='harvest',id);
  assert.ok(j.ready(id),id+' '+q.objective);

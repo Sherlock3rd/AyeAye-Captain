@@ -2,16 +2,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 fs.mkdirSync('artifacts',{recursive:true});
 const executable=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const prefix='artifacts/v053-fte'+(process.env.FTE_URL?'-online':'');
-const sequence={escapeCG:[7,6],giftCG:[102,6,102],transferCG:[7,6],nemesisCG:[7,6],crewCG:[102,8,6,7],worldCG:[100,6,100,7]};
+const sequence={escapeCG:[7,6],giftCG:[102,6,102],transferCG:[7,6],nemesisCG:[7,6],crewCG:[102,8,6,7],worldCG:[100,6,100,100,7]};
 const scenes={escapeCG:['deck',2],giftCG:['crew',2],transferCG:['harbor',0],nemesisCG:['nemesis'],crewCG:['harbor',1],worldCG:['board',2]};
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(executable)?executable:undefined,args:['--enable-unsafe-swiftshader']});const report={runs:[],illustrations:[],errors:[]};
 try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:width===390?844:900},reducedMotion:'reduce'});page.setDefaultTimeout(30000);page.on('pageerror',e=>report.errors.push(e.message));
 // Hold the opening wide shot before the first frame can advance during page.goto.
-await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
- if(window.DeckDemo&&!DeckDemo.paused)document.getElementById('pause').click();
-},{once:true}));
+await page.addInitScript(()=>{
+ // The split build can finish loading the game after DOMContentLoaded.
+ function holdOpening(){
+  if(!window.DeckDemo)return requestAnimationFrame(holdOpening);
+  if(!DeckDemo.paused)document.getElementById('pause').click();
+ }
+ requestAnimationFrame(holdOpening);
+});
 const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url,{timeout:150000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
-const dismiss=async()=>{if(await page.locator('#fte-briefing').isVisible())await page.locator('#fte-briefing-next').evaluate(b=>b.click());};await page.addLocatorHandler(page.locator('#fte-briefing:not([data-chart])'),dismiss);const tick=async n=>{await dismiss();return page.evaluate(n=>DeckDemo.advance(n),n)},stage=()=>page.evaluate(()=>DeckDemo.fte.state.stage),shot=async key=>page.screenshot({path:prefix+'-'+width+'-'+key+'.png'});
+const dismiss=async()=>{if(await page.locator('#fte-briefing:not([data-fish=salvage],[data-fish=pearl])').isVisible())await page.locator('#fte-briefing-next').evaluate(b=>b.click());};await page.addLocatorHandler(page.locator('#fte-briefing:not([data-chart],[data-fish=salvage],[data-fish=pearl])'),dismiss);const tick=async n=>{await dismiss();return page.evaluate(n=>DeckDemo.advance(n),n)},stage=()=>page.evaluate(()=>DeckDemo.fte.state.stage),shot=async key=>page.screenshot({path:prefix+'-'+width+'-'+key+'.png'});
 assert.deepEqual(await page.evaluate(()=>[DeckDemo.ships.state.current,DeckDemo.sim.crew.filter(c=>!c.ashore).length,DeckDemo.sailing.targetSail,DeckDemo.sim.crew[7].name]),['cutter2',2,.5,'吉布斯']);await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
 assert.equal(await stage(),'intro');
 assert.ok(await page.evaluate(()=>!document.querySelector('dialog[open]')&&DeckDemo.life.seconds===43200&&!DeckDialogueWindow.spoken()));
@@ -175,6 +180,12 @@ const finishCG=async()=>{
    report.illustrations.push(view);
    if(w!==width&&key==='worldCG'&&index===2)await shot('long-'+w);
   }
+  if(key==='worldCG'&&index>=2){
+   const text=await page.locator('#fte-cg .dialogue-words').textContent();
+   assert.match(text,[/银鳞渔场.*三尾.*铁湾港/,/渔民.*消息.*银鳞浅滩.*珠蚌/,/先下水.*珍珠.*再去钓鱼/][index-2]);
+   assert.equal(await page.evaluate(()=>DeckDemo.journal.passage.charted(DeckPassage.firstDive)),false);
+   await shot('commission-'+index);
+  }
   const approval=index===actors.length-1&&{giftCG:'领取船籍',crewCG:'接受伙伴归队',worldCG:'接下捕鱼委托'}[key];
   if(approval){
    assert.equal(view.label,approval);
@@ -239,9 +250,13 @@ await firstBoard.waitFor();assert.ok(await page.evaluate(()=>DeckDemo.shoreView.
 await shot('first-board');await firstBoard.click();await tick(30);await page.locator('#port-choice-world').click();assert.equal(await stage(),'worldCG');await shot('world');await finishCG();assert.equal(await stage(),'depart');
 assert.deepEqual(await page.evaluate(()=>DeckDemo.ports.contracts().map(m=>m.id)),['fish']);
 await dismiss();assert.notEqual(await page.evaluate(()=>DeckDemo.shoreView.shot),'board','the first-job camera releases on subsequent visits');
-await page.locator('#shore-go-board').click();await tick(.1);await page.locator('#port-choice-service').click();
+await page.locator('#shore-go-board').click();await tick(.1);
+assert.ok(await page.locator('#port-close').isHidden());
+await page.locator('#port-choice-expeditions').click();await page.locator('[data-branch="a>b"]').click();
+await page.locator('.survey-jump').click();
 assert.ok(await page.locator('#accept-fish').isDisabled());for(const id of ['passengers','cargo','pirates'])await page.locator('#accept-'+id).click();
-assert.deepEqual(await page.evaluate(()=>DeckDemo.ports.contracts().map(m=>m.id)),['fish','passengers','cargo','pirates']);await shot('four-contracts');await page.locator('#port-close').click();
+assert.deepEqual(await page.evaluate(()=>DeckDemo.ports.contracts().map(m=>m.id)),['fish','passengers','cargo','pirates']);await shot('four-contracts');await page.locator('#survey-close').click();
+await page.locator('#port-choice-leave').click();
 await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click();window.__loadingObserved=false;new MutationObserver(()=>{if(!document.querySelector('#game-loading').hidden)window.__loadingObserved=true;}).observe(document.querySelector('#game-loading'),{attributes:true});});await page.locator('#shore-recall').click();for(let i=0;i<30&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';i++)await tick(10);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
 await page.locator('#game-loading').waitFor({state:'hidden'});await page.locator('#harbor-badge').click();
 await require('./chart-lesson.cjs')(page,undefined,shot);
@@ -269,19 +284,28 @@ const evade=async()=>{
   await page.locator('[data-order=engage]').click();await tick(2);
  }
  await page.locator('[data-order=evade]').click();
- for(let j=0;j<80&&await page.evaluate(()=>DeckDemo.duel.active);j++)await tick(3);
+ for(let j=0;j<80&&await page.evaluate(()=>DeckDemo.duel.active);j++){
+  await tick(3);
+  assert.ok(await page.evaluate(()=>!DeckDemo.duel.active||!document.querySelector('#fte-briefing[data-fish=salvage][open]')),
+   'Gibbs must wait for the patrol to leave before teaching the dive');
+ }
  assert.ok(await page.evaluate(()=>!DeckDemo.duel.active),'escort patrol disengaged');
  encounters.push(await page.evaluate(()=>DeckDemo.voyage.history.length));
 };
-for(let k=0;k<75;k++){
+for(let k=0;k<125;k++){
  await tick(6);await evade();
  const p=await page.evaluate(()=>({north:DeckDemo.sailing.north,east:DeckDemo.sailing.east,
    heading:DeckDemo.sailing.heading,speed:DeckDemo.sailing.speed,contacts:DeckDemo.navigation.contacts,
    hits:DeckHarborGeometry.shipHits(DeckDemo.sailing),stage:DeckDemo.journal.passage.state.stage,
    site:DeckDemo.journal.passage.state.stop,arrived:!DeckDemo.journal.state.target}));
  departure.push(p);assert.equal(p.contacts,0,'first voyage must not hit the quay');assert.deepEqual(p.hits,[]);
+ if(p.site==='first-salvage'&&p.arrived){
+  (report.salvage??=[]).push(await require('./first-salvage-flow.cjs')(page,{shot}));
+  continue;
+ }
  if(p.site==='fishing'&&p.arrived)break;
 }
+assert.equal(report.salvage.length,width===390?2:1);
 assert.equal(departure.at(-1).site,'fishing');assert.equal(departure.at(-1).stage,0);
 await dismiss();await shot('fishery');
 await page.evaluate(()=>{
@@ -314,6 +338,15 @@ assert.ok(gate&&arrived,'the helm sailed through the strait and docked at Iron B
 assert.deepEqual(await page.evaluate(()=>DeckDemo.journal.passage.state.path),['a','b']);
 await tick(35);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.fleetOffset),0);assert.equal(await page.evaluate(()=>DeckDemo.shore.state.actors[6].node),'dock');
 await page.locator('#game-loading').waitFor({state:'hidden'});await page.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);await shot('iron-bay');
+await page.locator('#shore-go-board').click();await tick(35);
+await page.locator('#port-choice-deliver.fte-target').click();
+const pay=page.locator('#port-deliver.fte-target');
+const gold=await page.evaluate(()=>DeckDemo.ports.state.gold);
+await pay.click();await tick(.1);
+assert.deepEqual(await page.evaluate(()=>[DeckDemo.ports.state.gold,DeckDemo.ports.state.completed.at(-1).id,DeckDemo.cargo.count('pearl')]),
+ [gold+300,'fish',report.salvage.at(-1).after.pearls]);
+await page.locator('#survey-close').click();
+await page.locator('#port-choice-leave').click();
 await page.locator('#shore-go-crew').click();await tick(35);assert.ok(await page.evaluate(()=>DeckDemo.shore.canUse('crew')));
 if(await page.locator('#port-panel').isVisible())await page.locator('#port-close').click();
 await page.locator('#shore-recall').click();for(let k=0;k<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';k++)await tick(10);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
@@ -321,5 +354,5 @@ const ironDepart=await page.evaluate(()=>DeckDemo.journal.select(DeckPassage.nod
 for(let k=0;k<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='sailing';k++)await tick(10);
 await tick(20);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'sailing');assert.equal(await page.evaluate(()=>DeckDemo.navigation.contacts),0);
 await shot('iron-departure');report.runs.push({width,departure,legs,encounters,history:await page.evaluate(()=>DeckDemo.fte.state.history),gold:await page.evaluate(()=>DeckDemo.ports.state.gold)});await page.close();}
-assert.deepEqual(report.errors,[]);assert.equal(report.illustrations.length,102);assert.equal(report.events.length,10);report.ok=true;
+assert.deepEqual(report.errors,[]);assert.equal(report.illustrations.length,108);assert.equal(report.events.length,10);report.ok=true;
 }catch(e){report.failure=e.stack;const p=browser.contexts().flatMap(c=>c.pages()).at(-1);if(p){report.state=await p.evaluate(()=>({fte:DeckDemo?.fte.state,crew:DeckDemo?.sim.crew[6],shore:DeckDemo?.shore.state,crewAll:DeckDemo?.sim.crew.map(c=>({id:c.id,portAway:c.portAway,ashore:c.ashore})),portState:DeckDemo?.ports.state,orders:DeckDemo?.orders,port:DeckDemo?.ports.state.phase})).catch(()=>null);await p.screenshot({path:prefix+'-failure.png'});}throw e;}finally{fs.writeFileSync(prefix+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify({ok:report.ok,lines:report.illustrations.length,runs:report.runs.map(r=>r.width),errors:report.errors}));})().catch(e=>{console.error(e);process.exitCode=1});

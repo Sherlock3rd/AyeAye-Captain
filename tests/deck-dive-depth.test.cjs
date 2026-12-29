@@ -11,7 +11,7 @@ function packed(captain=[],crew=[]){
 function dive(kit=G.initial(),cleared=[],place=site){
  const events=[],model=D.create({event:key=>events.push(key)}),s=model.state;
  assert.ok(model.start(place,mate,cleared,null,'nemesis',kit));
- model.update(D.transition);s.sharks=[];
+ model.update(D.transition);s.sharks=[];s.skeletons=[];
  return {d:model,s,a:s.captain,b:s.crew,events};
 }
 test('locker allows one captain and one current buddy, with three unique slots each',()=>{
@@ -44,33 +44,38 @@ test('transactions require market access and never spend or duplicate assigned e
  const stale=G.copy(locker.locker());stale.owned.net=1;assert.equal(locker.save(stale),false);
  assert.equal(locker.locker().owned.net,0);
 });
-test('a swimming stroke alone collects the first shell and starts a separate search',()=>{
- const {d,s}=dive();
- d.update(2.2,0,1);
- assert.equal(s.cmd,0);assert.ok(s.haul.some(q=>q.id===0&&q.who===6));
- d.update(4.5);assert.ok(s.haul.some(q=>q.who===mate.id));
+test('one stroke brings the captain into reach, and no input is needed to finish',()=>{
+ const {d,s}=dive();d.update(.8,0,1);
+ assert.ok(s.captain.working&&s.nodes[0].work>0);
+ assert.equal(d.order,undefined);d.update(1.5);
+ assert.ok(s.haul.some(q=>q.id===0&&q.who===6));
+ d.update(4.5);assert.equal(s.haul.length,1,'idle play cannot search distant items');
+});
+test('a companion searches independently only when close and no item is duplicated',()=>{
+ const {s,a,b,d}=dive();
+ Object.assign(a,{x:s.nodes[0].x,y:s.nodes[0].y});
+ Object.assign(b,{x:s.nodes[1].x,y:s.nodes[1].y});
+ d.update(3);
  assert.equal(new Set(s.haul.map(q=>q.id)).size,s.haul.length);
+ assert.ok(s.haul.some(q=>q.who===b.id));assert.ok(s.haul.some(q=>q.who===a.id));
 });
-test('an ordinary point-to-point swim also collects without an interaction command',()=>{
- const {d,s}=dive();
- const target=s.nodes[0];assert.ok(d.moveTo(target.x-18,target.y+28));d.update(3.6);
- assert.ok(target.taken);assert.equal(s.cmd,0);assert.equal(s.haul.filter(q=>q.id===target.id).length,1);
-});
-test('proximity never bypasses a hatch, puzzle or cabin search',()=>{
- for(const kind of ['wreck','ruin']){
+test('wreck, ruin and gathering grounds use one continuous water column and local interactions',()=>{
+ for(const kind of ['wreck','ruin','harvest']){
   const {a,d,s}=dive(undefined,[],A.siteById(kind+'-1'));
-  Object.assign(a,{x:s.gates[0].x,y:s.gates[0].y});d.update(3);
-  assert.equal(s.area,'sea');assert.equal(s.haul.length,0);assert.ok(d.order());d.update(1);
-  if(kind==='wreck'){
-   const q=D.targets(s)[0];Object.assign(a,{x:q.x,y:q.y});d.update(2.7);assert.equal(s.area,'cabin');
-  }else assert.equal(s.area,'puzzle');
-  assert.equal(s.haul.length,0);
+  assert.equal(s.limit,4600);
+  assert.equal(d.moveTo,undefined);assert.equal(d.room,undefined);
+  const target=kind==='ruin'?s.gates[0]:s.nodes[0];
+  Object.assign(a,{x:target.x,y:target.y});d.update(3);
+  assert.equal(s.area,'sea');
+  if(kind==='ruin'){assert.ok(s.puzzle);assert.ok(!s.haul.some(q=>q.id<12));}
+  else assert.ok(s.haul.some(q=>q.id===0));
+  assert.ok(D.seabed(a.x,s.site)>3800);
  }
 });
 test('every reef keeps old IDs and places optional catches below the original bottom',()=>{
  for(const p of A.sites.filter(q=>q.kind==='harvest')){
   const nodes=D.deposits(p),job=J.get(p.id);
-  assert.equal(nodes.length,22);assert.equal(nodes.filter(q=>q.id>=12).length,10);
+  assert.equal(nodes.length,34);assert.equal(nodes.filter(q=>q.id>=12).length,22);
   for(const q of nodes){
    assert.ok(q.y<D.seabed(q.x,p)-24);
    if(q.id>11)assert.ok(q.y>D.height);
@@ -78,7 +83,7 @@ test('every reef keeps old IDs and places optional catches below the original bo
   assert.ok(job.targets.filter(id=>id<12&&!nodes[id].tool).length>=job.need);
   assert.deepEqual(job.targets,nodes.filter(n=>n.key===job.icon).map(n=>n.id));
   assert.ok(nodes.some(q=>D.band(q.y)===2&&!q.tool));
-  const {s}=dive(undefined,Array.from({length:12},(_,i)=>i),p);assert.equal(s.nodes.length,10);
+  const {s}=dive(undefined,Array.from({length:12},(_,i)=>i),p);assert.equal(s.nodes.length,22);
  }
 });
 test('reef guidance follows equipped tools and accepts a net carried only by the buddy',()=>{
@@ -90,8 +95,9 @@ test('reef guidance follows equipped tools and accepts a net carried only by the
   assert.equal(school.marked,net);assert.ok(s.nodes.find(n=>n.id===3).marked);
   if(!net)continue;
   Object.assign(s.captain,{x:1000,y:1545});Object.assign(s.crew,{x:930,y:1520});
-  assert.ok(d.moveTo(school.x,school.y));d.update(4);
-  assert.equal(s.cmd,0);assert.equal(s.haul.find(n=>n.id===14)?.who,mate.id);
+  s.sharks=[];s.skeletons=[];Object.assign(s.captain,{x:school.x,y:school.y});
+  d.update(4);
+ assert.equal(s.haul.find(n=>n.id===14)?.who,mate.id);
   assert.equal(s.survey.progress,1);assert.ok(!s.nodes.some(n=>n.marked));
  }
 });
@@ -104,7 +110,7 @@ test('both depths and both personal regulators feed a single oxygen meter',()=>{
  d.update(.04);near(s.rate,(2.1*.76+1.45)*.5);near(s.o2,87-s.rate*.04);
  a.y=b.y=1830;d.update(.3);near(s.rate,2.1*.88);near(s.seconds,s.o2/s.rate);
  assert.ok(s.deepest>58);
- const left=s.o2;d.recall();d.update(14);near(s.o2,left);
+ const left=s.o2,need=s.reserve;d.recall();d.update(14);near(s.o2,left-need);
 });
 test('fins affect only the wearer, and equipped effects are snapshotted at entry',()=>{
  const plain=dive(),kit=packed(['fins','valve','tank']),fast=dive(kit);
@@ -121,12 +127,12 @@ test('exclusive deep finds require the right wearer and can be delegated to a bu
    for(const diver of [a,b])Object.assign(diver,{x:q.x,y:q.y});
    d.update(4);
    const hauled=s.haul.filter(row=>row.id===id);
-   if(who==='none'){assert.equal(hauled.length,0);assert.equal(d.order(id),false);}
+   if(who==='none'){assert.equal(hauled.length,0);assert.ok(!q.taken);}
    else{assert.equal(hauled.length,1);assert.equal(hauled[0].who,who==='crew'?mate.id:6);}
   }
  }
 });
-test('a spring can clear the warning once, a pause and an ascent cannot consume more air',()=>{
+test('a spring clears the warning once, pausing costs nothing and zero air forces a rescue',()=>{
  const {d,s,a,b,events}=dive();s.o2=11;d.update(.1);assert.ok(s.low&&!s.critical);
  const q=s.springs[0];a.x=b.x=q.x;a.y=b.y=q.y;
  d.update(.1);assert.ok(!s.low&&!s.critical&&q.spent);assert.ok(s.o2>24&&s.o2<25);
@@ -161,4 +167,31 @@ test('new depth announcements never replace a low-air warning',()=>{
  a.y=b.y=1620;d.update(.04);assert.match(s.message,/夜光海沟.*2.1/);
  const critical=dive();critical.s.o2=6;critical.a.y=critical.b.y=1640;critical.d.update(.04);
  assert.match(critical.s.message,/立刻返航/);assert.equal(critical.s.critical,true);
+});
+
+test('return budget matches actual pressure and exhaustion for both divers at each band',()=>{
+ for(const y of [340,775,1490,2543,3511,4270]){
+  for(const delta of [-.5,-.001,0,.001,.5]){
+   const {s,d,a,b}=dive(packed(['valve'],['tank']));
+   Object.assign(a,{x:1111,y});Object.assign(b,{x:976,y:y-60});
+   d.update(.01);
+   const cost=s.reserve;s.o2=cost+delta;assert.ok(d.recall());
+   d.update(21);assert.equal(s.phase,'summary');assert.equal(s.emergency,delta<0);near(s.o2,Math.max(0,delta));
+  }
+ }
+});
+test('a continuous descent reaches all five layers from every type of dive site',()=>{
+ for(const kind of ['wreck','ruin','harvest']){
+  const {s,d}=dive(packed(['tank','valve','fins'],['tank','valve','fins']),[],A.siteById(kind+'-1'));
+  const layers=new Set(),world=s.interactables;
+  for(let k=0;k<355&&s.captain.y<3985;k++){
+   const y=s.captain.y;
+   d.update(.1,0,1);
+   assert.equal(s.phase,'swim');assert.equal(s.area,'sea');assert.equal(s.interactables,world);
+   assert.ok(Math.abs(s.captain.y-y)<36);layers.add(s.band);
+  }
+  assert.deepEqual([...layers],[0,1,2,3,4]);
+  assert.ok(s.deepest>128,kind+' '+s.deepest);
+  assert.ok(s.o2>s.reserve);d.recall();d.update(18);assert.equal(s.emergency,false);
+ }
 });

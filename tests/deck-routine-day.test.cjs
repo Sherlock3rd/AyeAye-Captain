@@ -10,7 +10,7 @@ function voyage({ids,hour=0,speed=16}={}){
  sim.addCaptain();sim.addHelmsman();sim.enlist(Roster.reserve());
  if(ids)for(const c of sim.crew)c.ashore=!ids.includes(c.id);
  const life=Life.create();life.state.seconds=hour*3600;
- assert.ok(life.cargo.transfer('pantry:1',8,'galley'));
+ assert.ok(life.cargo.transfer('pantry:1',12,'galley'));
  const rescue=Rescue.create(sim,null,life.change),tasks=rescue.state.tasks;
  const motion={state:{speed,compactRig:ids?.length===2,gear:{main:{hp:100},aft:{hp:100},fore:{hp:100}}}};
  const flood={water:[0,0,0,0,0]},orders={state:{battle:false}};
@@ -150,20 +150,21 @@ test('the chef waits for permission, cancels when food is reclaimed, then uses t
  const {life,r,run,sim}=voyage({hour:11});const c=life.cargo;
  life.state.scale=0;r.social.state.enabled=false;
  r.state.needs.forEach(n=>n.fatigue=n.hunger=0);
- assert.ok(c.transfer('galley:0',8,'pantry'));
+ assert.ok(c.transfer('galley:0',12,'pantry'));
  run(30);
  assert.equal(c.reserved('raw'),0);assert.ok(!r.state.daily.work.lunch);
  assert.equal(life.state.stock.food,32);assert.equal(life.state.stock.raw,12);
- assert.ok(c.transfer('pantry:1',2,'galley'));
+ assert.ok(c.transfer('pantry:1',12,'galley'));
  for(let i=0;i<80&&!(r.jobs.get(2)?.kind==='cook'&&r.jobs.get(2).elapsed>0);i++)run(.25);
  assert.equal(r.jobs.get(2)?.kind,'cook');assert.ok(r.jobs.get(2).started);
- assert.ok(c.transfer('galley:0',2,'pantry'));
+ assert.ok(c.transfer('galley:0',12,'pantry'));
  run(30);
  assert.ok(!r.state.daily.work.lunch);
  assert.equal(life.state.stock.raw,12);assert.equal(life.state.stock.water,40);
  assert.ok(c.exchange({tomato:3},'菜圃收货'));
- const at=c.bin('pantry').findIndex(a=>a?.id==='tomato');
- assert.ok(c.transfer('pantry:'+at,1,'galley'));
+ const bin=['pantry','main'].find(k=>c.bin(k).some(a=>a?.id==='tomato'));
+ const at=c.bin(bin).findIndex(a=>a?.id==='tomato');
+ assert.ok(c.transfer(bin+':'+at,1,'galley'));
  run(60);
  assert.equal(r.state.daily.work.lunch.id,sim.crew.find(life.isChef).id);
  assert.equal(life.state.stock.food,34);assert.equal(life.state.stock.water,39);
@@ -176,7 +177,7 @@ test('nobody replaces a chef who is ashore or has changed jobs',()=>{
   const {life,r,run,sim}=voyage({hour:11});life.state.scale=0;r.social.state.enabled=false;
   Object.assign(sim.crew[2],change);run(50);
   assert.equal(r.state.daily.work.lunch,undefined);
-  assert.equal(life.cargo.reserved('raw'),8);
+  assert.equal(life.cargo.reserved('raw'),12);
   assert.equal(life.state.stock.water,40);assert.equal(life.state.stock.food,32);
  }
 });

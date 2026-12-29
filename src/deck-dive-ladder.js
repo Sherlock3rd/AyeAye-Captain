@@ -1,6 +1,6 @@
 /* Boarding from the water uses the actual rope ladder and the same two
  * articulated crew models as the deck. Units here are ship-local. */
-window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
+window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter,rescue}){
  const {group,batch}=StackShip,{min,max,sin,cos,PI}=Math;
  const clamp=t=>max(0,min(1,t)),smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
  const rail=[341,265],x=332,dy=5.05;
@@ -38,16 +38,22 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
  const compact=()=>motion.state.shipId==='cutter2';
  const rig=()=>compact()?small:main;
  const landing=i=>({x:x+(i?-24:20),z:24});
+ const landed=new WeakSet();
  function rejoin(session){
+  // The session object is reused but its two divers are new on each dive.
+  if(landed.has(session.captain))return;
+  landed.add(session.captain);
+  const swapped=session.emergency&&rescue.dive.victim(session)===session.crew.id;
   [session.captain,session.crew].forEach((actor,i)=>{
    const c=sim.crew[actor.id];
    const {legL,legR}=sailors[c.id].parts;
    legL.rotation.z=legR.rotation.z=0;
    if(c.id===7)return; // The helm owns the relief pilot's position.
    if(routine.jobs.has(c.id))routine.cancel(c.id);
-   Object.assign(c,landing(i),{deck:0,y:DeckRoutes.DECKS[0].y,path:[],moving:false,climbing:false,dx:0,dz:-1});
+   Object.assign(c,landing(swapped?1-i:i),{deck:0,y:DeckRoutes.DECKS[0].y,path:[],moving:false,climbing:false,dx:0,dz:-1});
    sim.release(c.id);
   });
+  if(session.emergency)rescue.dive.wound(session,{...landing(0),deck:0,y:DeckRoutes.DECKS[0].y});
  }
  function board(m,s,i){
   const {t,reach,rise,over,step}=DeckDive.ladder(s,i),{z,n}=rig();
@@ -83,6 +89,95 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
   }
   if(t<=0)m.root.rotation.y=PI-.44;
  }
+ // Rig the canvas sling beside the ladder. Keep the tackle independent
+ // of the ladder's fold animation so the casualty never changes scale.
+ const tackle=group(world.root),sling=group(tackle),davit=group(tackle);
+ tackle.visible=false;tackle.userData.cutterKeep=true;tackle.name='Dive rescue sling';
+ batch(sling,p=>{
+  p(0,0,0,25,11,1.3,'#ecd097');
+  for(const sign of [-1,1]){
+   p(0,sign*6,0,30,1.8,1.8,'#864529');
+   p(0,sign*6,1.7,30,1.8,.55,'#eeb777');
+   p(sign*11,0,1.2,2.5,14,2,'#9b4d2c');
+   p(sign*11,6.4,1.5,3.2,1.5,3.3,'#f2c356');
+   p(sign*6,6,.1,4,2.6,2.6,'#db473a');
+  }
+ });
+ batch(davit,p=>{
+  p(0,0,0,3.3,4,31,'#73432b');p(0,0,0,6.5,6.5,5,'#483339');
+  p(0,0,24,4,5,2,'#d99e4c');p(0,0,31,5,5,3,'#e9b25e');
+ });
+ function strand(width,ink){
+  const line=batch(tackle,p=>p(0,0,-.5,width,width,1,ink));
+  return (a,b)=>DeckPoses.bar(line,a,b);
+ }
+ const spar=strand(3.2,'#ac6c33'),haul=strand(1.3,'#f4c978'),
+  bridles=[strand(1.3,'#ffe598'),strand(1.3,'#ffe598')];
+ function responder(s,swimmer){
+  const hand=!compact()&&sim.crew.filter(c=>{
+   const task=rescue.state.tasks[c.id];
+   return c.id!==6&&c.id!==7&&c.id!==s.crew.id&&c.deck===0&&!c.ashore&&!c.dead&&
+    !c.portAway&&!c.climbing&&!c.lookoutDuty&&!c.aerialReturn&&!task?.injured&&!task?.working&&
+    sailors[c.id].root.visible;
+  }).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
+  return hand?hand.id:swimmer;
+ }
+ function recover(s){
+  const smallBoat=compact(),deck=smallBoat?cutter.deck:0,{z}=rig();
+  // During a rescue slot 0 means sling, slot 1 means ladder, irrespective
+  // of who was first to run out of air. The water camera uses these slots.
+  const victim=rescue.dive.victim(s),swimmer=victim===s.crew.id?s.captain.id:s.crew.id;
+  const t=s.phase==='climb'?s.clockPhase:0,lead=responder(s,swimmer),solo=lead===swimmer;
+  const helper=sailors[lead],patient=sailors[victim],mate=sailors[swimmer];
+  const liftStart=solo?(smallBoat?2.7:3.4):.85;
+  const rise=smooth((t-liftStart)/(4.72-liftStart)),inboard=smooth((t-4.54)/.81),lower=smooth((t-5.35)/.63);
+  const approach=solo?smooth((t-liftStart+.44)/.44):s.phase==='return'?smooth(s.clockPhase/s.ascent):1;
+  const weight=approach*(1-smooth((t-5.9)/.45)),stroke=sin(t*8.8);
+  if(DeckDive.surfacing(s,1)>0){
+   // When nobody else is on deck the buddy climbs first and hauls the
+   // line from the rail. The pilot otherwise returns to the wheel.
+   const end=smallBoat?3.36:4.30;
+   board(mate,solo?{...s,clockPhase:min(t*1.49,end)}:s,1);
+  }else mate.root.visible=false;
+  const helperPos=helper.root.position,center=x+23;
+  if(weight>0){
+   const k=solo?smooth((t-liftStart+.44)/.44):weight;
+   const target=solo&&t>5.9?(smallBoat?cutter.point(swimmer===7?new THREE.Vector3(118,0,-22):
+    new THREE.Vector3(x-24,0,24)):new THREE.Vector3(x-24,0,24)):null;
+   const spot=new THREE.Vector3(center,deck+.35,z-21);
+   if(target)spot.lerp(target,1-weight);
+   helperPos.lerp(spot,k);
+   helper.root.rotation.set(0,0,0);helper.shadow.floor=deck+.35;
+   DeckPoses.bend(helper,.42+.23*stroke,.91-.055*stroke);
+   helper.parts.armR.rotation.x=-1.32+.49*stroke;
+   helper.parts.armL.rotation.x=-1.32-.49*stroke;
+   helper.parts.armR.rotation.z=.12;helper.parts.armL.rotation.z=-.12;
+  }
+  const visible=DeckDive.surfacing(s,0);
+  patient.root.visible=visible>0;tackle.visible=visible>0&&t<6;
+  if(!visible)return;
+  const dst=landing(0),bed=smallBoat?cutter.point(new THREE.Vector3(dst.x,0,dst.z)):new THREE.Vector3(dst.x,.35,dst.z);
+  const bob=1.15*sin(4*s.clock),water=waterAt(center,z+11)+bob-1-13*(1-visible);
+  const pos=sling.position;
+  pos.set(center,water+(deck+15-water)*rise,z+11);
+  pos.x+=(bed.x-9-center)*inboard;
+  pos.z+=(bed.z-pos.z)*inboard;
+  pos.y+=(bed.y-pos.y)*lower;
+  patient.shadow.mesh.visible=false;
+  patient.root.position.copy(pos);
+  patient.root.position.x+=9;patient.root.position.y+=6-3*lower;
+  patient.root.rotation.set(-.31,0,1.54+.045*bob*(1-rise)-.22*lower);
+  const parts=patient.parts;
+  parts.armL.rotation.x=-.3;parts.armR.rotation.x=.16;
+  parts.legL.rotation.x=.18;parts.legR.rotation.x=-.14;
+  davit.position.set(center+19,deck,z-14);
+  const pulley=new THREE.Vector3(pos.x,deck+30,pos.z);
+  spar(davit.position.clone().add(new THREE.Vector3(0,30,0)),pulley);
+  for(const [i,rope] of bridles.entries())rope(pulley,pos.clone().add(new THREE.Vector3(i?11:-11,3,6)));
+  const grip=DeckPoses.hand(helper,lead).lerp(DeckPoses.hand(helper,lead,-1),.5)
+    .applyQuaternion(helper.root.quaternion).add(helperPos);
+  haul(pulley,new THREE.Vector3(center,deck+4,z-14).lerp(grip,weight));
+ }
  // Gestures belong to the shot. An anchored ship does not spend supplies,
  // run work orders or advance its voyage to animate the watch on deck.
  function watch(session,clock){
@@ -116,6 +211,7 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
  }
  function draw(session,clock){
   const phase=session.phase;
+  tackle.visible=false;
   root.visible=phase==='enter'||phase==='return'||phase==='climb';
   if(phase!=='idle')watch(session,clock);
   if(!root.visible)return;
@@ -124,6 +220,7 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
   const u=DeckDive.immersion(session);
   const length=phase==='enter'?smooth(u/.34):phase==='climb'?smooth((DeckDive.climbTime-session.clockPhase)/.73):1;
   root.scale.y=max(.015,length);root.position.y=deck+9*(1-length);
+  if(session.emergency&&phase!=='enter'){recover(session);return;}
   for(const [i,actor]of [session.captain,session.crew].entries()){
    const m=sailors[actor.id];
    if(DeckDive.surfacing(session,i)>0){board(m,session,i);continue;}

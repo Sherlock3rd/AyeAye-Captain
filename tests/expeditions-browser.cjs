@@ -32,10 +32,13 @@ const errors=[],ids=['fish-1','wreck-1','ruin-1','harvest-1'];
    d.routine.illnessChance=d.routine.fallChance=0;d.social.state.enabled=false;
    d.advance(15);d.shore.go('board');d.advance(35);
   });
+  const visible=()=>page.evaluate(()=>DeckDemo.journal.passage.choices().filter(DeckPassage.divable).map(p=>p.id).sort());
+  assert.deepEqual(await visible(),[]);
   await shot('conversation');await press('#port-choice-expeditions');
   await shot('main');await press('[data-branch="a>island-4"]');
   assert.deepEqual(await page.locator('#survey-list article').evaluateAll(els=>els.map(el=>el.dataset.site)),[ids[0],'harvest-0',...ids.slice(1)]);
   for(const id of ['ruin-1','wreck-1'])await press('[data-accept-site="'+id+'"]');
+  assert.deepEqual(await visible(),['ruin-1','wreck-1']);
   await shot('accept');
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
    await page.setViewportSize({width,height});
@@ -79,8 +82,8 @@ const errors=[],ids=['fish-1','wreck-1','ruin-1','harvest-1'];
     await press('#dive-launch');await go(8);await press('#dive-confirm');await go(2.4);
     const data=await page.evaluate(()=>{const s=DeckDemo.dive.state;return [s.phase,s.survey?.title,s.nodes?.filter(n=>n.marked).map(n=>n.id)]});
     assert.equal(data[0],'swim');assert.ok(data[1]&&data[2]?.length,id);
-    for(let i=0;i<14;i++){
-     await page.evaluate(require('./dive-actions.cjs'));await go(2.25);
+    for(let i=0;i<24;i++){
+     await page.evaluate(require('./dive-actions.cjs'));
      if(i===2)await shot('under-'+id);
      if(await page.evaluate(()=>{const s=DeckDemo.dive.state;return s.survey.progress>=s.survey.need}))break;
     }
@@ -89,6 +92,13 @@ const errors=[],ids=['fish-1','wreck-1','ruin-1','harvest-1'];
     await press('#dive-finish');
    }
    assert.ok((await state()).done.includes(id),JSON.stringify(await state()));
+   if(id!=='fish-1'){
+    assert.ok(!(await visible()).includes(id));
+    await press('#map-open');
+    assert.equal(await page.locator('[data-route="'+id+'"]').count(),0);
+    assert.ok(await page.evaluate(id=>DeckDemo.ports.expeditions.ready(id),id));
+    await shot('hidden-'+id);await press('#chart-close');
+   }
    console.log(id,'complete');
   }
   const arrival=await state();

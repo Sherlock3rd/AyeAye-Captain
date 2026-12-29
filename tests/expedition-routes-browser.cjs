@@ -74,9 +74,8 @@ const errors=[],results=[];
        const v=d.dive.state;
        if(!d.dive.active()||v.survey?.title!==q.title)return fail('wrong dive',q.id);
        d.advance(2.2);
-       for(let k=0;k<27&&v.phase==='swim'&&v.survey.progress<v.survey.need&&v.o2>3;k++){
+       for(let k=0;k<27&&v.phase==='swim'&&v.survey.progress<v.survey.need&&v.o2>v.reserve+.85;k++){
         window.performDiveAction();
-        d.advance(2);
        }
        if(v.phase==='swim')document.querySelector('#dive-return').click();
        if(v.phase==='return'){

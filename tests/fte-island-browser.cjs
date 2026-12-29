@@ -111,7 +111,10 @@ async function firstJob(p){
  await tap('#shore-go-board');await tick(.3);
  assert.equal(await p.evaluate(()=>DeckDemo.shoreView.shot),'free');
  await p.keyboard.press('ArrowRight');assert.notDeepEqual(await orbit(),before);
- await tick(30);await tap('#port-choice-world');await next('worldCG');
+ await tick(30);
+ assert.equal(await p.evaluate(()=>DeckDemo.journal.passage.charted(DeckPassage.firstDive)),false);
+ await tap('#port-choice-world');await next('worldCG');
+ assert.equal(await p.evaluate(()=>DeckDemo.journal.passage.firstSalvage()),'pending');
  assert.equal(await step(),'depart');
  assert.deepEqual(await p.evaluate(()=>DeckDemo.ports.contracts().map(q=>q.id)),['fish']);
  await tap('#shore-recall');await tick(65);
@@ -131,7 +134,7 @@ async function firstJob(p){
    if(width===390||width===667)await p.screenshot({path:path.join(out,key+'-'+width+'.png')});
   }
  });
- await checkSweep(p,'#passage-choices [data-route=fishing]','fishing');
+ await checkSweep(p,'#passage-choices [data-route=first-salvage]','salvage');
  await tap('#chart-close');await tap('#harbor-badge');
  assert.ok(await p.locator('#fte-briefing').isHidden());
  await p.reload({waitUntil:'domcontentloaded',timeout:120000});
@@ -139,6 +142,7 @@ async function firstJob(p){
  assert.deepEqual(await p.evaluate(()=>[DeckDemo.fte.state.stage,DeckDemo.shoreView.shot,DeckDemo.ships.state.current,
   DeckDemo.sim.crew.filter(c=>!c.ashore).length,DeckDemo.ports.contracts().map(m=>m.id)]),['depart','free','nemesis',16,['fish']]);
  assert.ok(await p.evaluate(()=>DeckDemo.fte.state.chartDone));
+ assert.equal(await p.evaluate(()=>DeckDemo.journal.passage.required().id),'first-salvage');
  if(new URL(url).searchParams.get('fte')==='trial'){
   assert.deepEqual(await p.evaluate(()=>[DeckCheckpoint.KEY,DeckCheckpoint.CATCH_KEY,
    JSON.parse(localStorage.getItem('ayeaye-departure-v1')).savedAt,localStorage.getItem('ayeaye-catch-journal-v1')]),

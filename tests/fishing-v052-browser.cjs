@@ -28,7 +28,7 @@ async function run(b,width,crewOnly){
   // A crew-only voyage must still finish with no bait in the captain's box.
   if(crewOnly)await p.evaluate(()=>{DeckDemo.life.stock.bait=0;});
   await action('#shore-recall');await wait(()=>DeckDemo.ports.state.phase==='awaiting',40,2);
-  await target('#harbor-badge');await require('./chart-lesson.cjs')(p);await target('[data-route="fishing"]');
+  await target('#harbor-badge');await require('./chart-lesson.cjs')(p,undefined,undefined,'fishing');await target('[data-route="fishing"]');
   await require('./galley-flow.cjs')(p,tick,shot);
   await wait(()=>!!document.querySelector('#fte-briefing[data-fish=anchor][open]'),750,24);
   assert.equal(await p.evaluate(()=>DeckDemo.navigation.contacts),0);
@@ -57,6 +57,9 @@ async function run(b,width,crewOnly){
   const held=await pos();await tick(.25);assert.deepEqual(await pos(),held);
   await shot('fish');assert.ok(await p.locator('#fish-watch progress').isVisible());
   if(!crewOnly){
+   // Use the simulation clock for the two-second bite window. Capturing
+   // large software-rendered screenshots must not advance the fishing line.
+   await p.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
    await target('#captain-fish');await wait(()=>DeckDemo.life.fish?.phase==='bite',40,.25);
    await shot('bite');const box=await p.locator('#reel-fish').boundingBox();
    await target('#reel-fish');await tick(.05);
@@ -70,6 +73,7 @@ async function run(b,width,crewOnly){
     await tick(.2);
    }
    await p.mouse.up();await shot('landed');assert.equal(await p.evaluate(()=>DeckDemo.life.fish?.phase),'landed');await action('#quit-fish');
+   await p.evaluate(()=>{if(DeckDemo.paused)document.querySelector('#pause').click()});
   }else await tick(10);
   await shot('progress');
   await wait(()=>!!document.querySelector('#fte-briefing[data-fish=deliver][open]'),120,2);
@@ -95,6 +99,8 @@ async function run(b,width,crewOnly){
     return changed;
    }finally{Object.assign(g,saved);q.dispatchEvent(new Event('blur'));}
   }),0);
+  // Keep screenshots and WebGL frame time out of the escort encounter.
+  await p.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
   await target('#passage-choices [data-route="b"]');
   const enemy=()=>p.evaluate(()=>{
    const d=DeckDemo,ships=d.voyage.ships.filter(s=>s.guard);if(ships.length!==1)return null;
@@ -118,7 +124,7 @@ async function run(b,width,crewOnly){
   console.log({width,drift,crew:m.crewCaught,captain:m.captainCaught||0,volley:(await enemy()).shots});
   await deliver(p,tick,wait,action,shot);
   assert.deepEqual(errors,[]);
- }catch(e){console.error(await p.evaluate(()=>{const d=DeckDemo;return [d.fte.state.stage,d.galley.phase,d.ports.state.phase,d.journal.state.status,d.duel.tactic,d.duel.elapsed,d.sailing.speed,d.journal.passage.state.stop,d.life.stock.bait,document.querySelector('dialog[open]')?.id]}));console.error(errors.slice(0,4));await shot('failure');throw e;}finally{await p.close();}
+ }catch(e){console.error(await p.evaluate(()=>{const d=DeckDemo;return [d.fte.state.stage,d.galley.phase,d.ports.state.phase,d.journal.state.status,d.duel.tactic,d.duel.elapsed,d.sailing.speed,d.journal.passage.state.stop,d.life.stock.bait,document.querySelector('dialog[open]')?.id]}).catch(err=>err.message));console.error(errors.slice(0,4));await shot('failure').catch(()=>{});throw e;}finally{await p.close();}
 }
 async function deliver(p,tick,wait,action,snap){
  await action('body > #maneuvers [data-order="evade"]');await tick(2);
@@ -134,7 +140,7 @@ async function deliver(p,tick,wait,action,snap){
  await tick(5);await snap('ironbay');
  await action('#shore-go-board');await tick(36);await snap('commissioner');
  await action('#port-choice-deliver.fte-target');
- const reward='#port-panel #port-deliver.fte-target';
+ const reward='#expedition-board #port-deliver.fte-target';
  await p.locator(reward).waitFor({timeout:7000});await snap('reward');
  const gold=await p.evaluate(()=>DeckDemo.ports.state.gold);await action(reward);await tick(.1);
  assert.deepEqual(await p.evaluate(()=>[DeckDemo.ports.state.gold,DeckDemo.ports.state.completed.at(-1).id,DeckDemo.ports.state.missions.length]),[gold+180,'fish',0]);

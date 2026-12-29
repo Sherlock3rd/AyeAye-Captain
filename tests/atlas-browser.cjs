@@ -36,35 +36,29 @@ fs.mkdirSync(out,{recursive:true});
    const d=DeckDemo;d.life.scale=0;d.routine.meeting.phase='done';d.routine.illnessChance=d.routine.fallChance=0;
    d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;
    d.advance(15);d.shore.go('board');d.advance(44);
-   if(!d.ports.expeditions.accept('wreck-1'))throw Error('survey unavailable');
+   for(const id of ['wreck-1','harvest-0'])if(!d.ports.expeditions.accept(id))throw Error('survey unavailable');
    document.querySelector('#port-panel').close();d.shore.recall();d.advance(105);
   });
   await tap('#map-open');
   assert.ok(await $('#chart-key').isHidden());
   assert.equal(await $(wreck).getAttribute('data-exploration'),null);
   await shot('departure');
-  // A paid or ready survey is independent of the treasure left on site.
-  // Duplicate or unknown IDs cannot replace missing caches.
-  const reefTotal=await page.evaluate(()=>{
-   const r=DeckDemo.journal.passage;
-   const ids=id=>DeckDive.deposits(DeckPassage.siteById(id)).map(q=>q.id);
-   const reef=ids('harvest-1');
-   r.state.salvage={'wreck-1':ids('wreck-1').filter(id=>id!==10),'ruin-1':[0,0,1,2,998],'harvest-1':reef.slice(0,12)};
-   return reef.length;
+  // Only a commissioned, unfinished lead should leave a mark. The last
+  // remaining wreck cache is also its requested item on this route.
+  const [total,finalId]=await page.evaluate(()=>{
+   const r=DeckDemo.journal.passage,ids=DeckDive.deposits(DeckPassage.siteById('wreck-1')).map(q=>q.id);
+   const finalId=DeckExpeditions.get('wreck-1').targets[0];
+   r.state.salvage={'wreck-1':ids.filter(id=>id!==finalId),'ruin-1':[0,0,1,2,998],'harvest-0':[0,0,998]};
+   return [ids.length,finalId];
   });
-  await $(wreck+'[data-exploration=partial]').waitFor();
-  assert.match(await label(wreck),/已探索 11\/12.*委托可交付/);
-  assert.match(await label(ruin),/已探索 3\/12/);
-  // A legacy reef save can cover all original shallows while deeper
-  // deposits remain. Check that this stamp follows the live inventory.
-  if(reefTotal>12){
-   assert.ok((await label(reef)).includes('已探索 12/'+reefTotal));
-   await page.evaluate(()=>DeckDemo.journal.passage.state.salvage['harvest-1']=DeckDive.deposits(DeckPassage.siteById('harvest-1')).map(q=>q.id));
-   await $(reef+'[data-exploration=complete]').waitFor();
-  }
-  assert.ok((await label(reef)).includes('探索完成 '+reefTotal+'/'+reefTotal));
+  assert.equal(total,24);
+  const lead=pick('harvest-0');
+  await $(lead+'[data-exploration=partial]').waitFor();
+  assert.match(await label(lead),/已打捞 1\/2/);
+  assert.equal(await $(ruin).count(),0);
+  assert.equal(await $(reef).count(),0);
   assert.equal(await $(pick('fish-1')).getAttribute('data-exploration'),null);
-  await $(wreck).focus();assert.match(await $('#chart-target').innerText(),/白帆沉船.*11\/12/);
+  await $(wreck).focus();assert.match(await $('#chart-target').innerText(),/白帆沉船/);
   for(const [width,height] of [[1440,900],[844,390],[320,568],[390,844]]){
    await page.setViewportSize({width,height});await page.waitForTimeout(150);
    const issues=await page.evaluate(()=>{
@@ -86,32 +80,34 @@ fs.mkdirSync(out,{recursive:true});
   await travel('wreck-1');
   await tap('#dive-launch');await go(3.4);
   if(await $('#dive-confirm').isVisible())await tap('#dive-confirm');
-  await go(6.6);
-  assert.equal(await page.evaluate(()=>DeckDemo.dive.order(-1)),true);await go(6);
-  assert.equal(await page.evaluate(()=>DeckDemo.dive.order(10)),true);await go(6);
+  await go(2.35);
+  await page.evaluate(require('./dive-actions.cjs'),{aim:{id:finalId},seconds:32});
   assert.deepEqual(await page.evaluate(()=>{
    const d=DeckDemo;return [d.dive.state.haul.map(q=>q.id),d.journal.passage.state.salvage['wreck-1'].length];
-  }),[[10],11]);
+  }),[[finalId],23]);
   await tap('#dive-return');await go(14);
-  assert.equal(await page.evaluate(()=>DeckDemo.journal.passage.state.salvage['wreck-1'].length),12);
+  assert.equal(await page.evaluate(()=>DeckDemo.journal.passage.state.salvage['wreck-1'].length),24);
   await tap('#dive-finish');await go(.25);
   assert.ok(await $('#dive-launch').isDisabled());
   await tap('#map-open');await shot('after-dive');
-  assert.match(await $('#chart-target').innerText(),/白帆沉船.*探索完成 12\/12.*绿脊岛/);
+  assert.equal(await $(wreck).count(),0);
+  assert.ok(await page.evaluate(()=>DeckDemo.ports.expeditions.ready('wreck-1')));
   await travel('island-4');
   assert.ok(await page.evaluate(()=>DeckDemo.ports.expeditions.claim('wreck-1')));await go(1);
   await page.reload({waitUntil:'domcontentloaded',timeout:120000});await page.waitForFunction(()=>window.DeckDemo);await loaded();
   await tap('#map-open');
-  assert.equal(await $(wreck).getAttribute('data-exploration'),'complete');
-  assert.match(await label(wreck),/探索完成 12\/12/);assert.doesNotMatch(await label(wreck),/委托/);
-  assert.match(await label(ruin),/已探索 3\/12/);
-  assert.equal(await $(reef).getAttribute('data-exploration'),'complete');
-  await $(wreck).focus();await shot('restored-touch');
+  assert.equal(await $(wreck).count(),0);
+  assert.equal(await $(ruin).count(),0);
+  assert.equal(await $(reef).count(),0);
+  assert.match(await label(lead),/已打捞 1\/2/);
+  assert.deepEqual(await page.evaluate(()=>{
+   const d=DeckDemo,r=d.journal.passage,id='wreck-1';
+   return [new Set(r.state.salvage[id]).size,r.choices().includes(DeckPassage.siteById(id)),d.ports.expeditions.claim(id)];
+  }),[24,false,false]);
+  await $(lead).focus();await shot('restored-touch');
   await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(180);await shot('restored');
-  await travel('wreck-1');
-  assert.ok(await $('#dive-launch').isDisabled());
   assert.deepEqual(errors,[]);
-  console.log('Verified partial and full map symbols, touch navigation, real final cache, survey payment, saved return and no second dive.');
+  console.log('Verified active survey progress, hidden completed sites, touch navigation, the real final cache, payment and saved return.');
  }catch(e){await shot('error').catch(()=>{});console.error(errors);throw e;}
  finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

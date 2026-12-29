@@ -113,14 +113,23 @@ async function harbor(browser){
  const visible=q=>page.locator(q).isVisible();
  await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done'});
  await tick(35);
- for(const [id,place,ask]of [[100,'board','prepare'],[101,'market','stock'],[102,'crew','rumor'],[103,'yard','quote'],[104,'story','routes']]){
+ for(const [id,place,ask]of [[100,'board','expeditions'],[101,'market','refill'],[102,'crew','rumor'],[103,'yard','quote'],[104,'story','routes']]){
   await click('#shore-go-'+place);await tick(35);
   await check('port',place,id,place==='crew'||place==='market');
-  assert.equal(await page.locator('#port-choices button').count(),3);
+  assert.equal(await page.locator('#port-choices button').count(),place==='board'?2:3);
   const before=await page.evaluate(()=>DeckDemo.ports.state.gold);
   await click('#port-npc-line');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before);
   await click('#port-choice-'+ask);
+  if(place==='board'){
+   assert.ok(await visible('#expedition-board'));
+   await click('#survey-close');await check('port',place+'-return',id);
+   await click('#port-choice-leave');continue;
+  }
   await check('port',place+'-reply',id,place==='market');
+  if(place==='market'){
+   await click('#port-choice-cancel');
+   assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before);
+  }
   if(place==='crew'){
    await click('#port-choice-round');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before-60);
    assert.ok(await page.locator('#port-choice-round').isDisabled());
@@ -132,7 +141,7 @@ async function harbor(browser){
    assert.equal(await page.evaluate(()=>DeckDialogueWindow.spoken()),null);
    await click('#port-service-back');await check('port',place+'-return',id);
   }
-  await click('#port-close');
+  await click(place==='market'?'#port-choice-leave':'#port-close');
  }
  for(let id=100;id<=106;id++){
   // With the old residents menu gone, target the person on the island.

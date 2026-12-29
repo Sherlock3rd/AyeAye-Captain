@@ -4,13 +4,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const url=new URL(process.env.GAME_URL||require('node:url').pathToFileURL(path.resolve('decks.html')));
 fs.mkdirSync('artifacts',{recursive:true});
 const errors=[],tested=[];
-const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','shark','breath','ladder','strait','encounter','ram','board','battle','skeleton','shoal','kraken','current'];
+const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','dive-skeleton','rescue','shark','breath','ladder','strait','encounter','ram','board','battle','skeleton','shoal','kraken','current'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  // Each click may load the entire offline document into a fresh iframe.
  // On software WebGL this can outlive the default navigation deadline.
  page.setDefaultTimeout(120000);
+ // Timed underwater drills must not advance during iframe loading or screenshots.
+ await page.addInitScript(()=>{
+  if(window===top||!['dive-skeleton','rescue','breath','shark','ladder','trench'].includes(new URL(location.href).searchParams.get('scene')))return;
+  const hold=()=>{
+   if(!window.DeckDemo?.dive.active())return requestAnimationFrame(hold);
+   if(!DeckDemo.paused)document.getElementById('pause').click();
+  };
+  requestAnimationFrame(hold);
+ });
  const shot=name=>page.screenshot({path:'artifacts/v053-lab-'+name+'.png'});
  const tap=sel=>page.locator(sel).click();
  const load=async(frame=page)=>{
@@ -114,8 +123,8 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
      const s=DeckDemo.dive.state;
      return [s.site.name,s.phase,s.area,s.survey.title];
     }),['旧观星台','swim','sea',await f.evaluate(()=>DeckExpeditions.get('ruin-9').title)]);
-    await f.locator('#dive-collect').click();await f.evaluate(()=>DeckDemo.advance(6.5));
-    assert.equal(await f.evaluate(()=>DeckDemo.dive.state.area),'puzzle');
+    await f.evaluate(require('./dive-actions.cjs'),{seconds:15,solve:false});
+    assert.ok(await f.evaluate(()=>!!DeckDemo.dive.state.puzzle));
    }else{
     const b=f.locator('#survey-list .rehearsal button');
     assert.equal(await b.getAttribute(action==='office'?'data-accept-site':'data-claim-site'),'ruin-9');
@@ -143,13 +152,13 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
     const d=DeckDemo,r=d.journal.passage,s=d.dive.state,foe=d.duel.foe;
     return {edge:r.state.edge,stage:r.current().id,route:r.active()?.id,site:r.siteHere()?.kind,jobs:d.ports.expeditions.assignments().length,
      target:d.journal.state.target?.id,battle:d.duel.active,tactic:d.duel.tactic,phase:d.duel.phase,rams:d.duel.rams,
-     holes:foe?.breaches,patched:foe?.patched,kraken:d.kraken.state.phase,dive:s.phase,area:s.area,count:s.cmd,o2:s.o2,
+     holes:foe?.breaches,patched:foe?.patched,kraken:d.kraken.state.phase,dive:s.phase,area:s.area,count:s.attacks,o2:s.o2,
      signed:s.survey?.title,diveId:s.site?.id,found:s.found,
      seen:r.state.leg?.seen,threat:s.sharks?.[0]?.mode,emergency:s.emergency};
    });
    const start=await read();
    assert.equal(start.stage,key==='delivery'?'island-16':key==='shoal'?'island-13':origin,JSON.stringify(start));
-   if(!['office','chart','delivery','outfitter'].includes(key))assert.equal(start.route,key==='shoal'?'island-13>island-2':['shark','breath','ladder','outfit','trench'].includes(key)?'a>island-4':link,key+' flight');
+   if(!['office','chart','delivery','outfitter'].includes(key))assert.equal(start.route,key==='shoal'?'island-13>island-2':['shark','dive-skeleton','rescue','breath','ladder','outfit','trench'].includes(key)?'a>island-4':link,key+' flight');
    if(key==='office'){
     assert.equal(await f.locator('[data-accept-site]').count(),5);
     await f.locator('[data-accept-site]').first().click();assert.equal((await read()).jobs,1);
@@ -169,10 +178,13 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
      assert.equal(start.diveId,site.id);assert.ok(start.signed);
      assert.ok((await page.locator('#lab-title').innerText()).includes(site.name));
      assert.deepEqual([start.dive,start.area,start.count],['swim','sea',0]);
-     await page.keyboard.press('e');await step(6.5);
-     const inside=await read();assert.equal(inside.count,1,'keys in '+key);
-     assert.equal(inside.area,{wreck:'cabin',ruin:'puzzle',harvest:'sea'}[key],JSON.stringify(inside));
-     if(key==='harvest')assert.ok(inside.found>0);
+     await page.keyboard.press('e');await step(.1);
+     assert.equal((await read()).count,0,'removed quick order in '+key);
+     await f.evaluate(require('./dive-actions.cjs'),{seconds:42,solve:false});
+     const inside=await read();
+     assert.equal(inside.area,'sea',JSON.stringify(inside));
+     if(key==='ruin')assert.ok(await f.evaluate(()=>!!DeckDemo.dive.state.puzzle));
+     else assert.ok(inside.found>0,JSON.stringify(inside));
     }
    }else if(key==='outfit'){
     assert.equal(await f.locator('#dive-outfit [data-slot]').count(),6);
@@ -186,6 +198,11 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
    }else if(key==='trench'){
     assert.ok(await f.evaluate(()=>DeckDemo.dive.state.depth>48&&DeckDemo.dive.state.rate>1.8));
     assert.ok(await f.locator('#dive-return').isVisible());
+   }else if(key==='dive-skeleton'){
+    await f.locator('#dive-layer').focus();await page.keyboard.press('f');await step(.1);assert.ok((await read()).count>0);
+   }else if(key==='rescue'){
+    await step(18);
+    assert.ok(await f.evaluate(()=>DeckDemo.rescue.tasks[6].injured&&DeckDemo.dive.state.report.kept.length===0));
    }else if(key==='shark'){
     await step(.15);assert.ok(['warn','strike','withdraw'].includes((await read()).threat));
    }else if(key==='breath'){
@@ -224,7 +241,7 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
    if(['wreck','ruin','harvest'].includes(key)){
     await tap('#lab-replay');const again=await frameLoaded();assert.ok(again!==f&&f.isDetached());
     assert.deepEqual(await again.evaluate(()=>{
-     const s=DeckDemo.dive.state;return [s.site.id,s.phase,s.area,s.cmd,s.found];
+     const s=DeckDemo.dive.state;return [s.site.id,s.phase,s.area,s.attacks,s.found];
     }),[start.diveId,'swim','sea',0,0]);
     assert.deepEqual(await status(),anchor,'original voyage drifted on replay of '+key);
    }
@@ -262,8 +279,8 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
   const saved=await status();
   await tap('#lab-hits [data-place=ruin-9] [data-play=ruin]');
   const puzzle=await frameLoaded();
-  await puzzle.locator('#dive-collect').click();await puzzle.evaluate(()=>DeckDemo.advance(6.5));
-  assert.equal(await puzzle.evaluate(()=>DeckDemo.dive.state.area),'puzzle');
+  await puzzle.evaluate(require('./dive-actions.cjs'),{seconds:15,solve:false});
+  assert.ok(await puzzle.evaluate(()=>!!DeckDemo.dive.state.puzzle));
   assert.deepEqual(await status(),saved);
   await tap('#lab-leave');assert.ok(puzzle.isDetached());
   assert.ok(await page.locator('#debug').isVisible());

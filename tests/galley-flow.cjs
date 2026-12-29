@@ -28,11 +28,16 @@ module.exports=async function galleyFlow(page,tick,shot){
  let watched=false,progress=false;
  for(let i=0;i<50&&await phase()==='watch';i++){
   await tick(.75);
-  if(await page.evaluate(()=>DeckDemo.rescue.tasks.some(t=>t.kind==='fire'&&t.working&&t.targetId===DeckDemo.galley.fire))){
-   const clock=page.locator('#galley-clock');
-   assert.ok(await clock.isVisible());
-   assert.match(await clock.textContent(),/已燃烧 \d+ 秒/);
-   if(await clock.locator('progress').evaluate(bar=>bar.value>0&&bar.value<1))progress=true;
+  // The last water bucket can land between two Playwright calls.
+  const clock=await page.evaluate(()=>{
+   const d=DeckDemo,el=document.getElementById('galley-clock');
+   if(d.galley.phase!=='watch'||!d.rescue.tasks.some(t=>t.kind==='fire'&&t.working&&t.targetId===d.galley.fire))return null;
+   return {visible:el.checkVisibility()&&el.getBoundingClientRect().width>0,label:el.textContent,value:el.querySelector('progress').value};
+  });
+  if(clock){
+   assert.ok(clock.visible);
+   assert.match(clock.label,/已燃烧 \d+ 秒/);
+   if(clock.value>0&&clock.value<1)progress=true;
    if(!watched){watched=true;await page.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);await shot('galley-bucket');}
   }
  }

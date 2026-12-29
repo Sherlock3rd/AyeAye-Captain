@@ -8,30 +8,47 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
  $('port-service-back').onclick=()=>{conversations.back();panel.scrollTop=0};
  const tabs={board:'委托所',market:'集市',crew:'招募所',yard:'船厂',story:'港口传闻'};let tab='board',shore=null;
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
- function button(parent,text,action,disabled=false,id){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;if(id)b.id=id;b.onclick=()=>{action();render()};parent.append(b);return b;}
- function card(title,text){const c=make('section','',$('port-content'));c.className='port-card';make('h3','',c,title);make('p','',c,text);return c;}
- function missionText(m){if(Array.isArray(m))return m.length?m.map(missionText).join('；'):'暂无委托。';if(!m)return '暂无委托。到港后选择航程，采购补给再出发。';if(m.status==='failed')return m.name+' · 失败：'+m.reason;return m.name+' → 铁湾港 · '+(m.id==='fish'?'目标渔场鱼获 '+m.caught+'/3':m.id==='pirates'?'已歼灭 '+m.defeated.length+'/3':(m.sealed?'封存货物 '+m.sealed+' 箱':'旅客 '+m.passengers+' 人'));}
- function navigate(){panel.close();if(ports.state.docked)shore.recall();else $('map-open').click();}
+ function button(parent,text,action,disabled=false,id,refresh=render){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;if(id)b.id=id;b.onclick=()=>{action();refresh()};parent.append(b);return b;}
+ function card(title,text,parent=$('port-content')){const c=make('section','',parent);c.className='port-card';make('h3','',c,title);make('p','',c,text);return c;}
+ function fishProgress(m){
+  const catchText='银鳞渔场鲜鱼 '+m.caught+'/3';
+  if(!m.firstSalvage)return '目标渔场鱼获 '+m.caught+'/3';
+  const recovered=journal.passage.firstSalvage()==='done';
+  return '银鳞浅滩带回收获 '+(recovered?'1/1':'0/1')+' → '+catchText;
+ }
+ function missionText(m){if(Array.isArray(m))return m.length?m.map(missionText).join('；'):'暂无委托。';if(!m)return '暂无委托。到港后选择航程，采购补给再出发。';if(m.status==='failed')return m.name+' · 失败：'+m.reason;return m.name+' → 铁湾港 · '+(m.id==='fish'?fishProgress(m):m.id==='pirates'?'已歼灭 '+m.defeated.length+'/3':(m.sealed?'封存货物 '+m.sealed+' 箱':'旅客 '+m.passengers+' 人'));}
+ function navigate(){if(surveys.board.open)surveys.board.close();panel.close();if(ports.state.docked)shore.recall();else $('map-open').click();}
+ function showContracts(parent,due=null,refresh=render){
+  const s=ports.state,p=ports.port(),safe=ports.safe()&&(!shore||shore.canUse('board'));
+  const list=due||(p?.id==='b'?s.missions:ports.offers);
+  if(!due&&p?.id==='a')card('港口委托 · '+s.missions.length+' / '+ports.offers.length,'可同时接取，分别交付。'+ports.expeditions.routeNote(true),parent).classList.add('contract-note');
+  for(const o of list){
+   const index=s.missions.findIndex(m=>m.id===o.id),m=s.missions[index],suffix=index>0?'-'+o.id:'';
+   const row=card(o.name,m?missionText(m):(o.id==='fish'&&journal.passage.firstSalvage()==='pending'?'先去银鳞浅滩，带回任意一件收获。':'')+o.description,parent);
+   make('p','',row,'奖励 '+(m||o).reward+' 金币');
+   if(due){
+    button(row,'交付并领奖',()=>ports.deliver(o.id),false,'port-deliver'+suffix,refresh);
+    continue;
+   }
+   if(p?.id!=='b')button(row,m?'已接取':'接取委托',()=>ports.accept(o.id),!safe||!!m,'accept-'+o.id,refresh);
+   if(!m)continue;
+   if(m.id==='fish')make('p','',row,journal.passage.firstSalvage()==='pending'?'渔民的消息已标上海图。先到银鳞浅滩下潜，带回任意一件收获，再去银鳞渔场。':'到渔场下锚，船员自动钓鱼。点船边的「船长钓鱼」也能帮忙，三尾后去铁湾港交付。');
+   if(p?.id!=='b')button(row,p?'登船收锚，选择东行航线':'打开海图选路',navigate,m.status==='failed','port-navigate'+suffix,refresh);
+   button(row,'放弃委托',()=>ports.abandon(m.id),false,'port-abandon'+suffix,refresh);
+  }
+  if(!due&&s.completed.length)card('已完成航程',s.completed.map(q=>q.name+' +'+q.reward+' 金币').join(' / '),parent);
+ }
  function render(enterMarket=false){
-  const s=ports.state,p=ports.port(),m=s.mission,safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
+  const s=ports.state,p=ports.port(),safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
   $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
   for(const id of Object.keys(tabs))$('port-tab-'+id).setAttribute('aria-pressed',String(tab===id));$('port-content').classList.remove('personnel-content');$('port-content').replaceChildren();$('port-actions').replaceChildren();
   conversations.render(tab,safe,enterMarket);
   if(panel.hasAttribute('data-market')&&(tab!=='market'||p&&!conversations.service||!ports.canTrade()))marketView.exit();
   panel.dataset.page=p&&!conversations.service?'dialogue':'service';
+  $('port-close').hidden=panel.dataset.page==='dialogue'&&(tab==='board'||tab==='market');
   if(p&&!conversations.service)return;
   if(tab==='board'){
-   if((!motion.state.fteActive||motion.state.fteStage==='depart')&&ports.expeditions.here())surveys.boardLink($('port-content'));
-   card('港口委托 · '+s.missions.length+' / '+ports.offers.length,'港口委托可同时接取，分别交付。'+ports.expeditions.routeNote(!!p));
-   for(const [index,m]of s.missions.entries()){
-    const current=card(m.name,missionText(m)),suffix=index?'-'+m.id:'';
-    make('p','',current,'奖励 '+m.reward+' 金币');if(m.id==='fish')make('p','',current,'到渔场下锚，船员自动钓鱼。点船边的「船长钓鱼」也能帮忙，三尾后去铁湾港交付。');
-    if(p?.id!=='b')button(current,p?'登船收锚，选择东行航线':'打开海图选路',navigate,m.status==='failed','port-navigate'+suffix);
-    button(current,'交付并领奖',()=>ports.deliver(m.id),!safe||!ports.ready(m.id)||p?.id!=='b','port-deliver'+suffix);
-    button(current,'放弃委托',()=>ports.abandon(m.id),false,'port-abandon'+suffix);
-   }
-   if(p?.id==='b')card('铁湾港交付处','在这里结算晨潮港的委托。补给后可选择下一座岛，继续向东航行。');else for(const o of ports.offers){const taken=s.missions.some(m=>m.id===o.id),c=card(o.name,o.description+' 奖励 '+o.reward+' 金币。');button(c,taken?'已接取':'接取委托',()=>ports.accept(o.id),!safe||taken,'accept-'+o.id);}
-   if(s.completed.length)card('已完成航程',s.completed.map(q=>q.name+' +'+q.reward+' 金币').join(' / '));
+   showContracts($('port-content'));
   }else if(tab==='market'){
    if(ports.canTrade())marketView.render();
    else card('集市未开放','到港后前往集市，或在外岛商艇旁停稳下锚。');
@@ -51,9 +68,9 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   panel.scrollTop=0;return true;
  }
  open.onclick=()=>{clearInput();if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}conversations.reset();render();panel.showModal()};$('port-close').onclick=()=>panel.close();panel.addEventListener('close',()=>{if(!panel.open){conversations.reset();if(panel.hasAttribute('data-market'))marketView.exit();}});
- panel.addEventListener('cancel',e=>{if(conversations.service){e.preventDefault();conversations.back();panel.scrollTop=0;}});
+ panel.addEventListener('cancel',e=>{if(conversations.service||conversations.confirming){e.preventDefault();conversations.back();panel.scrollTop=0;}});
  const badge=make('button','harbor-badge',document.body);badge.onclick=()=>{clearInput();if(ports.market()?.boat&&openMarket())return;if(ports.state.phase==='awaiting')$('map-open').click();else ports.dock()};
- const surveys=DeckExpeditionsView({ports,journal,clearInput,refreshPort(){if(panel.open)render();}});
+ const surveys=DeckExpeditionsView({ports,journal,clearInput,showContracts,refreshPort(){if(panel.open)render();}});
  function draw(){
   updateBadge();surveys.draw();
  }

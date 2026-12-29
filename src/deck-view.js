@@ -106,7 +106,7 @@ const mate=sim.crew[7],role=p=>p===captain?'船长':p===mate?'大副 · 舵手':
 const systems=DeckSystems.create(false,talk.speak,life.change);
 const rudderPhysics=DeckPhysics.create();
 motion.state.gear=systems.parts;
-const rescue=DeckRescue.create(sim,systems,life.change,()=>life.state.stock.timber),tasks=rescue.state.tasks;
+const rescue=DeckRescue.create(sim,systems,life.change,()=>life.state.stock.timber,()=>motion.state.docked),tasks=rescue.state.tasks;
 const salvo=DeckSalvo.create(world,(x,z)=>DeckWaves.surface(motion.state,x,z),()=>motion.state);
 function fire(shots){
   if(!shots.length)return flash('暂无可用炮位，请检查装填、受损和隐蔽状态');
@@ -230,6 +230,10 @@ function resize(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.setSize(w,h,false);
   viewportChanged=true;
+  // Resizing the WebGL buffer clears the seabed but leaves the 2D
+  // labels intact. Repaint both before a rotated screen is presented.
+  const diving=window.DeckDemo?.dive;
+  if(diving?.state.phase==='swim'&&!renderer.getContext().isContextLost())diving.draw();
 }
 addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
 const isSolo=()=>Number.isInteger(+mode);
@@ -622,7 +626,10 @@ function peopleFrame(){
   }
   dots.count=n;dots.instanceMatrix.needsUpdate=true;
 }
+const tendingPilot=()=>!!tasks[7]?.dive?.cutter;
 function toggleHelm(){
+  if(tendingPilot())return flash('正在给舵手急救 · 包扎后才能掌舵');
+  if(tasks[6]?.injured)return flash('船长正在等待救治 · 请让舵手掌舵');
   if(motion.state.fteOcean&&motion.state.fteStage!=='handover')return;
   if(flood.sinking||duel.locked()||combat.result)return;
   if(['approaching','berthing','anchoring'].includes(ports.state.phase))return flash('引航员正在自动停靠，请等待靠泊完成。');
@@ -653,6 +660,7 @@ function panKeys(dt){
  panY=clamp(panY-y*step/scale,-205,205);
 }
 function walk(dt){
+  if(tasks[6]?.injured||tendingPilot())return 0;
   if(motion.state.fteStage==='approach')return 0;
   if(motion.state.fteOcean){if(!steering.engaged)return 0;return Number(keys.has('KeyD'))-Number(keys.has('KeyA'))||command.turn;}
   const dx=+keys.has('KeyD')-keys.has('KeyA');
@@ -732,7 +740,8 @@ function simulate(step){
     const approaching=steering.approaching;
     const propulsion=goingDown?0:damage.state.speedFactor*(1-flood.total)*systems.drive;
     const targetCourse=channel.guide(s,steering,wind.state,duel.plan(propulsion,journal.state.target)??journal.course(),duel.locked()||goingDown);
-    const arc=helm.update(step,turn,s,goingDown,targetCourse);
+    // Do not move an injured cutter pilot off the rescue sling.
+    const arc=helm.update(step,turn,s,goingDown||tendingPilot(),targetCourse);
     if(!approaching&&steering.approaching)keys.clear();
     if(!engaged&&steering.engaged){
       if(w<960||h<620)fold('helm',true);
@@ -942,6 +951,8 @@ function tap(x,y,resident){
   const at=hit(x,y);
   if(!at)return;
   if(lockedDuty())return;
+  if(selected===captain.id&&tendingPilot())return flash('正在给舵手急救');
+  if(selected===captain.id&&tasks[6]?.injured)return flash('船长正等待救治');
   if(selected===captain.id)helm.release(false);
   if(selected!==captain.id){flash('船员自主执行岗位；可以定位或跟随');return}
   if(at.k<2&&at.k>=0&&at.z>=7&&at.z<=25&&
@@ -1332,7 +1343,11 @@ const encounterLesson=DeckEncounterLesson({fte,duel,motion,orders,prepare(){
   if(mode!=='ship'||follow)view('ship');
   living.routine.foldMeeting();
  },remember:()=>!preview&&checkpoint.completeEncounter()});
-const fishMission=DeckFishMission({fte,motion,life,living,orders,ports,shore,journal,kraken,flood,view,fold,clearInput(){keys.clear();command.clear()}});
+// A patrol with a result can still be leaving the scene. A modal now would
+// freeze the exit animation while the button it describes is unavailable.
+const diveReady=()=>!paused&&!fte.active()&&!galley.active()&&!kraken.active()&&!duel.all.some(q=>q.state.active)&&
+   !flood.sinking&&!cardCamera&&!living.fishing.stats.active&&!document.querySelector('dialog[open]');
+const fishMission=DeckFishMission({fte,diveReady,motion,life,living,orders,ports,shore,journal,kraken,flood,view,fold,clearInput(){keys.clear();command.clear()}});
 const galley=DeckGalley({fte,motion,ports,damage,monitor,living,orders,kraken,flood,journal,sim,tasks,fold,
  clearInput(){keys.clear();command.clear();},
  getView:()=>({mode:['0','1','2','ship'].includes(mode)?mode:'ship',selected,yaw,tilt,zoom,panX,panY,follow,inspecting:inspectingGalley}),
@@ -1341,23 +1356,31 @@ const galley=DeckGalley({fte,motion,ports,damage,monitor,living,orders,kraken,fl
  remember:()=>!preview&&checkpoint.completeGalley()
 });
 const sitesView=DeckSitesView(scene,motion,journal);
-const diveLadder=DeckDiveLadder({world,sailors,sim,motion,cutter,routine:living.routine});
-const dive=DeckDiveView({motion,ports,journal,life,sim,tasks,orders,flash,renderer,rejoin:diveLadder.rejoin,
- ready:()=>!paused&&!fte.active()&&!galley.active()&&!kraken.active()&&!duel.all.some(q=>q.state.active)&&
-   !flood.sinking&&!cardCamera&&!living.fishing.stats.active&&!document.querySelector('dialog[open]'),
+const diveLadder=DeckDiveLadder({world,sailors,sim,motion,cutter,rescue,routine:living.routine});
+const dive=DeckDiveView({motion,ports,journal,life,sim,tasks,orders,flash,renderer,rejoin(session){
+  if(session.emergency)helm.release(false);
+  return diveLadder.rejoin(session);
+ },
+ guide:fte.guide,recovered:(site,stored)=>!preview&&checkpoint.rememberSalvage(site,stored),
+ ready:diveReady,
  prepare(){
   keys.clear();command.clear();command.debug(false);fold('helm',true);fold('monitor',true);
   living.routine.foldMeeting();if(mode!=='ship'||follow||zoom!==1||panX||panY)view('ship');
  }
 });
 function previewPassage(){
- const route=fishPreview?DeckPassage.links[0]:DeckPassage.links.find(e=>e.from.id==='a'&&e.to.feature==='green');
- const site=fishPreview?DeckWorld.targets.fish:route.sites.find(p=>p.kind===encounterURL.get('dive'))||route.sites[0];
- const heading=DeckJournal.bearing(route.from,fishPreview?site:route.to);
+ const shallow=divePreview&&encounterURL.get('dive')===DeckPassage.firstDive.id;
+ const route=fishPreview||shallow?DeckPassage.links[0]:DeckPassage.links.find(e=>e.from.id==='a'&&e.to.feature==='green');
+ const site=shallow?DeckPassage.firstDive:fishPreview?DeckWorld.targets.fish:route.sites.find(p=>p.kind===encounterURL.get('dive'))||route.sites[0];
+ const heading=DeckJournal.bearing(route.from,fishPreview||shallow?site:route.to);
+ if(shallow){
+  const offer=ports.offers.find(m=>m.id==='fish');
+  ports.state.missions.push({...DeckPorts.commission(offer,'a',++ports.state.serial),firstSalvage:true});
+ }
  Object.assign(ports.state,{docked:null,phase:'sailing',berth:null});
  const start=battlePreview?DeckPassage.point(route.from,route.to,.445):DeckTactics.offset({...site,heading},fishPreview?-110:-205,0);
  const sail=battlePreview?1:0;
- Object.assign(motion.state,start,{heading,docked:false,anchored:!battlePreview,harborHold:false,sail,targetSail:sail,speed:12*sail});
+ Object.assign(motion.state,start,{heading,docked:false,anchored:!battlePreview&&!shallow,harborHold:false,sail,targetSail:sail,speed:12*sail});
  Object.assign(helm.state,{heading,course:heading,owner:7});shore.update(0);
  for(const p of sim.crew)p.portAway=false;
  life.state.seconds=11*3600;Object.assign(living.routine.state.meeting,{day:life.state.day,phase:'done'});

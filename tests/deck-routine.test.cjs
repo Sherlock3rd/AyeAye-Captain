@@ -33,7 +33,7 @@ test('night lights require movement and work; dawn resets; no paused progress',(
  const {r,life,run}=fixture();life.state.seconds=0;r.update(.1);assert.ok(r.jobs.size);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.x>=140&&l.lit).length,0);r.update(0);assert.equal(r.state.lamps.filter(l=>l.deck===0&&l.x>=140&&l.lit).length,0);run(35);assert.equal(r.state.lamps.filter(l=>l.lit).length,14);life.state.seconds=12*3600;run(.1);assert.ok(r.state.lamps.every(l=>!l.lit));
 });
 test('cooking and eating happen at stations, pay once and do not double-charge periodic rations',()=>{
- const {r,life,run}=fixture();assert.ok(life.cargo.transfer('pantry:1',2,'galley'));const raw=life.state.stock.raw;r.state.needs[4].hunger=90;run(1);assert.equal(life.state.stock.raw,raw);run(30);assert.ok(life.state.stock.raw<raw);assert.ok(r.state.needs[4].hunger<65);assert.ok(life.state.ledger.some(e=>e.why==='船员用餐'));assert.ok(!life.state.ledger.some(e=>e.why==='六小时补给'));
+ const {r,life,run}=fixture();assert.ok(life.cargo.transfer('pantry:1',12,'galley'));const raw=life.state.stock.raw;r.state.needs[4].hunger=90;run(1);assert.equal(life.state.stock.raw,raw);run(30);assert.ok(life.state.stock.raw<raw);assert.ok(r.state.needs[4].hunger<65);assert.ok(life.state.ledger.some(e=>e.why==='船员用餐'));assert.ok(!life.state.ledger.some(e=>e.why==='六小时补给'));
 });
 test('illness waits for the medic, shortage blocks cure and rum is charged once',()=>{
  const {r,life,run}=fixture();life.state.stock.rum=0;r.infect(1);run(50);assert.equal(r.state.needs[1].sick,true);assert.ok([...r.jobs.values()].some(j=>j.kind==='treat'));life.state.stock.rum=2;run(20);assert.equal(r.state.needs[1].sick,false);assert.equal(life.state.stock.rum,1);assert.ok(r.state.needs[1].immune>0);
@@ -67,7 +67,7 @@ test('daily cards offer three legal choices, events exhaust a 30 card bag and ca
   assert.equal(m.cards.length,3);assert.equal(new Set(m.cards.map(v=>v.id)).size,3);m.phase='open';
   assert.equal(r.decide('missing'),false);assert.equal(r.decide('rest'),true);ids.push(m.event.id);
   if(day===2){const pending=m.event.id;life.state.day=3;assert.equal(r.beginMeeting(),false);assert.equal(m.event.id,pending);life.state.day=2}
-  for(const k of Object.keys(life.state.stock))life.state.stock[k]=Math.floor(Life.capacities[k]/2);
+  for(const k of Object.keys(life.state.stock))life.state.stock[k]=40;
   if(day===2){orders.state.battle=true;assert.equal(r.resolveEvent(true),false);orders.state.battle=false}
   assert.equal(r.resolveEvent(true),true);const after=JSON.stringify(life.state.stock);assert.equal(r.resolveEvent(true),false);assert.equal(JSON.stringify(life.state.stock),after);
  }

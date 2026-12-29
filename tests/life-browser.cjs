@@ -46,12 +46,12 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
   assert.ok(await p.evaluate(()=>DeckDemo.sailing.speed<.2&&DeckDemo.sailing.anchored));
  };
  const verify=async()=>assert.ok(await p.evaluate(()=>DeckCargo.valid(DeckDemo.life.hold,DeckDemo.life.stock)));
- const binCount=key=>p.evaluate(k=>DeckDemo.cargo.bin(k).reduce((sum,c)=>sum+(c?.n||0),0),key);
+ const binCount=key=>p.evaluate(k=>DeckDemo.cargo.bin(k).reduce((sum,c)=>sum+DeckGoods.units(c),0),key);
  try{
   await boot();await click('#shore-warehouse');
   assert.equal(await p.locator('#stock-list tr').count(),7);await shot('warehouse');
-  await click('[data-stock=raw]');await p.locator('#stack-qty').fill('2');await click('[data-do=reserve]');
-  assert.equal(await p.evaluate(()=>DeckDemo.cargo.reserved('raw')),2);
+  await click('[data-stock=raw]');assert.equal(await p.locator('#stack-qty').count(),0);await click('[data-do=reserve]');
+  assert.equal(await p.evaluate(()=>DeckDemo.cargo.reserved('raw')),12);
   assert.deepEqual(await p.evaluate(()=>{const s=DeckDemo.life.stock;return [s.raw,s.water,s.food,s.bait];}),[12,40,32,10]);
   await click('#warehouse-close');await verify();await anchor();
   await p.evaluate(()=>{DeckDemo.view('0');DeckDemo.advance(1);});

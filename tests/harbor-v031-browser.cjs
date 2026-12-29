@@ -2,19 +2,34 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],report={checks:[]};page.on('pageerror',e=>errors.push(e.message));
 const tick=n=>page.evaluate(n=>DeckDemo.advance(n),n),shot=async name=>page.screenshot({path:'artifacts/v031-'+name+'.png'});
 try{
- const game=new URL(process.env.HARBOR_URL||require('url').pathToFileURL(path.resolve('decks.html')));game.searchParams.set('sandbox','1');game.searchParams.set('seed','171');await page.goto(game.href);await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';});await tick(35);await page.waitForTimeout(600);
+ const game=new URL(process.env.HARBOR_URL||require('url').pathToFileURL(path.resolve('decks.html')));game.searchParams.set('sandbox','1');game.searchParams.set('seed','171');await page.goto(game.href,{timeout:120000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';});await tick(35);await page.waitForTimeout(600);
  assert.ok(await page.locator('#ship-time').isVisible());assert.ok(await page.locator('#hud-weather').isVisible());assert.ok(await page.locator('#shore-captain-marker').isVisible());assert.equal(await page.locator('#navigation-bar').count(),1);assert.ok(await page.evaluate(()=>DeckDemo.islandsView.buildings.filter(b=>b.port==='a').every(b=>!b.open)));await shot('overview');
  // A real zoom gesture alone opens every roof, including the lighthouse.
- await page.mouse.move(720,400);await page.mouse.wheel(0,-700);await page.mouse.wheel(0,-700);await page.mouse.wheel(0,-700);await page.waitForTimeout(600);assert.ok(await page.evaluate(()=>{const d=DeckDemo;return d.shoreView.orbit.zoom>=1.8&&d.islandsView.buildings.filter(b=>b.port==='a').length===5&&d.islandsView.buildings.filter(b=>b.port==='a').every(b=>b.open&&!b.roof.visible);}));
+ // Keep the wheel off the port nameplates and wait for each zoom change.
+ // WebGL can render slowly while the full dock is being drawn.
+ for(let i=0;i<3;i++){
+  const before=await page.evaluate(()=>DeckDemo.shoreView.orbit.zoom);
+  await page.mouse.move(1190,588);await page.mouse.wheel(0,-180);
+  await page.waitForFunction(z=>DeckDemo.shoreView.orbit.zoom>z,before,{timeout:9000});
+ }
+ await page.waitForFunction(()=>DeckDemo.islandsView.buildings.filter(b=>b.port==='a').every(b=>b.open&&!b.roof.visible));
+ assert.ok(await page.evaluate(()=>{const d=DeckDemo;return d.shoreView.orbit.zoom>=1.8&&d.islandsView.buildings.filter(b=>b.port==='a').length===5&&d.islandsView.buildings.filter(b=>b.port==='a').every(b=>b.open&&!b.roof.visible);}));
  await page.evaluate(()=>Object.assign(DeckDemo.shoreView.orbit,{zoom:3,panX:0,panZ:0,tilt:1.15}));await page.waitForTimeout(500);await shot('interiors');
  await page.evaluate(()=>DeckDemo.shoreView.magnify(.5));await page.waitForTimeout(200);assert.ok(await page.evaluate(()=>DeckDemo.islandsView.buildings.filter(b=>b.port==='a').every(b=>b.open)));await page.locator('#shore-camera').click();await page.waitForTimeout(300);assert.ok(await page.evaluate(()=>DeckDemo.islandsView.buildings.every(b=>!b.open)));
  report.checks.push('默认关顶、滚轮近景五栋全开、中景保留、最远重置；顶部时间天气与船长标记');
  await page.locator('#shore-go-market').click();await tick(30);assert.ok(await page.locator('#port-panel').isVisible());assert.equal(await page.evaluate(()=>DeckDemo.shore.state.actors[6].node),'marketInside');
  await page.evaluate(()=>{DeckDemo.life.stock.food=0;DeckDemo.life.stock.water=2;DeckDemo.ports.state.gold=10000;for(const k in DeckDemo.ports.state.markets.a)DeckDemo.ports.state.markets.a[k]=300;});await page.locator('#port-choice-service').click();
  assert.equal(await page.locator('[data-good=food]').getAttribute('data-level'),'empty');assert.equal(await page.locator('[data-good=water]').getAttribute('data-level'),'low');await shot('restock-warning');
- const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,cost:DeckDemo.ports.refillQuote().cost}));await page.locator('#port-refill').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-before.cost);assert.equal(await page.evaluate(()=>DeckDemo.life.stock.food),32);assert.equal(await page.evaluate(()=>DeckDemo.life.stock.water),40);assert.ok(await page.locator('#port-refill').isDisabled());
- await page.evaluate(()=>{DeckDemo.life.stock.water=DeckLife.capacities.water;DeckDemo.portView.render(true);});await page.locator('[data-good=water]').click();assert.ok(await page.locator('#buy-water-1').isDisabled());await page.locator('#port-close').click();
- report.checks.push('船长穿门进入集市，检查缺粮和缺水提示、补给扣款一次、达标禁用和满仓禁买');
+ const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,cost:DeckDemo.ports.refillQuote().cost}));
+ await page.locator('#port-refill').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold);
+ await page.locator('[data-supply=all]').click();
+ assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-before.cost);assert.equal(await page.evaluate(()=>DeckDemo.life.stock.food),32);assert.equal(await page.evaluate(()=>DeckDemo.life.stock.water),40);assert.ok(await page.locator('#port-refill').isDisabled());
+ await page.evaluate(()=>{DeckDemo.life.stock.water=192;DeckDemo.portView.render(true);});
+ await page.locator('[data-good=water]').click();await page.locator('#trade-auto').click();
+ assert.equal(await page.evaluate(()=>DeckDemo.life.stock.water),192);
+ await page.locator('#cart-buy').click();assert.equal(await page.evaluate(()=>DeckDemo.life.stock.water),256);
+ await page.locator('#port-close').click();
+ report.checks.push('缺粮和缺水提示、补给确认后扣款一次、达标禁用和超出原淡水上限时整件购买');
  await page.evaluate(()=>Object.assign(DeckDemo.shoreView.orbit,{zoom:3,panX:145,panZ:140,tilt:1.15}));let dialogue=false;
  for(let i=0;i<40;i++){await tick(1);if(await page.locator('.shore-speech:visible').count()){dialogue=true;break;}}
  assert.ok(dialogue,'natural crew/resident speech should be visible in an open building');await page.waitForTimeout(500);await shot('conversation');

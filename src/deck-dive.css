@@ -12,7 +12,7 @@ body.captain-hud[data-diving] #audio-toggle{display:none!important}
 #dive-ready strong{font-size:18px;letter-spacing:1px}
 #dive-ready small{font-size:12px;color:#dcc79c;white-space:nowrap}
 body #dive-ready button,#dive-layer button{display:inline-flex;justify-content:center;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;font-size:15px;min-height:48px;color:#ffe5a8;font-weight:700;padding:0 19px;line-height:1.2;touch-action:none}
-body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:linear-gradient(#ffe59b 0 8%,#edb854 8% 86%,#b37432 86%);border:1px solid #e6b762;color:#352318;text-shadow:none;border-radius:5px}
+body #dive-ready button,#dive-layer :is(#dive-attack,#dive-finish){background:linear-gradient(#ffe59b 0 8%,#edb854 8% 86%,#b37432 86%);border:1px solid #e6b762;color:#352318;text-shadow:none;border-radius:5px}
 #dive-layer #dive-return{background:linear-gradient(#63422b,#452b22);border-color:#dfad67}
 #dive-layer button:hover:not(:disabled),#dive-ready button:hover:not(:disabled){filter:brightness(1.17);transform:translateY(-1px)}
 #dive-layer button:disabled,#dive-ready button:disabled{filter:grayscale(.47);opacity:.69;cursor:default}
@@ -22,7 +22,8 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
 #dive-layer #dive-pack .dive-pixel{width:29px;height:29px}
 #dive-layer #dive-companion .dive-pixel{width:24px;height:24px}
 #dive-water,#dive-hud{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#dive-water{cursor:crosshair}
+#dive-water{cursor:grab}
+#dive-water:active{cursor:grabbing}
 #dive-hud{pointer-events:none}
 #dive-hud button,#dive-stick{pointer-events:auto}
 #dive-air,#dive-pack,#dive-location,#dive-alert,#dive-companion,#dive-controls,#dive-tip,#dive-summary,#dive-stick,#dive-resume{position:absolute}
@@ -102,17 +103,9 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
  #dive-layer #dive-pack .dive-pixel{display:none}
  #dive-stick{left:7px;width:68px;height:68px}
 }
-#dive-rooms,#dive-puzzle{position:absolute;left:50%;transform:translateX(-50%)}
-#dive-rooms{display:flex;gap:7px;top:calc(var(--d-top) + 72px)}
-#dive-layer #dive-rooms button{font-size:14px;gap:6px;padding:6px 14px;min-height:44px}
-#dive-rooms small{font-weight:500;opacity:.95;color:#b1dbcd}
-#dive-layer #dive-rooms .mission small{color:#ffd169;font-weight:bold}
-#dive-layer #dive-rooms [aria-pressed=true]{background:linear-gradient(#f9d787,#d79644);color:#271c18}
-#dive-layer #dive-rooms [aria-pressed=true] small{color:#573019}
-#dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 124px)}
-#dive-layer[data-area=puzzle] #dive-water{background:radial-gradient(#071c2933,#04141fb3);cursor:default}
+#dive-puzzle{position:absolute}
 #dive-puzzle{
- top:50%;transform:translate(-50%,-50%);pointer-events:auto;box-sizing:border-box;
+ pointer-events:auto;box-sizing:border-box;
  width:min(448px,94vw);padding:24px 26px 20px;text-align:center;
  background:linear-gradient(118deg,#23545aee,#102f39fa 40%,#13232bfa);
  border:2px solid #eac071;box-shadow:0 9px 0 #493123,0 14px 32px #051421cc,inset 0 0 0 4px #132127,inset 0 0 0 6px #947242
@@ -132,14 +125,7 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
 #dive-puzzle .aligned span,#dive-puzzle .rubbing .aligned{color:#8dfce5;filter:drop-shadow(0 0 6px #64eac688);border-color:#6fc3b4}
 #dive-puzzle .seal-feedback{font-size:14px;color:#9ce5d3;font-weight:700;margin-top:16px}
 #dive-puzzle .seal-feedback.miss{color:#ffac80}
-@media(pointer:coarse),(max-width:940px){
- #dive-layer[data-area=cabin] #dive-companion{display:none}
- #dive-layer[data-area=puzzle] #dive-controls{right:50%;transform:translateX(50%)}
-}
 @media(max-width:700px),(max-height:530px){
- #dive-rooms{top:calc(var(--d-top) + 51px);gap:4px}
- #dive-layer #dive-rooms button{flex-direction:column;gap:1px;min-height:39px;width:min(21.5vw,90px);font-size:12px;padding:5px 3px}
- #dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 98px);font-size:11px;padding:5px 9px}
  #dive-puzzle{padding:16px 16px 13px}
  #dive-puzzle h2{font-size:16px;letter-spacing:1px;margin-bottom:10px}
  #dive-puzzle button span{width:53px;height:53px}
@@ -151,8 +137,6 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
  #dive-layer #dive-puzzle button{font-size:12px}
 }
 @media(max-height:530px) and (min-width:480px){
- #dive-layer #dive-rooms button{flex-direction:row;gap:6px;min-height:30px;width:100px}
- #dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 86px)}
  #dive-puzzle{padding:12px 18px;width:min(392px,94vw)}
  #dive-puzzle h2{margin-bottom:6px;font-size:15px}
  #dive-puzzle .rubbing{padding:4px 0}
@@ -164,12 +148,11 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
 @media(max-width:380px){
  #dive-layer #dive-controls button{padding-inline:6px}
 }
-#dive-layer #dive-rooms button,#dive-layer #dive-controls button{height:auto}
 @media(max-width:479px) and (min-height:460px){
- body.captain-hud[data-diving]:has(#dive-layer[data-area=puzzle]) #scene-exit{
+ body.captain-hud[data-diving]:has(#dive-layer.near-seal) #scene-exit{
   top:60px;left:10px;width:auto;flex-direction:row;padding:4px 9px;gap:6px;min-height:32px
  }
- body.captain-hud[data-diving]:has(#dive-layer[data-area=puzzle]) #scene-exit span:last-child{writing-mode:horizontal-tb}
+ body.captain-hud[data-diving]:has(#dive-layer.near-seal) #scene-exit span:last-child{writing-mode:horizontal-tb}
 }
 
 #dive-layer #dive-depth small{display:block;font-size:11px;font-weight:500;color:#99e4d9;line-height:1.24}
@@ -188,4 +171,84 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
  #dive-layer #dive-depth small{font-size:10px}
  #dive-layer #dive-depth{min-width:58px}
  #dive-layer #dive-air>div>div:first-child{gap:3px}
+}
+
+/* The stone tablet stays on the side of the live world. Movement,
+   oxygen, the blade and the return control never leave the screen. */
+#dive-layer #dive-controls button{height:auto;min-width:80px}
+#dive-layer #dive-attack{position:relative;min-height:53px}
+#dive-layer #dive-attack.recharging{opacity:.86;filter:none}
+#dive-attack.recharging::after{position:absolute;content:"";bottom:3px;left:3px;width:calc(var(--ready) - 6px);height:4px;background:#fff7c9}
+#dive-gauge{position:relative}
+#dive-gauge::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--return-air);background:#ad513a7a;border-right:2px solid #ffad91;box-sizing:border-box}
+#dive-margin,#dive-ascent{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;line-height:1.36;
+ font-weight:bold;padding:7px 13px;border-radius:4px;white-space:nowrap;text-align:center;pointer-events:none}
+#dive-margin{top:calc(var(--d-top) + 72px)}
+#dive-ascent{bottom:calc(var(--d-bottom) + 16px);background:#0c2035ed;color:#f3e9b9;border:1px solid #ad8a55}
+#dive-ascent.distress,#dive-margin{background:#842b23ef;border:1px solid #ffbc89;color:#fff2dc}
+#dive-summary.distress h2{color:#ffbd82}
+#dive-summary.distress #dive-rewards>div{flex-basis:100%;font-weight:700}
+#dive-summary.distress #dive-rewards{color:#ffefe3;background:#74332988;padding:10px;font-size:14px}
+#dive-puzzle{right:var(--d-pad);top:51%;transform:translateY(-50%);width:clamp(302px,31vw,396px);padding:18px}
+#dive-puzzle h2{font-size:17px;letter-spacing:0;margin-bottom:10px}
+#dive-puzzle .rubbing{padding:6px 0}
+#dive-puzzle p,#dive-puzzle .seal-feedback{font-size:13px;margin:9px 0 0}
+#dive-puzzle .tumblers{margin-top:9px;gap:7px}
+#dive-layer #dive-puzzle button{font-size:12px;padding:6px 0}
+#dive-puzzle button span{width:48px;height:48px}
+#dive-puzzle button svg{width:28px;height:28px}
+#dive-layer #dive-alert,#dive-layer #dive-tip{max-width:90vw;white-space:normal;text-align:center;width:max-content;box-sizing:border-box}
+@media(max-width:1070px){#dive-location{display:none}}
+@media(max-width:940px),(pointer:coarse){
+ #dive-layer #dive-controls button{min-width:58px}
+ #dive-margin{top:calc(var(--d-top) + 110px);font-size:12px;padding:5px 9px}
+ #dive-companion:not([hidden])~#dive-controls{bottom:var(--d-bottom)}
+}
+@media(max-width:700px),(max-height:530px){
+ #dive-margin{top:calc(var(--d-top) + 86px)}
+ #dive-ascent{font-size:13px;padding:6px 10px}
+ #dive-layer #dive-controls button{min-width:55px}
+ #dive-layer #dive-attack{min-height:48px}
+ #dive-air>div{width:96px}
+ #dive-layer #dive-depth{min-width:61px}
+ #dive-layer #dive-alert{padding:5px 8px}
+}
+@media(max-width:479px),(max-width:680px) and (min-height:531px){
+ #dive-puzzle{left:50%;top:auto;right:auto;bottom:calc(var(--d-bottom) + 96px);
+  transform:translateX(-50%);width:min(94vw,357px);padding:11px 13px 10px}
+ #dive-puzzle h2{font-size:14px;margin-bottom:5px}
+ #dive-puzzle .rubbing{padding:3px}
+ #dive-puzzle .rubbing svg{width:18px;height:18px}
+ #dive-puzzle button span{width:31px;height:31px;border-width:2px}
+ #dive-puzzle button svg{width:19px;height:19px}
+ #dive-puzzle p,#dive-puzzle .seal-feedback{font-size:12px;margin-top:4px}
+ #dive-puzzle .tumblers{margin-top:5px;gap:5px}
+ #dive-layer #dive-puzzle button{flex-direction:row;min-height:44px;padding:3px;gap:3px}
+}
+@media(max-height:530px) and (min-width:480px){
+ #dive-puzzle{right:10px;top:50%;width:min(45vw,320px);min-width:238px;padding:11px}
+ #dive-layer.near-seal #dive-margin{left:var(--d-pad);top:calc(var(--d-top) + 46px);transform:none}
+ #dive-puzzle h2{font-size:14px;margin-bottom:6px}
+ #dive-puzzle p,#dive-puzzle .seal-feedback{margin-top:4px;font-size:11px}
+ #dive-puzzle .rubbing{padding:3px}
+ #dive-puzzle .rubbing svg{width:18px;height:18px}
+ #dive-puzzle .tumblers{margin-top:5px;gap:4px}
+ #dive-layer #dive-puzzle button{min-height:43px;flex-direction:row;padding:2px;gap:4px;font-size:11px}
+ #dive-puzzle button span{width:28px;height:28px;border-width:2px}
+ #dive-puzzle button svg{width:17px;height:17px}
+}
+@media(min-width:480px) and (max-width:640px) and (max-height:530px){
+ #dive-puzzle{min-width:248px;padding-inline:8px}
+ #dive-layer #dive-puzzle button{gap:2px;padding-inline:2px}
+ #dive-puzzle button span{width:21px;height:21px}
+ #dive-puzzle button svg{width:15px;height:15px}
+}
+@media(max-width:479px) and (max-height:570px){
+ #dive-puzzle{bottom:calc(var(--d-bottom) + 87px);padding-block:7px}
+}
+@media(max-width:354px){
+ #dive-layer #dive-controls button{min-width:48px}
+ #dive-layer #dive-air{gap:4px}
+ #dive-air>div{width:89px}
+ #dive-layer #dive-pack{gap:4px}
 }

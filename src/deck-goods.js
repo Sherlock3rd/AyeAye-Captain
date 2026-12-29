@@ -1,42 +1,41 @@
 /* The first seven stores keep their simulation IDs. Trade goods have stable
-   IDs, individual stack sizes and artwork, independent of their display order. */
+   IDs, individual footprints and artwork, independent of their display order. */
 (function(root){
 'use strict';
 const groups={
  food:'食物',drink:'酒水',illicit:'违禁品',care:'医疗用品',lux:'奢侈品',daily:'日用品'
 };
 const supplies=['food','water','raw','bait','rum','timber','ammo','cargo'];
-const capacities=Object.freeze({raw:48,food:128,water:192,rum:48,cargo:80,timber:160,ammo:320,bait:80});
-// Width and height of ONE stack on the main deck, in grid cells.
-// A fitted crate stores matching stacks in its own internal compartments.
+// Only these seven items have contents. Size tags never control quantity.
+const portions=Object.freeze({food:'份',raw:'尾',water:'份',rum:'份',bait:'份',ammo:'发',timber:'份'});
+// Footprints are identical on the shelf, in the hold and inside crates.
+const tags=Object.freeze({small:'小型',medium:'中型',large:'大型',special:'特殊'});
+const tagFor=(w,h)=>w*h<=2?'small':w*h<=6?'medium':'large';
 const packaging=[
- [1,1,'pearlBlack pearl ruby jade ring token seal'],
- [1,2,'vial needle comb candle'],
- [2,1,'soap bandage salt bark'],
- [2,2,'bait seeds dye pepper herb mint saltfish honey salve ink dice watch mask cotton nails'],
- [2,3,'lavender ginger plum mead sake cream tonic syrup perfume goblet scroll lantern'],
- [2,4,'rum wine cider sparkling rose brandy lampOil'],
- [3,2,'raw cheese loaf carrot shrimp cinnamon onion corn grapes kelp paper brush'],
- [4,2,'splint tools chart silk'],
- [3,4,'water rice flour lamp bucket idol violin porcelain eggBlue'],
- [4,3,'food ammo pot flag boots kit crown egg coconut bedding canvas bell'],
- [5,3,'ivory tapestry'],
- [5,4,'cargo'],
- [6,3,'timber']
+ [1,1,'bait seeds pearlBlack pearl ruby jade ring token seal'],
+ [1,2,'water rum vial needle comb candle'],
+ [2,1,'raw food ammo cargo barley grapes soap bandage salt bark'],
+ [2,2,'dye pepper herb mint saltfish honey salve ink dice watch mask cotton nails lavender ginger plum mead sake cream tonic syrup perfume goblet scroll lantern cheese loaf carrot shrimp cinnamon onion corn kelp paper brush'],
+ [3,1,'timber'],
+ [2,3,'wine cider sparkling rose brandy lampOil rice flour lamp bucket idol porcelain eggBlue'],
+ [3,2,'splint tools chart silk pot boots kit crown egg coconut bedding bell'],
+ [2,4,'violin'],
+ [4,2,'flag canvas ivory tapestry']
 ];
 const dimensions=new Map();
 for(const [w,h,ids] of packaging)for(const id of ids.split(' '))dimensions.set(id,[w,h]);
 const list=[];
 function add(group,rows,store=false){
- for(const [id,name,base,stack,art,note] of rows){
+ for(const [id,name,base,stockBase,art,note] of rows){
   const [shape,tone]=art.split('.');
-  const [w,h]=dimensions.get(id)||[3,3];
-  list.push(Object.freeze({id,name,base,stack,w,h,group,shape,tone,note,store,illegal:group==='illicit'}));
+  const [w,h]=dimensions.get(id)||[2,2],tag=tagFor(w,h);
+  const contents=Object.hasOwn(portions,id)?{capacity:id==='timber'?16:64,unit:portions[id]}:{unit:'件'};
+  list.push(Object.freeze({id,name,base,stockBase,tag,stack:1,...contents,w,h,group,shape,tone,note,store,illegal:group==='illicit'}));
  }
 }
 add('food',[
  ['raw','鲜鱼',3,12,'fish.blue','可留给厨师长备餐，也能切成船长鱼饵。'],
- ['food','熟食',4,32,'bowl.gold','每包可供两人用餐。航行时从已领口粮中取用，也能揉成应急鱼饵。']
+ ['food','熟食',4,32,'bowl.gold','每份可供两人用餐。航行时从已领口粮中取用，也能揉成应急鱼饵。']
 ],true);
 add('drink',[
  ['water','淡水',2,48,'barrel.blue','饮用、做饭、浇菜和酿酒都要用水。'],
@@ -160,7 +159,9 @@ add('daily',[
  ['comb','贝壳梳',14,14,'comb.coral','灰鸥岛的细齿梳，水手回家常带的手信。']
 ]);
 const items=Object.freeze(Object.fromEntries(list.map(i=>[i.id,i])));
-const get=id=>Object.hasOwn(items,id)?items[id]:null;
-const api={groups,supplies,capacities,list:Object.freeze(list),items,get};
+const get=id=>typeof id==='string'&&Object.hasOwn(items,id)?items[id]:null;
+const units=cell=>cell?.id?(cell.value??1):0;
+const contents=(g,value)=>g.capacity?value+'/'+g.capacity+' '+g.unit:'';
+const api={groups,supplies:Object.freeze(supplies),tags,tagFor,list:Object.freeze(list),items,get,units,contents};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGoods=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -1,6 +1,7 @@
 /* Departure checkpoints are committed before harbor state is changed. */
 (function(root){
 'use strict';
+const First=root.DeckDiveFirst||(typeof require==='function'&&require('./deck-dive-first.js'));
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
@@ -10,9 +11,10 @@ const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('.
 const trialSuffix=new URLSearchParams(root.location?.search).get('fte')==='trial'?'-fte-trial':'';
 const KEY='ayeaye-departure-v1'+trialSuffix,clone=value=>JSON.parse(JSON.stringify(value));
 const CATCH_KEY='ayeaye-catch-journal-v1'+trialSuffix;
+const LEGACY_HOLD_KEY='ayeaye-departure-before-grid-v2'+trialSuffix;
 // Clear only this game's records. Preserve unrelated data on shared origins.
 function resetAccount(storage){
- const keys=[KEY,CATCH_KEY],before=[];
+ const keys=[KEY,CATCH_KEY,LEGACY_HOLD_KEY],before=[];
  try{
   for(const key of keys)before.push([key,storage.getItem(key)]);
   for(const [key] of before)storage.removeItem(key);
@@ -34,6 +36,10 @@ function valid(s){
  const place=Passage.byId(s.port),path=d.passage?.path;
  if(!place||!Array.isArray(path))return false;
  if(d.passage.chart===2){
+  const finds=d.passage.salvage?.[Passage.firstDive.id];
+  if(finds!==undefined&&(!Array.isArray(finds)||finds.length>First.loot.length||
+     new Set(finds).size!==finds.length||!finds.every(First.valid)))return false;
+  if(d.ports?.missions?.some?.(m=>m?.firstSalvage)&&!object(d.passage.salvage))return false;
   if(!Expeditions.valid(d.passage.jobs,d.passage.geography!==Passage.geography)||path[0]!=='a'||path.at(-1)!==s.port||d.passage.leg||d.passage.stage!==place.stage||
      !path.every((id,i)=>!i||Passage.link(path[i-1]+'>'+id)))return false;
  }else if(place.boat||d.passage.stage>4)return false;
@@ -76,10 +82,33 @@ function normalize(s){
  return s;
 }
 function create({storage,capture,apply,notify=()=>{}}){
- let latest=null,error='';
- try{const raw=storage.getItem(KEY);if(raw)latest=normalize(JSON.parse(raw));}
+ let latest=null,error='',legacy='';
+ try{
+  const raw=storage.getItem(KEY);
+  if(raw){
+   const loaded=JSON.parse(raw),life=loaded?.data?.life;
+   if(loaded?.version===1&&life?.hold&&life.hold.gridVersion!==Cargo.GRID_VERSION){
+    const upgraded=Cargo.migrate(life.hold,()=>{legacy=raw;});
+    if(upgraded)life.hold=upgraded;
+   }
+   if(legacy){
+    error='旧货舱按单件摆放后空间不足，未载入。原存档已保留。';notify(error);
+   }else latest=normalize(loaded);
+  }
+ }
  catch(e){error='出航存档无法读取，未载入损坏记录。';notify(error);}
  function save(port){
+  // Never replace an unrepresentable old cargo hold unless a byte-for-byte
+  // copy is safely in local storage. An existing different backup wins.
+  if(legacy){
+   try{
+    if(storage.getItem(LEGACY_HOLD_KEY)===null)storage.setItem(LEGACY_HOLD_KEY,legacy);
+    if(storage.getItem(LEGACY_HOLD_KEY)!==legacy)throw Error('backup readback failed');
+    legacy='';
+   }catch{
+    error='旧货舱存档无法备份，已停止覆盖。请检查浏览器本地存储空间。';notify(error);return false;
+   }
+  }
   try{
    const next=normalize({version:1,port,savedAt:new Date().toISOString(),data:clone(capture())});
    const raw=JSON.stringify(next);storage.setItem(KEY,raw);
@@ -97,7 +126,29 @@ function create({storage,capture,apply,notify=()=>{}}){
    storage.setItem(KEY,JSON.stringify(next));latest=next;
   }catch(e){notify('引导进度未能保存。');}
  }
- return {save,restore,completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),completeChart:()=>completeLesson('chartDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
+ // Keep the actual first recovery together with its one-off tutorial lead.
+ // A wreck still restores the last berth, never the transient dive or the
+ // whole at-sea hold. Apply only the actual receipt, once, from either diver.
+ function rememberSalvage(site,stored){
+  const id=Passage.firstDive.id,d=latest?.data;
+  if(site.id!==id||!d?.ports.missions?.some(m=>m.firstSalvage&&m.status==='active'&&m.id==='fish')||
+     d.passage.salvage[id]?.length)return false;
+  const receipt=First.receipt(stored);
+  if(!receipt)return false;
+  try{
+   const next=clone(latest),{life,passage}=next.data;
+   const temp={stock:{},ledger:life.ledger,day:life.day,seconds:life.seconds};
+   const hold=Cargo.create(temp);
+   temp.hold=life.hold;hold.restore();
+   if(!hold.exchange(receipt.goods,site.name+'潜水回收'))throw Error('departure hold full');
+   life.hold=temp.hold;passage.salvage[id]=receipt.ids;
+   const raw=JSON.stringify(normalize(next));
+   storage.setItem(KEY,raw);
+   if(storage.getItem(KEY)!==raw)throw Error('salvage readback failed');
+   latest=next;return true;
+  }catch(e){notify('收获已入舱，未能写入出航存档。请到下一港保存进度。');return false;}
+ }
+ return {save,restore,rememberSalvage,completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),completeChart:()=>completeLesson('chartDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
 }
-const api={KEY,CATCH_KEY,resetAccount,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
+const api={KEY,CATCH_KEY,LEGACY_HOLD_KEY,resetAccount,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
 })(typeof window==='undefined'?globalThis:window);

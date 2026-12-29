@@ -128,7 +128,7 @@ async function run(browser){
    else assert.equal(result.mate,7);
    if(ship==='nemesis'){
     await shot('entry');await p.keyboard.down('s');await step(2.4);await p.keyboard.up('s');
-    assert.ok(await p.evaluate(()=>{const s=DeckDemo.dive.state;return s.cmd===0&&s.haul.some(q=>q.id===0);}));
+    assert.ok(await p.evaluate(()=>{const s=DeckDemo.dive.state;return !DeckDemo.dive.order&&s.haul.some(q=>q.id===0);}));
     await p.keyboard.down('s');await step(13);await p.keyboard.up('s');
     const info=await p.evaluate(()=>{const s=DeckDemo.dive.state;return [s.depth,s.rate,s.o2];});
     assert.ok(info[0]>48&&info[1]>1.44,JSON.stringify(info));await shot('deep');

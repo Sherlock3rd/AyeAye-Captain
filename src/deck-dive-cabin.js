@@ -3,8 +3,9 @@
 window.DeckDiveCabin=function(parent,room,spots){
  'use strict';
  const {group,batch}=StackShip,{sin,cos,round,sqrt,abs,PI}=Math;
- const root=group(parent),doors=[],lamps=[];
- root.name='Flooded cabin · '+room;root.position.set(1025,-645,0);
+ const root=group(parent),doors=[],lamps=[],center=spots[1];
+ root.name='Flooded cabin · '+room;
+ root.position.set(center.x,-center.y-63,0);
  const black='#141924',tar='#2a2026',wood='#61372b',oak='#995631',cut='#d88b45',
   iron='#2c3640',steel='#75837e',bronze='#a16b38',gold='#f2b751',ivory='#ffe4a0',
   red='#ab342a',glass='#50b6a3',sea='#256c72';
@@ -63,23 +64,45 @@ window.DeckDiveCabin=function(parent,room,spots){
   }
  }
  batch(root,p=>{
-  // Hull beyond the cutaway and the ribs of the pressure-damaged deck.
-  p(0,-290,-480,2200,30,1200,'#0c1821');
-  for(let j=-10;j<=17;j++){
+  // Each deck is a fractured section of the original wreck. Keep open
+  // water between ribs and leave the torn roof clear of the dive plane.
+  const side=cargo||sick?-1:1;
+  for(let j=0;j<11;j++){
    const h=j*40;
-   p(0,-250,h,1790,24,38,j%3?'#142129':'#19262b');
-   if(j<0||j>11)continue;
    for(let i=-1;i<=1;i++){
+    const gap=i===side&&j>4?round(115+77*sin(j*34+center.x)):0;
     const c=(j+i)%3?j%2?'#502f2e':'#482a28':'#39272a';
-    p(i*340,-225,h,338,25,38,j===4||j===9?stripe:c);
+    p(i*340-side*gap*.5,-225,h,338-gap,25,38,j===4||j===9?stripe:c);
+    if(gap)p(i*(508-gap),-209,h,9,10,39,bronze);
     p(i*340-67+sin(j*37+i)*40,-210,h+26,72+cos(j)*34,6,3,'#34252a');
    }
   }
+  // Broken wales, splinters and an overhanging bowsprit. The shallow
+  // silhouette makes it possible to see into the next deck from above.
+  for(let j=0;j<6;j++){
+   const span=1130-75*j;
+   p(side*j*17,-115,-50-17*j,span,148,17,j%2?'#452429':wood);
+   p(side*j*17,-38,-48-17*j,span-6,8,4,j%2?tar:oak);
+   for(const dir of [-1,1]){
+    const dx=side*j*17+dir*(span*.5+22);
+    p(dx,-105,-50-17*j,62,122,14,wood);
+    p(dx+dir*28,-43,-47-17*j,8,9,9,cut);
+   }
+  }
+  for(let k=-4;k<=4;k++){
+   if(abs(k)===1)continue;
+   const x=k*102,drop=round(58+57*sin(k*17+center.y));
+   p(x,-80,-137-drop,17,36,drop+106,tar);
+   p(x,-58,-137-drop,11,9,drop+106,wood);
+   p(x,-56,-139-drop,11,12,7,bronze);
+  }
+  p.line([side*493,-124,64],[side*646,-124,176],17,wood);
+  p.line([side*507,-113,72],[side*641,-113,170],5,cut);
+  for(let j=0;j<17;j++)p(side*(639+3*sin(j/3)),-106,165-9*j,j%2?5:9,5,10,iron);
   for(const side of [-1,1]){
-   for(const k of [160,500,685,855]){
+   for(const k of [160,500]){
     const x=side*k;
-    p(x,-150,-52,42,85,512,tar);p(x,-100,0,32,25,444,k>510?black:wood);
-    if(k>510)continue;
+    p(x,-150,-52,42,85,512,tar);p(x,-100,0,32,25,444,wood);
     p(x-11,-85,0,4,5,440,oak);
     for(const h of [32,347,403]){
      p(x,-87,h,43,23,24,iron);
@@ -106,10 +129,22 @@ window.DeckDiveCabin=function(parent,room,spots){
     for(let k=0;k<n;k++)p(side*(456-9*j)+sin(k)*3,-40,422-k*6,7,5,7,k<n*.6?'#204439':'#407146');
    }
   }
-  p(0,-75,423,1250,140,55,tar);p(0,-2,425,1230,10,10,wood);
+  for(const dir of [-1,1]){
+   const lip=dir===side?165:64;
+   for(let i=0;i<4;i++){
+    const end=lip+round(44*sin(i*7.4+center.x+dir));
+    p(dir*(562+end)/2,-85,421+13*i,562-end,136,14,i%2?wood:tar);
+    p(dir*(end+5),-13,421+13*i,12,11,14,cut);
+   }
+   for(let i=0;i<6;i++){
+    const x=dir*(241+54*i),h=round(29+28*cos(center.y+i*7));
+    p(x,-114,472,9,12,h,oak);p(x,-114,469+h,14,15,4,bronze);
+    if(i<4)kelp(p,x+13,-94,470,i%2?61:43);
+   }
+  }
   for(let j=-5;j<=5;j++){
-   p(j*105,-87,-30,103,269,30,j%2?wood:'#724538');p(j*105,49,-26,103,3,25,tar);
-   p(j*105,51,-7,102,4,6,oak);p(j*105-37,53,-19,5,4,5,iron);
+   p(j*105,-105,-30,103,180,30,j%2?wood:'#724538');p(j*105,-13,-26,103,3,25,tar);
+   p(j*105,-11,-7,102,4,6,oak);p(j*105-37,-9,-19,5,4,5,iron);
    for(let k=0;k<4;k++)p(j*105-36+k*19,-17-k,0,20,49,3+round(4*(1+sin(k*7+j))),k%2?'#876f49':'#5f593e');
   }
   for(const x of [-449,-185,183,437])kelp(p,x,-35,0,x>300?144:81);
@@ -196,7 +231,7 @@ window.DeckDiveCabin=function(parent,room,spots){
  for(const spot of spots)fixture(spot);
  function fixture({id,x,y,fixture:name}){
   const item=group(root);
-  item.name=name;item.position.set(x-1025,582-y,0);
+  item.name=name;item.position.set(x-center.x,center.y-y,0);
   const jar=id===2,bag=id===8,desk=id===6,cabinet=id===7||id===11;
   const width=desk?170:cabinet?138:bag||jar?78:id===5?96:121;
   const height=cabinet?133:desk?86:id===5?68:97;
@@ -260,5 +295,5 @@ window.DeckDiveCabin=function(parent,room,spots){
   for(const {id,shutter}of doors)shutter.visible=s.nodes.some(n=>n.id===id&&!n.taken);
   lamps.forEach((lamp,i)=>lamp.rotation.z=.07*sin(s.clock*1.4+i*3));
  }
- return {update};
+ return {root,update};
 };

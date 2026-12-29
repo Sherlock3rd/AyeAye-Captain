@@ -1,7 +1,6 @@
 (function(root){
 'use strict';
 const names={raw:'未加工食物',food:'加工食物',water:'淡水',rum:'酒',cargo:'货物',timber:'修复材料',ammo:'炮弹',bait:'鱼饵'};
-const {capacities}=root.DeckGoods||(typeof require==='function'&&require('./deck-goods.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
 const P=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
@@ -47,7 +46,7 @@ function create({random=Math.random}={}){
   // A real catch counts towards the commission even if stores just filled up.
   change('raw',1,'船员钓鱼');caught(true,'crew');return true;
  }
- return {state:s,capacities,cargo,provisions,crewCast,crewCatch,change,update,cast,reel,setReeling,isChef,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
+ return {state:s,cargo,provisions,crewCast,crewCatch,change,update,cast,reel,setReeling,isChef,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
 }
-const api={create,names,capacities};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckLife=api;
+const api={create,names};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckLife=api;
 })(typeof window==='undefined'?globalThis:window);

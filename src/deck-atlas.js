@@ -10,25 +10,20 @@ window.DeckAtlas=function({map,journal,ports,motion}){
  const courses=new Map(A.links.map(e=>[e,e.track.points.map(at)]));
  const halfMile=DeckMotion.UNITS_PER_KNOT*1800*sx,ruler=74+halfMile/2;
  const gold='#ffd382',mint='#77f9d8',ink='#092c34',paper='#d9e9cf';
- // Only findings brought back aboard count. Commission progress can be
- // complete after one item, and a failed ascent can leave the site untouched.
- const cacheIds=new Map(),finds=new Map();
+ // Only active, unfinished leads are plotted. Older salvage never
+ // creates a historical pin. Progress is measured against the commission.
+ const finds=new Map();
  const chest='M-8 -2 L-9 -7 Q-9 -9 -7 -9 H6 Q8 -9 8 -7 L9 -2 H6 L5 -6 H-6 L-5 -2 Z M-9 0 H-2 V3 H2 V0 H9 L8 7 H-8 Z';
  const legend=document.createElement('aside');
  legend.id='chart-key';legend.hidden=true;
- legend.innerHTML='<span><svg viewBox="-12 -12 24 24"><circle r="9"/><path d="M0 -9A9 9 0 0 1 0 9"/></svg>尚有宝藏</span>'+
-  '<span><svg viewBox="-12 -12 24 24"><circle r="11"/><path d="'+chest+'"/></svg>探索完成</span>';
+ legend.innerHTML='<span><svg viewBox="-12 -12 24 24"><circle r="9"/><path d="M0 -9A9 9 0 0 1 0 9"/></svg>打捞进度</span>';
  $('chart-outlook').before(legend);
  function readFinds(){
   finds.clear();
-  for(const [id,saved] of Object.entries(r.state.salvage||{})){
-   const p=A.siteById(id);
-   if(!A.divable(p)||!Array.isArray(saved)||!saved.length)continue;
-   if(!cacheIds.has(id))cacheIds.set(id,DeckDive.deposits(p).map(q=>q.id));
-   const ids=cacheIds.get(id),total=ids.length,found=ids.filter(n=>saved.includes(n)).length;
-   if(!found)continue;
-   const full=found===total;
-   finds.set(id,{found,total,full,label:(full?'探索完成':'已探索')+' '+found+'/'+total});
+  for(const q of jobs.assignments()){
+   if(!A.divable(q.site)||!r.charted(q.site))continue;
+   const found=jobs.progress(q.id),total=q.need;
+   if(found)finds.set(q.id,{found,total,label:'已打捞 '+found+'/'+total});
   }
   legend.toggleAttribute('hidden',finds.size===0);
  }
@@ -262,7 +257,6 @@ window.DeckAtlas=function({map,journal,ports,motion}){
  // Keep the chart pin and touch target together. Where a symbol must
  // move for clearance, lead it back to the exact sailing position.
  const markers=new Map();
- const chartSites=A.links.flatMap(e=>e.sites.map(p=>e.zone&&p.kind==='strait'?e.zone:p));
  function layOut(options){
   markers.clear();
   const islands=A.nodes.map(n=>{
@@ -342,7 +336,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    line([origin,[x,y]],color+'ad',1.35,[3,3]);circle(...origin,2.2,color);
   }
   g.save();g.translate(x,y);
-  const signed=jobs.active(p.id),here=r.state.stop===p.id;
+  const signed=jobs.active(p.id)||p===A.firstDive,here=r.state.stop===p.id;
   const size=(open||picked?15:haunted?10:progress?(here?12:8.5):passive?7:5)*Math.min(1,pinScale());
   if(view.turned)g.rotate(Math.PI/2);
   if(!open&&!picked&&!signed&&!here)g.globalAlpha=passive?.78:.65;
@@ -403,9 +397,9 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    }
   }
  }
- function ship(){
+ function ship(pins){
   const s=motion.state,[x,y]=at(s);
-  const moored=!finds.has(r.siteHere()?.id)&&(A.nodes.some(p=>world.dist(s,p)<1450)||A.sites.some(p=>world.dist(s,p)<750));
+  const moored=!finds.has(r.siteHere()?.id)&&(A.nodes.some(p=>world.dist(s,p)<1450)||pins.some(p=>world.dist(s,p)<750));
   const k=pinScale(),ox=moored?-20*k:0,oy=moored?-18*k:0;
   g.save();g.translate(x+ox,y+oy);g.scale(k,k);circle(0,0,12,'#08272e',mint,1.7);
   g.rotate(angle((s.heading||0)*Math.PI/180));
@@ -444,12 +438,13 @@ window.DeckAtlas=function({map,journal,ports,motion}){
   for(const p of options){
    const [x,y]=markers.get(p.id)||at(p),b=document.createElement('button');
    b.dataset.route=p.id;
-   const kind=p.kind&&DeckExpeditions.labels[p.kind];
-   if(jobs.active(p.id))b.dataset.commission='true';
+   const kind=p===A.firstDive?'下潜打捞':p.kind&&DeckExpeditions.labels[p.kind];
+   const assigned=p===A.firstDive||jobs.active(p.id);
+   if(assigned)b.dataset.commission='true';
    const progress=finds.get(p.id);
    if(progress)b.dataset.exploration=progress.full?'complete':'partial';
    b.setAttribute('aria-label',(kind?kind+' · ':'')+p.name+(progress?' · '+progress.label:'')+
-    (jobs.ready(p.id)?' · 委托可交付':jobs.active(p.id)?' · 已接委托':''));
+    (jobs.ready(p.id)?' · 委托可交付':assigned?' · 已接委托':''));
    b.style.left=x/width*100+'%';b.style.top=y/height*100+'%';
    b.className=p.kind?'site':'isle';b.onclick=()=>choose(p);
    const hover=()=>{if(!view.overview&&!view.moving){focus=p;draw(true)}},leave=()=>{if(focus===p){focus=null;draw(true)}};
@@ -463,9 +458,9 @@ window.DeckAtlas=function({map,journal,ports,motion}){
   const p=selected||r.next().find(n=>n.stage>r.state.stage)||r.next()[0]||r.current();
   const e=selected?edgeOf(p)||r.active():null,d=r.remaining(p);
   const f=A.forecast(s,p,s.time,r.itinerary(p)?.route);
-  const place=r.siteHere(),stage=r.state.stage;
+  const here=r.siteHere(),place=here&&r.charted(here)?here:null,stage=r.state.stage;
   const local=ports.state.docked?'整备后出航':ports.canDock()?'申请停靠':place?.kind==='fish'&&r.pending()?'下锚钓鱼':stage===8?'群岛航程完成':'选择下一航点';
-  const label=selected?(jobs.pending(p.id)?'委托 · ':'')+p.name+' · '+DeckMotion.formatMiles(d):
+  const label=selected?(p===A.firstDive?'下潜打捞 · ':jobs.pending(p.id)?'委托 · ':'')+p.name+' · '+DeckMotion.formatMiles(d):
    (place||r.current()).name+' · '+local;
   const progress=finds.get(p.id),localFinds=!focus&&!target&&finds.get(place?.id);
   const danger=p.kind==='shoal'?' · 骷髅船 × 3':e?' · 危险 '+e.danger+'/8':'';
@@ -490,11 +485,12 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    const color=active?gold:visited?mint:live?'#e4c37b':e.danger>6?'#b59b89a8':'#aac7b7a6';
    track(e,color,active?4.6:visited?4:live?3.4:2.1,visited,live,active);
   }
+  const pins=A.links.flatMap(e=>r.stops(e).filter(r.charted).map(p=>e.zone&&p.kind==='strait'?e.zone:p));
   const highlight=(focus||destination())?.id;
-  for(const p of chartSites)if(!markers.has(p.id))symbol(p,false,highlight);
-  for(const p of chartSites)if(markers.has(p.id))symbol(p,options.includes(p),highlight);
+  for(const p of pins)if(!markers.has(p.id))symbol(p,false,highlight);
+  for(const p of pins)if(markers.has(p.id))symbol(p,options.includes(p),highlight);
   for(const p of A.nodes)island(p,options.includes(p));
-  ship();
+  ship(pins);
  }
  function open(){
   until=0;focus=null;signature='';

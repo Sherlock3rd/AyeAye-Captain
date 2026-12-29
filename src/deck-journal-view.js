@@ -67,9 +67,9 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   manifest.textContent=s.harborMode?'委托封存货物与旅客登记在港口事务，不参与普通贸易。':s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
   const r=journal.passage,ports=window.DeckDemo?.ports,phase=ports?.state.phase;
   const local=r?.siteHere();
-  const report=local&&ports.expeditions?.report(local.id);
+  const report=local===DeckPassage.firstDive?'银鳞浅滩 · 带回任意一件收获':local&&ports.expeditions?.report(local.id);
   const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&!ports.canDock()&&
-    (report||(r.pending()?'处理委托 · '+r.required().name:!r.active()&&r.state.stage===DeckPassage.stages.length-1?'抵达归鸟岛 · 群岛航程完成':'打开海图 · '+(r.goal()?.name||r.current().name)))));
+    (report||(r.pending()?'处理委托 · '+r.required().name:!r.active()&&r.state.stage===DeckPassage.stages.length-1?'抵达归鸟岛 · 群岛航程完成':'打开海图 · '+(r.required()?.name||r.goal()?.name||r.current().name)))));
   status.hidden=!s.target&&!hint;status.textContent='⚑ '+(hint||label);status.title=s.status+' · 点击查看海图';
  }
  return {draw,refresh,panel};

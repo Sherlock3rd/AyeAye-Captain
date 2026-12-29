@@ -12,6 +12,12 @@ const {goods}=Trade;
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const P=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:300,description:'到银鳞渔场下锚，和船员钓满 3 尾鱼。钓齐后直接导航到铁湾港，沿途经过双灯海峡。',enemies:1},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客平安抵达铁湾港。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货前往铁湾港，留心海上的劫掠船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
+function commission(offer,from,run,seenCatch=0){
+ const {id}=offer;
+ const target=id==='fish'?W.targets.fish:id==='pirates'?W.targets.pirate:W.ports.find(p=>p.id!==from);
+ return {...offer,run,status:'active',from,to:target.id,target,spawned:0,shipIds:[],defeated:[],
+  caught:0,crewCaught:0,captainCaught:0,seenCatch,passengers:id==='passengers'?3:0,sealed:id==='cargo'?10:0};
+}
 function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,onPersonnel=()=>{},notify=()=>{},random=()=>Math.random()}){
  const Roster=root.DeckRoster||(typeof require==='function'&&require('./deck-roster.js'));
  const Motion=root.DeckMotion||(typeof require==='function'&&require('./deck-motion.js'));
@@ -20,11 +26,12 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  const state={docked:'a',phase:'moored',berth:null,gold:900,missions:[],completed:[],serial:0,upgrades:{sails:0,pumps:0},markets:{},message:'已系泊晨潮港，欢迎上岸整备。'};
  // Legacy single-contract access remains a view of the first contract.
  Object.defineProperty(state,'mission',{get:()=>state.missions[0]||null,set:value=>{state.missions=value?[value]:[];},configurable:true});
+ const salvageDue=()=>journal.passage?.firstSalvage()==='pending';
  const contracts=()=>state.missions,findMission=id=>id==null?state.mission:state.missions.find(m=>m.id===id),syncHunt=()=>{
   const m=findMission('fish'),s=motion.state,active=m?.status==='active';
   voyage.state.reserveFishing=active;
   voyage.state.reserveHunt=state.missions.some(m=>m.id==='pirates'&&m.status==='active');
-  const atGround=active&&m.caught<3&&!state.docked&&!combat()&&state.phase==='sailing'&&W.dist(s,W.targets.fish)<=W.targets.fish.r;
+  const atGround=active&&!salvageDue()&&m.caught<3&&!state.docked&&!combat()&&state.phase==='sailing'&&W.dist(s,W.targets.fish)<=W.targets.fish.r;
   const freeSpot=!active&&journal.passage?.siteHere();
   const freeWatch=freeSpot?.kind==='fish'&&!state.docked&&!combat()&&!journal.state?.target&&state.phase==='sailing';
   s.fishWatch=s.anchored&&!busyAnchor()?(atGround?m.run:freeWatch?freeSpot.id:null):null;
@@ -36,7 +43,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function moor(p){state.docked=p.id;motion.state.docked=true;journal.cancel();if(orders.reset)orders.reset();else orders.cancelQueue();Object.assign(motion.state,{north:p.north+(state.fleetOffset||0),east:p.east,speed:0,sail:0,targetSail:0,anchored:true});}
  moor(W.ports[0]);
  const busyAnchor=()=>!!orders.state?.anchor||['anchor','weigh'].includes(orders.state?.pending)||(orders.state?.queue||[]).some(k=>['anchor','weigh'].includes(k));
- function canDock(){if(journal.passage?.pending())return false;if(journal.passage&&nearest().id!==journal.passage.dockable())return false;return !state.docked&&state.phase==='sailing'&&!busyAnchor()&&!combat()&&!flood.sinking&&W.dist(nearest(),motion.state)<=dockingRange&&!Geometry.shipHits(motion.state).length;}
+ function canDock(){if(journal.passage?.pending()||salvageDue()&&nearest().id==='b')return false;if(journal.passage&&nearest().id!==journal.passage.dockable())return false;return !state.docked&&state.phase==='sailing'&&!busyAnchor()&&!combat()&&!flood.sinking&&W.dist(nearest(),motion.state)<=dockingRange&&!Geometry.shipHits(motion.state).length;}
  function dock(){
   if(!canDock())return bad('请靠近港口至引航范围，交战或作业中不能申请停靠。');
   const p=nearest(),{north,east,heading}=motion.state,pilot=Pilot.plan({north,east,heading},{...p,heading:0});
@@ -133,8 +140,8 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   return !!current()&&a.anchored&&a.speed<.2&&!busyAnchor()&&!combat()&&!a.vortex&&!flood.sinking;
  }
  const {inspect,...commerce}=Trade.create({state,life,current,access,log,bad,random});
- function accept(id){if(state.docked!=="a")return bad("请在晨潮港接取东行委托，铁湾港可交付和备货返航。");if(!service('board'))return bad('请船长前往委托所。');if(!safe())return bad('请在安全港接取委托。');if(state.missions.some(m=>m.id===id))return bad('这份委托已经接取。');const o=offers.find(q=>q.id===id);if(!o)return false;const to=id==='fish'?W.targets.fish:id==='pirates'?W.targets.pirate:W.ports.find(p=>p.id!==state.docked);state.missions.push({...o,run:++state.serial,status:'active',from:state.docked,to:to.id,target:to,spawned:0,shipIds:[],defeated:[],caught:0,crewCaught:0,captainCaught:0,seenCatch:life.state.catchSerial||0,passengers:id==='passengers'?3:0,sealed:id==='cargo'?10:0});syncHunt();return log('接取委托：'+o.name+'。');}
- function abandon(id){const m=findMission(id);if(!m)return false;state.missions.splice(state.missions.indexOf(m),1);syncHunt();return log('已放弃：'+m.name+'；其他委托保留，已出现的敌舰仍留在海上。');}
+ function accept(id){if(state.docked!=="a")return bad("请在晨潮港接取东行委托，铁湾港可交付和备货返航。");if(!service('board'))return bad('请船长前往委托所。');if(!safe())return bad('请在安全港接取委托。');if(state.missions.some(m=>m.id===id))return bad('这份委托已经接取。');const o=offers.find(q=>q.id===id);if(!o)return false;state.missions.push(commission(o,state.docked,++state.serial,life.state.catchSerial||0));syncHunt();return log('接取委托：'+o.name+'。');}
+ function abandon(id){const m=findMission(id);if(!m)return false;if(m.firstSalvage&&journal.state.target?.id===Passage.firstDive.id)journal.cancel();state.missions.splice(state.missions.indexOf(m),1);syncHunt();return log('已放弃：'+m.name+'；其他委托保留，已出现的敌舰仍留在海上。');}
  function spawnOne(m){const ship=voyage.spawn(m.id==='pirates'?m.target:undefined);if(!ship)return false;ship.name=(m.id==='pirates'?'黑鳍海盗团':'委托袭击船')+' '+(m.spawned+1);ship.contract=m.run;ship.rendezvous=m.id==='pirates'?m.target:Passage.point(W.ports[0],W.ports[1],m.spawned<2?.43:.73);ship.age=0;m.shipIds.push(ship.id);m.spawned++;ship.danger=1;return true;}
  function update(dt=0){
   maneuver(dt);
@@ -149,6 +156,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function updateMission(m){if(m.status!=='active')return;
   if(flood.sinking||duel.history.some(h=>['wreck','overrun'].includes(h.result)&&m.shipIds.includes(h.worldId))){m.status='failed';m.reason='舰船沉没或全员战败';log('委托失败：'+m.reason);return;}
   if(m.id==='fish'){
+   if(salvageDue()){m.seenCatch=life.state.catchSerial||0;return;}
    for(const e of life.state.catchEvents||[]){
     if(e.serial<=m.seenCatch||!e.fish||e.anchored===false||W.dist(e,W.targets.fish)>W.targets.fish.r||m.caught>=3)continue;
     const key=e.source==='crew'?'crewCaught':'captainCaught';
@@ -171,7 +179,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   const reserve=first?.status==='active'&&!first.spawned&&voyage.guard&&voyage.state.ships.filter(q=>q.status!=='resolved').length>=2;
   if(!reserve&&m.spawned<want&&W.ports.every(p=>W.dist(p,motion.state)>800))spawnOne(m);
  }
- function ready(id){const m=findMission(id);if(!m||m.status!=='active')return false;return m.id==='fish'?m.caught>=3:m.id==='pirates'?m.defeated.length>=3:state.docked==='b';}
+ function ready(id){const m=findMission(id);if(!m||m.status!=='active')return false;return m.id==='fish'?!salvageDue()&&m.caught>=3:m.id==='pirates'?m.defeated.length>=3:state.docked==='b';}
  function deliver(id){if(!service('board'))return bad('请船长前往委托所交付。');const m=findMission(id);if(!safe()||!m||!ready(m.id)||state.docked!=='b'||(journal.passage&&journal.passage.current().id!=='b'))return bad('请先完成任务目标，再到铁湾港委托所交付。');state.gold+=m.reward;state.completed.push({...m,status:'completed',day:life.state.day});state.missions.splice(state.missions.indexOf(m),1);syncHunt();return log('委托完成：'+m.name+'，领取 '+m.reward+' 金币。');}
  function buyRound(needs){
   if(!safe()||!service('crew'))return bad('请船长前往安全港的水手酒馆。');
@@ -220,5 +228,5 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  }
  return api;
 }
-const api={create,offers,goods};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPorts=api;
+const api={create,commission,offers,goods};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPorts=api;
 })(typeof window==='undefined'?globalThis:window);

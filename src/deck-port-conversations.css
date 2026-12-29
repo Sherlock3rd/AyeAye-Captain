@@ -3,6 +3,21 @@
 @media(max-width:650px){#port-panel{padding:12px;width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}#port-panel .management-header{top:-12px;gap:8px}#port-panel .management-header h2{font-size:19px}#port-panel .management-header p{display:none}}
 body.captain-hud #port-panel #port-actions{position:static;padding-top:12px}
 body.captain-hud #port-panel #port-tabs[hidden]{display:none!important}
+#port-panel[data-page="dialogue"]:has(#port-close[hidden]) .dialogue-caption{
+ right:max(var(--safe-r),2.1vw,12px);max-width:calc(100vw - 32px)
+}
+#port-panel #port-npc-line:has(.refill-lines){font-size:clamp(15px,1.45vw,25px);max-height:45dvh}
+#port-npc-line .refill-lines{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:0 2em;
+ margin-top:.4em;font:600 clamp(13px,1.1vw,18px)/1.55 "Microsoft YaHei UI",system-ui,sans-serif;
+ letter-spacing:0;font-variant-numeric:tabular-nums
+}
+.refill-lines>span{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:.15em 0;border-top:1px solid #d5b984}
+.refill-lines>span>span{white-space:nowrap;color:#784410}
+@media(max-height:540px),(max-width:375px){
+ #port-panel #port-npc-line:has(.refill-lines){font-size:14px;line-height:1.4}
+ #port-npc-line .refill-lines{font-size:12px;line-height:1.4}
+}
 @media(max-width:650px){
  body.captain-hud dialog#port-panel{padding:10px!important;width:calc(100vw - 10px)!important;max-height:calc(100dvh - 10px)}
  body.captain-hud #port-panel .management-header{padding:6px 4px;top:-10px;margin-bottom:8px}

@@ -1,6 +1,6 @@
 /* Shared by the two shore offices and the trading boats. The chart only
  * navigates. Contracts are signed and paid in person. */
-window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
+window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort,showContracts}){
  const $=id=>document.getElementById(id),jobs=ports.expeditions,r=journal.passage;
  function node(parent,tag,className,text){
   const el=document.createElement(tag);if(className)el.className=className;
@@ -15,14 +15,22 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
    <strong id="survey-wallet"></strong><button id="survey-close" aria-label="关闭航道委托">返回 ×</button>
   </div>
   <div id="survey-routes" aria-label="选择相邻航道"></div>
-  <div id="survey-body"><div id="survey-route-note"></div><section id="survey-list"></section></div>
+  <div id="survey-body"><div id="survey-route-note"></div><section id="survey-list"></section><section id="survey-contracts"></section></div>
   <footer id="survey-feedback" role="status"></footer>`;
  let selected='',lastOrigin='';
  const close=()=>board.close();
  $('survey-close').onclick=close;
- board.addEventListener('close',()=>{if(!board.open)refreshPort();});
+ board.addEventListener('close',()=>{
+  if(board.open)return;
+  $('survey-contracts').replaceChildren();
+  refreshPort();
+ });
+ // Port contracts and survey reports have different ledgers and destinations.
+ const portDue=()=>ports.state.docked==='b'&&jobs.here()?ports.contracts().filter(m=>ports.ready(m.id)):[];
+ const canDeliver=()=>!!(portDue().length||jobs.deliverable().length);
  function render(feedback=''){
-  const routes=jobs.local(),origin=r.current(),due=jobs.deliverable();
+  const routes=jobs.local(),origin=r.current(),due=jobs.deliverable(),contracts=portDue();
+  const count=due.length+contracts.length;
   if(lastOrigin!==origin.id){lastOrigin=origin.id;selected='';}
   const live=routes.find(g=>g.route.id===selected)||routes.find(g=>g.to.stage>origin.stage)||routes[0];
   const settle=selected==='pay'||!live;
@@ -36,10 +44,11 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
    b.onclick=()=>{selected=id;render();$('survey-body').scrollTop=0;};
   }
   for(const g of routes)tab(g.route.id,(g.to.stage>origin.stage?'往 ':'返 ')+g.to.name);
-  tab('pay','交付领奖 · '+due.length);
+  if(count)tab('pay','交付领奖 · '+count);
   const list=$('survey-list');list.replaceChildren();
+  const office=$('survey-contracts');office.replaceChildren();
   const note=$('survey-route-note');
-  if(settle)note.textContent='交付已完成的调查，带回的物品归船队所有。';
+  if(settle)note.textContent=count?'可在这里交付 '+count+' 份委托。'+(due.length?'调查带回的物品归船队所有。':''):'';
   else{
    const need=DeckProvisions.required(ports.diners(),live.route.rationBasis),range=ports.endurance();
    note.textContent=origin.name+' → '+live.to.name+'　·　危险 '+live.route.danger+'/8　·　沿途 '+(live.offers.length-(live.route.zone?1:0))+' 处'+(live.route.zone?'，另有海域探索':'')+'，按航程排列';
@@ -51,7 +60,16 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
    }
   }
   const offers=settle?due:live.offers;
-  if(!offers.length)node(list,'p','survey-empty','目前没有可在这里领取的报酬。到指定地点完成委托，再来交付。');
+  if(!offers.length&&!contracts.length)node(list,'p','survey-empty','这里的委托报酬已全部领完。');
+  // Keep the four eastbound jobs on their own route, never on an island boat.
+  const eastbound=!settle&&origin.id==='a'&&live.to.id==='b';
+  if(eastbound||settle&&contracts.length||!settle&&origin.id==='b'&&(ports.contracts().length||ports.state.completed.length)){
+   showContracts(office,settle?contracts:null,()=>render(ports.state.message));
+   if(eastbound){
+    const jump=node(note,'button','survey-jump','港口委托 ↓');
+    jump.onclick=()=>office.scrollIntoView({block:'start'});
+   }
+  }
   for(const q of offers){
    const row=node(list,'article','survey-row');row.dataset.site=q.id;
    const m=jobs.entry(q.id),paid=!!m?.paid,done=jobs.ready(q.id),can=jobs.payable(q.id);
@@ -79,15 +97,8 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
  }
  function open(branch){
   if(!jobs.here())return false;
-  clearInput();lastOrigin=r.current().id;selected=typeof branch==='string'?branch:jobs.deliverable().length?'pay':'';
+  clearInput();lastOrigin=r.current().id;selected=typeof branch==='string'?branch:canDeliver()?'pay':'';
   render();if(!board.open)board.showModal();$('survey-body').scrollTop=0;return true;
- }
- function boardLink(parent){
-  const b=node(parent,'button','survey-port-link');
-  b.id='port-expeditions';b.innerHTML=icon('hudBoard')+'<span>航道委托</span><small></small><b>›</b>';
-  const due=jobs.deliverable().length;
-  b.querySelector('small').textContent=due?'可交付 '+due+' 份':jobs.local().map(g=>g.to.name).join(' / ')+' · 探险与采集';
-  b.onclick=open;
  }
  const dock=node(document.body,'div');dock.id='anchorage-actions';
  const badge=$('harbor-badge');dock.append(badge);
@@ -100,5 +111,5 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
   const key=r.current().id+' '+ports.state.gold+' '+Object.keys(r.state.jobs||{}).length;
   if(notice!==key){notice=key;atSea.textContent=jobs.deliverable().length?'交付委托':'航道委托';}
  }
- return {open,draw,board,boardLink};
+ return {open,draw,board,canDeliver};
 };

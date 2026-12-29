@@ -48,7 +48,9 @@ fs.mkdirSync(out,{recursive:true});
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await panel.waitFor({timeout:90000});await $('#game-loading').waitFor({state:'hidden',timeout:90000});await settle();
   assert.deepEqual(errors,[]);
-  assert.equal(await $('#passage-choices button').count(),10);
+  // This rehearsal signs one dive. Unsigned sites must not leave hit targets.
+  assert.deepEqual(await $('#passage-choices button').evaluateAll(bs=>bs.map(b=>b.dataset.route).sort()),
+   ['b','fish-1','fishing','island-4','ruin-0']);
   const start=await rect();
   assert.equal(start.mode,'leg');assert.ok(start.scale>1.55);assert.match(start.text,/晨潮港.*铁湾港/);
   await shot('leg-desktop');

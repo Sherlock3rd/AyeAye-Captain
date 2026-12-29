@@ -15,15 +15,17 @@ const sections=[
   ['delivery','到港交付','结算已完成委托','gold']
  ]],
  ['探索与采集',[
-  ['wreck','沉船搜舱','进入船舱搜寻物品','watch'],
-  ['ruin','遗迹解谜','破解水下机关','ring'],
+  ['wreck','沉船搜舱','游进残骸，靠近箱柜搜寻','watch'],
+  ['ruin','遗迹解谜','游到石台，按石刻破解机关','ring'],
   ['outfit','下潜整备','选择副手与两套装备','hudCrew'],
   ['harvest','潜水采集','靠近贝床自动采集','pearl'],
   ['trench','夜光海沟','深潜、洋流与气泡补氧','jade'],
   ['outfitter','潜水装备铺','集市买卖与库存','gold'],
   ['fish','渔场钓鱼','跃鱼和船员垂钓','raw'],
+  ['dive-skeleton','骷髅近战','近身挥刀，也能冲刺闪避','ammo'],
+  ['rescue','水下遇险','受击失氧、打捞救治','kit'],
   ['shark','鲨鱼突袭','侧移或冲刺闪避','ruby'],
-  ['breath','屏息告急','紧急上浮与损失','kit'],
+  ['breath','屏息告急','预留返程氧气或等待救援','kit'],
   ['ladder','返船演出','上浮、抓梯和登船','hudCrew'],
   ['strait','经过海峡','沿双灯自动通过','hudBeacon']
  ]],
@@ -56,7 +58,7 @@ function exercise(e,from,key,id){
   const leg=A.haunted;
   return {e:leg,from:from===leg.to?from:leg.from,site:A.zone};
  }
- const kind=['shark','breath','ladder','outfit','trench'].includes(key)?'harvest':key;
+ const kind=['shark','dive-skeleton','rescue','breath','ladder','outfit','trench'].includes(key)?'harvest':key;
  const type=['wreck','ruin','harvest','fish','strait'].includes(kind);
  const chosen=e.sites.find(p=>p.id===id&&(!type||p.kind===kind));
  if(chosen||!type)return {e,from,site:chosen};
@@ -231,6 +233,29 @@ function mount({clear}){
 // Only the isolated document runs this function. A backward route uses
 // a real outbound trail so all regular route locks and pilot checks apply.
 function start(d,battle,voyage,damage){
+ // A direct local preview uses the normal merchant, chest and contract
+ // controls with one short trip's supplies missing. Never read a save here.
+ if(scenario==='trade'){
+  const place=query.get('place'),scale=d.life.scale;
+  d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);
+  Object.assign(d.life.stock,{food:22,water:28,ammo:144});
+  if(place==='sell'){
+   // A few loose wares make both the counter and a partial sale easy to try.
+   d.cargo.receive([{id:'pepper',n:1,placement:{to:'main:206'}},
+    {id:'flag',n:1,placement:{to:'main:211'}},
+    {id:'food',n:16,placement:{to:'main:218'}}],'试航货样');
+  }
+  if(place==='merge'){
+   // Two whole, partly used provisions for testing overflow in the shop.
+   d.life.stock.food=0;
+   d.cargo.receive([{id:'food',n:40,placement:{to:'main:208'}},
+    {id:'food',n:32,placement:{to:'main:216'}}],'试航备餐');
+  }
+  d.shore.go(place==='board'?'board':'market');d.advance(38);
+  d.life.scale=scale;
+  if(['counter','sell','merge'].includes(place))$('port-choice-service').click();
+  return;
+ }
  if(!cards.has(scenario))return;
  const {from,to,e,path,site}=plan(),r=d.journal.passage,s=d.sailing,ps=d.ports.state;
  // Start parallel to the quay, keeping the stern clear of the jetty.
@@ -309,10 +334,26 @@ function start(d,battle,voyage,damage){
    }else if(scenario==='shark'){
     Object.assign(v.captain,{x:718,y:478});Object.assign(v.crew,{x:657,y:392});
     Object.assign(v.sharks[0],{x:958,y:478,dir:-1,cooldown:0});v.elapsed=4;v.o2=DeckDive.air-v.elapsed;
-   }else if(scenario==='breath'||scenario==='ladder'){
-    d.dive.order(0);d.advance(5.7);
+   }else if(scenario==='dive-skeleton'){
+    v.sharks=[]; // Isolate the sword exercise from passing shark patrols.
+    const p=v.skeletons[0];
+    Object.assign(v.captain,{x:p.x-84,y:p.y});
+    Object.assign(v.crew,{x:p.x-155,y:p.y-30});
+    d.advance(.04);
+   }else if(['breath','ladder','rescue'].includes(scenario)){
+    // The practice presets still collect through normal proximity and
+    // settle on the same ship, with no credit written to the main voyage.
+    const first=v.nodes.find(q=>q.id===0);
+    Object.assign(v.captain,{x:first.x,y:first.y});d.advance(1.45);
     if(scenario==='ladder')d.dive.recall();
-    else{v.o2=8;v.elapsed=DeckDive.air-8;d.advance(.02);}
+    else{
+     if(scenario==='rescue'){
+      v.sharks=[];
+      const p=v.skeletons[0],x=v.captain.x+63,y=v.captain.y;
+      Object.assign(p,{x,y,home:{x,y}});
+     }
+     v.o2=scenario==='breath'?8:4;v.elapsed=DeckDive.air-v.o2;d.advance(.03);
+    }
    }
   }
  }else if(scenario==='kraken'){

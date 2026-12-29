@@ -17,7 +17,7 @@ const sectionNames = ['艉部','艉中','船中','艏中','艏部'];
 const point = c => ({deck:c.deck,x:c.x,z:c.z});
 const distance = (c,p) => Math.hypot(c.x-p.x,c.z-p.z,c.y-(p.y??floorY(p.deck)));
 
-function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
+function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   const agents = sim.crew.filter(c => c.id!==6&&c.id!==7).map(c => ({
     c, ui:{injured:false}, job:null, saved:null, path:null, manual:0,
     burn:0, soak:0, grace:0, cause:'', hurtAt:0
@@ -27,6 +27,15 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
   // controller and must never be recruited for work elsewhere.
   if(agents.length>6)tasks.splice(6,0,...[6,7].map(()=>({kind:'bridge',action:'',reason:'舵楼值守',progress:0})));
   const state = {enabled:true,tasks,transports:[]};
+  const dive=(root.DeckDiveRescue||(typeof require==='function'&&require('./deck-dive-rescue.js'))).create(sim,state,pay,moored,id=>{
+    // A diving deckhand already has a dispatch record. Reuse it so
+    // injuries interrupt their real job and do not create two patients.
+    const a=agents.find(v=>v.c.id===id);
+    if(!a||a.ui.injured)return false;
+    injure(a,'潜水遇险，等待船医救治');
+    a.ui.dive={where:a.where};a.ui.action='潜水遇险';
+    return true;
+  });
   // A driven wedge stays in the plank if its worker is wounded or recalled.
   const control=Control.create();
   let now=0, nextDecision=0, sinking=false;
@@ -103,10 +112,12 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
   }
   function reset() {
     control.reset();
+    dive.clear();
     for(const t of state.transports)for(const id of t.helpers){const a=agents.find(v=>v.c.id===id);if(a)resume(a)}state.transports.length=0;tasks.forEach(t=>delete t.transport);
     systems?.reset();
     for (const a of agents) {
       const owned=a.job || a.ui.injured;
+      delete a.ui.dive;
       a.burn=a.soak=a.grace=a.manual=0;
       a.ui.injured=false;
       if (owned) resume(a);
@@ -215,8 +226,8 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
       };
       // Anyone already stranded in deep water has to get clear first.
       // Do not recruit that evacuee merely because a pump is nearby.
-      const pool=[...free].filter(a=>j.kind!=='pump'||a.job?.kind==='pump'||
-        a.c.deck!==2||water[sectionAt(a.c.x)]<.82).sort((a,b)=>cost(a)-cost(b));
+      const pool=[...free].filter(a=>j.patient?.ui.dive?dive.canLead(a.c):
+        j.kind!=='pump'||a.job?.kind==='pump'||a.c.deck!==2||water[sectionAt(a.c.x)]<.82).sort((a,b)=>cost(a)-cost(b));
       if(!pool.length)return;
       let worker=pool.find(a=>assign(a,j,j.kind==='patch'));
       // Keep one responder en route while every spot is temporarily held by
@@ -235,6 +246,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
     if (!state.enabled) return sailsAndWatches();
     const current=kind=>agents.find(a=>a.job?.kind===kind)?.job;
     const patients=agents.filter(a=>!a.c.ashore&&a.ui.injured&&!state.transports.some(t=>t.patient===a.c.id)).sort((a,b)=>a.hurtAt-b.hurtAt);
+    if(dive.waiting())patients.push(dive.patient);
     const patient=patients.find(a=>a.c.id===current('rescue')?.id) ||
       patients.find(a=>a.c.role==='medic') || patients[0];
     const burningPatient=patient && fires.find(f=>f.deck===patient.c.deck && distance(patient.c,f)<24);
@@ -311,7 +323,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
       return;
     }
     if(j.kind==='rescue'){
-      const patient=j.patient,helper=agents.filter(b=>!b.c.ashore&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
+      const patient=j.patient,helper=agents.filter(b=>!b.c.ashore&&!b.c.dead&&!b.c.portAway&&!b.c.lookoutDuty&&!b.c.aerialReturn&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
       const helpers=[a,...(helper?[helper]:[])];
       const t={patient:patient.c.id,helpers:helpers.map(h=>h.c.id),mode:helper?'stretcher':'drag',elapsed:0,phase:'carry'};state.transports.push(t);
       for(const h of helpers){remember(h);h.job=null;h.path=null;takeToInfirmary(h.c,h===a);Object.assign(h.ui,{kind:'rescue',action:helper?'担架抬送伤员':'拖送伤员',reason:patient.c.name+' → 医务舱',targetId:patient.c.id,working:true});}
@@ -366,9 +378,17 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
       return;
     }
     now+=dt;
+    // Checkpoints store the injury on the task, not the dispatcher.
+    for(const a of agents)if(a.ui.dive&&a.where!==a.ui.dive.where){
+      a.where=a.ui.dive.where;a.cause='潜水遇险，等待船医救治';
+    }
     for(const t of [...state.transports]){
-      const patient=agents.find(a=>a.c.id===t.patient),helpers=t.helpers.map(id=>agents.find(a=>a.c.id===id));
-      if(!state.enabled||helpers.some(h=>h.ui.injured)){state.transports.splice(state.transports.indexOf(t),1);for(const h of helpers)if(!h.ui.injured)resume(h);continue;}
+      const patient=t.patient===6||t.patient===7?dive.patient:agents.find(a=>a.c.id===t.patient),helpers=t.helpers.map(id=>agents.find(a=>a.c.id===id));
+      if(!state.enabled||!patient?.ui?.injured||helpers.some(h=>h.ui.injured||h.c.dead||h.c.ashore)){
+        state.transports.splice(state.transports.indexOf(t),1);
+        for(const h of helpers)if(!h.ui.injured&&!h.c.dead&&!h.c.ashore)resume(h);
+        continue;
+      }
       const lead=helpers[0].c;
       if(t.phase==='carry'){
         // Docking clears walking orders but must not strand an active carry.
@@ -383,8 +403,27 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
           Object.assign(patient.where,point(lead),{y:lead.y});
           t.phase='treat';t.elapsed=0;
         }
-      }else{t.elapsed+=dt;patient.ui.reason='医务舱包扎';if(t.elapsed>=6){if(!pay('rum',-1,'伤员包扎')){patient.ui.reason='缺少治疗用酒';continue;}patient.ui.injured=false;delete patient.ui.transport;patient.burn=patient.soak=0;patient.grace=now+5;state.transports.splice(state.transports.indexOf(t),1);resume(patient);helpers.forEach(resume);}}
+      }else{
+        t.elapsed+=dt;
+        if(patient===dive.patient){
+          if(!dive.dress(t,lead.name))continue;
+          dive.clear();
+        }else{
+          if(patient.ui.dive){
+            if(!dive.dress(t,lead.name,patient.ui))continue;
+            delete patient.ui.dive;
+          }else{
+            patient.ui.reason='医务舱包扎';
+            if(t.elapsed<6)continue;
+            if(!pay('rum',-1,'伤员包扎')){patient.ui.reason='缺少治疗用酒';continue;}
+          }
+          patient.ui.injured=false;delete patient.ui.transport;
+          patient.burn=patient.soak=0;patient.grace=now+5;resume(patient);
+        }
+        state.transports.splice(state.transports.indexOf(t),1);helpers.forEach(resume);
+      }
     }
+    dive.update(dt);
     if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}
     const fires=damage.state.firePoints;
     for (const a of agents) if(!a.c.ashore)exposure(a,dt,fires,flood.water);
@@ -398,7 +437,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity) {
       else idle(a);
     }
   }
-  return {state,update,impact,wound,override,setEnabled,reset};
+  return {state,update,impact,wound,override,setEnabled,reset,dive};
 }
 const api={create};
 if (typeof module!=='undefined' && module.exports) module.exports=api;

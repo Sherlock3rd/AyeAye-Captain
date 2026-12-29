@@ -27,7 +27,7 @@ async function run(browser,touch){
  });
  const fit=async(width,height)=>{
   await p.setViewportSize({width,height});await p.waitForTimeout(140);
-  const controls=['#dive-air','#dive-pack','#dive-stick','#dive-collect','#dive-burst','#dive-return'];
+  const controls=['#dive-air','#dive-pack','#dive-stick','#dive-attack','#dive-burst','#dive-return'];
   const boxes=[];
   for(const id of controls){
    const rect=await p.locator(id).boundingBox();assert.ok(rect,id);
@@ -40,13 +40,15 @@ async function run(browser,touch){
  };
  try{
   await p.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
-  await p.waitForFunction(()=>window.DeckDemo);
+  await p.waitForFunction(()=>window.DeckDemo,null,{timeout:120000});
   await p.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
   if(!touch){
    await p.evaluate(()=>{
     const d=DeckDemo;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';
     d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;
-    d.advance(15);d.shore.recall();d.advance(90);
+    d.advance(15);d.shore.go('board');d.advance(35);
+    if(!d.ports.expeditions.accept('wreck-1')||!d.ports.expeditions.accept('harvest-1'))throw Error('missing dive commissions');
+    d.portView.panel.close();d.shore.recall();d.advance(90);
    });
    await press('#map-open');await press('[data-route="wreck-1"]');
    await go(112);
@@ -62,7 +64,7 @@ async function run(browser,touch){
   assert.ok(first.anchored&&first.loaded&&first.mate);
   assert.deepEqual(first.divers,first.ids);
   assert.equal(await p.locator('#dive-hud .dive-pixel').count(),6);
-  assert.equal(first.phase,'swim');assert.equal(first.items.length,touch?22:12);
+  assert.equal(first.phase,'swim');assert.equal(first.items.length,touch?34:24);
   assert.equal(first.order,'follow');assert.ok(first.air<=55&&first.air>45);
   assert.ok(!await p.locator('#bottom-nav').isVisible()&&!await p.locator('#battle').isVisible());
   await screenshot('start');
@@ -75,27 +77,27 @@ async function run(browser,touch){
     return [(q.x-c.x)*c.scale,(q.y-c.y)*c.scale];
    });
    await p.touchscreen.tap(...xy);await go(.1);
-   assert.equal((await state()).order,'collect');
+   assert.equal((await state()).order,'follow');assert.equal((await state()).bag.length,0);
    for(const [width,height]of [[320,568],[844,390],[390,844]])await fit(width,height);
+   const pad=await p.locator('#dive-stick').boundingBox(),touchPad=await p.context().newCDPSession(p);
+   const x=pad.x+pad.width*.5,y=pad.y+pad.height*.5;
+   for(const [type,dy] of [['touchStart',0],['touchMove',35]]){
+    await touchPad.send('Input.dispatchTouchEvent',{type,touchPoints:[{x,y:y+dy,id:1}]});
+   }
+   await go(.84);
+   await touchPad.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await go(1.44);
   }else{
-   await p.keyboard.press('e');await go(.1);assert.equal((await state()).order,'approach');
-   await go(4.3);assert.equal((await state()).area,'cabin');
-   assert.equal((await state()).bag.length,0);
-   await p.keyboard.press('2');await go(.2);await screenshot('captain');
-   assert.equal(await p.locator('[data-room="captain"]').getAttribute('aria-pressed'),'true');
-   const xy=await p.evaluate(()=>{
-    const d=DeckDemo.dive,q=d.state.nodes.find(n=>n.id===6),c=d.scene.camera;
-    return [(q.x-c.x)*c.scale,(q.y-c.y)*c.scale];
-   });
-   await p.mouse.click(...xy);
+   await p.keyboard.press('e');await go(.2);
+   const ordered=await state();assert.equal(ordered.order,'collect');
+   await p.keyboard.press('q');await go(.1);assert.equal((await state()).order,'follow');
+   assert.equal(await p.locator('[data-room],#dive-collect').count(),0);
+   await p.evaluate(require('./dive-actions.cjs'),{seconds:25,aim:{id:6}});
+   assert.equal((await state()).area,'sea');await screenshot('captain');
   }
-  await go(7);const haul=await state();
-  if(touch)assert.ok(haul.crew>0&&haul.found>0,'both divers collected');
-  else{
-   assert.deepEqual(haul.bag.map(n=>n.key),['watch']);
-   await p.keyboard.press('Escape');await go(.1);
-   assert.equal((await state()).area,'sea');assert.equal((await state()).phase,'swim');
-  }
+  const haul=await state();
+  if(touch)assert.ok(haul.bag.some(n=>n.id===0));
+  else assert.ok(haul.bag.some(n=>n.key==='watch'));
   assert.equal(haul.sea,first.sea);assert.equal(haul.age,first.age);
   assert.deepEqual(haul.inventory,first.inventory);assert.equal(haul.bank,first.bank);
   assert.equal(haul.bag.length,new Set(haul.bag.map(q=>q.id)).size);
@@ -118,10 +120,16 @@ async function run(browser,touch){
   }
   const done=await state();
   assert.equal(done.phase,'summary');assert.equal(done.emergency,touch);
-  assert.equal(done.sea,first.sea);assert.ok(done.elapsed<=55);
-  assert.equal(done.report.lost,touch?Math.floor(done.bag.length/2):0);
-  assert.equal(done.report.stored.length,done.bag.length-done.report.lost);
-  assert.ok(done.report.stored.length);const bag=done.report.stored;
+  assert.equal(done.sea,first.sea);
+  // The depletion frame advances elapsed time by a complete physics tick.
+  // The actual breath spent in that tick is capped at the remaining supply.
+  assert.ok(done.elapsed<=55+1/60);
+  if(touch)assert.equal(done.air,0);
+  assert.equal(done.report.lost,touch?done.found+done.crew:0);
+  assert.equal(done.report.stored.length,done.bag.length);
+  if(touch)assert.ok(done.report.lost>=1&&done.bag.length===0);
+  else assert.ok(done.report.stored.length);
+  const bag=done.report.stored;
   for(const key of new Set(bag.map(q=>q.key))){
    const diff=key==='gold'?done.bank-first.bank:done.inventory[key]-first.inventory[key];
    assert.equal(diff,bag.filter(q=>q.key===key).reduce((a,b)=>a+b.n,0),key);
@@ -131,6 +139,11 @@ async function run(browser,touch){
   assert.ok(!await p.locator('#dive-layer').isVisible());
   assert.ok(await p.locator('#bottom-nav').isVisible());
   assert.equal((await state()).serial,before.serial);
+  if(touch){
+   assert.ok(await p.evaluate(()=>DeckDemo.rescue.tasks[6].injured));
+   assert.ok(await p.locator('#dive-launch').isDisabled());
+   await go(40);assert.ok(await p.evaluate(()=>!DeckDemo.rescue.tasks[6].injured));
+  }
   await press('#dive-launch');await press('#dive-confirm');await go(2.3);const again=await state();
   assert.equal(again.phase,'swim');assert.equal(again.items.length,first.items.length-bag.length);
   assert.ok(bag.every(q=>!again.items.includes(q.id)));

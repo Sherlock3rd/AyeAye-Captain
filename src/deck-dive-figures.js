@@ -15,6 +15,7 @@ function swimmer(parent,id){
  for(const [key,vox]of Object.entries(blocks)){
   const pivot=key==='head'?11.3:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
   const m=parts[key]=group(rig);m.position.y=pivot;
+  m.name=key;
   batch(m,p=>{for(const [x,z,y,...size]of vox)p(x,z,y-pivot,...size);});
  }
  // Canvas collecting bag secured by a leather belt, knife in a brass sheath.
@@ -30,6 +31,17 @@ function swimmer(parent,id){
   tails.push(flag);
  }
  const hand=parts.armL,tool=group(hand);
+ const sabre=group(hand);
+ if(sabre)batch(sabre,p=>{
+  p(-4.35,1,-4.65,1.25,5,1.2,old);
+  p(-4.35,3.3,-6.1,1.85,1.15,4.1,gold);
+  p(-4.35,1,-6.6,1.4,4.7,.85,brass);
+  for(let j=0;j<14;j++){
+   const y=-5.15+max(0,j-7)**2*.066;
+   p(-4.35,4.4+j,y,1.2,1.35,j>11?1.1:2.2,'#94c8cb');
+   p(-4.35,4.4+j,y-.2,1.5,1.52,.76,'#f9fff0');
+  }
+ });
  batch(tool,p=>{
   p(-4.35,1.35,-4.8,1.25,3.5,1.2,old);p(-4.35,3.1,-4.9,2.1,.8,1.65,brass);
   p(-4.35,5.7,-4.75,.84,4.6,1.2,'#b8c4bf');p(-4.35,6.4,-4.1,.93,4.2,.5,'#ffedc3');
@@ -62,12 +74,68 @@ function swimmer(parent,id){
    if(j%2)p.line([-4,12+4*sin(a),-5+4*cos(a)],[-8,12,-7],.55,'#91e1d5');
   }
  });
- function pose(p,t,slot=0,turn=0){
+ // The mesh pivots are on the body's centreline. Restore the offset of
+ // each joint after rotating it so a limp arm stays at its own shoulder.
+ function hinge(part,x,y,angle,roll){
+  part.rotation.set(angle,0,roll);
+  part.position.set(-x,0,0).applyQuaternion(part.quaternion);
+  part.position.x+=x;part.position.y+=y;
+ }
+ function rescuePose(adrift,age,turn){
+  const free=1-turn,sway=sin(age*1.83),stroke=sin(age*8.6);
+  const roll=min(1,age/.42);
+  if(adrift){
+   // Head left, face up, in the same orientation as the deck sling.
+   // Float independently of the last swimming direction or weapon swing.
+   root.rotation.set(-.31*turn,0,1.54+free*(-.33*(1-roll)+.092*sway));
+   rig.rotation.set(-.14*free,(.63+.25*roll+.05*sway)*free,0);
+   parts.head.rotation.set(-.33*free,0,(.19+.035*sway)*free);
+  }else{
+   // Swim on the casualty's left, one hand forward and legs scissoring.
+   root.rotation.set(0,0,(-.76+.075*stroke)*free);
+   rig.rotation.set(-.08*free,(.92+.09*stroke)*free+(PI+.22)*turn,0);
+   parts.head.rotation.set(-.26*free,0,.49*free);
+  }
+  for(const n of [-1,1]){
+   const hand=n>0?'armR':'armL',foot=n>0?'legR':'legL';
+   const arm=parts[hand],leg=parts[foot];
+   const x=blocks[hand][0][0],hip=blocks[foot][0][0];
+   arm.scale.y=1;
+   if(adrift){
+    const wave=sin(age*1.69+.8*n);
+    hinge(arm,x,10,(.32+.14*n+.1*wave)*free+(n<0?-.3:.16)*turn,
+     (-1.25-.37*n+.14*wave)*free);
+    hinge(leg,hip,6,(.23*n+.07*sway)*free+(n<0?.18:-.14)*turn,
+     (-.46-.14*n+.055*wave)*free);
+   }else{
+    hinge(arm,x,10,(n>0?-2.06+.08*stroke:-1.46+.93*stroke)*free-2.18*turn,
+     n*((.29+.09*stroke)*free+.23*turn));
+    hinge(leg,hip,6,(.24+n*.71*stroke)*free-.24*turn,n*(.19*free+.085*turn));
+   }
+  }
+  tails.forEach((a,i)=>a.rotation.set(.52+.12*sin(age*1.9+i),0,.08*sway));
+ }
+ function pose(p,t,slot=0,turn=0,rescueAge=null){
+  const items=p.gear.items;
+  tanks.visible=items.includes('tank');valve.visible=items.includes('valve');
+  flippers.visible=right.visible=items.includes('fins');
+  if(rescueAge!=null){
+   if(sabre)sabre.visible=false;
+   tool.visible=pick.visible=net.visible=false;
+   rescuePose(p.adrift,rescueAge,turn);
+   return;
+  }
   const phase=t*(p.dash>0?16:p.working?7:5.2)+slot*2.1;
   const kick=sin(phase*1.48),reach=cos(phase),dir=p.dir;
   const moving=min(1,Math.hypot(p.vx,p.vy)/130);
   const tilt=p.working?.69:.99+moving*.26+.06*sin(phase)+max(-1.30,min(1.32,p.pitch))*.88;
-  root.rotation.z=-dir*tilt*(1-turn);
+  root.rotation.set(0,0,-dir*tilt*(1-turn));
+  const cut=sabre&&p.swing>0&&!turn;
+  const recoil=p.hurt>.5&&p.dash>0?min(1,p.dash*7):0;
+  const sweep=cut?cos(PI*p.swing/DeckDiveCombat.swingTime):0;
+  if(cut)root.rotation.z=-dir*1.04-Math.atan2(sin(p.swingAngle),abs(cos(p.swingAngle)));
+  else root.rotation.z+=dir*recoil*.78;
+  if(sabre)sabre.visible=!!cut;
   rig.rotation.y=dir*(.56+.22*moving+.056*reach)*(1-turn)+(dir*PI+(slot ? .22 : -.44))*turn;
   rig.rotation.x=-.09+.065*kick;
   parts.head.rotation.z=dir*(.42+.22*moving)*(1-turn);
@@ -79,15 +147,16 @@ function swimmer(parent,id){
    arm.rotation.z=n*(.41+.26*sin(phase+.82*n));
    arm.scale.y=p.working?1.09:1.15+.12*n*reach;
    arm.rotation.y=n*.1;
+   if(cut&&n<0){
+    arm.rotation.x=-1.49+.93*sweep;arm.rotation.z=-.27;arm.scale.y=1.21;
+   }else if(recoil)arm.rotation.x+=recoil*1.05;
    leg.rotation.x=n*(.19+.45*moving)*kick+(p.working?.55:.15);
    leg.rotation.z=n*(.16+.05*reach);
+   arm.position.set(0,10,0);leg.position.set(0,6,0);
   }
   tails.forEach((a,i)=>{a.rotation.x=.45+.3*sin(phase*.6+i*1.4);a.rotation.z=.1+.13*kick;});
-  const items=p.gear.items;
-  tanks.visible=items.includes('tank');valve.visible=items.includes('valve');
-  flippers.visible=right.visible=items.includes('fins');
   pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
-  tool.visible=p.working&&!pick.visible&&!net.visible;
+  tool.visible=!cut&&p.working&&!pick.visible&&!net.visible;
  }
  // Keep the tricorn and the red sash readable against stained wood.
  root.traverse(m=>{if(m.instanceColor)for(let i=0;i<m.instanceColor.array.length;i++)m.instanceColor.array[i]*=1.45;});

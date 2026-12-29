@@ -65,7 +65,9 @@ test('a variable number of stops sits on both sides of each fairway, clear of la
   }
   assert.deepEqual(sides,new Set([-1,1]),e.id);
   for(const back of [false,true]){
-   const {r,aim,move}=fixture();
+   const {r,aim,move,ports}=fixture();
+   const signed=new Set(visits.filter(A.divable).map(p=>p.id));
+   ports.expeditions={pending:id=>signed.has(id)};
    const [a,b]=back?[to,from]:[from,to];
    r.state.path=back?[b.id,a.id]:[a.id];r.state.stage=a.stage;
    move(a);
@@ -182,6 +184,26 @@ test('unmet contract patrols no longer occupy slots after reaching the destinati
  ports.state.docked='b';r.update();
  assert.equal(guard.status,'resolved');
 });
+test('the first dive uses a temporary, collision-free stop before the fishery; an empty dive cannot unlock fishing',()=>{
+ const {r,missions,aim,move}=fixture(['fish']);
+ const p=A.firstDive,e=A.links[0];
+ assert.equal(A.siteById(p.id),p);assert.equal(A.sourceOf(p.id),e);
+ assert.ok(!A.sites.includes(p));assert.ok(!r.stops(e).includes(p));
+ assert.equal(r.firstSalvage(),null);assert.ok(!r.charted(p));assert.ok(!r.commit(p));
+ assert.ok(A.along(p,e.from,e.to)<A.along(W.targets.fish,e.from,e.to));
+ for(const q of [...e.sites,...A.currents,...W.obstacles()])assert.ok(W.dist(p,q)>p.r+q.r,q.name||q.id);
+ missions[0].firstSalvage=true;
+ assert.equal(r.firstSalvage(),'pending');assert.ok(r.charted(p));assert.ok(r.stops(e).includes(p));
+ assert.deepEqual(r.choices(),[p]);assert.match(r.restriction(W.targets.fish),/先去银鳞浅滩/);
+ aim(p);move(p);assert.equal(r.siteHere(),p);assert.ok(r.pending());
+ r.state.salvage[p.id]=[];r.state.salvage['harvest-0']=[0];
+ assert.deepEqual(r.choices(),[p]);assert.equal(r.firstSalvage(),'pending');
+ r.state.salvage[p.id]=[1];assert.equal(r.firstSalvage(),'done','the companion’s jade is enough');
+ assert.ok(!r.charted(p));assert.ok(!r.stops(e).includes(p));assert.equal(r.siteHere(),null);
+ assert.equal(r.commit(p),false);assert.deepEqual(r.choices(),[W.targets.fish]);
+ aim(W.targets.fish);move(W.targets.fish);assert.equal(r.siteHere().id,'fishing');
+ assert.equal(r.state.leg.serial,1);missions[0].ready=true;assert.deepEqual(r.choices(),[W.ports[1]]);
+});
 test('fish to port is one course with a through-strait, not a gate waypoint',()=>{
  const {r,ports,missions,aim,move,events}=fixture(['fish']);
  assert.deepEqual(r.choices(),[W.targets.fish]);aim(W.targets.fish);move(W.targets.fish);
@@ -204,9 +226,11 @@ test('parallel fish and pirate jobs use their actual sites regardless of accepta
  }
 });
 test('optional dive stops keep their destination and the same encounter roll',()=>{
- let draws=0;const {r,move,aim}=fixture([],()=>{draws++;return .08});
+ let draws=0;const {r,move,aim,ports}=fixture([],()=>{draws++;return .08});
  const route=A.links[1];
  const stops=route.sites.filter(p=>p.kind!=='strait').sort((a,b)=>A.along(a,route.from,route.to)-A.along(b,route.from,route.to));
+ const signed=new Set(stops.filter(A.divable).map(p=>p.id));
+ ports.expeditions={pending:id=>signed.has(id)};
  for(const p of stops){aim(p);move(p);assert.equal(r.siteHere().id,p.id);assert.equal(r.state.leg.serial,1);assert.equal(r.goal(),route.to);}
  assert.equal(draws,0);assert.equal(r.state.leg.kraken,false);
  aim(route.to);move(route.to);

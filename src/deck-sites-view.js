@@ -199,7 +199,7 @@ window.DeckSitesView=function(scene,motion,journal){
   if(e){
    const from=journal.passage.current(),to=journal.passage.goal();
    const a=Math.atan2(to.east-from.east,to.north-from.north);
-   for(const p of e.sites){
+   for(const p of journal.passage.stops(e)){
     if(p.kind==='hunt'||W.dist(p,s)>4200)continue;
     // Keep the two beacons outside the marked water and all three lanes.
     show(surfacePoint(p,a),e.zone&&p.kind==='strait'?'shoal':p.kind,a);

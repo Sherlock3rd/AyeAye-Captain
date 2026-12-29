@@ -2,6 +2,7 @@
    island. Fisheries, diving buoys and straits belong to edges, never to stages. */
 (function(root){
 'use strict';
+const First=root.DeckDiveFirst||(typeof require==='function'&&require('./deck-dive-first.js'));
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const {project,lane:world,waypoints:nodes}=W;
 const Fairway=root.DeckFairway||(typeof require==='function'&&require('./deck-fairway.js'));
@@ -185,6 +186,10 @@ sources.set(zone.id,haunted);
 const sourceOf=id=>sources.get(id);
 const marks=new Map(sites.map(s=>[s.id,s]));
 marks.set(zone.id,zone);
+// A one-off lead, outside the permanent survey catalogue and scene lab.
+const firstDive={id:'first-salvage',kind:'harvest',name:'银鳞浅滩',r:620,...point(links[0].from,W.targets.fish,.63)};
+const firstStops=[firstDive,...links[0].sites];
+sources.set(firstDive.id,links[0]);marks.set(firstDive.id,firstDive);
 const siteById=id=>marks.get(id);
 const previousRoute=id=>links[siteById(id)?.survey]||sourceOf(id);
 function forecast(a,b,time=0,course=null){
@@ -268,8 +273,22 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   Object.assign(state,initial());
   if(port==='b'){state.path.push('b');state.stage=1;state.visits.b=true;}
  }
+ // Only the commissioned journey carries this lead. Older saves and repeat
+ // fishing contracts continue to use the direct route to the fishery.
+ function firstSalvage(){
+  if(!ports.contracts().some(m=>m.id==='fish'&&m.status==='active'&&m.firstSalvage))return null;
+  return state.salvage[firstDive.id]?.some(First.valid)?'done':'pending';
+ }
+ const stops=e=>e===links[0]&&firstSalvage()==='pending'?firstStops:e.sites;
+ // Signed surveys stay on the chart until all requested goods are aboard.
+ // Unsigned permanent sites can still be encountered by sailing past them.
+ function charted(p){
+  if(p?.id===firstDive.id)return firstSalvage()==='pending';
+  return !divable(p)||!!ports.expeditions?.pending(p.id);
+ }
  function required(){
   if(current()?.id!=='a')return null;
+  if(firstSalvage()==='pending')return firstDive;
   const wait=id=>ports.contracts().some(m=>m.status==='active'&&m.id===id&&!ports.ready(id));
   return wait('fish')?W.targets.fish:wait('pirates')?W.targets.pirate:null;
  }
@@ -288,6 +307,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   const lock=required();
   // Ordinary port contracts still lead straight from fishing to Iron Bay.
   // An explicitly accepted survey on the way may be visited en route.
+  if(lock===firstDive)return [lock];
   if(lock){
    const before=links[0].sites.filter(p=>p!==lock&&p.id!==state.stop&&ports.expeditions?.pending(p.id)&&
     along(p,current(),links[0].to)<along(lock,current(),links[0].to));
@@ -298,6 +318,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   for(const e of options){
    if(e.zone&&!state.leg?.raid)points.push(e.zone);
    for(const p of e.sites){
+    if(!charted(p))continue;
     const needed=ports.expeditions?.pending(p.id);
     if(e===links[0]&&ports.contracts().length&&!needed)continue;
     if(p.kind==='strait'||p.kind==='hunt'||p.id===state.stop&&W.dist(motion.state,p)<p.r)continue;
@@ -317,6 +338,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   if(orders?.state?.anchor==='anchor')return '等船锚落定后再出发';
   const candidates=choices();
   if(candidates.some(n=>p.id===n.id&&W.dist(p,n)<1))return '';
+  if(required()===firstDive)return '先去银鳞浅滩带回任意一件收获，再去银鳞渔场钓鱼。';
   if(required())return '请先完成'+required().name+'的委托，或在日志放弃委托';
   if(p.kind==='strait')return '海峡在前往下一座岛时自动通过';
   return committed()?'漩涡海流阻断了航道，请沿当前航线航行':'请选择与当前岛屿相连的航点';
@@ -329,7 +351,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   }
  }
  function commit(p){
-  const e=available().find(e=>other(e).id===p.id||e.zone===p||e.sites.some(q=>q.id===p.id));
+  const e=available().find(e=>other(e).id===p.id||e.zone===p||stops(e).some(q=>q.id===p.id));
   if(!e)return false;
   if(e!==active()){
    retire();
@@ -447,7 +469,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   }
   if(ports.inBattle()||a.speed>=.7||a.vortex)return;
   // Let the pilot finish correcting an overshoot before dropping anchor.
-  const stop=e.sites.find(p=>p.kind!=='strait'&&W.dist(a,p)<p.r&&
+  const stop=stops(e).find(p=>p.kind!=='strait'&&W.dist(a,p)<p.r&&
    (!journal.state.target||journal.state.target.id===p.id&&W.dist(a,p)<=360));
   if(stop&&state.stop!==stop.id){
    state.stop=stop.id;
@@ -459,6 +481,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
  }
  function siteHere(){
   const site=siteById(state.stop);
+  if(site===firstDive&&!charted(site))return null;
   return site&&W.dist(motion.state,site)<site.r?site:null;
  }
  function restore(port){
@@ -469,8 +492,8 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   Object.assign(state,initial());
   if(port==='b')depart('b');
  }
- return {state,current,next,choices,required,remaining,itinerary,ahead,pending,contractRoute,restriction,update,west,title,depart,dockable,commit,active,goal,available,progress,siteHere,restore};
+ return {state,current,next,choices,firstSalvage,charted,stops,required,remaining,itinerary,ahead,pending,contractRoute,restriction,update,west,title,depart,dockable,commit,active,goal,available,progress,siteHere,restore};
 }
-const api={create,geography,previousRoute,previousStop,relocate,between,stages,nodes,sites,links,link,byId,sourceOf,siteById,divable,point,along,currents,project,world,radius,titles,extent,length,forecast,initial,haunted,zone};
+const api={create,firstDive,geography,previousRoute,previousStop,relocate,between,stages,nodes,sites,links,link,byId,sourceOf,siteById,divable,point,along,currents,project,world,radius,titles,extent,length,forecast,initial,haunted,zone};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPassage=api;
 })(typeof window==='undefined'?globalThis:window);

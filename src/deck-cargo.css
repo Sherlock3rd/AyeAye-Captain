@@ -94,9 +94,15 @@ body.captain-hud :is(dialog.cargo-window,dialog#port-panel[data-market],dialog#c
 #life-panel .hold-label h3{margin-right:auto}
 #life-panel .hold-label button{min-height:30px;font-size:12px;padding:4px 10px}
 .hold-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;background:#0c151d;border:1px solid #4b4e49;border-radius:2px;box-shadow:inset 0 2px 5px #050b10}
-#bin-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
-#bin-grid:not([data-bin=pantry]){grid-template-columns:repeat(4,minmax(0,1fr))}
-#bin-grid[data-bin=secret]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.crate-grid{
+ display:grid;position:relative;isolation:isolate;width:min(100%,calc(var(--cols) * 39px));
+ aspect-ratio:var(--cols)/var(--rows);margin:auto;user-select:none;
+ grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));
+ outline:1px solid #74644c;background:#101b24
+}
+.crate-grid .crate-piece{
+ grid-column:calc(var(--x) + 1) / span var(--w,1);grid-row:calc(var(--y) + 1) / span var(--h,1)
+}
 #life-panel .hold-cell{
  display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;
  min-height:0;aspect-ratio:1/1.08;gap:0;padding:3px 1px;min-width:0;width:100%;max-height:86px;
@@ -112,7 +118,7 @@ body.captain-hud :is(dialog.cargo-window,dialog#port-panel[data-market],dialog#c
 .hold-cell .cargo-pixel{width:min(84%,54px);height:auto;max-height:73%;filter:drop-shadow(1px 3px 0 #0b1219a6)}
 .hold-cell span{display:block;font-size:clamp(10px,.92vw,12px);line-height:16px;letter-spacing:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .hold-cell b{position:absolute;right:3px;bottom:19px;color:#fff3d2;font:bold 13px/1.05 Consolas,monospace;text-shadow:1px 1px #131113,1px -1px #131113,-1px 1px #131113,-1px -1px #131113,0 2px 2px #000;background:#11172099;padding:1px 3px;border-radius:2px}
-.hold-stack-actions,.hold-quantity{display:flex;align-items:center;gap:6px}
+.hold-stack-actions,.hold-item-size{display:flex;align-items:center;gap:6px}
 #life-panel #cargo-selected{padding-top:11px;border-top:1px solid #53605f;margin-top:12px}
 #life-panel .hold-hint,#life-panel #cargo-selected p,.hold-batch p{font-size:12px;line-height:1.6;color:var(--muted);margin:8px 2px}
 .hold-info{display:flex;align-items:center;gap:10px}
@@ -123,13 +129,9 @@ body.captain-hud :is(dialog.cargo-window,dialog#port-panel[data-market],dialog#c
 .hold-info button .cargo-pixel{width:23px}
 .hold-empty{text-align:center;padding:15px 0}
 .hold-empty .cargo-pixel{width:56px;margin:auto}
-.hold-stack-actions,.hold-quantity{flex-wrap:wrap;margin-top:10px}
-.hold-quantity{font-size:12px;color:#cbcebe}
-.hold-quantity>span{margin-right:auto}
-.hold-quantity>div,.trade-count>div{display:flex;gap:2px}
-#life-panel .hold-quantity button{padding:4px 6px;min-width:30px;font-size:12px}
-.hold-quantity input,.trade-count input{appearance:textfield;text-align:center;background:#101820;color:var(--vellum);width:44px;font:bold 15px Consolas,monospace;padding:3px;border:1px solid #4c5a5f;border-radius:2px}
-.hold-quantity input::-webkit-inner-spin-button,.trade-count input::-webkit-inner-spin-button{appearance:none}
+.hold-stack-actions,.hold-item-size{flex-wrap:wrap;margin-top:10px}
+.hold-item-size{font-size:12px;color:#cbcebe;justify-content:space-between}
+.hold-item-size strong{font-size:14px;color:#a5ebce}
 .hold-stack-actions button{flex:auto}
 .hold-drawer{position:absolute;inset:0;z-index:8;overflow:auto;background:#172630;padding:0 16px 12px}
 .hold-drawer .hold-label{position:sticky;top:0;background:#172630;padding:12px 0;border-bottom:1px solid #967647}
@@ -149,7 +151,7 @@ body.captain-hud :is(dialog.cargo-window,dialog#port-panel[data-market],dialog#c
 #life-panel .hold-strip{top:0}
 #life-panel .hold-foot{bottom:0}
 #life-panel .hold-drawer{position:fixed;inset:0;margin:auto;width:min(740px,95vw);height:min(540px,90dvh);border:2px solid #ab8654;box-shadow:0 0 0 100vmax #060f19ba}
-/* The hold is 40 x 20. Covered slots never get a second copy of the goods. */
+/* The hold is 25 x 16. Covered slots never get a second copy of the goods. */
 body.captain-hud dialog#life-panel.cargo-window{width:min(1320px,calc(100vw - 28px))!important}
 #life-panel .hold-mast{min-height:clamp(83px,12vh,123px);padding-block:10px}
 #life-panel .hold-strip{padding:7px 15px}
@@ -160,11 +162,11 @@ body.captain-hud dialog#life-panel.cargo-window{width:min(1320px,calc(100vw - 28
 #life-panel #cargo-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,30%,398px);gap:10px;margin:12px}
 #grid-scroll{position:relative;display:block;overflow:auto;scrollbar-width:thin;scrollbar-color:#bd935d #151d24;max-height:clamp(350px,51vh,460px);border:1px solid #776248;box-shadow:0 0 0 2px #0b1720;background:#101b24}
 #hold-grid{
- position:relative;display:grid;isolation:isolate;user-select:none;width:100%;aspect-ratio:2;
+ position:relative;display:grid;isolation:isolate;user-select:none;width:100%;aspect-ratio:var(--cols)/var(--rows);
  grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));
  background-color:#13202a;background-image:linear-gradient(#3b494f 1px,transparent 1px),linear-gradient(90deg,#3b494f 1px,transparent 1px),
  linear-gradient(#293640 1px,transparent 1px),linear-gradient(90deg,#293640 1px,transparent 1px);
- background-size:12.5% 25%,12.5% 25%,2.5% 5%,2.5% 5%;container-type:inline-size
+ background-size:20% 25%,20% 25%,4% 6.25%,4% 6.25%;container-type:inline-size
 }
 #grid-scroll.zoom #hold-grid{width:max(162%,1040px)}
 #life-panel #hold-grid .deck-square{
@@ -281,7 +283,6 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
  #life-panel #hold-interior .hold-label{gap:4px}
  #life-panel #hold-interior .hold-label button{padding-inline:6px}
  #life-panel #cargo-selected>p{font-size:12px;margin:6px 0}
- #life-panel .hold-quantity>span{font-size:11px}
  #grid-help{font-size:11px}
 }
 @media(max-width:1000px){
@@ -289,9 +290,7 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
  #life-panel .hold-label h3{font-size:15px;letter-spacing:0}
  #life-panel .hold-label{gap:6px;margin-bottom:5px;min-height:31px}
  #life-panel .hold-label button{padding:4px 6px}
- #life-panel .hold-quantity{gap:3px}
- #life-panel .hold-quantity button{padding:4px;min-width:26px}
- #life-panel .hold-quantity>div input{width:34px}
+ #life-panel .hold-item-size{gap:3px}
  #hold-open{min-height:388px}
 }
 @media(max-width:860px){
@@ -330,7 +329,7 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
  #life-panel #cargo-selected{padding-top:7px;margin-top:6px}
  #life-panel .hold-info>img{width:42px}
  #life-panel .hold-info h3{font-size:16px}
- #life-panel .hold-quantity,#life-panel .hold-stack-actions{margin-top:6px}
+ #life-panel .hold-item-size,#life-panel .hold-stack-actions{margin-top:6px}
  #life-panel .hold-label button{padding:4px 8px}
  #life-panel #hold-craft{min-width:47px}
  #life-panel .hold-drawer{padding:0 7px 6px}
@@ -343,7 +342,7 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
  #life-panel .hold-strip{flex-wrap:wrap;gap:4px;padding:5px 6px}
  #life-panel .hold-strip button{font-size:11px;padding:4px 5px}
  #life-panel #hold-risk{margin-right:auto}
- #life-panel .hold-quantity{gap:3px}
+ #life-panel .hold-item-size{gap:3px}
  #life-panel #grid-size{font-size:11px}
  #hold-tools button,#hold-tools #catch-book-open{font-size:11px}
  #grid-scroll.zoom #hold-grid{width:870px}
@@ -359,7 +358,6 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
  #life-panel .hold-stack-actions button{font-size:12px;padding-inline:5px}
  #life-panel #hold-open .hold-label{gap:4px}
  #life-panel #hold-open .hold-label button{padding:3px 6px}
- #life-panel .hold-quantity button{min-height:30px}
  #life-panel .hold-cell .cargo-pixel{height:68%}
  #life-panel .hold-label{gap:5px}
 }
@@ -368,7 +366,6 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
  #life-panel .hold-strip{gap:3px;padding:4px}
  #life-panel #grid-size{display:none}
  #life-panel .hold-frame{padding:5px}
- #life-panel .hold-quantity>span{flex-basis:100%}
  #life-panel .hold-cell{min-height:48px}
  #hold-tools #cleanliness{font-size:10px}
  #life-panel #hold-tools button{padding-inline:4px}
@@ -467,7 +464,11 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
 /* Only the copper chest supplies the chef. The pantry shortcut is also
    available to an older ship which has no space to deploy its new chest. */
 #life-panel #hold-grid .deck-square[data-item=galley]{background:radial-gradient(#7b4d31,#3d2926)!important;border-color:#c98857!important}
-#life-panel #bin-grid[data-bin=galley]{grid-template-columns:repeat(5,minmax(0,1fr))}
+#life-panel #bin-grid .hold-cell.crate-piece{aspect-ratio:auto;width:100%;height:100%;min-height:0;max-height:none;padding:1px}
+#life-panel #bin-grid .hold-cell.compact span{display:none}
+#life-panel #bin-grid .hold-cell.compact b{bottom:1px;right:1px;font-size:11px}
+#life-panel #bin-grid .hold-cell.compact .cargo-pixel{width:94%;height:94%;max-height:50px}
+#life-panel #bin-grid .hold-cell[hidden]{display:none}
 #life-panel .pantry-link{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #life-panel .pantry-link button{white-space:nowrap;color:var(--vellum)!important;min-height:26px;padding:3px 7px;font-size:12px}
 #galley-note{margin-top:8px;padding:7px 9px;background:#10242c;border-left:3px solid var(--sea);display:grid;gap:3px;font-size:12px;color:var(--muted)}
@@ -527,4 +528,24 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
  #life-panel #hold-clock{letter-spacing:0}
  #life-panel #cargo-endurance{min-width:67px;max-width:91px;white-space:pre-line;padding:2px 4px}
  #life-panel .hold-mast{gap:3px}
+}
+/* Mouse and touch use the same held-item sprite and the same grid target. */
+:is(#life-panel,#port-panel) :is([data-slot][data-item]:not([data-item=""]),[data-sale],[data-purchase],[data-stack] .cargo-pixel){
+ touch-action:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none
+}
+:is(#life-panel,#port-panel).item-dragging,:is(#life-panel,#port-panel).item-dragging *{cursor:grabbing!important;user-select:none}
+:is(#life-panel,#port-panel) .item-source{opacity:.29}
+:is(#life-panel,#port-panel) .item-in-hand{
+ position:fixed;z-index:999;display:grid;place-items:center;pointer-events:none;border:2px solid #91ebbb;
+ background:#38765bc4;box-shadow:0 3px 7px #020c12a6,inset 0 0 0 1px #142826;
+ overflow:hidden;box-sizing:border-box;border-radius:2px;min-width:0;min-height:0
+}
+:is(#life-panel,#port-panel) .item-in-hand.blocked{background:#853d35b8;border-color:#ff9575}
+:is(#life-panel,#port-panel) .item-in-hand.free{background:#152129b8;border-color:#dcc28e}
+:is(#life-panel,#port-panel) .item-in-hand[hidden]{display:none}
+:is(#life-panel,#port-panel) .item-in-hand img{position:absolute;width:94%;height:94%;object-fit:contain;filter:drop-shadow(1px 2px #0a1118)}
+@media(max-width:570px){
+ #hold-grid .deck-square[data-kind=box] span{font-size:9px;line-height:1;bottom:1px;letter-spacing:-.5px}
+ #hold-grid .deck-square[data-kind=box] b{display:none}
+ #hold-grid .deck-square[data-kind=box] img{height:calc(100% - 9px);margin-top:-8px}
 }

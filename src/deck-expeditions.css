@@ -9,14 +9,14 @@ body.captain-hud #expedition-board {
 body.captain-hud #expedition-board[open]{display:flex;flex-direction:column}
 #expedition-board::backdrop{background:#04151dd6}
 #expedition-board .survey-head{display:flex;gap:16px;align-items:center;padding:17px 22px 15px;background:#183843}
-#expedition-board .survey-icon,#port-expeditions .survey-icon{display:inline-block;width:38px;height:38px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+#expedition-board .survey-icon{display:inline-block;width:38px;height:38px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
 #expedition-board .survey-head h2{color:var(--gold);font-size:23px;letter-spacing:3px;margin:3px 0 0}
 #expedition-board .survey-head small{color:var(--chalk);font-size:13px}
 #survey-wallet{color:var(--gold);margin-left:auto;font-size:15px;white-space:nowrap}
 body #expedition-board button,body #boat-expeditions{border:1px solid #73948f;background:#1b404a;color:#f9e8bf;box-shadow:inset 0 -2px #0c232d;
  border-radius:4px;padding:8px 16px;min-height:40px;font-weight:bold;cursor:pointer;white-space:nowrap}
 #survey-routes{display:flex;overflow:auto;gap:6px;padding:7px 18px;background:#0e222b;flex-shrink:0}
-#survey-routes button:last-child{margin-left:auto;color:var(--gold)}
+#survey-routes [data-branch="pay"]{margin-left:auto;color:var(--gold)}
 body #survey-routes button[aria-pressed=true],body #expedition-board .survey-act button:enabled,body #boat-expeditions{
  background:#ecc074;color:#382417;border-color:#ffdc8a;box-shadow:inset 0 2px #ffe7aa,inset 0 -3px #a25c30}
 body #expedition-board button:enabled:hover,body #boat-expeditions:hover{filter:brightness(1.15)}
@@ -42,10 +42,14 @@ body #expedition-board button:enabled:hover,body #boat-expeditions:hover{filter:
 body #expedition-board .survey-act button{border-color:#946036}
 body #expedition-board .survey-act button:disabled{opacity:1;background:#675846;color:#ffedc2;cursor:default}
 body #expedition-board #survey-feedback{position:static;padding:11px 18px;background:#173940;line-height:1.6;font-size:13px;color:#ffe8b1}
-body.captain-hud #port-panel #port-expeditions{grid-column:1/-1;display:flex;gap:10px;align-items:center;text-align:left;
- width:100%;padding:10px 15px;color:#ffe0a0;margin:4px 0;background:#164648;border:1px solid #b69563;border-radius:6px}
-#port-expeditions small{line-height:1.45;color:#d5e5d3}
-#port-expeditions span{white-space:nowrap;font-weight:bold}#port-expeditions b{margin-left:auto;font-size:23px}
+#survey-list:empty,#survey-contracts:empty{display:none}
+#survey-contracts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:8px;padding:6px 18px 14px}
+#survey-contracts .contract-note{grid-column:1/-1;padding-block:10px}
+#survey-contracts .port-card{min-width:0}
+#survey-contracts .port-card p{margin:4px 0}
+body #expedition-board #survey-contracts button{padding-inline:10px;white-space:normal}
+body #expedition-board #survey-contracts :is([id^=accept-],[id^=port-deliver]):enabled{background:#ecc074;border-color:#ffdc8a;color:#382417}
+body #expedition-board #survey-route-note .survey-jump{margin-left:12px;min-height:32px;padding:4px 10px;color:var(--gold);font-size:inherit}
 #anchorage-actions.trading{position:fixed;z-index:6;left:50%;top:80px;transform:translateX(-50%);display:flex;justify-content:center;gap:6px}
 #anchorage-actions.trading #harbor-badge,#anchorage-actions.trading #boat-expeditions{position:static;max-width:none;transform:none;inset:auto;font-size:13px;padding:7px 15px;border-radius:5px;min-height:38px}
 #boat-expeditions[hidden],body:is(.in-harbor,.fishing-mode,[data-diving],[data-duel],[data-clash],[data-kraken]) #boat-expeditions{display:none!important}
@@ -60,7 +64,8 @@ body.captain-hud #port-panel #port-expeditions{grid-column:1/-1;display:flex;gap
  #survey-routes{padding:5px 7px}
  #survey-route-note{font-size:11px;padding:6px 10px 3px}
  #survey-route-note span{margin-left:0;display:block}
- #survey-list{padding:4px 6px 9px;gap:5px}
+ #survey-list,#survey-contracts{padding:4px 6px 9px;gap:5px}
+ body #expedition-board #survey-route-note .survey-jump{float:right;margin:-31px 0 0 4px}
  #survey-list .survey-row{grid-template-columns:minmax(0,1fr) 80px;gap:7px;padding:12px}
  #survey-list .survey-glyph{display:none}
  #survey-list .survey-text h3{font-size:14px;line-height:1.4}
