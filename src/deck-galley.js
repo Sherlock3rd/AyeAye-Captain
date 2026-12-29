@@ -73,11 +73,13 @@ window.DeckGalley=function({fte,motion,ports,damage,monitor,living,orders,kraken
   if(state.phase==='waiting'){
    if(fte.state.galleyDone){state.phase='done';return;}
    if(!sailing()||fte.state.stage==='off'&&sandbox)return;
-   // Count actual travel even while an inventory, a meeting or another
-   // activity owns the screen. Once due, keep the alarm queued at a stop.
-   if(!s.anchored&&s.speed>=.7)state.elapsed=Math.min(alarmAt,state.elapsed+dt);
-   if(state.elapsed<alarmAt-1e-6)return;
    const meeting=living.routine.state.meeting;
+   // A timed-out departure vote hands off to the fire lesson even at anchor.
+   // Assembly and travel overlap, so credit the longer interval only once.
+   const timedOut=meeting.kind==='departure'&&meeting.phase==='done'&&meeting.remaining===0&&!meeting.eventResult;
+   if(timedOut)state.elapsed=Math.max(state.elapsed,meeting.elapsed||0);
+   if(timedOut||(!s.anchored&&s.speed>=.7))state.elapsed=Math.min(alarmAt,state.elapsed+dt);
+   if(state.elapsed<alarmAt-1e-6)return;
    if(meeting.phase==='open')return;
    if(meeting.phase==='done'&&$('morning-dialogue')?.open)living.routine.foldMeeting();
    if(busy())return;

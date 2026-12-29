@@ -826,7 +826,8 @@ function simulate(step){
     voyage.update(step);
     encounterLesson.tick();
     living.update(step);pets.update(step,{danger:combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet,speak:talk.speak});
-    journal.update();ports.update();fishMission.tick(step);galley.tick(step);dive.tick();
+    // A queued kitchen alarm gets the first free frame after the departure vote.
+    journal.update();ports.update();galley.tick(step);fishMission.tick(step);dive.tick();
     if(ports.state.phase==='sailing')dolphins.tick(step,s);
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,
       !orders.state.battle&&!duel.all.some(q=>q.state.active&&!q.state.result)&&ports.state.phase==='sailing');
