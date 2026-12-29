@@ -15,9 +15,12 @@ const sections=[
   ['delivery','到港交付','结算已完成委托','gold']
  ]],
  ['探索与采集',[
-  ['wreck','沉船探险','搜寻断桅与船舱','watch'],
-  ['ruin','遗迹探险','水下石拱与钟楼','ring'],
-  ['harvest','潜水采集','珊瑚礁与贝床','pearl'],
+  ['wreck','沉船搜舱','进入船舱搜寻物品','watch'],
+  ['ruin','遗迹解谜','破解水下机关','ring'],
+  ['outfit','下潜整备','选择副手与两套装备','hudCrew'],
+  ['harvest','潜水采集','靠近贝床自动采集','pearl'],
+  ['trench','夜光海沟','深潜、洋流与气泡补氧','jade'],
+  ['outfitter','潜水装备铺','集市买卖与库存','gold'],
   ['fish','渔场钓鱼','跃鱼和船员垂钓','raw'],
   ['shark','鲨鱼突袭','侧移或冲刺闪避','ruby'],
   ['breath','屏息告急','紧急上浮与损失','kit'],
@@ -51,7 +54,9 @@ function plan(){
  const e=markedRoute||routes.find(q=>q.id===query.get('leg'))||routes[0];
  const to=other(e,from);
  const path=e.to===from?[...trail(to),from.id]:trail(from);
- const kind=['shark','breath','ladder'].includes(scenario)?'wreck':scenario;
+ // Practice the shared hazards and ascent in open water. No cabin or
+ // mechanism should have to be completed to set up a recovery drill.
+ const kind=['shark','breath','ladder','outfit','trench'].includes(scenario)?'harvest':scenario;
  const site=e.sites.find(p=>p.kind===kind);
  return {from,to,e,path,site};
 }
@@ -100,7 +105,8 @@ function mount({clear}){
    for(const p of e.sites){
     const q=DeckExpeditions.get(p.id);
     if(!q&&p.kind!=='strait')continue;
-    const words=[p.name,p.id,start.name,end.name,q?.label,q?.title,q?.client,q?.objective].filter(Boolean);
+    const activity=A.divable(p)?cards.get(p.kind)[1]:q?.label||'经过海峡';
+    const words=[p.name,p.id,start.name,end.name,activity,q?.label,q?.title,q?.client,q?.objective].filter(Boolean);
     if(!words.some(v=>v.includes(text)))continue;
     const row=document.createElement('div');row.dataset.place=p.id;
     function action(key,label){
@@ -112,7 +118,7 @@ function mount({clear}){
     }
     const site=action(p.kind,p.name+(q?' · '+q.title:''));
     const detail=document.createElement('small');
-    detail.textContent=start.name+' → '+end.name+' · '+(q?q.label:'经过海峡');
+    detail.textContent=start.name+' → '+end.name+' · '+activity;
     site.append(detail);
     if(q){action('office','接单');action('delivery','交付');}
     hits.append(row);
@@ -157,9 +163,10 @@ function mount({clear}){
   current=key;mark=id;lab.classList.add('playing');
   const e=A.link(to.value),origin=A.byId(from.value),dest=other(e,origin);
   const url=new URL(location.href);url.hash='';url.search='sandbox=1&seed=171';
+  if(query.has('v'))url.searchParams.set('v',query.get('v'));
   url.searchParams.set('scene',key);url.searchParams.set('origin',origin.id);url.searchParams.set('leg',e.id);
   if(key==='kraken')url.searchParams.set('kraken','6');
-  const stop=e.sites.find(p=>p.id===id);
+  const stop=e.sites.find(p=>p.kind===key&&A.divable(p))||e.sites.find(p=>p.id===id);
   if(stop)url.searchParams.set('place',stop.id);
   title.textContent=cards.get(key)[1]+' · '+(stop?stop.name:origin.name+' → '+dest.name);
   const frame=document.createElement('iframe');frame.title=title.textContent;
@@ -204,7 +211,8 @@ function start(d,battle,voyage){
  if(!cards.has(scenario))return;
  const {from,to,e,path,site}=plan(),r=d.journal.passage,s=d.sailing,ps=d.ports.state;
  const {bearing}=DeckJournal,heading=bearing(from,to);
- const office=scenario==='office'||scenario==='delivery',chart=scenario==='chart';
+ const outfitter=scenario==='outfitter';
+ const office=scenario==='office'||scenario==='delivery'||outfitter,chart=scenario==='chart';
  const port=scenario==='delivery'?to:from;
  if(port===to){if(e.from===from)path.push(to.id);else path.pop();}
  Object.assign(r.state,{path,stage:port.stage,visits:Object.fromEntries(path.map(id=>[id,true]))});
@@ -222,6 +230,12 @@ function start(d,battle,voyage){
   if(!q)return;
   r.state.jobs[p.id]={from:from.id,caught:complete&&p.kind==='fish'?q.need:0,paid:0,serial:d.life.catchSerial||0};
   if(complete&&A.divable(p))r.state.salvage[p.id]=q.targets.slice(0,q.need);
+ }
+ if(outfitter){
+  if(moored){d.advance(10);d.shore.go('market');d.advance(45);}
+  ps.gold=1200;
+  if(d.portView.openMarket())$('store-diving').click();
+  return;
  }
  if(office){
   const selected=e.sites.find(p=>p.id===query.get('place')&&DeckExpeditions.get(p.id));
@@ -254,15 +268,25 @@ function start(d,battle,voyage){
  if(scenario!=='route'){leg.spawned=e.enemies;leg.kraken=false;}
  if(stop){
   r.update();d.advance(.12);
-  if(['shark','breath','ladder'].includes(scenario)&&d.dive.launch()){
-   const v=d.dive.state;d.advance(2.12);
-   if(scenario==='shark'){
+  if(scenario==='outfit'||scenario==='trench'){
+   const gear=d.ports.diveGear.locker();
+   for(const q of DeckDiveGear.catalogue)gear.owned[q.id]=2;
+   if(scenario==='outfit'){d.dive.launch();return;}
+   gear.captain=['tank','fins','knife'];gear.crew=['valve','net','pick'];
+  }
+  if(diving&&d.dive.launch(true)){
+   // Start each site at the first playable moment of its signed dive.
+   const v=d.dive.state;d.advance(DeckDive.transition+.12);
+   if(scenario==='trench'){
+    Object.assign(v.captain,{x:1000,y:1545});Object.assign(v.crew,{x:930,y:1520});
+    d.advance(.05);
+   }else if(scenario==='shark'){
     Object.assign(v.captain,{x:718,y:478});Object.assign(v.crew,{x:657,y:392});
     Object.assign(v.sharks[0],{x:958,y:478,dir:-1,cooldown:0});v.elapsed=4;v.o2=DeckDive.air-v.elapsed;
-   }else{
+   }else if(scenario==='breath'||scenario==='ladder'){
     d.dive.order(0);d.advance(5.7);
     if(scenario==='ladder')d.dive.recall();
-    else{v.o2=8;v.elapsed=DeckDive.air-8;}
+    else{v.o2=8;v.elapsed=DeckDive.air-8;d.advance(.02);}
    }
   }
  }else if(scenario==='kraken'){

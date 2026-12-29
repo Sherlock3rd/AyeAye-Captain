@@ -78,3 +78,20 @@ test('unused issued meals survive restore for one watch, with no rewrite of inve
   data.life.mess=value;assert.equal(load(),false);
  }
 });
+
+test('departure restores real diving equipment and rejects overcommitted tools',()=>{
+ const G=require('../src/deck-dive-gear.js'),source=fixture(),kit=G.initial();
+ assert.ok(C.valid({version:1,port:'a',data:source})); // A prior departure.
+ kit.owned.tank=1;kit.mate=8;G.set(kit,'captain',0,'tank');G.set(kit,'crew',1,'knife');
+ source.ports.diveGear=kit;
+ let raw,loaded;
+ const storage={getItem:()=>raw,setItem:(_,text)=>{raw=text;}};
+ const c=C.create({storage,capture:()=>source,apply:data=>{loaded=data;}});
+ assert.ok(c.save('a'));kit.mate=3;kit.owned.net=2;
+ assert.ok(C.create({storage,capture:()=>source,apply:data=>{loaded=data;}}).restore());
+ assert.equal(loaded.ports.diveGear.mate,8);assert.equal(loaded.ports.diveGear.owned.net,0);
+ assert.equal(loaded.ports.diveGear.crew[1],'knife');
+ for(const corrupt of [k=>k.crew[2]='tank',k=>k.captain.push(null),k=>k.owned.knife=-1,k=>k.mate=6]){
+  const copy=JSON.parse(raw);corrupt(copy.data.ports.diveGear);assert.equal(C.valid(copy),false);
+ }
+});

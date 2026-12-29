@@ -39,7 +39,7 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
   tab('pay','交付领奖 · '+due.length);
   const list=$('survey-list');list.replaceChildren();
   const note=$('survey-route-note');
-  if(settle)note.textContent='交付已完成的调查，采得的物品归船队所有。';
+  if(settle)note.textContent='交付已完成的调查，带回的物品归船队所有。';
   else{
    const need=DeckProvisions.required(ports.diners(),live.route.distance),range=ports.endurance();
    note.textContent=origin.name+' → '+live.to.name+'　·　危险 '+live.route.danger+'/8　·　按航行顺序排列';

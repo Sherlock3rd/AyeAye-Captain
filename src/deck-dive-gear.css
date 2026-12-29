@@ -1,0 +1,107 @@
+/* Brass-rimmed diving counter. The deck and its watch remain visible. */
+.dive-dialog{
+ --rim:#b48b51;--muted:#bad3cb;--face:#ffe4ad;
+ box-sizing:border-box;color:var(--face);font:15px/1.4 "Microsoft YaHei",sans-serif;
+ width:min(784px,95vw);max-width:none;max-height:94vh;max-height:94dvh;padding:0;overflow:hidden;
+ background:linear-gradient(130deg,#184e55,#113941 43%,#10212b);border:2px solid #f2cc85;border-radius:6px;
+ box-shadow:0 0 0 3px #36271e,0 6px 0 3px #8f5a33,0 16px 60px #020f17da
+}
+.dive-dialog[open]{display:flex;flex-direction:column}
+.dive-dialog::backdrop{background:#041b2b9c}
+.dive-dialog *{box-sizing:border-box}
+.dive-dialog .kit-heading,.dive-dialog footer,.kit-actor,.kit-bar,.kit-goods section>div{display:flex;align-items:center;gap:14px}
+.dive-dialog .kit-heading,.dive-dialog footer{flex:none;background:linear-gradient(100deg,#172d36,#11212a);padding:14px 21px;border-bottom:1px solid var(--rim)}
+.dive-dialog .kit-heading strong{margin-left:auto;color:#9ee4d7;font-size:14px}
+.dive-dialog .kit-heading small{color:#edc681;letter-spacing:2px}
+.dive-dialog footer{border:0;border-top:1px solid var(--rim);font-size:13px;gap:9px}
+.dive-dialog footer span{margin-right:auto}
+.dive-dialog p,.dive-dialog h2,.dive-dialog h3{margin:0}
+.dive-dialog h2{font-size:22px;letter-spacing:3px}
+.dive-dialog h3,.kit-actor label{font-size:16px;color:#ffdfa0;font-weight:bold}
+.dive-dialog small,.kit-bar span,.kit-goods p{font-size:13px;color:var(--muted)}
+.dive-dialog small{display:block}
+.dive-dialog #dive-relief{margin:0 0 9px;padding:6px 10px;border-left:3px solid #ffc164;background:#3b3d33;color:#ffe2a8;font-size:13px}
+.kit-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:17px 21px 20px;scrollbar-color:#b08b58 #12262e;scrollbar-width:thin}
+.dive-dialog button,.dive-dialog select,#trade-desk #store-diving{
+ height:auto;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font:700 14px/1.24 "Microsoft YaHei",sans-serif;
+ color:#ffdfa0;background:#20424a;border:1px solid #99774b;box-shadow:inset 0 0 0 2px #13252c,0 2px #091822;border-radius:4px;
+ padding:9px 15px;min-height:40px;touch-action:manipulation;white-space:nowrap
+}
+.dive-dialog select{width:auto;max-width:145px;padding:2px 6px;min-height:30px}
+.dive-dialog .kit-close{font-size:24px;min-height:36px;min-width:36px;padding:0}
+.dive-dialog button.kit-gold,#trade-desk #store-diving{color:#362313;background:linear-gradient(#ffe4a2 0 8%,#edb658 8% 86%,#bc7d37 86%);border-color:#e5b15e;box-shadow:0 2px #402414}
+.dive-dialog button:hover:not(:disabled),#trade-desk #store-diving:hover{filter:brightness(1.18)}
+.dive-dialog button:focus-visible,.dive-dialog select:focus-visible{outline:2px solid #a4fbe8;outline-offset:2px}
+.dive-dialog button:disabled{opacity:.61;cursor:default;filter:saturate(.51)}
+.dive-art{display:block;stroke:none;flex:none;width:42px;height:42px;filter:drop-shadow(2px 2px #051822aa)}
+.kit-goods,.kit-stock,.kit-pair,.kit-slots{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kit-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kit-goods section,.kit-pair section{padding:14px;background:linear-gradient(120deg,#23585a9e,#112832dd);border:1px solid #8f875c;box-shadow:inset 0 0 0 3px #132a32;border-radius:4px}
+.kit-actor{gap:10px}
+.kit-actor .kit-face{width:61px;height:56px;border:1px solid #cfad65;border-radius:3px;background-color:#11212b;background-position:center 15%;background-size:cover}
+.kit-actor small{margin-top:4px;white-space:nowrap}
+.kit-slots{gap:7px;margin-top:11px}
+.kit-slots button{background:#11252c;flex-direction:column;gap:3px;min-height:78px;color:#bfd2c5;font-size:12px;padding:5px 0;border-color:#668282}
+.kit-slots button[aria-pressed=true]{outline:2px solid #ffc361;outline-offset:-1px;background:#424332;color:#ffdb88}
+.kit-slots button b{height:42px;font-size:24px;font-weight:400;line-height:42px}
+.kit-bar{margin:12px 0 10px}
+.kit-bar button{margin-left:auto;padding:4px 13px;min-height:32px;font-size:13px}
+.kit-stock button{padding:10px;gap:9px;text-align:left;justify-content:flex-start;background:#183e44;border-color:#557173}
+.kit-stock button:not(:disabled){border-color:#eec576}
+.kit-stock button:disabled{opacity:.85;color:#dbc598}
+.kit-stock em{display:block;font-size:11px;font-weight:500;font-style:normal;color:#efd491}
+.kit-stock small{font-size:12px;font-weight:400;margin:4px 0}
+.kit-stock button:not(:disabled) em{color:#93eedb}
+.kit-goods section>div:last-child{gap:7px}
+.kit-goods p{margin:9px 0}
+.kit-goods button{flex:1;font-size:13px;padding:6px;min-height:36px}
+#trade-desk .kit-actions{display:flex;gap:6px}
+#trade-desk #store-diving{color:#342417!important;background:#efb655!important;border-color:#ffd59b!important;font-size:13px;padding:4px 11px;min-height:32px}
+@media(max-width:700px),(max-height:560px){
+ .dive-dialog{width:min(96vw,700px);max-height:95dvh}
+ .dive-dialog .kit-heading,.dive-dialog footer{padding:8px 12px;gap:8px}
+ .dive-dialog .kit-heading small,.kit-bar span,.dive-dialog footer span,.kit-actor small,.kit-stock small,.kit-goods small,.kit-goods p{font-size:11px}
+ .dive-dialog .kit-heading strong{font-size:12px}
+ .dive-dialog h2{font-size:17px;letter-spacing:1px}
+ .dive-dialog h3,.kit-actor label{font-size:14px}
+ .kit-body{padding:10px 11px 12px}
+ .kit-pair,.kit-stock,.kit-goods{gap:7px}
+ .kit-pair section,.kit-goods section{padding:9px}
+ .dive-dialog footer button{font-size:13px;padding:7px 11px}
+ .kit-actor{gap:6px}.kit-actor .kit-face{height:43px;width:43px}
+ .kit-slots{gap:4px;margin-top:7px}
+ .kit-slots button{min-height:56px;font-size:11px}
+ .kit-slots button b,.dive-art{width:32px;height:32px;line-height:32px}
+ .kit-stock button{gap:5px;padding:6px;font-size:13px}
+ .kit-bar{margin:8px 0}
+ .kit-goods section>div{gap:7px}
+ .kit-goods button{font-size:12px;padding:4px}
+ #trade-desk .kit-actions{gap:4px}
+ #trade-desk #store-diving{padding:4px 6px;font-size:11px;min-height:27px}
+}
+@media(max-width:560px){
+ .dive-dialog .kit-heading strong{max-width:105px;text-align:right}
+ .kit-stock,.kit-goods{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kit-pair{grid-template-columns:1fr}
+ .kit-pair section{padding:8px 9px}
+ .kit-actor{min-height:32px}
+ .kit-actor .kit-face{width:33px;height:33px}
+ .kit-actor>div{flex:1;display:flex;align-items:center;justify-content:space-between}
+ .kit-actor select{padding:1px 3px;font-size:12px;max-width:89px}
+ .kit-actor small{margin:0}
+ .kit-slots button{flex-direction:row;min-height:45px}
+ .kit-stock .dive-art,.kit-slots .dive-art,.kit-slots button b{width:28px;height:28px;line-height:28px}
+ .kit-stock small{margin:3px 0}
+ .kit-goods section>div:last-child{gap:4px}
+ .kit-goods button{padding:3px}
+}
+@media(max-width:380px){
+ .dive-dialog .kit-body{padding:8px}
+ .kit-actor .kit-face{display:none}
+ .kit-goods section{padding:7px}
+ .kit-stock .dive-art,.kit-slots .dive-art{width:22px;height:22px}
+ .kit-stock button{gap:3px;padding:5px 3px}
+ .kit-stock small{font-size:10px}
+ .kit-goods button{font-size:11px}
+ .dive-dialog footer button{padding:6px}
+}

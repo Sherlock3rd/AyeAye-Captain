@@ -75,28 +75,68 @@ test('Iron Bay contracts defer the Green Ridge branch without losing signed jobs
  assert.equal(j.routeNote(),'');assert.equal(j.assignments().length,3);
  assert.equal(j.pending('ruin-1'),true);assert.ok(r.choices().includes(E.get('ruin-1').site));
 });
-test('All 87 dive orders are collectible under real movement, finite breath, sharks and buddy collection',()=>{
+function solveMechanism(model,q){
+ const {mode,clue,dials}=model.state.puzzle;
+ const hint={forward:'顺读石刻',reverse:'倒读石刻',dial:'转盘对齐石刻'};
+ assert.ok(q.objective.includes(hint[mode]),q.id+' '+q.objective);
+ const moves=mode==='dial'?clue.flatMap((value,i)=>Array((value-dials[i]+3)%3).fill(i)):
+  mode==='reverse'?[...clue].reverse():clue;
+ for(const i of moves){assert.ok(model.press(i),q.id);model.update(.25);}
+}
+function completeDive(q,r,j){
+ const {id}=q,kind=q.site.kind;
+ const model=D.create({settle(items){r.state.salvage[id].push(...items.map(x=>x.id));}});
+ const s=model.state;
+ let visited=false;
+ for(let attempt=0;attempt<3&&!j.ready(id);attempt++){
+  assert.ok(model.start(q.site,{id:9,name:'水手'},r.state.salvage[id],q));
+  model.update(D.transition+.1);
+  const before=j.progress(id);
+  assert.ok(s.nodes.some(n=>n.marked),id);
+  assert.ok(model.nearest().marked,id);
+  while(model.playing()&&s.survey.progress<s.survey.need&&s.o2>3){
+   if(s.area==='puzzle'){
+    assert.equal(kind,'ruin');
+    assert.equal(s.puzzle.gate.name,'主机关');
+    visited=true;solveMechanism(model,q);
+    assert.equal(s.survey.progress,q.need,id);
+   }else if(s.area==='cabin'&&s.captain.job===null){
+    assert.equal(kind,'wreck');
+    const n=s.nodes.find(n=>n.marked&&!n.taken);
+    assert.ok(n,id+' has no marked fixture');
+    const room=D.rooms[n.room][0];
+    assert.ok(q.objective.includes(room)&&q.objective.includes(n.fixture),id+' '+q.objective);
+    visited=true;model.room(n.room);assert.ok(model.order(n.id),id);
+   }else if(s.captain.job===null&&!s.captain.hurt)model.order();
+   model.update(.25);
+  }
+  assert.equal(j.progress(id),before,'Only returned goods count toward '+id);
+  if(s.area==='cabin')assert.ok(model.leave());
+  if(model.playing())model.recall();
+  model.update(14);assert.equal(s.phase,'summary');assert.equal(model.close(),true);
+ }
+ assert.equal(visited,kind!=='harvest',id);
+ assert.ok(j.ready(id),id+' '+q.objective);
+ assert.equal(new Set(r.state.salvage[id]).size,r.state.salvage[id].length);
+}
+test('All 87 dive orders can be completed by following the cabin, mechanism or reef instructions under real dive conditions',()=>{
  for(const q of E.catalogue.values()){
   if(!A.divable(q.site))continue;
   const {r,j}=setup(q.route),id=q.id;
   assert.ok(j.accept(id));r.state.salvage[id]=[];
   const deposits=D.deposits(q.site);
   for(const n of q.targets)assert.ok(deposits[n]&&deposits[n].id===n,q.title);
-  const model=D.create({settle(items){r.state.salvage[id].push(...items.map(x=>x.id));}});
-  const s=model.state;
-  for(let attempt=0;attempt<3&&!j.ready(id);attempt++){
-   assert.ok(model.start(q.site,{id:9,name:'水手'},r.state.salvage[id],q));
-   model.update(D.transition+.1);
-   assert.ok(s.nodes.some(n=>n.marked));assert.ok(model.nearest().marked);
-   while(model.playing()&&s.survey.progress<s.survey.need&&s.o2>3){
-    if(s.captain.job===null&&!s.captain.hurt)model.order();
-    model.update(.25);
-   }
-   if(model.playing())model.recall();
-   model.update(14);assert.equal(s.phase,'summary');assert.equal(model.close(),true);
-  }
-  assert.ok(j.ready(id),id+' '+q.objective);
-  assert.equal(new Set(r.state.salvage[id]).size,r.state.salvage[id].length);
+  completeDive(q,r,j);
+ }
+});
+test('Two-part cabin and mechanism commissions still recognize earlier finds at the same site',()=>{
+ for(const id of ['wreck-5','ruin-3','ruin-4'])for(const first of E.get(id).targets){
+  const q=E.get(id),{j,r,land}=setup(q.route);
+  r.state.salvage[id]=[first];
+  assert.ok(j.accept(id));assert.equal(j.progress(id),1);assert.ok(j.pending(id));
+  assert.ok(j.abandon(id));assert.ok(j.accept(id));assert.equal(j.progress(id),1);
+  completeDive(q,r,j);
+  land();assert.ok(j.claim(id));assert.equal(j.claim(id),false);
  }
 });
 test('Every submerged building has a named job, valid geometry and clear water above its loot',()=>{

@@ -83,9 +83,41 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
   }
   if(t<=0)m.root.rotation.y=PI-.44;
  }
- function draw(session){
+ // Gestures belong to the shot. An anchored ship does not spend supplies,
+ // run work orders or advance its voyage to animate the watch on deck.
+ function watch(session,clock){
+  for(const [i,m] of sailors.entries()){
+   const c=sim.crew[i];
+   if(!m.root.visible||i===session.crew.id||i===6||i===7||c.injured||c.climbing||c.deck!==0)continue;
+   const duty=routine.jobs.get(i);
+   if(duty&&!c.moving&&['sleep','hang'].includes(duty.pose))continue;
+   const t=clock*(1.9+i%4*.18)+i*2.67,heave=sin(t),pull=.5+.5*cos(t);
+   // The crew shift their weight and glance over the rail. Keep seated
+   // sailors at their actual work positions and leave their props intact.
+   if(duty&&!c.moving){
+    m.root.rotation.y+=.22*sin(t*.8);
+    m.parts.body.rotation.x+=.09*heave;
+    m.parts.body.position.y+=.39*pull;
+    continue;
+   }
+   m.root.rotation.y=.35*sin(t*.63)+(c.x<x ? .44 : -.44);
+   m.root.position.x+=1.45*sin(t*.7);
+   m.parts.body.position.y=.64*heave;
+   m.parts.body.rotation.x=.09+.12*heave;
+   m.parts.legL.rotation.x=.08*cos(t);m.parts.legR.rotation.x=-.08*cos(t);
+   // Stagger the lookout and belaying motions along the rail.
+   if(i%3===1){
+    m.parts.armR.rotation.x=-1.94-.52*pull;m.parts.armR.rotation.z=.43+.15*heave;
+    m.parts.armL.rotation.x=-.4+.4*heave;
+   }else{
+    m.parts.armL.rotation.x=-.51-.82*pull;m.parts.armR.rotation.x=-1.32+.78*pull;
+   }
+  }
+ }
+ function draw(session,clock){
   const phase=session.phase;
   root.visible=phase==='enter'||phase==='return'||phase==='climb';
+  if(phase!=='idle')watch(session,clock);
   if(!root.visible)return;
   const boat=compact(),deck=boat?cutter.deck:0,{z}=rig();
   main.model.visible=!boat;small.model.visible=boat;
@@ -119,13 +151,36 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
   return {...framing,x:mix(framing.x,x),y:mix(framing.y,boat?-56+progress*25:-47+progress*52),
     z:mix(framing.z,z),fit:mix(framing.fit,fit),dy:mix(framing.dy,0)};
  }
- function line(s,project){
-  if(!['enter','return','climb'].includes(s.phase))return;
-  const {z}=rig(),water=waterAt(x,z);
-  const coord=(x,z=0)=>project(new THREE.Vector3(x,water,z));
-  const a=coord(103),b=coord(515);
-  const at=s.phase==='enter'?rail.map(x=>coord(x,z+(compact()?23:40)).x):[coord(x+17,z+9).x,coord(x,z+9).x];
-  return {x:(a.x+b.x)/2,y:coord(x,z).y,width:Math.hypot(b.x-a.x,b.y-a.y)/world.root.scale.x,at};
+ // Carry the actual ship camera to the dive viewport. Correct its ortho
+ // size first, then pan along its own axes until the rail hits the same
+ // world pixel. This also works when a resize interrupts the transition.
+ function align(s,camera,w,h,project){
+  if(s.phase!=='enter'&&s.phase!=='return')return;
+  const u=DeckDive.immersion(s),k=smooth((u-.515)/.42);
+  if(!k)return;
+  const cam=DeckDive.seaView(s,w,h),z=rig().z;
+  const scale=w*camera.zoom/(camera.right-camera.left);
+  camera.zoom*=1+k*(cam.scale/scale-1);
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  const a=project(new THREE.Vector3(x,waterAt(x,z),z));
+  const px=w*camera.zoom/(camera.right-camera.left);
+  const middle=project(new THREE.Vector3(310,DeckWaves.waterlineFor(s.shipId),0));
+  const dx=a.x-(DeckDive.surface.x-cam.x)*cam.scale,dy=middle.y+cam.y*cam.scale;
+  camera.translateX(k*dx/px);camera.translateY(-k*dy/px);
+  camera.updateMatrixWorld();
  }
- return {root,draw,frame,line,rejoin};
+ function line(s,project){
+  if(!['enter','return'].includes(s.phase))return;
+  const {z}=rig(),water=waterAt(x,z),level=DeckWaves.waterlineFor(s.shipId);
+  const coord=(a,y,b)=>project(new THREE.Vector3(a,y,b));
+  const origin=coord(310,level,0);
+  const vector=(a,y,b)=>{
+   const q=coord(310+a,level+y,b);
+   return [(q.x-origin.x)/100,(q.y-origin.y)/100];
+  };
+  const at=s.phase==='enter'?rail.map(a=>coord(a,water,z+(compact()?23:40)).x):[coord(x+17,water,z+9).x,coord(x,water,z+9).x];
+  const seam=coord(x,water,z);
+  return {x:origin.x,y:Math.min(seam.y,origin.y),rail:seam.x,top:origin.y,axes:[vector(100,0,0),vector(0,100,0),vector(0,0,100)],at};
+ }
+ return {root,draw,frame,align,line,rejoin};
 };

@@ -9,6 +9,7 @@ async function run(browser,touch){
  const errors=[],tag=touch?'reef-':'route-';
  p.setDefaultTimeout(12000);
  p.on('pageerror',err=>errors.push(err.message));
+ p.on('console',e=>{if(e.type()==='error'&&/shader|webgl|three[.]/i.test(e.text()))errors.push(e.text());});
  const url=new URL(process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')));
  url.searchParams.set('sandbox','1');url.searchParams.set('seed','327');
  if(touch)url.searchParams.set('dive','harvest');
@@ -18,7 +19,7 @@ async function run(browser,touch){
  const state=()=>p.evaluate(()=>{
   const d=DeckDemo,v=d.dive,s=v.state,j=d.journal.passage;
   return {phase:s.phase,site:j.siteHere()?.kind,anchored:d.sailing.anchored,sea:d.sailing.time,age:d.life.seconds,
-   elapsed:s.elapsed,air:s.o2,paused:s.paused,active:v.active(),mate:s.crew?.name,captain:s.captain?.x,
+   elapsed:s.elapsed,air:s.o2,area:s.area,paused:s.paused,active:v.active(),mate:s.crew?.name,captain:s.captain?.x,
    crew:s.crew?.found,found:s.captain?.found,hits:s.hits,burst:s.burst,emergency:s.emergency,order:s.order,
    loaded:v.scene.world?.ready,divers:v.scene.world?.crew.map(a=>a.id),ids:[s.captain?.id,s.crew?.id],bag:s.haul,items:s.nodes?.map(q=>q.id),report:s.report,
    bank:d.ports.state.gold,inventory:Object.fromEntries(['timber','pearl','jade','shrimp','ammo','ruby','kit','watch','ring','cargo'].map(id=>[id,d.cargo.count(id)])),
@@ -55,12 +56,13 @@ async function run(browser,touch){
   assert.equal(before.contact,0);assert.equal(before.site,touch?'harvest':'wreck');
   assert.equal(before.anchored,touch);
   await screenshot('buoy');await press('#dive-launch');
+  await go(3.4);await press('#dive-confirm');
   await go(.7);await screenshot('submerge');await go(3.4);
   const first=await state();
   assert.ok(first.anchored&&first.loaded&&first.mate);
   assert.deepEqual(first.divers,first.ids);
   assert.equal(await p.locator('#dive-hud .dive-pixel').count(),6);
-  assert.equal(first.phase,'swim');assert.equal(first.items.length,12);
+  assert.equal(first.phase,'swim');assert.equal(first.items.length,touch?22:12);
   assert.equal(first.order,'follow');assert.ok(first.air<=55&&first.air>45);
   assert.ok(!await p.locator('#bottom-nav').isVisible()&&!await p.locator('#battle').isVisible());
   await screenshot('start');
@@ -76,10 +78,24 @@ async function run(browser,touch){
    assert.equal((await state()).order,'collect');
    for(const [width,height]of [[320,568],[844,390],[390,844]])await fit(width,height);
   }else{
-   await p.keyboard.press('e');await go(.1);assert.equal((await state()).order,'collect');
+   await p.keyboard.press('e');await go(.1);assert.equal((await state()).order,'approach');
+   await go(4.3);assert.equal((await state()).area,'cabin');
+   assert.equal((await state()).bag.length,0);
+   await p.keyboard.press('2');await go(.2);await screenshot('captain');
+   assert.equal(await p.locator('[data-room="captain"]').getAttribute('aria-pressed'),'true');
+   const xy=await p.evaluate(()=>{
+    const d=DeckDemo.dive,q=d.state.nodes.find(n=>n.id===6),c=d.scene.camera;
+    return [(q.x-c.x)*c.scale,(q.y-c.y)*c.scale];
+   });
+   await p.mouse.click(...xy);
   }
   await go(7);const haul=await state();
-  assert.ok(haul.crew>0&&haul.found>0,'both divers collected');
+  if(touch)assert.ok(haul.crew>0&&haul.found>0,'both divers collected');
+  else{
+   assert.deepEqual(haul.bag.map(n=>n.key),['watch']);
+   await p.keyboard.press('Escape');await go(.1);
+   assert.equal((await state()).area,'sea');assert.equal((await state()).phase,'swim');
+  }
   assert.equal(haul.sea,first.sea);assert.equal(haul.age,first.age);
   assert.deepEqual(haul.inventory,first.inventory);assert.equal(haul.bank,first.bank);
   assert.equal(haul.bag.length,new Set(haul.bag.map(q=>q.id)).size);
@@ -87,8 +103,9 @@ async function run(browser,touch){
    await press('#dive-burst');assert.equal((await state()).burst,1);
    await go(67);
   }else{
+   const outside=await state();
    await p.keyboard.down('d');await go(.76);await p.keyboard.press('Space');await go(.45);await p.keyboard.up('d');
-   const moved=await state();assert.equal(moved.burst,1);assert.ok(moved.captain>haul.captain+112);
+   const moved=await state();assert.equal(moved.burst,1);assert.ok(moved.captain>outside.captain+112);
    await p.keyboard.down('s');await go(2.1);await p.keyboard.up('s');await screenshot('wreck');
    await p.keyboard.press('r');await go(.58);assert.equal((await state()).phase,'return');
    const left=await p.evaluate(()=>{const s=DeckDemo.dive.state;return s.ascent-s.clockPhase});
@@ -114,8 +131,8 @@ async function run(browser,touch){
   assert.ok(!await p.locator('#dive-layer').isVisible());
   assert.ok(await p.locator('#bottom-nav').isVisible());
   assert.equal((await state()).serial,before.serial);
-  await press('#dive-launch');await go(2.3);const again=await state();
-  assert.equal(again.phase,'swim');assert.equal(again.items.length,12-bag.length);
+  await press('#dive-launch');await press('#dive-confirm');await go(2.3);const again=await state();
+  assert.equal(again.phase,'swim');assert.equal(again.items.length,first.items.length-bag.length);
   assert.ok(bag.every(q=>!again.items.includes(q.id)));
   await press('#dive-return');await go(12.5);await press('#dive-finish');
   assert.deepEqual((await state()).inventory,done.inventory);

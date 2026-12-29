@@ -1,6 +1,7 @@
 /* Departure checkpoints are committed before harbor state is changed. */
 (function(root){
 'use strict';
+const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
@@ -44,7 +45,7 @@ function valid(s){
   d.crew.every((c,i)=>c.id===i)&&Number.isFinite(d.motion?.north)&&Number.isFinite(d.motion?.east)&&
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
   object(d.life?.stock)&&Provisions.validMess(d.life)&&Object.values(d.life.stock).every(n=>Number.isSafeInteger(n)&&n>=0)&&
-  (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&
+  (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&DiveGear.valid(d.ports.diveGear)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
   Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&

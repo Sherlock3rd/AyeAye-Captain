@@ -102,3 +102,90 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
  #dive-layer #dive-pack .dive-pixel{display:none}
  #dive-stick{left:7px;width:68px;height:68px}
 }
+#dive-rooms,#dive-puzzle{position:absolute;left:50%;transform:translateX(-50%)}
+#dive-rooms{display:flex;gap:7px;top:calc(var(--d-top) + 72px)}
+#dive-layer #dive-rooms button{font-size:14px;gap:6px;padding:6px 14px;min-height:44px}
+#dive-rooms small{font-weight:500;opacity:.95;color:#b1dbcd}
+#dive-layer #dive-rooms .mission small{color:#ffd169;font-weight:bold}
+#dive-layer #dive-rooms [aria-pressed=true]{background:linear-gradient(#f9d787,#d79644);color:#271c18}
+#dive-layer #dive-rooms [aria-pressed=true] small{color:#573019}
+#dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 124px)}
+#dive-layer[data-area=puzzle] #dive-water{background:radial-gradient(#071c2933,#04141fb3);cursor:default}
+#dive-puzzle{
+ top:50%;transform:translate(-50%,-50%);pointer-events:auto;box-sizing:border-box;
+ width:min(448px,94vw);padding:24px 26px 20px;text-align:center;
+ background:linear-gradient(118deg,#23545aee,#102f39fa 40%,#13232bfa);
+ border:2px solid #eac071;box-shadow:0 9px 0 #493123,0 14px 32px #051421cc,inset 0 0 0 4px #132127,inset 0 0 0 6px #947242
+}
+#dive-puzzle h2{margin:0 0 15px;color:#ffe2a1;font-size:21px;letter-spacing:2px}
+#dive-puzzle h2::before,#dive-puzzle h2::after{content:"◆";font-size:.6em;vertical-align:middle;margin:0 11px;color:#c49754}
+#dive-puzzle .rubbing,#dive-puzzle .tumblers{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:10px}
+#dive-puzzle .rubbing{background:#0d1c22;box-shadow:inset 0 2px 6px #020c12,0 1px #567e77;border-radius:3px;padding:10px 0}
+#dive-puzzle .rubbing span{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:bold;color:#dfd7b4}
+#dive-puzzle svg{width:30px;height:30px;display:block;filter:drop-shadow(0 2px 1px #020b12)}
+#dive-puzzle p{margin:16px 0;font-size:15px;color:#d0ebe1}
+#dive-layer #dive-puzzle button{height:auto;padding:9px 0;gap:6px;min-width:0;flex-direction:column;line-height:1.3;font-size:14px}
+#dive-puzzle button span{display:grid;place-items:center;flex:none;width:68px;height:68px;box-sizing:border-box;
+ border:4px solid #c48d49;box-shadow:inset 0 0 0 3px #38211a,0 2px 0 1px #694126;
+ border-radius:50%;background:radial-gradient(#325851,#12282f 68%);color:#ffcf72}
+#dive-puzzle button svg{width:36px;height:36px}
+#dive-puzzle .aligned span,#dive-puzzle .rubbing .aligned{color:#8dfce5;filter:drop-shadow(0 0 6px #64eac688);border-color:#6fc3b4}
+#dive-puzzle .seal-feedback{font-size:14px;color:#9ce5d3;font-weight:700;margin-top:16px}
+#dive-puzzle .seal-feedback.miss{color:#ffac80}
+@media(pointer:coarse),(max-width:940px){
+ #dive-layer[data-area=cabin] #dive-companion{display:none}
+ #dive-layer[data-area=puzzle] #dive-controls{right:50%;transform:translateX(50%)}
+}
+@media(max-width:700px),(max-height:530px){
+ #dive-rooms{top:calc(var(--d-top) + 51px);gap:4px}
+ #dive-layer #dive-rooms button{flex-direction:column;gap:1px;min-height:39px;width:min(21.5vw,90px);font-size:12px;padding:5px 3px}
+ #dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 98px);font-size:11px;padding:5px 9px}
+ #dive-puzzle{padding:16px 16px 13px}
+ #dive-puzzle h2{font-size:16px;letter-spacing:1px;margin-bottom:10px}
+ #dive-puzzle button span{width:53px;height:53px}
+ #dive-puzzle button svg{width:28px;height:28px}
+ #dive-puzzle p,#dive-puzzle .seal-feedback{font-size:13px;margin:10px 0}
+ #dive-puzzle .seal-feedback{margin-bottom:1px}
+ #dive-puzzle .rubbing span{gap:5px;font-size:13px}
+ #dive-puzzle .rubbing svg{width:23px;height:23px}
+ #dive-layer #dive-puzzle button{font-size:12px}
+}
+@media(max-height:530px) and (min-width:480px){
+ #dive-layer #dive-rooms button{flex-direction:row;gap:6px;min-height:30px;width:100px}
+ #dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 86px)}
+ #dive-puzzle{padding:12px 18px;width:min(392px,94vw)}
+ #dive-puzzle h2{margin-bottom:6px;font-size:15px}
+ #dive-puzzle .rubbing{padding:4px 0}
+ #dive-puzzle p,#dive-puzzle .seal-feedback{margin:6px 0 4px;font-size:12px}
+ #dive-layer #dive-puzzle button{flex-direction:row;gap:7px;padding:6px 2px}
+ #dive-puzzle button span{width:39px;height:39px;border-width:2px}
+ #dive-puzzle button svg{width:22px;height:22px}
+}
+@media(max-width:380px){
+ #dive-layer #dive-controls button{padding-inline:6px}
+}
+#dive-layer #dive-rooms button,#dive-layer #dive-controls button{height:auto}
+@media(max-width:479px) and (min-height:460px){
+ body.captain-hud[data-diving]:has(#dive-layer[data-area=puzzle]) #scene-exit{
+  top:60px;left:10px;width:auto;flex-direction:row;padding:4px 9px;gap:6px;min-height:32px
+ }
+ body.captain-hud[data-diving]:has(#dive-layer[data-area=puzzle]) #scene-exit span:last-child{writing-mode:horizontal-tb}
+}
+
+#dive-layer #dive-depth small{display:block;font-size:11px;font-weight:500;color:#99e4d9;line-height:1.24}
+#dive-layer #dive-air{padding-block:7px}
+#dive-layer #dive-depth{padding-block:0}
+#dive-layer .low #dive-depth small{color:#ffe4b0}
+#dive-layer #dive-air.low{--d-o2:#ffb398;border-color:#ff7959;background:#661d23f5;color:#fff7e0}
+#dive-layer.low-oxygen #dive-air{animation:dive-signal 1.35s ease-in-out infinite}
+#dive-layer.low-oxygen #dive-air.critical{animation-duration:1s}
+#dive-layer.low-oxygen::after{content:"";display:block;position:absolute;inset:0;box-shadow:inset 0 0 30px 5px #ef302799;animation:dive-perimeter 1.35s ease-in-out infinite;pointer-events:none}
+@keyframes dive-signal{50%{background:#ad2625;border-color:#ffb489;box-shadow:inset 0 0 0 2px #531919,0 0 12px 4px #ff241c96}}
+@keyframes dive-perimeter{0%,100%{opacity:.2}50%{opacity:.93}}
+@media(prefers-reduced-motion:reduce){#dive-layer.low-oxygen #dive-air,#dive-layer.low-oxygen::after{animation:none}}
+@media(max-width:700px),(max-height:530px){
+ #dive-layer #dive-air{padding-block:4px}
+ #dive-layer #dive-depth small{font-size:10px}
+ #dive-layer #dive-depth{min-width:58px}
+ #dive-layer #dive-air>div>div:first-child{gap:3px}
+}

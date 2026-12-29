@@ -271,6 +271,9 @@ window.DeckSitesView=function(scene,motion,journal){
  const gaze=new T.Vector3();
  function horizon(session,camera){
   const u=DeckDive.immersion(session);
+  // The distant current rings are drawn over the sea for an overhead
+  // sailing view. At rail level that transparent layer would cross the sky.
+  if(u>.2)for(const [key,g]of entries)if(key.startsWith('current'))g.visible=false;
   if(u<.27||u>.85){if(sky)sky.visible=false;return;}
   // Use the final displayed frustum. When boarding a smaller vessel the
   // camera may still be blending from a much wider previous shot.

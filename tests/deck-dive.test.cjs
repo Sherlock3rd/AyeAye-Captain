@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const D=require('../src/deck-dive'),P=require('../src/deck-passage'),G=require('../src/deck-goods');
-const site=P.sites.find(s=>s.kind==='wreck'),mate={id:5,name:'水手'};
+const site=P.sites.find(s=>s.kind==='harvest'),mate={id:5,name:'水手'};
 function fresh(){
  const logs=[],events=[];
  const d=D.create({settle(kept,s){logs.push(kept);return {n:kept.length};},event:k=>events.push(k)});
@@ -46,7 +46,7 @@ test('anchorage dives have deterministic salvage, one available companion and ca
  for(const p of P.sites.filter(P.divable)){
   const items=D.deposits(p);
   assert.deepEqual(items,D.deposits(p));assert.equal(new Set(items.map(n=>n.id)).size,items.length);
-  for(const q of items){assert.ok(q.key==='gold'||G.get(q.key));assert.ok(q.x>30&&q.x<D.width-30&&q.y<=D.seabed(q.x)-25,q.key);}
+  for(const q of items){assert.ok(q.key==='gold'||G.get(q.key));assert.ok(q.x>30&&q.x<D.width-30&&q.y<=D.seabed(q.x,p)-25,q.key);}
  }
  assert.ok(d.start(site,mate));assert.equal(d.start(site,mate),false);
  assert.equal(d.state.captain.id,6);assert.equal(d.state.crew.id,5);
@@ -63,7 +63,7 @@ test('the captain steers and the crew follows, then searches independently on a 
  const slot=s.crew.job;
  if(slot!==null){assert.ok(d.order(slot));assert.equal(s.crew.job,null);}
  d.moveTo(-800,1600);assert.equal(s.captain.job,null);d.update(6);
- assert.ok(s.captain.x>=40&&s.captain.y<=D.seabed(s.captain.x)-25);
+ assert.ok(s.captain.x>=40&&s.captain.y<=D.seabed(s.captain.x,site)-25);
 });
 test('an immediate return stops all oxygen consumption and settles exactly once, including repeat visits',()=>{
  const {d,s,logs}=fresh();d.order();d.update(6);
@@ -109,4 +109,61 @@ test('a normal dive is stable at slow and fast frame rates and invalid inputs ne
  for(const game of [d,second.d])game.order();
  d.update(6);for(let i=0;i<360;i++)second.d.update(1/60);
  assert.ok(Math.abs(s.o2-second.s.o2)<.001);assert.deepEqual(s.haul,second.s.haul);
+});
+
+function explore(id,cleared=[]){
+ const model=D.create(),place=P.sites.find(p=>p.id===id);
+ assert.ok(model.start(place,mate,cleared));model.update(D.transition);
+ assert.equal(model.order(6),false,'cannot take a sealed or indoor item from open water');
+ assert.ok(model.order());model.update(6);
+ return {model,s:model.state};
+}
+test('only fixtures in the occupied cabin can be searched and the companion cannot bypass a door',()=>{
+ const {model:d,s}=explore('wreck-1');
+ assert.equal(s.area,'cabin');assert.equal(s.room,'cargo');
+ assert.equal(d.order(6),false);assert.equal(d.room('missing'),false);assert.equal(d.press(0),false);
+ d.update(2);assert.equal(s.haul.length,0);
+ assert.ok(d.room('captain'));assert.ok(d.order(6));d.update(4.5);
+ assert.equal(d.order(6),false);assert.deepEqual(s.haul.map(n=>n.id),[6]);
+ assert.ok(d.order(5));assert.ok(d.room('sickbay'));d.update(4);
+ assert.equal(s.haul.length,1);assert.ok(d.leave());assert.equal(d.leave(),false);
+ d.order();d.update(1);assert.equal(s.area,'cabin');
+ d.room('captain');assert.equal(d.order(6),false);
+ assert.ok(d.recall());assert.equal(s.area,'sea');d.update(15);assert.equal(s.report.kept.length,1);
+});
+test('a wrong seal sequence resets, walking away gives nothing, and every vault opens only once',()=>{
+ const {model:d,s}=explore('ruin-0');
+ assert.equal(s.area,'puzzle');assert.equal(d.press(3),false);assert.equal(d.dash(),false);
+ assert.equal(d.order(),false);assert.equal(d.moveTo(54,123),false);
+ const first=s.puzzle.clue[0];
+ d.press(first);assert.equal(s.puzzle.step,1);
+ d.press(first);assert.ok(s.puzzle.wrong);assert.equal(s.puzzle.step,0);assert.equal(s.haul.length,0);
+ assert.ok(d.leave());assert.ok(d.order());d.update(1);
+ const modes=new Set();
+ for(let i=0;i<3;i++){
+  // A shark can knock the captain off course between side vaults.
+  for(let t=0;t<80&&s.area==='sea'&&d.playing();t++){
+   if(s.captain.job==null&&!s.captain.hurt)assert.ok(d.order());
+   d.update(.25);
+  }
+  assert.equal(s.area,'puzzle');
+  const {gate,clue,mode,dials}=s.puzzle;modes.add(mode);
+  const moves=mode==='dial'?clue.flatMap((v,j)=>Array((v+3-dials[j])%3).fill(j)):
+   mode==='reverse'?clue.slice().reverse():clue;
+  for(const n of moves)assert.ok(d.press(n));
+  assert.equal(s.area,'sea');assert.equal(d.press(0),false);assert.equal(d.order(gate.id),false);
+ }
+ assert.equal(modes.size,3);assert.equal(s.sealCount,3);
+ assert.equal(s.haul.length,12);assert.equal(new Set(s.haul.map(q=>q.id)).size,12);
+ assert.equal(d.order(),false);
+});
+test('air runs out inside either activity and a paused or abandoned puzzle grants no treasure',()=>{
+ for(const id of ['wreck-1','ruin-1']){
+  const {model:d,s}=explore(id),seconds=s.o2;
+  d.pause();assert.equal(d.press(0),false);assert.equal(d.room('captain'),false);
+  assert.equal(d.leave(),false);d.update(64);assert.equal(s.o2,seconds);
+  d.pause();d.update(seconds+.1);
+  assert.equal(s.phase,'return');assert.equal(s.area,'sea');assert.ok(s.emergency);
+  d.update(14);assert.equal(s.report.kept.length,0);
+ }
 });

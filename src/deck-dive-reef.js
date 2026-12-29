@@ -292,7 +292,9 @@ function underside(parent,compact=false){
  batch(keel,p=>{
   const timbers=compact?DeckCutter.timbers:StackShip.timbers;
   timbers((x,z,y,w,d,h,c)=>{
-   if(y<=-62&&z>=-2)p(x-310,z,y+68,w,d,h,c);
+   // Retain the planks above the mean waterline as well. The live ship
+   // rolls through it and the camera clips both halves at the same wave.
+   if(y<=-32&&z>=-2)p(x-310,z,y-DeckWaves.waterlineFor(compact?'cutter2':'nemesis'),w,d,h,c);
   });
   const anchor=compact?-76:-138;
   for(let i=0;i<26;i++){
@@ -308,9 +310,69 @@ function underside(parent,compact=false){
  });
  return keel;
 }
-function build(parent,site){
+// A broken column field replaces the shallow sand below the reef.
+function trench(parent,random,floorY,vents){
+ const slate=['#253344','#243548','#303952','#193d49','#293656'];
+ const opal=['#447485','#665c91','#41adb1','#836b9d'];
+ function bloom(p,x,z,y,size,hue){
+  const a=hue%2?['#553871','#9866ae','#df92dd','#ffe4be']:['#28516b','#1c8798','#70dfcb','#dffff0'];
+  for(let i=-2;i<=2;i++){
+   const h=(5+round(2*cos(hue+i*3.32)))*size,dx=i*1.8*size;
+   for(let j=0;j<5;j++){
+    const k=(i+j)%2===0?1:.85;
+    p(x+dx*j,z+i,y+j*h,4*size*k,5*size,h+1,a[j>>1]);
+   }
+   p(x+dx*4,z+i,y+h*5-1,8*size,8*size,5*size,a[2]);
+   p(x+dx*4,z+i+2,y+h*5+3*size,4*size,4*size,3*size,a[3]);
+  }
+ }
+ batch(parent,p=>{
+  for(let layer=0;layer<3;layer++){
+   const z=-712+layer*144,step=37+layer*11;
+   for(let x=-60;x<2190;x+=step){
+    const y=926+layer*310+104*sin(x*.013+layer)+85*cos(x*.009)+random()*174;
+    p(x,z,-2590,step+1,96,2590-y,slate[(layer+3)%5]);
+    for(let i=0;i<4;i++){
+     const top=-y+random()*86,w=step*(.32+random()*.5);
+     const u=x+(i-2)*step*.29;
+     p(u,z+46,-2560,w,54,2560+top,slate[floor(random()*5)]);
+     p(u,z+67,top-12,w+1,36,12,opal[(i+layer)%4]);
+     if(random()<.32)p(u,z+78,top-93,w*.21,34,92,'#355671');
+    }
+   }
+  }
+  // Basalt stacks have shaded faces, lily-like polyps and luminous seams.
+  for(let j=0;j<36;j++){
+   const x=-50+j*64,top=-1090-random()*855+102*cos(j*.44);
+   const tall=171+random()*440,z=-360+random()*206;
+   for(let i=0;i<6;i++){
+    const u=x+i*12-34,y=top+sin(i*1.1+j)*21+random()*23;
+    p(u,z,y-tall,15,64,tall,slate[i%5]);
+    p(u-4,z+32,y-tall,6,7,tall,'#263e56');
+    p(u,z+5,y-7,16,65,7,opal[i%4]);
+    if(i===1||i===5)p(u,z+34,y-32,2,6,26,'#72bfbf');
+    if(i===2&&j%3)bloom(p,u,z+26,y,.6+random()*.66,j);
+   }
+  }
+  for(let j=0;j<52;j++){
+   const x=j*41+random()*12,y=-floorY(x);
+   p(x,-74,y-52,26,68,43+random()*44,slate[j%5]);
+   bloom(p,x,-41,y,random()*1.6+.45,j);
+  }
+  for(const v of vents){
+   outcrop(p,random,v.x,-55,-v.y-45,139,112,false);
+   for(let i=-2;i<=2;i++){
+    const x=v.x+i*13,y=-v.y-19-abs(i)*9;
+    p(x,-21,y-47,17,16,47,'#295869');p(x,-14,y-12,9,5,10,'#20abac');
+    p(x,-20,y-3,16,14,6,'#9af4d7');p(x,-20,y+3,9,8,3,'#235966');
+   }
+  }
+ });
+}
+function build(parent,site,vents){
  const seed=Number(site.id.split('-').at(-1))||0;
- const nodes=D.deposits(site),random=rng((site.kind==='wreck'?27:91)+seed*93),floorY=D.seabed;
+ const nodes=D.deposits(site),random=rng((site.kind==='wreck'?27:91)+seed*93),floorY=x=>D.seabed(x,site),rich=site.kind==='harvest';
+ if(rich)trench(parent,random,floorY,vents);
  const detail=rng((site.kind==='wreck'?537:117)+seed*337);
  // Remote ledges and stone arches. The furthest rows fade into fog.
  batch(parent,p=>{
@@ -319,7 +381,8 @@ function build(parent,site){
    for(let x=-42;x<2160;x+=39){
     const y=277+row*157+153*sin(x*.006+row*4)+random()*105;
     const c=['#406765','#335358','#304e53'][row];
-    p(x,z,-1140,40,86,1140-y,c);
+    const foot=rich?1150+random()*240+sin(x*.015)*96:1140;
+    p(x,z,-foot,40,86,foot-y,c);
     const lean=detail()*22-11;
     p(x+lean,z+22,-y-9,27+detail()*21,57,18+detail()*19,row===0?'#557671':'#446061');
     if(detail()<.32)p(x-4,z+36,-y-8,47+detail()*17,75,10,row===0?'#839d76':'#617e6d');
@@ -374,8 +437,8 @@ function build(parent,site){
   // The collectible ledges are spurs of a reef or the remains of a pier.
   for(const q of nodes){
    const x=q.x,y=-q.y-22;
-   if(q.y>=710||site.kind!=='harvest'&&q.id===6)continue;
-   if(q.kind==='crate'){
+   if(rich?q.kind==='school'||q.y>=floorY(x)-45:q.y>=710||q.id===6)continue;
+   if(q.kind==='crate'&&q.y<710){
     for(const sign of [-1,1])cord(p,x+17*sign,y+38,x,y+69,-16,3,2.1,rope);
     cord(p,x,y+68,x+24,0,-19,9,1.8,rope);barrel(p,x,-22,y+66,.81);
     p(x+24,-18,-7,40,24,10,wood);p(x+24,-18,2,45,22,4,pale);
@@ -393,13 +456,21 @@ function build(parent,site){
      if(detail()<.5)p(a,face+20,y-57-j*53,16+detail()*15,10,7,'#3b4c47');
     }
    }
-   outcrop(p,detail,x,-67,y,span+7,113,true);
+   outcrop(p,detail,x,-67,y,span+7,113,q.y<1030);
    if(q.id%2===0)sponges(p,x+span*.33,-19,y,.7,q.id);
    else rock(x-span*.33,-38,y-9,31);
    fan(p,x-42,-28,y+1,.68,q.id);weed(p,x+42,-20,y,34,q.id);
   }
   for(let j=0;j<181;j++){
    const x=j*11.5,y=-floorY(x);
+   if(rich){
+    p(x,-48,-2550,13,146,2550+y,'#18263b');
+    p(x,-12,y-37,13,90,37,['#374557','#344965','#3e4e70'][j%3]);
+    p(x,18,y-16,12,37,14,j%2?'#6f6489':'#526d82');
+    p(x,15,y-6,13,45,6,j%2?'#8eaeb7':'#6eaba8');
+    if(j%4===0)p(x-3,40,y-12,7,6,5,'#97e2c7');
+    continue;
+   }
    p(x,-48,-1090,12,145,1090+y,'#635b46');
    p(x,0,y-32,12,58,29,j%2?'#ac8852':'#a7824e');
    p(x,-10,y-20,12,78,21,['#d1ad73','#cba664','#e5c384','#dbb672'][j%4]);
@@ -420,13 +491,6 @@ function build(parent,site){
  });
  if(site.kind==='wreck')wreck(parent,nodes[6]);
  else if(site.kind==='ruin')ruins(parent,site,nodes[6]);
- else batch(parent,p=>{
-  for(let j=0;j<21;j++){
-   const x=665+j*39;
-   const y=-floorY(x)-12;
-   fan(p,x,-109,y,1+random()*2.7,j);weed(p,x+19,-76,y,75+random()*124,j,true);
-  }
- });
 }
 return {build,underside};
 })();

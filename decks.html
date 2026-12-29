@@ -2297,6 +2297,93 @@ body #dive-ready button,#dive-layer :is(#dive-collect,#dive-finish){background:l
  #dive-layer #dive-pack .dive-pixel{display:none}
  #dive-stick{left:7px;width:68px;height:68px}
 }
+#dive-rooms,#dive-puzzle{position:absolute;left:50%;transform:translateX(-50%)}
+#dive-rooms{display:flex;gap:7px;top:calc(var(--d-top) + 72px)}
+#dive-layer #dive-rooms button{font-size:14px;gap:6px;padding:6px 14px;min-height:44px}
+#dive-rooms small{font-weight:500;opacity:.95;color:#b1dbcd}
+#dive-layer #dive-rooms .mission small{color:#ffd169;font-weight:bold}
+#dive-layer #dive-rooms [aria-pressed=true]{background:linear-gradient(#f9d787,#d79644);color:#271c18}
+#dive-layer #dive-rooms [aria-pressed=true] small{color:#573019}
+#dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 124px)}
+#dive-layer[data-area=puzzle] #dive-water{background:radial-gradient(#071c2933,#04141fb3);cursor:default}
+#dive-puzzle{
+ top:50%;transform:translate(-50%,-50%);pointer-events:auto;box-sizing:border-box;
+ width:min(448px,94vw);padding:24px 26px 20px;text-align:center;
+ background:linear-gradient(118deg,#23545aee,#102f39fa 40%,#13232bfa);
+ border:2px solid #eac071;box-shadow:0 9px 0 #493123,0 14px 32px #051421cc,inset 0 0 0 4px #132127,inset 0 0 0 6px #947242
+}
+#dive-puzzle h2{margin:0 0 15px;color:#ffe2a1;font-size:21px;letter-spacing:2px}
+#dive-puzzle h2::before,#dive-puzzle h2::after{content:"◆";font-size:.6em;vertical-align:middle;margin:0 11px;color:#c49754}
+#dive-puzzle .rubbing,#dive-puzzle .tumblers{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:10px}
+#dive-puzzle .rubbing{background:#0d1c22;box-shadow:inset 0 2px 6px #020c12,0 1px #567e77;border-radius:3px;padding:10px 0}
+#dive-puzzle .rubbing span{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:bold;color:#dfd7b4}
+#dive-puzzle svg{width:30px;height:30px;display:block;filter:drop-shadow(0 2px 1px #020b12)}
+#dive-puzzle p{margin:16px 0;font-size:15px;color:#d0ebe1}
+#dive-layer #dive-puzzle button{height:auto;padding:9px 0;gap:6px;min-width:0;flex-direction:column;line-height:1.3;font-size:14px}
+#dive-puzzle button span{display:grid;place-items:center;flex:none;width:68px;height:68px;box-sizing:border-box;
+ border:4px solid #c48d49;box-shadow:inset 0 0 0 3px #38211a,0 2px 0 1px #694126;
+ border-radius:50%;background:radial-gradient(#325851,#12282f 68%);color:#ffcf72}
+#dive-puzzle button svg{width:36px;height:36px}
+#dive-puzzle .aligned span,#dive-puzzle .rubbing .aligned{color:#8dfce5;filter:drop-shadow(0 0 6px #64eac688);border-color:#6fc3b4}
+#dive-puzzle .seal-feedback{font-size:14px;color:#9ce5d3;font-weight:700;margin-top:16px}
+#dive-puzzle .seal-feedback.miss{color:#ffac80}
+@media(pointer:coarse),(max-width:940px){
+ #dive-layer[data-area=cabin] #dive-companion{display:none}
+ #dive-layer[data-area=puzzle] #dive-controls{right:50%;transform:translateX(50%)}
+}
+@media(max-width:700px),(max-height:530px){
+ #dive-rooms{top:calc(var(--d-top) + 51px);gap:4px}
+ #dive-layer #dive-rooms button{flex-direction:column;gap:1px;min-height:39px;width:min(21.5vw,90px);font-size:12px;padding:5px 3px}
+ #dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 98px);font-size:11px;padding:5px 9px}
+ #dive-puzzle{padding:16px 16px 13px}
+ #dive-puzzle h2{font-size:16px;letter-spacing:1px;margin-bottom:10px}
+ #dive-puzzle button span{width:53px;height:53px}
+ #dive-puzzle button svg{width:28px;height:28px}
+ #dive-puzzle p,#dive-puzzle .seal-feedback{font-size:13px;margin:10px 0}
+ #dive-puzzle .seal-feedback{margin-bottom:1px}
+ #dive-puzzle .rubbing span{gap:5px;font-size:13px}
+ #dive-puzzle .rubbing svg{width:23px;height:23px}
+ #dive-layer #dive-puzzle button{font-size:12px}
+}
+@media(max-height:530px) and (min-width:480px){
+ #dive-layer #dive-rooms button{flex-direction:row;gap:6px;min-height:30px;width:100px}
+ #dive-layer[data-area=cabin] #dive-alert{top:calc(var(--d-top) + 86px)}
+ #dive-puzzle{padding:12px 18px;width:min(392px,94vw)}
+ #dive-puzzle h2{margin-bottom:6px;font-size:15px}
+ #dive-puzzle .rubbing{padding:4px 0}
+ #dive-puzzle p,#dive-puzzle .seal-feedback{margin:6px 0 4px;font-size:12px}
+ #dive-layer #dive-puzzle button{flex-direction:row;gap:7px;padding:6px 2px}
+ #dive-puzzle button span{width:39px;height:39px;border-width:2px}
+ #dive-puzzle button svg{width:22px;height:22px}
+}
+@media(max-width:380px){
+ #dive-layer #dive-controls button{padding-inline:6px}
+}
+#dive-layer #dive-rooms button,#dive-layer #dive-controls button{height:auto}
+@media(max-width:479px) and (min-height:460px){
+ body.captain-hud[data-diving]:has(#dive-layer[data-area=puzzle]) #scene-exit{
+  top:60px;left:10px;width:auto;flex-direction:row;padding:4px 9px;gap:6px;min-height:32px
+ }
+ body.captain-hud[data-diving]:has(#dive-layer[data-area=puzzle]) #scene-exit span:last-child{writing-mode:horizontal-tb}
+}
+
+#dive-layer #dive-depth small{display:block;font-size:11px;font-weight:500;color:#99e4d9;line-height:1.24}
+#dive-layer #dive-air{padding-block:7px}
+#dive-layer #dive-depth{padding-block:0}
+#dive-layer .low #dive-depth small{color:#ffe4b0}
+#dive-layer #dive-air.low{--d-o2:#ffb398;border-color:#ff7959;background:#661d23f5;color:#fff7e0}
+#dive-layer.low-oxygen #dive-air{animation:dive-signal 1.35s ease-in-out infinite}
+#dive-layer.low-oxygen #dive-air.critical{animation-duration:1s}
+#dive-layer.low-oxygen::after{content:"";display:block;position:absolute;inset:0;box-shadow:inset 0 0 30px 5px #ef302799;animation:dive-perimeter 1.35s ease-in-out infinite;pointer-events:none}
+@keyframes dive-signal{50%{background:#ad2625;border-color:#ffb489;box-shadow:inset 0 0 0 2px #531919,0 0 12px 4px #ff241c96}}
+@keyframes dive-perimeter{0%,100%{opacity:.2}50%{opacity:.93}}
+@media(prefers-reduced-motion:reduce){#dive-layer.low-oxygen #dive-air,#dive-layer.low-oxygen::after{animation:none}}
+@media(max-width:700px),(max-height:530px){
+ #dive-layer #dive-air{padding-block:4px}
+ #dive-layer #dive-depth small{font-size:10px}
+ #dive-layer #dive-depth{min-width:58px}
+ #dive-layer #dive-air>div>div:first-child{gap:3px}
+}
 
 /* Copper trim, inked grid and bright 32px cargo sprites. */
 .cargo-pixel{display:block;width:32px;height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;pointer-events:none;flex:none}
@@ -3229,6 +3316,114 @@ body.captain-hud dialog#provision-bill.cargo-window[open]{max-width:515px;width:
  #provision-bill table{font-size:12px}
 }
 
+/* Brass-rimmed diving counter. The deck and its watch remain visible. */
+.dive-dialog{
+ --rim:#b48b51;--muted:#bad3cb;--face:#ffe4ad;
+ box-sizing:border-box;color:var(--face);font:15px/1.4 "Microsoft YaHei",sans-serif;
+ width:min(784px,95vw);max-width:none;max-height:94vh;max-height:94dvh;padding:0;overflow:hidden;
+ background:linear-gradient(130deg,#184e55,#113941 43%,#10212b);border:2px solid #f2cc85;border-radius:6px;
+ box-shadow:0 0 0 3px #36271e,0 6px 0 3px #8f5a33,0 16px 60px #020f17da
+}
+.dive-dialog[open]{display:flex;flex-direction:column}
+.dive-dialog::backdrop{background:#041b2b9c}
+.dive-dialog *{box-sizing:border-box}
+.dive-dialog .kit-heading,.dive-dialog footer,.kit-actor,.kit-bar,.kit-goods section>div{display:flex;align-items:center;gap:14px}
+.dive-dialog .kit-heading,.dive-dialog footer{flex:none;background:linear-gradient(100deg,#172d36,#11212a);padding:14px 21px;border-bottom:1px solid var(--rim)}
+.dive-dialog .kit-heading strong{margin-left:auto;color:#9ee4d7;font-size:14px}
+.dive-dialog .kit-heading small{color:#edc681;letter-spacing:2px}
+.dive-dialog footer{border:0;border-top:1px solid var(--rim);font-size:13px;gap:9px}
+.dive-dialog footer span{margin-right:auto}
+.dive-dialog p,.dive-dialog h2,.dive-dialog h3{margin:0}
+.dive-dialog h2{font-size:22px;letter-spacing:3px}
+.dive-dialog h3,.kit-actor label{font-size:16px;color:#ffdfa0;font-weight:bold}
+.dive-dialog small,.kit-bar span,.kit-goods p{font-size:13px;color:var(--muted)}
+.dive-dialog small{display:block}
+.dive-dialog #dive-relief{margin:0 0 9px;padding:6px 10px;border-left:3px solid #ffc164;background:#3b3d33;color:#ffe2a8;font-size:13px}
+.kit-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:17px 21px 20px;scrollbar-color:#b08b58 #12262e;scrollbar-width:thin}
+.dive-dialog button,.dive-dialog select,#trade-desk #store-diving{
+ height:auto;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;font:700 14px/1.24 "Microsoft YaHei",sans-serif;
+ color:#ffdfa0;background:#20424a;border:1px solid #99774b;box-shadow:inset 0 0 0 2px #13252c,0 2px #091822;border-radius:4px;
+ padding:9px 15px;min-height:40px;touch-action:manipulation;white-space:nowrap
+}
+.dive-dialog select{width:auto;max-width:145px;padding:2px 6px;min-height:30px}
+.dive-dialog .kit-close{font-size:24px;min-height:36px;min-width:36px;padding:0}
+.dive-dialog button.kit-gold,#trade-desk #store-diving{color:#362313;background:linear-gradient(#ffe4a2 0 8%,#edb658 8% 86%,#bc7d37 86%);border-color:#e5b15e;box-shadow:0 2px #402414}
+.dive-dialog button:hover:not(:disabled),#trade-desk #store-diving:hover{filter:brightness(1.18)}
+.dive-dialog button:focus-visible,.dive-dialog select:focus-visible{outline:2px solid #a4fbe8;outline-offset:2px}
+.dive-dialog button:disabled{opacity:.61;cursor:default;filter:saturate(.51)}
+.dive-art{display:block;stroke:none;flex:none;width:42px;height:42px;filter:drop-shadow(2px 2px #051822aa)}
+.kit-goods,.kit-stock,.kit-pair,.kit-slots{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kit-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kit-goods section,.kit-pair section{padding:14px;background:linear-gradient(120deg,#23585a9e,#112832dd);border:1px solid #8f875c;box-shadow:inset 0 0 0 3px #132a32;border-radius:4px}
+.kit-actor{gap:10px}
+.kit-actor .kit-face{width:61px;height:56px;border:1px solid #cfad65;border-radius:3px;background-color:#11212b;background-position:center 15%;background-size:cover}
+.kit-actor small{margin-top:4px;white-space:nowrap}
+.kit-slots{gap:7px;margin-top:11px}
+.kit-slots button{background:#11252c;flex-direction:column;gap:3px;min-height:78px;color:#bfd2c5;font-size:12px;padding:5px 0;border-color:#668282}
+.kit-slots button[aria-pressed=true]{outline:2px solid #ffc361;outline-offset:-1px;background:#424332;color:#ffdb88}
+.kit-slots button b{height:42px;font-size:24px;font-weight:400;line-height:42px}
+.kit-bar{margin:12px 0 10px}
+.kit-bar button{margin-left:auto;padding:4px 13px;min-height:32px;font-size:13px}
+.kit-stock button{padding:10px;gap:9px;text-align:left;justify-content:flex-start;background:#183e44;border-color:#557173}
+.kit-stock button:not(:disabled){border-color:#eec576}
+.kit-stock button:disabled{opacity:.85;color:#dbc598}
+.kit-stock em{display:block;font-size:11px;font-weight:500;font-style:normal;color:#efd491}
+.kit-stock small{font-size:12px;font-weight:400;margin:4px 0}
+.kit-stock button:not(:disabled) em{color:#93eedb}
+.kit-goods section>div:last-child{gap:7px}
+.kit-goods p{margin:9px 0}
+.kit-goods button{flex:1;font-size:13px;padding:6px;min-height:36px}
+#trade-desk .kit-actions{display:flex;gap:6px}
+#trade-desk #store-diving{color:#342417!important;background:#efb655!important;border-color:#ffd59b!important;font-size:13px;padding:4px 11px;min-height:32px}
+@media(max-width:700px),(max-height:560px){
+ .dive-dialog{width:min(96vw,700px);max-height:95dvh}
+ .dive-dialog .kit-heading,.dive-dialog footer{padding:8px 12px;gap:8px}
+ .dive-dialog .kit-heading small,.kit-bar span,.dive-dialog footer span,.kit-actor small,.kit-stock small,.kit-goods small,.kit-goods p{font-size:11px}
+ .dive-dialog .kit-heading strong{font-size:12px}
+ .dive-dialog h2{font-size:17px;letter-spacing:1px}
+ .dive-dialog h3,.kit-actor label{font-size:14px}
+ .kit-body{padding:10px 11px 12px}
+ .kit-pair,.kit-stock,.kit-goods{gap:7px}
+ .kit-pair section,.kit-goods section{padding:9px}
+ .dive-dialog footer button{font-size:13px;padding:7px 11px}
+ .kit-actor{gap:6px}.kit-actor .kit-face{height:43px;width:43px}
+ .kit-slots{gap:4px;margin-top:7px}
+ .kit-slots button{min-height:56px;font-size:11px}
+ .kit-slots button b,.dive-art{width:32px;height:32px;line-height:32px}
+ .kit-stock button{gap:5px;padding:6px;font-size:13px}
+ .kit-bar{margin:8px 0}
+ .kit-goods section>div{gap:7px}
+ .kit-goods button{font-size:12px;padding:4px}
+ #trade-desk .kit-actions{gap:4px}
+ #trade-desk #store-diving{padding:4px 6px;font-size:11px;min-height:27px}
+}
+@media(max-width:560px){
+ .dive-dialog .kit-heading strong{max-width:105px;text-align:right}
+ .kit-stock,.kit-goods{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kit-pair{grid-template-columns:1fr}
+ .kit-pair section{padding:8px 9px}
+ .kit-actor{min-height:32px}
+ .kit-actor .kit-face{width:33px;height:33px}
+ .kit-actor>div{flex:1;display:flex;align-items:center;justify-content:space-between}
+ .kit-actor select{padding:1px 3px;font-size:12px;max-width:89px}
+ .kit-actor small{margin:0}
+ .kit-slots button{flex-direction:row;min-height:45px}
+ .kit-stock .dive-art,.kit-slots .dive-art,.kit-slots button b{width:28px;height:28px;line-height:28px}
+ .kit-stock small{margin:3px 0}
+ .kit-goods section>div:last-child{gap:4px}
+ .kit-goods button{padding:3px}
+}
+@media(max-width:380px){
+ .dive-dialog .kit-body{padding:8px}
+ .kit-actor .kit-face{display:none}
+ .kit-goods section{padding:7px}
+ .kit-stock .dive-art,.kit-slots .dive-art{width:22px;height:22px}
+ .kit-stock button{gap:3px;padding:5px 3px}
+ .kit-stock small{font-size:10px}
+ .kit-goods button{font-size:11px}
+ .dive-dialog footer button{padding:6px}
+}
+
 /* Harbour notice sheets use the ship's own item sprites. */
 body.captain-hud #expedition-board {
  --leaf:#e8d4a3;--gold:#ffda86;--frame:#a47841;--chalk:#c8e6dd;
@@ -3630,8 +3825,10 @@ window.DeckLoading=(()=>{
 <dt>对话与选择</dt><dd>点击正文或右下金色箭头继续。交接、办理事务和表决请点对应按钮。港口服务页可以返回交谈。朝会每轮限时 15 秒，超时散会。收起后可以在时间结束前从船长命令面板重新打开。</dd>
 <dt>船只管理</dt><dd>停靠后点击船只检查，查看立绘、船名、结构与适合人数。可购买八人双桅船（600金币）与双人小船（300金币），选择出航编制并确认后启用。未编入人员留港待命、保留契约与工资，换船时免费编回。换船前需维修完好。双人小船由船长与舵手通过舵楼联动帆索和轻锚航行；缺少专职炮手与损管人员，适合避战。船员默认按职级排序，船长、大副舵手在前。</dd><dt>船员议事厅与人事契约</dt><dd>港口底栏或海上船员图标打开职位总览；查看头像、岗位空缺、在职 / 候补、日薪和欠薪。名册可搜索、筛选与排序。酒馆选择人选后预览余额、工资及人员变化，确认后才招募或解雇；取消不改变状态。</dd><dt>建筑会客与对话</dt><dd>每座功能建筑有对应场景人物立绘和三项对白选择。酒馆可请客、打听消息、招募；请客消耗60金币，现役船员疲劳降低8，每港每日一次。其他建筑分别提供委托、补给、维修和灯塔航路指引。人物到场后才能办理服务，返回港口或Esc关闭界面。</dd><dt>群岛海图</dt><dd>召回船员、起锚后，在海图上点金色岛屿或沿路的渔场、探险点和采集点。20 座岛之间有 29 条航道，可沿来路返回。海峡随航行通过，漩涡海流阻止跨线，群岛最外缘是无风带。海图上方显示当前目标和预估天气。取消导航或放弃委托请进船长日志。</dd>
 <dt>航道委托</dt><dd>晨潮港、铁湾港的委托所和外岛锚地的商艇都能接单。打开「航道委托」，选择要去的岛。每条航道都有沉船、遗迹、采集礁和渔场，可同时接取多份。海图上金色叹号表示待调查，绿色对勾表示已完成。去委托指定的另一座岛交付，每份只领一次。打开船长日志可以查看进度或放弃。</dd>
-<dt>玩法调试</dt><dd>按 B 或点扳手，打开「玩法调试 · 选择场景」。可以选出发岛、目的岛，也可以搜索地点、委托或海峡。点搜索结果中的地点进入练习，点旁边的「接单」或「交付」直接去对应港口。场景顶栏可「重来」「换场景」或「返回调试台」。练习不会改写原航程、存档或图鉴。</dd>
-<dt>结伴下潜</dt><dd>在海图上选沉船、遗迹或采集礁，沿途留意破桅、残拱和挂旗的木桶。停稳后点「下锚下潜」，船长与一位船员共用 55 秒氧气。方向键或 WASD 游动，点击宝物或按 E 分头采集。鲨鱼瞄准时，沿红线的侧面游开或按空格冲刺。咬中一次损失 7 秒氧气。按 P 暂停，按 R 或 Esc 立刻返航。浮出水面后，两人会依次爬绳梯回船。手机可拖动游泳、轻触宝物并点底部按钮。氧气耗尽时紧急上浮，保留先采到的一半，单数向上取整。</dd><dt>港口、上岸与工资</dt><dd>点击港口建筑或门前的名牌，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。停靠按钮只在距泊位500世界单位内的安全水面出现；点击后引航员接管收帆、前进靠泊与抛锚，落锚完成后才下船。港口镜头以岛心旋转，可调高度和距离。拖动或缩放后可自由观察，右上角的居中键回到全岛。顶部显示金币、食物、淡水、弹药和维修材料。工资在船员页查看，每日零点结算，在酒馆补发。开着船员、仓库、地图或日志仍会航行。剧情和港口服务会暂停。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘保留前甲板中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于船首中轴，可直接点击收放锚。露天休息改为爬上护栏、绳网或撞角。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双，输的人要学鸽子叫。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>厨房失火</dt><dd>首次接手航行约 30 秒后，打开右上角船舱预览，点亮起火标的厨房，观察船员扑救。火灭后按提示返回原视角。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海况随航程变化。瞭望员发现敌船时会报警，战后舵手继续原航向。<a href="changelog.html" target="_blank" rel="noopener">v0.52 修改日志</a></dd>
+<dt>玩法调试</dt><dd>按 B 或点扳手，打开「玩法调试 · 选择场景」。选好航道后，「沉船搜舱」「遗迹解谜」「潜水采集」都能单独进入水下。要试装备可选「下潜整备」「夜光海沟」或「潜水装备铺」。也可以搜索地点、委托或海峡。点搜索结果中的地点进入练习，点旁边的「接单」或「交付」直接去对应港口。场景顶栏可「重来」「换场景」或「返回调试台」。练习不会改写原航程、存档或图鉴。</dd>
+<dt>下潜整备</dt><dd>在海图选沉船、遗迹或采集礁，停稳后点「下锚整备」。船长和一名副手各有 3 格。点槽位，再选装备。港口集市或外岛商艇可以买卖潜水装备。铜箍气瓶增加 16 点共用氧气，节气阀降低个人耗氧，长蹼提高游速。</dd>
+<dt>结伴下潜</dt><dd>方向键、WASD 或拖动游泳。靠近资源自动采集，点目标或按 E 可游近。开贝刀开巨蚌，凿岩镐采硬矿，手抄网捞虾群。沉船先进入船舱，用 1 到 4 切换舱室，点家具搜查。遗迹按石刻提示顺读、倒读或转动圆盘，点图案或按 1 到 3 解机关。按 P 暂停，Esc 离开舱室或机关，R 直接返航。</dd>
+<dt>深水与氧气</dt><dd>两人共用 55 点基础氧气。超过 25、48 英寻，个人耗氧分别变为 1.45、2.1 倍。小图的绿十字是一次性补氧点。鲨鱼瞄准时侧移或空格冲刺，咬中扣 7 点氧气。氧气不足会有红色预警，耗尽时紧急上浮，保留先找到的一半，单数向上取整。</dd><dt>港口、上岸与工资</dt><dd>点击港口建筑或门前的名牌，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。停靠按钮只在距泊位500世界单位内的安全水面出现；点击后引航员接管收帆、前进靠泊与抛锚，落锚完成后才下船。港口镜头以岛心旋转，可调高度和距离。拖动或缩放后可自由观察，右上角的居中键回到全岛。顶部显示金币、食物、淡水、弹药和维修材料。工资在船员页查看，每日零点结算，在酒馆补发。开着船员、仓库、地图或日志仍会航行。剧情和港口服务会暂停。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘保留前甲板中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于船首中轴，可直接点击收放锚。露天休息改为爬上护栏、绳网或撞角。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双，输的人要学鸽子叫。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>厨房失火</dt><dd>首次接手航行约 30 秒后，打开右上角船舱预览，点亮起火标的厨房，观察船员扑救。火灭后按提示返回原视角。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海况随航程变化。瞭望员发现敌船时会报警，战后舵手继续原航向。<a href="changelog.html" target="_blank" rel="noopener">v0.52 修改日志</a></dd>
 <dt>停船钓鱼</dt><dd>渔场上方偶有银色小鱼跃出水面。进入银鳞渔场后先下锚防止漂走，船员会到舷边自动钓鱼。钓满三尾后在海图上选「铁湾港」，通过双灯海峡后到委托所交付。首次委托可按光圈亲自试钓，平时拉近镜头，锚落定、航速低于 0.2 节、无战斗或战备且船长健康时出现「船长钓鱼」。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>克拉肯</dt><dd>航线后半段偶尔遇到，每航段最多一次。留足 16 发炮弹。每 5 秒，两根触手分别砸甲板、穿船底。点触手、准星或按 1 至 8 持续集火，两炮击退一根。全船每 2.2 秒装填一次，换目标仍须等装填。优先打断穿刺，防止大量进水。限时 60 秒。</dd>
@@ -5182,6 +5379,73 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 })(typeof window==='undefined'?globalThis:window);
 
 ;
+/* A locker belongs to the ship. Its six slots belong to the current pair,
+ * so replacing a buddy never duplicates a tool or leaves it on shore. */
+(function(root){
+'use strict';
+const catalogue=[
+ {id:'tank',name:'铜箍气瓶',price:180,detail:'共用氧气 +16',effect:'氧气量 +16'},
+ {id:'valve',name:'节气阀',price:150,detail:'佩戴者耗氧 −24%',effect:'个人耗氧 −24%'},
+ {id:'fins',name:'长蹼',price:110,detail:'佩戴者游速 +30%',effect:'游速 +30%'},
+ {id:'knife',name:'开贝刀',price:80,detail:'撬开巨蚌，开贝更快',effect:'巨蚌 · 快速开贝'},
+ {id:'pick',name:'凿岩镐',price:135,detail:'凿开硬矿，采矿更快',effect:'硬矿 · 快速采矿'},
+ {id:'net',name:'手抄网',price:95,detail:'自动网捕游动的虾群',effect:'活虾群 · 远距网捕'}
+];
+const get=id=>catalogue.find(q=>q.id===id);
+const roles=['captain','crew'];
+const initial=()=>({owned:Object.fromEntries(catalogue.map(q=>[q.id,Number(q.id==='knife'||q.id==='fins')])),
+ captain:[null,null,null],crew:[null,null,null],mate:null});
+const count=(kit,id)=>roles.reduce((n,key)=>n+Number(kit[key].includes(id)),0);
+function valid(data){
+ if(data===undefined)return true;
+ if(!data||typeof data!=='object'||Array.isArray(data)||!data.owned||Array.isArray(data.owned))return false;
+ if(data.mate!==null&&(!Number.isSafeInteger(data.mate)||data.mate<0||data.mate===6||data.mate>15))return false;
+ if(Object.keys(data).some(k=>!['owned','mate',...roles].includes(k))||Object.keys(data.owned).length!==catalogue.length)return false;
+ for(const key of roles){
+  const slots=data[key];
+  if(!Array.isArray(slots)||slots.length!==3||!Array.from(slots).every(v=>v===null||get(v)))return false;
+  const used=slots.filter(Boolean);
+  if(new Set(used).size!==used.length)return false;
+ }
+ return catalogue.every(({id})=>[0,1,2].includes(data.owned[id])&&count(data,id)<=data.owned[id]);
+}
+const copy=kit=>({mate:kit.mate,owned:{...kit.owned},captain:kit.captain.slice(),crew:kit.crew.slice()});
+function set(kit,role,index,id){
+ if(!roles.includes(role)||![0,1,2].includes(index)||!(id===null||get(id)))return false;
+ const next=copy(kit);next[role][index]=id;
+ if(!valid(next))return false;
+ kit[role][index]=id;return true;
+}
+function bonuses(kit){
+ const player=items=>({items:items.slice(),speed:items.includes('fins')?1.3:1,draw:items.includes('valve')?.76:1});
+ return {reserve:16*count(kit,'tank'),captain:player(kit.captain),crew:player(kit.crew)};
+}
+function create({state,access,log,bad}){
+ // Always look up the current locker. Restoring a checkpoint replaces
+ // properties, and old checkpoints legitimately have no diving equipment.
+ const locker=()=>state.diveGear??=initial();
+ function save(next){
+  const kit=locker();
+  if(!next||!valid(next)||catalogue.some(q=>next.owned[q.id]!==kit.owned[q.id]))return false;
+  state.diveGear=copy(next);return true;
+ }
+ function trade(id,action){
+  const q=get(id);
+  if(!q||!['buy','sell'].includes(action)||!access())return bad('请在港口集市或靠近外岛商艇交易。');
+  const kit=locker(),buy=action==='buy',price=buy?q.price:Math.floor(q.price*.6);
+  if(buy&&kit.owned[id]>=2)return bad('两名潜水员各有一件，装备柜已满。');
+  if(buy&&state.gold<price)return bad('金币不足。');
+  if(!buy&&kit.owned[id]<=count(kit,id))return bad('没有闲置装备，请先在整备时卸下。');
+  state.gold+=buy?-price:price;kit.owned[id]+=buy?1:-1;
+  return log((buy?'购入':'出售')+q.name+'，'+(buy?'花费':'获得')+price+' 金币。');
+ }
+ return {locker,save,trade};
+}
+const api={catalogue,get,roles,initial,valid,count,copy,set,bonuses,create};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckDiveGear=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
 /* Directed chart with one reversible trail. A waypoint always represents an
    island. Fisheries, diving buoys and straits belong to edges, never to stages. */
 (function(root){
@@ -5506,70 +5770,72 @@ const labels={wreck:'沉船探险',ruin:'遗迹探险',harvest:'潜水采集',fi
 // Salvage marks use a cache id from the dive model. A distinct dispatch
 // for each site keeps the local names useful in the log and in the lab.
 const wrecks=[
- ['船匠','残骸的年轮','打捞浅水木箱，辨认船板的产地',[0],'timber'],
- ['钟表匠','停摆的怀表','从断桅的瞭望台上找回鎏金怀表',[6],'watch'],
- ['领航员','深沟的红光','从船底旁的沙沟采得一颗红榴石',[5],'ruby'],
- ['驻港医师','失踪的医药箱','打捞船首下方的船医药箱',[7],'kit'],
- ['铸炮师','火药商的铅封','检查沉在左侧沙底的弹药箱',[4],'ammo'],
- ['商会会计','两批金币','搜寻浅滩和远端高台上的两箱金币',[1,10],'gold'],
- ['酿酒师','桶匠的木料','打捞浅水木箱，查验酿酒桶用的橡木',[0],'timber'],
- ['信使','错过的船期','去桅顶取回怀表，查明信船何时遇险',[6],'watch'],
- ['珠宝匠','失散的耳坠','到船底旁的沙沟找回耳坠上的红榴石',[5],'ruby'],
- ['药铺学徒','远行药箱','找回船首下方装着草药的船医药箱',[7],'kit'],
- ['护航队长','信号炮余弹','从沉船左侧沙底打捞封存的炮弹箱',[4],'ammo'],
- ['织坊管事','丝带货款','查验浅滩和东侧高台两箱钱币的数目',[1,10],'gold'],
- ['造船师','旧船的接缝','从浅水取回木箱，查验箱内的备用船板',[0],'timber'],
- ['夜航领港员','午夜的表针','找回断桅瞭望台上的值夜怀表',[6],'watch'],
- ['商船船主','隼眼宝石','在船腹旁的沙沟捞出红榴石船徽',[5],'ruby'],
- ['随船医师','冻伤药膏','检查船首下方船医药箱里的药膏',[7],'kit'],
- ['港防官','护送队的军械','打开左侧沙底的弹药箱，核验旧批号',[4],'ammo'],
- ['铁匠行会','锚链尾款','从西侧浅滩和东侧高台各取回一箱金币',[1,10],'gold'],
- ['修船工','铜皮下的木材','取回浅水木箱里的船板，辨认铜钉孔距',[0],'timber'],
- ['值更官','交班时刻','到断桅的瞭望台上找回交班用的怀表',[6],'watch'],
- ['守灯人','雾灯红芯','从船底旁的沙沟取回红榴石灯芯',[5],'ruby'],
- ['采珠人','潜水队的药箱','在船首下方寻回采珠队遗失的船医药箱',[7],'kit'],
- ['庆典司仪','未响的礼炮','打捞左侧沙底备作礼炮的弹药箱',[4],'ammo'],
- ['王室会计','狮鹫铸币','清点浅滩和东端高台两箱带有狮鹫纹的金币',[1,10],'gold'],
- ['王家船匠','造船厂的烙印','取回浅水木箱，辨认备用船板上的冠印',[0],'timber'],
- ['报时员','黑曜表盘','取回桅顶的鎏金怀表，比对表盘刻度',[6],'watch'],
- ['宝石商','海燕的红喙','从船底旁的沙沟找回红榴石船饰',[5],'ruby'],
- ['修院医师','朝圣者的药箱','从船首下方捞起修院的船医药箱',[7],'kit'],
- ['老炮手','归港礼炮','找到左侧沙底的弹药箱，核对归港礼炮的余量',[4],'ammo']
+ ['船匠','残骸的年轮','进入货舱，搜查木料箱，带回船板辨认产地',[0],'timber'],
+ ['钟表匠','停摆的怀表','进入船长室，搜查书桌，找回停摆的鎏金怀表',[6],'watch'],
+ ['领航员','深沟的红光','进入船长室，从首饰匣里取回红榴石',[5],'ruby'],
+ ['驻港医师','失踪的医药箱','进入医务舱，搜查药柜，带回船医药箱',[7],'kit'],
+ ['铸炮师','火药商的铅封','进入炮舱，搜查弹药箱，核对炮弹的铅封',[4],'ammo'],
+ ['商会会计','两批金币','搜查货舱的钱箱和船长室的保险箱，带回两批金币',[1,10],'gold'],
+ ['酿酒师','桶匠的木料','进入货舱，搜查木料箱，找出做酒桶用的橡木',[0],'timber'],
+ ['信使','错过的船期','进入船长室，从书桌找回鎏金怀表，查明遇险时刻',[6],'watch'],
+ ['珠宝匠','失散的耳坠','进入船长室，搜查首饰匣，找回耳坠上的红榴石',[5],'ruby'],
+ ['药铺学徒','远行药箱','进入医务舱，从药柜取回装满草药的船医药箱',[7],'kit'],
+ ['护航队长','信号炮余弹','进入炮舱，从弹药箱里取回信号炮余弹',[4],'ammo'],
+ ['织坊管事','丝带货款','搜查货舱的钱箱和船长室的保险箱，清点两笔货款',[1,10],'gold'],
+ ['造船师','旧船的接缝','进入货舱，搜查木料箱，带回备用船板',[0],'timber'],
+ ['夜航领港员','午夜的表针','进入船长室，搜查书桌，找回值夜用的鎏金怀表',[6],'watch'],
+ ['商船船主','隼眼宝石','进入船长室，从首饰匣取回红榴石船徽',[5],'ruby'],
+ ['随船医师','冻伤药膏','进入医务舱，搜查药柜，找回装有药膏的船医药箱',[7],'kit'],
+ ['港防官','护送队的军械','进入炮舱，搜查弹药箱，核对炮弹批号',[4],'ammo'],
+ ['铁匠行会','锚链尾款','搜查货舱的钱箱和船长室的保险箱，找回两笔尾款',[1,10],'gold'],
+ ['修船工','铜皮下的木材','进入货舱，从木料箱带回船板，辨认铜钉孔距',[0],'timber'],
+ ['值更官','交班时刻','进入船长室，搜查书桌，找回交班用的鎏金怀表',[6],'watch'],
+ ['守灯人','雾灯红芯','进入船长室，从首饰匣里取回红榴石灯芯',[5],'ruby'],
+ ['采珠人','潜水队的药箱','进入医务舱，搜查药柜，寻回采珠队的船医药箱',[7],'kit'],
+ ['庆典司仪','未响的礼炮','进入炮舱，从弹药箱里取回庆典用的炮弹',[4],'ammo'],
+ ['王室会计','狮鹫铸币','搜查货舱的钱箱和船长室的保险箱，清点两批狮鹫金币',[1,10],'gold'],
+ ['王家船匠','造船厂的烙印','进入货舱，搜查木料箱，辨认船板上的冠印',[0],'timber'],
+ ['报时员','黑曜表盘','进入船长室，从书桌找回鎏金怀表，比对表盘刻度',[6],'watch'],
+ ['宝石商','海燕的红喙','进入船长室，搜查首饰匣，找回红榴石船饰',[5],'ruby'],
+ ['修院医师','朝圣者的药箱','进入医务舱，从药柜里取回修院的船医药箱',[7],'kit'],
+ ['老炮手','归港礼炮','进入炮舱，搜查弹药箱，核对归港礼炮的余弹',[4],'ammo']
 ];
 // Each row belongs to the stable ruin id for that passage. The landmark
 // is visible even on an unsigned dive. The cache numbers are permanent
 // so a sailor who found a relic earlier can still turn in the evidence.
 const ruins=[
- ['registry','税务官','失落的关印','取回石拱顶上的珊瑚印戒，核对税契',[6],'ring'],
- ['bell','测绘师','东岸旧钱币','打开最东侧石台上的钱箱，核对铸印',[10],'gold'],
- ['bell','老引水员','钟匠的信物','在西侧石台找回钟匠留下的翡翠坠',[1],'jade'],
- ['watch','守夜人','两班守夜人','找齐西台的翡翠坠与拱顶的珊瑚戒指，核对值班印记',[1,6],'jade'],
- ['crane','船坞管事','未领的工钱','取回拱顶的工匠印戒，清点东侧钱箱里的工钱',[6,10],'ring'],
- ['watch','港防官','末班岗哨','找回哨长留在拱顶的珊瑚戒指',[6],'ring'],
- ['abbey','修院司库','香料赈金','查验东侧石台的钱箱，找出赈济用的旧币',[10],'gold'],
- ['fort','军需官','半月军徽','找出西侧石台的翡翠坠，辨认背面的军徽',[1],'jade'],
- ['market','行会会长','旧市的铺契','用西台翡翠坠和拱顶印戒查验两家店铺的印记',[1,6],'jade'],
- ['orrery','星图师','铜星盘的刻度','带回拱顶的珊瑚戒指和东台的旧币，比对星纹',[6,10],'ring'],
- ['post','驿站信使','南风急件','捞起拱顶的珊瑚印戒，辨认寄信人的家纹',[6],'ring'],
- ['garden','石匠','庭院的奠基钱','打开东侧的钱箱，查验建造庭院时埋下的旧币',[10],'gold'],
- ['mill','磨坊主','磨坊学徒','找回学徒遗落在西侧石台的翡翠坠',[1],'jade'],
- ['moons','婚约见证人','双月誓约','取回西侧的翡翠坠和拱顶的珊瑚戒指，核对双月纹样',[1,6],'jade'],
- ['watch','巡防官','岗楼的饷银','带回拱顶印戒，再查验东侧石台上的军饷箱',[6,10],'ring'],
- ['lantern','守灯人','最后一次点灯','找回前任守灯人藏在拱顶的珊瑚戒指',[6],'ring'],
- ['crane','码头工头','栈桥旧账','在最东端的箱中核对当年修栈桥的余款',[10],'gold'],
- ['anchor','铁匠','锚匠的记号','取回西侧石台的翡翠坠，查验上面的双锚纹',[1],'jade'],
- ['registry','关隘书记','南牙双印','找出西侧的翡翠坠和拱顶印戒，核验通关凭记',[1,6],'jade'],
- ['fort','炮队长','炮台军饷','从拱顶取回队长的印戒，再查验东侧的军饷箱',[6,10],'ring'],
- ['bell','报潮人','潮钟传人','带回钟楼旁拱顶的珊瑚戒指，辨认报潮人的印记',[6],'ring'],
- ['tide','堤坝工匠','量潮尺的年款','从东侧钱箱里找到与量潮尺同年铸造的旧币',[10],'gold'],
- ['organ','管风琴师','石廊回声','在西侧石台找回琴师的翡翠坠',[1],'jade'],
- ['fort','王室书记','最后一道军令','查验西台翡翠坠和拱顶印戒上的王室徽记',[1,6],'jade'],
- ['crown','遗产公证人','王冠的继承人','比对拱顶的珊瑚印戒和东侧钱箱里的王冠币',[6,10],'ring'],
- ['beacon','烽台哨兵','长夜火印','捞起拱顶的珊瑚印戒，抄下旧烽号',[6],'ring'],
- ['theatre','剧团经纪','散场后的钱箱','从最东侧的石台找回剧团最后一场的票款',[10],'gold'],
- ['abbey','唱诗班领唱','羽纹坠饰','取回西侧石台上刻着白羽的翡翠坠',[1],'jade'],
- ['lantern','灯塔看守','归航的信物','找齐西台翡翠坠和拱顶珊瑚戒指，确认失踪船员身份',[1,6],'jade']
+ ['registry','税务官','失落的关印','取回珊瑚印戒，核对税契',[6],'ring'],
+ ['bell','测绘师','东岸旧钱币','取回东岸旧币，核对铸印',[10],'gold'],
+ ['bell','老引水员','钟匠的信物','找回钟匠留下的翡翠坠',[1],'jade'],
+ ['watch','守夜人','两班守夜人','找齐翡翠坠与珊瑚戒指，核对值班印记',[1,6],'jade'],
+ ['crane','船坞管事','未领的工钱','取回工匠的珊瑚印戒和未领的金币',[6,10],'ring'],
+ ['watch','港防官','末班岗哨','找回哨长的珊瑚戒指',[6],'ring'],
+ ['abbey','修院司库','香料赈金','找出修院赈济用的旧币',[10],'gold'],
+ ['fort','军需官','半月军徽','取回翡翠坠，辨认背面的军徽',[1],'jade'],
+ ['market','行会会长','旧市的铺契','用翡翠坠和珊瑚印戒查验两家商铺的印记',[1,6],'jade'],
+ ['orrery','星图师','铜星盘的刻度','带回珊瑚戒指和旧币，核对星纹',[6,10],'ring'],
+ ['post','驿站信使','南风急件','取回珊瑚印戒，辨认寄信人的家纹',[6],'ring'],
+ ['garden','石匠','庭院的奠基钱','找回建造庭院时埋下的旧币',[10],'gold'],
+ ['mill','磨坊主','磨坊学徒','找回磨坊学徒遗落的翡翠坠',[1],'jade'],
+ ['moons','婚约见证人','双月誓约','取回翡翠坠和珊瑚戒指，核对双月纹样',[1,6],'jade'],
+ ['watch','巡防官','岗楼的饷银','带回巡防官的珊瑚印戒和饷金',[6,10],'ring'],
+ ['lantern','守灯人','最后一次点灯','找回前任守灯人的珊瑚戒指',[6],'ring'],
+ ['crane','码头工头','栈桥旧账','清点修建栈桥时剩下的金币',[10],'gold'],
+ ['anchor','铁匠','锚匠的记号','取回翡翠坠，查验双锚纹',[1],'jade'],
+ ['registry','关隘书记','南牙双印','取回翡翠坠和珊瑚印戒，核验通关凭记',[1,6],'jade'],
+ ['fort','炮队长','炮台军饷','找回炮队长的珊瑚印戒和军饷',[6,10],'ring'],
+ ['bell','报潮人','潮钟传人','带回珊瑚戒指，辨认报潮人的印记',[6],'ring'],
+ ['tide','堤坝工匠','量潮尺的年款','找出与量潮尺同年铸造的旧币',[10],'gold'],
+ ['organ','管风琴师','石廊回声','找回琴师的翡翠坠',[1],'jade'],
+ ['fort','王室书记','最后一道军令','查验翡翠坠和珊瑚印戒上的王室徽记',[1,6],'jade'],
+ ['crown','遗产公证人','王冠的继承人','比对珊瑚印戒和金币上的王冠纹',[6,10],'ring'],
+ ['beacon','烽台哨兵','长夜火印','找回刻有旧烽号的珊瑚印戒',[6],'ring'],
+ ['theatre','剧团经纪','散场后的钱箱','带回剧团最后一场的票款',[10],'gold'],
+ ['abbey','唱诗班领唱','羽纹坠饰','取回刻有白羽的翡翠坠',[1],'jade'],
+ ['lantern','灯塔看守','归航的信物','找齐翡翠坠和珊瑚戒指，确认船员身份',[1,6],'jade']
 ];
+// The central mechanism protects the three relics. Its clue varies by passage.
+const mechanisms=['顺读石刻，依次按下主机关的图案','倒读石刻，依次按下主机关的图案','将主机关的转盘对齐石刻图案'];
 const fields=[
  ['采珠人','在不同贝床各采集一次珍珠',[0,2,4,8],'pearl',2],
  ['药剂师','在浅滩或漂浮的虾篓里取得一份红壳虾',[3,11],'shrimp',1],
@@ -5596,9 +5862,10 @@ for(const [i,e] of A.links.entries()){
   if(!labels[p.kind])continue;
   const catchCount=2+Math.floor((e.danger-1)/3);
   const [diver,...samples]=fields[i%fields.length];
-  const [client,title,objective,targets,icon,count]=p.kind==='wreck'?wrecks[i]:
+  const [client,title,task,targets,icon,count]=p.kind==='wreck'?wrecks[i]:
    p.kind==='ruin'?ruins[i].slice(1):p.kind==='harvest'?[diver,surveys[i][0],...samples]:
    ['鱼市行会',surveys[i][1],'下锚后钓获 '+catchCount+' 尾鱼，船长和船员都可计入',[],'raw',catchCount];
+  const objective=p.kind==='ruin'?mechanisms[i%mechanisms.length]+'，'+task:task;
   const need=count||targets.length;
   const reward={fish:60,harvest:100,wreck:135,ruin:155}[p.kind]+25*e.danger+25*(need-1);
   const landmark=p.kind==='ruin'?ruins[i][0]:null;
@@ -5721,9 +5988,12 @@ const sections=[
   ['delivery','到港交付','结算已完成委托','gold']
  ]],
  ['探索与采集',[
-  ['wreck','沉船探险','搜寻断桅与船舱','watch'],
-  ['ruin','遗迹探险','水下石拱与钟楼','ring'],
-  ['harvest','潜水采集','珊瑚礁与贝床','pearl'],
+  ['wreck','沉船搜舱','进入船舱搜寻物品','watch'],
+  ['ruin','遗迹解谜','破解水下机关','ring'],
+  ['outfit','下潜整备','选择副手与两套装备','hudCrew'],
+  ['harvest','潜水采集','靠近贝床自动采集','pearl'],
+  ['trench','夜光海沟','深潜、洋流与气泡补氧','jade'],
+  ['outfitter','潜水装备铺','集市买卖与库存','gold'],
   ['fish','渔场钓鱼','跃鱼和船员垂钓','raw'],
   ['shark','鲨鱼突袭','侧移或冲刺闪避','ruby'],
   ['breath','屏息告急','紧急上浮与损失','kit'],
@@ -5757,7 +6027,9 @@ function plan(){
  const e=markedRoute||routes.find(q=>q.id===query.get('leg'))||routes[0];
  const to=other(e,from);
  const path=e.to===from?[...trail(to),from.id]:trail(from);
- const kind=['shark','breath','ladder'].includes(scenario)?'wreck':scenario;
+ // Practice the shared hazards and ascent in open water. No cabin or
+ // mechanism should have to be completed to set up a recovery drill.
+ const kind=['shark','breath','ladder','outfit','trench'].includes(scenario)?'harvest':scenario;
  const site=e.sites.find(p=>p.kind===kind);
  return {from,to,e,path,site};
 }
@@ -5806,7 +6078,8 @@ function mount({clear}){
    for(const p of e.sites){
     const q=DeckExpeditions.get(p.id);
     if(!q&&p.kind!=='strait')continue;
-    const words=[p.name,p.id,start.name,end.name,q?.label,q?.title,q?.client,q?.objective].filter(Boolean);
+    const activity=A.divable(p)?cards.get(p.kind)[1]:q?.label||'经过海峡';
+    const words=[p.name,p.id,start.name,end.name,activity,q?.label,q?.title,q?.client,q?.objective].filter(Boolean);
     if(!words.some(v=>v.includes(text)))continue;
     const row=document.createElement('div');row.dataset.place=p.id;
     function action(key,label){
@@ -5818,7 +6091,7 @@ function mount({clear}){
     }
     const site=action(p.kind,p.name+(q?' · '+q.title:''));
     const detail=document.createElement('small');
-    detail.textContent=start.name+' → '+end.name+' · '+(q?q.label:'经过海峡');
+    detail.textContent=start.name+' → '+end.name+' · '+activity;
     site.append(detail);
     if(q){action('office','接单');action('delivery','交付');}
     hits.append(row);
@@ -5863,9 +6136,10 @@ function mount({clear}){
   current=key;mark=id;lab.classList.add('playing');
   const e=A.link(to.value),origin=A.byId(from.value),dest=other(e,origin);
   const url=new URL(location.href);url.hash='';url.search='sandbox=1&seed=171';
+  if(query.has('v'))url.searchParams.set('v',query.get('v'));
   url.searchParams.set('scene',key);url.searchParams.set('origin',origin.id);url.searchParams.set('leg',e.id);
   if(key==='kraken')url.searchParams.set('kraken','6');
-  const stop=e.sites.find(p=>p.id===id);
+  const stop=e.sites.find(p=>p.kind===key&&A.divable(p))||e.sites.find(p=>p.id===id);
   if(stop)url.searchParams.set('place',stop.id);
   title.textContent=cards.get(key)[1]+' · '+(stop?stop.name:origin.name+' → '+dest.name);
   const frame=document.createElement('iframe');frame.title=title.textContent;
@@ -5910,7 +6184,8 @@ function start(d,battle,voyage){
  if(!cards.has(scenario))return;
  const {from,to,e,path,site}=plan(),r=d.journal.passage,s=d.sailing,ps=d.ports.state;
  const {bearing}=DeckJournal,heading=bearing(from,to);
- const office=scenario==='office'||scenario==='delivery',chart=scenario==='chart';
+ const outfitter=scenario==='outfitter';
+ const office=scenario==='office'||scenario==='delivery'||outfitter,chart=scenario==='chart';
  const port=scenario==='delivery'?to:from;
  if(port===to){if(e.from===from)path.push(to.id);else path.pop();}
  Object.assign(r.state,{path,stage:port.stage,visits:Object.fromEntries(path.map(id=>[id,true]))});
@@ -5928,6 +6203,12 @@ function start(d,battle,voyage){
   if(!q)return;
   r.state.jobs[p.id]={from:from.id,caught:complete&&p.kind==='fish'?q.need:0,paid:0,serial:d.life.catchSerial||0};
   if(complete&&A.divable(p))r.state.salvage[p.id]=q.targets.slice(0,q.need);
+ }
+ if(outfitter){
+  if(moored){d.advance(10);d.shore.go('market');d.advance(45);}
+  ps.gold=1200;
+  if(d.portView.openMarket())$('store-diving').click();
+  return;
  }
  if(office){
   const selected=e.sites.find(p=>p.id===query.get('place')&&DeckExpeditions.get(p.id));
@@ -5960,15 +6241,25 @@ function start(d,battle,voyage){
  if(scenario!=='route'){leg.spawned=e.enemies;leg.kraken=false;}
  if(stop){
   r.update();d.advance(.12);
-  if(['shark','breath','ladder'].includes(scenario)&&d.dive.launch()){
-   const v=d.dive.state;d.advance(2.12);
-   if(scenario==='shark'){
+  if(scenario==='outfit'||scenario==='trench'){
+   const gear=d.ports.diveGear.locker();
+   for(const q of DeckDiveGear.catalogue)gear.owned[q.id]=2;
+   if(scenario==='outfit'){d.dive.launch();return;}
+   gear.captain=['tank','fins','knife'];gear.crew=['valve','net','pick'];
+  }
+  if(diving&&d.dive.launch(true)){
+   // Start each site at the first playable moment of its signed dive.
+   const v=d.dive.state;d.advance(DeckDive.transition+.12);
+   if(scenario==='trench'){
+    Object.assign(v.captain,{x:1000,y:1545});Object.assign(v.crew,{x:930,y:1520});
+    d.advance(.05);
+   }else if(scenario==='shark'){
     Object.assign(v.captain,{x:718,y:478});Object.assign(v.crew,{x:657,y:392});
     Object.assign(v.sharks[0],{x:958,y:478,dir:-1,cooldown:0});v.elapsed=4;v.o2=DeckDive.air-v.elapsed;
-   }else{
+   }else if(scenario==='breath'||scenario==='ladder'){
     d.dive.order(0);d.advance(5.7);
     if(scenario==='ladder')d.dive.recall();
-    else{v.o2=8;v.elapsed=DeckDive.air-8;}
+    else{v.o2=8;v.elapsed=DeckDive.air-8;d.advance(.02);}
    }
   }
  }else if(scenario==='kraken'){
@@ -7076,6 +7367,7 @@ const Geometry=root.DeckHarborGeometry||(typeof require==='function'&&require('.
 const dockingRange=500;
 const Trade=root.DeckTrade||(typeof require==='function'&&require('./deck-trade.js'));
 const {goods}=Trade;
+const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const P=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:300,description:'到银鳞渔场下锚，和船员钓满 3 尾鱼。钓齐后直接导航到铁湾港，沿途经过双灯海峡。',enemies:1},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客平安抵达铁湾港。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货前往铁湾港，留心海上的劫掠船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
 function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,onPersonnel=()=>{},notify=()=>{},random=()=>Math.random()}){
@@ -7277,7 +7569,8 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
     missingFood:Math.max(0,food-stock.food),missingWater:Math.max(0,water-stock.water)};
   });
  }
- api={diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
+ const diveGear=DiveGear.create({state,access,log,bad});
+ api={diveGear,diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
  if(journal.state?.harborMode){
   journal.passage=Passage.create({motion,ports:api,life,journal,voyage,orders,random,notify});
   api.expeditions=Expeditions.create({ports:api,passage:journal.passage,life,motion,journal,notify,
@@ -8377,7 +8670,7 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort}){
   tab('pay','交付领奖 · '+due.length);
   const list=$('survey-list');list.replaceChildren();
   const note=$('survey-route-note');
-  if(settle)note.textContent='交付已完成的调查，采得的物品归船队所有。';
+  if(settle)note.textContent='交付已完成的调查，带回的物品归船队所有。';
   else{
    const need=DeckProvisions.required(ports.diners(),live.route.distance),range=ports.endurance();
    note.textContent=origin.name+' → '+live.to.name+'　·　危险 '+live.route.danger+'/8　·　按航行顺序排列';
@@ -21365,6 +21658,113 @@ return {icon,src};
 })();
 
 ;
+/* Both counters use the same six original pixel emblems and price book. */
+window.DeckDiveGearView=(()=>{
+'use strict';
+const G=DeckDiveGear;
+const inks={
+ tank:'<path fill="#774031" d="M12 3h8v5h3v20H9V8h3z"/><path fill="#429a9b" d="M11 9h10v17H11z"/><path fill="#97e8d4" d="M12 10h3v15h-3z"/><path fill="#efa352" d="M10 9h12v3H10zm0 12h12v3H10zm4-16h4v4h-4z"/><path fill="#ffde90" d="M10 2h12v3H10zm0 7h6v2h-6zm0 12h6v2h-6z"/>',
+ valve:'<path fill="#9e6535" d="M13 3h6v6h-6zM4 22h24v6H4z"/><circle fill="#e89945" cx="16" cy="15" r="11"/><circle fill="#ffe098" cx="16" cy="14" r="9"/><circle fill="#224457" cx="16" cy="14" r="7"/><path fill="#93e6de" d="M11 10h2v3h-2zm4-2h2v3h-2zm4 2h2v3h-2z"/><path fill="#ff7552" d="M14 17l7-6-4 7z"/><path fill="#fdd676" d="M9 2h14v3H9zM4 23h3v4H4zm21 0h3v4h-3z"/>',
+ fins:'<g transform="rotate(19 16 16)"><path fill="#196579" d="M6 3h8v9l2 15H4l2-15zm12 0h8v9l2 15H16l2-15z"/><path fill="#f2ad56" d="M6 4h8v9H6zm12 0h8v9h-8z"/><path fill="#293544" d="M8 5h4v5H8zm12 0h4v5h-4z"/><path fill="#59c9bc" d="M7 14h6l2 11H5zm12 0h6l2 11H17z"/><path fill="#aeedd5" d="M9 14h2v10H9zm12 0h2v10h-2z"/></g>',
+ knife:'<path fill="#713d2e" d="M3 25l11-11 5 5L8 30z"/><path fill="#ee8332" d="M4 25l9-9 3 3-9 9z"/><path fill="#78aeb6" d="M12 14L28 2v7l-10 11z"/><path fill="#caece6" d="M15 16L28 2v6L18 19z"/><path fill="#fff9d2" d="M17 18L28 5v3L18 19z"/><path fill="#ffd36a" d="M8 13l3-3 11 11-3 3zM3 25l5 5-3 1-4-4z"/>',
+ pick:'<path fill="#774130" d="M3 26L23 5l5 5L7 30z"/><path fill="#e6964a" d="M3 26L23 5l2 2L5 28z"/><path fill="#7492a6" d="M4 4l10-1 9 5 6 9-1 11-5-11-8-8z"/><path fill="#e0f2df" d="M4 4l10-1 9 5 6 9-1 11-2-10-5-8-8-4z"/><path fill="#ffce70" d="M14 11l7-7 6 6-7 7z"/><path fill="#925432" d="M18 10l3-3 3 3-3 3z"/>',
+ net:'<path fill="#975636" d="M3 26l13-13 4 4L7 30z"/><path fill="#ecaa53" d="M3 26l13-13 2 2L5 28z"/><path fill="#2e797e" d="M10 10l7-7 11 4v9l-8 11-6-5z"/><path fill="none" stroke-width="1.4" stroke="#95dbca" d="M11 11l12 11m-7-15 10 11M16 23l11-13M14 18L24 6"/><circle fill="none" stroke="#ffd577" stroke-width="3" cx="19" cy="11" r="9"/>'
+};
+const image=id=>'<svg class="dive-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+inks[id]+'</svg>';
+function dialog(id,title){
+ const el=document.createElement('dialog');el.id=id;el.className='dive-dialog';el.setAttribute('aria-labelledby',id+'-name');
+ el.innerHTML='<div class="kit-heading"><div><small></small><h2 id="'+id+'-name">'+title+'</h2></div><strong></strong><button class="kit-close" aria-label="关闭">×</button></div><div class="kit-body"></div><footer></footer>';
+ document.body.append(el);el.querySelector('.kit-close').onclick=()=>el.close();
+ return el;
+}
+function shop({ports,refresh,canTrade}){
+ const panel=dialog('dive-shop','潜水装备铺'),q=s=>panel.querySelector(s);
+ q('footer').innerHTML='<span role="status"></span><button class="kit-gold" id="dive-shop-back">返回集市</button>';
+ q('#dive-shop-back').onclick=()=>panel.close();
+ function draw(message){
+  const locker=ports.diveGear.locker(),cash=ports.state.gold;
+  q('.kit-heading small').textContent=ports.market()?.name||'外岛商艇';
+  q('.kit-heading strong').textContent=cash+' 金币';
+  q('footer span').textContent=message||'买入后存入装备柜，下潜前穿戴。只能卖出闲置装备。';
+  q('.kit-body').innerHTML='<div class="kit-goods">'+G.catalogue.map(item=>{
+   const {id,name,price,detail}=item,n=locker.owned[id],used=G.count(locker,id);
+   return '<section><div>'+image(id)+'<div><h3>'+name+'</h3><small>持有 '+n+' / 2'+(used?' · 已装 '+used:'')+'</small></div></div>'+
+    '<p>'+detail+'</p><div><button data-gear-sell="'+id+'"'+(n<=used?' disabled':'')+'>卖出 '+Math.floor(price*.6)+'</button>'+
+    '<button class="kit-gold" data-gear-buy="'+id+'"'+(n>=2||cash<price?' disabled':'')+'>'+(n>=2?'已满':'买入 '+price)+'</button></div></section>';
+  }).join('')+'</div>';
+ }
+ panel.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const id=b.dataset.gearBuy||b.dataset.gearSell;
+  if(!id)return;
+  if(!canTrade()){panel.close();return;}
+  const ok=ports.diveGear.trade(id,b.dataset.gearBuy?'buy':'sell');
+  draw(ports.state.message);if(ok)refresh();
+ });
+ return {open(){if(canTrade()&&!panel.open){draw();panel.showModal();}},close(){if(panel.open)panel.close();}};
+}
+function outfit({ports,sim,confirm}){
+ const panel=dialog('dive-outfit','下潜整备'),q=s=>panel.querySelector(s);
+ let draft,role,slot,buddies,site;
+ q('footer').innerHTML='<span role="status" id="dive-plan"></span><button id="dive-cancel">取消</button><button class="kit-gold" id="dive-confirm">确认下潜</button>';
+ q('#dive-cancel').onclick=()=>panel.close();
+ q('#dive-confirm').onclick=()=>{
+  if(!panel.open)return;
+  panel.close();confirm(site,draft);
+ };
+ function draw(){
+  const effects=G.bonuses(draft),rate=(effects.captain.draw+effects.crew.draw)*.5;
+  const total=DeckDive.air+effects.reserve;
+  q('.kit-heading small').textContent=site.name;
+  q('.kit-heading strong').textContent='共用氧气 '+total+' · 浅水约 '+Math.floor(total/rate)+' 秒';
+  q('#dive-plan').textContent=site.kind==='harvest'?'靠近自动采集 · 超过 25 / 48 英寻，耗氧 ×1.45 / ×2.1':
+   site.kind==='wreck'?'游至舱门，逐舱搜查 · 舱内持续耗氧':'游至石台，按线索解开机关 · 解谜持续耗氧';
+  function member(key){
+   const captain=key==='captain',c=sim.crew[captain?6:draft.mate];
+   return '<section><div class="kit-actor">'+DeckCharacterArt.html(c.id,'kit-face',c.name)+'<div>'+
+    (captain?'<h3>船长</h3>':'<label>副手 <select aria-label="同行副手" id="dive-mate">'+buddies.map(p=>'<option value="'+p.id+'"'+(c.id===p.id?' selected':'')+'>'+p.name+'</option>').join('')+'</select></label>')+
+    '<small>游速 '+Math.round(effects[key].speed*100)+'%　耗氧 '+Math.round(effects[key].draw*100)+'%</small></div></div>'+
+    '<div class="kit-slots">'+draft[key].map((id,i)=>'<button data-diver="'+key+'" data-slot="'+i+'" aria-pressed="'+(key===role&&i===slot)+'" aria-label="'+(captain?'船长':'副手')+'第'+(i+1)+'格 '+(id?G.get(id).name:'空位')+'">'+
+     (id?image(id)+'<span>'+G.get(id).name+'</span>':'<b>＋</b><span>槽位 '+(i+1)+'</span>')+'</button>').join('')+'</div></section>';
+  }
+  const last=sim.crew[ports.diveGear.locker().mate];
+  const relief=last&&!buddies.some(c=>c.id===last.id);
+  q('.kit-body').innerHTML=(relief?'<p id="dive-relief" role="status"></p>':'')+
+   '<div class="kit-pair">'+G.roles.map(member).join('')+'</div>'+
+   '<div class="kit-bar"><h3>装备柜</h3><span>选中'+(role==='captain'?'船长':'副手')+'第 '+(slot+1)+' 格</span>'+
+   '<button id="dive-unequip"'+(draft[role][slot]?'':' disabled')+'>卸下</button></div>'+
+   '<div class="kit-stock">'+G.catalogue.map(item=>{
+    const {id,name,effect}=item,spare=draft.owned[id]-G.count(draft,id);
+    const hint=!draft.owned[id]?'集市购买':draft[role].includes(id)?'已穿戴':spare?'可用 '+spare:'对方使用中';
+    return '<button data-equip="'+id+'"'+(!spare||draft[role].includes(id)?' disabled':'')+'>'+image(id)+'<span><b>'+name+'</b><small>'+effect+'</small><em>'+hint+'</em></span></button>';
+   }).join('')+'</div>';
+  if(relief){
+   const why=last.lookoutDuty?'正在瞭望':last.climbing?'正在爬梯':last.ashore||last.portAway?'在岸上':last.injured?'正在养伤':'本次不能同行';
+   const next=sim.crew[draft.mate].name;
+   q('#dive-relief').textContent=last.name+why+'，'+(draft.crew.some(Boolean)?'副手装备由'+next+'接手。':'改由'+next+'同行。');
+  }
+ }
+ panel.addEventListener('change',e=>{if(e.target.id==='dive-mate'){draft.mate=Number(e.target.value);draw();}});
+ panel.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.diver){role=b.dataset.diver;slot=Number(b.dataset.slot);}
+  else if(b.id==='dive-unequip')G.set(draft,role,slot,null);
+  else if(b.dataset.equip){
+   if(!G.set(draft,role,slot,b.dataset.equip))return;
+   const next=draft[role].indexOf(null);if(next!==-1)slot=next;
+  }else return;
+  draw();q('[data-diver="'+role+'"][data-slot="'+slot+'"]').focus({preventScroll:true});
+ });
+ return {get open(){return panel.open;},show(place,choices,mate){
+  if(!choices.length||panel.open)return false;
+  site=place;buddies=choices;draft=G.copy(ports.diveGear.locker());draft.mate=mate.id;
+  role='captain';slot=0;draw();panel.showModal();q('.kit-body').scrollTop=0;return true;
+ }};
+}
+return {shop,outfit,image};
+})();
+
+;
 /* A counter, the ship's physical hold, and one order. Clicking or dragging
    only prepares the order. Checkout revalidates everything at the dock. */
 window.DeckMarketView=(()=>{
@@ -21436,7 +21836,7 @@ window.DeckMarketView=(()=>{
    <section class="store-mast">
     <div id="store-art">${DeckCharacterArt.html(101,'store-seller','集市商贩')}</div>
     <div class="store-title"><small id="store-day"></small><h2></h2><div id="store-news"></div></div>
-    <div class="store-wallet"><div class="hold-purse">${icon('gold')}<b></b></div><button id="store-quotes">各岛行情</button></div>
+    <div class="store-wallet"><div class="hold-purse">${icon('gold')}<b></b></div><div class="kit-actions"><button id="store-diving" aria-haspopup="dialog">潜水装备</button><button id="store-quotes">各岛行情</button></div></div>
    </section>
    <section id="market-browse" aria-label="商人柜台">
     <div class="counter-rail">
@@ -21478,6 +21878,7 @@ window.DeckMarketView=(()=>{
   const drawer=q('#trade-inventory'),search=q('#market-search'),hover=q('#trade-hover'),ghost=q('#trade-shadows');
   let origin='',id='food',qty=1,selling=false,placement=null,turn=false,ranked=false,bin='',drag=null;
   const canTrade=()=>ports.market()?.id===origin&&ports.canTrade();
+  const divingShop=DeckDiveGearView.shop({ports,refresh:render,canTrade});
   const station=()=>s.markets[origin];
   const activeSize=()=>C.span({id,rot:turn});
   const address=(key,i)=>key+':'+i;
@@ -21486,7 +21887,7 @@ window.DeckMarketView=(()=>{
    const e=$('port-feedback');e.textContent=text;e.classList.toggle('short',error);
   }
   function reset(){
-   if(bill.open)bill.close();
+   divingShop.close();if(bill.open)bill.close();
    origin='';id='food';qty=1;placement=null;selling=ranked=turn=false;
    closeDrawer();stopDrag();
   }
@@ -21823,6 +22224,7 @@ window.DeckMarketView=(()=>{
    if(btn.id==='trade-auto'){select(id,selling,'',qty);feedback(selling?'已切换到整船库存。':'将自动并堆、装箱，再使用主仓。');return;}
    if(btn.id==='trade-turn'){rotate();return;}
    if(btn.id==='counter-margin'){ranked=!ranked;drawOffers();return;}
+   if(btn.id==='store-diving'){divingShop.open();return;}
    if(btn.id==='store-quotes'){quotes(id,ports,life);return;}
    if(btn.id==='trade-galley'){closeDrawer();showCargo('galley');return;}
    if(btn.id==='store-hold'){showCargo(c.count(id)?id:'');return;}
@@ -22911,8 +23313,11 @@ window.DeckCameraDirector=function(camera){
  let last=null,key=null,blend=null,held=false;
  const capture=()=>{const distance=camera.userData.focusDistance||1700;return {position:camera.position.clone(),quaternion:camera.quaternion.clone(),focus:camera.position.clone().add(new T.Vector3(0,0,-distance).applyQuaternion(camera.quaternion)),distance,...Object.fromEntries(fields.map(k=>[k,camera[k]]))};};
  function apply(p){camera.position.copy(p.position);camera.quaternion.copy(p.quaternion);for(const k of fields)camera[k]=p[k];camera.userData.focusDistance=p.distance;camera.updateProjectionMatrix();camera.updateMatrixWorld();}
- function commit(next,dt,{modal=false,harbor=false,landing=false}={}){
+ function commit(next,dt,{modal=false,harbor=false,landing=false,scripted=false}={}){
   const goal=capture();
+  // A shot with its own easing and waterline constraints owns the camera.
+  // Do not interpolate a second time from the previous dialog's held pose.
+  if(scripted){last=goal;key=next;blend=null;held=false;return;}
   if(last&&next!==key)blend={from:last,time:0,duration:landing?.24:harbor||String(key).startsWith('harbor')?1.6:.65};
   key=next;
   if(modal&&last){
@@ -25221,6 +25626,7 @@ return create;
 /* Departure checkpoints are committed before harbor state is changed. */
 (function(root){
 'use strict';
+const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
@@ -25264,7 +25670,7 @@ function valid(s){
   d.crew.every((c,i)=>c.id===i)&&Number.isFinite(d.motion?.north)&&Number.isFinite(d.motion?.east)&&
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
   object(d.life?.stock)&&Provisions.validMess(d.life)&&Object.values(d.life.stock).every(n=>Number.isSafeInteger(n)&&n>=0)&&
-  (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&
+  (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&DiveGear.valid(d.ports.diveGear)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
   Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&
@@ -25844,6 +26250,9 @@ window.DeckSitesView=function(scene,motion,journal){
  const gaze=new T.Vector3();
  function horizon(session,camera){
   const u=DeckDive.immersion(session);
+  // The distant current rings are drawn over the sea for an overhead
+  // sailing view. At rail level that transparent layer would cross the sky.
+  if(u>.2)for(const [key,g]of entries)if(key.startsWith('current'))g.visible=false;
   if(u<.27||u>.85){if(sky)sky.visible=false;return;}
   // Use the final displayed frustum. When boarding a smaller vessel the
   // camera may still be blending from a much wider previous shot.
@@ -25869,19 +26278,50 @@ window.DeckSitesView=function(scene,motion,journal){
    of rendering, cargo and the sailing scheduler. World units are pixels. */
 (function(root){
 'use strict';
+const Gear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
+const fathom=31,deepHeight=2490;
+const bands=[
+ {start:0,name:'日光礁',rate:1},
+ {start:25,name:'暮光带',rate:1.45},
+ {start:48,name:'夜光海沟',rate:2.1}
+];
 const width=2050,height=1030,air=55,transition=1.95,climbTime=6.35,burstDelay=2.65;
 const {max,min,hypot,sin,cos,abs}=Math;
 const clamp=(n,a=0,b=1)=>max(a,min(b,n));
 const distance=(p,q)=>hypot(p.x-q.x,p.y-q.y);
-const seabed=x=>881-128*Math.exp(-(((x-245)/194)**2))-164*Math.exp(-(((x-1780)/198)**2))
+const seabed=(x,site)=>site?.kind==='harvest'?
+ 2210+109*sin(.006*x+.76)+24*sin(.026*x)-426*Math.exp(-(((x-60)/318)**2))-350*Math.exp(-(((x-1990)/236)**2)):
+ 881-128*Math.exp(-(((x-245)/194)**2))-164*Math.exp(-(((x-1780)/198)**2))
  +19*sin(.009*x)+12*cos(.024*x)+5*sin(.071*x);
 const surface={x:452,y:0};
+const band=y=>y>bands[2].start*fathom?2:y>bands[1].start*fathom?1:0;
+const tool=(p,id)=>p.gear.items.includes(id);
+const usable=(p,q)=>!q.tool||tool(p,q.tool);
+const radius=(p,q)=>q.kind==='school'?110:72;
+function oxygen(s){
+ // A shared reserve feeds both divers. Each regulator applies only to its
+ // wearer. The pressure at a cabin or seal is the pressure at its entrance.
+ const depth=p=>s.area==='sea'?p.y:s.doorDepth;
+ s.depth=depth(s.captain)/fathom;s.band=band(depth(s.captain));
+ s.deepest=max(s.deepest,s.depth);
+ s.rate=[s.captain,s.crew].reduce((rate,p)=>rate+bands[band(depth(p))].rate*p.gear.draw*.5,0);
+ s.seconds=s.o2/s.rate;
+}
+const springs=()=>[{x:801,y:1060},{x:1380,y:1755}].map(q=>({...q,spent:false}));
+const streams=[{x:1130,y:1180,span:334,vy:67},{x:422,y:1620,span:352,vy:-83}];
+const current=p=>streams.find(q=>abs(q.x-p.x)<78&&abs(q.y-p.y)<q.span*.5);
 // The two cameras share the rail and waterline. Returning is a swim
 // followed by a separate boarding sequence, never a reversed dive.
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 const immersion=s=>s.phase==='swim'?1:s.phase==='enter'?clamp(s.clockPhase/transition):
- s.phase==='return'?1-.50*smooth(s.clockPhase/s.ascent):
+ s.phase==='return'?.5+.5*smooth((s.ascent-s.clockPhase)/min(1.5,s.ascent*.85)):
  s.phase==='climb'?.5*(1-clamp(s.clockPhase/climbTime)):0;
+// The last shot on deck and the first underwater shot share this viewport.
+function seaView(s,w,h){
+ const p=s.captain,scale=max(w/(width-8),h/(height-8),min(w>h?h/687:h/800,w/515));
+ const cw=w/scale,ch=h/scale;
+ return {scale,w:cw,h:ch,x:clamp(p.x-cw*.46,0,width-cw),y:clamp(p.y-ch*.46,0,(s.limit||height)-ch)};
+}
 const entryTime=slot=>slot ? .465 : .395;
 const climbDelay=1.22;
 function surfacing(s,slot){
@@ -25897,6 +26337,46 @@ function ladder(s,slot){
 }
 const names={gold:'金币',timber:'修材',ammo:'炮弹',cargo:'货箱',pearl:'月湾珍珠',ruby:'红榴石',
  jade:'翡翠坠',watch:'鎏金怀表',ring:'珊瑚戒指',kit:'船医药箱',shrimp:'红壳虾'};
+// Keep the original salvage IDs in the voyage ledger, including partial
+// dives from older saves. A doorway or seal is never itself a reward.
+const rooms={
+ cargo:['货舱',[0,'木料箱'],[1,'钱箱'],[11,'货柜']],
+ captain:['船长室',[6,'书桌'],[5,'首饰匣'],[10,'保险箱']],
+ sickbay:['医务舱',[7,'药柜'],[2,'瓷罐'],[3,'标本桶']],
+ gun:['炮舱',[4,'弹药箱'],[8,'水手袋'],[9,'暗格']]
+};
+function fixtures(room){
+ return rooms[room].slice(1).map(([id,fixture],i)=>({id,room,fixture,x:730+295*i,y:582}));
+}
+function entrances(site,layout,nodes){
+ const gate=(id,name,spot,ids)=>({id,name,x:spot.x,y:spot.y,ids,gate:true,work:0,time:.28,
+  taken:!nodes.some(n=>ids.includes(n.id)),marked:nodes.some(n=>ids.includes(n.id)&&n.marked)});
+ if(site.kind==='wreck'){
+  for(const room of Object.keys(rooms))for(const spot of fixtures(room)){
+   const n=nodes.find(n=>n.id===spot.id);
+   if(n)Object.assign(n,spot);
+  }
+  return [gate(-1,'进入船舱',{x:805,y:714},nodes.map(q=>q.id))];
+ }
+ if(site.kind==='ruin')return [
+  gate(-1,'主机关',layout[6],[1,6,10]),
+  gate(-2,'西侧机关',layout[1],[0,2,3,4]),
+  gate(-3,'东侧机关',layout[10],[5,7,8,9,11])
+ ];
+ return [];
+}
+function targets(s){
+ if(s.area==='puzzle')return [];
+ if(s.area==='cabin')return s.nodes.filter(q=>q.room===s.room);
+ return s.gates.length?s.gates:s.nodes;
+}
+function mechanism(site,gate){
+ const i=Number(site.id.split('-').at(-1))||0,side=-gate.id-1;
+ const mode=['forward','reverse','dial'][(i+side)%3];
+ const sequence=[[0,1,2],[1,2,0],[2,0,1],[1,0,2],[2,1,0],[0,2,1]];
+ const clue=sequence[(i*5+Math.floor(i/3)+2*side+3)%6].slice();
+ return {gate,mode,clue,dials:clue.map((value,k)=>(value+1+(i+k+side)%2)%3),step:0,wrong:false};
+}
 function deposits(site){
  const wreck=site.kind==='wreck',ruin=site.kind==='ruin';
  const lane=Number(site.id.split('-').at(-1))||0;
@@ -25915,16 +26395,28 @@ function deposits(site){
   [1900,423,'chest','gold',wreck?110:85],
   [ruin&&lane%2===0?773:1430,347,'crate',wreck?'cargo':'shrimp',3]
  ];
- return items.map(([x,y,kind,key,n],i)=>{
+ // The twelve old IDs remain in the original shallows. Rare deposits
+ // are optional; ordinary requests never demand a purchased tool.
+ if(site.kind==='harvest')items.push(
+  [582,1135,'shell','pearl',3,'knife'],[1470,1095,'crystal','ruby',2,'pick'],
+  [910,1350,'school','shrimp',6,'net'],[293,1445,'chest','gold',125],
+  [1240,1575,'shell','pearl',2],[1670,1820,'school','shrimp',8,'net'],
+  [827,1810,'crystal','jade',3,'pick'],[546,1960,'shell','pearl',4,'knife'],
+  [1136,0,'chest','gold',180],[1430,0,'crystal','ruby',2]);
+ return items.map(([x,y,kind,key,n,required],i)=>{
   const offset=i<2?0:Math.round(sin(seed+i*17)*44);
   // Keep the first two courses familiar. Later sites have ledges at
   // different depths. The fighting top always stays on the wreck's spar.
-  if(lane>1&&y){
+  if(i<12&&lane>1&&y){
    const range=i===6?(wreck?0:ruin?61:111):i===11?84:i===0?46:75;
    y+=Math.round(range*cos(seed*.47+i*13.73));
   }
   const time=kind==='chest'?2.15:kind==='shell'?1.25:1.65;
-  return {id:i,x:x+offset,y:y||seabed(x+offset)-28,kind,key,n,name:names[key],time,work:0,taken:false};
+  const a=x+offset,b=y||seabed(a,i>=12?site:null)-28;
+  const node={id:i,x:a,y:b,kind,key,n,name:names[key],time,work:0,taken:false};
+  if(required)Object.assign(node,{tool:required,time:kind==='school'?.88:2.6});
+  if(kind==='school')Object.assign(node,{homeX:a,homeY:b});
+  return node;
  });
 }
 const diver=(id,name,x,y)=>({id,name,x,y,vx:0,vy:0,dir:1,pitch:.8,job:null,way:null,working:false,
@@ -25934,15 +26426,18 @@ function create({settle=()=>({}),event=()=>{}}={}){
  const active=()=>s.phase!=='idle';
  const playing=()=>s.phase==='swim'&&!s.paused;
  const free=()=>s.nodes.filter(q=>!q.taken);
- const slot=id=>s.nodes.find(q=>q.id===id&&!q.taken);
+ const slot=id=>id==null?null:targets(s).find(q=>q.id===id&&!q.taken);
  function status(text,duration=2){s.message=text;s.ttl=duration;}
- function start(site,mate,cleared=[],job=null,shipId='nemesis'){
+ function start(site,mate,cleared=[],job=null,shipId='nemesis',kit=Gear.initial()){
+  if(!kit||!Gear.valid(kit))return false;
   if(active()||!site||!['wreck','ruin','harvest'].includes(site.kind)||!mate||mate.id===6||mate.dead||mate.ashore||mate.portAway||mate.injured)return false;
-  const nodes=deposits(site).filter(n=>!cleared.includes(n.id));
+  const layout=deposits(site),nodes=layout.filter(n=>!cleared.includes(n.id));
   if(!nodes.length)return false;
   const survey=job?.id===site.id?{title:job.title,need:job.need,progress:job.targets.filter(id=>cleared.includes(id)).length}:null;
   if(survey&&survey.progress<survey.need)for(const q of nodes)q.marked=job.targets.includes(q.id);
   const captain=diver(6,'船长',surface.x,32),crew=diver(mate.id,mate.name,surface.x-64,24);
+  const bonus=Gear.bonuses(kit),airMax=air+bonus.reserve,rich=site.kind==='harvest';
+  captain.gear=bonus.captain;crew.gear=bonus.crew;
   const sharks=[[960,457,455,109,1],[1650,698,354,128,-1]].map(([x,y,span,speed,dir],i)=>({
    x:x+i*100,y,home:x,depth:y,dir,span,speed,vx:0,vy:0,mode:'patrol',clock:0,cooldown:2+i*1.4,turn:0,
    target:null,angle:0,size:i?1.13:1
@@ -25961,47 +26456,113 @@ function create({settle=()=>({}),event=()=>{}}={}){
    }
   }
   Object.assign(s,{phase:'enter',shipId,site:{id:site.id,kind:site.kind,name:site.name},captain,crew,nodes,sharks,survey,
-   o2:air,clock:0,elapsed:0,clockPhase:0,order:'follow',haul:[],found:0,hits:0,report:null,paused:false,
+   area:'sea',gates:entrances(site,layout,nodes),room:null,puzzle:null,sealCount:0,
+   reachedBand:0,springs:rich?springs():[],limit:rich?deepHeight:height,deepest:0,depth:0,rate:1,band:0,doorDepth:0,
+   airMax,o2:airMax,clock:0,elapsed:0,clockPhase:0,order:'follow',haul:[],found:0,hits:0,report:null,paused:false,
    low:false,critical:false,message:'',ttl:0,urgent:0,emergency:false,burst:0,effects:[],cmd:0});
-  event('splash');return true;
+  oxygen(s);event('splash');return true;
  }
  function nearest(actor=s.captain,exclude=null){
   if(!s.nodes)return null;
   let near=null,d=Infinity;
-  for(const q of s.nodes){
+  for(const q of targets(s)){
    if(q.taken||q.id===exclude)continue;
-   const l=distance(actor,q)-(q.marked?width+height:0);if(l<d){near=q;d=l;}
+   if(actor===s.captain&&!usable(actor,q)&&!usable(s.crew,q))continue;
+   // A tap is spatial. Only the keyboard shortcut prioritises a mission.
+   const priority=actor===s.captain&&(q.marked||q.id===-1);
+   const l=distance(actor,q)-(priority?width+height:0);if(l<d){near=q;d=l;}
   }
   return near;
  }
  function order(id){
-  if(!playing())return false;
+  if(!playing()||s.area==='puzzle')return false;
   const a=s.captain,b=s.crew;
   const item=id==null?nearest(a,b.job):slot(id);
   if(!item){
+   if(s.gates.length)return false;
    status(!free().length?'此处已采空，随时可以返航':'船员正在采集最后一处');return false;
+  }
+  if(s.gates.length){
+   s.order=item.gate?'approach':'search';s.cmd++;a.job=item.id;a.way=null;
+   status(item.gate?'游向'+(s.site.kind==='wreck'?'沉船舱门':item.name):'搜查'+item.fixture,1.65);
+   event('order');return true;
+  }
+  if(!usable(a,item)){
+   if(!usable(b,item)){status('需要'+Gear.get(item.tool).name+' · 可在集市购买',2.5);return false;}
+   a.way={x:item.x,y:item.y-58};a.job=null;b.job=item.id;s.order='collect';s.cmd++;
+   status(b.name+'携带'+Gear.get(item.tool).name+' · 一起前往',1.8);event('order');return true;
   }
   // A direct designation takes precedence. Never reserve one node twice.
   if(b.job===item.id){b.job=null;b.working=false;}
   s.order='collect';s.cmd++;a.job=item.id;a.way=null;
-  status(item.marked?'委托目标 · '+item.name:s.cmd===1?'分头采集 · '+b.name+'会在附近搜寻':item.name+' · 前往采集',1.7);
+  status(item.marked?'委托目标 · '+item.name:'游向'+item.name+' · 靠近自动采集',1.7);
   event('order');return true;
  }
  function moveTo(x,y){
-  if(!playing()||!Number.isFinite(x)||!Number.isFinite(y))return false;
+  if(!playing()||s.area==='puzzle'||!Number.isFinite(x)||!Number.isFinite(y))return false;
   const a=s.captain;a.job=null;a.working=false;
-  x=clamp(x,42,width-42);a.way={x,y:clamp(y,58,seabed(x)-32)};return true;
+  if(s.area==='cabin'){a.way={x:clamp(x,565,1485),y:clamp(y,272,605)};return true;}
+  x=clamp(x,42,width-42);a.way={x,y:clamp(y,58,seabed(x,s.site)-32)};return true;
  }
  function dash(dx=0,dy=0){
   const a=s.captain;
-  if(!playing()||a.cooldown>0||!Number.isFinite(dx)||!Number.isFinite(dy))return false;
+  if(!playing()||s.area==='puzzle'||a.cooldown>0||!Number.isFinite(dx)||!Number.isFinite(dy))return false;
   if(hypot(dx,dy)<.05){dx=a.dir*cos(a.pitch);dy=sin(a.pitch);}
   const scale=465/hypot(dx,dy);
   a.vx=dx*scale;a.vy=dy*scale;a.job=null;a.way=null;a.dash=.31;a.cooldown=burstDelay;
   a.hurt=max(a.hurt,.42);s.burst++;event('dash');return true;
  }
+ function station(x,y){
+  s.order='follow';s.effects=[];s.ttl=0;
+  for(const [i,p] of [s.captain,s.crew].entries()){
+   Object.assign(p,{x:x-i*96,y:y-32*i,dir:1,pitch:0,vx:0,vy:0,job:null,way:null,working:false,dash:0});
+  }
+ }
+ function room(key){
+  if(!playing()||s.area!=='cabin'||!Object.hasOwn(rooms,key)||s.room===key)return false;
+  s.room=key;station(1025,425);event('order');return true;
+ }
+ function enter(gate){
+  gate.work=0;s.doorDepth=gate.y;
+  if(s.site.kind==='wreck'){
+   s.area='cabin';
+   room(free()[0].room);
+  }else{
+   s.area='puzzle';s.puzzle=mechanism(s.site,gate);
+   station(gate.x-44,gate.y-30);event('order');
+  }
+ }
+ function exitArea(){
+  const gate=s.puzzle?.gate||s.gates[0];
+  station(gate.x-44,gate.y-30);
+  s.area='sea';s.room=null;s.puzzle=null;
+  for(const h of s.sharks){h.mode='patrol';h.clock=0;h.cooldown=2;h.target=null;}
+ }
+ function leave(){
+  if(!playing()||s.area==='sea')return false;
+  exitArea();return true;
+ }
+ function press(index){
+  if(!playing()||s.area!=='puzzle'||!Number.isInteger(index)||index<0||index>2)return false;
+  const p=s.puzzle;
+  event('order');
+  if(p.mode==='dial'){
+   p.dials[index]=(p.dials[index]+1)%3;
+   if(p.dials.some((value,i)=>p.clue[i]!==value))return true;
+  }else{
+   p.wrong=index!==p.clue[p.mode==='reverse'?2-p.step:p.step];
+   if(p.wrong){p.step=0;return true;}
+   if(++p.step<3)return true;
+  }
+  const prizes=free().filter(n=>p.gate.ids.includes(n.id)).sort((a,b)=>Number(!!b.marked)-Number(!!a.marked));
+  exitArea();s.sealCount++;
+  for(const q of prizes)finish(s.captain,q);
+  status(p.gate.name+'已解开 · 取回 '+prizes.length+' 份宝物'+(!free().length?' · 可以返航':''),2.8);
+  return true;
+ }
  function recall(emergency=false){
   if(s.phase!=='swim')return false;
+  if(s.area!=='sea')exitArea();
   const span=max(...[s.captain,s.crew].map(p=>distance(p,surface)));
   s.ascent=clamp(1.65+span/345,2.35,5.45);
   s.phase='return';s.paused=false;s.clockPhase=0;s.order='return';s.emergency=emergency;
@@ -26023,6 +26584,7 @@ function create({settle=()=>({}),event=()=>{}}={}){
   event('surface');
  }
  function finish(p,q){
+  if(q.gate){enter(q);return;}
   if(q.taken)return;
   p.found++;q.taken=true;p.job=null;p.working=false;
   const entry={id:q.id,key:q.key,n:q.n,who:p.id,name:q.name};
@@ -26031,6 +26593,10 @@ function create({settle=()=>({}),event=()=>{}}={}){
    for(const item of s.nodes)item.marked=false;
    status('已找到委托目标 · 安全上船后登记',2.5);
   }
+  for(const gate of s.gates){
+   gate.taken=!s.nodes.some(n=>!n.taken&&gate.ids.includes(n.id));
+   gate.marked=s.nodes.some(n=>!n.taken&&n.marked&&gate.ids.includes(n.id));
+  }
   s.effects.push({x:q.x,y:q.y,life:1.7,text:'+'+q.n+' '+q.name,who:p.id});
   event('pickup');
   if(!free().length){s.order='follow';status('已搜遍潜点 · 点击「立刻返航」',10);}
@@ -26038,45 +26604,100 @@ function create({settle=()=>({}),event=()=>{}}={}){
  function steer(p,dt,dx,dy,speed){
   const dist=hypot(dx,dy),k=1-Math.exp(-dt*8.5);
   if(p.dash<=0){
-   const scale=dist>0?speed/dist:0;
+   const scale=dist>0?speed*p.gear.speed/dist:0;
    p.vx+=(dx*scale-p.vx)*k;p.vy+=(dy*scale-p.vy)*k;
   }
   if(abs(p.vx)>10)p.dir=Math.sign(p.vx);
   const tilt=hypot(p.vx,p.vy)>10?clamp(Math.atan2(p.vy,abs(p.vx)),-1.21,1.21):.06*sin(s.clock*2.4);
   p.pitch+=(tilt-p.pitch)*(1-Math.exp(-dt*7));
-  p.x=clamp(p.x+p.vx*dt,40,width-40);p.y=clamp(p.y+p.vy*dt,55,seabed(p.x)-25);
+  if(s.area==='cabin'){
+   p.x=clamp(p.x+p.vx*dt,565,1485);p.y=clamp(p.y+p.vy*dt,272,605);
+  }else{
+   const jet=s.site.kind==='harvest'&&!p.working&&p.dash<=0&&current(p);
+   const drift=jet?jet.vy*((p.job!=null||p.way) ? .35 : 1):0;
+   p.x=clamp(p.x+p.vx*dt,40,width-40);p.y=clamp(p.y+(p.vy+drift)*dt,55,seabed(p.x,s.site)-25);
+  }
+ }
+ function gather(p,q,dt){
+  p.job=q.id;p.working=true;
+  p.hand=q.kind==='school'?'net':q.kind==='crystal'&&tool(p,'pick')?'pick':'knife';
+  const fast=(q.kind==='shell'&&tool(p,'knife'))||(q.kind==='crystal'&&tool(p,'pick'));
+  const speed=(p===s.captain?1:.82)*(fast?1.65:1);
+  q.work=min(1,q.work+dt*speed/q.time);
+  if(q.work>=1)finish(p,q);
+ }
+ // Steering through a find slows the diver's stroke while the hands work.
+ // Swimming away or dashing releases it. Neither actor can claim the
+ // other's find and no proximity check can open a cabin or a seal.
+ function nearby(p,other){
+  const captain=p===s.captain;
+  const available=free().filter(q=>distance(q,p)<=radius(p,q)&&
+   (q.id!==other.job||captain&&!other.working&&usable(p,q)));
+  const nearest=available.filter(q=>usable(p,q)).sort((a,b)=>
+   Number(b.id===p.job)-Number(a.id===p.job)||Number(!!b.marked)-Number(!!a.marked)||distance(a,p)-distance(b,p))[0];
+  if(nearest&&nearest.id===other.job)other.job=null;
+  if(!nearest&&captain&&!s.ttl){
+   const need=available.find(q=>q.tool&&!usable(other,q));
+   if(need)status('需要'+Gear.get(need.tool).name+' · 可在集市购买',1.8);
+  }
+  return nearest;
  }
  function swim(p,dt,dx,dy){
-  const player=p===s.captain,c=s.captain;
+  const player=p===s.captain,c=s.captain,other=player?s.crew:c;
+  const auto=s.site.kind==='harvest',manual=player&&hypot(dx,dy)>.06;
   p.hurt=max(0,p.hurt-dt);p.dash=max(0,p.dash-dt);p.cooldown=max(0,p.cooldown-dt);p.working=false;
-  if(player&&hypot(dx,dy)>.06){
-   p.job=null;p.way=null;
-   steer(p,dt,dx,dy,172*min(1,hypot(dx,dy)));return;
-  }
+  if(manual){p.job=null;p.way=null;}
   if(!player){
    if(p.job!=null&&(!slot(p.job)||distance(c,slot(p.job))>535))p.job=null;
-   if(s.order==='collect'&&p.job==null){
-    const near=free().filter(q=>q.id!==c.job&&distance(c,q)<420).sort((a,b)=>Number(!!b.marked)-Number(!!a.marked)||distance(p,a)-distance(p,b))[0];
+   if(auto&&p.job==null){
+    const near=free().filter(q=>q.id!==c.job&&usable(p,q)&&distance(c,q)<(s.order==='collect'?420:q.tool&&!usable(c,q)?165:0))
+     .sort((a,b)=>Number(!!b.marked)-Number(!!a.marked)||distance(p,a)-distance(p,b))[0];
     if(near)p.job=near.id;
    }
    p.way={x:c.x-c.dir*72,y:c.y-35+12*sin(s.clock*1.6)};
   }
+  if(auto&&!p.dash&&p.job==null){
+   const find=nearby(p,other);
+   if(find){
+    p.job=find.id;s.order='collect';
+    if(player&&p.way&&distance(p.way,find)<radius(p,find))p.way=null;
+   }
+  }
   const target=slot(p.job);
   if(!target)p.job=null;
+  const reach=target&&(auto?radius(p,target):43);
+  if(manual){
+   const handling=target&&distance(p,target)<=reach;
+   if(handling){gather(p,target,dt);s.order='collect';}
+   const leaving=handling&&((p.x-target.x)*dx+(p.y-target.y)*dy>32);
+   steer(p,dt,dx,dy,172*min(1,hypot(dx,dy))*(handling&&!leaving ? .26 : 1));return;
+  }
   const q=target||p.way;
   if(!q){steer(p,dt,0,0,0);return;}
   const d=distance(p,q);
-  if(target&&d<=43){
+  if(target&&d<=reach&&p.dash<=0){
    p.working=true;
    if(abs(q.x-p.x)>4)p.dir=Math.sign(q.x-p.x);
    steer(p,dt,0,0,0);p.pitch+=(.42-p.pitch)*dt*6;
-   // Brace beside the chest. Keep the face and hands clear of the lid.
    const w=1-Math.exp(-dt*5);
    p.x+=(q.x-p.dir*31-p.x)*w;p.y+=(q.y-21-p.y)*w;
-   q.work=min(1,q.work+dt/(q.time*(player?1:1.27)));
-   if(q.work>=1)finish(p,q);
+   gather(p,q,dt);
   }else if(!target&&d<12){steer(p,dt,0,0,0);if(player)p.way=null;}
   else steer(p,dt,q.x-p.x,q.y-p.y,min(player?160:distance(c,p)>240?204:135,d*3.3));
+ }
+ function wildlife(){
+  for(const q of s.nodes){
+   if(q.taken||q.kind!=='school')continue;
+   q.x=q.homeX+102*sin(.93*s.clock+q.id);
+   q.y=q.homeY+38*cos(s.clock*1.55+q.id);
+  }
+  for(const q of s.springs){
+   if(q.spent||s.o2>s.airMax-1||distance(s.captain,q)>76)continue;
+   const amount=min(s.airMax-s.o2,14);
+   q.spent=true;s.o2+=amount;
+   s.effects.push({x:q.x,y:q.y,life:1.9,text:'氧气 +'+Math.round(amount),who:s.captain.id});
+   status('收集气泡 · 氧气已补充',1.6);event('pickup');
+  }
  }
  function hunter(h,dt){
   h.clock+=dt;h.cooldown=max(0,h.cooldown-dt);
@@ -26104,7 +26725,7 @@ function create({settle=()=>({}),event=()=>{}}={}){
    if(hit){
     s.o2=max(0,s.o2-7);s.hits++;s.urgent=.66;
     hit.hurt=2.4;hit.dash=.16;hit.vx=h.vx*.72;hit.vy=h.vy*.66;
-    hit.working=false;hit.job=null;hit.way=null;status(hit.name+'受到撞击 · 氧气 −7 秒',1.65);event('bite');
+    hit.working=false;hit.job=null;hit.way=null;status(hit.name+'受到撞击 · 氧气 −7',1.65);event('bite');
    }
    if(hit||h.clock>.84||h.y<152||h.y>seabed(h.x)-35){h.mode='withdraw';h.clock=0;h.target=null;}
   }else{
@@ -26131,7 +26752,7 @@ function create({settle=()=>({}),event=()=>{}}={}){
     }
    }
    if(t>=1-1e-8){
-    if(down){s.phase='swim';s.clockPhase=0;}
+    if(down){s.phase='swim';s.clockPhase=0;oxygen(s);}
     else{s.phase='climb';s.clockPhase=0;event('ladder');}
    }
    return;
@@ -26140,14 +26761,24 @@ function create({settle=()=>({}),event=()=>{}}={}){
    if(s.clockPhase>=climbTime-1e-8)secure();
    return;
   }
-  s.elapsed=min(air,s.elapsed+dt);s.o2=max(0,s.o2-dt);s.ttl=max(0,s.ttl-dt);s.urgent=max(0,s.urgent-dt);
-  swim(s.captain,dt,dx,dy);swim(s.crew,dt,0,0);
-  s.sharks.forEach(h=>hunter(h,dt));
+  s.elapsed+=dt;oxygen(s);s.o2=max(0,s.o2-dt*s.rate);s.ttl=max(0,s.ttl-dt);s.urgent=max(0,s.urgent-dt);
+  if(s.springs.length&&s.o2>0)wildlife();
+  if(s.area!=='puzzle'){
+   swim(s.captain,dt,dx,dy);swim(s.crew,dt,0,0);
+  }
+  if(s.area==='sea')s.sharks.forEach(h=>hunter(h,dt));
   for(const e of s.effects){e.life-=dt;e.y-=dt*27;}
   s.effects=s.effects.filter(e=>e.life>0);
-  if(s.o2<1e-7){s.o2=0;recall(true);}
-  else if(s.o2<=5&&!s.critical){s.critical=true;status('氧气将尽！立刻返航',5);event('warning');}
-  else if(s.o2<=12&&!s.low){s.low=true;status('剩余氧气不足 12 秒',2.2);event('warning');}
+  oxygen(s);
+  if(s.o2<1e-7){s.o2=s.seconds=0;recall(true);return;}
+  const low=s.seconds<=12||s.o2<=.2*s.airMax,critical=s.seconds<=5;
+  if(critical&&!s.critical){status('氧气将尽！立刻返航',5);event('warning');}
+  else if(low&&!s.low){status('氧气不足 · 请尽快返航',2.2);event('warning');}
+  s.low=low;s.critical=critical;
+  if(s.band>s.reachedBand&&s.springs.length&&!low&&!s.urgent&&!s.sharks.some(h=>h.mode==='warn')){
+   s.reachedBand=s.band;
+   status(bands[s.band].name+' · 个人耗氧 ×'+bands[s.band].rate+(s.band===1?' · 绿十字补氧':''),2.8);
+  }
  }
  function update(dt,dx=0,dy=0){
   if(!Number.isFinite(dt)||!Number.isFinite(dx)||!Number.isFinite(dy))return;
@@ -26156,9 +26787,9 @@ function create({settle=()=>({}),event=()=>{}}={}){
   }
  }
  function pause(){if(s.phase!=='swim')return false;s.paused=!s.paused;return true;}
- return {state,active,playing,start,free,nearest,order,moveTo,dash,recall:()=>recall(false),pause,close,update};
+ return {state,active,playing,start,free,nearest,order,room,press,leave,moveTo,dash,recall:()=>recall(false),pause,close,update};
 }
-const api={create,air,width,height,seabed,transition,burstDelay,surface,names,deposits,immersion,entryTime,surfacing,ladder,climbTime,climbDelay};
+const api={create,air,width,height,deepHeight,fathom,bands,band,usable,streams,current,seabed,transition,burstDelay,surface,names,deposits,rooms,fixtures,targets,immersion,seaView,entryTime,surfacing,ladder,climbTime,climbDelay};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckDive=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -26248,9 +26879,41 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
   }
   if(t<=0)m.root.rotation.y=PI-.44;
  }
- function draw(session){
+ // Gestures belong to the shot. An anchored ship does not spend supplies,
+ // run work orders or advance its voyage to animate the watch on deck.
+ function watch(session,clock){
+  for(const [i,m] of sailors.entries()){
+   const c=sim.crew[i];
+   if(!m.root.visible||i===session.crew.id||i===6||i===7||c.injured||c.climbing||c.deck!==0)continue;
+   const duty=routine.jobs.get(i);
+   if(duty&&!c.moving&&['sleep','hang'].includes(duty.pose))continue;
+   const t=clock*(1.9+i%4*.18)+i*2.67,heave=sin(t),pull=.5+.5*cos(t);
+   // The crew shift their weight and glance over the rail. Keep seated
+   // sailors at their actual work positions and leave their props intact.
+   if(duty&&!c.moving){
+    m.root.rotation.y+=.22*sin(t*.8);
+    m.parts.body.rotation.x+=.09*heave;
+    m.parts.body.position.y+=.39*pull;
+    continue;
+   }
+   m.root.rotation.y=.35*sin(t*.63)+(c.x<x ? .44 : -.44);
+   m.root.position.x+=1.45*sin(t*.7);
+   m.parts.body.position.y=.64*heave;
+   m.parts.body.rotation.x=.09+.12*heave;
+   m.parts.legL.rotation.x=.08*cos(t);m.parts.legR.rotation.x=-.08*cos(t);
+   // Stagger the lookout and belaying motions along the rail.
+   if(i%3===1){
+    m.parts.armR.rotation.x=-1.94-.52*pull;m.parts.armR.rotation.z=.43+.15*heave;
+    m.parts.armL.rotation.x=-.4+.4*heave;
+   }else{
+    m.parts.armL.rotation.x=-.51-.82*pull;m.parts.armR.rotation.x=-1.32+.78*pull;
+   }
+  }
+ }
+ function draw(session,clock){
   const phase=session.phase;
   root.visible=phase==='enter'||phase==='return'||phase==='climb';
+  if(phase!=='idle')watch(session,clock);
   if(!root.visible)return;
   const boat=compact(),deck=boat?cutter.deck:0,{z}=rig();
   main.model.visible=!boat;small.model.visible=boat;
@@ -26284,15 +26947,38 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter}){
   return {...framing,x:mix(framing.x,x),y:mix(framing.y,boat?-56+progress*25:-47+progress*52),
     z:mix(framing.z,z),fit:mix(framing.fit,fit),dy:mix(framing.dy,0)};
  }
- function line(s,project){
-  if(!['enter','return','climb'].includes(s.phase))return;
-  const {z}=rig(),water=waterAt(x,z);
-  const coord=(x,z=0)=>project(new THREE.Vector3(x,water,z));
-  const a=coord(103),b=coord(515);
-  const at=s.phase==='enter'?rail.map(x=>coord(x,z+(compact()?23:40)).x):[coord(x+17,z+9).x,coord(x,z+9).x];
-  return {x:(a.x+b.x)/2,y:coord(x,z).y,width:Math.hypot(b.x-a.x,b.y-a.y)/world.root.scale.x,at};
+ // Carry the actual ship camera to the dive viewport. Correct its ortho
+ // size first, then pan along its own axes until the rail hits the same
+ // world pixel. This also works when a resize interrupts the transition.
+ function align(s,camera,w,h,project){
+  if(s.phase!=='enter'&&s.phase!=='return')return;
+  const u=DeckDive.immersion(s),k=smooth((u-.515)/.42);
+  if(!k)return;
+  const cam=DeckDive.seaView(s,w,h),z=rig().z;
+  const scale=w*camera.zoom/(camera.right-camera.left);
+  camera.zoom*=1+k*(cam.scale/scale-1);
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  const a=project(new THREE.Vector3(x,waterAt(x,z),z));
+  const px=w*camera.zoom/(camera.right-camera.left);
+  const middle=project(new THREE.Vector3(310,DeckWaves.waterlineFor(s.shipId),0));
+  const dx=a.x-(DeckDive.surface.x-cam.x)*cam.scale,dy=middle.y+cam.y*cam.scale;
+  camera.translateX(k*dx/px);camera.translateY(-k*dy/px);
+  camera.updateMatrixWorld();
  }
- return {root,draw,frame,line,rejoin};
+ function line(s,project){
+  if(!['enter','return'].includes(s.phase))return;
+  const {z}=rig(),water=waterAt(x,z),level=DeckWaves.waterlineFor(s.shipId);
+  const coord=(a,y,b)=>project(new THREE.Vector3(a,y,b));
+  const origin=coord(310,level,0);
+  const vector=(a,y,b)=>{
+   const q=coord(310+a,level+y,b);
+   return [(q.x-origin.x)/100,(q.y-origin.y)/100];
+  };
+  const at=s.phase==='enter'?rail.map(a=>coord(a,water,z+(compact()?23:40)).x):[coord(x+17,water,z+9).x,coord(x,water,z+9).x];
+  const seam=coord(x,water,z);
+  return {x:origin.x,y:Math.min(seam.y,origin.y),rail:seam.x,top:origin.y,axes:[vector(100,0,0),vector(0,100,0),vector(0,0,100)],at};
+ }
+ return {root,draw,frame,align,line,rejoin};
 };
 
 ;
@@ -26333,6 +27019,33 @@ function swimmer(parent,id){
   p(-4.35,5.7,-4.75,.84,4.6,1.2,'#b8c4bf');p(-4.35,6.4,-4.1,.93,4.2,.5,'#ffedc3');
   p(-4.35,8.5,-4.06,.6,1.8,.4,'#b8c4bf');
  });
+ const tanks=group(parts.body),valve=group(parts.body),flippers=group(parts.legL),right=group(parts.legR);
+ const pick=group(hand),net=group(hand);
+ batch(tanks,p=>{
+  p(0,-4,4,5,4,9,'#147085');p(0,-6,6,4,1,5,'#4bc0c3');
+  for(const h of [5,11])p(0,-4,h,5.4,4.4,1.2,'#da9043');
+  p(0,-4,13,1.8,2,1.4,brass);
+ });
+ batch(valve,p=>{
+  p(0,4,11,3,2,2,'#292a35');p(.3,5,11.6,2,1,1,'#ffc55f');
+  p.line([1,5,11],[4,1,9],.8,'#353647');
+ });
+ for(const [i,part]of [flippers,right].entries())batch(part,p=>{
+  const x=i?1.6:-1.6;
+  p(x,1,-6.4,3,5,1.4,'#c08c4d');
+  p(x,5,-6.6,3.5,5,1.1,'#239391');p(x,7,-6.65,4.5,3,1,'#64cebb');
+ });
+ batch(pick,p=>{
+  p(-4,5,-5,1.2,13,1.2,'#a3572e');
+  for(let j=-4;j<=4;j++)p(-4,10-j*j*.17,-4+j,1.5,2.3,1.35,j===0?gold:j<0?'#92a9bb':'#ccecea');
+ });
+ batch(net,p=>{
+  p(-4,4,-5,1.3,10,1.4,'#b37e41');
+  for(let j=0;j<16;j++){
+   const a=PI*j/8;p(-4,12+4.5*sin(a),-5+4.5*cos(a),1,2,2,gold);
+   if(j%2)p.line([-4,12+4*sin(a),-5+4*cos(a)],[-8,12,-7],.55,'#91e1d5');
+  }
+ });
  function pose(p,t,slot=0,turn=0){
   const phase=t*(p.dash>0?16:p.working?7:5.2)+slot*2.1;
   const kick=sin(phase*1.48),reach=cos(phase),dir=p.dir;
@@ -26354,7 +27067,11 @@ function swimmer(parent,id){
    leg.rotation.z=n*(.16+.05*reach);
   }
   tails.forEach((a,i)=>{a.rotation.x=.45+.3*sin(phase*.6+i*1.4);a.rotation.z=.1+.13*kick;});
-  tool.visible=p.working;
+  const items=p.gear.items;
+  tanks.visible=items.includes('tank');valve.visible=items.includes('valve');
+  flippers.visible=right.visible=items.includes('fins');
+  pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
+  tool.visible=p.working&&!pick.visible&&!net.visible;
  }
  // Keep the tricorn and the red sash readable against stained wood.
  root.traverse(m=>{if(m.instanceColor)for(let i=0;i<m.instanceColor.array.length;i++)m.instanceColor.array[i]*=1.45;});
@@ -26425,8 +27142,17 @@ function shark(parent,index){
 function loot(parent,q){
  const a=group(parent);
  a.position.set(q.x,-q.y,0);a.name=q.name;
+ if(q.tool&&q.kind!=='school')a.scale.setScalar(1.35);
  batch(a,p=>{
-  if(q.kind==='chest'){
+  if(q.kind==='school'){
+   for(let i=0;i<9;i++){
+    const x=34*sin(23.7*i),z=9*cos(i*3.3),y=21*cos(i*18.5);
+    p(x,z,y,11,4,5,'#d95846');p(x+3,z+2,y+1,6,2,4,'#ffad6d');
+    p(x+4,z+3,y+4,2,2,2,'#322737');
+    p(x-7,z,y-2,5,4,3,'#fb915b');p(x-10,z,y,3,4,3,'#f8d7a1');
+    p.line([x+4,z,y+3],[x+12,z,y+7],1,'#ffcc93');
+   }
+  }else if(q.kind==='chest'){
    p(0,0,-16,48,29,6,tar);p(0,0,-12,46,28,17,old);
    for(let i=0;i<3;i++)p(0,14,-11+i*5,45,2,4.22,i===0?oak:warm);
    for(let j=0;j<5;j++)p(0,0,4+j*2.8,47,30-j*j,2.94,j<2?'#8b3e25':'#be6231');
@@ -26462,10 +27188,27 @@ function loot(parent,q){
     for(const y of [-17,16])p(s*17,20,y,2,1.7,2,iron);
    }
    for(let i=-7;i<=7;i++)p(i*2.1,18,i*2-2,4.6,2.7,4.5,'#97512c');
+  }else if(q.tool==='pick'){
+   const jade=q.key==='jade';
+   for(let i=-4;i<=4;i++){
+    const h=9+4*cos(i*1.63);
+    p(i*5,0,-16,6,23,h,i%2?'#54496b':'#494561');
+    p(i*5,6,-16+h,5,16,2,'#9b8190');
+   }
+   for(let i=-2;i<=2;i++){
+    const size=i?6:9,x=i*7,y=-10+abs(i)*2,z=i%2?8:1;
+    for(let j=0;j<size;j++){
+     const u=x+i*j*.5,h=y+j*3.4,w=min(9,(size-j)*3.2);
+     p(u,z,h,w,9,3.6,jade?'#18746c':'#ac3756');
+     p(u-1,z+4.7,h,w*.54,.85,3.6,jade?'#62ddac':'#ff8c71');
+     if(j>=size-2)p(u,z+5,h,w*.45,1,3.7,glint);
+    }
+   }
   }else if(q.kind==='shell'){
+   const giant=q.tool==='knife';
    for(let i=-6;i<=6;i++){
     const y=round(6*sin(i*.26+1.57));
-    p(i*3.1,-5,-1,3.2,5,8+y*2,i%2?'#e38c6a':'#f6bc88');
+    p(i*3.1,-5,-1,3.2,5,8+y*2,giant?(i%2?'#8260ae':'#dc9ee5'):(i%2?'#e38c6a':'#f6bc88'));
     p(i*3.1,-5,8+y*2,3.35,6,2,'#ffdeb3');
     p(i*3,0,-12+abs(i)*.78,3.1,26,6,'#d26c55');
     p(i*3,13,-9+abs(i)*.86,3.1,3,2.7,'#ffe7b1');
@@ -27077,7 +27820,9 @@ function underside(parent,compact=false){
  batch(keel,p=>{
   const timbers=compact?DeckCutter.timbers:StackShip.timbers;
   timbers((x,z,y,w,d,h,c)=>{
-   if(y<=-62&&z>=-2)p(x-310,z,y+68,w,d,h,c);
+   // Retain the planks above the mean waterline as well. The live ship
+   // rolls through it and the camera clips both halves at the same wave.
+   if(y<=-32&&z>=-2)p(x-310,z,y-DeckWaves.waterlineFor(compact?'cutter2':'nemesis'),w,d,h,c);
   });
   const anchor=compact?-76:-138;
   for(let i=0;i<26;i++){
@@ -27093,9 +27838,69 @@ function underside(parent,compact=false){
  });
  return keel;
 }
-function build(parent,site){
+// A broken column field replaces the shallow sand below the reef.
+function trench(parent,random,floorY,vents){
+ const slate=['#253344','#243548','#303952','#193d49','#293656'];
+ const opal=['#447485','#665c91','#41adb1','#836b9d'];
+ function bloom(p,x,z,y,size,hue){
+  const a=hue%2?['#553871','#9866ae','#df92dd','#ffe4be']:['#28516b','#1c8798','#70dfcb','#dffff0'];
+  for(let i=-2;i<=2;i++){
+   const h=(5+round(2*cos(hue+i*3.32)))*size,dx=i*1.8*size;
+   for(let j=0;j<5;j++){
+    const k=(i+j)%2===0?1:.85;
+    p(x+dx*j,z+i,y+j*h,4*size*k,5*size,h+1,a[j>>1]);
+   }
+   p(x+dx*4,z+i,y+h*5-1,8*size,8*size,5*size,a[2]);
+   p(x+dx*4,z+i+2,y+h*5+3*size,4*size,4*size,3*size,a[3]);
+  }
+ }
+ batch(parent,p=>{
+  for(let layer=0;layer<3;layer++){
+   const z=-712+layer*144,step=37+layer*11;
+   for(let x=-60;x<2190;x+=step){
+    const y=926+layer*310+104*sin(x*.013+layer)+85*cos(x*.009)+random()*174;
+    p(x,z,-2590,step+1,96,2590-y,slate[(layer+3)%5]);
+    for(let i=0;i<4;i++){
+     const top=-y+random()*86,w=step*(.32+random()*.5);
+     const u=x+(i-2)*step*.29;
+     p(u,z+46,-2560,w,54,2560+top,slate[floor(random()*5)]);
+     p(u,z+67,top-12,w+1,36,12,opal[(i+layer)%4]);
+     if(random()<.32)p(u,z+78,top-93,w*.21,34,92,'#355671');
+    }
+   }
+  }
+  // Basalt stacks have shaded faces, lily-like polyps and luminous seams.
+  for(let j=0;j<36;j++){
+   const x=-50+j*64,top=-1090-random()*855+102*cos(j*.44);
+   const tall=171+random()*440,z=-360+random()*206;
+   for(let i=0;i<6;i++){
+    const u=x+i*12-34,y=top+sin(i*1.1+j)*21+random()*23;
+    p(u,z,y-tall,15,64,tall,slate[i%5]);
+    p(u-4,z+32,y-tall,6,7,tall,'#263e56');
+    p(u,z+5,y-7,16,65,7,opal[i%4]);
+    if(i===1||i===5)p(u,z+34,y-32,2,6,26,'#72bfbf');
+    if(i===2&&j%3)bloom(p,u,z+26,y,.6+random()*.66,j);
+   }
+  }
+  for(let j=0;j<52;j++){
+   const x=j*41+random()*12,y=-floorY(x);
+   p(x,-74,y-52,26,68,43+random()*44,slate[j%5]);
+   bloom(p,x,-41,y,random()*1.6+.45,j);
+  }
+  for(const v of vents){
+   outcrop(p,random,v.x,-55,-v.y-45,139,112,false);
+   for(let i=-2;i<=2;i++){
+    const x=v.x+i*13,y=-v.y-19-abs(i)*9;
+    p(x,-21,y-47,17,16,47,'#295869');p(x,-14,y-12,9,5,10,'#20abac');
+    p(x,-20,y-3,16,14,6,'#9af4d7');p(x,-20,y+3,9,8,3,'#235966');
+   }
+  }
+ });
+}
+function build(parent,site,vents){
  const seed=Number(site.id.split('-').at(-1))||0;
- const nodes=D.deposits(site),random=rng((site.kind==='wreck'?27:91)+seed*93),floorY=D.seabed;
+ const nodes=D.deposits(site),random=rng((site.kind==='wreck'?27:91)+seed*93),floorY=x=>D.seabed(x,site),rich=site.kind==='harvest';
+ if(rich)trench(parent,random,floorY,vents);
  const detail=rng((site.kind==='wreck'?537:117)+seed*337);
  // Remote ledges and stone arches. The furthest rows fade into fog.
  batch(parent,p=>{
@@ -27104,7 +27909,8 @@ function build(parent,site){
    for(let x=-42;x<2160;x+=39){
     const y=277+row*157+153*sin(x*.006+row*4)+random()*105;
     const c=['#406765','#335358','#304e53'][row];
-    p(x,z,-1140,40,86,1140-y,c);
+    const foot=rich?1150+random()*240+sin(x*.015)*96:1140;
+    p(x,z,-foot,40,86,foot-y,c);
     const lean=detail()*22-11;
     p(x+lean,z+22,-y-9,27+detail()*21,57,18+detail()*19,row===0?'#557671':'#446061');
     if(detail()<.32)p(x-4,z+36,-y-8,47+detail()*17,75,10,row===0?'#839d76':'#617e6d');
@@ -27159,8 +27965,8 @@ function build(parent,site){
   // The collectible ledges are spurs of a reef or the remains of a pier.
   for(const q of nodes){
    const x=q.x,y=-q.y-22;
-   if(q.y>=710||site.kind!=='harvest'&&q.id===6)continue;
-   if(q.kind==='crate'){
+   if(rich?q.kind==='school'||q.y>=floorY(x)-45:q.y>=710||q.id===6)continue;
+   if(q.kind==='crate'&&q.y<710){
     for(const sign of [-1,1])cord(p,x+17*sign,y+38,x,y+69,-16,3,2.1,rope);
     cord(p,x,y+68,x+24,0,-19,9,1.8,rope);barrel(p,x,-22,y+66,.81);
     p(x+24,-18,-7,40,24,10,wood);p(x+24,-18,2,45,22,4,pale);
@@ -27178,13 +27984,21 @@ function build(parent,site){
      if(detail()<.5)p(a,face+20,y-57-j*53,16+detail()*15,10,7,'#3b4c47');
     }
    }
-   outcrop(p,detail,x,-67,y,span+7,113,true);
+   outcrop(p,detail,x,-67,y,span+7,113,q.y<1030);
    if(q.id%2===0)sponges(p,x+span*.33,-19,y,.7,q.id);
    else rock(x-span*.33,-38,y-9,31);
    fan(p,x-42,-28,y+1,.68,q.id);weed(p,x+42,-20,y,34,q.id);
   }
   for(let j=0;j<181;j++){
    const x=j*11.5,y=-floorY(x);
+   if(rich){
+    p(x,-48,-2550,13,146,2550+y,'#18263b');
+    p(x,-12,y-37,13,90,37,['#374557','#344965','#3e4e70'][j%3]);
+    p(x,18,y-16,12,37,14,j%2?'#6f6489':'#526d82');
+    p(x,15,y-6,13,45,6,j%2?'#8eaeb7':'#6eaba8');
+    if(j%4===0)p(x-3,40,y-12,7,6,5,'#97e2c7');
+    continue;
+   }
    p(x,-48,-1090,12,145,1090+y,'#635b46');
    p(x,0,y-32,12,58,29,j%2?'#ac8852':'#a7824e');
    p(x,-10,y-20,12,78,21,['#d1ad73','#cba664','#e5c384','#dbb672'][j%4]);
@@ -27205,16 +28019,275 @@ function build(parent,site){
  });
  if(site.kind==='wreck')wreck(parent,nodes[6]);
  else if(site.kind==='ruin')ruins(parent,site,nodes[6]);
- else batch(parent,p=>{
-  for(let j=0;j<21;j++){
-   const x=665+j*39;
-   const y=-floorY(x)-12;
-   fan(p,x,-109,y,1+random()*2.7,j);weed(p,x+19,-76,y,75+random()*124,j,true);
-  }
- });
 }
 return {build,underside};
 })();
+
+;
+/* A cutaway of the flooded deck. Local height starts at the floor. Keep
+   the fittings behind the swimming plane, even when a cupboard opens. */
+window.DeckDiveCabin=function(parent,room,spots){
+ 'use strict';
+ const {group,batch}=StackShip,{sin,cos,round,sqrt,abs,PI}=Math;
+ const root=group(parent),doors=[],lamps=[];
+ root.name='Flooded cabin · '+room;root.position.set(1025,-645,0);
+ const black='#141924',tar='#2a2026',wood='#61372b',oak='#995631',cut='#d88b45',
+  iron='#2c3640',steel='#75837e',bronze='#a16b38',gold='#f2b751',ivory='#ffe4a0',
+  red='#ab342a',glass='#50b6a3',sea='#256c72';
+ const captain=room==='captain',cargo=room==='cargo',sick=room==='sickbay';
+ const stripe=captain?'#722831':sick?'#376960':cargo?'#684632':'#56272b';
+ function disk(p,x,z,y,r,ink){
+  for(let h=-r+2;h<r;h+=4)p(x,z,y+h-2,round(2*sqrt(r*r-h*h)),4,4.1,ink);
+ }
+ function barrel(p,x,z,y){
+  for(let i=0;i<11;i++){
+   const w=52+round(11*sin(PI*i/10)),band=i===2||i===8;
+   p(x,z,y+i*7,w,49,7,band?iron:i===10?bronze:wood);
+   for(let j=-1;j<=1;j++)p(x+j*w*.26,z+25,y+i*7,w*.22,3,7,band?steel:j===-1?bronze:oak);
+  }
+ }
+ function bottle(p,x,z,y,h,ink){
+  p(x,z,y,11,10,h*.68,ink);p(x,z,y+h*.66,6,7,h*.34,ink);
+  p(x,z,y+h,7,7,4,bronze);p(x-3,z+6,y+h*.18,2,2,h*.45,'#bee1bd');
+ }
+ function porthole(p,x,y,r){
+  disk(p,x,-199,y,r+14,tar);disk(p,x,-192,y,r+9,bronze);disk(p,x,-187,y,r+3,iron);
+  for(let i=0;i<12;i++){
+   const a=i*PI/6;
+   p(x+round(cos(a)*(r+6)),-184,y+round(sin(a)*(r+6))-2,4,4,4,i>6?oak:gold);
+  }
+  for(let h=-r+2;h<r;h+=4){
+   const t=(h+r)/(2*r),len=round(2*sqrt(r*r-h*h));
+   p(x,-181,y+h-2,len,4,4.1,['#115064','#147183','#28969a','#48b9af','#86e1c4'][Math.floor(t*5)]);
+   if(h%12===2)p(x+len*.17,-177,y+h-1,len*.21,2,3,'#85d4ba');
+  }
+  // A small shoal beyond the glass.
+  for(const j of [-1,0,1]){
+   const a=x+j*20,b=y+sin(j*3+x)*14;
+   p(a,-174,b,12,3,5,'#145263');p(a+8,-174,b-2,4,3,9,'#145263');
+  }
+  p(x,-170,y-r,6,5,2*r,iron);p(x,-170,y-3,r*2,5,6,iron);
+  p(x-r*.64,-169,y+r*.43,11,2,5,'#a9f2d7');
+ }
+ function kelp(p,x,z,y,h){
+  for(let k=-1;k<=1;k++){
+   const n=round(h*(.72+.26*sin(x+k*8))/6);
+   for(let i=0;i<n;i++){
+    const a=x+k*i*1.8+4*sin(i*.6+k);
+    p(a,z+k*4,y+6*i,8,4,7,i<n*.45?'#1f5445':i<n*.83?'#438354':'#84ad55');
+   }
+  }
+ }
+ function coral(p,x,h){
+  for(let j=-2;j<=2;j++){
+   const n=5+round(2*cos(x+4*j));
+   for(let i=0;i<n;i++){
+    const a=x+round(j*(i*2+sin(j+i)*2));
+    p(a,-25+j*4,i*h,7,5,h+1,i===n-1?'#ffa466':i>2?'#cb5532':'#973735');
+    if(i===3)p(a+j*5,-25+j*4,(i+1)*h,6,5,8,'#ef7945');
+   }
+  }
+ }
+ batch(root,p=>{
+  // Hull beyond the cutaway and the ribs of the pressure-damaged deck.
+  p(0,-290,-480,2200,30,1200,'#0c1821');
+  for(let j=-10;j<=17;j++){
+   const h=j*40;
+   p(0,-250,h,1790,24,38,j%3?'#142129':'#19262b');
+   if(j<0||j>11)continue;
+   for(let i=-1;i<=1;i++){
+    const c=(j+i)%3?j%2?'#502f2e':'#482a28':'#39272a';
+    p(i*340,-225,h,338,25,38,j===4||j===9?stripe:c);
+    p(i*340-67+sin(j*37+i)*40,-210,h+26,72+cos(j)*34,6,3,'#34252a');
+   }
+  }
+  for(const side of [-1,1]){
+   for(const k of [160,500,685,855]){
+    const x=side*k;
+    p(x,-150,-52,42,85,512,tar);p(x,-100,0,32,25,444,k>510?black:wood);
+    if(k>510)continue;
+    p(x-11,-85,0,4,5,440,oak);
+    for(const h of [32,347,403]){
+     p(x,-87,h,43,23,24,iron);
+     for(const j of [-1,1])p(x+10*j,-73,h+9,6,5,6,bronze);
+    }
+    p.line([x,-127,330],[x-side*106,-127,439],21,wood);
+    p.line([x,-112,336],[x-side*106,-112,445],6,bronze);
+   }
+   porthole(p,side*306,269,54);
+   // Sagging halyard with loose, frayed ends.
+   for(let j=0;j<67;j++){
+    const v=j/66;
+    p(side*(478-312*v),-70,402-49*sin(v*PI)+7*v,6,6,5,j%3===0?wood:bronze);
+   }
+   for(let j=0;j<15;j++)p(side*(243+round(5*sin(j*.35))),-69,363-4*j,6,5,5,j%3===0?wood:bronze);
+   for(let j=0;j<3;j++)p(side*(239+j*5),-68,294,4,4,17-j*3,bronze);
+   for(let i=0;i<8;i++){
+    const w=50+i*7;
+    p(side*(560-w/2),-58,440-i*13,w,60,14,tar);
+    p(side*(556-w/2),-26,440-i*13,7,5,13,wood);
+   }
+   for(let j=0;j<14;j++){
+    const n=1+round(4*(1+sin(j*17+side)));
+    for(let k=0;k<n;k++)p(side*(456-9*j)+sin(k)*3,-40,422-k*6,7,5,7,k<n*.6?'#204439':'#407146');
+   }
+  }
+  p(0,-75,423,1250,140,55,tar);p(0,-2,425,1230,10,10,wood);
+  for(let j=-5;j<=5;j++){
+   p(j*105,-87,-30,103,269,30,j%2?wood:'#724538');p(j*105,49,-26,103,3,25,tar);
+   p(j*105,51,-7,102,4,6,oak);p(j*105-37,53,-19,5,4,5,iron);
+   for(let k=0;k<4;k++)p(j*105-36+k*19,-17-k,0,20,49,3+round(4*(1+sin(k*7+j))),k%2?'#876f49':'#5f593e');
+  }
+  for(const x of [-449,-185,183,437])kelp(p,x,-35,0,x>300?144:81);
+  for(const x of [-415,-135,207,386])coral(p,x,x>300?7:5);
+  for(let j=0;j<30;j++){
+   const x=round((j%2?1:-1)*(j%4<2?160:495)+12*sin(j*8)),h=round(40+34*sin(j*43));
+   p(x,-60,h,9,6,9,'#5d6353');p(x,-55,h+4,6,5,5,'#a59972');
+  }
+  // Each room has its own skyline above the search points.
+  if(captain){
+   porthole(p,0,270,83);
+   for(const side of [-1,1]){
+    for(let i=0;i<7;i++){
+     p(side*(118-11*i),-135,135+i*7,13,18,86-i*7,i%2?red:'#702032');
+     p.line([side*113,-135,212],[side*(108-13*i),-135,388],12,i%2?'#85232e':red);
+    }
+    p(111*side,-119,211,40,9,14,bronze);
+   }
+   // Brass compass rose.
+   for(let i=0;i<8;i++){
+    const a=i*PI/4;
+    for(let j=1;j<(i%2?7:11);j++){
+     const w=15-j;
+     p(round(j*6*cos(a)),-151,270+round(j*6*sin(a))-w/2,w,7,w,i%2?bronze:gold);
+    }
+   }
+   disk(p,0,-143,270,12,red);disk(p,0,-136,270,5,ivory);
+   p(0,-130,388,269,16,10,bronze);
+  }else if(cargo){
+   // The hoist is jammed above a splintered breach.
+   for(let i=0;i<13;i++){
+    const w=209-abs(i-6)*23+sin(i*24)*27,x=sin(i*17)*19;
+    p(x,-203,153+i*17,w,6,18,i<5?'#124a5b':i<9?sea:'#389997');
+    p(x-w/2,-196,153+i*17,9,6,17,bronze);
+   }
+   for(const side of [-1,1]){
+    barrel(p,side*404,-164,0);barrel(p,side*336,-165,0);barrel(p,side*370,-164,77);
+    p(side*15,-123,313,5,8,111,bronze);
+   }
+   disk(p,0,-111,317,28,tar);disk(p,0,-105,317,20,bronze);disk(p,0,-98,317,9,iron);
+   p(0,-113,263,9,8,34,iron);
+   for(let i=0;i<18;i++)p(19+19*cos(i*.2),-112,256-19*sin(i*.2),9,11,9,steel);
+  }else if(sick){
+   p(0,-195,222,151,24,151,sea);p(0,-178,228,139,14,139,'#d2be8b');
+   // The apothecary's mortar and pestle.
+   p.line([4,-161,298],[43,-161,340],13,sea);
+   p(0,-163,293,107,10,13,sea);p(0,-163,246,67,10,10,sea);
+   for(let i=0;i<6;i++)p(0,-163,257+i*6,38+11*i,10,7,sea);
+   for(const i of [-1,0,1]){
+    p(310*i,-164,126,238,52,14,wood);
+    for(let j=-5;j<=5;j++)bottle(p,310*i+j*20,-164,140,23+round(10*sin(j*46-i)),[sea,glass,bronze,red][(j+i+8)%4]);
+   }
+  }else{
+   porthole(p,0,270,65);
+   for(const side of [-1,1]){
+    // Raised rear battery with brass muzzles and two racks of shot.
+    const x=side*256;
+    p(x,-163,0,249,75,54,tar);p(x,-163,54,254,77,12,wood);
+    p(x,-163,106,233,61,34,wood);
+    for(const j of [-1,1]){
+     disk(p,x+j*71,-117,95,29,iron);disk(p,x+j*71,-111,95,15,bronze);
+     disk(p,x+j*71,-106,95,7,tar);
+    }
+    p(x,-149,140,200,65,50,iron);p(x,-115,174,208,7,11,steel);
+    p(x+side*98,-139,134,23,81,63,bronze);p(x-side*107,-148,146,35,42,36,iron);
+    p(x-side*61,-111,137,11,11,56,bronze);p(x-side*37,-111,137,6,11,56,bronze);
+    for(let j=0;j<4;j++)for(let k=0;k<=j;k++){
+     const a=side*(409+(k-j/2)*28);
+     disk(p,a,-98,87-j*24,14,iron);p(a-6,-93,91-j*24,7,3,6,steel);
+    }
+   }
+  }
+ });
+ // Lights hang from two pivots, independent of the static hull batch.
+ for(const side of [-1,1]){
+  const lamp=group(root);lamp.position.set(203*side,424,-76);lamps.push(lamp);
+  batch(lamp,p=>{
+   p(0,0,-78,4,6,78,bronze);p(0,0,-106,22,20,28,glass);p(0,11,-102,13,4,20,'#a8ffcd');
+   for(const i of [-1,1])p(i*11,8,-107,4,8,30,iron);
+   for(const h of [-112,-81])p(0,0,h,32,27,7,bronze);
+   p(0,0,-74,21,20,7,iron);
+  });
+ }
+ for(const spot of spots)fixture(spot);
+ function fixture({id,x,y,fixture:name}){
+  const item=group(root);
+  item.name=name;item.position.set(x-1025,582-y,0);
+  const jar=id===2,bag=id===8,desk=id===6,cabinet=id===7||id===11;
+  const width=desk?170:cabinet?138:bag||jar?78:id===5?96:121;
+  const height=cabinet?133:desk?86:id===5?68:97;
+  const ink=id===4?red:id===7?'#427f78':id===10?steel:id===5?'#92313d':oak;
+  batch(item,p=>{
+   p(0,-62,.3,width+27,93,2,tar);
+   if(jar||bag||id===3){
+    if(id===3)barrel(p,0,-60,0);
+    else for(let i=0;i<13;i++){
+     const r=round(19+25*sin((i+2)*PI/15));
+     p(0,-65,8*i,r*2,62,8,bag?'#ac7c41':'#d2daba');
+     p(-r*.53,-32,8*i,11,4,8,bag?cut:'#ecdfb5');
+     p(r*.78,-32,8*i,9,4,8,bag?wood:glass);
+     if(i===2||i===8)p(0,-28,8*i,r*2,6,6,bag?wood:sea);
+    }
+    p(0,-63,id===3?77:104,id===3?55:46,49,6,black);
+    return;
+   }
+   if(desk){
+    for(const j of [-1,1])p(66*j,-60,0,24,70,85,wood);
+    p(0,-60,40,width,65,46,tar);p(0,-55,86,width+16,84,11,cut);
+    for(let i=0;i<4;i++)p(-44,-48,97+i*6,42,33,6,i%2?ivory:red);
+    bottle(p,51,-46,97,28,glass);
+    p.line([52,-37,116],[70,-37,144],5,ivory);
+   }else{
+    p(0,-63,0,width,70,height,id===9?wood:tar);
+    p(0,-58,height-9,width+9,81,11,bronze);
+    p(0,-60,0,width+7,81,10,wood);
+   }
+   for(const j of [-1,1])p(j*(width/2-5),-24,desk?40:10,10,10,height-(desk?40:18),ink);
+   p(0,-24,desk?47:17,width-22,8,height-(desk?54:33),black);
+   if(cabinet)for(const h of [44,73,102])p(0,-17,h,width-18,8,4,wood);
+   if(id===4)for(const j of [-1,1])disk(p,j*28,-18,34,13,iron);
+   if(id===5)for(const j of [-1,1])p(46*j,-54,68,6,32,5,gold);
+  });
+  const shutter=batch(item,p=>{
+   if(jar||bag||id===3){
+    p(0,-62,id===3?81:108,56,56,9,bag?wood:bronze);
+    p(0,-27,47,8,6,id===3?42:66,bronze);
+   }else{
+    const base=desk?42:11,H=height-base-(desk?0:11);
+    p(0,-18,base,width-18,10,H,ink);
+    for(const j of [-1,1]){
+     const a=j*width*.32;
+     p(a,-11,base,9,6,H,bronze);
+     for(const h of [base+3,base+H-8])p(a,-6,h,5,5,5,gold);
+    }
+    if(id===0||id===11)for(const j of [-1,1])p.line([-47*j,-10,base+6],[47*j,-10,base+H-6],9,cut);
+    if(id===7){p(0,-11,80,15,7,38,ivory);p(0,-11,92,42,7,14,ivory);}
+    if(id===10){disk(p,0,-11,59,30,iron);disk(p,0,-7,59,21,bronze);}
+    if(id===4)for(let j=0;j<3;j++)p(0,-12,base+16*j+11,width-24,3,3,wood);
+    if(id===9)for(let j=1;j<4;j++)p(0,-11,base+18*j,width-18,3,4,tar);
+   }
+   const seal=id===5||id===7?44:61;
+   p(0,-9,seal-14,27,9,29,tar);p(0,-3,seal-10,21,5,21,gold);
+   p(0,0,seal+7,21,2,4,ivory);p(0,1,seal-5,5,2,10,tar);
+  });
+  doors.push({id,shutter});
+ }
+ function update(s){
+  for(const {id,shutter}of doors)shutter.visible=s.nodes.some(n=>n.id===id&&!n.taken);
+  lamps.forEach((lamp,i)=>lamp.rotation.z=.07*sin(s.clock*1.4+i*3));
+ }
+ return {update};
+};
 
 ;
 /* A second orthographic camera on the existing renderer. The side-on
@@ -27222,7 +28295,7 @@ return {build,underside};
 window.DeckDiveWorld=function(renderer){
  'use strict';
  const T=THREE,D=DeckDive,{group,batch}=StackShip,F=DeckDiveFigures;
- const {min,max,sin,cos,round}=Math,clip=t=>max(0,min(1,t));
+ const {min,max,sin,cos,round,abs}=Math,clip=t=>max(0,min(1,t));
  const smooth=t=>{t=clip(t);return t*t*(3-2*t);},mix=(a,b,t)=>a+(b-a)*t;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,3000);
  const sky=new T.HemisphereLight(0xfff5d6,0x75a9ab,1.43),sun=new T.DirectionalLight(0xffe6ac,2.49);
@@ -27250,24 +28323,51 @@ window.DeckDiveWorld=function(renderer){
   });
   shoals.push(school);
  }
+ // At depth the shoals give way to drifting bell jellies. Each skirt
+ // contracts before the body rises, with a delayed sway in the streamers.
+ const jellies=[];
+ function medusae(){
+  if(jellies.length)return;
+  for(let i=0;i<11;i++){
+   const root=group(fauna),bell=group(root),legs=group(root),blue=i%3!==1;
+   const c=blue?['#297b94','#3b9d9f','#65ddd0','#bdf8e5']:['#93569b','#cb6eb4','#e290db','#ffeadd'];
+   batch(bell,p=>{
+    for(let j=-6;j<=6;j++){
+     const h=4*Math.round(Math.sqrt(42-j*j));
+     p(4*j,0,0,4.2,20,h,c[0]);p(4*j,9,h*.36,4.3,6,h*.6,c[1]);
+     p(4*j,10,h,4.4,7,4,c[2]);p(4*j,13,0,4.3,4,5,c[j%2?2:3]);
+     if(j%3===0)p(4*j,13,h*.49,3,3,3,c[3]);
+    }
+   });
+   batch(legs,p=>{
+    for(let j=-3;j<=3;j++){
+     const n=8+Math.floor(6*abs(sin(j*42+i)));
+     for(let k=0;k<n;k++)p(6*j+sin(.54*k+j)*4,j,-4*k-3,2.65,2,4.4,c[k===n-1?3:k%4?0:1]);
+    }
+   });
+   jellies.push({root,bell,legs});
+  }
+ }
  const target=new T.WebGLRenderTarget(1,1,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,stencilBuffer:false});
  target.texture.generateMipmaps=false;
  const stage=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
  const uniforms={map:{value:target.texture},extent:{value:new T.Vector2(1,1)},view:{value:new T.Vector4()},
-  surface:{value:0},time:{value:0},mixing:{value:0}};
+  divers:{value:new T.Vector4()},trench:{value:0},
+  surface:{value:0},time:{value:0},mixing:{value:0},opacity:{value:1}};
  const post=new T.ShaderMaterial({
-  uniforms,depthTest:false,depthWrite:false,toneMapped:false,
+  uniforms,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`
    uniform sampler2D map;
    uniform vec2 extent;
-   uniform vec4 view;
-   uniform float surface,time,mixing;
+   uniform vec4 view,divers;
+   uniform float trench;
+   uniform float surface,time,mixing,opacity;
    varying vec2 v;
    void main(){
     vec2 cell=(floor(v*extent)+.5)/extent;
     float x=cell.x*view.z+view.x;
-    float ripple=sin(x*.021+time*3.)*4.+sin(x*.059-time*2.)*1.6;
+    float ripple=sin(x*.021+time*3.)*1.65+sin(x*.059-time*2.)*.95;
     float edge=(1.-cell.y)*view.w-surface;
     if(mixing>.5&&edge<ripple)discard;
     float y=max(0.,edge)+view.y;
@@ -27291,18 +28391,55 @@ window.DeckDiveWorld=function(renderer){
     float d=sin(.066*x+.036*y+time*1.33)+.7*sin(.13*y+.037*x-time*.53)+.85*sin(.096*x-.071*y+.84*time);
     float glint=smoothstep(1.95,2.47,d);
     col+=glint*(.17+.48*scatter)*(col*vec3(.33,.62,.46)+vec3(.012,.043,.034));
+    if(trench>.5){
+      float dark=smoothstep(785.,1800.,y);
+      float pool=exp(-distance(vec2(x,y),divers.xy)/154.)+.55*exp(-distance(vec2(x,y),divers.zw)/105.);
+      float lantern=sin(y*.022+.3*time+sin(x*.01))*sin(x*.02-time*.37);
+      vec3 tintDeep=mix(vec3(.026,.16,.21),vec3(.058,.045,.16),smoothstep(1150.,2100.,y));
+      col=mix(col,col*vec3(.66,.68,.91)+tintDeep*(.17+.12*lantern),dark);
+      col+=dark*pool*(col*vec3(.65,.81,.76)+vec3(.017,.075,.062));
+    }
     if(y<60.){
       float wave=sin(x*.052+time*1.26)+sin(y*.51+x*.076+time*.64)+sin(x*.018-y*.29);
       col+=step(1.63,wave)*(1.-y/60.)*vec3(.14,.29,.21);
     }
-    if(mixing>.5&&edge-ripple<5.)col=mix(col,vec3(.67,.92,.75),.8);
+    if(mixing>.5&&edge-ripple<3.)col=mix(col,vec3(.67,.92,.75),.8);
     col*=1.-.18*dot(cell-.5,cell-.5);
-    gl_FragColor=vec4(col,1.);
+    gl_FragColor=vec4(col,opacity);
     #include <colorspace_fragment>
    }`
  });
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),post);quad.frustumCulled=false;stage.add(quad);
  let places=null,session=null,location=null;
+ const cabins=new Map();
+ // A hatch on the oak hull and bronze seals on the three stone pedestals.
+ function entrance(parent,q,wreck){
+  const obj=group(parent);obj.position.set(q.x,-q.y,-34);
+  batch(obj,p=>{
+   if(wreck){
+    p(0,-13,-40,88,22,84,'#1d191f');
+    for(const a of [-1,1]){
+     p(a*45,-6,-42,10,18,90,'#754326');p(a*43,4,-40,3,4,84,'#ddaa56');
+     p(0,-4,a*41-4,98,15,9,'#a26137');
+     for(const b of [-1,1])p(42*a,6,41*b-3,6,3,6,'#ffd687');
+    }
+    for(let i=0;i<7;i++)p(i*5-16,-8,-36,4,5,47,'#164657');
+    for(const a of [-1,1])p(16*a,0,-40,4,5,60,'#a46b39');
+    for(let i=0;i<5;i++)p(0,3,-39+i*13,36,5,4,'#e7b96d');
+   }else{
+    p(0,-16,-28,84,41,53,'#485f60');p(0,-16,-27,92,47,7,'#afa581');
+    p(0,-16,23,94,47,6,'#dbbe86');
+    for(let i=0;i<32;i++){
+     const a=i*Math.PI/16,x=cos(a),y=sin(a);
+     p(x*26,7,y*26-5,10,9,10,'#182c33');
+     p(x*26,13,y*26-3,7,5,7,i%4?'#b97935':'#ffe59d');
+     p(x*15,15,y*15-3,6,6,6,i%2?'#59bfb0':'#b7fff2');
+    }
+    for(let i=-6;i<=6;i++)p(0,18,i*1.6,2+(6-Math.abs(i))*2.1,5,2,'#fff4ab');
+   }
+  });
+  return obj;
+ }
  function release(root){
   if(!root)return;
   root.traverse(m=>{if(m.isInstancedMesh)m.dispose();});
@@ -27317,8 +28454,9 @@ window.DeckDiveWorld=function(renderer){
   if(location!==s.site.id){
    location=s.site.id;
    release(places);places=group(scene);treasures.clear();
-   DeckDiveReef.build(places,s.site);
-   for(const q of D.deposits(s.site))treasures.set(q.id,F.loot(places,q));
+   DeckDiveReef.build(places,s.site,s.springs);
+   if(s.gates.length)for(const q of s.gates)treasures.set(q.id,entrance(places,q,s.site.kind==='wreck'));
+   else for(const q of D.deposits(s.site))treasures.set(q.id,F.loot(places,q));
   }
   for(const model of treasures.values())model.visible=false;
   for(const [i,p]of [s.captain,s.crew].entries()){
@@ -27335,15 +28473,34 @@ window.DeckDiveWorld=function(renderer){
   camera.left=-cam.w/2;camera.right=cam.w/2;camera.top=cam.h*.5*cos(cameraAngle);camera.bottom=-camera.top;
   camera.position.set(x+cam.w*.5,-y-cam.h*.5+depth*Math.tan(cameraAngle),depth);
   camera.updateProjectionMatrix();
-  const blend=trans?smooth((u-.50)/.33):1;
-  const ratio=trans?ship.width/(412*scale):1;
-  keel.position.set(trans?mix(x+ship.x/scale,408,blend):408,0,-69);
-  // Zoom the silhouette in the side plane only. Increasing its beam
-  // would move the keel in front of the returning swimmers.
-  const keelSize=mix(ratio,1,blend),brig=s.shipId==='brig8';
-  keel.scale.set(keelSize*(brig ? .76 : 1),keelSize*(brig ? .9 : 1),1);
-  for(const q of s.nodes){
+  // Express the three projected deck axes in the side camera's coordinates.
+  // Compensate for its tilt so a voxel shared by the two timber meshes lands
+  // on the same pixel, even on a smaller ship or after a camera rotation.
+  const rig=s.shipId==='brig8'?[.76,.9,.85]:[1,1,1],z=-85,slope=Math.tan(cameraAngle);
+  const ratio=trans?Math.hypot(...ship.axes[0])/scale:1;
+  const [ax,ay,az]=trans?ship.axes.map(v=>v.map(n=>n/scale)):[[rig[0],0],[0,-rig[1]],[0,slope*rig[2]]];
+  const ox=trans?x+ship.x/scale:D.surface.x-22*rig[0];
+  const oy=trans?-y-(ship.top-water)/scale:0;
+  keel.matrixAutoUpdate=false;
+  keel.matrix.set(
+    ax[0],ay[0],az[0],ox,
+    -ax[1],-ay[1],-az[1]+slope*rig[2],oy+slope*z,
+    0,0,rig[2],z,
+    0,0,0,1);
+  keel.matrixWorldNeedsUpdate=true;
+  const inside=s.area==='cabin';
+  places.visible=keel.visible=!inside;fauna.visible=s.area==='sea';
+  if(inside&&!cabins.has(s.room)){
+   const root=group(scene);
+   cabins.set(s.room,{root,art:DeckDiveCabin(root,s.room,D.fixtures(s.room))});
+  }
+  for(const [room,cabin] of cabins){
+   cabin.root.visible=room===s.room;
+   if(cabin.root.visible)cabin.art.update(s);
+  }
+  for(const q of s.gates.length?s.gates:s.nodes){
    const n=treasures.get(q.id);n.visible=!q.taken;
+   if(q.kind==='school'){n.position.set(q.x,-q.y,0);n.scale.x=cos(.93*t+q.id)>0?1:-1;n.rotation.z=.09*sin(t*3+q.id);}
    if(q.kind==='crate'&&q.y<710){n.rotation.z=.047*sin(1.9*t+q.id);n.position.y=-q.y+1.8*sin(2*t+q.id);}
   }
   for(let i=0;i<2;i++){
@@ -27355,19 +28512,35 @@ window.DeckDiveWorld=function(renderer){
    // The water mask slides down as the deck camera takes over. Keep the
    // swimmer in screen space under the same head, even during this wipe.
    const emerge=D.surfacing(s,i);
-   const immersion=down?4:ratio*(16-17*emerge)-(trans?max(0,water-ship.y)/scale:0);
+   const immersion=down?4:ratio*(16-17*emerge);
    obj.position.set(mix(line,p.x,k),-mix(y+immersion,p.y+bob,k),i?11:29);
    obj.scale.setScalar(mix(ratio,(i?3.22:3.63)*(p.dash>0?1.035:1),k));
    actor.pose(p,t,i,down?0:1-k);
   }
   for(const [i,h]of s.sharks.entries())sharks[i].pose(h,t);
+  if(s.site.kind==='harvest'&&y+cam.h>930)medusae();
+  for(const [i,{root,bell,legs}]of jellies.entries()){
+   const u=t*(1.96+.08*(i%3))+i,drift=i%2?-1:1;
+   const x0=((i*563+230+t*drift*(8+i*.34))%2320+2320)%2320-112;
+   const y0=1053+i*101+61*sin(u*.25)+8*sin(u);
+   root.visible=s.site.kind==='harvest'&&x0>x-113&&x0<x+cam.w+113&&y0>y-100&&y0<y+cam.h+96;
+   if(!root.visible)continue;
+   root.position.set(x0,-y0,-154-i%3*62);
+   root.rotation.z=-drift*.24+.1*sin(u*.41);root.scale.setScalar(.63+.16*(i%4));
+   bell.scale.set(1+.18*cos(u),1-.18*cos(u),1);
+   legs.rotation.z=.19*sin(u-.64);legs.scale.y=.92+.1*sin(u);
+  }
   for(const [i,a] of shoals.entries()){
    const dir=i%2?-1:1;a.scale.x=dir;
    a.position.set(((241+i*384+t*dir*(31+i*1.3))%2380+2380)%2380-147,
     -196-(i*127%450)+21*sin(.72*t+i*18),-282-i%3*112);
   }
   uniforms.extent.value.set(rw,rh);uniforms.view.value.set(x,y,cam.w,cam.h);
-  uniforms.time.value=t;uniforms.surface.value=water/scale;uniforms.mixing.value=trans?1:0;
+  uniforms.divers.value.set(s.captain.x,s.captain.y,s.crew.x,s.crew.y);
+  uniforms.trench.value=s.site.kind==='harvest'?1:0;
+  uniforms.time.value=t;uniforms.surface.value=water/scale;
+  uniforms.mixing.value=trans?smooth(water/12):0;
+  uniforms.opacity.value=!trans?1:down?smooth((u-.265)/.125):smooth((s.ascent-s.clockPhase)/.36);
   const prev=renderer.getRenderTarget(),auto=renderer.autoClear,clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
   try{
    renderer.autoClear=true;renderer.setClearColor(0,0);
@@ -27382,6 +28555,53 @@ window.DeckDiveWorld=function(renderer){
 };
 
 ;
+/* Brass controls and the stone rubbing above them use the same three
+ * engraved emblems. The dive model owns all input, progress and rewards. */
+window.DeckDivePuzzle=function(panel,model){
+ const names=['日','月','星'];
+ const shapes=[
+  '<circle cx="24" cy="24" r="10"/>'+Array.from({length:8},(_,i)=>'<path transform="rotate('+45*i+' 24 24)" d="M21 11 24 1 27 11Z"/>').join(''),
+  '<path d="M32 4A20.5 20.5 0 1 0 44 32 18 18 0 0 1 32 4Z"/><path d="M33 11 35 17 41 19 35 21 33 27 31 21 25 19 31 17Z"/>',
+  '<path fill-rule="evenodd" d="M24 1 30 17 46 24 30 30 24 47 18 30 2 24 18 17Z M24 16 19 24 24 32 29 24Z"/><path d="M36 11 41 6 39 13 34 15ZM8 35 14 33 12 38 6 41Z"/>'
+ ];
+ const symbols=shapes.map(shape=>'<svg aria-hidden="true" viewBox="0 0 48 48" fill="currentColor">'+shape+'</svg>');
+ panel.innerHTML='<h2></h2><div class="rubbing" aria-label="石刻线索"></div><p></p><div class="tumblers">'+
+  [0,1,2].map(i=>'<button type="button" data-seal="'+i+'"><span></span><b></b></button>').join('')+
+  '</div><div class="seal-feedback" role="status"></div>';
+ const buttons=Array.from(panel.querySelectorAll('button'));
+ for(const [i,b] of buttons.entries())b.onclick=()=>model.press(i);
+ let previous=null,signature='';
+ return function draw(s){
+  const p=s.puzzle;
+  panel.hidden=!p||s.paused;
+  if(panel.hidden)return;
+  const dial=p.mode==='dial',back=p.mode==='reverse';
+  const sig=p.step+'-'+p.wrong+'-'+p.dials.join('');
+  if(previous===p&&signature===sig)return;
+  if(previous!==p){
+   panel.querySelector('h2').textContent=s.site.name+' · '+p.gate.name;
+   panel.querySelector('.rubbing').innerHTML=p.clue.map(i=>'<span>'+symbols[i]+names[i]+'</span>').join('');
+   panel.querySelector('p').textContent=dial?'转动下方圆盘，让图案与上方石刻对齐':back?'从右往左，依次按下石刻上的图案':'从左往右，依次按下石刻上的图案';
+  }
+  signature=sig;previous=p;
+  for(const [i,b] of buttons.entries()){
+   const symbol=dial?p.dials[i]:i;
+   b.querySelector('span').innerHTML=symbols[symbol];
+   b.querySelector('b').textContent=(i+1)+' · '+names[symbol]+(dial?' ↻':'');
+   b.setAttribute('aria-label',(dial?'转动第'+(i+1)+'盘 · ':'按下')+names[symbol]);
+   b.classList.toggle('aligned',dial&&symbol===p.clue[i]);
+  }
+  panel.querySelectorAll('.rubbing span').forEach((el,i)=>{
+   el.classList.toggle('aligned',dial?p.dials[i]===p.clue[i]:(back?2-i:i)<p.step);
+  });
+  const note=panel.querySelector('.seal-feedback');
+  note.classList.toggle('miss',p.wrong);
+  const n=dial?p.dials.filter((v,i)=>v===p.clue[i]).length:p.step;
+  note.textContent=p.wrong?'顺序不对，请从头再试':(dial?'已对齐 ':'已点亮 ')+n+' / 3';
+ };
+};
+
+;
 /* Only the interaction labels are overlaid. Everything below the surface
  * uses the ship renderer and its own orthographic side camera. */
 window.DeckDiveScene=function(canvas,renderer){
@@ -27391,6 +28611,7 @@ window.DeckDiveScene=function(canvas,renderer){
  const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n);};
  const g=canvas.getContext('2d'),camera={x:0,y:0,scale:1,w:0,h:0};
  let w=0,h=0,ratio=1,world;
+ const markers=[];
  const gold='#ffda84',linen='#fff1cc',tar='#191b21';
  const px=q=>(q.x-camera.x)*camera.scale,py=q=>(q.y-camera.y)*camera.scale;
  function box(x,y,W,H,c){g.fillStyle=c;g.fillRect(round(x),round(y),round(W),round(H));}
@@ -27406,9 +28627,14 @@ window.DeckDiveScene=function(canvas,renderer){
   g.fillStyle=c;g.fillText(t,round(x),round(y));
  }
  function project(s){
-  const p=s.captain,scale=max(w/(D.width-8),h/(D.height-8),min(w>h?h/687:h/800,w/515));
-  const cw=w/scale,ch=h/scale;
-  Object.assign(camera,{scale,w:cw,h:ch,x:clamp(p.x-cw*.46,0,D.width-cw),y:clamp(p.y-ch*.46,0,D.height-ch)});
+  if(s.area==='cabin'){
+   const scale=max(w/D.width,h/1000,min(h/720,w/500));
+   const cw=w/scale,ch=h/scale;
+   const center=cw>=1060?1025:clamp(s.captain.x,495+cw/2,1555-cw/2);
+   Object.assign(camera,{scale,w:cw,h:ch,x:center-cw/2,y:425-ch*.5});
+   return;
+  }
+  Object.assign(camera,D.seaView(s,w,h));
  }
  function dots(s,water){
   const t=s.clock,k=max(1,round(camera.scale*1.75));
@@ -27431,16 +28657,93 @@ window.DeckDiveScene=function(canvas,renderer){
    g.globalAlpha=1;
   }
  }
+ function ecology(s){
+  const t=s.clock,z=camera.scale;
+  for(const jet of D.streams){
+   const x=px(jet),y=py(jet),dir=Math.sign(jet.vy);
+   if(x<-120||x>w+120||y<-240||y>h+240)continue;
+   for(let i=0;i<34;i++){
+    const progress=((i*43+t*110)%jet.span)/jet.span;
+    const u=x+(64*sin(i*17.56)+7*sin(t*2+i))*z,v=y+dir*z*(progress-.5)*jet.span;
+    g.globalAlpha=.65*sin(progress*Math.PI);
+    box(u,v,2*z,(7+i%11)*z,'#80d1da');
+    if(i%5===0)for(let j=1;j<4;j++)box(u+z*(1-2*j),v-dir*j*2*z+z*6,4*j*z,2*z,'#c8f5ea');
+   }
+   g.globalAlpha=1;
+   if(x>60&&x<w-60&&y>110&&y<h-110)label(dir>0?'↓ 下沉流':'↑ 上升流',x,y,'#a6dedb',11);
+  }
+  for(const v of s.springs){
+   const x=px(v),y=py(v);
+   if(v.spent||x<-60||x>w+60||y<-90||y>h+135)continue;
+   for(let j=0;j<14;j++){
+    const u=(j/14+t*.62)%1,k=z*(4+2*(j%3));
+    const a=x+z*(22*sin(32*j)+10*sin(u*11+j)),b=y+z*(22-135*u);
+    g.globalAlpha=1-u;box(a-k,b-k,k*2,k*2,'#7af3ce80');
+    box(a-k,b-k,k*2,2,'#b1ffee');box(a-k,b-k,2,k*2,'#f4fff6');
+    box(a-k,b+k,k*2,2,'#75eccf');box(a+k,b-k,2,k*2,'#ffc');
+   }
+   g.globalAlpha=1;
+   if(x>40&&x<w-40&&y>114&&y<h-96)label('补氧 +14',x,y-33*z,'#90ffdc',12);
+  }
+ }
+ function chart(s){
+  // A side section of the whole dive. The outline is the actual viewport.
+  const small=w<700||h<530,W=small?60:104,H=W*1.18;
+  const x=w-W-(small?13:32),y=small?63:104;
+  if(y+H>=h-105)return;
+  const point=q=>[x+W*q.x/D.width,y+H*q.y/s.limit];
+  box(x-3,y-3,W+6,H+6,'#091d27a6');
+  for(let i=0;i<3;i++){
+   const a=D.bands[i].start*D.fathom,b=D.bands[i+1]?.start*D.fathom||s.limit;
+   box(x,y+H*a/s.limit,W,H*(b-a)/s.limit,['#146870bb','#164356cc','#1b244acc'][i]);
+   box(x,y+H*a/s.limit,W,1,'#8abebd8a');
+  }
+  for(let k=0;k<W;k+=2){
+   const floor=D.seabed(k*D.width/W,s.site)/s.limit;
+   box(x+k,y+H*floor,2,H*(1-floor),'#836e53bb');
+  }
+  for(const q of s.nodes){
+   if(q.taken)continue;
+   const [a,b]=point(q),locked=!D.usable(s.captain,q)&&!D.usable(s.crew,q);
+   const r=q.marked?2.6:small?1:1.6;
+   box(a-r,b-r,r*2,r*2,q.marked?'#fff0a4':locked?'#907f93':'#efba6d');
+  }
+  for(const q of s.springs){
+   if(q.spent)continue;
+   const [a,b]=point(q);
+   box(a-3,b-1,6,2,'#76ffd9');box(a-1,b-3,2,6,'#76ffd9');
+  }
+  const [left,top]=point(camera);
+  g.lineWidth=1;g.strokeStyle='#c0e6d699';
+  g.strokeRect(left,top,W*camera.w/D.width,H*camera.h/s.limit);
+  for(const p of [s.crew,s.captain]){
+   const [a,b]=point(p);
+   box(a-3,b-3,7,7,'#182231');box(a-2,b-2,5,5,p===s.captain?'#fff5d1':'#65ddd9');
+  }
+ }
  function overlay(s){
+  if(s.area==='puzzle')return;
   const t=s.clock,k=max(2,round(camera.scale*2.2)),c=s.captain,b=s.crew;
   const inView=p=>px(p)>=23&&px(p)<=w-23&&py(p)>Math.max(64,54*camera.scale+12)&&py(p)<h-30;
   if(c.way)for(let i=0;i<4;i++)box(px(c.way)+8*cos(i*1.57),py(c.way)+8*sin(i*1.57),3,3,linen);
-  for(const q of s.nodes){
+  const points=D.targets(s),rich=s.site.kind==='harvest';
+  if(rich)ecology(s);
+  for(const q of points){
    if(q.taken||px(q)<-45||px(q)>w+45||py(q)>h+75)continue;
-   const x=px(q),y=py(q)-(31+2*sin(3.5*t+q.id))*camera.scale;
+   const x=px(q),y=py(q)-((q.fixture?78:q.gate?54:31)+2*sin(3.5*t+q.id))*camera.scale;
    const targeted=c.job===q.id||b.job===q.id;
    if(c.working&&c.job===q.id||b.working&&b.job===q.id)continue;
-   if(q.marked&&inView(q))label('委托',x,y-(q.work>0?38:18),'#ffda84',12);
+   if((q.fixture||q.gate)&&inView(q)){
+    const mx=clamp(x,57,w-57),my=y-(q.work>0?38:22);
+    label((q.marked?'委托 · ':'')+(q.fixture||q.name),mx,my,q.marked?gold:linen,13);
+    markers.push({id:q.id,x:mx,y:my});
+   }else if(q.tool&&inView(q)){
+    const owned=D.usable(c,q)||D.usable(b,q),tool=DeckDiveGear.get(q.tool);
+    const name={knife:'巨蚌',pick:'硬矿',net:'活虾群'}[tool.id];
+    const mx=clamp(x,53,w-53),my=y-(q.work>0?38:21);
+    label(owned?name:'需'+tool.name,mx,my,owned?gold:'#efaea2',12);
+    markers.push({id:q.id,x:mx,y:my});
+   }else if(q.marked&&inView(q))label('委托',x,y-(q.work>0?38:18),gold,12);
    // A small gilt notch, like the chart's active course, marks salvage.
    for(let i=-3;i<=3;i++){
     const u=x+i*k,v=y-abs(i)*k;
@@ -27455,7 +28758,7 @@ window.DeckDiveScene=function(canvas,renderer){
     box(x-length/2-2,y-21,length+4,9,tar);box(x-length/2,y-19,length*q.work,5,gold);
    }
   }
-  for(const m of s.sharks){
+  if(s.area==='sea')for(const m of s.sharks){
    if(m.mode!=='warn')continue;
    const dx=m.vx*camera.scale,dy=m.vy*camera.scale;
    for(let i=0;i<32;i++){
@@ -27467,12 +28770,12 @@ window.DeckDiveScene=function(canvas,renderer){
   for(const p of [b,c]){
    if(p===b&&hypot(px(c)-px(b),py(c)-py(b))<68&&!p.working)continue;
    if(px(p)<-5||px(p)>w+5)continue;
-   const title=p.working?'采集中':p===c?'船长':p.name;
+   const title=p.working?(s.area==='cabin'?'搜查中':s.gates.length?'开启中':'采集中'):p===c?'船长':p.name;
    const y=py(p)-max(40,54*camera.scale);
    const X=clamp(px(p),34,w-34);
    label(title,X,y,p===c?gold:linen,w<600?11:13);
    if(p.working){
-    const item=s.nodes.find(q=>q.id===p.job);
+    const item=points.find(q=>q.id===p.job);
     if(item){box(X-31,y+11,62,6,tar);box(X-30,y+12,60*item.work,4,gold);}
    }
   }
@@ -27480,40 +28783,47 @@ window.DeckDiveScene=function(canvas,renderer){
   // or a message would sit behind a gauge, stack it under the pack.
   if(s.effects.length){
    const size=w<600?13:16,step=size+15;
-   const short=w<=700||h<=530,top=short?143:166,bottom=h-(short?106:130);
+   const short=w<=700||h<530,top=short?153:166,bottom=h-(short?106:130);
+   const inset=rich&&!short?121:0;
    let row=0;
    for(const e of s.effects){
     const x=px(e),y=py(e)-max(60,75*camera.scale),color=e.who===c.id?gold:linen;
-    if(y>top&&y<bottom&&x>90&&x<w-90){
+    if(y>top&&y<bottom&&x>90&&x<w-90-(y<244?inset:0)){
      label(e.text,x,y,color,size,false);
     }else{
      const text=(e.who===c.id?'船长':b.name)+'  '+e.text;
      g.font='bold '+size+'px "Microsoft YaHei",sans-serif';
-     const right=clamp(w*.024,14,36)+8;
+     const right=clamp(w*.024,14,36)+8+inset;
      label(text,w-right-g.measureText(text).width/2,top+step*row++,color,size);
     }
    }
   }
-  const target=s.nodes.find(q=>q.id===c.job&&!q.taken)||s.nodes.find(q=>q.marked&&!q.taken);
+  const target=points.find(q=>q.id===c.job&&!q.taken)||points.find(q=>q.marked&&!q.taken)||points.find(q=>q.gate&&!q.taken);
   let edge=null;
   for(const a of [target,b]){
    if(!a||inView(a))continue;
-   const buddy=a===b,x=clamp(px(a),37,w-37),low=h<500?85:106;
-   let y=clamp(py(a),low,h-110);
+   const buddy=a===b,x=clamp(px(a),37,w-37),low=h<500?96:w<700?128:106;
+   const compact=w<700||h<530;
+   const margin=rich&&x>w-142?(compact?157:255):low;
+   let y=clamp(py(a),margin,h-110);
    if(edge&&abs(edge.x-x)<65&&abs(edge.y-y)<34)y=edge.y+(edge.y+34<h-110?34:-34);
    edge={x,y};
    const angle=Math.atan2(py(a)-py(c),px(a)-px(c));
-   label(buddy?b.name:a.marked?'委托':'采集',x,y,buddy?linen:gold,11);
+   const text=buddy?b.name:a.fixture||(a.gate?(s.site.kind==='wreck'?'舱门':a.name):a.marked?'委托':a.name);
+   label(text,x,y,buddy?linen:gold,11);
+   if(!buddy)markers.push({id:a.id,x,y});
    g.save();g.translate(x+23*cos(angle),y+17*sin(angle));g.rotate(angle);
    for(let i=0;i<5;i++)box(i*2,2*i-9,2,18-i*4,gold);g.restore();
   }
-  if(s.urgent>0||s.critical){
-   g.globalAlpha=max(s.urgent,.16+sin(t*6)*.075);
+  if(rich)chart(s);
+  if(s.urgent>0){
+   g.globalAlpha=s.urgent;
    for(let i=0;i<5;i++){g.lineWidth=8;g.strokeStyle='#c23e26';g.strokeRect(i*5,i*5,w-i*10,h-i*10);g.globalAlpha*=.55;}
    g.globalAlpha=1;
   }
  }
  function draw(s,ship){
+  markers.length=0;
   const ww=window.innerWidth,hh=window.innerHeight;
   if(ww!==w||hh!==h||!w){
    w=ww;h=hh;ratio=min(window.devicePixelRatio||1,1.65);
@@ -27523,11 +28833,9 @@ window.DeckDiveScene=function(canvas,renderer){
   if(s.phase==='enter'&&!ship)return;
   project(s);
   const u=D.immersion(s),trans=s.phase==='enter'||s.phase==='return';
-  let water=0;
-  if(trans&&ship){
-   water=mix(mix(h+22,ship.y,smooth((u-.15)/.225)),0,smooth((u-.54)/.32));
-   if(s.phase==='return')water=mix(water,h+22,smooth(1-(s.ascent-s.clockPhase)/.39));
-  }
+  // The mask may fade, but must never drag the keel away from the hull.
+  const water=trans&&ship?max(0,ship.y):0;
+  camera.ship=ship||null;
   world??=DeckDiveWorld(renderer);world.paint(s,camera,w,h,ship,water);
   dots(s,water);
   if(!trans)overlay(s);
@@ -27541,7 +28849,8 @@ window.DeckDiveScene=function(canvas,renderer){
   }
  }
  const worldAt=(x,y)=>({x:x/camera.scale+camera.x,y:y/camera.scale+camera.y});
- return {draw,camera,worldAt,get world(){return world;}};
+ const markerAt=(x,y)=>markers.find(mark=>abs(mark.x-x)<=48&&abs(mark.y-y)<=24);
+ return {draw,camera,worldAt,markerAt,get world(){return world;}};
 };
 
 ;
@@ -27556,23 +28865,27 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  readyPanel.innerHTML='<div><small></small><strong></strong></div><button id="dive-launch">下潜</button>';
  layer.id='dive-layer';layer.hidden=true;layer.tabIndex=-1;layer.setAttribute('aria-label','双人潜水');
  layer.innerHTML=`
- <canvas id="dive-water" aria-label="横版潜水。方向键或 WASD 移动，E 采集，空格冲刺，R 返航，P 暂停。"></canvas>
+ <canvas id="dive-water" aria-label="横版潜水。方向键或 WASD 移动，靠近自动采集，E 导航或互动，数字键切舱或操作机关，空格冲刺，R 返航，P 暂停。"></canvas>
  <div id="dive-hud">
   <div id="dive-air" class="dive-glass">${oxygen}<div>
-   <div><strong>屏息余时</strong><b id="dive-seconds"></b></div>
-   <div id="dive-gauge" role="meter" aria-label="双人共用氧气剩余秒数" aria-valuemin="0" aria-valuemax="${D.air}"><i></i></div>
+   <div><strong id="dive-air-label">预计余时</strong><b id="dive-seconds"></b></div>
+   <div id="dive-gauge" role="meter" aria-label="双人共用氧气余量" aria-valuemin="0" aria-valuemax="${D.air}"><i></i></div>
   </div><span id="dive-depth"></span></div>
   <div id="dive-location"></div>
   <div id="dive-pack" class="dive-glass">${pack}<strong></strong><button id="dive-pause" aria-label="暂停潜水" title="暂停 P">Ⅱ</button></div>
   <div id="dive-alert" role="status"></div>
+  <div id="dive-rooms" aria-label="选择船舱" hidden>${Object.entries(D.rooms).map(([key,[name]],i)=>
+    '<button data-room="'+key+'"><kbd>'+(i+1)+'</kbd>'+name+'<small></small></button>').join('')}</div>
+  <section id="dive-puzzle" class="dive-glass" aria-label="遗迹机关" hidden></section>
   <div id="dive-companion" class="dive-glass">${icon('hudCrew')}<strong></strong><span></span></div>
   <div id="dive-controls">
-   <button id="dive-collect">${pack}<span>指令采集</span><kbd>E</kbd></button>
+   <button id="dive-collect">${pack}<span>游向目标</span><kbd>E</kbd></button>
    <button id="dive-burst">${kick}<span>冲刺</span><kbd>空格</kbd></button>
+   <button id="dive-leave" hidden><span></span><kbd>Esc</kbd></button>
    <button id="dive-return">${lift}<span>立刻返航</span><kbd>R</kbd></button>
   </div>
   <div id="dive-stick"><i></i></div>
-  <div id="dive-tip">WASD 游动　·　点击宝物采集　·　冲刺躲开鲨鱼</div>
+  <div id="dive-tip">WASD 游动　·　靠近自动采集　·　冲刺躲开鲨鱼</div>
   <button id="dive-resume" hidden>已暂停　▷ 继续潜水</button>
  </div>
  <div id="dive-summary" class="dive-glass" hidden>
@@ -27585,6 +28898,9 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  let waiting=null,shown='',summary=null;
  const model=D.create({settle,event});
  const s=model.state;
+ const puzzle=DeckDivePuzzle($('dive-puzzle'),model);
+ const tabs=Array.from($('dive-rooms').querySelectorAll('button'));
+ for(const tab of tabs)tab.onclick=()=>{clear();model.room(tab.dataset.room);};
  function event(key){
   if(['splash','dash','bite','ladder'].includes(key))DeckAudio.effect('splash');
   else if(['warning','shark','pickup','order'].includes(key))DeckAudio.effect('click');
@@ -27605,45 +28921,61 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   const amounts={};for(const q of stored)amounts[q.key]=(amounts[q.key]||0)+q.n;
   const haul=Object.entries(amounts).map(([key,n])=>D.names[key]+' ×'+n);
   journal.record('在'+site.name+'与'+session.crew.name+'下潜 '+Math.ceil(session.elapsed)+' 秒'+
-   (session.emergency?'，紧急上浮':'，安全返航')+'。'+(haul.length?'带回'+haul.join('、')+'。':'')+(missed.length?'仓位不足，部分发现留在水下。':''),'dive');
+   '，最深 '+session.deepest.toFixed(1)+' 英寻'+(session.emergency?'，紧急上浮':'，安全返航')+'。'+(haul.length?'带回'+haul.join('、')+'。':'')+(missed.length?'仓位不足，部分发现留在水下。':''),'dive');
   const commission=jobs.report(site.id);
   if(commission)journal.record(commission,'mission');
   return {stored,missed,haul,commission};
  }
- function member(allowStairs=false){
+ const outfit=DeckDiveGearView.outfit({ports,sim,confirm:start});
+ function candidates(allowStairs=false){
   const fit=c=>!!c&&!c.dead&&!tasks[c.id]?.dead&&!c.ashore&&!c.portAway&&!c.injured&&!tasks[c.id]?.injured&&
    !c.aerialReturn&&!c.lookoutDuty&&(allowStairs||!c.climbing);
-  if(!fit(sim.crew[6]))return null;
-  if(waiting&&fit(sim.crew[waiting.mate]))return sim.crew[waiting.mate];
-  if(motion.state.shipId==='cutter2')return fit(sim.crew[7])?sim.crew[7]:null;
-  const available=sim.crew.filter(c=>c.id!==6&&c.id!==7&&fit(c));
-  return available.find(c=>c.deck===0&&!tasks[c.id]?.working)||available.find(c=>!tasks[c.id]?.working)||available[0];
+  if(!fit(sim.crew[6]))return [];
+  if(motion.state.shipId==='cutter2')return fit(sim.crew[7])?[sim.crew[7]]:[];
+  return sim.crew.filter(c=>c.id!==6&&c.id!==7&&fit(c));
+ }
+ function member(allowStairs=false){
+  const available=candidates(allowStairs);
+  if(!available.length)return null;
+  const preferred=waiting?.mate??ports.diveGear.locker().mate;
+  return available.find(c=>c.id===preferred)||available.find(c=>c.deck===0&&!tasks[c.id]?.working)||available.find(c=>!tasks[c.id]?.working)||available[0];
  }
  function here(){
   const p=r.siteHere();
   return DeckPassage.divable(p)&&!journal.state.target&&motion.state.speed<.7&&
    ports.state.phase==='sailing'&&ready()?p:null;
  }
- function start(site){
-  const mate=member();
+ function start(site,draft){
+  if(here()?.id!==site.id||!motion.state.anchored||orders.state.anchor||model.active())return false;
+  const mate=candidates().find(c=>c.id===draft.mate);
   if(!mate)return flash('船长需要一位健康的船员一同下潜。');
   const job=jobs.pending(site.id)?DeckExpeditions.get(site.id):null;
-  if(!model.start(site,mate,catches(site),job,motion.state.shipId))return flash('这里已经搜寻完毕。');
+  if(!ports.diveGear.save(draft))return flash('装备已变动，请重新整备。');
+  if(!model.start(site,mate,catches(site),job,motion.state.shipId,draft))return flash('这里已经搜寻完毕。');
   waiting=null;summary=null;shown='';readyPanel.hidden=true;
   prepare();clear();document.body.dataset.diving='true';layer.hidden=false;
   $('dive-location').textContent=site.name;
   $('dive-hud').hidden=true;$('dive-summary').hidden=true;
-  $('dive-tip').textContent=matchMedia('(pointer:coarse)').matches||innerWidth<700?'拖动游动 · 轻触宝物采集 · 冲刺躲开鲨鱼':'WASD 游动　·　点击宝物采集　·　冲刺躲开鲨鱼';
+  const touch=matchMedia('(pointer:coarse)').matches||innerWidth<700;
+  $('dive-tip').textContent=site.kind==='wreck'?'前往舱门，进入沉船搜查各舱室':
+   site.kind==='ruin'?'解开主机关取回遗物 · 两侧另有宝藏':
+   touch?'拖动游泳 · 靠近自动采集 · 气泡补氧':'WASD 游泳　·　靠近自动采集　·　冲刺躲鲨鱼';
   layer.focus({preventScroll:true});draw();return true;
  }
- function launch(){
+ function plan(site,quick){
+  const mate=member();waiting=null;
+  if(!mate)return false;
+  if(quick)return start(site,{...ports.diveGear.locker(),mate:mate.id});
+  clear();return outfit.show(site,candidates(),mate);
+ }
+ function launch(quick=false){
   const p=here(),mate=member()||member(true);
-  if(!p||!mate||waiting)return false;
+  if(!p||!mate||waiting||model.active()||outfit.open||catches(p).length>=D.deposits(p).length)return false;
   if(!motion.state.anchored||orders.state.anchor||!member()){
    if(!orders.planned().anchor&&!orders.issue('anchor'))return false;
-   waiting={id:p.id,mate:mate.id,until:motion.state.time+16};return true;
+   waiting={id:p.id,quick,mate:mate.id,until:motion.state.time+16};return true;
   }
-  return start(p);
+  return plan(p,quick);
  }
  function surface(){
   if(!model.close())return;
@@ -27655,11 +28987,11 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   document.body.classList.toggle('at-dive-site',!!p);
   if(!p)return;
   const buddy=member()||member(true),empty=catches(p).length>=D.deposits(p).length;
-  const note=empty?'已采空':waiting?(motion.state.anchored?'等待上甲板':'下锚中'):!buddy?'等待同伴':motion.state.anchored?'下潜':'下锚下潜';
+  const note=empty?(p.kind==='harvest'?'已采空':'已搜遍'):waiting?(motion.state.anchored?'等待上甲板':'下锚中'):!buddy?'等待同伴':motion.state.anchored?'下潜整备':'下锚整备';
   const sig=p.id+'-'+note+'-'+buddy?.id+'-'+jobs.report(p.id);
   if(sig===shown)return;shown=sig;
   readyPanel.querySelector('small').textContent=jobs.ready(p.id)?'调查完成 · 到'+jobs.target(p.id).name+'交付':
-   (jobs.pending(p.id)?'委托目标':DeckExpeditions.labels[p.kind])+(buddy&&!empty?' · '+buddy.name+'同行 · '+D.air+' 秒':'');
+   (jobs.pending(p.id)?'委托目标':DeckExpeditions.labels[p.kind])+(buddy&&!empty?' · '+buddy.name+'同行':'');
   readyPanel.querySelector('strong').textContent=p.name;
   $('dive-launch').textContent=note;$('dive-launch').disabled=empty||!buddy||!!waiting;
  }
@@ -27672,7 +29004,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
    else if(motion.state.time>waiting.until){
     waiting=null;flash('下潜暂缓 · 等船长和同伴都能行动后再试。');
    }else if(motion.state.anchored&&!orders.state.anchor&&member()){
-    const p=here();if(p)start(p);
+    const p=here();if(p)plan(p,waiting.quick);
    }
   }
  }
@@ -27686,9 +29018,10 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  }
  function pause(){clear();model.pause();if(!s.paused)layer.focus({preventScroll:true});}
  function burst(){model.dash(...direction());}
- $('dive-launch').onclick=launch;
+ $('dive-launch').onclick=()=>launch();
  $('dive-collect').onclick=()=>model.order();
  $('dive-burst').onclick=burst;
+ $('dive-leave').onclick=()=>{clear();model.leave();};
  $('dive-return').onclick=model.recall;
  $('dive-pause').onclick=pause;$('dive-resume').onclick=pause;
  $('dive-finish').onclick=surface;
@@ -27700,7 +29033,13 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   if(e.repeat)return;
   if(s.phase==='summary'){if(['Escape','KeyR','Enter','Space'].includes(e.code))surface();return;}
   if(e.code==='KeyP'||s.paused&&['Escape','Space'].includes(e.code))pause();
+  else if(e.code==='Escape'&&s.area!=='sea'){clear();model.leave();}
   else if(e.code==='Escape'||e.code==='KeyR')model.recall();
+  else if(/^(Digit|Numpad)[1-4]$/.test(e.code)){
+   const i=Number(e.code.at(-1))-1;
+   if(s.area==='cabin')model.room(tabs[i].dataset.room);
+   else if(s.area==='puzzle')model.press(i);
+  }
   else if(e.code==='KeyE')model.order();
   else if(['Space','ShiftLeft','ShiftRight'].includes(e.code))burst();
   else if(!s.paused)keys.add(e.code);
@@ -27708,11 +29047,13 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  for(const name of ['keydown','keyup'])window.addEventListener(name,keyboard,true);
  window.addEventListener('blur',clear);
  function point(e){
+  const marker=scene.markerAt(e.clientX,e.clientY);
+  if(marker){model.order(marker.id);return;}
   const p=scene.worldAt(e.clientX,e.clientY),q=model.nearest(p);
-  if(q&&Math.hypot(p.x-q.x,p.y-q.y)*scene.camera.scale<maxReach())model.order(q.id);
+  if(q&&Math.hypot(p.x-q.x,p.y-q.y)*scene.camera.scale<maxReach(q))model.order(q.id);
   else model.moveTo(p.x,p.y);
  }
- const maxReach=()=>Math.max(30,scene.camera.scale*38);
+ const maxReach=q=>Math.max(30,scene.camera.scale*(q.fixture?97:q.gate?69:38));
  function drag(e){
   if(e.pointerId!==stick.id)return;
   const x=e.clientX-stick.ox,y=e.clientY-stick.oy,len=Math.max(26,Math.hypot(x,y));
@@ -27723,7 +29064,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  }
  for(const node of [pad,canvas]){
   node.onpointerdown=e=>{
-   if(!model.playing()||stick.id!=null||e.button!==0)return;
+   if(!model.playing()||s.area==='puzzle'||stick.id!=null||e.button!==0)return;
    e.preventDefault();node.setPointerCapture(e.pointerId);
    const rect=pad.getBoundingClientRect();
    Object.assign(stick,{id:e.pointerId,moved:node===pad,
@@ -27738,7 +29079,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   if(s.report===summary)return;
   const report=summary=s.report;
   const panel=$('dive-summary');panel.hidden=false;
-  panel.querySelector('small').textContent=s.site.name+' · 下潜 '+Math.ceil(s.elapsed)+' 秒';
+  panel.querySelector('small').textContent=s.site.name+' · 下潜 '+Math.ceil(s.elapsed)+' 秒 · 最深 '+s.deepest.toFixed(1)+' 英寻';
   panel.querySelector('h2').textContent=s.emergency?'氧气耗尽，紧急上浮':'两人安全返航';
   const list=$('dive-rewards');list.replaceChildren();
   for(const line of report.haul){
@@ -27747,7 +29088,9 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   }
   if(!list.childElementCount)list.textContent='这趟没有带回物品';
   if(report.commission){const note=document.createElement('strong');note.textContent=report.commission;list.append(note);}
-  panel.querySelector('p').textContent='船长采集 '+s.captain.found+' 处 · '+s.crew.name+'采集 '+s.crew.found+' 处'+
+  const detail=s.site.kind==='wreck'?'舱内搜查 '+s.found+' 处':s.site.kind==='ruin'?'解开 '+s.sealCount+' 道机关 · 找到 '+s.found+' 份宝物':
+   '船长采集 '+s.captain.found+' 处 · '+s.crew.name+'采集 '+s.crew.found+' 处';
+  panel.querySelector('p').textContent=detail+
    (report.lost?' · 紧急上浮遗失 '+report.lost+' 份':'')+(report.missed.length?' · 仓位不足，'+report.missed.length+' 份留在原处':'');
   $('dive-finish').focus({preventScroll:true});
  }
@@ -27755,33 +29098,68 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   if(!model.active()){showReady();return;}
   const swim=s.phase==='swim';
   $('dive-hud').hidden=!swim;
+  if(!swim)layer.classList.remove('low-oxygen');
   if(s.phase==='summary'){canvas.hidden=true;drawSummary();return;}
   canvas.hidden=s.phase==='climb';
   if(!canvas.hidden)scene.draw(s,waterline);
   if(!swim)return;
-  const sec=Math.max(0,Math.ceil(s.o2));
-  $('dive-seconds').textContent=sec+' 秒';$('dive-air').classList.toggle('low',s.o2<=12);
-  $('dive-gauge').setAttribute('aria-valuenow',sec);$('dive-gauge').firstElementChild.style.width=(s.o2/D.air*100)+'%';
-  $('dive-depth').textContent=(s.captain.y/31).toFixed(1)+' 英寻';
+  if(layer.dataset.area!==s.area){clear();layer.dataset.area=s.area;}
+  const cabin=s.area==='cabin',seal=s.area==='puzzle',outside=s.area==='sea';
+  puzzle(s);
+  $('dive-rooms').hidden=!cabin||s.paused;
+  if(cabin)for(const tab of tabs){
+   const key=tab.dataset.room,available=s.nodes.filter(q=>q.room===key&&!q.taken);
+   const chosen=key===s.room,marked=available.some(q=>q.marked);
+   tab.setAttribute('aria-pressed',String(chosen));
+   tab.classList.toggle('mission',marked);
+   tab.querySelector('small').textContent=marked?'委托':available.length?'余 '+available.length:'已搜完';
+  }
+  $('dive-leave').hidden=outside||s.paused;
+  $('dive-leave').querySelector('span').textContent=cabin?'离开船舱':'离开机关';
+  $('dive-stick').hidden=seal;
+  $('dive-collect').hidden=seal;
+  $('dive-burst').hidden=!outside;
+  const sec=Math.max(0,Math.ceil(s.seconds)),air=$('dive-air'),gauge=$('dive-gauge');
+  $('dive-air-label').textContent=s.low?'氧气不足':'预计余时';
+  $('dive-seconds').textContent=sec+' 秒';
+  air.classList.toggle('low',s.low);air.classList.toggle('critical',s.critical);
+  layer.classList.toggle('low-oxygen',s.low&&!s.paused);
+  gauge.setAttribute('aria-valuemax',s.airMax);gauge.setAttribute('aria-valuenow',Math.ceil(s.o2));
+  gauge.firstElementChild.style.width=(s.o2/s.airMax*100)+'%';
+  const depth=$('dive-depth'),rate='耗氧 ×'+Number(s.rate.toFixed(2));
+  const level=cabin?D.rooms[s.room][0]:s.depth.toFixed(1)+' 英寻';
+  if(depth.firstChild?.nodeValue!==level||depth.lastElementChild?.textContent!==rate){
+   depth.textContent=level;
+   const line=document.createElement('small');line.textContent=rate;depth.append(line);
+  }
+  $('dive-location').textContent=s.site.name+(s.site.kind==='harvest'?' · '+D.bands[s.band].name:'');
   $('dive-pack').querySelector('strong').textContent=s.haul.length+' / '+s.nodes.length;
   $('dive-resume').hidden=!s.paused;
   $('dive-pause').textContent=s.paused?'▷':'Ⅱ';$('dive-pause').setAttribute('aria-label',s.paused?'继续潜水':'暂停潜水');
   const note=$('dive-alert'),task=s.survey;
-  note.hidden=s.ttl<=0&&!task||s.paused;
+  note.hidden=s.ttl<=0&&!task||s.paused||seal;
   if(!note.hidden){
    note.textContent=s.ttl>0?s.message:'委托 · '+task.title+'  '+task.progress+' / '+task.need;
-   note.classList.toggle('danger',s.low||s.urgent>0||s.sharks.some(h=>h.mode==='warn'));
+   note.classList.toggle('danger',s.low||s.urgent>0||outside&&s.sharks.some(h=>h.mode==='warn'));
   }
   const buddy=$('dive-companion');buddy.querySelector('strong').textContent=s.crew.name;
-  buddy.querySelector('span').textContent=s.crew.working?'正在采集':s.crew.job!=null?'游向目标':s.order==='follow'?'跟随船长':'搜寻附近宝物';
+  buddy.hidden=seal;
+  buddy.querySelector('span').textContent=s.gates.length?(cabin?'协助搜舱':'跟随船长'):
+   s.crew.working?'正在采集':s.crew.job!=null?'游向目标':s.order==='follow'?'跟随船长':'搜寻附近宝物';
   const busy=s.captain.working;
-  $('dive-collect').disabled=!model.free().length||s.paused;
-  $('dive-collect').querySelector('span').textContent=busy?'采集中':!model.free().length?'已采空':'指令采集';
+  const next=model.nearest();
+  $('dive-collect').disabled=!next||s.paused;
+  let action;
+  if(cabin)action=busy?'搜查中':next?'搜'+next.fixture:'本舱已搜完';
+  else if(s.gates.length)action=!next?'已搜遍':s.site.kind==='wreck'?'进入船舱':'查看'+next.name;
+  else action=busy?'采集中':next?'游向目标':model.free().length?'需要工具':'已采空';
+  $('dive-collect').querySelector('span').textContent=action;
   $('dive-burst').disabled=s.captain.cooldown>0||s.paused;
   $('dive-burst').querySelector('span').textContent=s.captain.cooldown>0?s.captain.cooldown.toFixed(1)+'s':'冲刺';
   $('dive-tip').hidden=s.elapsed>7||s.cmd>0||s.burst>0||s.paused;
  }
  function framing(){
+  if(outfit.open)return 0;
   const p=here();
   if(model.active()&&s.phase!=='summary'){
    return smooth(D.immersion(s));
@@ -27789,7 +29167,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   return p?0:null;
  }
  function smooth(n){n=Math.min(1,Math.max(0,n));return n*n*(3-2*n);}
- return {state:s,scene,active:model.active,launch,draw,tick,framing,update:dt=>model.update(dt,...direction()),order:model.order,recall:model.recall,moveTo:model.moveTo,burst,pause,close:surface};
+ return {state:s,scene,get preparing(){return outfit.open;},active:model.active,launch,draw,tick,framing,update:dt=>model.update(dt,...direction()),order:model.order,room:model.room,press:model.press,leave:model.leave,recall:model.recall,moveTo:model.moveTo,burst,pause,close:surface};
 };
 
 ;
@@ -28166,8 +29544,8 @@ function cameraFrame(dt,snap){
   const section=mode==='section';
   pitch+=((section?tilt*.33:tilt)-pitch)*a;
   const pursuit=motion.state.fteOcean&&fte.pursuit(w,h,!$('helm').classList.contains('folded')&&$('helm').clientWidth>0);
-  const immersion=dive.framing(),turn=immersion||0,sideOn=min(1,turn*2.2);
-  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn),elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.14*sideOn;
+  const immersion=dive.framing(),turn=immersion||0,sideOn=min(1,turn*3.4);
+  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn),elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn;
   const s=sin(angle),c=cos(angle),v=sin(elevation),u=cos(elevation);
   const wide=w>h,small=h<=490;
   const helmOpen=!$('helm').classList.contains('folded');
@@ -28243,9 +29621,9 @@ function cameraFrame(dt,snap){
   if(fishingFrame)framing=fishingFrame;
   if(immersion!=null&&boat&&!follow){
     const shoreFit=compactHull?min((w-34)/530,(h-162)/345):min((w-34)/860,(h-162)/515);
-    const down=clamp((turn-.49)/.5,0,1);
+    // The last stretch follows the projected ladder rather than a screen offset.
     framing={x:398-sideOn*88,y:compactHull?8-sideOn*27:30-sideOn*35,z:compactHull?42:64,fit:max(.15,shoreFit)*(1+.6*turn),dx:0,
-      dy:-h*.68*down*down*(3-2*down)};
+      dy:0};
     // Fit the ship and the real approach landmark even after coasting
     // past the stop. Ease the adjustment out before the close-up.
     const mark=sideOn<1&&sitesView.landmark();
@@ -28391,7 +29769,8 @@ function walk(dt){
   return 0;
 }
 function advance(step){
-  if(dive.active()){dive.update(step);return;}
+  if(dive.preparing)return;
+  if(dive.active()){if(!dive.state.paused)clock+=step;dive.update(step);return;}
   // Keep the pilot, anchor crew and gangway walk in sync. Run two normal
   // physics steps on departure so collision checks retain their resolution.
   const stage=motion.state.fteStage;
@@ -28507,6 +29886,7 @@ function frame(dt,snap=false){
   panKeys(dt);blendDeck();
   cutter.restore();
   fte?.update(0);
+  if(dive.preparing&&!paused)clock+=dt;
   const step=paused||DeckLoading.opening||blockingDialog()?0:dt*(dive.active()||kraken.active()||fte.active()?1:battle.speed);
   const s=motion.state;
   // Service conversations pause decisions, not the harbor's water surface.
@@ -28553,7 +29933,7 @@ function frame(dt,snap=false){
   if(s.fteOcean)fte.sitPose(sailors[6]);
   hud.draw();portView.draw();islandsView.draw(mode,fte.harborShips());sitesView.draw(mode);
   cutter.draw(s);
-  diveLadder.draw(dive.state);
+  diveLadder.draw(dive.state,clock);
   current.draw(s,combat,channel,mode,hiddenHull?1:flood.sink);
   lightPort(s,ports.state.docked,islandsView.buildings);
   for(const [i,m]of sailors.entries()){
@@ -28569,8 +29949,9 @@ function frame(dt,snap=false){
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   krakenView.cameraFrame(w,h);
   const cameraOwner=kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['joke','rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
-  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{modal:!!blockingDialog()&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
+  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
   camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
+  diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
   renderer.render(scene,camera);renderedMode=mode;dive.draw(diveLadder.line(dive.state,project));
 }

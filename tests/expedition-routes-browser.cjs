@@ -14,6 +14,7 @@ const errors=[],results=[];
  const p=await b.newPage({viewport:{width:1184,height:740}});
  p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>localStorage.removeItem('ayeaye-departure-v1'));
+ await p.addInitScript({content:'window.performDiveAction = '+require('./dive-actions.cjs').toString()});
  try{
   for(const [i,e] of A.links.entries())for(const back of [false,true]){
    if(process.argv.length>2&&!process.argv.slice(2).includes(String(i)))continue;
@@ -62,12 +63,14 @@ const errors=[],results=[];
       if(!button.getClientRects().length||button.disabled)return fail('cannot dive',q.id);
       for(let attempt=0;attempt<3&&jobs.pending(q.id);attempt++){
        button.click();
-       for(let k=0;k<15&&!d.dive.active();k++)d.advance(1);
+       for(let k=0;k<15&&!d.dive.preparing;k++)d.advance(1);
+       if(!d.dive.preparing)return fail('missing outfit',q.id);
+       document.querySelector('#dive-confirm').click();
        const v=d.dive.state;
        if(!d.dive.active()||v.survey?.title!==q.title)return fail('wrong dive',q.id);
        d.advance(2.2);
        for(let k=0;k<27&&v.phase==='swim'&&v.survey.progress<v.survey.need&&v.o2>3;k++){
-        if(v.captain.job===null&&!v.captain.hurt)document.querySelector('#dive-collect').click();
+        window.performDiveAction();
         d.advance(2);
        }
        if(v.phase==='swim')document.querySelector('#dive-return').click();

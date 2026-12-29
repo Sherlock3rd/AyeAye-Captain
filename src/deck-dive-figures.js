@@ -35,6 +35,33 @@ function swimmer(parent,id){
   p(-4.35,5.7,-4.75,.84,4.6,1.2,'#b8c4bf');p(-4.35,6.4,-4.1,.93,4.2,.5,'#ffedc3');
   p(-4.35,8.5,-4.06,.6,1.8,.4,'#b8c4bf');
  });
+ const tanks=group(parts.body),valve=group(parts.body),flippers=group(parts.legL),right=group(parts.legR);
+ const pick=group(hand),net=group(hand);
+ batch(tanks,p=>{
+  p(0,-4,4,5,4,9,'#147085');p(0,-6,6,4,1,5,'#4bc0c3');
+  for(const h of [5,11])p(0,-4,h,5.4,4.4,1.2,'#da9043');
+  p(0,-4,13,1.8,2,1.4,brass);
+ });
+ batch(valve,p=>{
+  p(0,4,11,3,2,2,'#292a35');p(.3,5,11.6,2,1,1,'#ffc55f');
+  p.line([1,5,11],[4,1,9],.8,'#353647');
+ });
+ for(const [i,part]of [flippers,right].entries())batch(part,p=>{
+  const x=i?1.6:-1.6;
+  p(x,1,-6.4,3,5,1.4,'#c08c4d');
+  p(x,5,-6.6,3.5,5,1.1,'#239391');p(x,7,-6.65,4.5,3,1,'#64cebb');
+ });
+ batch(pick,p=>{
+  p(-4,5,-5,1.2,13,1.2,'#a3572e');
+  for(let j=-4;j<=4;j++)p(-4,10-j*j*.17,-4+j,1.5,2.3,1.35,j===0?gold:j<0?'#92a9bb':'#ccecea');
+ });
+ batch(net,p=>{
+  p(-4,4,-5,1.3,10,1.4,'#b37e41');
+  for(let j=0;j<16;j++){
+   const a=PI*j/8;p(-4,12+4.5*sin(a),-5+4.5*cos(a),1,2,2,gold);
+   if(j%2)p.line([-4,12+4*sin(a),-5+4*cos(a)],[-8,12,-7],.55,'#91e1d5');
+  }
+ });
  function pose(p,t,slot=0,turn=0){
   const phase=t*(p.dash>0?16:p.working?7:5.2)+slot*2.1;
   const kick=sin(phase*1.48),reach=cos(phase),dir=p.dir;
@@ -56,7 +83,11 @@ function swimmer(parent,id){
    leg.rotation.z=n*(.16+.05*reach);
   }
   tails.forEach((a,i)=>{a.rotation.x=.45+.3*sin(phase*.6+i*1.4);a.rotation.z=.1+.13*kick;});
-  tool.visible=p.working;
+  const items=p.gear.items;
+  tanks.visible=items.includes('tank');valve.visible=items.includes('valve');
+  flippers.visible=right.visible=items.includes('fins');
+  pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
+  tool.visible=p.working&&!pick.visible&&!net.visible;
  }
  // Keep the tricorn and the red sash readable against stained wood.
  root.traverse(m=>{if(m.instanceColor)for(let i=0;i<m.instanceColor.array.length;i++)m.instanceColor.array[i]*=1.45;});
@@ -127,8 +158,17 @@ function shark(parent,index){
 function loot(parent,q){
  const a=group(parent);
  a.position.set(q.x,-q.y,0);a.name=q.name;
+ if(q.tool&&q.kind!=='school')a.scale.setScalar(1.35);
  batch(a,p=>{
-  if(q.kind==='chest'){
+  if(q.kind==='school'){
+   for(let i=0;i<9;i++){
+    const x=34*sin(23.7*i),z=9*cos(i*3.3),y=21*cos(i*18.5);
+    p(x,z,y,11,4,5,'#d95846');p(x+3,z+2,y+1,6,2,4,'#ffad6d');
+    p(x+4,z+3,y+4,2,2,2,'#322737');
+    p(x-7,z,y-2,5,4,3,'#fb915b');p(x-10,z,y,3,4,3,'#f8d7a1');
+    p.line([x+4,z,y+3],[x+12,z,y+7],1,'#ffcc93');
+   }
+  }else if(q.kind==='chest'){
    p(0,0,-16,48,29,6,tar);p(0,0,-12,46,28,17,old);
    for(let i=0;i<3;i++)p(0,14,-11+i*5,45,2,4.22,i===0?oak:warm);
    for(let j=0;j<5;j++)p(0,0,4+j*2.8,47,30-j*j,2.94,j<2?'#8b3e25':'#be6231');
@@ -164,10 +204,27 @@ function loot(parent,q){
     for(const y of [-17,16])p(s*17,20,y,2,1.7,2,iron);
    }
    for(let i=-7;i<=7;i++)p(i*2.1,18,i*2-2,4.6,2.7,4.5,'#97512c');
+  }else if(q.tool==='pick'){
+   const jade=q.key==='jade';
+   for(let i=-4;i<=4;i++){
+    const h=9+4*cos(i*1.63);
+    p(i*5,0,-16,6,23,h,i%2?'#54496b':'#494561');
+    p(i*5,6,-16+h,5,16,2,'#9b8190');
+   }
+   for(let i=-2;i<=2;i++){
+    const size=i?6:9,x=i*7,y=-10+abs(i)*2,z=i%2?8:1;
+    for(let j=0;j<size;j++){
+     const u=x+i*j*.5,h=y+j*3.4,w=min(9,(size-j)*3.2);
+     p(u,z,h,w,9,3.6,jade?'#18746c':'#ac3756');
+     p(u-1,z+4.7,h,w*.54,.85,3.6,jade?'#62ddac':'#ff8c71');
+     if(j>=size-2)p(u,z+5,h,w*.45,1,3.7,glint);
+    }
+   }
   }else if(q.kind==='shell'){
+   const giant=q.tool==='knife';
    for(let i=-6;i<=6;i++){
     const y=round(6*sin(i*.26+1.57));
-    p(i*3.1,-5,-1,3.2,5,8+y*2,i%2?'#e38c6a':'#f6bc88');
+    p(i*3.1,-5,-1,3.2,5,8+y*2,giant?(i%2?'#8260ae':'#dc9ee5'):(i%2?'#e38c6a':'#f6bc88'));
     p(i*3.1,-5,8+y*2,3.35,6,2,'#ffdeb3');
     p(i*3,0,-12+abs(i)*.78,3.1,26,6,'#d26c55');
     p(i*3,13,-9+abs(i)*.86,3.1,3,2.7,'#ffe7b1');

@@ -47,7 +47,8 @@ const errors=[],ids=['fish-1','wreck-1','ruin-1','harvest-1'];
    if(width!==1440)await shot('w'+width);
   }
   for(const id of ['fish-1','harvest-1'])await press('[data-accept-site="'+id+'"]');
-  await press('#survey-close');await press('#port-close');
+  await press('#survey-close');
+  await press('#port-choice-leave:visible, #port-close:visible');
   await page.evaluate(()=>{const d=DeckDemo;d.shore.recall();d.advance(95)});
   assert.equal((await state()).phase,'awaiting');
   await press('#journal-open');await press('#journal-tab-mission');
@@ -75,13 +76,12 @@ const errors=[],ids=['fish-1','wreck-1','ruin-1','harvest-1'];
     for(let n=0;n<20&&!(await state()).done.includes(id);n++)await go(6);
     assert.ok((await state()).anchored);
    }else{
-    await press('#dive-launch');await go(8);
+    await press('#dive-launch');await go(8);await press('#dive-confirm');await go(2.4);
     const data=await page.evaluate(()=>{const s=DeckDemo.dive.state;return [s.phase,s.survey?.title,s.nodes?.filter(n=>n.marked).map(n=>n.id)]});
     assert.equal(data[0],'swim');assert.ok(data[1]&&data[2]?.length,id);
-    for(let i=0;i<5;i++){
-     await press('#dive-collect');await go(4);
-     if(!i)await shot('under-'+id);
-     await go(6);
+    for(let i=0;i<14;i++){
+     await page.evaluate(require('./dive-actions.cjs'));await go(2.25);
+     if(i===2)await shot('under-'+id);
      if(await page.evaluate(()=>{const s=DeckDemo.dive.state;return s.survey.progress>=s.survey.need}))break;
     }
     await press('#dive-return');await go(13);await shot('return-'+id);

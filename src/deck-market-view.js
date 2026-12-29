@@ -69,7 +69,7 @@ window.DeckMarketView=(()=>{
    <section class="store-mast">
     <div id="store-art">${DeckCharacterArt.html(101,'store-seller','集市商贩')}</div>
     <div class="store-title"><small id="store-day"></small><h2></h2><div id="store-news"></div></div>
-    <div class="store-wallet"><div class="hold-purse">${icon('gold')}<b></b></div><button id="store-quotes">各岛行情</button></div>
+    <div class="store-wallet"><div class="hold-purse">${icon('gold')}<b></b></div><div class="kit-actions"><button id="store-diving" aria-haspopup="dialog">潜水装备</button><button id="store-quotes">各岛行情</button></div></div>
    </section>
    <section id="market-browse" aria-label="商人柜台">
     <div class="counter-rail">
@@ -111,6 +111,7 @@ window.DeckMarketView=(()=>{
   const drawer=q('#trade-inventory'),search=q('#market-search'),hover=q('#trade-hover'),ghost=q('#trade-shadows');
   let origin='',id='food',qty=1,selling=false,placement=null,turn=false,ranked=false,bin='',drag=null;
   const canTrade=()=>ports.market()?.id===origin&&ports.canTrade();
+  const divingShop=DeckDiveGearView.shop({ports,refresh:render,canTrade});
   const station=()=>s.markets[origin];
   const activeSize=()=>C.span({id,rot:turn});
   const address=(key,i)=>key+':'+i;
@@ -119,7 +120,7 @@ window.DeckMarketView=(()=>{
    const e=$('port-feedback');e.textContent=text;e.classList.toggle('short',error);
   }
   function reset(){
-   if(bill.open)bill.close();
+   divingShop.close();if(bill.open)bill.close();
    origin='';id='food';qty=1;placement=null;selling=ranked=turn=false;
    closeDrawer();stopDrag();
   }
@@ -456,6 +457,7 @@ window.DeckMarketView=(()=>{
    if(btn.id==='trade-auto'){select(id,selling,'',qty);feedback(selling?'已切换到整船库存。':'将自动并堆、装箱，再使用主仓。');return;}
    if(btn.id==='trade-turn'){rotate();return;}
    if(btn.id==='counter-margin'){ranked=!ranked;drawOffers();return;}
+   if(btn.id==='store-diving'){divingShop.open();return;}
    if(btn.id==='store-quotes'){quotes(id,ports,life);return;}
    if(btn.id==='trade-galley'){closeDrawer();showCargo('galley');return;}
    if(btn.id==='store-hold'){showCargo(c.count(id)?id:'');return;}

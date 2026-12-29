@@ -371,8 +371,8 @@ function cameraFrame(dt,snap){
   const section=mode==='section';
   pitch+=((section?tilt*.33:tilt)-pitch)*a;
   const pursuit=motion.state.fteOcean&&fte.pursuit(w,h,!$('helm').classList.contains('folded')&&$('helm').clientWidth>0);
-  const immersion=dive.framing(),turn=immersion||0,sideOn=min(1,turn*2.2);
-  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn),elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.14*sideOn;
+  const immersion=dive.framing(),turn=immersion||0,sideOn=min(1,turn*3.4);
+  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn),elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn;
   const s=sin(angle),c=cos(angle),v=sin(elevation),u=cos(elevation);
   const wide=w>h,small=h<=490;
   const helmOpen=!$('helm').classList.contains('folded');
@@ -448,9 +448,9 @@ function cameraFrame(dt,snap){
   if(fishingFrame)framing=fishingFrame;
   if(immersion!=null&&boat&&!follow){
     const shoreFit=compactHull?min((w-34)/530,(h-162)/345):min((w-34)/860,(h-162)/515);
-    const down=clamp((turn-.49)/.5,0,1);
+    // The last stretch follows the projected ladder rather than a screen offset.
     framing={x:398-sideOn*88,y:compactHull?8-sideOn*27:30-sideOn*35,z:compactHull?42:64,fit:max(.15,shoreFit)*(1+.6*turn),dx:0,
-      dy:-h*.68*down*down*(3-2*down)};
+      dy:0};
     // Fit the ship and the real approach landmark even after coasting
     // past the stop. Ease the adjustment out before the close-up.
     const mark=sideOn<1&&sitesView.landmark();
@@ -596,7 +596,8 @@ function walk(dt){
   return 0;
 }
 function advance(step){
-  if(dive.active()){dive.update(step);return;}
+  if(dive.preparing)return;
+  if(dive.active()){if(!dive.state.paused)clock+=step;dive.update(step);return;}
   // Keep the pilot, anchor crew and gangway walk in sync. Run two normal
   // physics steps on departure so collision checks retain their resolution.
   const stage=motion.state.fteStage;
@@ -712,6 +713,7 @@ function frame(dt,snap=false){
   panKeys(dt);blendDeck();
   cutter.restore();
   fte?.update(0);
+  if(dive.preparing&&!paused)clock+=dt;
   const step=paused||DeckLoading.opening||blockingDialog()?0:dt*(dive.active()||kraken.active()||fte.active()?1:battle.speed);
   const s=motion.state;
   // Service conversations pause decisions, not the harbor's water surface.
@@ -758,7 +760,7 @@ function frame(dt,snap=false){
   if(s.fteOcean)fte.sitPose(sailors[6]);
   hud.draw();portView.draw();islandsView.draw(mode,fte.harborShips());sitesView.draw(mode);
   cutter.draw(s);
-  diveLadder.draw(dive.state);
+  diveLadder.draw(dive.state,clock);
   current.draw(s,combat,channel,mode,hiddenHull?1:flood.sink);
   lightPort(s,ports.state.docked,islandsView.buildings);
   for(const [i,m]of sailors.entries()){
@@ -774,8 +776,9 @@ function frame(dt,snap=false){
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   krakenView.cameraFrame(w,h);
   const cameraOwner=kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['joke','rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
-  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{modal:!!blockingDialog()&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
+  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
   camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
+  diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
   renderer.render(scene,camera);renderedMode=mode;dive.draw(diveLadder.line(dive.state,project));
 }

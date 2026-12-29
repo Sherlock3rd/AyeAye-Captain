@@ -9,6 +9,7 @@ const Geometry=root.DeckHarborGeometry||(typeof require==='function'&&require('.
 const dockingRange=500;
 const Trade=root.DeckTrade||(typeof require==='function'&&require('./deck-trade.js'));
 const {goods}=Trade;
+const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const P=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:300,description:'到银鳞渔场下锚，和船员钓满 3 尾鱼。钓齐后直接导航到铁湾港，沿途经过双灯海峡。',enemies:1},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客平安抵达铁湾港。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货前往铁湾港，留心海上的劫掠船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
 function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,onPersonnel=()=>{},notify=()=>{},random=()=>Math.random()}){
@@ -210,7 +211,8 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
     missingFood:Math.max(0,food-stock.food),missingWater:Math.max(0,water-stock.water)};
   });
  }
- api={diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
+ const diveGear=DiveGear.create({state,access,log,bad});
+ api={diveGear,diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
  if(journal.state?.harborMode){
   journal.passage=Passage.create({motion,ports:api,life,journal,voyage,orders,random,notify});
   api.expeditions=Expeditions.create({ports:api,passage:journal.passage,life,motion,journal,notify,

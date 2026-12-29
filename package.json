@@ -14,7 +14,7 @@
     "test:marine": "node --test tests/deck-vessels-v049.test.cjs && node tests/maritime-v049-browser.cjs",
     "test:passage": "node --test tests/deck-passage.test.cjs && node tests/passage-browser.cjs",
     "test:encounter": "node tests/encounter-browser.cjs",
-    "test:dive": "node --test tests/deck-dive.test.cjs && node tests/dive-browser.cjs",
+    "test:dive": "node --test tests/deck-dive.test.cjs tests/deck-dive-depth.test.cjs && node tests/dive-browser.cjs && node tests/dive-sites-browser.cjs && node tests/dive-depth-browser.cjs",
     "test:east": "node tests/archipelago-voyage-browser.cjs",
     "test:expeditions": "node --test tests/deck-expeditions.test.cjs && node tests/expeditions-browser.cjs",
     "test:scenes": "node tests/scene-lab-browser.cjs",
