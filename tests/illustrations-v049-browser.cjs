@@ -29,7 +29,7 @@ async function checkGame(page){
     const data=ctx.getImageData(0,0,64,96).data;
     let visible=0;for(let i=3;i<data.length;i+=4)if(data[i]>200)visible++;
     info.coverage=visible/(64*96);
-    info.cutout=DeckPortraitMasks(key)!=='none';
+    info.transparent=Array.from(data).filter((a,i)=>i%4===3&&a<8).length/(64*96);
    }
    pictures.push(info);
   }
@@ -48,8 +48,7 @@ async function checkGame(page){
   if(typeof p.key==='number'||p.key.endsWith('Storm')){
    key=art.cast[p.key]||p.key;
    assert.ok(p.w>=1000&&p.h>=1500&&Math.abs(p.w/p.h-2/3)<.035,JSON.stringify(p));
-   if([6,7].includes(p.key))assert.ok(p.cutout,JSON.stringify(p));
-   else assert.ok(p.coverage>.12&&p.coverage<.76&&!p.cutout,JSON.stringify(p));
+   assert.ok(p.coverage>.12&&p.coverage<.91&&p.transparent>.075,JSON.stringify(p));
   }else if(p.key==='escapePortrait'){
    key=p.key;assert.ok(p.w>=800&&p.h>=1600&&p.w/p.h<.6,JSON.stringify(p));
   }else{
@@ -74,6 +73,10 @@ async function checkGallery(page){
   const values=[];
   for(const tile of items){
    const image=tile.querySelector('img');
+   // Below-the-fold lazy tiles can wait indefinitely until scrolled into view.
+   image.loading='eager';
+   await image.decode();
+   if(+image.getAttribute('width')!==image.naturalWidth||+image.getAttribute('height')!==image.naturalHeight)throw Error('Wrong reserved size: '+image.alt);
    const data=await (await fetch(image.src)).arrayBuffer();
    values.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join(''));
   }

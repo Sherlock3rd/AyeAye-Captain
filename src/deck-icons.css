@@ -1,0 +1,69 @@
+/* Paintings replace the square sprites in situ. The button is the only hit
+   target. The inventory, drill and dive UIs all reuse the same sheet. */
+img.cargo-pixel[data-ink]{image-rendering:auto!important;pointer-events:none;object-fit:contain;user-select:none}
+body.captain-hud :is(#bottom-nav,#layers,#helm-toggle,#debug-toggle,#audio-toggle,#shore-camera,#gold-resource,.shore-building-label) img[data-ink]{
+ filter:drop-shadow(0 1px 1px #081416b8) brightness(1.13) saturate(.92);
+}
+body.captain-hud #life-panel .hold-cell img[data-ink]{filter:drop-shadow(0 2px 1px #080f13a3)}
+body.captain-hud #life-panel #stock-list .stock-ink{display:inline-block;width:17px;height:17px;margin-right:5px;vertical-align:-4px}
+#chart-panel-header h2 .chart-seal{width:34px;height:34px;display:inline-block;flex:none;vertical-align:middle}
+#station-dock .station-action .station-ink,#station-actions .station-action .station-ink{width:23px;height:23px}
+#dive-layer .dive-pixel[data-ink],.dive-dialog .dive-art{filter:drop-shadow(0 1px 1px #071719cc) brightness(1.13)}
+.ink-specimen{pointer-events:none}
+.ink-specimen:not(.undiscovered) image{filter:drop-shadow(0 4px 3px #081e27a6)}
+.ink-specimen.undiscovered image{filter:brightness(0) invert(.55) sepia(.18) hue-rotate(115deg);opacity:.63}
+@media(max-width:649px),(max-height:520px){
+ #chart-panel-header h2 .chart-seal{width:24px;height:24px}
+}
+
+/* Preserve native command labels, including live state and tutorial steps. */
+#pilot{--mark:var(--ink-hudHelm)}
+[data-order=sail0]{--mark:var(--ink-sail0)}
+[data-order=sail50]{--mark:var(--ink-sail50)}
+[data-order=sail100]{--mark:var(--ink-sail100)}
+:is([data-order=anchor],[data-order=weigh]){--mark:var(--ink-hudAnchor)}
+[data-lighting=on]{--mark:var(--ink-lantern)}
+[data-lighting=off]{--mark:var(--ink-moon)}
+[data-lighting=auto]{--mark:var(--ink-sun)}
+#morning-open{--mark:var(--ink-hudCrew)}
+#captain-fish{--mark:var(--ink-hudFish)}
+:is([data-order=ready],[data-order=standDown]){--mark:var(--ink-hudBlades)}
+[data-order=solid]{--mark:var(--ink-ammo)}
+[data-order=chain]{--mark:var(--ink-hudChain)}
+[data-order=fireball]{--mark:var(--ink-hudFireball)}
+[data-order=volley]{--mark:var(--ink-hudCannon)}
+[data-order=hold]{--mark:var(--ink-hudSpy)}
+[data-order=engage],#board{--mark:var(--ink-hudBlades)}
+[data-order=evade]{--mark:var(--ink-hudEvade)}
+[data-order=ram]{--mark:var(--ink-hudRam)}
+#quick-cards{--mark:var(--ink-hudCards)}
+#journal-tab-log{--mark:var(--ink-hudLog)}
+#journal-tab-mission{--mark:var(--ink-hudBoard)}
+#journal-contracts{--mark:var(--ink-hudMap)}
+#navigation-target{--mark:var(--ink-hudFlag)}
+#hud-weather[data-sky=sun]{--mark:var(--ink-sun)}
+#hud-weather[data-sky=moon]{--mark:var(--ink-moon)}
+#hud-weather[data-sky=rain]{--mark:var(--ink-rain)}
+#hud-weather[data-sky=weather]{--mark:var(--ink-weather)}
+body.captain-hud :is(#pilot,#helm-menu [data-sail],[data-order=anchor],[data-order=weigh],[data-lighting],
+ #morning-open:not(:has(.meeting-icon,.meeting-prop,img,svg)),#captain-fish,
+ [data-order=ready],[data-order=standDown],[data-order=solid],[data-order=chain],[data-order=fireball],[data-order=volley],
+ [data-order=hold],#journal-tab-log,#journal-tab-mission,#journal-contracts,#navigation-target,#hud-weather[data-sky])::before{
+ content:'';display:inline-block;vertical-align:-.2em;width:1.35em;height:1.35em;margin:0;flex:none;pointer-events:none;
+ background:var(--mark) center/contain no-repeat;filter:drop-shadow(0 1px 1px #0d171982) brightness(1.18)
+}
+body.captain-hud #navigation-target{gap:3px}
+body.captain-hud #navigation-target::before{width:1em;height:1em;vertical-align:-.12em}
+body.captain-hud #navigation-bar #hud-weather::before{width:1em;height:1em;vertical-align:-.13em;margin-right:.07em}
+body.captain-hud #captain-fish::before{width:1.15em;height:1.15em;margin-right:5px}
+body.captain-hud #helm-menu [data-sail],body.captain-hud #lighting-commands [data-lighting]{gap:4px}
+body.captain-hud #helm-menu [data-sail]::before{width:1.35em;height:1.35em}
+#quick-cards svg,#maneuvers :is([data-order=engage],[data-order=ram],[data-order=evade],#board) svg{background:var(--mark) center/contain no-repeat;filter:drop-shadow(0 1px 1px #0d171986) brightness(1.25);pointer-events:none}
+#quick-cards svg>*,#maneuvers :is([data-order=engage],[data-order=ram],[data-order=evade],#board) svg>*{visibility:hidden}
+@media(max-width:480px),(max-height:520px){
+ body.captain-hud #helm-menu [data-sail]::before,body.captain-hud #maneuvers [data-order]::before{width:1.12em;height:1.12em}
+ body.captain-hud #maneuvers #tactical-more button{gap:3px}
+}
+@media(max-width:360px){
+ body.captain-hud>#maneuvers .tactical-grid button:not(:disabled) svg{display:block;width:14px;height:14px}
+}

@@ -1091,7 +1091,7 @@ const interactions=DeckInteractions({stations,
   }else flash('当前紧急任务中，暂不能休息或站岗');
  }});
 const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)],
- framing:()=>({world,sailors,mode,time:motion.state.time,cutter:motion.state.shipId==='cutter2',
+ framing:()=>({world,cutter:motion.state.shipId==='cutter2',
    cruise:mode==='ship'&&!ports.state.docked&&!motion.state.fteOcean&&!combat.active&&!kraken.active()&&!follow&&!living.fishing.shot})});
 function stationDraw(){interactions.draw()}
 // Keep the aiming brackets in the tactical view. They carry no ship data.
@@ -1117,7 +1117,7 @@ function drawSpeech(){
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
   return [{...e,key:'crew-'+e.id,head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
-   name:e.to?e.name+' → '+e.to:e.name,color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='victory'?18:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
+   color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='victory'?18:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
  });
  if(!$('debug').hidden)duel.all.forEach((d,i)=>{
   const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);

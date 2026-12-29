@@ -10,57 +10,18 @@ window.DeckDiveWorld=function(renderer){
  const rim=new T.DirectionalLight(0x86e6ee,1.45);
  sun.position.set(-360,580,376);rim.position.set(120,269,-316);const fill=new T.DirectionalLight(0xffefdb,1.28);
  fill.position.set(183,112,435);scene.add(sky,sun,rim,fill);
- scene.fog=new T.Fog(0x134958,866,1720);
+ scene.fog=new T.Fog(0x123b46,875,1780);
  const cameraAngle=.075;
  camera.rotation.x=-cameraAngle;
  const fauna=group(scene),sharks=[],enemies=DeckDiveEnemies(scene);
  let keel,compact;
- const shoals=[],crew=[],treasures=new Map();
- for(let i=0;i<11;i++){
-  const school=group(fauna),dark=i%2===1,deep=i>=6;
-  batch(school,p=>{
-   for(let j=0;j<11;j++){
-    const x=sin(72*j+i)*87+j*5,y=cos(57*j)*31,z=sin(34*j)*36;
-    const k=1+.34*cos(j+i);
-    p(x,z,y,14*k,4,6*k,deep?'#454679':dark?'#184452':'#9cc3ac');
-    p(x+k*1.4,z+1,y,15*k,4,2*k,deep?'#63f1cf':dark?'#20525b':'#ede3a1');
-    p(x-8*k,z,y+1,3*k,3,3*k,dark?'#123546':'#608675');
-    p(x-11*k,z,y-1,3*k,3,8*k,dark?'#173549':'#c18b47');
-    p(x+5*k,z+2,y+3*k,1.8,1.2,1.8,deep?'#ffdda2':'#172736');
-   }
-  });
-  shoals.push(school);
- }
- // At depth the shoals give way to drifting bell jellies. Each skirt
- // contracts before the body rises, with a delayed sway in the streamers.
- const jellies=[];
- function medusae(){
-  if(jellies.length)return;
-  for(let i=0;i<11;i++){
-   const root=group(fauna),bell=group(root),legs=group(root),blue=i%3!==1;
-   const c=blue?['#297b94','#3b9d9f','#65ddd0','#bdf8e5']:['#93569b','#cb6eb4','#e290db','#ffeadd'];
-   batch(bell,p=>{
-    for(let j=-6;j<=6;j++){
-     const h=4*Math.round(Math.sqrt(42-j*j));
-     p(4*j,0,0,4.2,20,h,c[0]);p(4*j,9,h*.36,4.3,6,h*.6,c[1]);
-     p(4*j,10,h,4.4,7,4,c[2]);p(4*j,13,0,4.3,4,5,c[j%2?2:3]);
-     if(j%3===0)p(4*j,13,h*.49,3,3,3,c[3]);
-    }
-   });
-   batch(legs,p=>{
-    for(let j=-3;j<=3;j++){
-     const n=8+Math.floor(6*abs(sin(j*42+i)));
-     for(let k=0;k<n;k++)p(6*j+sin(.54*k+j)*4,j,-4*k-3,2.65,2,4.4,c[k===n-1?3:k%4?0:1]);
-    }
-   });
-   jellies.push({root,bell,legs});
-  }
- }
+ const crew=[],treasures=new Map();
+ const shoals=DeckMarine.shoals(fauna,D.deepHeight),jellies=DeckMarine.jellyfish(fauna,D.deepHeight);
  const target=new T.WebGLRenderTarget(1,1,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,stencilBuffer:false});
  target.texture.generateMipmaps=false;
  const stage=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
  const uniforms={map:{value:target.texture},extent:{value:new T.Vector2(1,1)},view:{value:new T.Vector4()},
-  divers:{value:new T.Vector4()},
+  divers:{value:new T.Vector4()},habitat:{value:0},
   surface:{value:0},time:{value:0},mixing:{value:0},opacity:{value:1}};
  const post=new T.ShaderMaterial({
   uniforms,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
@@ -69,6 +30,7 @@ window.DeckDiveWorld=function(renderer){
    uniform sampler2D map;
    uniform vec2 extent;
    uniform vec4 view,divers;
+   uniform float habitat;
    uniform float surface,time,mixing,opacity;
    varying vec2 v;
    void main(){
@@ -87,13 +49,17 @@ window.DeckDiveWorld=function(renderer){
     float shafts=floor(10.*ray1*ray1*(.29+.62*ray2))/9.;
     float scatter=(1.-depth)*(1.-depth);
     float surfaceLight=exp(-max(0.,y)/137.);
-    vec3 far=mix(vec3(.012,.237,.284),vec3(.001,.027,.050),depth);
-    far+=vec3(.026,.180,.119)*surfaceLight;
+    // Wrecks catch ochre shafts, stone ruins catch blue-green light.
+    // The contrast of the shallows fades before the trench lanterns rise.
+    vec3 shaftsTint=habitat>1.5?vec3(.162,.123,.046):
+      habitat>.5?vec3(.068,.127,.124):vec3(.116,.142,.095);
+    vec3 far=mix(vec3(.016,.191,.201),vec3(.001,.018,.032),depth);
+    far+=vec3(.044,.144,.095)*surfaceLight;
     vec3 col=mix(far,plank.rgb,plank.a);
     vec3 tint=mix(vec3(.95,.99,.97),vec3(.76,.88,.91),depth);
     col*=tint;
-    col+=vec3(.001,.008,.014)*plank.a;
-    col+=vec3(.065,.128,.086)*shafts*(.22+scatter)*(.97-.55*plank.a);
+    col+=vec3(.002,.005,.007)*plank.a;
+    col+=shaftsTint*shafts*(.194+scatter)*(.95-.59*plank.a);
     // Sunlight on sand and timber moves in small, discrete bands.
     float d=sin(.066*x+.036*y+time*1.33)+.7*sin(.13*y+.037*x-time*.53)+.85*sin(.096*x-.071*y+.84*time);
     float glint=smoothstep(1.95,2.47,d);
@@ -174,7 +140,7 @@ window.DeckDiveWorld=function(renderer){
  }
  function paint(s,cam,w,h,ship,water){
   prepare(s);
-  showTerrain(cam);
+  showTerrain(cam,s.clock);
   const {x,y,scale}=cam,t=s.clock,trans=!!ship,down=s.phase==='enter',u=D.immersion(s);
   const pixel=max(1.1,min(2.65,min(w,h)/485),w/1050,h/735);
   const rw=round(w/pixel),rh=round(h/pixel);
@@ -211,7 +177,7 @@ window.DeckDiveWorld=function(renderer){
   for(const q of s.nodes){
    const n=treasures.get(q.id);if(!n)continue;
    n.visible=!q.taken;
-   if(q.kind==='school'){n.position.set(q.x,-q.y,0);n.scale.x=cos(.93*t+q.id)>0?1:-1;n.rotation.z=.09*sin(t*3+q.id);}
+   if(q.kind==='school'&&n.visible)n.swim(q,t);
    if(q.kind==='crate'&&q.y<710){n.rotation.z=.047*sin(1.9*t+q.id);n.position.y=-q.y+1.8*sin(2*t+q.id);}
   }
   const rescuing=s.phase==='return'&&s.emergency;
@@ -238,25 +204,10 @@ window.DeckDiveWorld=function(renderer){
    if(model.root.visible)model.pose(h,t);
   }
   enemies.paint(s,cam);
-  if(y+cam.h>930)medusae();
-  for(const [i,{root,bell,legs}]of jellies.entries()){
-   const u=t*(1.96+.08*(i%3))+i,drift=i%2?-1:1;
-   const x0=((i*563+230+t*drift*(8+i*.34))%2320+2320)%2320-112;
-   const y0=1053+i*293+61*sin(u*.25)+8*sin(u);
-   root.visible=x0>x-113&&x0<x+cam.w+113&&y0>y-100&&y0<y+cam.h+96;
-   if(!root.visible)continue;
-   root.position.set(x0,-y0,-154-i%3*62);
-   root.rotation.z=-drift*.24+.1*sin(u*.41);root.scale.setScalar(.63+.16*(i%4));
-   bell.scale.set(1+.18*cos(u),1-.18*cos(u),1);
-   legs.rotation.z=.19*sin(u-.64);legs.scale.y=.92+.1*sin(u);
-  }
-  for(const [i,a] of shoals.entries()){
-   const dir=i%2?-1:1;a.scale.x=dir;
-   a.position.set(((241+i*384+t*dir*(31+i*1.3))%2380+2380)%2380-147,
-    -196-(i<6?i*127:1040+(i-6)*633)+21*sin(.72*t+i*18),-282-i%3*112);
-  }
+  shoals(s,cam);jellies(s,cam);
   uniforms.extent.value.set(rw,rh);uniforms.view.value.set(x,y,cam.w,cam.h);
   uniforms.divers.value.set(s.captain.x,s.captain.y,s.crew.x,s.crew.y);
+  uniforms.habitat.value=s.site.kind==='wreck'?2:s.site.kind==='ruin'?1:0;
   uniforms.time.value=t;uniforms.surface.value=water/scale;
   uniforms.mixing.value=trans?smooth(water/12):0;
   uniforms.opacity.value=!trans?1:down?smooth((u-.265)/.125):smooth((s.ascent-s.clockPhase)/.36);

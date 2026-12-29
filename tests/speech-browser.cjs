@@ -18,7 +18,7 @@
    owner.visible=false;ui.draw([entry('hidden-parent',0)]);result.hidden=ui.shown.length===0;owner.visible=true;
    ui.draw([entry('offscreen',140)]);result.offscreen=ui.shown.length===0;
    wall.visible=true;wall.material.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),0)];ui.draw([entry('cutaway',-40)]);result.clipped=ui.shown.length===1;wall.visible=false;
-   document.getElementById('speech-limit').value='1';ui.draw([entry('order',-40),entry('emergency',40,true)]);result.priority=ui.shown.length===1&&ui.shown[0].key==='emergency';
+   document.getElementById('speech-limit').value='1';ui.draw([{...entry('order',-40),priority:500},entry('emergency',40,true)]);result.priority=ui.shown.length===1&&ui.shown[0].key==='emergency';
    document.getElementById('speech-limit').value='5';ui.draw([entry('routine',0),entry('urgent',0,true)]);result.overlap=ui.shown.length===1&&ui.shown[0].key==='urgent';
    ui.draw([entry('a',0)],true);result.blocked=ui.shown.length===0;
    return result;
@@ -36,6 +36,34 @@
   await p.locator('#shore-recall').click();await p.evaluate(()=>DeckDemo.advance(110));
   await p.locator('#map-open').click();await p.locator('[data-route="fishing"]').click();
   await p.evaluate(()=>DeckDemo.advance(63.611));await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
+  // The old layout only moved bubbles away from their speakers when
+  // viewing the entire sailing ship. Check this before cutting to deck 0.
+  const cruiseCheck=async()=>{
+   const proof=await p.evaluate(()=>{
+    const d=DeckDemo;d.clearSpeech();
+    d.sim.crew.forEach(c=>d.say(c.id,'manual'));
+    d.advance(0);
+    const bubbles=[...document.querySelectorAll('.crew-bubble:not([hidden])')];
+    return {mode:d.mode,leaders:document.querySelectorAll('.crew-leader').length,
+     bubbles:bubbles.map(n=>{
+      const k=n.dataset.speaker,r=n.getBoundingClientRect(),h=d.speechVisible.find(e=>e.key===k).head;
+      return {dx:r.left+r.width/2-h.x,dy:r.bottom+7-h.y,offset:n.classList.contains('offset'),
+       name:n.firstElementChild.textContent,text:n.lastElementChild.textContent,
+       source:d.log.find(e=>'crew-'+e.id===k)};
+     })};
+   });
+   assert.equal(proof.mode,'ship');assert.equal(proof.leaders,0);
+   assert.ok(proof.bubbles.length>0,'a visible speaker in the whole-ship camera');
+   for(const item of proof.bubbles){
+    assert.ok(Math.abs(item.dx)<1&&Math.abs(item.dy)<1&&!item.offset,'bubble tip must follow the head');
+    assert.equal(item.name,item.source.name);assert.equal(item.text,item.source.text);
+   }
+   report.checks.push({cruiseAnchors:proof.bubbles.length});
+  };
+  await cruiseCheck();await p.mouse.move(720,450);
+  for(let i=0;i<2;i++)await p.mouse.wheel(0,180);
+  await p.waitForTimeout(500);await cruiseCheck();
+  for(let i=0;i<2;i++)await p.mouse.wheel(0,-180);
   const fixture=()=>p.evaluate(()=>{const d=DeckDemo;d.view('0');d.clearSpeech();[0,5,6,9,10,11,13].forEach(i=>d.say(i,'manual'));});await fixture();await p.waitForFunction(()=>DeckDemo.speechVisible.length>0);
   let shown=await p.evaluate(()=>DeckDemo.speechVisible);assert.ok(shown.length<=3);assert.equal(await p.locator('#speech').isVisible(),false);
   await p.screenshot({path:'artifacts/speech-desktop.png'});
@@ -47,9 +75,27 @@
   // Watch assignments vary. Track the visible speaker we just observed.
   await p.evaluate(id=>{DeckDemo.view('0');DeckDemo.clearSpeech();DeckDemo.say(id,'manual');},who);
   await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning&&DeckDemo.speechVisible.length===1);
-  const before=await p.evaluate(()=>DeckDemo.speechVisible[0].head.x);
-  const home=await p.evaluate(id=>{const c=DeckDemo.sim.crew[id],x=c.x;c.x-=35;return x},who);
-  await p.waitForFunction(x=>Math.abs(DeckDemo.speechVisible[0]?.head.x-x)>10,before);
+  // Move along a clear stretch of deck. A long blind step can land behind
+  // the foremast, where the visibility test must suppress the whole bubble.
+  const probe=await p.evaluate(id=>{
+   const d=DeckDemo,c=d.sim.crew[id],home=c.x,key='crew-'+id;
+   const anchor=()=>d.speechVisible.find(s=>s.key===key);
+   const start=anchor().head.x;
+   const steps=[];
+   for(const dx of [-15,15,-28,28]){
+    c.x=home+dx;d.advance(0);
+    const tip=anchor();
+    if(!tip){steps.push({dx,hidden:true});continue;}
+    const rect=document.querySelector('.crew-bubble[data-speaker="'+key+'"]').getBoundingClientRect();
+    const delta=tip.head.x-start;
+    steps.push({dx,delta,tailX:rect.left+rect.width/2-tip.head.x,tailY:rect.bottom+7-tip.head.y});
+    if(Math.abs(delta)>10)break;
+   }
+   return {home,key,steps};
+  },who);
+  const {home}=probe,step=probe.steps.at(-1);
+  assert.ok(Math.abs(step.delta)>10&&Math.abs(step.tailX)<1&&Math.abs(step.tailY)<1,JSON.stringify(probe));
+  report.checks.push(probe);
   await p.evaluate(id=>DeckDemo.sim.crew[id].x=9000,who);await p.waitForFunction(()=>DeckDemo.speechVisible.length===0);
   await p.evaluate(([id,x])=>DeckDemo.sim.crew[id].x=x,[who,home]);
   report.checks.push('actual crew head follows movement; offscreen and hidden deck suppress; urgent displaces captain order at limit one');
@@ -64,14 +110,35 @@
   await p.evaluate(()=>{DeckDemo.clearSpeech();DeckDemo.say(6,'manual');DeckDemo.advance(10)});assert.ok(!(await p.evaluate(()=>DeckDemo.speechVisible)).some(e=>e.kind==='manual'));
   await p.locator('#debug-toggle').click();await p.locator('[data-spawn="near"]').click();
   if(!await p.evaluate(()=>DeckDemo.paused))await p.keyboard.press('Space');
-  await p.evaluate(()=>{DeckDemo.clearSpeech();DeckDemo.duel.foe.speech={id:3,stage:'fire',ttl:5,text:'水往火根泼！'};DeckDemo.say(6,'manual');document.getElementById('speech-limit').value='1'});
-  await p.evaluate(()=>DeckDemo.advance(0));
+  await p.evaluate(()=>{const d=DeckDemo;d.clearSpeech();d.duel.foe.speech={id:3,stage:'fire',ttl:5,text:'水往火根泼！'};d.say(6,'manual');document.getElementById('speech-limit').value='1';d.advance(0)});
   assert.ok(!(await p.evaluate(()=>DeckDemo.speechVisible)).some(e=>e.key.startsWith('enemy-')));
   await p.keyboard.press('b');
-  await p.waitForFunction(()=>DeckDemo.speechVisible.length===1&&DeckDemo.speechVisible[0].key==='enemy-0-3');
+  await p.waitForFunction(()=>!document.getElementById('debug').hidden&&!DeckDemo.cameraDirector.transitioning);
+  // Lower gunners no longer appear above the hull. Exercise a real, visible
+  // crew member instead of assuming the old gunner at index 3 is on deck.
+  const foeProbe=()=>p.evaluate(()=>{
+   const d=DeckDemo,f=d.duel.foe,below=f.crew.find(c=>c.deck===1);
+   if(below){
+    f.speech.id=below.id;d.advance(0);
+    if(d.speechVisible.some(e=>e.key.startsWith('enemy-')))throw Error('hidden gunner leaked through the deck');
+   }
+   for(const c of f.crew.filter(c=>!c.dead&&c.deck===0)){
+    f.speech.id=c.id;d.advance(0);
+    const [r]=d.speechVisible;
+    if(d.speechVisible.length===1&&r.key==='enemy-0-'+c.id&&r.urgent)return c.id;
+   }
+   return -1;
+  });
+  let speaker=await foeProbe();
+  for(let i=0;i<5&&speaker<0;i++){
+   await p.mouse.move(640,490);await p.mouse.down();await p.mouse.move(805,515,{steps:4});await p.mouse.up();
+   await p.waitForTimeout(200);speaker=await foeProbe();
+  }
+  assert.ok(speaker>=0,'at least one exposed enemy deck position must be able to speak in debug');
   await p.screenshot({path:'artifacts/speech-enemy.png'});
-  await p.evaluate(()=>DeckDemo.duel.foe.crew[3].dead=true);await p.waitForFunction(()=>!DeckDemo.speechVisible.some(e=>e.key==='enemy-0-3'));
-  report.checks.push('enemy actual boarding head anchor; enemy urgency shares player cap; dead enemy immediately hidden');
+  await p.evaluate(id=>DeckDemo.duel.foe.crew[id].dead=true,speaker);
+  await p.waitForFunction(id=>!DeckDemo.speechVisible.some(e=>e.key==='enemy-0-'+id),speaker);
+  report.checks.push('concealed gunners silent, visible enemy shares the cap in debug, dead enemy hidden');
   assert.deepEqual(errors,[]);report.ok=true;
  }catch(e){report.failure=e.stack;await p.screenshot({path:'artifacts/speech-failure.png'});throw e}
  finally{report.errors=errors;fs.writeFileSync('artifacts/speech-report'+(process.env.DEMO_URL?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close()}

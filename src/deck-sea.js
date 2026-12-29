@@ -97,7 +97,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float a=dot(p,b.xy)+b.z;
         return b.w*vec3(sin(a),b.xy*cos(a));
       }
-      vec3 surfaceWaves(vec2 p,vec2 shift,vec2 mixWind){
+      vec3 surfaceWaves(vec2 p,vec2 shift,vec2 mixWind,out vec3 swellBand){
         vec2 a=p+shift;
         vec2 b=p+vec2(-shift.y,shift.x)*.68;
         vec3 deep=wave(bands[0],p)*(.86+.68*mixWind.y)
@@ -105,9 +105,9 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
                  +wave(bands[2],p)*(.94+.83*mixWind.x);
         vec3 longFace=wave(bands[3],a)+wave(bands[4],b)*.63;
         vec3 chop=wave(bands[5],p+shift*.54)+wave(bands[6],b)*.81+wave(bands[8],a)*.58;
-        vec3 shape=deep+longFace*(.69+.86*mixWind.x)+chop*(.57-.75*mixWind.y);
-        if(bands[11].w>0.)shape+=wave(bands[11],p)+wave(bands[12],p)+wave(bands[13],b);
-        return shape;
+        swellBand=deep+longFace*(.69+.86*mixWind.x);
+        if(bands[11].w>0.)swellBand+=wave(bands[11],p)+wave(bands[12],p)+wave(bands[13],b);
+        return swellBand+chop*(.57-.75*mixWind.y);
       }
       // Piecewise planes at oblique angles. No repeating tile or fixed
       // diagonal highlight. Edge intensity comes from the neighbouring faces.
@@ -162,69 +162,85 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         vec2 warped=world+currents*vec2(138.,126.);
         float reach=smoothstep(130.,393.,length(offsetFromShip));
         vec2 shift=mat2(track.z,-track.w,track.w,track.z)*(currents*vec2(106.,98.))*reach;
-        vec3 form=surfaceWaves(offsetFromShip,shift,currents*reach);
+        vec3 swellBand;
+        vec3 form=surfaceWaves(offsetFromShip,shift,currents*reach,swellBand);
         vec2 slope=form.yz*(1.+.42*rough*form.x);
         vec2 refraction=bearing*slope;
         if(riseTime[0].x>=0.)refraction+=bearing*displacement.yz*.151;
         vec2 rolling=vec2(form.x,dot(refraction,vec2(30.,-23.)));
         vec2 ocean=mix(swell,rolling,reach)+packet;
-        // Deep water is calm in the troughs. Curved, shorter crests pass
-        // through a larger patch of light without lighting its whole area.
-        vec2 uv=world+refraction*112.+currents*31.+vec2(1.8*t,-.81*t);
-        float basin=field(R*warped/vec2(712.,545.)+vec2(3.7,29.));
-        float shelf=field(S*(warped+204.*refraction)/vec2(197.,136.)+vec2(11.,2.));
-        float shoal=planeLight(S*(warped+132.*refraction)/vec2(94.,76.)+vec2(43.,15.));
-        float tide=.29*basin+.42*shelf+.29*shoal;
-        vec2 driftUV=(R*uv)/vec2(19.,8.)+t*vec2(.12,.14);
-        float rip=field(driftUV)+.32*field(S*uv/vec2(7.,12.)-t*.11);
-        float veil=smoothstep(.27,.73,.41*basin+.59*shelf-.27*currents.x);
-        float relief=.55*ocean.x+.43*ocean.y;
-        float tone=smoothstep(.05,.94,tide*.77+.026*rip+.075+(.103+rough*.19)*relief);
-        vec3 abyss=mix(vec3(.006,.298,.424),vec3(.012,.366,.456),waterMass.x);
-        vec3 shallows=mix(vec3(.006,.585,.657),vec3(.02,.692,.677),waterMass.x);
-        abyss=mix(abyss,vec3(.025,.081,.186),rough);
-        shallows=mix(shallows,vec3(.08,.375,.478),rough);
-        vec3 sea=mix(abyss,shallows,tone);
-        sea=mix(sea,vec3(.27,.65,.81),waterMass.y*(.15+.25*tone));
-        sea=mix(sea,vec3(.095,.19,.32),.42*waterMass.z);
-        vec2 lens=world+currents*68.+122.*refraction+vec2(3.1,-1.35)*t;
-        vec2 cell=vec2(planeLight(R*lens/vec2(87.,59.)),planeLight(S*lens/vec2(55.,84.)+vec2(7.,4.)));
-        float clearWater=(1.-rough)*(1.-.73*waterMass.z);
-        float jade=smoothstep(.348,.766,tide+.088*ocean.x+.17*currents.y)*clearWater;
+        // Pigment follows the moving wave facets. Preserve broad shadow
+        // shapes at low light and reserve the palest ink for broken ridges.
+        float cloud=clamp(.62*rough+.29*waterMass.z,0.,1.);
+        float clearWater=1.-.47*cloud;
+        vec2 uv=world+refraction*82.+currents*23.+vec2(1.8*t,-.81*t);
+        float basin=field(R*warped/vec2(733.,559.)+vec2(3.7,29.));
+        float shelf=field(S*(warped+122.*refraction)/vec2(205.,145.)+vec2(11.,2.));
+        vec2 lens=world+currents*32.+93.*refraction+vec2(2.1,-1.24)*t;
+        vec2 cell=vec2(planeLight(lens/vec2(115.,61.)),planeLight(S*lens/vec2(49.,99.)+vec2(7.,4.)));
+        float tide=.40*basin+.32*shelf+.28*cell.y;
+        vec2 chopUV=(R*uv)/vec2(19.,8.)+t*vec2(.12,.14);
+        float rip=field(chopUV)+.32*field(S*uv/vec2(7.,12.)-t*.11);
         float sunSlope=dot(refraction,vec2(29.,-31.));
-        float face=smoothstep(-.29,.19,sunSlope+.31*ocean.x+.55*(cell.x-.5)+.34*currents.x);
-        float facet=abs(cell.x-.73*cell.y-.21*shoal-.036+.023*ocean.y);
-        float ridge=1.-smoothstep(.001,.058,facet);
-        float gleamFalloff=1.-.59*smoothstep(1.9,5.2,max(fwidth(world.x),fwidth(world.y)));
-        float focus=jade*smoothstep(.16,.63,cell.y+.24*currents.x+.13*ocean.x)*(.42+.58*veil)*gleamFalloff;
-        sea+=vec3(.012,.051,.046)*(face-.43)*clearWater;
-        sea+=vec3(.0,.105,.035)*(jade+.53*waterMass.x*clearWater);
-        sea+=vec3(.308,.323,.142)*focus*ridge*ridge;
-        sea+=vec3(.054,.138,.078)*focus*(1.-smoothstep(.02,.24,facet));
-        sea+=vec3(.01,.079,.081)*(cell.x-.48)*clearWater;
-        sea+=vec3(.001,.041,.038)*(smoothstep(.448,.526,shoal)-.51)*clearWater;
-        // Sunlight gathers into isolated groups of glints, with quiet water between.
+        float relief=.65*ocean.x+.31*ocean.y;
+        float face=smoothstep(-.143,.19,.65*sunSlope+.20*ocean.x+.86*(cell.x-.5)+.26*currents.x);
+        float tone=clamp(.465+.82*(tide-.5)+(.121+.132*rough)*relief+.015*(rip-.59),0.,1.);
+        vec3 abyss=mix(vec3(.028,.248,.341),vec3(.024,.305,.344),waterMass.x);
+        vec3 shallows=mix(vec3(.069,.528,.562),vec3(.118,.607,.583),waterMass.x);
+        abyss=mix(abyss,vec3(.024,.106,.161),cloud);
+        shallows=mix(shallows,vec3(.092,.332,.367),cloud);
+        // Group the broad light and dark planes in three brush values.
+        float tint=.68*tone+.165*smoothstep(.361,.427,tone)+.155*smoothstep(.592,.667,tone);
+        vec3 sea=mix(abyss,shallows,tint);
+        sea=mix(sea,vec3(.33,.622,.696),waterMass.y*(.15+.25*tone));
+        sea=mix(sea,vec3(.129,.227,.27),.35*waterMass.z);
+        float cut=cell.x-.69*cell.y-.121+.034*ocean.y;
+        float facet=abs(cut);
+        float jade=smoothstep(.30,.774,tide+.07*ocean.x+.17*currents.y);
+        float footprint=max(fwidth(world.x),fwidth(world.y));
+        float soft=1.-smoothstep(1.63,6.11,footprint);
+        float ridge=1.-smoothstep(.008,.042,facet);
+        float focus=jade*smoothstep(.32,.72,cell.y+.27*currents.x+.11*ocean.x)*(.56+.44*soft)*clearWater;
+        sea+=vec3(.028,.064,.055)*(face-.42);
+        sea+=vec3(.029,.092,.063)*(jade+.41*waterMass.x)*clearWater;
+        sea+=vec3(.024,.058,.063)*(cell.x-.53);
+        sea+=vec3(.019,.039,.041)*(smoothstep(-.016,.024,cut)-.5);
+        sea+=vec3(.154,.144,.102)*focus*ridge*(.14+.67*face);
+        sea+=vec3(.069,.101,.073)*focus*(1.-smoothstep(.006,.245,facet));
         float sunPath=smoothstep(.48,.925,field(R*warped/vec2(411.,713.)+vec2(14.9,2.7)));
-        float lightPatch=smoothstep(.49,.936,.83*cell.y+.17*shoal+.16*sunSlope+.15*ocean.x+.12*currents.x+.24*sunPath);
-        sea+=vec3(.155,.112,.043)*sunPath*(.17+.83*lightPatch)*clearWater;
-        float gleam=smoothstep(.96,1.15,rip)*smoothstep(.16,.69,ocean.y+.24)
-          *(.04+.96*lightPatch)*(1.-rough*.88);
+        float lightPatch=smoothstep(.533,.945,.81*cell.y+.19*shelf+.16*sunSlope+.12*ocean.x+.12*currents.x+.24*sunPath);
+        sea+=vec3(.177,.117,.056)*sunPath*(.17+.83*lightPatch)*(1.-cloud);
+        float gleam=smoothstep(.965,1.17,rip)*smoothstep(.16,.69,ocean.y+.24)*(.023+.977*lightPatch);
         float glint=1.-smoothstep(.02,.17,abs(ocean.x+.52*rip-.87));
-        // At shallow angles a narrow glint can span less than a pixel.
-        // Suppress those dashes before they turn into dotted lines.
-        float footprint=fwidth(uv.y);
-        float silver=field(uv/vec2(38.,4.9)+.23*t);
-        float stripe=smoothstep(.725,.963,silver)*smoothstep(.589,1.02,rip)*lightPatch;
-        float soft=1.-smoothstep(1.43,5.96,footprint);
-        float sheen=(gleam*(.13+1.46*glint)*(.53+.47*soft)
-                    +(1.41+.66*sunPath)*stripe*soft*(1.-rough))*(.4+.6*daylight);
-        sea=mix(sea,vec3(1.,.955,.737),min(1.,sheen));
+        float silver=field(uv/vec2(37.,5.3)+.23*t);
+        float stripe=smoothstep(.74,.961,silver)*smoothstep(.625,1.02,rip)*lightPatch;
+        float sheen=(gleam*(.14+1.14*glint)*(.53+.47*soft)
+                    +(1.31+.49*sunPath)*stripe*soft)*(.44+.56*daylight)*(1.-.74*cloud);
+        sea=mix(sea,mix(vec3(1.,.927,.712),vec3(.72,.866,.884),cloud),min(1.,sheen));
         sea+=vec3(.11,.13,.14)*waterMass.y*smoothstep(.96,1.19,rip);
-        // Break into short foam lines only near high crests.
-        float cap=smoothstep(1.17-.55*rough,1.36-.52*rough,ocean.x+.38*(rip-.51)+.24*ocean.y+.43*currents.x*reach)*smoothstep(.38,.61,rip)*rough*rough;
-        vec3 foamTint=mix(vec3(.74,1.,.95),vec3(.63,.846,.89),rough);
-        sea=mix(sea,foamTint,cap*(.32+.49*rip));
-
+        // Low-frequency windward slopes give each breaker a long spine.
+        // Use the original phases, including the passing rogue-wave front,
+        // rather than painting foam wherever the water happens to be high.
+        vec2 wind=normalize(bands[0].xy);
+        float windward=dot(swellBand.yz,wind)*33.+packet.y;
+        float peak=.61*ocean.x+.39*swellBand.x+.15*packet.x+.13*currents.x;
+        float roller=smoothstep(.18,.89,packet.x);
+        float fold=mix(.74*windward+.26*ocean.y,packet.y,roller)-.075+.127*(cell.y-.53)+.061*(rip-.64);
+        float gradient=clamp(.59*fwidth(fold),.003,.106);
+        float crown=smoothstep(.213,.87,peak);
+        float topLine=1.-smoothstep(.014,.055+gradient,abs(fold));
+        float washout=1.-smoothstep(.017,.29,abs(fold));
+        float spritz=smoothstep(.396,.77,.56*rip+.316*silver+.202*cell.x-.14*currents.x);
+        float broken=smoothstep(.227,.706,.55*cell.x+.41*silver-.24*currents.y);
+        float spilling=crown*(.112+.89*rough)*(.43+.57*broken)+.215*roller;
+        float troughLine=1.-smoothstep(.011,.032+gradient,abs(fold-.098));
+        sea+=vec3(.058,.176,.143)*crown*(.24+.76*washout)*(.36+.64*rough);
+        sea-=vec3(.027,.072,.082)*troughLine*spilling*(.41+.59*spritz)*(.69+.31*soft);
+        vec3 foamTint=mix(vec3(.85,.948,.863),vec3(.725,.875,.873),rough);
+        float frill=1.-smoothstep(.004,.026+gradient,abs(fold+.107+.116*(rip-.67)));
+        float lace=spilling*(topLine*(.22+.85*spritz)+.46*washout*smoothstep(.561,.827,.68*rip+.32*silver)+.33*frill*spritz);
+        float cap=lace*(.67+.33*soft)+.062*stripe*spilling;
+        sea=mix(sea,foamTint,min(1.,cap));
         // A shallow jade shelf darkens over submerged stone. Thin parallel
         // fronts wash in on the beach but leave open shipping lanes clear.
         for(int i=0;i<5;i++){
@@ -238,9 +254,9 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
          float offshore=range-radius*texture2D(coast,vec2(angle,b.w)).r;
          float d=offshore+9.*(rip-.5)+3.*ocean.x;
          float shoal=1.-smoothstep(0.,260.,d);
-         vec3 jade=mix(vec3(.045,.53,.63),vec3(.18,.83,.76),.52*tide+.48*tone);
+         vec3 jade=mix(vec3(.069,.446,.498),vec3(.291,.714,.622),.52*tide+.48*tone);
          jade+=vec3(.035,.068,.053)*(face-.36+.36*ocean.x)+vec3(.13,.15,.08)*focus*ridge;
-         jade=mix(jade,vec3(.72,.94,.78),.53*(1.-smoothstep(2.,50.,d)));
+         jade=mix(jade,vec3(.779,.878,.723),.53*(1.-smoothstep(2.,50.,d)));
          sea=mix(sea,jade,shoal*(.94-.41*rough));
          float wash=(1.-smoothstep(1.,10.,abs(d-8.-4.*sin(t*1.7+angle*26.))))*.93;
          float surge=(1.-smoothstep(1.,6.,abs(d-32.-7.*cos(t*1.13+angle*14.))))*.57;

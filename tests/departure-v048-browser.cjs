@@ -6,7 +6,7 @@
  await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click();DeckDemo.shore.recall();});
  for(let i=0;i<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';i++)await page.evaluate(()=>DeckDemo.advance(10));
  assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
- await page.locator('#harbor-badge').click();await require('./chart-lesson.cjs')(page);await page.locator('#passage-choices button').first().click();
+ await page.locator('#harbor-badge').click();await require('./chart-lesson.cjs')(page,undefined,undefined,'fishing');await page.locator('#passage-choices button').first().click();
  await page.evaluate(()=>DeckDemo.advance(1));
  const departure=await page.evaluate(()=>({phase:DeckDemo.ports.state.phase,speed:DeckDemo.sailing.speed,foam:DeckDemo.spray.foam,trail:DeckDemo.spray.trail,travel:DeckDemo.sailing.travel,hour:DeckDemo.life.seconds/3600}));assert.equal(departure.phase,'departing');assert.ok(departure.speed>2);assert.ok(departure.foam+departure.trail>0);assert.equal(departure.hour,8);
  await page.screenshot({path:'artifacts/v048-'+width+'-departure.png'});

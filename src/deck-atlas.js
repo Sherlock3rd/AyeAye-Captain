@@ -45,6 +45,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
  }
  const glyphs=new Map();
  function landmark(id){
+  if(DeckIcons.landmark(g,id))return;
   const dark='#17383b',light='#fff1c9',sun='#f2b555',red='#d66c46',green='#75b572';
   const draw=(d,fill=light,stroke=dark,w=1.9)=>{
    if(!glyphs.has(d))glyphs.set(d,new Path2D(d));

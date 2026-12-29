@@ -19,7 +19,7 @@ const src=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
   await p.goto(src,{waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.DeckDemo);
   await p.locator('#game-loading').waitFor({state:'hidden'});
   await p.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
-  await click('#shore-recall');await step(5);await click('#harbor-badge');await require('./chart-lesson.cjs')(p);await click('[data-route=fishing]');
+  await click('#shore-recall');await step(5);await click('#harbor-badge');await require('./chart-lesson.cjs')(p,undefined,undefined,'fishing');await click('[data-route=fishing]');
   await step(52);assert.equal(await p.evaluate(()=>DeckDemo.galley.phase),'done');
   for(let i=0;i<32&&!await p.locator('#fte-briefing[data-fish=anchor]').isVisible();i++)await step(22);
   await click('#fte-briefing-next');await step(4);

@@ -27,7 +27,7 @@ window.DeckDialogueWindow=(()=>{
  }
  function portrait(id,name,cls=''){
   const art=DeckCharacterArt.entry(id);
-  return '<span class="dialogue-portrait '+cls+'" data-sheet="'+art.key+'" style="--costume:'+DeckPortraitMasks(id)+'" aria-hidden="true">'+
+  return '<span class="dialogue-portrait '+cls+'" data-sheet="'+art.key+'" aria-hidden="true">'+
     DeckCharacterArt.html(id,'dialogue-actor',name)+'</span>';
  }
  const attr=id=>id?' id="'+id+'"':'';
@@ -59,10 +59,9 @@ window.DeckDialogueWindow=(()=>{
        '<path d="M17 4 36 18" fill="none" stroke="#f4c776" stroke-width="5" stroke-linecap="round"/></svg></button>':'')+
     '</footer></div>';
   if(o.portrait&&DeckCharacterArt.urls[o.portrait]){
-    // Scene-specific cutouts have their own alpha, unlike the normal painted sheets.
+    // All portraits carry their own alpha. Keep each scene variant on the original cast ID.
     const face=stage.querySelector('.dialogue-actor');
     face.style.setProperty('--art-image','var(--character-'+o.portrait+')');
-    face.style.setProperty('--costume','none');
     face.parentElement.dataset.sheet=o.portrait;
   }
   if(o.art){

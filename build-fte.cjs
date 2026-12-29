@@ -40,7 +40,7 @@ const gallery=[
  shelf('岛民 · 晨潮港 / 铁湾港',people(locals),'portraits'),
  shelf('风暴中的小船',[
   ...companions({6:'船长 · 指向灯塔',7:'吉布斯 · 掌舵脱险'},{6:'captainStorm',7:'helmStorm'}),
-  {title:'黑帆之下 · 竖屏',alt:art.story.escapeCG.alt,src:art.image('escapePortrait'),dimensions:'width="863" height="1822"'}
+  {title:'黑帆之下 · 竖屏',alt:art.story.escapeCG.alt,src:art.image('escapePortrait'),dimensions:'width="941" height="1672"'}
  ],'portraits')
 ].join('\n');
 const html=fs.readFileSync('src/fte-guide.html','utf8').replace('<!-- ARTICLE -->',()=>body).replace('<!-- GALLERY -->',()=>gallery);

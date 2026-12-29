@@ -122,7 +122,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  }
  const map=make('dialog','chart-panel',`
   <header id="chart-panel-header">
-   <h2><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 0v5m0 22v5M0 16h5m22 0h5M9 23l4-10 10-4-4 10Z"/><path fill="currentColor" d="M13 13l10-4-4 10Z"/></svg>群岛海图</h2>
+   <h2>${pixel('hudRose','chart-seal')}群岛海图</h2>
    <div><small>当前目标</small><strong id="chart-target"></strong></div>
    <div id="chart-outlook"><small>预估天气</small><strong id="chart-weather"></strong></div>
    <button id="chart-overview" type="button" aria-pressed="false" aria-controls="map-layout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg><span>总览</span></button>
@@ -210,7 +210,9 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   $('view-label').textContent=({ship:'全船',0:'甲板',1:'生活层',2:'底舱',cut:'剖面'})[document.querySelector('#layers .active')?.dataset.view]||'全船';
   $('hud-speed').textContent=motion.state.speed.toFixed(1)+' 节';
   const sea=motion.state.sea,night=life.daylight<.2;
-  $('hud-weather').textContent=(sea>=2?'☂':night?'☾':'☀')+' '+DeckMotion.profiles[sea]+' · '+voyage.state.region.name;$('hud-weather').title='天气与海况';
+  const weather=$('hud-weather'),symbol=sea===2||sea===4?'rain':sea>=2?'weather':night?'moon':'sun';
+  if(weather.dataset.sky!==symbol)weather.dataset.sky=symbol;
+  weather.textContent=DeckMotion.profiles[sea]+' · '+voyage.state.region.name;weather.title='天气与海况';
   const open=!$('monitor').classList.contains('folded');preview.setAttribute('aria-expanded',open);preview.setAttribute('aria-label',open?'收起船舱预览':'展开船舱预览');preview.title=(open?'收起':'展开')+'船舱预览（M）';
   $('prepare-battle').hidden=!duel.state.active||!!duel.state.result;
   $('tactical-toggle').disabled=motion.state.fteStage==='battle';

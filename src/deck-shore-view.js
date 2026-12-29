@@ -14,11 +14,6 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const e=document.createElement('div');e.className='shore-speech';
   e.append(document.createElement('strong'),document.createElement('span'));bubbles.append(e);return e;
  });
- function speak(e,p,w,name,line){
-  e.hidden=false;e.style.left=clamp(p.x,105,w-105)+'px';e.style.top=p.y+'px';
-  if(e.firstElementChild.textContent!==name)e.firstElementChild.textContent=name;
-  if(e.lastElementChild.textContent!==line)e.lastElementChild.textContent=line;
- }
  const chat=make('dialog','shore-dialogue');chat.setAttribute('aria-labelledby','shore-talk-title');
  const marker=new T.Mesh(new T.RingGeometry(8,10,32),new T.MeshBasicMaterial({color:'#ffe1a0',side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;
  const puppets=sim.crew.map(c=>person(scene,c.id)),locals=Array.from({length:7},(_,i)=>person(scene,8+i));
@@ -164,6 +159,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   marker.scale.setScalar(1.3+Math.sin(clock*3)*.12);marker.material.depthTest=false;marker.renderOrder=30;
  }
  function drawOverlays(){
+  for(const e of speechNodes)e.hidden=true;
   const pointing=shot==='board';
   if(shot!=='free'&&!pointing||!ports.state.docked||!town()||!shore.state.actors[6])return;
   const captain=shore.state.actors[6],clock=shore.state.clock;
@@ -234,26 +230,38 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
    if(spot){occupied.push(spot);captainTag.style.left=spot.x+tw/2+'px';captainTag.style.top=spot.y+th+'px';}
   }
 
-  speechNodes.forEach(e=>e.hidden=true);shore.state.conversations.slice(-2).forEach((c,i)=>{const replying=shore.state.clock-c.start>=3,a=replying?shore.state.residents.find(a=>a.id===c.b):shore.state.actors[c.a],p=a&&project(a.x,a.z,44);if(!p?.visible||p.y<120||p.y>h-170)return;const home=a.node.replace(/Inside$/,''),house=islandsView.buildings.find(b=>b.id===home&&b.port===ports.state.docked);if(a.node.endsWith('Inside')&&!house?.open)return;speak(speechNodes[i],p,w,a.name||sim.crew[a.id]?.name||'船员',c.lines[replying?1:0]);});
+  // Follow the same body transform as the deck. Never shift a reply to a
+  // different character to make it fit between two clickable signs.
   const remaining=shore.state.actors.filter(a=>sim.crew[a.id].portAway).length;
-  const lines=shore.state.recallSpeech.filter(q=>q.start<=shore.state.clock&&q.until>shore.state.clock),line=lines.at(-1);
+  const lines=shore.state.recallSpeech.filter(q=>q.start<=clock&&q.until>clock),line=lines.at(-1);
   $('shore-recall-line').hidden=!line;$('shore-recall-line').textContent=line?(sim.crew[line.id]?.name||'船长')+'：'+line.text:'';
-  if(shore.state.recalling){speechNodes.forEach(e=>e.hidden=true);lines.slice(-2).forEach((q,i)=>{const a=shore.state.actors[q.id];if(!sim.crew[q.id].portAway)return;const p=project(a.x,a.z,44);if(!p.visible||p.y<120||p.y>h-170)return;const house=islandsView.buildings.find(b=>b.port===ports.state.docked&&b.id===a.node.replace(/Inside$/,''));if(a.node.endsWith('Inside')&&!house?.open)return;speak(speechNodes[i],p,w,sim.crew[q.id].name,q.text);});}
-  // Test the final sizes of the speech balloons against the sign layout,
-  // including the captain, the preceding reply and the bottom action bar.
-  for(const node of speechNodes){
-   if(node.hidden)continue;
-   const r=node.getBoundingClientRect();
-   let spot=null;
-   for(const dz of [0,-r.height-8,r.height+12,-2*r.height-14]){
-    for(const dx of [0,r.width*.65,-r.width*.65]){
-     const t={x:clamp(r.x+dx,6,w-r.width-6),y:r.y+dz,w:r.width,h:r.height};
-     if(t.y>112&&t.y+t.h<h-bar.offsetHeight-20&&!occupied.some(b=>overlap(t,b))){spot=t;break;}
+  const limit=Math.min(speechNodes.length,Number($('speech-limit')?.value)||speechNodes.length);
+  let shown=0;
+  function reply(a,m,text){
+   if(shown>=limit||!a||!m?.root.visible||!m.parts.body.visible||!text)return;
+   if(a.node.endsWith('Inside')&&!islandsView.buildings.some(b=>b.id===a.node.slice(0,-6)&&b.port===ports.state.docked&&b.open))return;
+   const p=m.parts.body.localToWorld(new T.Vector3(0,24,0)).project(camera);
+   if(Math.abs(p.z)>=1||Math.abs(p.x)>=1||Math.abs(p.y)>=1)return;
+   const x=(p.x+1)*w/2,y=(1-p.y)*h/2,e=speechNodes[shown];
+   e.hidden=false;e.style.left=x+'px';e.style.top=(y-7)+'px';
+   e.dataset.speaker=String(a.id);e.classList.toggle('urgent',recalling&&shore.state.urgent);
+   const name=a.name||sim.crew[a.id]?.name||'船员';
+   if(e.firstElementChild.textContent!==name)e.firstElementChild.textContent=name;
+   if(e.lastElementChild.textContent!==text)e.lastElementChild.textContent=text;
+   const r=e.getBoundingClientRect(),box={x:r.x,y:r.y,w:r.width,h:r.height+7};
+   if(r.left<6||r.right>w-6||r.top<topEdge||y>bottomEdge||occupied.some(b=>overlap(box,b))){e.hidden=true;return;}
+   occupied.push(box);shown++;
+  }
+  if(!bubbles.hidden&&!document.querySelector('dialog[open],.management-panel:not([hidden])')){
+   if(recalling){
+    for(const q of lines.slice().reverse())if(sim.crew[q.id]?.portAway)reply(shore.state.actors[q.id],puppets[q.id],q.text);
+   }else for(const c of shore.state.conversations.slice().reverse()){
+    if(clock-c.start<3)reply(shore.state.actors[c.a],puppets[c.a],c.lines[0]);
+    else{
+     const i=shore.state.residents.findIndex(a=>a.id===c.b);
+     reply(shore.state.residents[i],locals[i],c.lines[1]);
     }
-    if(spot)break;
    }
-   if(!spot){node.hidden=true;continue;}
-   node.style.left=spot.x+spot.w/2+'px';node.style.top=spot.y+spot.h+'px';occupied.push(spot);
   }
   $('shore-title').textContent=ports.port().name;$('shore-status').textContent=shore.state.recalling?(shore.state.urgent?'正在跑步登船':'正在召回')+' · 岸上剩余 '+remaining+' 人':captain.action;
   $('shore-recall').textContent=shore.state.urgent?'全速返船中':shore.state.recalling?'立刻回船！':shore.state.readyToSail?'全员在船 · 起锚出航':'召回登船 · 起锚';$('shore-recall').disabled=shore.state.urgent;

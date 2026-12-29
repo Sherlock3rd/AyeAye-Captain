@@ -49,6 +49,23 @@ function render(name,source,put){
   // Leave the standalone game self-contained and cache it only on Pages.
   html=html.replace(/<style>([\s\S]*?)<\/style>/,(_,css)=>
    '<link rel="stylesheet" href="'+asset(Buffer.from(css),'css')+'">');
+  // Cache the unmodified renderer across game releases and practice frames.
+  // The inline game still starts after the synchronous renderer and icon data.
+  const renderer=fs.readFileSync(path.join(__dirname,'vendor/three.min.js'),'utf8').replace(/\r\n/g,'\n');
+  const at=html.indexOf(renderer),start=html.lastIndexOf('<script>',at);
+  if(at<0||start<0||start<html.lastIndexOf('</script>',at))throw Error('Missing embedded renderer');
+  const engine=asset(Buffer.from(renderer),'js');
+  html=html.slice(0,start)+'<script src="'+engine+'"></script>\n'+html.slice(start,at)+html.slice(at+renderer.length);
+  // Keep a single cacheable icon atlas on Pages. Load it before the game
+  // script, outside its animation-frame callback. The offline copy stays inline.
+  const atlas=html.match(/window\.DeckIconPaintings=\{[^\n]+\};/);
+  if(atlas){
+   const start=html.lastIndexOf('<script>',atlas.index);
+   if(start<0||start<html.lastIndexOf('</script>',atlas.index))throw Error('Missing game script for icon atlas');
+   const url=asset(Buffer.from(atlas[0]),'js');
+   html=html.slice(0,start)+'<script src="'+url+'"></script>\n'+
+    html.slice(start,atlas.index)+html.slice(atlas.index+atlas[0].length);
+  }
   html=html.replace(/<script>([\s\S]*?)<\/script>/g,(_,js)=>'<script>'+compact(js)+'</script>');
   const cast=JSON.parse(html.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
   html=html.replace('id="game-loading"','id="game-loading" data-faces="'+cast.captain+' '+cast.helm+'"');

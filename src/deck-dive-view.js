@@ -2,9 +2,9 @@
 window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,prepare,flash,renderer,rejoin,guide,recovered}){
  const $=id=>document.getElementById(id),D=DeckDive,r=journal.passage,jobs=ports.expeditions;
  const readyPanel=document.createElement('section'),layer=document.createElement('section');
- // Reuse the same pixel sprites as the hold and deck HUD.
+ // Reuse the same paintings as the hold and deck HUD.
  const icon=id=>DeckCargoArt.icon(id,'dive-pixel');
- const pack=icon('main'),oxygen=icon('watch'),lift=icon('hudShip'),kick=icon('raw');
+ const pack=icon('main'),oxygen=icon('tank'),lift=icon('hudShip'),kick=icon('fins');
  readyPanel.id='dive-ready';readyPanel.hidden=true;
  readyPanel.innerHTML='<div><small></small><strong></strong></div><button id="dive-launch">下潜</button>';
  layer.id='dive-layer';layer.hidden=true;layer.tabIndex=-1;layer.setAttribute('aria-label','双人潜水');
@@ -28,7 +28,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
    <button id="buddy-collect" aria-pressed="false" title="派同伴采集附近一件宝物">前往采集<kbd>E</kbd></button>
   </div>
   <div id="dive-controls">
-   <button id="dive-attack" aria-label="近战攻击" title="近战攻击 F"><svg viewBox="0 0 26 26" class="dive-pixel" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 20h3v-3h3v-3H6v-3h4V9h3V7h3V5h3V3h6v7h-2v3h-3v2h-3v2h-3v4h-3v-2H9v2H7v3H2Z" fill="#43293a"/><path d="M10 13h3v-3h3V8h3V6h4v3h-2v3h-3v2h-3v2h-2Z" fill="#fff9d2"/><path d="M12 15h3v-2h3v-2h3V9h2v2h-2v2h-3v2h-3v2h-2Z" fill="#85afae"/><path d="M6 12h3v2h2v2h2v2h-3v-2H8v-2H6Z" fill="#f79943"/><path d="M4 20h3v2H4Z" fill="#ffd569"/></svg><span>攻击</span><kbd>F</kbd></button>
+   <button id="dive-attack" aria-label="近战攻击" title="近战攻击 F">${icon('knife')}<span>攻击</span><kbd>F</kbd></button>
    <button id="dive-burst">${kick}<span>冲刺</span><kbd>空格</kbd></button>
    <button id="dive-return">${lift}<span>立刻返航</span><kbd>R</kbd></button>
   </div>

@@ -52,15 +52,19 @@ async function open(browser,mode){
     }).map(b=>b.textContent||b.id);
     const a=person.getBoundingClientRect(),b=box.getBoundingClientRect(),n=name.getBoundingClientRect();
     const line=DeckDialogueWindow.spoken();
+    const key=person.parentElement.dataset.sheet,img=new Image();img.src=DeckCharacterArt.urls[key];await img.decode();
+    const c=document.createElement('canvas');c.width=64;c.height=96;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,64,96);
+    const rgba=ctx.getImageData(0,0,64,96).data;let clear=0,ink=0;for(let i=3;i<rgba.length;i+=4){if(rgba[i]<8)clear++;if(rgba[i]>200)ink++;}
     const scene=$('.dialogue-scenery img');
     const place=['board','market','crew','yard','story','harbor','harbor'][+el.dataset.actorId-100];
     const backdrop=el.matches('.dialogue-port,.dialogue-shore')?
       scene?.getAttribute('src')===DeckPortArt[place]&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
+      el.matches('.dialogue-event')?scene?.getAttribute('src')===DeckPortArt.deck&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
       !scene&&getComputedStyle(el.closest('dialog'),'::backdrop').backdropFilter.includes('blur(');
     const cue=$('.dialogue-next .page-cue'),arrow=!$('.dialogue-next')||!!cue&&cue.getBoundingClientRect().width>24;
     return {missed,blocked,backdrop,arrow,id:+el.dataset.actorId,voice:line?.id,exact:words.textContent===line?.text,title:name.textContent,
       portrait:+person.dataset.artId===Number(el.dataset.actorId)&&a.width>45&&a.top<b.top-40&&a.left<innerWidth*.5&&getComputedStyle(person).backgroundImage!=='none',
-      trimmed:![6,7].includes(+person.dataset.artId)||getComputedStyle(person).clipPath!=='none',
+      trimmed:clear>450&&ink>740&&getComputedStyle(person).clipPath==='none'&&getComputedStyle(person).backgroundImage.includes(img.src),
       ribbon:n.top<b.top&&n.bottom>b.top&&n.left>=4&&n.right<=innerWidth-4,overflow:el.scrollWidth>el.clientWidth+1,
       scroll:words.scrollHeight>words.clientHeight+1,chars:words.textContent.length};
    });
@@ -116,7 +120,11 @@ async function harbor(browser){
  for(const [id,place,ask]of [[100,'board','expeditions'],[101,'market','refill'],[102,'crew','rumor'],[103,'yard','quote'],[104,'story','routes']]){
   await click('#shore-go-'+place);await tick(35);
   await check('port',place,id,place==='crew'||place==='market');
-  assert.equal(await page.locator('#port-choices button').count(),place==='board'?2:3);
+  const expectedChoices={
+   board:['expeditions','leave'],market:['service','refill','leave'],
+   crew:['round','rumor','service'],yard:['service','quote','repair'],story:['weather','routes','departure']
+  };
+  assert.deepEqual(await page.locator('#port-choices button').evaluateAll(nodes=>nodes.map(n=>n.id)),expectedChoices[place].map(k=>'port-choice-'+k));
   const before=await page.evaluate(()=>DeckDemo.ports.state.gold);
   await click('#port-npc-line');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before);
   await click('#port-choice-'+ask);
@@ -176,7 +184,7 @@ async function firstMeeting(browser){
  const {page,click,check,tick,snap}=await open(browser,'meeting');
  await click('#shore-recall');
  for(let n=0;n<40&&await page.evaluate(()=>DeckDemo.ports.state.phase)!=='awaiting';n++)await tick(10);
- await click('#harbor-badge');await require('./chart-lesson.cjs')(page);await page.locator('#passage-choices button').first().click();
+ await click('#harbor-badge');await require('./chart-lesson.cjs')(page,undefined,undefined,'fishing');await page.locator('#passage-choices button').first().click();
  for(let n=0;n<165&&await page.evaluate(()=>DeckDemo.routine.meeting.phase)!=='open';n++)await tick(1);
  const cards=page.locator('#morning-box [data-policy]');
  assert.equal(await cards.count(),3);

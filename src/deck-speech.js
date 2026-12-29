@@ -20,10 +20,11 @@ window.DeckSpeech=(()=>{
     return !(m.clippingPlanes?.length&&(m.clipIntersection?m.clippingPlanes.every(p=>p.distanceToPoint(hit.point)<0):m.clippingPlanes.some(p=>p.distanceToPoint(hit.point)<0)));
    });
   }
+  // Only the destination flag avoids the sail silhouette. Speech stays
+  // attached to the projected head or is omitted when space runs out.
   const overlaps=(a,b,gap=6)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
   const rect=(left,top,width,height)=>({left,top,right:left+width,bottom:top+height,width,height});
   const inside=b=>b.left>=8&&b.right<=innerWidth-8&&b.top>=8&&b.bottom<=innerHeight-8;
-  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
   function silhouette(frame){
    const points=frame.cutter?[[202,-65,0],[421,-65,0],[310,128,0]]:
     [[80,-63,35],[537,-63,30],[606,55,0],[163,180,-10],[286,271,-10],[429,208,-10]];
@@ -58,39 +59,12 @@ window.DeckSpeech=(()=>{
    }
    reset();
   }
-  function locate(p,w,h,boat,protectedAreas,panels,urgent){
-   const valid=b=>inside(b)&&!panels.some(r=>overlaps(b,r))&&!protectedAreas.some(r=>overlaps(b,r,3));
-   const normal=rect(p.x-w/2,p.y-h-7,w,h);
-   if(!boat&&valid(normal))return normal;
-   const x=clamp(p.x-w/2,9,innerWidth-w-9);
-   if(boat){
-    const above=boat.top-h-14,below=boat.bottom+18;
-    const spots=[rect(x,above,w,h),rect(x,below,w,h),
-     rect(boat.left-w-18,p.y-h/2,w,h),rect(boat.right+18,p.y-h/2,w,h)];
-    for(const y of [above,below])for(const dx of [-w*.65,w*.65])spots.push(rect(clamp(x+dx,9,innerWidth-w-9),y,w,h));
-    const dist=b=>Math.hypot(b.left+w/2-p.x,b.top+h/2-p.y);
-    const best=spots.filter(valid).sort((a,b)=>dist(a)-dist(b))[0];
-    if(best)return best;
-   }
-   for(const pad of [7,35,64,100]){
-    const b=rect(boat?x:p.x-w/2,p.y-pad-h,w,h);
-    if(valid(b))return b;
-   }
-   if(urgent){
-    for(const dy of [42,78,112,-h-12]){
-     const b=rect(x,p.y+dy,w,h);
-     if(valid(b))return b;
-    }
-   }
-   return null;
-  }
-  let focus=0,until=0;
   function draw(entries,blocked=false){
-   shown=[];for(const n of nodes.values())n.hidden=n.tail.hidden=true;
+   shown=[];for(const n of nodes.values())n.hidden=true;
    const limit=setting.value==='auto'?(innerWidth<600?2:3):Number(setting.value);
    if(blocked){counter.textContent='0 / '+limit;return}
-   const frame=framing(),boat=frame?.cruise?silhouette(frame):null;
-   route(boat);
+   const frame=framing();
+   route(frame?.cruise?silhouette(frame):null);
    if(!entries.length){counter.textContent='0 / '+limit;return}
    meshes=[];
    for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
@@ -98,59 +72,28 @@ window.DeckSpeech=(()=>{
     if(mats.some(m=>m.visible&&m.depthWrite&&(!m.transparent||m.opacity>=.9)))meshes.push(o);
    });
    const occupied=[];
-   const panels=[...document.querySelectorAll('dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#monitor:not(.folded),#gold-resource,#navigation-bar,#navigation-target:not([hidden]),#galley-guide:not([hidden]),#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
+   const panels=[...document.querySelectorAll('#notice.show,#layers,#helm-toggle,#audio-toggle,#debug-toggle,#ship-interactions button:not([hidden]),dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#monitor:not(.folded),#gold-resource,#navigation-bar,#navigation-target:not([hidden]),#galley-guide:not([hidden]),#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
     .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
-   const keep=[];
-   if(frame&&(boat||frame.mode==='0'||frame.mode==='1'||frame.mode==='2')){
-    for(const actor of frame.sailors){
-     if(!visible(actor.root))continue;
-     const a=project(actor.parts.body.localToWorld(new T.Vector3(0,18,0)));
-     const b=project(actor.root.getWorldPosition(new T.Vector3()));
-     const radius=clamp(Math.abs(a.y-b.y)*.38,5,24);
-     keep.push(rect(a.x-radius,Math.min(a.y,b.y)-3,2*radius,Math.abs(b.y-a.y)+7));
-    }
-   }
-   if(boat){
-    for(const n of document.querySelectorAll('#notice.show,#layers,#helm-toggle,#audio-toggle,#debug-toggle,#ship-interactions button:not([hidden])')){
-     if(n.checkVisibility())panels.push(n.getBoundingClientRect());
-    }
-   }
-   const compact=boat&&setting.value==='auto'&&(innerWidth<600||innerHeight<480);
-   const order=e=>!compact?0:frame.time<until?(e.serial===focus?-1:0):(e.serial<=focus?1:0);
-   for(const e of entries.sort((a,b)=>b.priority-a.priority||order(a)-order(b)||a.serial-b.serial)){
+   for(const e of entries.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||b.priority-a.priority||a.serial-b.serial)){
     if(shown.length>=limit)break;
-    if(compact&&shown.length&&!e.urgent)continue;
     if(e.owner&&!visible(e.owner))continue;
     const p=project(e.head);
     if(p.z < -1||p.z>1||p.x<10||p.x>innerWidth-10||p.y<12||p.y>innerHeight-16)continue;
     if(!e.samples.some(s=>clear(s,e.owner)))continue;
     let n=nodes.get(e.key);
-    if(!n){
-     n=document.createElement('div');n.className='crew-bubble';n.innerHTML='<strong></strong><span></span>';
-     n.tail=document.createElement('i');n.tail.className='crew-leader';n.tail.hidden=true;
-     layer.append(n.tail,n);nodes.set(e.key,n);
-    }
-    n.classList.toggle('at-sea',!!boat);
+    if(!n){n=document.createElement('div');n.className='crew-bubble';n.innerHTML='<strong></strong><span></span>';layer.append(n);nodes.set(e.key,n)}
     n.classList.toggle('urgent',e.urgent);n.classList.toggle('enemy',!!e.enemy);
     n.dataset.speaker=e.key;n.dataset.kind=e.kind;n.dataset.priority=e.priority;
     n.firstElementChild.textContent=(e.urgent?'紧急 · ':'')+e.name;
     n.lastElementChild.textContent=e.text;n.style.setProperty('--speaker',e.color||'#f4b6a0');
-    if(panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom)||
-       shown.some(r=>Math.hypot(p.x-r.head.x,p.y-r.head.y)<9))continue;
-    n.hidden=false;
-    const box=locate(p,n.offsetWidth,n.offsetHeight,boat,keep,[...panels,...occupied],e.urgent);
-    if(!box){n.hidden=true;continue}
-    const cx=box.left+box.width/2;
-    n.style.left=cx+'px';n.style.top=box.bottom+'px';
-    const leader=Math.abs(cx-p.x)>1||Math.abs(box.bottom-p.y+7)>1;
-    n.classList.toggle('offset',leader);
-    if(leader){
-     const dx=clamp(p.x,box.left+6,box.right-6)-p.x,dy=clamp(p.y,box.top+5,box.bottom-5)-p.y;
-     n.tail.hidden=false;n.tail.style.width=Math.hypot(dx,dy)+'px';
-     n.tail.style.transform='translate('+p.x+'px,'+p.y+'px) rotate('+Math.atan2(dy,dx)+'rad)';
-    }
-    if(compact&&focus!==e.serial){focus=e.serial;until=frame.time+1.65}
-    occupied.push(box);shown.push({key:e.key,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.left,y:box.top,width:box.width,height:box.height}});
+    n.style.left=p.x+'px';n.style.top=(p.y-7)+'px';n.hidden=false;
+    // Keep the tail anchored. If the rectangle will not fit, omit it rather
+    // than inventing an off-screen radio or shifting it onto another actor.
+    const box=n.getBoundingClientRect();
+    if(box.left<8||box.right>innerWidth-8||box.top<8||box.bottom>innerHeight-8||
+      occupied.some(r=>overlaps(box,r))||panels.some(r=>overlaps(box,r))||
+      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom))n.hidden=true;
+    else {occupied.push(box);shown.push({key:e.key,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}})}
    }
    counter.textContent=shown.length+' / '+limit;
   }

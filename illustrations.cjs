@@ -18,10 +18,8 @@ const cast={
   8:'carpenter',9:'rigger',10:'veteran',11:'lookout',12:'loader',13:'boatswain',14:'sailor',15:'marksman',
   100:'commissioner',101:'merchant',102:'eve',103:'shipwright',104:'keeper',105:'islander',106:'docker'
 };
-const originals={captain:'captain-v035',helm:'helm-v035',eve:'eve-v040',captainStorm:'captain-squall',helmStorm:'helm-squall'};
-const scenes={galley:'galley-v052',deck:'deck-squall',escape:'escape-squall',escapePortrait:'escape-squall-portrait'};
 function image(key){
-  const stem=originals[key]?'characters/'+originals[key]:'illustrations/'+(scenes[key]||key+'-v049');
+  const stem='ink/'+key;
   const file=path.join(__dirname,'assets',stem+'.webp');
   return 'data:image/webp;base64,'+fs.readFileSync(file).toString('base64');
 }

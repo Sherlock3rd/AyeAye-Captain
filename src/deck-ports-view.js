@@ -1,6 +1,6 @@
 window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,clearInput}){
  const $=id=>document.getElementById(id),make=(tag,id,parent,html='')=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
- const open=make('button','port-open',$('bottom-nav'),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M5 10h14M3 14c0 8 18 8 18 0M8 5a4 4 0 0 1 8 0Z"/></svg>');open.className='hud-icon';open.title='港口与委托';open.setAttribute('aria-label','港口与委托');
+ const open=make('button','port-open',$('bottom-nav'),DeckIcons.icon('hudAnchor'));open.className='hud-icon';open.title='港口与委托';open.setAttribute('aria-label','港口与委托');
  const panel=make('dialog','port-panel',document.body);panel.className='management';
  panel.innerHTML='<div class="management-header"><div><small>ARCHIPELAGO / 港口事务</small><h2 id="port-title"></h2><p id="port-subtitle"></p></div><button id="port-close" aria-label="关闭港口">返回港口 ×</button></div><div id="port-overview"></div><div id="port-tabs" aria-label="港口服务"></div><button id="port-service-back" hidden>← 返回交谈</button><div id="port-content" hidden></div><p id="port-feedback" role="status"></p><footer id="port-actions"></footer>';
  const conversations=DeckPortConversations({ports,shore:()=>shore,sim});

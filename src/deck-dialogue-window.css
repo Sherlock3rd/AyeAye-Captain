@@ -102,16 +102,16 @@ body.captain-hud #fte-cg .story-event{
  min-height:0;min-width:0;z-index:1;
 }
 .dialogue-cast .dialogue-portrait{
- --stand:min(194cqh,83vw);
+ --stand:min(134cqh,62vw);
  display:block;position:absolute;inset:0;border-radius:0;overflow-x:clip;overflow-y:visible;pointer-events:none;
  background:transparent;filter:drop-shadow(0 5px 8px #061d2744);
 }
 .dialogue-portrait .dialogue-actor{
- display:block;position:absolute;top:max(4.2dvh,calc(95cqh - var(--stand)*.44));left:var(--axis);
+ display:block;position:absolute;top:max(2.8dvh,calc(97cqh - var(--stand)*.70));left:var(--axis);
  width:auto;height:var(--stand);max-width:none;max-height:none;transform:translateX(-50%);
- border-radius:0;background-color:transparent;clip-path:var(--costume);
+ border-radius:0;background-color:transparent;image-rendering:auto;
 }
-.dialogue-cast [data-sheet="eve"]{--stand:min(184cqh,81vw)}
+.dialogue-cast .dialogue-portrait .dialogue-actor{left:max(var(--axis),var(--stand)*.34);mask-image:linear-gradient(to bottom,#000 0 78%,#000c 85%,transparent 99.8%)}
 .dialogue-stage .dialogue-caption{
  position:absolute;z-index:2;right:max(var(--safe-r),2.1vw);top:max(var(--safe-t),3.2dvh);
  max-width:65%;display:flex;align-items:center;gap:12px;
@@ -273,7 +273,7 @@ body.captain-hud #morning-box.meeting-dialogue[hidden]{display:none}
 #morning-box #event-shortage{font-size:14px;color:#a33626}
 #morning-box #event-shortage:empty{display:none}
 #morning-box .dialogue-plan-scene{display:block;position:relative;overflow:hidden;border-radius:9px;width:100%}
-.dialogue-plan-scene .dialogue-portrait{position:absolute;inset:0;--axis:25%;--stand:220%;filter:drop-shadow(2px 2px 2px #122f3a69)}
+.dialogue-plan-scene .dialogue-portrait{position:absolute;inset:0;--axis:25%;--stand:146%;filter:drop-shadow(2px 2px 2px #122f3a69)}
 .dialogue-plan-scene .dialogue-portrait .dialogue-actor{top:4%}
 #morning-box .plan-card .plan-who{
  z-index:1;align-self:flex-start;background:linear-gradient(#1b96c7,#0775a5);padding:5px 9px;
@@ -312,8 +312,7 @@ body.captain-hud #morning-box.meeting-dialogue[hidden]{display:none}
  .dialogue-stage .dialogue-ribbon:before{width:12px;bottom:-7px}
  .dialogue-stage .dialogue-ribbon:after{border-bottom-right-radius:17px}
  .dialogue-stage .dialogue-ribbon b{font-size:calc(var(--tab-height)*.51)}
- .dialogue-cast .dialogue-portrait{--stand:min(186cqh,216vw)}
- .dialogue-cast [data-sheet="eve"]{--stand:min(182cqh,222vw)}
+ .dialogue-cast .dialogue-portrait{--stand:min(134cqh,146vw)}
  .dialogue-stage .dialogue-caption{top:max(var(--safe-t),13px);right:max(var(--safe-r),12px);padding:7px 10px;gap:8px;max-width:82%}
  .dialogue-stage:is(.dialogue-port,.dialogue-shore,.dialogue-event) .dialogue-caption{right:68px;max-width:calc(100vw - 82px)}
  body.captain-hud :is(#port-panel[data-page="dialogue"] #port-close,#shore-dialogue #shore-talk-close,#morning-box.meeting-dialogue #morning-close){
@@ -359,4 +358,11 @@ body.captain-hud #morning-box.meeting-dialogue[hidden]{display:none}
  #morning-box.meeting-dialogue .dialogue-event-art{top:60%;width:min(22vw,44cqh);border-width:3px}
  #morning-box.meeting-dialogue .event-actions button{min-height:46px;margin:0}
  .dialogue-stage .dialogue-options button:after{right:5px}
+}
+
+/* Preserve the toss above the name ribbon without scaling the whole cast down. */
+.dialogue-cast [data-sheet="captain"] .dialogue-actor{filter:drop-shadow(0 1px 2px #111b25a8)}
+@media(max-height:540px) and (orientation:landscape){
+ .dialogue-cast .dialogue-portrait[data-sheet="captain"]{--stand:min(120cqh,61vw)}
+ .dialogue-cast .dialogue-portrait[data-sheet="captain"] .dialogue-actor{top:max(2.8dvh,var(--safe-t))}
 }

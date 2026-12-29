@@ -56,7 +56,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   </div>
   <aside id="cargo-detail" class="hold-frame">
    <div id="hold-provisions">
-    <table id="stock-list" aria-label="航行储备，点按查看物资"><tbody>${keys.map(k=>'<tr tabindex="0" role="button" data-stock="'+k+'"><td>'+H.icon(k)+labels[k]+'</td><td></td><td></td></tr>').join('')}</tbody></table>
+    <table id="stock-list" aria-label="航行储备，点按查看物资"><tbody>${keys.map(k=>'<tr tabindex="0" role="button" data-stock="'+k+'"><td>'+icon(k,'stock-ink')+labels[k]+'</td><td></td><td></td></tr>').join('')}</tbody></table>
     <button id="hold-bait" title="船长专用，每次抛竿消耗一份">${icon('bait')}<span>船长鱼饵</span><b id="bait-left"></b></button>
    </div>
    <div id="hold-tools">

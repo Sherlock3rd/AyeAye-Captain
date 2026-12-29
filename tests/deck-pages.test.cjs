@@ -2,8 +2,9 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const {editions,render}=require('../build-pages.cjs');
 
-test('Pages reuses all 43 original image files across the two entry points and keeps a self-contained offline build',()=>{
+test('Pages shares 43 illustrations, isolates both meeting atlases and preserves the offline edition',()=>{
  const web={},files={};
+ const meetingFiles=['props','events'].map(key=>fs.readFileSync(path.join(__dirname,'..','assets','illustrations','meeting-'+key+'.webp')));
  for(const [src,target]of Object.entries(editions)){
   const offline=fs.readFileSync(path.join(__dirname,'..',src),'utf8');
   const urls=new Set();
@@ -15,7 +16,7 @@ test('Pages reuses all 43 original image files across the two entry points and k
   });
   const page=web[target];
   assert.doesNotMatch(page,/data:(?:image\/(?:webp|png)|audio\/mpeg);base64,/);
-  assert.equal((offline.match(/data:image\/webp;base64,/g)||[]).length,/index|fte/.test(target)?43:0);
+  assert.equal((offline.match(/data:image\/webp;base64,/g)||[]).length,target==='index.html'?45:target==='fte.html'?43:0);
   for(const url of urls)assert.ok(page.includes(url),url);
  }
  const game=web['index.html'],gallery=web['fte.html'],manual=web['manual.html'];
@@ -26,12 +27,40 @@ test('Pages reuses all 43 original image files across the two entry points and k
  const original=fs.readFileSync(path.join(__dirname,'..','decks.html'),'utf8').replace(/\r\n/g,'\n');
  assert.equal(files[style].toString('utf8'),original.match(/<style>([\s\S]*?)<\/style>/)[1]);
  assert.ok(files[style].includes('#scene-lab')&&files[style].includes('#dive-hud'));
- assert.equal(suffix('.webp').length,43);assert.equal(suffix('.mp3').length,18);
+ assert.equal(suffix('.webp').length,45);assert.equal(suffix('.mp3').length,18);
  assert.ok(game.includes('window.DeckCrewCheer="media/'));
  assert.ok(game.includes('window.DeckNavalFoley="media/'));
- for(const key of suffix('.webp'))assert.ok(game.includes(key)&&gallery.includes(key));
+ const gameOnly=suffix('.webp').filter(key=>!gallery.includes(key));
+ assert.equal(gameOnly.length,2);
+ for(const atlas of meetingFiles)assert.equal(gameOnly.filter(key=>atlas.equals(files[key])).length,1);
+ for(const key of suffix('.webp'))assert.ok(game.includes(key),key);
  for(const key of suffix('.mp3'))assert.ok(game.includes(key)&&!gallery.includes(key));
  assert.ok(Buffer.byteLength(game)<2500000&&Buffer.byteLength(gallery)<50000);
+ const atlas=original.match(/window\.DeckIconPaintings=(\{[^\n]+\});/);
+ assert.ok(atlas&&!game.includes('window.DeckIconPaintings='));
+ const bytes=Buffer.from(atlas[0]);
+ const js=suffix('.js').find(url=>files[url].equals(bytes));
+ assert.ok(js,'Pages must load the exact standalone icon data');
+ const tag='<script src="'+js+'"></script>';
+ assert.equal(game.split(tag).length,2);
+ assert.ok(game.indexOf(tag)<game.indexOf('window.DeckIcons='));
+ assert.ok(!gallery.includes(js)&&!manual.includes(js));
+ const paintings=JSON.parse(atlas[1]);
+ const iconDir=path.join(__dirname,'..','assets','icons');
+ const names=fs.readdirSync(iconDir).filter(name=>name.endsWith('.webp')).sort();
+ assert.ok(names.length>0);
+ assert.deepEqual(Object.keys(paintings).sort(),names.map(name=>name.slice(0,-5)).sort());
+ for(const name of names){
+  const data=Buffer.from(paintings[name.slice(0,-5)],'base64');
+  assert.ok(fs.readFileSync(path.join(iconDir,name)).equals(data),name);
+ }
+ const engine=fs.readFileSync(path.join(__dirname,'../vendor/three.min.js'),'utf8').replace(/\r\n/g,'\n');
+ const engineUrl=suffix('.js').find(f=>files[f].equals(Buffer.from(engine)));
+ assert.ok(engineUrl&&original.includes(engine)&&!game.includes(engine));
+ const engineTag='<script src="'+engineUrl+'"></script>';
+ assert.equal(game.split(engineTag).length,2);
+ assert.ok(game.indexOf(engineTag)<game.indexOf(tag));
+ assert.deepEqual(suffix('.js').sort(),[engineUrl,js].sort());
  const first=game.match(/data-faces="([^"]+)"/)[1].split(' ');
  const cast=JSON.parse(game.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
  assert.deepEqual(first,[cast.captain,cast.helm]);

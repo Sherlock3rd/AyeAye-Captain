@@ -1,4 +1,5 @@
-/* Original 32px cargo sprites. A single integer grid keeps stacks, shop
+/* Fallback for future goods without a commission yet. The main artwork uses DeckIcons.
+   Original 32px cargo sprites. A single integer grid keeps stacks, shop
    signs and the small provision counters crisp at every UI scale. */
 window.DeckCargoArt=(()=>{
 'use strict';
@@ -443,6 +444,7 @@ function paint(shape,tone,id){
  return canvas.toDataURL();
 }
 function src(id){
+ if(DeckIcons.has(id))return DeckIcons.src(id);
  if(!cache.has(id)){
   const g=DeckGoods.get(id);
   const [shape,tone]=g?[g.shape,g.tone]:equipment[id].split('.');
@@ -450,6 +452,6 @@ function src(id){
  }
  return cache.get(id);
 }
-const icon=(id,cls='')=>'<img class="cargo-pixel '+cls+'" src="'+src(id)+'" draggable="false" alt="">';
+const icon=(id,cls='')=>DeckIcons.has(id)?DeckIcons.icon(id,cls):'<img class="cargo-pixel '+cls+'" src="'+src(id)+'" draggable="false" alt="">';
 return {icon,src};
 })();

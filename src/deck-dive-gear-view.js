@@ -1,16 +1,8 @@
-/* Both counters use the same six original pixel emblems and price book. */
+/* Both counters use the same six painted equipment emblems and price book. */
 window.DeckDiveGearView=(()=>{
 'use strict';
 const G=DeckDiveGear;
-const inks={
- tank:'<path fill="#774031" d="M12 3h8v5h3v20H9V8h3z"/><path fill="#429a9b" d="M11 9h10v17H11z"/><path fill="#97e8d4" d="M12 10h3v15h-3z"/><path fill="#efa352" d="M10 9h12v3H10zm0 12h12v3H10zm4-16h4v4h-4z"/><path fill="#ffde90" d="M10 2h12v3H10zm0 7h6v2h-6zm0 12h6v2h-6z"/>',
- valve:'<path fill="#9e6535" d="M13 3h6v6h-6zM4 22h24v6H4z"/><circle fill="#e89945" cx="16" cy="15" r="11"/><circle fill="#ffe098" cx="16" cy="14" r="9"/><circle fill="#224457" cx="16" cy="14" r="7"/><path fill="#93e6de" d="M11 10h2v3h-2zm4-2h2v3h-2zm4 2h2v3h-2z"/><path fill="#ff7552" d="M14 17l7-6-4 7z"/><path fill="#fdd676" d="M9 2h14v3H9zM4 23h3v4H4zm21 0h3v4h-3z"/>',
- fins:'<g transform="rotate(19 16 16)"><path fill="#196579" d="M6 3h8v9l2 15H4l2-15zm12 0h8v9l2 15H16l2-15z"/><path fill="#f2ad56" d="M6 4h8v9H6zm12 0h8v9h-8z"/><path fill="#293544" d="M8 5h4v5H8zm12 0h4v5h-4z"/><path fill="#59c9bc" d="M7 14h6l2 11H5zm12 0h6l2 11H17z"/><path fill="#aeedd5" d="M9 14h2v10H9zm12 0h2v10h-2z"/></g>',
- knife:'<path fill="#713d2e" d="M3 25l11-11 5 5L8 30z"/><path fill="#ee8332" d="M4 25l9-9 3 3-9 9z"/><path fill="#78aeb6" d="M12 14L28 2v7l-10 11z"/><path fill="#caece6" d="M15 16L28 2v6L18 19z"/><path fill="#fff9d2" d="M17 18L28 5v3L18 19z"/><path fill="#ffd36a" d="M8 13l3-3 11 11-3 3zM3 25l5 5-3 1-4-4z"/>',
- pick:'<path fill="#774130" d="M3 26L23 5l5 5L7 30z"/><path fill="#e6964a" d="M3 26L23 5l2 2L5 28z"/><path fill="#7492a6" d="M4 4l10-1 9 5 6 9-1 11-5-11-8-8z"/><path fill="#e0f2df" d="M4 4l10-1 9 5 6 9-1 11-2-10-5-8-8-4z"/><path fill="#ffce70" d="M14 11l7-7 6 6-7 7z"/><path fill="#925432" d="M18 10l3-3 3 3-3 3z"/>',
- net:'<path fill="#975636" d="M3 26l13-13 4 4L7 30z"/><path fill="#ecaa53" d="M3 26l13-13 2 2L5 28z"/><path fill="#2e797e" d="M10 10l7-7 11 4v9l-8 11-6-5z"/><path fill="none" stroke-width="1.4" stroke="#95dbca" d="M11 11l12 11m-7-15 10 11M16 23l11-13M14 18L24 6"/><circle fill="none" stroke="#ffd577" stroke-width="3" cx="19" cy="11" r="9"/>'
-};
-const image=id=>'<svg class="dive-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+inks[id]+'</svg>';
+const image=id=>DeckIcons.icon(id,'dive-art');
 function dialog(id,title){
  const el=document.createElement('dialog');el.id=id;el.className='dive-dialog';el.setAttribute('aria-labelledby',id+'-name');
  el.innerHTML='<div class="kit-heading"><div><small></small><h2 id="'+id+'-name">'+title+'</h2></div><strong></strong><button class="kit-close" aria-label="关闭">×</button></div><div class="kit-body"></div><footer></footer>';

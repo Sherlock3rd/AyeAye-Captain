@@ -5,39 +5,39 @@ window.DeckSceneLab=(()=>{
 'use strict';
 const A=DeckPassage,query=new URLSearchParams(location.search);
 const scenario=query.has('sandbox')?query.get('scene'):'';
-const preview=query.has('sandbox')&&(['kraken','encounter','dive','fishery'].some(k=>query.has(k))||!!scenario);
+const preview=query.has('sandbox')&&(['kraken','encounter','dive','hudKraken'].some(k=>query.has(k))||!!scenario);
 const $=id=>document.getElementById(id);
 const sections=[
  ['航道与委托',[
   ['office','委托所接单','查看本港工作','hudBoard'],
-  ['chart','航图选路','起航前选定目标','hudLog'],
+  ['chart','航图选路','起航前选定目标','hudMap'],
   ['route','航段试航','驶向下一座岛','hudShip'],
   ['delivery','到港交付','结算已完成委托','gold']
  ]],
  ['探索与采集',[
-  ['wreck','沉船搜舱','游进残骸，靠近箱柜搜寻','watch'],
-  ['ruin','遗迹解谜','游到石台，按石刻破解机关','ring'],
-  ['outfit','下潜整备','选择副手与两套装备','hudCrew'],
+  ['wreck','沉船搜舱','游进残骸，靠近箱柜搜寻','hudWreck'],
+  ['ruin','遗迹解谜','游到石台，按石刻破解机关','hudRuin'],
+  ['outfit','下潜整备','选择副手与两套装备','fins'],
   ['harvest','潜水采集','靠近贝床自动采集','pearl'],
-  ['trench','夜光海沟','深潜、洋流与气泡补氧','jade'],
-  ['outfitter','潜水装备铺','集市买卖与库存','gold'],
-  ['fish','渔场钓鱼','跃鱼和船员垂钓','raw'],
-  ['dive-skeleton','骷髅近战','近身挥刀，也能冲刺闪避','ammo'],
+  ['trench','夜光海沟','深潜、洋流与气泡补氧','tank'],
+  ['outfitter','潜水装备铺','集市买卖与库存','hudMarket'],
+  ['fish','渔场钓鱼','跃鱼和船员垂钓','hudFish'],
+  ['dive-skeleton','骷髅近战','近身挥刀，也能冲刺闪避','hudBlades'],
   ['rescue','水下遇险','受击失氧、打捞救治','kit'],
-  ['shark','鲨鱼突袭','侧移或冲刺闪避','ruby'],
-  ['breath','屏息告急','预留返程氧气或等待救援','kit'],
-  ['ladder','返船演出','上浮、抓梯和登船','hudCrew'],
+  ['shark','鲨鱼突袭','侧移或冲刺闪避','hudShark'],
+  ['breath','屏息告急','预留返程氧气或等待救援','valve'],
+  ['ladder','返船演出','上浮、抓梯和登船','hudLaunch'],
   ['strait','经过海峡','沿双灯自动通过','hudBeacon']
  ]],
  ['海战与海况',[
-  ['encounter','首次遇敌','瞭望警报与交战教学','ammo'],
+  ['encounter','首次遇敌','瞭望警报与交战教学','hudSpy'],
   ['ram','撞角冲锋','转舵、接敌和冲撞','hudShip'],
-  ['board','接舷战','登船与防御','hudCrew'],
-  ['battle','火炮与抢修','检验敌船损管','timber'],
-  ['skeleton','骷髅船突袭','破浪出水，击沉敌船','ammo'],
-  ['shoal','丧钟海域','三艘骷髅船破浪围攻','ammo'],
+  ['board','接舷战','登船与防御','hudBlades'],
+  ['battle','火炮与抢修','检验敌船损管','hudCannon'],
+  ['skeleton','骷髅船突袭','破浪出水，击沉敌船','hudWreck'],
+  ['shoal','丧钟海域','三艘骷髅船破浪围攻','bell'],
   ['kraken','克拉肯','六条触腕围攻','shrimp'],
-  ['current','漩涡海流','航道边界的阻挡','hudLog']
+  ['current','漩涡海流','航道边界的阻挡','hudCurrent']
  ]]
 ];
 const cards=new Map(sections.flatMap(s=>s[1]).map(a=>[a[0],a]));
@@ -60,6 +60,9 @@ function exercise(e,from,key,id){
  }
  const kind=['shark','dive-skeleton','rescue','breath','ladder','outfit','trench'].includes(key)?'harvest':key;
  const type=['wreck','ruin','harvest','fish','strait'].includes(kind);
+ // A saved point can identify the route without turning a sailing or
+ // combat rehearsal into a dive at that point.
+ if(!type&&!['office','delivery','chart'].includes(key))return {e,from};
  const chosen=e.sites.find(p=>p.id===id&&(!type||p.kind===kind));
  if(chosen||!type)return {e,from,site:chosen};
  for(const leg of [e,...adjacent(from),...A.links]){

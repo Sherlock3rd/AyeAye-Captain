@@ -1,0 +1,1113 @@
+/* Sea ink. The action components own layout, projection, focus and state.
+   The inline cuts are original drawings. No font or network requests. */
+:root{
+  --fleet-pine:#2c4041;
+  --fleet-cove:#172426;
+  --fleet-seam:#596f6c;
+  --fleet-line:#b8a68452;
+  --fleet-metal:#b29974;
+  --fleet-glint:#ebcc95;
+  --fleet-ivory:#fff1db;
+  --fleet-text:#ede8d9;
+  --fleet-faint:#c0cdc5;
+  --fleet-aqua:#ade1cf;
+  --fleet-warn:#feb292;
+  --fleet-ink:#312e2b;
+  --fleet-title:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --fleet-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 186 186' width='186' height='186'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.29 .65' numOctaves='2' stitchTiles='stitch' seed='37'/%3E%3CfeColorMatrix values='1.3 0 0 0 -.15 1.1 0 0 0 -.05 1 0 0 0 .03 0 0 0 0 .038'/%3E%3C/filter%3E%3Cpath fill='%23999' filter='url(%23n)' d='M0 0h186v186H0z'/%3E%3Cg stroke='%23392f1b' stroke-width='.47' fill='none' opacity='.13'%3E%3Cpath d='m17 120 13-2m75 33q8 1 12-2m-6-117 7-1m-96 10 3 1m118 23 6 1m-76-45 4 1m4 32q5 1 11-1m-34 33-4 1m22 18 7 1m34-27 7-2M15 79l5 1M28 156h5M43 11h7'/%3E%3C/g%3E%3C/svg%3E");
+  --fleet-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' %3E%3Cpath fill='%23b94330' d='M3 4 16 2 35 3 37 7 36 9 38 33 35 37 8 38 3 36 4 31 2 20 4 19 2 12Z'/%3E%3Cpath d='M6 6 34 5 35 19 34 34 7 35 6 25 7 19Z' fill='none' stroke='%23e8b990' stroke-width='1.3'/%3E%3Cg fill='none' stroke='%23ffe0aa' stroke-linecap='round'%3E%3Ccircle cx='20' cy='12' r='2.6' stroke-width='2'/%3E%3Cpath d='M20 15v15m-6-12 12-1M10 23q2 5 10 7 8-2 10-7m-19 3-1-4 4 1m12 0 4-1-1 4' stroke-width='2.2'/%3E%3C/g%3E%3Cpath d='M1 9h3m27-4h4M6 27l-4 1m25 3h6m-7 5 4-1m-9 5 3-4m8-25-7 1m-16 2h3m5 9h5' stroke='%23302521' stroke-width='.7' opacity='.65'/%3E%3C/svg%3E");
+  --fleet-brush:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 342 76' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='ink'%3E%3Cstop stop-color='%2320282b'/%3E%3Cstop offset='.65' stop-color='%2327393b'/%3E%3Cstop offset='1' stop-color='%23182224'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%23212525' opacity='.65' d='M9 2 293 0 272 3 340 3 329 9 302 10 331 19 333 48 306 67 339 69 276 74 231 73 135 76 99 74 6 75 16 69 0 64 5 15 1 8Z'/%3E%3Cpath fill='url(%23ink)' d='M1 4 99 3 96 5 310 2 337 5 320 7 341 10 323 12 333 26 322 31 329 32 339 39 321 40 335 47 327 56 341 60 315 62 335 67 322 68 340 69 319 71 145 72 149 70 12 74 1 72 7 67 3 23 0 17Z'/%3E%3Cpath fill='%23caae73' d='M10 9 247 7 307 8 275 9 18 10ZM9 65 169 64 320 66 295 67 98 65 32 67Z'/%3E%3Cpath fill='%23cab588' opacity='.44' d='M302 13 340 10 319 14ZM12 14 145 11 60 13ZM2 58 48 59 3 60ZM271 63 338 57 316 61Z'/%3E%3Cpath stroke='%23cea675' opacity='.52' stroke-width='.6' fill='none' d='M283 57C292 51 294 39 306 40Q316 41 314 47C303 41 294 63 326 51M291 57Q307 43 304 50T325 55M300 38Q319 36 318 48M307 34q6-5 15 3M319 28q2 4 8 4M289 54l-8 4'/%3E%3C/svg%3E");
+  --fleet-surf:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 126' %3E%3Cdefs%3E%3ClinearGradient id='fog'%3E%3Cstop stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.14' stop-color='%23fff' stop-opacity='.65'/%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='.85' stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='fogged'%3E%3Cpath fill='url(%23fog)' d='M0 0h560v126H0z'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23fogged)' fill='none' stroke-linecap='round'%3E%3Cpath fill='%23182629' fill-opacity='.5' d='M0 84C102 107 97 21 204 54Q253 85 280 60C325 21 355 9 392 21Q428 34 411 55Q425 43 399 48C371 51 366 77 398 80C470 93 465 23 560 53V126H0Z'/%3E%3Cg stroke='%2386a6a0' stroke-width='1' stroke-opacity='.45'%3E%3Cpath d='M0 82C97 103 109 20 195 54C235 71 238 95 307 40C347 9 391 15 406 33Q418 45 412 52M0 86C98 111 119 26 188 54M35 91C124 79 118 47 174 55C203 59 251 114 316 54Q369 6 402 40M65 87C157 40 156 59 213 82S280 106 335 56C374 20 406 39 392 47M136 62C182 51 206 103 263 100M119 70C153 53 180 74 211 87M149 67C205 73 228 139 319 91Q336 83 355 60C377 31 408 47 394 48M98 80C162 39 201 121 273 119M63 88C136 64 146 72 194 102M263 97C338 73 333 35 380 35M287 94C353 58 333 40 389 33M320 79C354 55 354 35 381 37'/%3E%3Cpath d='M346 85C388 39 389 47 395 46Q388 43 379 48Q347 74 374 90S431 113 484 76Q514 54 553 55M298 114Q360 93 366 62Q375 45 396 47M356 54Q371 40 385 42M365 83Q356 72 369 60M453 82C477 72 489 49 550 54M373 57Q350 97 416 103C474 108 491 58 535 60M371 62C364 81 388 95 426 93Q458 92 487 70M375 77C408 102 455 85 474 72M464 89Q499 53 528 57M340 82Q314 111 280 108M296 115Q316 112 346 86M245 113Q206 97 188 90'/%3E%3C/g%3E%3Cg stroke='%23abc5bd' stroke-width='.58' stroke-opacity='.55'%3E%3Cpath d='M11 96C95 108 120 62 156 73M56 99Q94 81 130 81Q164 80 206 114M116 79Q136 75 164 92M23 104Q121 80 138 88M153 89Q195 102 205 120M266 92Q296 88 319 64M282 90Q318 65 327 56M249 104Q300 101 330 76M278 112Q301 109 311 102M284 117Q316 118 344 93M340 100Q355 85 370 101Q425 127 485 92M349 93Q370 86 374 101M376 104Q439 122 484 86Q514 61 550 66M369 100Q410 123 445 110M418 120Q472 109 509 88M480 101Q517 82 551 84M499 96Q531 85 557 90'/%3E%3C/g%3E%3Cpath fill='%23adb8a7' opacity='.34' d='M10 104Q55 105 85 83C103 68 120 54 149 49L136 56C166 47 172 49 192 52L184 49L204 59Q188 56 178 54L191 61Q169 52 149 55C119 57 83 110 10 104ZM222 72C262 75 274 61 305 36L299 37L313 29L307 34Q328 14 346 15L336 18Q365 10 379 20L368 13Q393 11 405 29L401 20Q420 28 419 48Q418 51 418 52Q416 44 406 42L411 50C387 35 373 49 369 55Q376 40 395 38L381 33L396 35Q368 20 337 34Q341 30 348 27Q325 34 315 47L317 43C286 63 257 87 222 72ZM383 77Q426 94 472 65Q498 49 519 47L499 55Q523 44 541 51Q523 49 507 56L522 54Q502 58 482 67L487 62Q430 107 383 77Z'/%3E%3Cg stroke='%23bc9f70' stroke-opacity='.73' stroke-width='.77'%3E%3Cpath d='M6 90C90 99 106 47 156 45Q185 39 222 64C261 88 290 50 315 32Q345 8 380 16C409 21 424 47 413 57Q416 46 400 46C369 45 361 79 402 81C476 93 477 31 554 50'/%3E%3Cpath d='M66 95C155 40 173 80 231 100Q272 116 323 81M319 50Q343 25 378 28M345 89Q346 76 371 54M367 94Q391 113 425 109M471 75Q505 58 522 63M126 46Q146 36 164 39M155 49Q180 46 198 60'/%3E%3C/g%3E%3Cg fill='%23d6c39a' opacity='.55'%3E%3Ccircle cx='331' cy='13' r='1.55'/%3E%3Ccircle cx='347' cy='10' r='1.2'/%3E%3Ccircle cx='400' cy='12' r='1.35'/%3E%3Ccircle cx='310' cy='18' r='.75'/%3E%3Ccircle cx='159' cy='32' r='1.1'/%3E%3Ccircle cx='204' cy='48' r='1.25'/%3E%3Ccircle cx='442' cy='71' r='1.25'/%3E%3Cpath d='M371 13Q372 7 385 9ZM414 15Q423 17 420 26ZM308 23Q301 29 298 28ZM93 57Q100 49 108 51ZM493 45Q493 44 506 40Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --fleet-brig:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 323 178' %3E%3Cg stroke='%23453725' fill='none' stroke-linejoin='round'%3E%3Cg stroke-width='.65'%3E%3Cpath d='M20 146Q48 138 100 144T159 145Q181 143 207 145Q268 150 312 145M42 151Q74 147 107 153T181 153Q214 147 239 150T288 151M2 158Q41 155 117 162L144 161M106 167Q164 165 186 169M197 160Q235 155 289 159'/%3E%3Cpath d='M9 128Q62 130 81 126M21 132Q42 128 68 132M249 126H321M267 130H310M75 119 40 107M43 108 36 105M82 120 51 110M46 108 93 73 105 49M61 109 101 57M61 109Q67 98 97 86M48 115 103 75 157 18 213 56 240 118M109 52 158 30 207 75M101 68 161 44 213 70M158 44 109 83M158 37 208 108M163 80 188 127M103 45 83 124M124 63 104 36 139 84M101 71 131 114M104 86 109 119M99 80 96 124M102 59 84 119M160 22 208 82M160 41 232 117M207 57 251 96M209 67 241 95M202 84 188 120M217 88 228 128M230 92 235 122M189 71 167 128M186 64 125 100'/%3E%3Cpath d='M156 20 157 139M163 44 172 128M160 46 178 117M161 55 183 118M164 78 168 116M104 35 102 122M111 80 120 121M114 88 125 120M213 44 211 123M216 66 225 117M217 80 233 116M206 65 197 122M204 71 190 119'/%3E%3Cpath d='M158 32Q147 26 133 32Q147 26 136 25L159 25M199 45Q204 47 211 46M199 44 212 44M88 45Q97 43 105 43'/%3E%3C/g%3E%3Cpath stroke-width='2.2' d='M158 17V128M105 40 103 123M212 43 210 128M35 102 92 123'/%3E%3Cpath fill='%234d3e28' d='M58 110 84 114 84 118Q151 135 222 114L226 109 248 106 242 133 225 141 103 143Q82 137 73 122Z'/%3E%3Cpath d='M82 119Q158 140 243 116M84 123Q165 143 239 120M96 135Q164 149 232 131' stroke='%23f7eed9' stroke-width='1.5'/%3E%3Cpath d='M110 132 113 135M122 134 126 137M141 135 145 139M167 135 170 138M178 134 181 137M196 132 199 136M214 130 217 132M227 126 229 129' stroke='%23e9ddbf' stroke-width='3'/%3E%3Cg fill='%23715a3d' fill-opacity='.26' stroke-width='1.35'%3E%3Cpath d='M49 106Q63 98 96 72Q76 95 83 111Q75 108 49 106Z'/%3E%3Cpath d='M65 106Q90 85 94 84L86 113Q80 111 65 106Z'/%3E%3Cpath d='M76 79Q104 74 123 77Q117 102 125 116Q106 103 76 113Q63 91 76 79Z'/%3E%3Cpath d='M84 56Q102 58 114 55Q112 64 115 75Q103 68 78 75Q75 64 84 56Z'/%3E%3Cpath d='M125 86Q157 80 191 83Q182 103 190 123Q159 111 128 121Q112 104 125 86Z'/%3E%3Cpath d='M130 55Q149 56 178 52Q174 69 182 81Q161 75 129 81Q116 70 130 55Z'/%3E%3Cpath d='M142 36Q158 34 171 35Q166 41 172 50Q161 47 134 52Q132 43 142 36Z'/%3E%3Cpath d='M193 75Q210 72 232 74Q225 83 234 94Q210 89 193 96Q184 88 193 75Z'/%3E%3Cpath d='M197 57Q207 56 222 56L225 70Q213 66 197 71Q193 63 197 57Z'/%3E%3Cpath d='M215 97Q236 94 250 86Q247 108 253 114Q233 111 215 117Z'/%3E%3C/g%3E%3Cg stroke-width='.77'%3E%3Cpath d='M71 80 126 76M78 55 121 54M119 85 197 82M123 54 186 52M134 36 178 34M186 75 238 72M193 56 229 55M74 89Q74 105 80 111M79 86Q77 103 85 110M116 84 120 111M92 108Q117 103 123 116M122 90Q114 110 135 119M134 89Q127 106 142 117M142 89Q136 108 152 118M160 115Q175 115 186 120M185 85Q179 102 185 119M160 56Q149 70 159 75M174 55Q168 70 178 79M133 57Q127 71 135 78M145 57Q137 66 146 78M196 75 201 94M209 75 212 91M226 76 229 92M207 88 231 92'/%3E%3C/g%3E%3Cpath d='M93 45Q104 36 117 41M120 29Q130 22 146 24M263 62Q270 56 274 58Q274 55 280 53M253 70Q259 66 264 67M54 68Q60 63 65 65'/%3E%3C/g%3E%3C/svg%3E");
+  --fleet-waves:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 86' width='86' height='86'%3E%3Cg fill='none' stroke='%239cb3a7' stroke-width='.56' stroke-opacity='.095'%3E%3Cpath d='M0 8Q27 15 43 8T86 8M0 12Q27 19 43 12T86 12M0 18Q27 25 43 18T86 18M0 23Q27 28 43 23T86 23M0 29Q27 33 43 29T86 29M0 35Q27 39 43 35T86 35M0 48Q27 45 43 48T86 48M0 55Q27 51 43 55T86 55M0 64Q27 59 43 64T86 64M0 70Q27 64 43 70T86 70M0 77Q27 70 43 77T86 77M0 81Q27 74 43 81T86 81'/%3E%3C/g%3E%3C/svg%3E");
+  --fleet-flourish:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 156 14' %3E%3Cg fill='%239c7a4c'%3E%3Cpath d='M0 7 53 6.5 57 7 53 7.5ZM156 7 103 6.5 99 7 103 7.5Z'/%3E%3Cpath d='M78 1 84 7 78 13 72 7ZM59 7l5-2 5 2-5 2Zm38 0-5-2-5 2 5 2Z' fill='none' stroke='%239a794e' stroke-width='.9'/%3E%3Cpath d='M78 4 81 7 78 10 75 7Z' fill='%23ad492f'/%3E%3C/g%3E%3C/svg%3E");
+  --fleet-rose:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 240' %3E%3Cg transform='translate(148,120) rotate(18)'%3E%3Cg stroke='%235d482b' fill='none'%3E%3Ccircle r='76' stroke-width='1.4'/%3E%3Ccircle r='83' stroke-width='6' stroke-dasharray='.7 3.66'/%3E%3Ccircle r='88' stroke-width='1'/%3E%3Ccircle r='94' stroke-width='1'/%3E%3Cpath stroke-width='.85' d='M-118 0h236M0-118v236M-103-103 103 103M-103 103 103-103'/%3E%3Cpath d='M-124-54 124 54M-124 54 124-54M-54 124 54-124M54 124-54-124' stroke-width='.45'/%3E%3C/g%3E%3Cg transform='rotate(0)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Cg transform='rotate(45)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Cg transform='rotate(90)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Cg transform='rotate(135)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Cg transform='rotate(225)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Cg transform='rotate(270)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Cg transform='rotate(315)'%3E%3Cpath fill='none' stroke='%2367492c' stroke-width='.75' d='M0 -96 9 -10 0 -2 -9 -10Z'/%3E%3Cpath fill='%23463520' d='M0 -96 9 -10 0 -2Z'/%3E%3Cpath fill='%23653415' d='M-2 -98 0 -103 2 -98Z'/%3E%3C/g%3E%3Ccircle r='9' fill='%23785131'/%3E%3Ccircle r='5' fill='%23c9b688'/%3E%3C/g%3E%3C/svg%3E");
+  --fleet-corner-right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' %3E%3Cg transform='translate(34,0) scale(-1,1)'%3E%3Cg stroke='%23917349' stroke-width='1' fill='none'%3E%3Cpath d='M1 33V1H33M1 21q6 0 6-6V7h8q6 0 6-6M18 1L1 18'/%3E%3Cpath fill='%23a57747' d='M9 1L1 9V1Z'/%3E%3Cpath d='M15 9l3 3-6 6-3-3z'/%3E%3Cpath d='M7 18q0 9-6 9M18 7q9 0 9-6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --fleet-foot-left:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' %3E%3Cg transform='translate(0,34) scale(1,-1)'%3E%3Cg stroke='%23917349' stroke-width='1' fill='none'%3E%3Cpath d='M1 33V1H33M1 21q6 0 6-6V7h8q6 0 6-6M18 1L1 18'/%3E%3Cpath fill='%23a57747' d='M9 1L1 9V1Z'/%3E%3Cpath d='M15 9l3 3-6 6-3-3z'/%3E%3Cpath d='M7 18q0 9-6 9M18 7q9 0 9-6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --fleet-foot-right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' %3E%3Cg transform='translate(34,34) rotate(180)'%3E%3Cg stroke='%23917349' stroke-width='1' fill='none'%3E%3Cpath d='M1 33V1H33M1 21q6 0 6-6V7h8q6 0 6-6M18 1L1 18'/%3E%3Cpath fill='%23a57747' d='M9 1L1 9V1Z'/%3E%3Cpath d='M15 9l3 3-6 6-3-3z'/%3E%3Cpath d='M7 18q0 9-6 9M18 7q9 0 9-6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --fleet-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' %3E%3Cpath fill='%23e1c191' d='M11.9 0Q13.4 10.3 24 12Q13.4 13.5 12 24Q10.7 13.4 0 12Q10.7 10.6 11.9 0Z'/%3E%3Cpath stroke='%23b8894c' stroke-width='1' fill='none' d='M12 4 20 12 12 20 4 12Z'/%3E%3Ccircle r='2.4' cx='12' cy='12' fill='%23a44430'/%3E%3C/svg%3E");
+  --fleet-flame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 142 186' %3E%3Cg opacity='.65'%3E%3Cg fill='%23709b90' fill-opacity='.19'%3E%3Cpath d='M140 26Q96 67 44 46Q27 38 35 26C30 27 23 38 30 51C12 42 -1 59 4 76Q2 52 24 56C35 58 73 79 102 61C70 85 49 58 28 68C14 76 20 99 36 92Q10 105 4 123Q22 102 39 113Q16 137 31 146C34 122 73 108 109 112C79 110 48 134 66 160Q58 124 142 124Z'/%3E%3Cpath d='M142 9Q130 22 108 19C84 13 73 31 80 38C72 22 108 33 92 42Q130 53 142 9Z'/%3E%3Cpath d='M141 132C110 152 75 122 67 176Q74 143 111 154T116 181L142 177Z'/%3E%3C/g%3E%3Cg stroke-linecap='round' stroke-width='.9' fill='none' stroke='%237eaaa0' opacity='.46'%3E%3Cpath d='M142 86Q129 71 111 91C87 117 46 82 31 108Q37 93 67 96C93 103 119 76 100 76C85 76 91 92 74 90C92 83 84 72 104 66Q121 64 119 81Q133 66 140 71'/%3E%3Cpath d='M142 60Q121 47 95 66Q59 95 42 79C34 72 27 86 36 87Q54 93 69 90Q25 95 26 112'/%3E%3Cpath d='M142 98Q132 89 120 104C97 130 44 87 28 133Q26 125 45 114'/%3E%3Cpath d='M40 30C23 51 73 63 97 52Q113 47 110 41Q109 34 103 38Q107 32 116 35Q127 36 142 19'/%3E%3Cpath d='M20 57Q44 77 91 64M16 58C7 61 5 72 13 74S11 69 19 70M125 144Q78 144 79 170Q91 153 109 163M78 105Q112 118 128 100M133 12Q117 19 107 13'/%3E%3C/g%3E%3Cg stroke='%23dcb575' stroke-linecap='round' stroke-width='.75' fill='none' opacity='.72'%3E%3Cpath d='M139 40C117 30 94 78 48 57C2 33 38 4 48 21Q50 25 44 27M91 105Q62 99 54 127Q44 146 34 138M142 115Q113 133 101 125Q65 108 56 147M10 95Q9 91 14 91M16 96Q19 88 27 89M109 158Q117 155 128 162'/%3E%3Cpath d='M116 68Q138 46 142 49M27 60Q44 65 53 71M78 98Q50 86 35 105'/%3E%3C/g%3E%3Cg fill='%23e5bd7c'%3E%3Ccircle cx='25' cy='18' r='1.7'/%3E%3Ccircle cx='15' cy='32' r='1'/%3E%3Ccircle cx='9' cy='28' r='.7'/%3E%3Ccircle cx='52' cy='142' r='1.3'/%3E%3Ccircle cx='48' cy='150' r='.8'/%3E%3Ccircle cx='50' cy='157' r='2'/%3E%3Ccircle cx='89' cy='73' r='1.3'/%3E%3Ccircle cx='123' cy='49' r='1.8'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --fleet-hull:var(--fleet-grain),radial-gradient(ellipse 75% 92% at 5% 0%,#4661614a,transparent),linear-gradient(115deg,#253839,#1d2b2e 62%,#1c2427);
+  --fleet-lacquer:linear-gradient(115deg,#273b3ef7 2%,#1c292cf5 76%,#172325f7);
+  --fleet-frame:inset 0 0 0 2px #112426b0,inset 0 0 0 3px #b59a705b,0 5px 18px #10181952;
+  --fleet-sill:inset 0 1px 0 #f7d39624,0 2px 3px #10161840;
+  --fleet-pool:linear-gradient(150deg,#223335,#19282b);
+  --fleet-recess:inset 0 1px 3px #14202270;
+  --fleet-button:linear-gradient(160deg,#385255,#2c4145);
+  --fleet-hover:linear-gradient(118deg,#526c69,#3d5658);
+  --fleet-cinnabar:var(--fleet-grain),linear-gradient(103deg,#af5036,#944033 64%,#823226);
+  --fleet-active:inset 0 0 0 2px #622e2640,inset 0 0 0 3px #f0d7b15e,0 1px 3px #1215164b;
+  --fleet-risk:linear-gradient(161deg,#803e35,#66322a);
+  --fleet-mint:linear-gradient(115deg,#3b6260,#304b4e 74%,#2b4246);
+  --fleet-paper:var(--fleet-grain),radial-gradient(ellipse 95% 85% at 9% 5%,#fff7e2a8,transparent 74%),linear-gradient(103deg,#e0d2b6,#ecdfc4 37%,#deccad);
+  --fleet-ivory-key:linear-gradient(166deg,#faebcd,#e1ccaa);
+  --fleet-masthead:var(--fleet-surf) right 10% center / auto 113% no-repeat,
+    var(--fleet-flame) right 0 center / auto 178% no-repeat,
+    linear-gradient(109deg,#334d4c,#223436 44%,#1b292d 69%,#20373b);
+}
+
+/* The seal, ink and fine cut corners are common to the whole dialogue
+   family. Full-page story paintings keep their own color and framing. */
+body.captain-hud dialog#fte-briefing:not([data-chart])::backdrop{
+  background:#1a282c58;backdrop-filter:blur(6px) saturate(.68);
+  -webkit-backdrop-filter:blur(6px) saturate(.68);
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-scenery:empty{
+  background:radial-gradient(ellipse at 38% 40%,transparent 20%,#14202a40 100%);
+}
+.dialogue-stage.dialogue-port .dialogue-scenery::after,
+.dialogue-stage.dialogue-shore .dialogue-scenery::after{
+  background:linear-gradient(80deg,#141c22a6,transparent 55%),linear-gradient(0deg,#10191eba,transparent 50%,#1c1f243b);
+}
+body.captain-hud :is(#fte-briefing,#fte-cg,#shore-dialogue,#port-panel[data-page="dialogue"]) .dialogue-stage{
+  --ink:var(--fleet-ink);--gold:#8d3f34;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-sheet{
+  border-color:#57432e;border-radius:3px;
+  background:var(--fleet-paper);
+  box-shadow:inset 0 0 0 2px #fbefcf90,inset 0 0 23px #77512829,0 0 0 1px #c9ae80,0 5px 22px #14181965;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-sheet::before{
+  inset:clamp(6px,.64vw,11px);
+  --corner:clamp(16px,2.3vw,36px);
+  border:1px solid #8c764d75;border-radius:1px;
+  box-shadow:none;
+  background:var(--fleet-corner-right) top right/var(--corner) auto no-repeat,
+    var(--fleet-foot-left) bottom left/var(--corner) auto no-repeat,
+    var(--fleet-foot-right) bottom right/var(--corner) auto no-repeat;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-sheet::after{
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+  inset:3% 2.3% 3% auto;width:min(40%,485px);
+  background:var(--fleet-brig) right bottom / contain no-repeat;opacity:.125;
+}
+.dialogue-stage:not(.dialogue-event).has-options .dialogue-sheet::after{
+  background:var(--fleet-rose) right 1.4vw top 0 / auto 120% no-repeat;opacity:.074;
+}
+.dialogue-stage:not(.dialogue-event,.has-options) .dialogue-sheet::before{
+  background:var(--fleet-corner-right) top right/var(--corner) auto no-repeat,
+    var(--fleet-foot-left) bottom left/var(--corner) auto no-repeat,
+    var(--fleet-foot-right) bottom right/var(--corner) auto no-repeat,
+    var(--fleet-flourish) center bottom .45em/146px auto no-repeat;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-ribbon{
+  filter:drop-shadow(0 2px 2px #1a1e2073);
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-ribbon::before{
+  inset-inline-start:clamp(9px,1.05vw,24px);bottom:27%;
+  width:clamp(13px,1.65vw,28px);height:47%;border-radius:0;
+  background:var(--fleet-seal) center/contain no-repeat;
+  clip-path:none;z-index:1;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-ribbon::after{
+  inset:-2px -2px -1px;transform:none;
+  border:0;border-radius:0;background:var(--fleet-brush) center / 100% 100% no-repeat;box-shadow:none;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-ribbon b{
+  font-family:var(--fleet-title);font-weight:800;color:var(--fleet-ivory);text-shadow:0 1px #0f1417;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-ribbon span{color:var(--fleet-glint)}
+.dialogue-stage:not(.dialogue-event) .dialogue-caption{
+  color:var(--fleet-ivory);background:var(--fleet-lacquer);
+  border-color:#bda68899;border-radius:3px;box-shadow:var(--fleet-sill);
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-caption small{color:var(--fleet-glint)}
+.dialogue-stage:not(.dialogue-event) mark{color:#8e392e;font-weight:800}
+.dialogue-stage:not(.dialogue-event) .dialogue-tip{color:#64523d}
+.dialogue-stage:not(.dialogue-event) .dialogue-tip::before{background:#984638}
+body.captain-hud :is(#fte-briefing,#fte-cg,#shore-dialogue,#port-panel[data-page="dialogue"]) .dialogue-next{
+  color:#833d2e;background:transparent;border-radius:2px;
+}
+body.captain-hud .dialogue-stage:not(.dialogue-event) .dialogue-next:focus-visible{
+  background:#b7643811;box-shadow:inset 0 -2px #a45439;
+}
+body.captain-hud .dialogue-stage:not(.dialogue-event) .dialogue-next:hover{
+  color:#662e25;filter:none;
+}
+.dialogue-stage:not(.dialogue-event) .page-cue circle{fill:#9c4930}
+.dialogue-stage:not(.dialogue-event) .page-cue path{stroke:#934531;fill:none;stroke-linecap:butt;stroke-linejoin:miter;stroke-width:6px}
+.dialogue-stage:not(.dialogue-event) .page-cue path+path{stroke:#cc844d;stroke-width:1.7px}
+body.captain-hud .dialogue-stage:not(.dialogue-event) .dialogue-options button{
+  border-color:#8e734d!important;border-radius:3px!important;
+  background:var(--fleet-ivory-key)!important;color:#473522!important;
+  box-shadow:inset 0 0 0 2px #cfae7661,inset 0 0 0 3px #fff6dc,0 2px 2px #6947191c;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-options button::after{border-color:#855c36}
+body.captain-hud .dialogue-stage:not(.dialogue-event) .dialogue-options button:is(:hover,:focus-visible):enabled{
+  border-color:#496361!important;color:var(--fleet-ivory)!important;background:var(--fleet-mint)!important;
+  box-shadow:inset 0 0 0 2px #243437,inset 0 0 0 3px #af976782;
+}
+body.captain-hud .dialogue-stage:not(.dialogue-event) .dialogue-options button:only-child:enabled{
+  border-color:#763e2b!important;color:#fff3de!important;background:var(--fleet-cinnabar)!important;
+  box-shadow:var(--fleet-active);
+}
+body.captain-hud .dialogue-stage.dialogue-port #port-choice-service:enabled:not(:hover,:focus-visible):not(:only-child){
+  color:var(--fleet-ivory)!important;background:var(--fleet-mint)!important;border-color:#365551!important;
+  box-shadow:inset 0 0 0 2px #243538,inset 0 0 0 3px #af976782,0 2px 2px #69471924;
+}
+body.captain-hud .dialogue-stage.dialogue-port #port-choice-service:enabled::after{border-color:var(--fleet-glint)}
+body.captain-hud .dialogue-stage.dialogue-port #port-choice-service:enabled:is(:hover,:focus-visible){
+  color:var(--fleet-ivory)!important;background:var(--fleet-hover)!important;border-color:#b49467!important;
+}
+.dialogue-stage:not(.dialogue-event) .dialogue-options button:is(:only-child,:hover,:focus-visible):enabled::after{border-color:var(--fleet-ivory)}
+body.captain-hud .dialogue-stage:not(.dialogue-event) .dialogue-options button:disabled{
+  background:#d2c4aa!important;color:#655b49!important;border-color:#b4a486!important;box-shadow:none;
+}
+body.captain-hud :is(#port-panel[data-page="dialogue"] #port-close,#shore-dialogue #shore-talk-close){
+  color:var(--fleet-ivory)!important;background:var(--fleet-lacquer)!important;
+  border:1px solid #c3ab86bd!important;border-radius:3px!important;box-shadow:var(--fleet-sill);
+}
+body.captain-hud :is(#port-panel[data-page="dialogue"] #port-close,#shore-dialogue #shore-talk-close):hover{
+  background:var(--fleet-hover)!important;
+}
+#fte-cg .story-event span{
+  border-color:var(--fleet-metal);border-radius:3px;
+  background:var(--fleet-lacquer);box-shadow:var(--fleet-sill);color:var(--fleet-ivory);
+}
+@media(max-width:600px),(max-height:500px){
+  .dialogue-stage:not(.dialogue-event,.has-options) .dialogue-sheet::before{
+    background:var(--fleet-corner-right) top right/var(--corner) auto no-repeat,
+      var(--fleet-foot-left) bottom left/var(--corner) auto no-repeat;
+  }
+  .dialogue-stage:not(.dialogue-event) .dialogue-sheet::after{
+    inset:6% 5% 3% auto;width:clamp(129px,55vw,220px);background-position:right 57%;opacity:.09;
+  }
+  .dialogue-stage:not(.dialogue-event) .dialogue-ribbon::before{inset-inline-start:3px;width:14px}
+  .dialogue-stage:not(.dialogue-event).has-options .dialogue-sheet::after{background-size:80% auto;opacity:.06}
+}
+
+/* Small ship instruments use matte slate, a single fine keyline, and
+   vermilion to identify the active setting. */
+body.captain-hud #navigation-bar #hud-compass{
+  background:var(--fleet-grain),radial-gradient(circle,#344548 52%,#29383a 54%,#222a2b 63%,#9a845d 64%,#252c2d 67%);
+  box-shadow:0 2px 6px #12191955;
+  border-color:var(--fleet-metal);
+}
+body.captain-hud #navigation-bar #heading-row svg{color:var(--fleet-glint)}
+body.captain-hud #navigation-bar #heading-row strong{
+  color:var(--fleet-ivory);text-shadow:-1px 1px 1px #061e22,1px 1px 1px #061e22,0 0 4px #021e20;
+}
+/* Tight portrait layouts bring the resource rail up underneath the dial. */
+@media(orientation:portrait){
+  body.captain-hud #navigation-bar #heading-row strong{
+    top:35px;line-height:12px;padding-inline:3px;
+    color:var(--fleet-ivory);background:#18272aed;border-radius:1px;
+    box-shadow:inset 0 -1px #ccb58787;
+  }
+}
+body.captain-hud #navigation-bar #life-toolbar,
+body.captain-hud #gold-resource,
+body.captain-hud #bottom-nav{
+  border-color:#b9a07c;border-radius:4px;
+  background:var(--fleet-lacquer);box-shadow:var(--fleet-sill);
+}
+body.captain-hud #navigation-bar #life-toolbar{
+  background:var(--fleet-flame) right -7px center / auto 126% no-repeat,var(--fleet-lacquer);
+}
+body.captain-hud #navigation-bar #hud-speed{color:var(--fleet-glint);text-shadow:0 2px #1c2325}
+body.captain-hud #navigation-bar #ship-time{color:var(--fleet-ivory)}
+body.captain-hud #navigation-bar #hud-weather,.shore-hint,#debug-note,#preview-hint{color:var(--fleet-faint)}
+body.captain-hud #gold-resource [data-resource]+[data-resource]{border-color:var(--fleet-line)}
+body.captain-hud #gold-resource small{color:var(--fleet-faint)}
+body.captain-hud #gold-resource [data-resource=gold]:not(.empty){color:var(--fleet-glint)}
+#gold-resource #hold-hud{
+  background:#1f292a;border-color:#8f7e63;border-radius:3px;
+  color:var(--fleet-glint);box-shadow:var(--fleet-recess);
+}
+#gold-resource #hold-hud:hover{border-color:var(--fleet-glint);background:#354748}
+body.captain-hud #view-dock #layers button.lv,
+body.captain-hud #view-dock #preview-open,
+body.captain-hud #bottom-nav button.hud-icon,
+body.captain-hud :is(#shore-camera,#debug-toggle,#audio-toggle){
+  color:var(--fleet-ivory);border-color:#af9471;border-radius:3px;
+  background:var(--fleet-lacquer);box-shadow:var(--fleet-sill);
+}
+body.captain-hud #bottom-nav button.hud-icon{background:var(--fleet-button);border-color:#9a8b70;border-radius:3px}
+/* The sound toggle is appended with inline paint by DeckAudio. */
+body.captain-hud #audio-toggle{
+  background:var(--fleet-lacquer)!important;border-color:#af9471!important;border-radius:3px!important;
+  color:var(--fleet-ivory)!important;
+}
+body.captain-hud #audio-toggle:hover{background:var(--fleet-hover)!important}
+body.captain-hud #view-dock #layers button.lv:not(.active):hover,
+body.captain-hud #view-dock #preview-open:hover,
+body.captain-hud #bottom-nav button.hud-icon:hover,
+body.captain-hud :is(#shore-camera,#debug-toggle,#audio-toggle):hover{
+  border-color:var(--fleet-glint);background:var(--fleet-hover);color:var(--fleet-ivory);
+}
+body.captain-hud #view-dock #layers button.lv.active,
+body.captain-hud #view-dock #preview-open[aria-expanded=true]{
+  color:var(--fleet-ivory)!important;background:var(--fleet-cinnabar)!important;
+  border-color:#d1ad89;box-shadow:var(--fleet-active);
+}
+body.captain-hud #view-dock #monitor,
+body.captain-hud :is(#helm:not(.folded),#debug,#shore-toolbar){
+  background:var(--fleet-hull);border-color:var(--fleet-metal);border-radius:4px;
+  color:var(--fleet-ivory);box-shadow:var(--fleet-frame);
+}
+body.captain-hud #helm.folded{
+  background:var(--fleet-lacquer);border-color:var(--fleet-metal);
+  box-shadow:var(--fleet-sill);border-radius:4px;
+}
+body.captain-hud #helm #helm-toggle{
+  background:var(--fleet-surf) 88% 40%/auto 116% no-repeat,linear-gradient(120deg,#405b59,#253a3d);
+  color:var(--fleet-glint);border-color:#9b8367;border-radius:3px;
+}
+body.captain-hud #helm.folded #helm-toggle{background:transparent}
+body.captain-hud #debug #debug-title{
+  color:var(--fleet-glint);background:var(--fleet-waves),var(--fleet-hull);
+  border-color:var(--fleet-line);
+}
+body.captain-hud #helm:not(.folded) #helm-toggle{box-shadow:inset 0 -1px 0 var(--fleet-line)}
+body.captain-hud #helm .legend{color:var(--fleet-faint)}
+body.captain-hud #helm .legend b{color:var(--fleet-ivory)}
+body.captain-hud #helm #ship-status:not(.danger){color:var(--fleet-aqua)}
+body.captain-hud #helm #order-progress:not(.danger){
+  color:var(--fleet-aqua);background:var(--fleet-pool);
+  border-color:var(--fleet-seam);box-shadow:var(--fleet-recess);border-radius:2px;
+}
+body.captain-hud #debug :is(.row,.tools,#debug-menu) button:not(.active,[aria-pressed=true],.danger,#reset-account,#scene-debug-open,#pause),
+body.captain-hud #helm-menu :is(.row,#steer) button:not(.active,.queued,.danger,[data-order=volley]),
+body.captain-hud #helm-menu #captain-fish,
+body.captain-hud #pilot-strip button:not(.active),
+body.captain-hud #shore-toolbar button,
+body.captain-hud #view-dock #monitor-toggle{
+  border-color:#6b7774;border-radius:3px;background:var(--fleet-button);
+  color:var(--fleet-ivory);box-shadow:var(--fleet-sill);
+}
+body.captain-hud #pilot-strip button:not(.active)[data-turn="-1"]{color:#e8a790}
+body.captain-hud #pilot-strip button:not(.active)[data-turn="1"]{color:var(--fleet-aqua)}
+body.captain-hud #helm #helm-menu #pilot:not(.active){
+  color:var(--fleet-glint);border-color:#ac926f;background:var(--fleet-mint);
+}
+body.captain-hud #helm #helm-menu #combat:not([data-order=standDown]),
+body.captain-hud #debug #reset-account{
+  border-color:#ba735d;background:var(--fleet-risk);color:#f3e0cb;
+}
+body.captain-hud #shore-toolbar{
+  background:var(--fleet-surf) right 48% top 0 / auto 88% no-repeat,
+    var(--fleet-flame) right center / auto 166% no-repeat,var(--fleet-hull);
+}
+body.captain-hud #shore-toolbar small{color:var(--fleet-glint)}
+body.captain-hud #shore-toolbar h2{
+  font-family:var(--fleet-title);font-weight:800;
+  color:var(--fleet-ivory);text-shadow:0 1px 2px #1c2223;
+}
+body.captain-hud #shore-toolbar #shore-status{color:var(--fleet-text)}
+body.captain-hud #shore-building-labels .shore-building-label,
+body.captain-hud :is(#navigation-target,#harbor-badge,.station-action){
+  color:var(--fleet-ivory);border-color:#a79372;border-radius:3px;
+  background:var(--fleet-lacquer);box-shadow:var(--fleet-sill);
+}
+body.captain-hud #shore-building-labels .shore-building-label:hover,
+body.captain-hud #shore-toolbar button:not(#shore-recall):hover,
+body.captain-hud :is(#navigation-target,#harbor-badge,.station-action):hover,
+body.captain-hud #helm #helm-menu :is(.row,#steer) button:not(.active,.queued,.danger,.fte-target):enabled:hover,
+body.captain-hud #debug #debug-menu button:not(.active,.danger,#reset-account,#scene-debug-open):enabled:hover{
+  border-color:var(--fleet-glint);background:var(--fleet-hover);color:var(--fleet-ivory);
+}
+body.captain-hud #shore-captain-marker{color:#fff0d4;background:#8d453a;border-color:#dbb894;box-shadow:var(--fleet-sill)}
+body.captain-hud #shore-toolbar #shore-recall:not(.urgent),
+body.captain-hud #debug #sim-rate button.active,
+body.captain-hud #debug #debug-views button.active,
+body.captain-hud #helm #helm-menu button.active,
+body.captain-hud #pilot-strip button.active{
+  color:#fff1dc;background:var(--fleet-cinnabar);border-color:#b48863;box-shadow:var(--fleet-active);
+}
+body.captain-hud #shore-toolbar #shore-recall:not(.urgent):hover{
+  border-color:#cf9275;background:#a65343;
+}
+body.captain-hud #shore-toolbar #shore-recall.urgent{color:#fff6e2;border-color:#c98e71}
+body.captain-hud :is(#notice:not(.alarm),#fte-guide,#fte-caption,#fishing-caption,#galley-guide){
+  color:var(--fleet-ivory);background:var(--fleet-lacquer);
+  border-color:var(--fleet-metal);border-radius:3px;box-shadow:var(--fleet-sill);
+}
+body.captain-hud :is(#pilot-strip,#station-dock){background:var(--fleet-lacquer);border-color:var(--fleet-metal)}
+@media(max-width:700px),(max-height:515px){
+  body.captain-hud #shore-toolbar{background:var(--fleet-surf) center top / 53% auto no-repeat,var(--fleet-hull)}
+  body.captain-hud :is(#gold-resource,#bottom-nav){border-radius:3px}
+  body.captain-hud #navigation-bar #life-toolbar{border-radius:3px}
+}
+
+/* Common joinery for ledgers, dialog headings and outpost service desks.
+   The chart and illustrated conversations own their backdrops. */
+body.captain-hud dialog:is(.management,#ship-panel,#chart-panel,#manual,#reset-account-panel,#port-panel:not([data-page="dialogue"],[data-market]),.dive-dialog,#expedition-board):not([data-page="dialogue"],[data-market]){
+  background:var(--fleet-hull)!important;
+  border-color:var(--fleet-metal)!important;border-radius:4px!important;
+  box-shadow:var(--fleet-frame);color:var(--fleet-text)!important;
+  scrollbar-color:#aa9576 #20292c;
+}
+body.captain-hud dialog:is(.management,#manual,#reset-account-panel,.dive-dialog,#expedition-board):not([data-page="dialogue"],[data-market])::backdrop{
+  background:#101719ae;
+}
+body.captain-hud :is(dialog.management:not([data-page="dialogue"],[data-market]),#ship-panel,#port-panel:not([data-page="dialogue"],[data-market])) .management-header,
+body.captain-hud #chart-panel #chart-panel-header,
+body.captain-hud #manual .manual-head{
+  background:var(--fleet-masthead);
+  color:var(--fleet-ivory);border-color:#9a8464;
+  box-shadow:inset 0 -1px 0 #695c422e,0 2px 4px #1718192b;
+}
+body.captain-hud #chart-panel #chart-panel-header{
+  background:var(--fleet-waves),var(--fleet-pool);
+}
+body.captain-hud :is(.management-header h2,#chart-panel-header h2,#manual h2,.person-heading h3,.ship-heading h3,.contract-top h3,#reset-account-panel h2,#debug-title b){
+  font-family:var(--fleet-title);font-weight:800;color:var(--fleet-ivory);
+  text-shadow:0 2px 1px #1c2425;
+}
+body.captain-hud :is(.management-header small,.dossier-kicker,#chart-panel-header small,.contract-top small){
+  color:var(--fleet-glint);
+}
+body.captain-hud :is(.management-header p,.person-heading p,.contract-top p,#journal-voyage,.ship-note){
+  color:var(--fleet-faint);
+}
+body.captain-hud #chart-panel #map-layout{border-color:#8d7c63}
+body.captain-hud #chart-panel #chart-close{
+  background:var(--fleet-button);color:var(--fleet-glint);
+  border-color:var(--fleet-metal);box-shadow:var(--fleet-sill);
+}
+body.captain-hud #chart-panel #chart-close:hover{background:var(--fleet-hover)}
+body.captain-hud :is(#chart-tools,#chart-leg,#chart-key) button{
+  color:var(--fleet-ivory);border-color:#947e52;background:var(--fleet-button);
+}
+body.captain-hud :is(dialog.management:not([data-page="dialogue"],[data-market]),#port-panel:not([data-page="dialogue"],[data-market]),#manual,#reset-account-panel) button:not(.position-person,.danger,[data-ship],#reset-account-confirm,.fte-target){
+  background:var(--fleet-button)!important;border-color:#637874!important;
+  color:var(--fleet-ivory)!important;border-radius:3px!important;
+  box-shadow:var(--fleet-sill);
+}
+body.captain-hud :is(dialog.management:not([data-page="dialogue"],[data-market]),#port-panel:not([data-page="dialogue"],[data-market]),#manual,#reset-account-panel) button:not(.position-person,.danger,[data-ship],#reset-account-confirm,.fte-target):enabled:hover{
+  background:var(--fleet-hover)!important;border-color:var(--fleet-glint)!important;
+}
+body.captain-hud :is(dialog.management:not([data-page="dialogue"],[data-market]),#port-panel:not([data-page="dialogue"],[data-market])) button:not(.position-person,.danger,[data-ship],#reset-account-confirm,.fte-target):is([aria-selected=true],[aria-pressed=true]){
+  background:var(--fleet-cinnabar)!important;color:#fff1dc!important;
+  border-color:#c19570!important;box-shadow:var(--fleet-active);
+}
+body.captain-hud :is(dialog.management,#port-panel:not([data-page="dialogue"],[data-market])) button.danger,
+body.captain-hud #reset-account-panel #reset-account-confirm{
+  background:var(--fleet-risk)!important;border-color:#be7d64!important;color:#fff0dd!important;
+}
+body.captain-hud :is(.management:not([data-page=dialogue]),.dive-dialog,#expedition-board) button:disabled{box-shadow:none;opacity:.62}
+body.captain-hud :is(.management,.person-tools,.dive-dialog,#manual) :is(select,input[type=search],input[type=text],input:not([type])){
+  border-color:#69837c;background:var(--fleet-cove);
+  color:var(--fleet-ivory);border-radius:3px;box-shadow:var(--fleet-recess);
+}
+body.captain-hud :is(.person-tools,#port-panel,#life-panel) input::placeholder{
+  color:#a8bdb7;opacity:1;
+}
+body.captain-hud #port-panel:not([data-page="dialogue"],[data-market]) #port-actions{
+  background:#273438;
+}
+body.captain-hud #port-panel:not([data-page="dialogue"],[data-market]) #port-service-back{
+  background:var(--fleet-hull);
+}
+/* scrollIntoView aligns the content after a service choice. Reserve space
+   in the scrollport for the existing sticky heading and return link. */
+body.captain-hud #port-panel[data-page=service]:not([data-market]) #port-content{
+  scroll-margin-top:222px;
+}
+@media(max-width:650px),(max-height:500px){
+  body.captain-hud #port-panel[data-page=service]:not([data-market]) #port-content{scroll-margin-top:141px}
+}
+body.captain-hud #port-panel #port-overview{background:var(--fleet-pool);color:var(--fleet-text)}
+body.captain-hud #port-panel #port-content .port-card:not([data-level="low"],[data-level="empty"]){
+  background:var(--fleet-flame) right -1px top -26px/auto 118px no-repeat,
+    linear-gradient(127deg,#354e4f,#2b3f42 39%,#27383b);border-color:#6f8177;
+  border-radius:3px;box-shadow:inset 0 2px 0 #b39b7744,0 2px 4px #02151838;
+}
+body.captain-hud #port-panel #port-content .port-card:not([data-level="low"],[data-level="empty"]) h3{
+  font-family:var(--fleet-title);color:var(--fleet-glint);
+}
+body.captain-hud #port-panel #port-content .port-card button:enabled:not(.danger,.fte-target){
+  border-color:#978768!important;
+  background:var(--fleet-pool)!important;color:var(--fleet-glint)!important;
+}
+body.captain-hud #port-panel #port-content .port-card button:enabled:hover:not(.danger,.fte-target){
+  background:var(--fleet-hover)!important;border-color:var(--fleet-glint)!important;
+}
+body.captain-hud #port-panel #port-content .port-card p{color:var(--fleet-text)}
+body.captain-hud #port-panel #port-content .port-card[data-level="low"] p{color:var(--fleet-glint)}
+body.captain-hud #port-panel #port-content .port-card[data-level="empty"] p{color:var(--fleet-warn)}
+body.captain-hud #port-panel #port-content .port-card :is(small,b){color:var(--fleet-glint)}
+body.captain-hud #port-panel #port-content .port-card :is(.short,.warning){color:var(--fleet-warn)}
+body.captain-hud #behavior-body .behavior-row{
+  border-color:var(--fleet-seam);background:var(--fleet-pool);color:var(--fleet-text);
+}
+body.captain-hud #behavior-body .behavior-row h4{color:var(--fleet-glint)}
+
+/* Daily log. The events sit on ruled paper; links remain enamel buttons
+   on the underlying dark wood. */
+#journal-panel :is(#journal-tabs,#journal-encounters){border-color:var(--fleet-line)}
+#journal-panel #journal-pages{color:var(--fleet-glint)}
+#journal-panel #journal-events{
+  background:var(--fleet-paper);
+  color:var(--fleet-ink);border-radius:3px;box-shadow:inset 0 0 0 1px #766956,0 2px 5px #18202148;
+}
+#journal-panel #journal-events li{
+  border-color:#8d7b5952;padding-inline:clamp(9px,1.2vw,22px);
+  color:#37302a;
+}
+#journal-panel #journal-events time{color:#7d583e;font-weight:700}
+#journal-panel #journal-events [data-kind=danger]{color:#8f342a}
+#journal-panel #journal-events :is([data-kind=mission],[data-kind=arrival]){color:#315758;font-weight:650}
+#journal-panel #journal-mission h3{color:var(--fleet-glint);font-family:var(--fleet-title);font-weight:700}
+#journal-panel #journal-mission h3::before{
+  content:"";display:inline-block;width:.73em;height:.73em;margin:0 .4em 0 0;
+  background:var(--fleet-star) center/contain no-repeat;
+}
+#journal-panel #mission-state{color:var(--fleet-text);border-color:var(--fleet-metal);background:var(--fleet-pool)}
+#journal-panel .journal-note{color:var(--fleet-faint)}
+#journal-panel .journal-survey{background:var(--fleet-pool);border-color:var(--fleet-seam)}
+@media(max-width:800px),(max-height:490px){
+  body.captain-hud :is(dialog.management:not([data-page="dialogue"],[data-market]),#ship-panel,#port-panel:not([data-page="dialogue"],[data-market])) .management-header,
+  body.captain-hud #manual .manual-head{
+    background:var(--fleet-surf) right 28% bottom 0 / min(57%,280px) auto no-repeat,var(--fleet-hull);
+  }
+  body.captain-hud dialog:is(.management,#ship-panel,#chart-panel,#manual,#reset-account-panel,#port-panel:not([data-page="dialogue"],[data-market]),.dive-dialog,#expedition-board):not([data-page="dialogue"],[data-market]){
+    border-radius:3px!important;
+  }
+}
+
+/* Crew, personnel contracts, and the fleet register. Keep the portrait's
+   background-image supplied by the atlas and the radar's data colors. */
+body.captain-hud :is(#crew-layout,.contract-layout){border-color:var(--fleet-seam);border-radius:3px}
+body.captain-hud #crew-summary.person-metrics,
+body.captain-hud .person-metrics{background:#5d6661;border-color:#5d6661}
+body.captain-hud .person-metrics>div{background:var(--fleet-pool)}
+/* Selecting a profile scrolls the roster directly under the fixed header.
+   If the viewport rotates, keep the summary's vertical footprint so that
+   the focused return control clears that header on a narrow screen. */
+@media(max-width:760px){
+  body.captain-hud #routine-panel:has(#crew-profile) #crew-summary.person-metrics{min-height:80px}
+}
+body.captain-hud :is(.person-metrics,.contract-facts) small,.person-tools label{color:var(--fleet-faint)}
+body.captain-hud :is(.person-metrics,.contract-facts) strong{
+  color:var(--fleet-glint);font-variant-numeric:tabular-nums;
+}
+body.captain-hud #crew-layout #crew-detail,
+body.captain-hud .contract-layout>section{
+  background:radial-gradient(ellipse at 80% 0%,#41535678,transparent 70%),#253235;
+  border-color:var(--fleet-seam);
+}
+body.captain-hud :is(#crew-detail,#contract-detail) .dossier-person h3{
+  font-family:var(--fleet-title);font-weight:800;color:var(--fleet-ivory);
+}
+body.captain-hud :is(#crew-detail,#contract-detail) h4{
+  border-color:#c497455e;color:var(--fleet-glint);
+}
+body.captain-hud :is(#crew-detail,#contract-detail) p{color:var(--fleet-text)}
+body.captain-hud :is(#crew-detail,#contract-detail) .muted,.dossier-location{color:var(--fleet-faint)}
+body.captain-hud :is(#crew-detail,#contract-detail) .position-card{
+  border-color:#556968;border-top-color:#ac936e;border-radius:3px;
+  background:linear-gradient(125deg,#304145,#2e3b3e 56%,#273538);
+  box-shadow:inset 0 2px 0 #081f2091,0 3px 5px #1620272c;
+}
+body.captain-hud #crew-detail .position-card.vacant{
+  border-color:#9c7761;border-top-color:#cf9475;background:linear-gradient(130deg,#483934,#2f2d29);
+}
+body.captain-hud #crew-detail .position-title h4{color:var(--fleet-ivory)}
+body.captain-hud #crew-detail .position-card>p,
+body.captain-hud .person-note{color:#c7d0cb!important}
+body.captain-hud .person-badge{color:var(--fleet-aqua);border-color:#6d8983;background:#2c433f3d}
+body.captain-hud .person-badge.warning{color:var(--fleet-warn);border-color:#d29165;background:#6a2b234a}
+body.captain-hud .management .position-person{
+  background:linear-gradient(125deg,#242f32,#1d282a 78%)!important;
+  color:var(--fleet-ivory)!important;border-color:#536866!important;
+  border-radius:3px!important;box-shadow:var(--fleet-sill);
+}
+body.captain-hud .management .position-person:is(:hover,[aria-pressed=true],:focus-visible):enabled{
+  background:var(--fleet-hover)!important;color:var(--fleet-ivory)!important;
+  border-color:var(--fleet-glint)!important;
+}
+body.captain-hud .management .position-person small{color:#c7d0ca}
+body.captain-hud .management .position-person :is(b,.person-action){color:var(--fleet-glint)}
+body.captain-hud .management .person-face{
+  image-rendering:auto;
+  border-color:#998268;border-radius:3px;background-color:#20292c;
+  box-shadow:inset 0 1px 7px #161e215e,0 1px 0 #e6c38026;
+}
+body.captain-hud .management .person-empty{color:var(--fleet-faint);border-color:var(--fleet-seam)}
+body.captain-hud :is(.skill-radar,.contract-preview,#batch-recruit,.contract-layout>div,.payroll-strip){
+  background:var(--fleet-pool);border-color:var(--fleet-seam);box-shadow:var(--fleet-recess);
+}
+body.captain-hud .contract-confirm{background:var(--fleet-hull);border-color:var(--fleet-metal)}
+body.captain-hud .contract-facts{border-color:var(--fleet-line)}
+body.captain-hud .crew-meter b{color:var(--fleet-glint)}
+body.captain-hud #ship-panel .ship-catalog button,
+body.captain-hud #ship-panel .dock-berths button{
+  border-color:var(--fleet-seam)!important;border-radius:3px!important;
+  background:var(--fleet-button)!important;color:var(--fleet-text)!important;
+}
+body.captain-hud #ship-panel :is(.ship-catalog,.dock-berths) button:is(:hover,[aria-pressed=true]){
+  border-color:var(--fleet-metal)!important;
+  background:var(--fleet-hover)!important;color:var(--fleet-ivory)!important;
+  box-shadow:inset 0 0 0 1px #cdb3864d,0 1px 4px #04171940;
+}
+body.captain-hud #ship-panel .ship-catalog button[aria-pressed=true]{
+  border-color:var(--fleet-glint)!important;
+  background:linear-gradient(115deg,#445559,#34464a)!important;
+}
+body.captain-hud #ship-panel .ship-catalog button small{color:var(--fleet-faint)}
+body.captain-hud #ship-panel .ship-portrait{
+  background-color:#232e2f;box-shadow:inset 0 0 0 1px #d6b7795e;
+}
+body.captain-hud #ship-panel :is(.ship-heading strong,.ship-structure li span,#ship-feedback){color:var(--fleet-glint)}
+body.captain-hud #ship-panel :is(.ship-confirm,.ship-crew label,.dock-transfer,.ship-structure li){
+  background:var(--fleet-pool);border-color:#9f8a6b;
+}
+body.captain-hud #ship-panel .ship-confirm{box-shadow:var(--fleet-sill)}
+
+/* Stores and shipboard trade.
+   Keep painted mastheads, working cargo squares, silhouettes and capacity
+   feedback intact. The warm merchant's counter faces a cool ship's hold. */
+body.captain-hud :is(dialog#life-panel.cargo-window,dialog#port-panel[data-market][open],dialog#cargo-prices,dialog.cargo-window){
+  --brass:var(--fleet-metal);--line:#736b5d;--vellum:var(--fleet-ivory);
+  --muted:var(--fleet-faint);--sea:var(--fleet-aqua);
+  background:#232e31!important;color:var(--fleet-text)!important;
+  border-color:var(--fleet-metal)!important;border-radius:4px!important;
+  box-shadow:0 0 0 1px #292526,0 10px 44px #101719af;
+  scrollbar-color:#a99376 #192022;
+}
+body.captain-hud :is(#life-panel #hold-title,#trade-desk .store-title h2,#bill-title){
+  font-family:var(--fleet-title);font-weight:800;
+  color:var(--fleet-ivory);text-shadow:0 2px 1px #3d2d23,0 2px 10px #061419c7;
+}
+body.captain-hud :is(#life-panel .hold-mast,#trade-desk .store-mast){border-color:var(--fleet-metal)}
+body.captain-hud :is(#trade-desk .ship-rail,#life-panel .hold-strip,#life-panel .hold-foot,.bill-top){
+  background:var(--fleet-waves),var(--fleet-hull);border-color:var(--fleet-line);
+}
+body.captain-hud :is(#market-body .market-frame,#life-panel .hold-frame,.cargo-window .bill-body){
+  background:var(--fleet-pool);border-color:#716d5e;border-radius:3px;
+  box-shadow:inset 0 0 0 1px #071a21,0 2px 4px #02151844;
+}
+body.captain-hud #life-panel #stock-list tr,
+body.captain-hud #life-panel #hold-bait{
+  background:#20292c!important;border-color:#506263!important;border-radius:3px;
+}
+body.captain-hud #life-panel #stock-list tr:is(.chosen,:hover),
+body.captain-hud #life-panel #hold-bait:hover{
+  border-color:var(--fleet-metal)!important;background:var(--fleet-button)!important;
+}
+body.captain-hud :is(#market-search,#trade-qty,#quote-bar select,#hold-query,#hold-search){
+  border-color:var(--fleet-seam);background:var(--fleet-cove);color:var(--fleet-ivory);
+  border-radius:3px;box-shadow:var(--fleet-recess);
+}
+body.captain-hud :is(.cargo-window,#port-panel[data-market],#cargo-prices) :is(.hold-strip,.hold-foot,.bill-options,.hold-tools,.trade-actions,.trade-count,.hold-quantity,.ship-rail,#quote-bar,#hold-tools,#trade-guide,#port-actions) button:not(.hold-gold,.hold-primary,.hold-alert,.danger,.warning,.fte-target){
+  border-color:#74867b!important;background:var(--fleet-button)!important;
+  color:var(--fleet-ivory)!important;border-radius:3px!important;box-shadow:var(--fleet-sill);
+}
+body.captain-hud :is(.cargo-window,#port-panel[data-market],#cargo-prices) button.hold-primary{
+  border-color:#84b39c!important;background:var(--fleet-mint)!important;
+  color:var(--fleet-ivory)!important;border-radius:3px!important;box-shadow:var(--fleet-sill);
+}
+body.captain-hud :is(.cargo-window,#port-panel[data-market],#cargo-prices) button.hold-gold{
+  border-color:#b79075!important;background:var(--fleet-cinnabar)!important;
+  color:#fff1dc!important;border-radius:3px!important;box-shadow:var(--fleet-active);
+}
+body.captain-hud #market-shelf button.store-cell{
+  border-radius:3px!important;box-shadow:inset 0 0 0 1px #100e10,inset 0 0 8px #170c065a,0 2px 3px #1d100ca6;
+}
+body.captain-hud #market-shelf button.store-cell[aria-pressed=true]{
+  border-color:#c4ab8a!important;
+  box-shadow:inset 0 0 0 2px #b0885d,inset 0 0 14px #ffcf6180,0 2px 4px #29160887;
+}
+body.captain-hud #port-panel[data-market] #port-actions{background:none}
+body.captain-hud #port-panel[data-market] #port-service-back{background:var(--fleet-lacquer)!important}
+body.captain-hud #trade-cart :is(.cart-heading,.cart-line){border-color:var(--fleet-line)}
+body.captain-hud #trade-cart .item-price{font-variant-numeric:tabular-nums}
+
+/* Battle and encounter controls. Queued, dangerous and disabled orders
+   retain distinct colors and the combat module's own progress indicators. */
+body.captain-hud[data-duel] #battle,
+body.captain-hud>#maneuvers :is(.tactical-grid,#tactical-more,#encounter-coach),
+body.captain-hud #boarding,
+body.captain-hud #duel-result{
+  background:var(--fleet-lacquer);border-color:var(--fleet-metal);
+  box-shadow:var(--fleet-frame);color:var(--fleet-text);border-radius:4px;
+}
+body.captain-hud>#maneuvers button,
+body.captain-hud #battle #switch-foe,
+body.captain-hud #boarding #responses button{
+  background:var(--fleet-button);color:var(--fleet-ivory);
+  border-color:#728381;border-radius:3px;box-shadow:var(--fleet-sill);
+}
+body.captain-hud>#maneuvers button[data-order="engage"]{
+  background:var(--fleet-risk);border-color:#b97a60;color:#fff3cf;
+}
+body.captain-hud>#maneuvers button[data-order="ram"]{
+  background:linear-gradient(173deg,#6a4439,#462f28);border-color:#9f7256;color:#e9d4b3;
+}
+body.captain-hud>#maneuvers button[data-order="evade"]{background:var(--fleet-mint);color:#d3ede5}
+body.captain-hud>#maneuvers button:is(.active,[aria-expanded=true]){
+  background:var(--fleet-cinnabar);color:#fff1dc;border-color:#c59773;box-shadow:var(--fleet-active);
+}
+body.captain-hud>#maneuvers button.queued{
+  border-color:#e3bf86;box-shadow:inset 0 -3px 0 #caa166;
+}
+body.captain-hud>#maneuvers button:disabled{box-shadow:none}
+body.captain-hud>#maneuvers #battle-feed:not(.alert){color:var(--fleet-text);background:var(--fleet-lacquer)}
+body.captain-hud :is(#battle #foe-name,#battle #target-name b,#encounter-coach b,#result-kicker){
+  color:var(--fleet-glint);
+}
+body.captain-hud :is(#result-title,#challenge,#kraken-lost h2,.kraken-heading b){
+  font-family:var(--fleet-title);font-weight:800;color:var(--fleet-ivory);
+}
+body.captain-hud #kraken-ui :is(.kraken-bar,#kraken-status:not(.urgent)),
+body.captain-hud #kraken-lost{
+  background:var(--fleet-lacquer);border-color:var(--fleet-metal);box-shadow:var(--fleet-sill);
+}
+body.captain-hud #kraken-ui #kraken-pause{background:var(--fleet-button);border-color:var(--fleet-metal)}
+
+/* Fishing, ship equipment and underwater instruments. Leave marked
+   targets, seal dials, oxygen levels and rarity colors to gameplay. */
+body.captain-hud.fishing-mode #fish-box,
+body.captain-hud #catch-book{
+  background:var(--fleet-hull);border-color:var(--fleet-metal);
+  color:var(--fleet-text);box-shadow:var(--fleet-frame);
+}
+body.captain-hud :is(#catch-book,#fish-box) button:not([aria-pressed=true],.active,.fte-target){
+  color:var(--fleet-ivory);border-color:#748180;background:var(--fleet-button);box-shadow:var(--fleet-sill);
+}
+body.captain-hud :is(#fish-box #reel-fish:enabled,#catch-book button[aria-pressed=true]){
+  border-color:#c79c78;background:var(--fleet-cinnabar);color:#fff1dc;box-shadow:var(--fleet-active);
+}
+body.captain-hud :is(#dive-ready,#dive-summary,#dive-layer .dive-glass:not(.low,.danger)){
+  background:var(--fleet-lacquer);border-color:var(--fleet-metal);
+  box-shadow:var(--fleet-sill);color:var(--fleet-text);
+}
+body.captain-hud #dive-layer #dive-air.low{border-color:#f68d61}
+body.captain-hud :is(.dive-dialog .kit-heading,.dive-dialog footer,#expedition-board .survey-head){
+  background:var(--fleet-waves),var(--fleet-hull);border-color:#a08d6b;
+}
+body.captain-hud :is(.dive-dialog .kit-heading h2,#expedition-board .survey-head h2,#dive-summary h2){
+  font-family:var(--fleet-title);font-weight:800;color:var(--fleet-ivory);
+}
+body.captain-hud :is(#dive-layer #dive-attack,#dive-layer #dive-finish,#dive-ready button,.dive-dialog button.kit-gold,#survey-routes button[aria-pressed=true],#expedition-board .survey-act button:enabled,#boat-expeditions){
+  background:var(--fleet-cinnabar);color:#fff1dc;border-color:#ae8869;
+  border-radius:3px;box-shadow:var(--fleet-active);
+}
+body.captain-hud :is(#expedition-board button:not([aria-pressed=true]):enabled,#dive-layer #dive-return,.dive-dialog .kit-close){
+  background:var(--fleet-button);border-color:#788786;color:var(--fleet-ivory);
+  border-radius:3px;box-shadow:var(--fleet-sill);
+}
+body.captain-hud #expedition-board .survey-act button:enabled{
+  color:#fff1dc;background:var(--fleet-cinnabar);border-color:#ffe7ae;box-shadow:var(--fleet-active);
+}
+body.captain-hud #expedition-board #survey-feedback{color:var(--fleet-glint);background:var(--fleet-pool)}
+body.captain-hud .dive-dialog :is(.kit-goods,.kit-pair) section{
+  border-color:#857258;border-radius:3px;background:var(--fleet-pool);
+}
+
+/* Focus stays outside the button. No moving targets during a tap. */
+body.captain-hud :is(#bottom-nav,#helm-menu,#view-dock,#shore-toolbar,#shore-building-labels,#maneuvers,#battle,#debug,dialog.management:not([data-page="dialogue"]),#expedition-board,.dive-dialog) button:focus-visible{
+  outline:2px solid var(--fleet-glint);outline-offset:2px;
+}
+body.captain-hud :is(#bottom-nav,#view-dock,#shore-toolbar,#maneuvers) button:active:enabled,
+body.captain-hud :is(#helm,#debug) .row button:active:enabled{
+  box-shadow:inset 0 2px 6px #2413097a;
+}
+body.captain-hud :is(#scene-lab #lab-bar,#scene-lab #lab-catalogue){
+  background:var(--fleet-hull);color:var(--fleet-text);border-color:var(--fleet-metal);
+}
+body.captain-hud #scene-lab #lab-list button:not([aria-pressed=true],.active){
+  border-color:var(--fleet-seam);background:var(--fleet-pool);color:var(--fleet-text);
+}
+body.captain-hud #scene-lab #lab-list button:is([aria-pressed=true],.active,:hover){
+  border-color:var(--fleet-metal);background:var(--fleet-hover);color:var(--fleet-ivory);
+}
+#game-loading .loading-copy h1{color:var(--fleet-ivory);text-shadow:0 3px 8px #061416bd}
+#game-loading .loading-copy small{color:var(--fleet-glint)}
+#game-loading .loading-track{background:#0a272ea8;border-color:var(--fleet-metal)}
+#game-loading .loading-track span{background:var(--fleet-metal)}
+
+/* A compact name slip echoes the main dialogue ribbon. These rules leave
+   the projected box and its seven-pixel speaker anchor unchanged. */
+body.captain-hud #crew-speech .crew-bubble,
+body.captain-hud #shore-conversations .shore-speech,
+body.captain-hud #kraken-call,
+body.captain-hud #fte-enemy-speech{
+  --speech-ink:#1c2b2ef5;--speech-edge:#cdb38a;
+  background:var(--speech-ink);color:#fff4df;
+  border-color:var(--speech-edge);border-radius:3px;
+  box-shadow:inset 0 1px #d5c09724,0 3px 8px #13191c52;
+}
+body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent),
+body.captain-hud #fte-enemy-speech{
+  --speech-ink:#442725fa;--speech-edge:#e8a27c;
+}
+body.captain-hud #crew-speech .crew-bubble.urgent{
+  --speech-ink:#6c3029;--speech-edge:#f7c479;
+  box-shadow:0 0 0 2px #33151280,inset 0 0 0 2px #c9905b2e,0 3px 8px #3115196b;
+}
+body.captain-hud #crew-speech .crew-bubble::after{
+  background:var(--speech-ink);border-color:var(--speech-edge);
+}
+body.captain-hud #fte-enemy-speech::after{border-top-color:var(--speech-ink)}
+body.captain-hud #crew-speech .crew-bubble strong,
+body.captain-hud #shore-conversations .shore-speech strong,
+body.captain-hud #kraken-call strong,
+body.captain-hud #fte-enemy-speech strong{
+  border-radius:1px 1px 4px 1px;box-shadow:inset 0 -1px #bca47d30;
+  background:linear-gradient(102deg,#43625d,#314b4d);color:#ffe1a7;
+}
+body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent) strong,
+body.captain-hud #kraken-call strong,
+body.captain-hud #fte-enemy-speech strong{
+  background:linear-gradient(100deg,#ad4531,#8c3027);
+  color:#fff0d9;box-shadow:inset 0 -1px #e5ad7987;
+}
+body.captain-hud #crew-speech .crew-bubble.urgent strong{
+  background:#f3cc91;color:#692c25;
+}
+/* Kraken callouts have a separate controller and a leader terminating at
+   the chosen speaker. Keep the three orders visually distinguishable. */
+body.captain-hud #kraken-call[data-kind=retreat] strong{background:#236258;color:#ffe9bb}
+body.captain-hud #kraken-call:is([data-kind=aim],[data-kind=fire],[data-kind=intercept]) strong{
+  background:#2f5365;color:#fff0d9;
+}
+body.captain-hud #kraken-call-tail,
+body.captain-hud #kraken-call-tail::before{background:#eed7ad}
+body.captain-hud #speech-limit{
+  color:var(--fleet-ivory);border-color:var(--fleet-seam);
+  background:var(--fleet-cove);border-radius:3px;
+}
+
+/* Shipboard council. On older builds without the illustrated prop table,
+   only the shared palette is applied, without changing the previous grid. */
+body.captain-hud :is(#morning-open,#morning-box,#morning-dialogue){
+  --brass:var(--fleet-metal);--ink:var(--fleet-ink);--gilt:var(--fleet-glint);
+  --paint:var(--fleet-pine);--paper:var(--fleet-paper);--serif:var(--fleet-title);
+}
+body.captain-hud #helm-menu>#morning-open:not([hidden]){
+  background:var(--fleet-waves),var(--fleet-mint);
+  color:var(--fleet-glint);border-color:var(--fleet-metal);
+  border-radius:3px;box-shadow:var(--fleet-sill);
+}
+body.captain-hud #morning-box:not(.meeting-dialogue){
+  color:var(--fleet-ivory);border-color:var(--fleet-metal);
+  border-radius:5px;background:var(--fleet-surf) top right 8%/auto 105px no-repeat,var(--fleet-hull);
+  box-shadow:var(--fleet-frame),0 0 0 130vmax #121c217f;
+}
+body.captain-hud #morning-box .meeting-heading h2{color:var(--fleet-ivory)}
+body.captain-hud #morning-box .meeting-kicker,
+body.captain-hud #morning-box #morning-status,
+body.captain-hud #morning-box #morning-timer:not(.urgent){color:var(--fleet-glint)}
+body.captain-hud #morning-box .meeting-rule{color:var(--fleet-faint)}
+body.captain-hud #morning-box .plan-card{
+  color:var(--fleet-ink);background:var(--fleet-paper);
+  border-color:var(--fleet-metal);border-radius:4px;
+  box-shadow:inset 0 0 0 3px #ffefc940,inset 0 0 0 4px #8d73484d,0 3px 5px #101e2380;
+}
+body.captain-hud #morning-box .plan-card .dialogue-plan-scene{border-color:#b0925e}
+body.captain-hud #morning-box .plan-card .plan-who em{color:#f4d395}
+body.captain-hud #morning-box .plan-card .plan-name{color:#3c3225}
+body.captain-hud #morning-box .plan-card .event-quote{color:#53453b}
+body.captain-hud #morning-box .plan-card .plan-effect{border-color:#ac8d5e92;color:#285952}
+body.captain-hud #morning-box .plan-card :is(.plan-cost,mark){color:#963d28}
+body.captain-hud #morning-box .plan-card .plan-shortage:not(:empty){
+  background:var(--fleet-risk);color:var(--fleet-ivory);border-color:#d9966b;
+}
+body.captain-hud #morning-box :is(#morning-close,#morning-dialogue #morning-close){
+  background:var(--fleet-lacquer)!important;color:var(--fleet-glint)!important;
+  border-color:var(--fleet-metal)!important;border-radius:3px!important;box-shadow:var(--fleet-sill);
+}
+body.captain-hud #morning-box :is(#morning-close,#morning-dialogue #morning-close):hover{
+  background:var(--fleet-hover)!important;color:var(--fleet-ivory)!important;
+}
+body.captain-hud #morning-dialogue .dialogue-event{
+  border-color:var(--fleet-metal);border-radius:4px;
+  color:var(--fleet-ivory);background:var(--fleet-hull);box-shadow:var(--fleet-frame);
+}
+body.captain-hud #morning-dialogue .dialogue-event .dialogue-scenery::after{
+  background:linear-gradient(0deg,#1d2b2e 26%,transparent 57%),linear-gradient(90deg,#17202410 20%,#101c225e 47%,#102023cf 100%);
+}
+body.captain-hud #morning-dialogue .dialogue-event .dialogue-caption>span:first-child{color:var(--fleet-ivory)}
+body.captain-hud #morning-dialogue .dialogue-event .dialogue-sheet{
+  color:var(--fleet-ink);background:var(--fleet-paper);border-color:#91734f;border-radius:3px;
+  box-shadow:inset 0 0 0 1px #f8ebcfbb,0 3px 5px #17171c3d;
+}
+body.captain-hud #morning-dialogue .dialogue-sheet::before{
+  background:var(--fleet-corner-right) top right/21px auto no-repeat,
+    var(--fleet-foot-left) bottom left/21px auto no-repeat;
+  border-color:#92754d70;border-radius:1px;
+}
+body.captain-hud #morning-dialogue .dialogue-event .dialogue-ribbon{
+  color:var(--fleet-ivory);background:var(--fleet-brush) 50% 50%/100% 100% no-repeat;
+  border-color:transparent;box-shadow:none;
+  filter:drop-shadow(0 2px 2px #1a1e2073);
+}
+body.captain-hud #morning-dialogue .dialogue-event .dialogue-ribbon b{color:var(--fleet-ivory)}
+body.captain-hud #morning-dialogue .dialogue-event .dialogue-ribbon span{color:var(--fleet-glint)}
+body.captain-hud #morning-dialogue .dialogue-event :is(.dialogue-words,.meeting-result){color:var(--fleet-ink)}
+body.captain-hud #morning-dialogue .dialogue-event .event-actions button[data-event="yes"]:enabled,
+body.captain-hud #morning-dialogue .dialogue-event #morning-finish{
+  background:var(--fleet-mint)!important;border-color:#345551!important;color:var(--fleet-ivory)!important;
+  border-radius:3px!important;box-shadow:inset 0 0 0 2px #203234,inset 0 0 0 3px #bba87785;
+}
+body.captain-hud #morning-dialogue .dialogue-event .event-actions button[data-event="no"]:enabled{
+  background:var(--fleet-ivory-key)!important;border-color:#8e734d!important;color:#473522!important;
+  border-radius:3px!important;box-shadow:inset 0 0 0 2px #ceb79480,inset 0 0 0 3px #f6ebd59e;
+}
+body.captain-hud #morning-dialogue .dialogue-event .meeting-record{
+  background:var(--fleet-lacquer);border-color:var(--fleet-metal);color:var(--fleet-glint);
+}
+@media(hover:hover){
+  body.captain-hud #morning-box .plan-card:hover:enabled{
+    border-color:#e4c693;background:var(--fleet-ivory-key);
+    box-shadow:inset 0 0 0 3px #fbe6c333,inset 0 0 0 4px #905f2d80,0 5px 8px #0e1317ba,0 0 0 1px #cfb47d;
+  }
+}
+@media(max-width:690px) and (orientation:portrait),(max-height:490px){
+  body.captain-hud #morning-box:not(.meeting-dialogue){
+    background:var(--fleet-surf) top right 3px / 48% auto no-repeat,var(--fleet-hull);
+  }
+}
+
+/* Matte enamel with a polished lip. Keep current, queued and disabled
+   orders separate. Active abilities own their progress and warning hues. */
+body.captain-hud #view-dock #layers button.lv,
+body.captain-hud #view-dock #preview-open,
+body.captain-hud #bottom-nav button.hud-icon,
+body.captain-hud #helm.folded,
+body.captain-hud :is(#shore-camera,#debug-toggle,#audio-toggle){
+  box-shadow:inset 0 0 0 2px #0d1f2154,inset 0 0 0 3px #b99a6f42,0 2px 5px #0b191f4f;
+}
+body.captain-hud #view-dock #layers button.lv.active,
+body.captain-hud #view-dock #preview-open[aria-expanded=true]{
+  box-shadow:var(--fleet-active),inset 0 -3px #f1c88b88;
+}
+body.captain-hud #view-dock #layers button.lv:not(.active):hover,
+body.captain-hud #bottom-nav button.hud-icon:hover{border-color:#e3c185}
+body.captain-hud :is(#helm,#debug,#shore-toolbar,#view-dock) button.fte-target,
+body.captain-hud #bottom-nav button.fte-target{outline-color:#ffd98d}
+body.captain-hud #debug #scene-debug-open{
+  background:var(--fleet-masthead);color:var(--fleet-glint);border-color:var(--fleet-metal);
+  box-shadow:var(--fleet-frame);border-radius:3px;
+}
+body.captain-hud #scene-lab:not(.playing){
+  color:var(--fleet-ivory);background:var(--fleet-pool);
+  border-color:var(--fleet-metal);border-radius:4px;box-shadow:var(--fleet-frame);
+}
+body.captain-hud #scene-lab #lab-bar{
+  background:var(--fleet-masthead);border-color:var(--fleet-metal);
+}
+body.captain-hud #scene-lab #lab-title{font-family:var(--fleet-title);color:var(--fleet-ivory)}
+body.captain-hud #scene-lab :is(#lab-leave,#lab-change,#lab-replay){
+  background:var(--fleet-button);border-color:var(--fleet-metal);color:var(--fleet-ivory);box-shadow:var(--fleet-sill);
+}
+body.captain-hud #scene-lab :is(select,#lab-search,#lab-hits button){
+  background:var(--fleet-pool);border-color:var(--fleet-seam);color:var(--fleet-ivory);
+}
+body.captain-hud #scene-lab #lab-list h3{font-family:var(--fleet-title);color:var(--fleet-glint)}
+body.captain-hud #scene-lab :is(#lab-list small,#lab-hits small,#lab-catalogue p){color:var(--fleet-faint)}
+body.captain-hud #scene-exit{
+  color:var(--fleet-ivory);background:var(--fleet-lacquer);border-color:var(--fleet-metal);
+}
+/* Keep the actor's image, crop and sizing in deck-character-art.css. */
+body.captain-hud :is(#crew-detail,#contract-detail,#contract-candidates) .person-face.character-art{
+  background-color:#354b4b;
+  box-shadow:inset 0 0 0 1px #13202091,inset 0 0 0 2px #b9915c80,0 1px 5px #1016195c;
+}
+body.captain-hud :is(#crew-detail,#contract-detail) .dossier-person{
+  background:var(--fleet-flame) right 13% center/auto 116% no-repeat;
+}
+body.captain-hud .skill-radar{
+  background:var(--fleet-waves),var(--fleet-pool);border-radius:3px;
+  box-shadow:inset 0 0 0 1px var(--fleet-line),var(--fleet-recess);
+}
+body.captain-hud :is(#crew-detail,#contract-detail) .dossier-bio progress{
+  accent-color:#a7c7b5;
+}
+body.captain-hud :is(#crew-detail,#contract-detail) meter::-webkit-meter-bar{
+  border-color:#67736c;background:#1d2a2b;
+}
+body.captain-hud :is(#crew-detail,#contract-detail) meter::-webkit-meter-optimum-value{
+  background:#91c1ae;
+}
+body.captain-hud :is(#crew-detail,#contract-detail) .position-title h4{
+  font-family:var(--fleet-title);color:var(--fleet-ivory);
+}
+body.captain-hud #crew-profile .dossier-bio h4::before,
+body.captain-hud #crew-detail .position-title h4::before{
+  content:"";display:inline-block;width:.77em;height:.77em;vertical-align:baseline;
+  margin:0 .5em 0 0;background:var(--fleet-star) center/contain no-repeat;
+}
+body.captain-hud .management .position-card.group{
+  background:var(--fleet-surf) top -3px right 12% / auto 73px no-repeat,
+    linear-gradient(119deg,#304548,#283b3d 42%,#263436);
+}
+body.captain-hud .management .position-person>span[aria-hidden]{color:var(--fleet-glint)}
+@media(max-width:760px){
+  body.captain-hud .management .position-card.group{
+    background:var(--fleet-flame) top -12px right 0 / auto 91px no-repeat,linear-gradient(126deg,#304548,#273739);
+  }
+  body.captain-hud :is(#crew-detail,#contract-detail) .dossier-person{background-position:right center}
+}
+body.captain-hud #chart-panel #chart-panel-header small{color:var(--fleet-faint)}
+body.captain-hud #chart-panel #chart-panel-header #chart-target{color:var(--fleet-glint)}
+body.captain-hud #chart-panel #chart-panel-header #chart-weather{color:var(--fleet-aqua)}
+body.captain-hud #chart-panel #chart-close{border-radius:3px}
+body.captain-hud #chart-panel #map-layout{scrollbar-color:var(--fleet-metal) var(--fleet-cove)}
+body.captain-hud #journal-panel #journal-events{
+  background:linear-gradient(90deg,transparent calc(4.65rem - 1px),#9e563a26 4.65rem,transparent calc(4.65rem + 1px)),var(--fleet-paper);
+}
+body.captain-hud #journal-panel #journal-events li[data-kind=arrival] time{
+  color:#315758;
+}
+@media(max-width:760px){
+  body.captain-hud #journal-panel #journal-events{background:var(--fleet-paper)}
+}
+
+/* Merchant-facing stock is warm walnut, the ship's side is seaworn
+   green. Red contraband tags and mixed cargo footprints stay visible. */
+body.captain-hud #trade-desk #store-diving{
+  color:var(--fleet-ivory)!important;border-color:#cdb17b!important;
+  background:var(--fleet-mint)!important;box-shadow:var(--fleet-active);
+}
+body.captain-hud #trade-desk #store-quotes{
+  color:var(--fleet-glint)!important;border-color:var(--fleet-metal)!important;
+  background:var(--fleet-lacquer)!important;
+}
+body.captain-hud #trade-desk #market-browse{
+  background:var(--fleet-grain),linear-gradient(95deg,#523930,#3d2e2a 64%,#372827);border-color:#a78762;
+  box-shadow:inset 0 -2px 0 #291b17;
+}
+body.captain-hud #trade-desk #market-shelf button.store-cell:not([data-illegal=true],[aria-pressed=true]){
+  background:radial-gradient(ellipse at 50% 29%,#4e3b32,#2e2523 77%)!important;
+  border-color:#7d6350!important;
+}
+body.captain-hud #trade-desk #market-shelf button.store-cell[aria-pressed=true]{
+  background:radial-gradient(ellipse at 52% 32%,#845c3f,#55392b)!important;
+  border-color:#e6c287!important;box-shadow:inset 0 0 0 2px #573d2d,inset 0 0 0 3px #dcaf77,inset 0 0 13px #ffde9e50;
+}
+body.captain-hud #trade-desk #market-shelf button.store-cell:not([aria-pressed=true]):enabled:hover{
+  border-color:#d7b184!important;
+}
+body.captain-hud #market-shelf .offer-top small,
+body.captain-hud #market-shelf .offer-size{color:#d4d2bf}
+body.captain-hud #trade-desk #trade-packing:not(.blocked){
+  color:var(--fleet-text);background:var(--fleet-cove);box-shadow:inset 3px 0 #8dbca5;
+}
+body.captain-hud #market-item .trade-rates button:not([aria-pressed=true]){
+  background:var(--fleet-pool)!important;border-color:var(--fleet-seam)!important;color:var(--fleet-text)!important;
+}
+body.captain-hud #trade-desk #trade-guide button[aria-pressed=true]{
+  color:var(--fleet-glint)!important;background:var(--fleet-mint)!important;border-color:#caa77e!important;
+}
+body.captain-hud #cargo-prices #quote-compare b,
+body.captain-hud #market-item .trade-size b{color:var(--fleet-glint)}
+body.captain-hud #expedition-board{
+  --gold:var(--fleet-glint);--chalk:var(--fleet-faint);
+}
+body.captain-hud #expedition-board .survey-head,
+body.captain-hud .dive-dialog .kit-heading{
+  background:var(--fleet-masthead);border-color:var(--fleet-metal);
+}
+body.captain-hud #expedition-board #survey-routes{background:var(--fleet-cove)}
+body.captain-hud #survey-list .survey-row{
+  color:var(--fleet-ink);background:var(--fleet-paper);
+  border-color:#9a805d;box-shadow:inset 0 0 0 2px #f4e8c7,inset 0 0 0 3px #af916067;
+}
+body.captain-hud #survey-list .survey-row.signed{
+  box-shadow:inset 5px 0 #38685e,inset 0 0 0 2px #fdf2d3,inset 0 0 0 3px #af916087;
+}
+body.captain-hud #survey-list .survey-glyph{
+  background:var(--fleet-hull);border-color:#f3dfbd;box-shadow:inset 0 0 0 1px #b69b74,0 0 0 1px #93785d;
+}
+body.captain-hud #expedition-board .survey-text h3{
+  color:var(--fleet-ink);font-family:var(--fleet-title);
+}
+body.captain-hud #expedition-board .survey-text small{color:#694932}
+body.captain-hud #expedition-board .survey-text b{color:#25544f}
+body.captain-hud .dive-dialog{
+  --rim:var(--fleet-metal);--muted:var(--fleet-faint);--face:var(--fleet-glint);
+}
+body.captain-hud .dive-dialog :is(h3,.kit-actor label,.kit-stock em){color:var(--fleet-glint)}
+body.captain-hud .dive-dialog button:not(.kit-gold,.kit-close,[aria-pressed=true]),
+body.captain-hud .dive-dialog select{
+  background:var(--fleet-button);border-color:var(--fleet-seam);border-radius:3px;
+  color:var(--fleet-ivory);box-shadow:var(--fleet-sill);
+}
+body.captain-hud .dive-dialog .kit-slots button:not([aria-pressed=true]){
+  background:var(--fleet-cove);box-shadow:var(--fleet-recess);
+}
+body.captain-hud .dive-dialog .kit-slots button[aria-pressed=true]{
+  outline-color:var(--fleet-glint);background:#41514a;color:#ffe6b6;
+}
+body.captain-hud .dive-dialog .kit-stock button:enabled{border-color:#baa174}
+body.captain-hud .dive-dialog .kit-stock button:enabled:hover{
+  background:var(--fleet-hover);border-color:var(--fleet-glint);
+}
+body.captain-hud #dive-layer #dive-summary{
+  background:var(--fleet-surf) center top 1px/auto 60px no-repeat,var(--fleet-hull);
+  box-shadow:var(--fleet-frame);border-color:var(--fleet-metal);
+}
+body.captain-hud #dive-layer #dive-summary :is(small,p){color:var(--fleet-text)}
+body.captain-hud #dive-layer :is(#dive-alert:not(.danger),#dive-tip){
+  background:var(--fleet-lacquer);color:var(--fleet-ivory);
+}
+body.captain-hud #dive-layer #dive-resume{
+  background:var(--fleet-mint);color:var(--fleet-glint);border-color:var(--fleet-metal);
+}
+body.captain-hud #captain-fish{
+  color:var(--fleet-ivory);background:var(--fleet-mint);border-color:var(--fleet-metal);
+  border-radius:4px;box-shadow:var(--fleet-frame);
+}
+body.captain-hud #captain-fish::after{border-top-color:var(--fleet-metal)}
+body.captain-hud :is(#fish-box,#catch-book,#catch-detail){border-radius:4px}
+body.captain-hud #catch-book h2{color:var(--fleet-glint);font-family:var(--fleet-title)}
+body.captain-hud #catch-book #catch-detail{background:var(--fleet-pool);box-shadow:var(--fleet-frame)}
+body.captain-hud #catch-grid button{border-radius:3px;box-shadow:var(--fleet-sill)}
+body.captain-hud #catch-grid button:disabled{color:var(--fleet-faint);background:var(--fleet-pool)}
+body.captain-hud #fish-progress i{background:var(--fleet-glint)}
+body.captain-hud #fish-watch{
+  background:var(--fleet-hull);color:var(--fleet-ivory);
+  border-color:var(--fleet-metal);border-radius:4px;box-shadow:var(--fleet-frame);
+}
+body.captain-hud #fish-watch strong{color:var(--fleet-glint)}
+body.captain-hud #fish-watch .fish-line{color:var(--fleet-aqua)}
+body.captain-hud #fish-watch em{background:var(--fleet-aqua)}
+body.captain-hud #fish-watch progress::-webkit-progress-value{background:linear-gradient(90deg,#b37939,#e2c18c)}
+body.captain-hud #fish-watch progress::-moz-progress-bar{background:var(--fleet-glint)}
+body.captain-hud #fishing-caption{
+  background:var(--fleet-cove);color:var(--fleet-ivory);border-radius:3px;box-shadow:var(--fleet-frame);
+}
+@media(max-width:600px),(max-height:480px){
+  body.captain-hud #expedition-board .survey-head,
+  body.captain-hud .dive-dialog .kit-heading{background:var(--fleet-waves),var(--fleet-hull)}
+}
+
+/* Keep the warning, target information and tactical controls readable at once.
+   #scene-exit only exists in a sandbox. It must never cover a target readout. */
+body.captain-hud #notice.alarm{
+  border-color:#f0b995!important;background:#862d2aee!important;
+  color:#fff3da!important;box-shadow:inset 0 0 0 2px #481b17ab,0 4px 14px #160e0d52;
+  padding:10px 18px;border-radius:4px;text-wrap:pretty
+}
+body.captain-hud[data-duel]:has(#scene-exit) #battle{left:max(48px,calc(env(safe-area-inset-left) + 42px))}
+@media(orientation:portrait) and (max-width:649px){
+  body.captain-hud[data-duel]:has(#scene-exit) #battle{width:min(215px,calc(100vw - 114px))}
+  body.captain-hud #notice.alarm{left:calc(50% - 5px);width:max-content;max-width:calc(100vw - 124px);padding:7px 10px;font-size:12px;line-height:1.45}
+  body.captain-hud[data-duel] #notice{top:296px;left:calc(50% - 5px);width:max-content;max-width:calc(100vw - 124px);text-align:center}
+}
+@media(orientation:portrait) and (max-width:649px) and (max-height:655px){
+  body.captain-hud[data-duel] #notice{top:291px;padding:5px 7px;font-size:11px;line-height:1.35}
+  /* The empty corner beside the short drawer belongs to the ship preview button below. */
+  body.captain-hud[data-duel]>#maneuvers:has(#tactical-more:not([hidden])){pointer-events:none}
+  body.captain-hud[data-duel]>#maneuvers:has(#tactical-more:not([hidden]))>*{pointer-events:auto}
+  body.captain-hud[data-duel]>#maneuvers #tactical-more{width:calc(100vw - 78px);align-self:flex-start;padding:8px;max-height:calc(100dvh - 368px)}
+  body.captain-hud[data-duel]>#maneuvers #tactical-more button{padding:0 3px;gap:4px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:655px){
+  body.captain-hud[data-duel] #battle{top:102px;max-height:calc(100dvh - 196px)}
+  body.captain-hud #notice.alarm{top:clamp(112px,37dvh,145px);padding:6px 12px;line-height:1.4;max-width:calc(100vw - 150px);width:max-content;font-size:12px}
+  body.captain-hud[data-duel] #notice{top:107px;left:278px;transform:none;width:max-content;max-width:calc(100vw - 298px);padding:6px 10px;font-size:12px;line-height:1.4}
+  body.captain-hud[data-duel]>#maneuvers:has(#tactical-more:not([hidden])){
+    left:max(277px,calc(50vw - 239px));right:auto;width:min(478px,calc(100vw - 345px));transform:none
+  }
+  body.captain-hud[data-duel]>#maneuvers #tactical-more{max-height:calc(100dvh - 210px);padding:7px 9px}
+}
+@media(orientation:landscape) and (max-height:655px) and (max-width:649px){
+  body.captain-hud[data-duel] #battle{max-height:calc(100dvh - 197px);width:192px}
+  body.captain-hud[data-duel] #notice{left:249px;max-width:calc(100vw - 261px);font-size:11px;padding:4px 7px}
+  body.captain-hud[data-duel]>#maneuvers:has(#tactical-more:not([hidden])){left:auto;right:10px;width:calc(100vw - 259px)}
+  body.captain-hud[data-duel]>#maneuvers #tactical-more{max-height:calc(100dvh - 202px)}
+}

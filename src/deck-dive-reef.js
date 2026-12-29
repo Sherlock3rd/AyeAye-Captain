@@ -25,19 +25,22 @@ function weed(p,x,z,y,size,seed,dry=false){
  }
 }
 function fan(p,x,z,y,size,seed){
- const choices=[['#7d3931','#b0462e','#dc6c31','#ffa250'],['#684335','#995033','#da8b40','#f8c25d'],
-  ['#63353b','#9e3936','#da4a3d','#f28559'],['#5a4a42','#937649','#cfa46c','#f7d391']];
- const c=choices[seed%choices.length];
+ const palette=[['#603933','#9e4231','#cf593f','#f4a476'],['#594433','#955434','#c18b4a','#ebc276'],
+  ['#563438','#8a3435','#c14635','#e59460'],['#354d4b','#547566','#95aa79','#e7d4a4']];
+ const ink=palette[seed%4],spread=1+.24*cos(seed*2.31),lean=sin(seed*6.01)*8;
+ const branch=(a,b,d,w,c)=>p.line([x+a[0]*size,z+d,y+a[1]*size],[x+b[0]*size,z+d,y+b[1]*size],w*size,c);
+ branch([0,0],[lean*.35,9],0,5,ink[0]);
  for(let j=-2;j<=2;j++){
-  const n=6+((j*j+seed*7+j*8)%6);
-  for(let i=0;i<n;i++){
-   const v=i/n,w=(4.3-v*2.1)*size,a=x+round((j*1.52+sin(seed+i*.56+j)*.41)*i)*size,b=y+i*3.5*size;
-   p(a,z+j,b,w+size*1.5,4,w+size*1.4,c[min(3,floor(v*3.45))]);
-   if(i>3&&i%3===0){
-    const h=(i%2?1:-1)*size;
-    for(let k=1;k<4;k++)p(a+2.6*h*k,z+j+.8,b+size*(k-1)*2.5,3.7*size,2.4,4*size,c[k]);
-   }
-  }
+  const phase=seed*1.69+j*11.18,h=27+7*sin(phase)-abs(j)*1.66;
+  const w=j*10.4*spread+lean;
+  const a=[lean*.25,6],b=[w*.55,h*.54],c=[w,h];
+  branch(a,b,j,3.86,ink[1]);branch(b,c,j,2.81,ink[2]);
+  const sign=j<0?-1:1;
+  branch(b,[w*.58+sign*6,h*.63],j,2.36,ink[1]);
+  branch([w*.58+sign*6,h*.63],[w*.57+sign*8,h*.77],j,2.07,ink[2]);
+  branch(b,[w-7,h-1],j+1,1.94,ink[2]);
+  p(x+size*w,z+j,y+h*size,3.42*size,2.9,3.22*size,ink[3]);
+  if(j%2===0)p(x+size*(w-7),z+j+1,y+(h-1)*size,2.63*size,2.7,2.61*size,ink[3]);
  }
 }
 // Split each rock into unequal strata. A ledge has a broken lip of
@@ -336,7 +339,7 @@ function bloom(p,x,z,y,size,hue){
 }
 // Distant cliffs stay behind the swimming plane. Near outcrops alternate
 // between walls so each depth band has an open channel to the next one.
-function cavern(p,level,top,bottom,random){
+function cavern(p,level,top,bottom,random,beds,lights){
  const [shadow,face,edge,gem]=[
   ['#193942','#294f53','#659779','#9bcc68'],
   ['#182c3d','#2a4c5d','#52838e','#76bcb9'],
@@ -391,7 +394,7 @@ function cavern(p,level,top,bottom,random){
   }
   if(level<2){
    outcrop(p,random,x,z+13,y,148,119,level===0);
-   weed(p,x+12,z+47,y,101,j);fan(p,x-41,z+35,y,1.23,j);
+   beds.push([x+12,z+47,y,82,j]);fan(p,x-41,z+35,y,1.23,j);
   }else if(level===3){
    // Amethyst fans grow from the sulphur terraces.
    for(let k=-3;k<=3;k++){
@@ -403,7 +406,7 @@ function cavern(p,level,top,bottom,random){
     }
    }
   }else{
-   bloom(p,x,z+51,y,1.9,j);
+   bloom(p,x,z+51,y,1.9,j);lights.push([x,z+51,y,1.9,j]);
    if(level===4)for(let k=0;k<4;k++){
     const a=x+sign*(k+1)*26,h=23+round(73*random());
     p(a,z+56,y-48,19,24,h+48,face);
@@ -420,7 +423,7 @@ function build(parent,site,vents,loot,gates){
  const seed=Number(site.id.split('-').at(-1))||0;
  const random=rng((site.kind==='wreck'?27:91)+seed*93),floorY=x=>D.seabed(x,site);
  const detail=rng((site.kind==='wreck'?537:117)+seed*337);
- const strips=[];
+ const strips=[],beds=[],lights=[];
  // A diagonal stack set into the rear reef supports the cold springs,
  // the sunken timbers and the thinner lips of the mineral shelves.
  function spur(p,x,y,dir,span,z=-102){
@@ -449,7 +452,7 @@ function build(parent,site,vents,loot,gates){
  for(let i=0;i<limits.length-1;i++){
   const start=limits[i],end=limits[i+1];
   strip(p=>{
-   cavern(p,i,i===0?168:start,end,random);
+   cavern(p,i,i===0?168:start,end,random,beds,lights);
    for(const v of vents){
     if(v.y<start||v.y>=end)continue;
     spur(p,v.x,-v.y-57,v.x<D.width*.5?-1:1,123);
@@ -495,8 +498,8 @@ function build(parent,site,vents,loot,gates){
     if(i<2){
      if(q.id%2===0)sponges(p,x+span*.33,-19,y,.7,q.id);
      else rock(p,x-span*.33,-38,y-9,31);
-     fan(p,x-42,-28,y+1,.68,q.id);weed(p,x+42,-20,y,34,q.id);
-    }else bloom(p,x-47,-26,y,.86,q.id);
+     fan(p,x-42,-28,y+1,.68,q.id);beds.push([x+42,-20,y,34+8*cos(q.id),q.id+seed]);
+    }else{bloom(p,x-47,-26,y,.86,q.id);lights.push([x-47,-26,y,.86,q.id]);}
    }
   });
  }
@@ -529,7 +532,9 @@ function build(parent,site,vents,loot,gates){
  }else if(site.kind==='ruin'){
   for(const gate of gates)ruins(parent,site,gate);
  }
- return cam=>{
+ const garden=DeckMarine.garden(parent,beds,lights,site);
+ return (cam,t=0)=>{
+  garden(t,cam);
   for(const {mesh,top,bottom}of strips)mesh.visible=top<cam.y+cam.h&&bottom>cam.y;
  };
 }

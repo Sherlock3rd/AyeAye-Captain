@@ -9,83 +9,9 @@ const model=D.create({life,sim,captainBusy,tasks:rescue.state.tasks,motion,flood
 const s=model.state;
 const status=document.createElement('button');status.id='routine-open';status.textContent='船员生活';$('life-toolbar').append(status);
 const panel=document.createElement('dialog');panel.id='routine-panel';panel.innerHTML='<h2>船员生活 · 行为树</h2><p id="routine-overview"></p><div id="routine-crew"></div><details><summary>休息位置与姿态（含20个舱内卧铺）</summary><div id="rest-locations"></div></details><details><summary>近期生活记录</summary><div id="routine-events"></div></details><p><button id="routine-close">返回甲板</button></p>';document.body.append(panel);
-const style=document.createElement('style');style.textContent='#routine-panel{width:min(680px,94vw);max-height:82vh;overflow:auto;background:#152735;color:#f3dfb6;border:1px solid #8298a3;border-radius:14px;padding:18px}#routine-panel::backdrop{background:#00101c99}#routine-crew p{border-bottom:1px solid #526674;padding:6px 0;font-size:13px}#morning-box{position:fixed;right:18px;top:120px;width:290px;max-width:85vw;background:#173442f2;border:1px solid #d0ad65;color:#f3dfb6;padding:12px;z-index:17;border-radius:10px}#morning-box button{margin:4px;padding:7px}#morning-box[hidden]{display:none}#routine-panel button{padding:8px}@media(max-width:600px){#morning-box{top:156px;right:8px;font-size:12px;width:230px}}';document.head.append(style);
+const style=document.createElement('style');style.textContent='#routine-panel{width:min(680px,94vw);max-height:82vh;overflow:auto;background:#152735;color:#f3dfb6;border:1px solid #8298a3;border-radius:14px;padding:18px}#routine-panel::backdrop{background:#00101c99}#routine-crew p{border-bottom:1px solid #526674;padding:6px 0;font-size:13px}#routine-panel button{padding:8px}';document.head.append(style);
 status.onclick=()=>{refresh();panel.showModal()};$('routine-close').onclick=()=>panel.close();
-const meeting=document.createElement('div');meeting.id='morning-box';meeting.hidden=true;document.body.append(meeting);
-let meetingExpanded=false,meetingKey='',seenDay=0;
-const morningOpen=document.createElement('button');morningOpen.id='morning-open';morningOpen.textContent='朝会';$('life-toolbar').append(morningOpen);
-morningOpen.onclick=()=>{meetingExpanded=!meetingExpanded};
-function crewName(id){const c=sim.crew[id];return c?c.name+' · '+(DeckRoster.ROLES[c.role]||'船员'):'船员'}
-function crewChip(id){const c=sim.crew[id];return c?'<i class="crew-dot" style="background:'+c.color+'"></i><b>'+c.name+'</b><em>'+crewName(id).split(' · ')[1]+'</em>':''}
-const vote=document.createElement('dialog');vote.id='morning-dialogue';
-vote.setAttribute('aria-label','甲板朝会');
-function foldMeeting(){meetingExpanded=false;vote.close();meeting.hidden=true}
-vote.oncancel=e=>{e.preventDefault();foldMeeting()};
-function meetingDraw(){
- const m=s.meeting,active=['gathering','open'].includes(m.phase);
- // A pending vote belongs on deck. Keep it intact while visiting a port.
- const away=motion.state.docked||duel.all.some(d=>d.state.active&&!d.state.result)||!!motion.state.vortex||document.body.classList.contains('fishing-mode');
- const title=m.kind==='departure'?'启航会议':'朝会';
- morningOpen.hidden=!active||away;morningOpen.textContent=title+(m.phase==='open'?' · '+(m.decision?'事件抉择':'抽今日安排'):' '+(m.present||0)+'/'+(m.expected||0));
- if(m.phase==='open'&&seenDay!==m.day&&!away){seenDay=m.day;meetingExpanded=true}
- meeting.hidden=!meetingExpanded||away||!active&&!m.eventResult;
- if(meeting.hidden&&vote.open)vote.close();
- const key=[m.day,m.phase,m.decision,m.event?.id,m.eventResult,m.eventReply].join('|');
- if(key!==meetingKey){meetingKey=key;
-  const talking=!!(m.decision&&m.event),day='第 '+m.day+' 日 · 甲板'+title;
-  vote.setAttribute('aria-label','甲板'+title);
-  const close=foldMeeting;
-  meeting.classList.toggle('meeting-dialogue',talking);
-  if(talking){
-   const finished=!!m.eventResult,proposal=m.event;
-   if(!vote.isConnected)meeting.replaceChildren(vote);
-   const stage=DeckDialogueWindow.mount(vote,{
-    kind:'event',id:proposal.who,name:crewName(proposal.who),
-    title:day+' · '+proposal.name,page:proposal.id.slice(-2)+' / 30',
-    text:finished?m.eventReply||proposal.text:proposal.text,tip:finished?m.eventResult:'',
-    choices:!finished,onNext:finished?close:null,tap:finished,label:'散会',showLabel:true
-   });
-   stage.querySelector('.dialogue-ribbon').classList.add('event-speaker');
-   const illustration=document.createElement('div');illustration.className='dialogue-event-art';
-   illustration.innerHTML=DeckArt.card(proposal.art);stage.querySelector('.dialogue-cast').append(illustration);
-   if(!finished){
-    const choices=stage.querySelector('.dialogue-options');
-    choices.classList.add('event-actions');
-    for(const [key,answer] of [['yes','同意'],['no','谢绝']]){
-     const option=document.createElement('button'),effect=document.createElement('small');
-     option.dataset.event=key;option.textContent=answer;
-     effect.textContent=DeckAdventure.effects(proposal[key]);option.append(effect);choices.append(option);
-    }
-    const shortage=document.createElement('span');shortage.id='event-shortage';
-    stage.querySelector('.dialogue-foot').prepend(shortage);
-   }
-  }else{
-   let html='<small>'+day+'</small>';
-   html+='<h2>今日安排 · 船员提议</h2><p id="morning-status">'+(m.phase==='open'?'选择一项今日安排。':'船员正在集合 '+(m.present||0)+' / '+(m.expected||0))+'</p><div class="card-row">'+(m.cards||DeckAdventure.plans.slice(0,3)).map(c=>'<button class="plan-card" data-policy="'+c.id+'">'+'<span class="dialogue-plan-scene">'+DeckArt.card(c.art)+DeckDialogueWindow.portrait(c.who,sim.crew[c.who].name)+'</span>'+'<h3>'+c.name+'</h3><span class="plan-who">'+crewChip(c.who)+'提议</span><blockquote class="event-quote">'+DeckDialogueWindow.words(c.text)+'</blockquote><small>'+c.effect+'</small></button>').join('')+'</div><p><small>6 种安排随机抽 3 选 1；事件牌库共 30 张，一轮抽尽后重新洗牌。资源不足不能同意，谢绝仍可继续。</small></p>';
-   vote.close();meeting.innerHTML=html;
-  }
-  if(m.phase==='open'){
-   const timer=document.createElement('span');timer.id='morning-timer';
-   timer.innerHTML='<progress aria-label="决策剩余时间" max="'+D.decisionSeconds+'"></progress><span></span>';
-   if(talking)vote.querySelector('.dialogue-caption').append(timer);else $('morning-status').replaceChildren(timer);
-  }
-  const fold=document.createElement('button');fold.id='morning-close';
-  fold.setAttribute('aria-label','收起'+title);
-  fold.textContent=talking?'×':'收起 ×';fold.onclick=close;(talking?vote:meeting).prepend(fold);
-  meeting.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>{if(!model.decide(b.dataset.policy))flash('船员未到齐、正在战备或加工食物不足')});
-  meeting.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{if(model.resolveEvent(b.dataset.event==='yes')){flash(m.eventResult);if(m.eventReply)talk.respond(m.event.who,6,m.eventReply,'reply',.1)}else flash('资源不足或正在战备，尚未结算')});
- }
- if(m.phase==='gathering')$('morning-status').textContent='船员正在集合 '+(m.present||0)+' / '+(m.expected||0);
- if(m.phase==='open'){
-  const timer=$('morning-timer'),left=m.remaining??D.decisionSeconds;
-  timer.firstChild.value=left;
-  const line=Math.ceil(left)+' 秒 · 超时不选择';
-  if(timer.lastChild.textContent!==line)timer.lastChild.textContent=line;
- }
- if(!meeting.hidden&&vote.isConnected&&!vote.open&&!document.querySelector('dialog[open]'))vote.showModal();
- meeting.querySelectorAll('[data-policy]').forEach(b=>b.disabled=m.phase!=='open'||b.dataset.policy==='rations'&&(!DeckProvisions.extra(sim.crew)||life.state.stock.food<DeckProvisions.extra(sim.crew))||!DeckAdventure.canApply(life,DeckAdventure.plans.find(v=>v.id===b.dataset.policy)?.changes||{}));
- const yes=meeting.querySelector('[data-event="yes"]');if(yes){yes.disabled=m.phase!=='open'||!DeckAdventure.canApply(life,m.event.yes);$('event-shortage').textContent=yes.disabled?'请检查库存和仓位，也可谢绝本次提议。':''}
-}
+const {meetingDraw,foldMeeting}=DeckMeetingView({model,life,sim,motion,duel,talk,flash});
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>船员生活验证</b></div><button id="debug-sickness">船员生病</button><button id="debug-hungry">全员饥饿</button><button id="debug-tired">全员疲劳</button><button id="debug-meeting">次日早会</button>';$('debug').append(debug);
 $('debug-sickness').onclick=()=>{model.infect(1);flash('阿砾生病，等待船医诊治')};
 $('debug-hungry').onclick=()=>s.needs.forEach(n=>{if(n.id!==6&&n.id!==7&&!sim.crew[n.id].ashore)n.hunger=90});

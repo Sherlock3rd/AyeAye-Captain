@@ -70,7 +70,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   const report=local===DeckPassage.firstDive?'银鳞浅滩 · 带回任意一件收获':local&&ports.expeditions?.report(local.id);
   const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&!ports.canDock()&&
     (report||(r.pending()?'处理委托 · '+r.required().name:!r.active()&&r.state.stage===DeckPassage.stages.length-1?'抵达归鸟岛 · 群岛航程完成':'打开海图 · '+(r.required()?.name||r.goal()?.name||r.current().name)))));
-  status.hidden=!s.target&&!hint;status.textContent='⚑ '+(hint||label);status.title=s.status+' · 点击查看海图';
+  status.hidden=!s.target&&!hint;status.textContent=hint||label;status.title=s.status+' · 点击查看海图';
  }
  return {draw,refresh,panel};
 };
