@@ -29004,11 +29004,13 @@ window.DeckGalley=function({fte,motion,ports,damage,monitor,living,orders,kraken
   if(state.phase==='waiting'){
    if(fte.state.galleyDone){state.phase='done';return;}
    if(!sailing()||fte.state.stage==='off'&&sandbox)return;
-
-
-   if(!s.anchored&&s.speed>=.7)state.elapsed=Math.min(alarmAt,state.elapsed+dt);
-   if(state.elapsed<alarmAt-1e-6)return;
    const meeting=living.routine.state.meeting;
+
+
+   const timedOut=meeting.kind==='departure'&&meeting.phase==='done'&&meeting.remaining===0&&!meeting.eventResult;
+   if(timedOut)state.elapsed=Math.max(state.elapsed,meeting.elapsed||0);
+   if(timedOut||(!s.anchored&&s.speed>=.7))state.elapsed=Math.min(alarmAt,state.elapsed+dt);
+   if(state.elapsed<alarmAt-1e-6)return;
    if(meeting.phase==='open')return;
    if(meeting.phase==='done'&&$('morning-dialogue')?.open)living.routine.foldMeeting();
    if(busy())return;
@@ -34451,7 +34453,8 @@ function simulate(step){
     voyage.update(step);
     encounterLesson.tick();
     living.update(step);pets.update(step,{danger:combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet,speak:talk.speak});
-    journal.update();ports.update();fishMission.tick(step);galley.tick(step);dive.tick();
+
+    journal.update();ports.update();galley.tick(step);fishMission.tick(step);dive.tick();
     if(ports.state.phase==='sailing')dolphins.tick(step,s);
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,
       !orders.state.battle&&!duel.all.some(q=>q.state.active&&!q.state.result)&&ports.state.phase==='sailing');
