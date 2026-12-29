@@ -2703,16 +2703,19 @@ function start(d,battle,voyage,damage){
   voyage.ambush(leg,A.point(from,to,.49,-400),from);
  }else if(['ram','board','battle'].includes(scenario)){
   const close=scenario==='battle'&&query.get('drill')==='crew';
+  const gunnery=scenario==='battle'&&query.get('drill')==='guns';
   const seabed=scenario==='battle'&&query.get('drill')==='seabed';
-  battle.start(seabed?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close);
+  battle.start(seabed?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close||gunnery);
   const foe=d.duel.foe;
   foe.planks=6+2*e.danger;
   if(scenario==='battle'){
    // Put the damaged starboard side in view for this rehearsal. Actual
    // encounters retain their patrol position, heading and damage.
-   Object.assign(foe,DeckTactics.offset(s,close?30:185,close?-300:-495),{heading:s.heading,course:s.heading});
+   Object.assign(foe,DeckTactics.offset(s,close||gunnery?30:185,close?-300:gunnery?-505:-495),{heading:s.heading,course:s.heading});
    Object.assign(d.duel,DeckTactics.relative(s,foe));
-   if(seabed){
+   if(gunnery){
+    foe.observeCrew='guns';foe.reload=7;
+   }else if(seabed){
     // Start late in the damage drill. The regular hull solver and
     // combat camera take it all the way through to the wreck handoff.
     Object.assign(s,{speed:0,sail:0,targetSail:0,anchored:true});
@@ -6163,8 +6166,18 @@ const voices=[
  ['木匠','谁又把炮轮撞裂了？','炮床稳着，放心打！','楔块给我，别让炮倒走！','想过跳板？问我这把斧！']
 ];
 const Control=root.DeckDamageControl||(typeof require==='function'&&require('./deck-damage-control.js'));
+// The standalone bundle installs DeckGuns after this module.
+const weapons=()=>root.DeckGuns||require('./deck-guns.js');
 const stations=new WeakMap();
-function create(){return Array.from({length:8},(_,i)=>({id:i,role:voices[i][0],profession:i===7?'carpenter':'sailor',hp:100,dead:false,x:-110+i*29,z:i%2?18:-18,action:'前往炮位',node:'attack',work:0,moving:false,attacks:0}))}
+function create(){
+ return Array.from({length:8},(_,i)=>{
+  // Lower crews start in their own compartment, inside the gun ports.
+  const gun=weapons().enemyGun(i,1),deck=gun?.deck??0;
+  return {id:i,role:voices[i][0],profession:i===7?'carpenter':'sailor',hp:100,dead:false,deck,
+   x:deck?gun.enemy*.75:-110+i*29,z:gun?(deck?-7:10):i%2?18:-18,
+   action:gun?'前往炮位':'准备弹药',node:'attack',work:0,moving:false,attacks:0};
+ });
+}
 function hurt(f,p,amount){
  if(!p||p.dead||!(amount>0))return;
  p.hp=Math.max(0,p.hp-amount);p.flinch=.55;
@@ -6175,7 +6188,7 @@ function hurt(f,p,amount){
   p.medical=p.medical||0;
  }else return;
  p.objective=null;p.work=p.progress=p.aimTime=p.shotFlash=0;p.moving=false;
- p.routeKey=null;
+ p.routeKey=p.gunKey=null;p.gunKick=0;
  if(f.speech?.id===p.id)f.speech=null;
 }
 // A solid hit breaks wood at deck level. Only a nearby, exposed hand
@@ -6183,7 +6196,7 @@ function hurt(f,p,amount){
 function splinters(f,x,side,band){
  if(band===2)return;
  const range=p=>Math.hypot(p.x-x,side*30-p.z);
- const nearest=f.crew.filter(p=>!p.dead&&!p.injured).sort((a,b)=>range(a)-range(b))[0];
+ const nearest=f.crew.filter(p=>!p.dead&&!p.injured&&p.deck===band).sort((a,b)=>range(a)-range(b))[0];
  if(nearest&&range(nearest)<(band===0?53:32))hurt(f,nearest,band===0?40:30);
 }
 // Reserve real hands for medical and shipboard duties. Retain a job
@@ -6225,11 +6238,12 @@ function update(crew,f,d,dt,systems){
  if(!(dt>0&&Number.isFinite(dt))||f.flood?.sinking||f.flood?.sunk)return;
  f.voiceClock=(f.voiceClock||0)+dt;if(f.speech)f.speech.ttl-=dt;
  if(!stations.has(f))stations.set(f,Control.create());
- const control=stations.get(f),assignments=detail(crew,f,control,systems,d);
+ const control=stations.get(f),assignments=detail(crew,f,control,systems,d),guns=weapons();
  for(const p of crew){
   p.flinch=Math.max(0,(p.flinch||0)-dt);
   p.bandage=Math.max(0,(p.bandage||0)-dt);
   p.shotFlash=Math.max(0,(p.shotFlash||0)-dt);
+  p.gunKick=Math.max(0,(p.gunKick||0)-dt);
   p.weaponReload=Math.max(0,(p.weaponReload||0)-dt);
   if(p.dead){p.moving=false;p.node='dead';p.action='战死';continue;}
   if(p.injured){p.moving=false;p.node='wounded';p.action=f.medicine?'受伤待救':'缺少药品';continue;}
@@ -6239,36 +6253,56 @@ function update(crew,f,d,dt,systems){
   if(p.node!==node||p.objective!==objective)p.work=p.aimTime=0;
   p.objective=objective;
   const side=f.facingSide||(d.side<0?1:-1);
-  const goal=node==='medic'?{x:objective.x,z:objective.z+(objective.z>0?-9:9)}:
+  const gun=node==='attack'&&guns.enemyGun(p.id,side);
+  if(p.gunKey!==gun?.key)p.gunKick=p.work=0;
+  p.gunKey=gun?.key;
+  const goal=node==='medic'?{x:objective.x,z:objective.z+(objective.z>0?-9:9),deck:objective.deck}:
    node==='musket'?{x:objective?32:-66,z:side*28}:
    node==='patch'?{x:leak.x-310,z:leak.side*(leak.band===2?24:leak.band===1?17:10)}:node==='pump'?{x:objective?18:-18,z:3}:
    node==='fire'?{x:fire?.x??0,z:(fire?.side??1)*(p.id===6?10:20)}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
-   node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:{x:-82+(p.id%4)*54,z:side*(p.id<4?(f.reload<3?29:12):(f.reload<3?14:-4))};
-  const routeKey=node+':'+goal.x+':'+goal.z;
-  if(p.routeKey!==routeKey){const lane=goal.x<p.x?21:-21;p.routeKey=routeKey;p.route=!order&&Math.abs(goal.x-p.x)>8?[{x:p.x,z:lane},{x:goal.x,z:lane},goal]:[goal];}
-  while(p.route.length>1&&Math.hypot(p.route[0].x-p.x,p.route[0].z-p.z)<3)p.route.shift();
+   node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:
+   gun?guns.enemyStation(gun):{x:[-77,-26,28,85][p.id-4],z:side*7};
+  const deck=goal.deck??0,routeKey=[node,deck,goal.x,goal.z].join(':');
+  if(p.routeKey!==routeKey){
+   p.routeKey=routeKey;p.route=[];
+   if(p.deck!==deck){
+    const cost=x=>Math.abs(x-p.x)+Math.abs(x-goal.x);
+    const hatch=[-71,8,96].sort((a,b)=>cost(a)-cost(b))[0];
+    p.route.push({x:hatch,z:0,deck});
+   }else if(!order&&Math.abs(goal.x-p.x)>8){
+    const lane=goal.x<p.x?12:-12;
+    p.route.push({x:p.x,z:lane},{x:goal.x,z:lane});
+   }
+   p.route.push(goal);
+  }
+  while(p.route.length>1&&Math.hypot(p.route[0].x-p.x,p.route[0].z-p.z)<3){
+   const passed=p.route.shift();p.deck=passed.deck??p.deck;
+  }
   const waypoint=p.route[0]||goal;
   const distance=Math.hypot(waypoint.x-p.x,waypoint.z-p.z),walk=Math.min(distance,dt*(order?48:24));
-  p.moving=Math.hypot(goal.x-p.x,goal.z-p.z)>(order?6:1);p.node=node;
+  p.moving=p.deck!==deck||Math.hypot(goal.x-p.x,goal.z-p.z)>(order?6:1);p.node=node;
   if(order&&!p.moving)p.heading=Math.atan2(goal.x-p.x,goal.z-p.z);
   if(distance>0&&p.moving){
    const heading=Math.atan2(waypoint.z-p.z,waypoint.x-p.x);
    // Small local detours keep crossing crew from locking each other's aisle.
    for(const turn of [0,.65,-.65,1.25,-1.25,1.7,-1.7]){
     const nx=p.x+Math.cos(heading+turn)*walk,nz=p.z+Math.sin(heading+turn)*walk;
-    if(Math.abs(nz)>33||crew.some(q=>q!==p&&!q.dead&&Math.hypot(q.x-nx,q.z-nz)<5))continue;
+    if(Math.abs(nz)>33||crew.some(q=>q!==p&&!q.dead&&q.deck===p.deck&&Math.hypot(q.x-nx,q.z-nz)<5))continue;
     p.heading=Math.atan2(nx-p.x,nz-p.z);p.x=nx;p.z=nz;break;
    }
   }
   if(!p.moving){
    if(node==='medic')p.heading=Math.atan2(objective.x-p.x,objective.z-p.z);
-   if(node==='attack'||node==='musket')p.heading=side>0?0:Math.PI;
+   if(gun)Object.assign(p,goal);
+   else if(node==='attack'||node==='musket')p.heading=side>0?0:Math.PI;
   }
   p.action=p.moving?'前往'+({medic:'伤员身边',musket:'迎敌舷',patch:'破口',pump:'舱泵',fire:'火点',repair:'损坏桅座',boarding:'接舷点',attack:'炮位'})[node]:({medic:'包扎伤员',musket:p.weaponReload?'装填火枪':'举枪瞄准',patch:'堵漏',pump:'排水',fire:'扑火',repair:'拉索维修',boarding:'攻击玩家船员',attack:f.reload<3?'瞄准玩家':'装填炮弹'})[node];
-  const stage=node==='attack'?(p.moving?'approach':f.reload<3?'aim':'load'):node+(p.moving?'-walk':'');
+  if(node==='attack'&&!gun)p.action=p.moving?'前往弹药箱':'准备弹药';
+  if(p.gunKick)p.action='点火开炮';
+  const stage=node==='attack'?(p.moving?'approach':gun&&f.reload<3?'aim':'load'):node+(p.moving?'-walk':'');
   if(stage!==p.voiceStage){p.voiceStage=stage;p.spoken=false}
   if(f.speech?.id===p.id&&f.speech.stage!==stage)f.speech.ttl=0;
-  if(!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
+  if(!p.deck&&!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
    const v=voices[p.id],lines={approach:v[1],aim:v[2],load:v[3],boarding:v[4],
     'medic-walk':'让开，我去救人！',medic:'按住这里，我来包扎！',
     'musket-walk':'火枪手，到舷边！',musket:'等他们露头再打！',
@@ -6798,10 +6832,10 @@ else root.DeckRoutes = api;
 (function(root){
 'use strict';
 const positions=[
-  {post:0,deck:0,x:248,enemy:-55,crew:0},
-  {post:1,deck:0,x:340,enemy:55,crew:4},
-  {post:2,deck:1,x:226,enemy:-82,crew:1},
-  {post:3,deck:1,x:382,enemy:82,crew:3}
+  {post:0,deck:0,x:248,enemy:-55,gunner:1,crew:0},
+  {post:1,deck:0,x:340,enemy:55,gunner:3,crew:4},
+  {post:2,deck:1,x:226,enemy:-82,gunner:0,crew:1},
+  {post:3,deck:1,x:382,enemy:82,gunner:2,crew:3}
 ];
 const ship=Object.freeze(positions.flatMap(p=>[-1,1].map(side=>Object.freeze({
   ...p,side,key:[p.deck,p.x,side].join('/'),z:side*(p.deck?14:24)
@@ -6814,6 +6848,18 @@ function playerMuzzle(g,beam){
 }
 function enemyMuzzle(g){
   return {x:g.enemy,y:g.deck?-41.5:-8.5,z:g.side*(g.deck?52:51)};
+}
+// Ship-local coordinates. The carriage ends 29.5 units inboard of the
+// muzzle. Stand another 5.5 units behind it, facing along the barrel.
+const enemyGun=(id,side)=>ship.find(g=>g.gunner===id&&g.side===side);
+function enemyStation(g,tip=enemyMuzzle(g),axis={x:0,z:g.side}){
+  const r=35/Math.hypot(axis.x,axis.z);
+  return {gunKey:g.key,deck:g.deck,x:tip.x-r*axis.x,z:tip.z-r*axis.z,heading:Math.atan2(axis.x,axis.z)};
+}
+function enemyReady(g,p,seat=enemyStation(g)){
+  return !!p&&p.id===g.gunner&&p.node==='attack'&&!p.dead&&!p.injured&&p.hp>0&&!p.moving&&
+    p.gunKey===g.key&&p.deck===g.deck&&Math.hypot(p.x-seat.x,p.z-seat.z)<=1&&
+    Math.cos(p.heading-seat.heading)>.99;
 }
 // The simulation and effects sample exactly the same ocean-space parabola.
 // A shot which sailed over its intended target keeps falling past t = 1.
@@ -6846,7 +6892,7 @@ function waterContact(q,s,from,to){
     low=high;
   }
 }
-const api={row,ship,find,battery,playerMuzzle,enemyMuzzle,point,surface,waterContact};
+const api={row,ship,find,battery,playerMuzzle,enemyMuzzle,enemyGun,enemyStation,enemyReady,point,surface,waterContact};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGuns=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -15845,7 +15891,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     // Rendered bore offsets already include heel and pitch. Rebase on this
     // simulation tick, so skipped display frames cannot move the origin.
     const start=rendered?offset(source,rendered.fore,rendered.beam):offset(source,from.x-(ours?310:0),from.z);
-    const shooter=ours?crew[g.id]:Gunnery.enemy[g.post+(g.side===1?4:0)];
+    const shooter=ours?crew[g.id]:Gunnery.enemy[g.gunner];
     const aim=Gunnery.aim({ours,ammo,side:other.side,crew:shooter,distance:d.range,
       limit:cal.range,roughness:s.roughness,rate:ours?h.rate:d.foe.rate,
       off:ours?d.off:relative(d.foe,s).off,random,modules});
@@ -15889,15 +15935,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       onSpeak(7,'incoming');
     }
     if(f.reload>0)return;
-    if(!f.crew.slice(0,4).some(p=>!p.dead&&!p.moving&&p.node==='attack'))return;
+    // Give the gunner a short beat to face and settle on the breech.
+    const ready=Guns.battery(view.side<0?'port':'starboard')
+      .filter(g=>Guns.enemyReady(g,f.crew[g.gunner])&&f.crew[g.gunner].work>=.2);
+    if(!ready.length)return;
     f.bursts++;
     const ammo=f.bursts%3===2?'fireball':f.bursts%3===0?'chain':'solid';
-    const battery=Guns.battery(view.side<0?'port':'starboard');
-    for(const [i,g] of battery.entries()){
-      const hand=f.crew[i];if(hand.dead||hand.moving||hand.node!=='attack')continue;
+    for(const g of ready){
+      const i=g.post,hand=f.crew[g.gunner];
       const kind=i||d.range>guns[ammo].range?'solid':ammo;
       shoot(false,{...g,ammo:kind},i,f.bursts);
-      hand.attacks++;
+      hand.attacks++;hand.gunKick=.55;hand.action='点火开炮';
     }
     f.warning=warning=false;
     f.reload=12.8+f.flood.total*4+f.fire*1.6;
@@ -15998,8 +16046,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   const enemyDead=()=>d.foe.crew.length>0&&d.foe.crew.every(c=>c.dead===true);
   const enemyStrength=()=>d.foe.crew.reduce((n,c)=>n+(c.dead?0:c.hp??100),0)/d.foe.crew.length;
-  function hurtEnemy(amount,x=0){
-    const targets=d.foe.crew.filter(c=>!c.dead).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
+  function hurtEnemy(amount,x=0,exposedOnly=false){
+    const targets=d.foe.crew.filter(c=>!c.dead&&(!exposedOnly||c.deck===0)).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
     for(const c of targets){
       const hit=min(c.hp,amount);
       EnemyCrew.hurt(d.foe,c,hit);amount-=hit;
@@ -16093,7 +16141,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     for(const c of crew){const t=rescue.state.tasks[c.id];if(!t)continue;t.shotFlash=max(0,(t.shotFlash||0)-dt);t.weaponReload=max(0,(t.weaponReload||0)-dt);
       if(c.ashore||c.dead||t.injured||c.moving||!t.working||t.weapon!=='musket'||!['smallarms','boarding'].includes(t.kind)||t.weaponReload||d.range>35||d.off>60||o.phase==='cover')continue;
       t.weaponReload=6;t.shotFlash=.2;t.action='火枪射击';d.foe.reload+=.25;
-      const victim=hurtEnemy(8,local(d.foe,offset(s,c.x-310,c.z)).x);
+      const victim=hurtEnemy(8,local(d.foe,offset(s,c.x-310,c.z)).x,true);
       if(victim)musket(true,c,victim,true);
       d.smallarms.unshift({id:c.id,time:d.elapsed,target:d.foe.name||'敌船',effect:'压制装填'});d.smallarms.length=min(30,d.smallarms.length);
     }
@@ -16539,6 +16587,13 @@ function brig(parent,blackSails=false,role='patrol'){
       p(-122,33*m,10,69,3,3,brass);
       for(const g of DeckGuns.row(1,m)){
         const x=g.enemy,z=beam(x),tip=DeckGuns.enemyMuzzle(g);
+        // A real gun deck and carriage behind the lower port. The
+        // weather deck occludes this crew just like the rest of the hull.
+        if(role!=='patrol'){
+          p(x,m*16,-53,32,32,2,oak);
+          p(x,m*31,-51,14,17,7,'#662e2b');
+          p(x,m*32,-44.5,6,12,6,'#424252');
+        }
         p(x,m*(z-6),-49,16,3,15,black);
         for(const a of [-1,1])p(x+a*7,m*(z+1),-49,3,5,15,copper);
         p(x,m*(z+1),-49,15,5,3,copper);
@@ -16677,11 +16732,13 @@ function brig(parent,blackSails=false,role='patrol'){
   const barrels={};
   for(const gun of DeckGuns.ship){
     const tip=DeckGuns.enemyMuzzle(gun);
-    const part=(z,d)=>originals.findIndex(({elements:e})=>
-      e[12]===tip.x&&e[13]===tip.y&&e[14]===z&&e[10]===d);
+    const part=(z,d,y=tip.y)=>originals.findIndex(({elements:e})=>
+      e[12]===tip.x&&e[13]===y&&e[14]===z&&e[10]===d);
     const index=part(tip.z-gun.side,2);
     if(index<0)throw Error('Missing bore '+gun.key);
-    barrels[gun.key]={index,gun,tip,tube:gun.deck?-1:part(gun.side*38,24)};
+    const tube=gun.deck?-1:part(gun.side*38,24),cart=gun.deck?-1:part(gun.side*30,17,-14.5);
+    if(!gun.deck&&(tube<0||cart<0))throw Error('Missing gun carriage '+gun.key);
+    barrels[gun.key]={index,gun,tip,tube,cart};
   }
   const bore=new T.Matrix4(),muzzlePoint=new T.Vector3(),boreAxis=new T.Vector3();
   function muzzle(gun,s){
@@ -16690,21 +16747,25 @@ function brig(parent,blackSails=false,role='patrol'){
     muzzlePoint.set(0,0,gun.side*.5).applyMatrix4(bore);
     boreAxis.set(0,0,gun.side).transformDirection(bore);
     const p=DeckTactics.offset(s,muzzlePoint.x-310,muzzlePoint.z),a=s.heading*rad;
-    return {...p,y:muzzlePoint.y,axis:{north:boreAxis.x*cos(a)-boreAxis.z*sin(a),
+    return {...p,y:muzzlePoint.y,station:barrels[gun.key].station,axis:{north:boreAxis.x*cos(a)-boreAxis.z*sin(a),
       east:boreAxis.x*sin(a)+boreAxis.z*cos(a),y:boreAxis.y}};
   }
-  // The two exposed pursuit guns pivot on deck. Transform both the tube
-  // and the bore about the same trunnion, preserving all eight ports.
+  // Pivot at the carriage instead of pushing the pivot out over the rail
+  // when the pursuit guns train forward. Only the tube and bore elevate.
   function train(gun,aim,amount){
-    const {index,tube,tip}=barrels[gun.key];
+    const {index,tube,cart,tip}=barrels[gun.key];
     if(tube<0||gun.deck)return;
-    const joint=new T.Vector3(tip.x,tip.y,tip.z-gun.side*12);
-    const forward=new T.Vector3(0,0,gun.side),goal=joint.clone();
-    goal.z+=gun.side*6*amount;goal.y+=4*amount;
-    const dir=hull.worldToLocal(aim.clone()).sub(goal).normalize();
+    const joint=new T.Vector3(tip.x,tip.y,tip.z-gun.side*21);
+    const forward=new T.Vector3(0,0,gun.side);
+    const dir=hull.worldToLocal(aim.clone()).sub(joint).normalize();
     const q=new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(forward,dir),amount);
-    const swivel=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(goal)
-      .multiply(new T.Matrix4().makeTranslation(-joint.x,-joint.y,-joint.z));
+    const axis=forward.clone().applyQuaternion(q);
+    barrels[gun.key].station=DeckGuns.enemyStation(gun,joint.clone().addScaledVector(axis,21),axis);
+    const centre=new T.Matrix4().makeTranslation(-joint.x,-joint.y,-joint.z);
+    const swivel=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(joint).multiply(centre);
+    const yaw=Math.atan2(gun.side*axis.x,gun.side*axis.z);
+    const carriage=new T.Matrix4().makeRotationY(yaw).setPosition(joint).multiply(centre);
+    hull.setMatrixAt(cart,carriage.multiply(originals[cart]));
     for(const i of [index,tube])hull.setMatrixAt(i,new T.Matrix4().multiplyMatrices(swivel,originals[i]));
     hull.instanceMatrix.needsUpdate=true;
   }
@@ -16735,8 +16796,9 @@ function brig(parent,blackSails=false,role='patrol'){
       const m=people[i],a=actors?.[i],moving=!!a?.moving,step=moving?sin(time*10+i)*.55:0;
       const x=a?.x??(-100+(i%4)*62),z=a?.z??(i<4?-22:22),node=a?.node;
       m.root.visible=!a?.dead;
-      m.root.position.set(x,floor(x),z);
-      m.shadow.lift=x<-100?1.86:.68;m.shadow.slope.set(x>=-100&&x<-82?-26/18:0,0);
+      m.root.userData.enemyHand=i;
+      m.root.position.set(x,a?.deck===1?-51:floor(x),z);
+      m.shadow.lift=!a?.deck&&x<-100?1.86:.68;m.shadow.slope.set(!a?.deck&&x>=-100&&x<-82?-26/18:0,0);
       m.shadow.bounds.set(-153-x,155-x,-beam(x)-z,beam(x)-z);
       m.sword.visible=tied&&!a?.injured;
       m.gun.visible=node==='musket'&&!a.injured&&!tied;
@@ -16768,11 +16830,11 @@ function brig(parent,blackSails=false,role='patrol'){
         armR.rotation.x=-1.05+swing*.84;
         armL.rotation.x=node==='pump'?armR.rotation.x:-.85;
       }else if(!moving&&node==='attack'){
-        const aim=a.voiceStage==='aim';
-        m.root.rotation.x=aim?.3:.13+.14*sin(time*3+i);
-        armR.rotation.x=aim?-1.23:-.89+.52*sin(time*4+i);
-        armL.rotation.x=aim?-1.1:-.72-.41*sin(time*4+i);
-        if(i>=4)m.root.rotation.y+=.42*sin(time*1.6+i);
+        const kick=(a.gunKick||0)/.55,aim=a.voiceStage==='aim';
+        m.root.rotation.x=kick?.23-.48*kick:aim?.28:.15+.13*sin(time*3+i);
+        armR.rotation.x=kick?-1.4-.54*kick:aim?-1.35:-.89+.52*sin(time*4+i);
+        armL.rotation.x=kick?-1.1-.28*kick:aim?-1.24:-.72-.41*sin(time*4+i);
+        if(!a.gunKey)m.root.rotation.y+=.42*sin(time*1.6+i);
       }else if(tied){
         armR.rotation.x=-.8+sin(time*7+i)*.4;armL.rotation.x=-.5;
       }
@@ -16923,7 +16985,7 @@ function create(scene,world,sailors){
     const deck=(x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(boat.body.matrixWorld);
     const ours=(x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(world.root.matrixWorld);
     for(const a of d.foe.crew){
-      if(a.dead||(!a.injured&&!(a.bandage>=13)))continue;
+      if(a.dead||a.deck===1||(!a.injured&&!(a.bandage>=13)))continue;
       const y=boat.floor(a.x)+(a.injured?25:35)+1.7*sin(time*4);
       const at=deck(a.x,a.z,y);
       const tint=a.injured?(a.medical>0?0x53ffba:0xff6254):0x83fdb8;
@@ -17004,7 +17066,7 @@ function create(scene,world,sailors){
       }
     }
     for(let i=0;i<(d.foe.crew?.length||6);i++){
-      const actor=d.foe.crew?.[i];if(actor?.dead)continue;
+      const actor=d.foe.crew?.[i];if(actor?.dead||actor?.deck===1)continue;
       const row=i%2;
       const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;
@@ -21042,11 +21104,21 @@ window.DeckFTEChase=function({scene,camera}){
   const duration=[1.02,1.08,1.32][index];
   const end=DeckTactics.offset(s,aft+s.speed*DeckTactics.knot*duration,lateral);
   const q={end,y:DeckGuns.surface(s,end),lift:Math.max(38,36*duration**2),duration};
+  const hand=e.crew[gun.gunner];
+  if(!DeckGuns.enemyReady(gun,hand,hand?.station))return;
   const muzzle=e.aimGun(gun,q,weight);
-  return {gun:gun.key,muzzle,...q};
+  // Both pursuit gunners start at their carriages. As a swivel turns,
+  // follow the actual bore in ship coordinates, including the final frame.
+  const seat=muzzle.station;
+  if(!seat)return;
+  Object.assign(hand,seat,{station:seat,voiceStage:'aim'});
+  if(DeckGuns.enemyReady(gun,hand,seat))return {gun:gun.key,gunner:hand.id,muzzle,...q};
  }
  function fire(s,e){
-  const q=prepare(s,e,serial,1),start={north:q.muzzle.north,east:q.muzzle.east};
+  const q=prepare(s,e,serial,1);
+  if(!q){serial++;return;}
+  const start={north:q.muzzle.north,east:q.muzzle.east};
+  e.crew[q.gunner].gunKick=.55;
   const shot={...q,id:++serial,age:0,ammo:'solid',start,y0:q.muzzle.y,result:'in-flight'};
   window.DeckAudio?.naval('cannon',q.muzzle);state.shots.push(shot);say('开炮！把那条小船打沉！');
  }
@@ -21056,7 +21128,14 @@ window.DeckFTEChase=function({scene,camera}){
   node('aim',()=>[1,4,7][serial]<=state.elapsed,()=>say('瞄准船尾！别让他们跑了！')),
   node('pursue',()=>true,()=>say('追上去！今天就干掉他们！'))
  ];
- function start(s,e){Object.assign(state,{active:true,elapsed:0,startRange:Math.hypot(s.north-e.north,s.east-e.east),startSpeed:s.speed,peakSpeed:s.speed,phase:''});serial=0;state.history=[];state.shots=[];e.speed=3.3;}
+ function start(s,e){
+  Object.assign(state,{active:true,elapsed:0,startRange:Math.hypot(s.north-e.north,s.east-e.east),startSpeed:s.speed,peakSpeed:s.speed,phase:''});
+  serial=0;state.history=[];state.shots=[];e.speed=3.3;
+  e.crew??=[];
+  for(const g of DeckGuns.row(0,1)){
+   e.crew[g.gunner]??={id:g.gunner,hp:100,node:'attack',voiceStage:'load',...DeckGuns.enemyStation(g)};
+  }
+ }
  function tick(dt,s,e,time){
   state.elapsed=time;state.peakSpeed=Math.max(state.peakSpeed,s.speed);
   e.speed+=(3.3-e.speed)*(1-Math.exp(-dt));
@@ -21070,6 +21149,10 @@ window.DeckFTEChase=function({scene,camera}){
    if(water){p.impact=water;p.result='miss';window.DeckAudio?.naval('splash',water);}
   }
   if(!state.active)return state;
+  for(const hand of e.crew)if(hand?.gunKick){
+   hand.gunKick=Math.max(0,hand.gunKick-dt);
+   if(!hand.gunKick)hand.voiceStage='load';
+  }
   const chosen=tree.find(n=>n.test());
   if(chosen.name==='aim')prepare(s,e,serial,Math.min(1,(1.2+time-firingTimes[serial])/1.15));
   // Keep the order audible for the interval after each discharge.
@@ -27140,13 +27223,14 @@ function cameraFrame(dt,snap){
   pitch+=((section?tilt*.33:tilt)-pitch)*a;
   const pursuit=motion.state.fteOcean&&fte.pursuit(w,h,!$('helm').classList.contains('folded')&&$('helm').clientWidth>0);
   const immersion=dive.framing(),turn=immersion||0,sideOn=min(1,turn*3.4);
-  const close=crewShot();
-  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn)+(close?close*(DeckWind.delta(motion.state.heading,combat.foe.heading)*PI/180-.15-yaw):0);
+  const close=crewShot(),gunView=close&&combat.foe.observeCrew==='guns';
+  // Look along the shrouds so the near edge of the sail clears both breeches.
+  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn)+(close?close*(DeckWind.delta(motion.state.heading,combat.foe.heading)*PI/180-(gunView?.49:.15)-yaw):0);
   // At a shallow angle the submerged hull can pass behind our own
   // sails. Follow the descent from higher up while both ships are in view.
   const sinking=battle.fleet&&!follow&&combat.active?combat.foe?.sink||0:0;
   const watch=sinking*sinking*(3-2*sinking)*clamp((4-(combat.after||0))/1.5,0,1);
-  const elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn+close*(.81-pitch)+watch*max(0,1.1-pitch);
+  const elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn+close*((gunView?.68:.81)-pitch)+watch*max(0,1.1-pitch);
   const s=sin(angle),c=cos(angle),v=sin(elevation),u=cos(elevation);
   const wide=w>h,small=h<=490;
   const helmOpen=!$('helm').classList.contains('folded');
@@ -27220,8 +27304,10 @@ function cameraFrame(dt,snap){
   }
   if(battle.fleet&&!follow&&!kraken.active()&&!motion.state.fteOcean)framing=fleetFraming(s,c,v,u);
   if(close&&framing){
-    const deck={x:300+combat.x,y:-16,z:combat.z,dx:w>720?-76:0,dy:w>720?0:30,
-      fit:min(w/(w>720?303:162),max(120,h-192)/118)};
+    const deck=gunView?{x:310+combat.x,y:-31,z:combat.z+23,dx:w>720?-35:0,dy:0,
+      fit:min(w/(w>720?303:204),max(120,h-192)/139)}:
+      {x:300+combat.x,y:-16,z:combat.z,dx:w>720?-76:0,dy:w>720?0:30,
+       fit:min(w/(w>720?303:162),max(120,h-192)/118)};
     for(const k of Object.keys(deck))framing[k]+=(deck[k]-framing[k])*close;
   }
   if(fishingFrame)framing=fishingFrame;
