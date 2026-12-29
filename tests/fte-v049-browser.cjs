@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 fs.mkdirSync('artifacts',{recursive:true});
 const executable=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const prefix='artifacts/v053-fte'+(process.env.FTE_URL?'-online':'');
-const sequence={escapeCG:[7,6],giftCG:[102,6,102],transferCG:[7,6],nemesisCG:[7,6],crewCG:[102,8,6,7],worldCG:[100,6,100,100,7]};
+const sequence={escapeCG:[7,6],giftCG:[102,6,102],transferCG:[7,6],nemesisCG:[7,6],crewCG:[102,8,2,7],worldCG:[100,6,100,100,7]};
 const scenes={escapeCG:['deck',2],giftCG:['crew',2],transferCG:['harbor',0],nemesisCG:['nemesis'],crewCG:['harbor',1],worldCG:['board',2]};
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(executable)?executable:undefined,args:['--enable-unsafe-swiftshader']});const report={runs:[],illustrations:[],errors:[]};
 try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:width===390?844:900},reducedMotion:'reduce'});page.setDefaultTimeout(30000);page.on('pageerror',e=>report.errors.push(e.message));
@@ -52,7 +52,7 @@ for(let i=0;i<14&&await stage()==='rail';i++)await tick(.5);assert.equal(await s
 for(let i=0;i<3;i++){
  await tick(i?3.2:1);assert.equal(await stage(),'chat');
  const line=await page.evaluate(()=>{const n=document.querySelector('.crew-bubble[data-kind=passage]:not([hidden]),#fte-caption:not([hidden])');return n?.textContent});
- assert.match(line||'',[/晨潮港/,/父亲的船/,/岔子/][i]);await shot('chat-'+i);
+ assert.match(line||'',[/晨潮港/,/这条小船/,/也想开那条大的/][i]);await shot('chat-'+i);
 }
 assert.ok(await page.evaluate(()=>DeckDemo.crewVisuals[6].position[2]>20&&!DeckDemo.voyage.ships.length));
 await tick(3);assert.equal(await stage(),'weather');await tick(1.5);
@@ -278,6 +278,14 @@ await page.locator('#shore-recall').click();for(let i=0;i<40&&await page.evaluat
 // The fishery and twin lights are sites on a single island-to-island leg.
 const departure=[],legs=[],encounters=[];
 const evade=async()=>{
+ // Departure checkpoints reload into a paused simulation in this test.
+ if(await page.evaluate(()=>DeckDemo.giant.active())){
+  await page.evaluate(()=>{if(DeckDemo.paused)document.getElementById('pause').click()});
+  await page.locator('#giant-evade').click();
+  for(let n=0;n<18&&await page.evaluate(()=>DeckDemo.giant.active());n++)await tick(2);
+  assert.deepEqual(await page.evaluate(()=>[DeckDemo.giant.active(),DeckDemo.giant.state.result,DeckDemo.flood.sinking]),[false,'evaded',false]);
+  (report.sharks??=[]).push(width);
+ }
  if(!await page.evaluate(()=>DeckDemo.duel.active&&!DeckDemo.duel.result))return;
  if(await page.locator('#encounter-coach').isVisible()){
   assert.ok(await page.locator('[data-order=engage]').isVisible());
@@ -343,9 +351,11 @@ await page.locator('#port-choice-deliver.fte-target').click();
 const pay=page.locator('#port-deliver.fte-target');
 const gold=await page.evaluate(()=>DeckDemo.ports.state.gold);
 await pay.click();await tick(.1);
+await page.locator('#survey-feedback').filter({hasText:'桌子抬上船'}).waitFor();await shot('receipt');
 assert.deepEqual(await page.evaluate(()=>[DeckDemo.ports.state.gold,DeckDemo.ports.state.completed.at(-1).id,DeckDemo.cargo.count('pearl')]),
  [gold+300,'fish',report.salvage.at(-1).after.pearls]);
 await page.locator('#survey-close').click();
+await page.locator('#port-npc-line').filter({hasText:'窗边'}).waitFor();await shot('invite');
 await page.locator('#port-choice-leave').click();
 await page.locator('#shore-go-crew').click();await tick(35);assert.ok(await page.evaluate(()=>DeckDemo.shore.canUse('crew')));
 if(await page.locator('#port-panel').isVisible())await page.locator('#port-close').click();

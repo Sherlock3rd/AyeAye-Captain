@@ -56,8 +56,9 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   if(service)return;
   const resident=shore?.state.residents.find(r=>r.home===tab),fte=window.DeckDemo?.fte;
   const isStage=key=>fte?.state.stage===key;
-  const greeting=isStage('tavern')&&tab==='crew'?'你终于来了！小时候你总坐在窗边等父亲返港，还记得吗？他把 Nemesis 的船籍和老伙伴托付给我，就等你亲自来。':
-    isStage('world')&&tab==='board'?'你就是那位新船长？你父亲也曾在这张桌前接过第一份工作。坐吧，我们聊聊这片海。':
+  const greeting=tab==='board'&&DeckFirstStory.landing(ports)?DeckFirstStory.text.counter:
+    isStage('tavern')&&tab==='crew'?DeckFirstStory.text.inn:
+    isStage('world')&&tab==='board'?DeckFirstStory.text.office:
     isStage('crew')&&tab==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':def.intro;
   const place=shore.locations[tab].name;
   DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,
@@ -103,5 +104,6 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   service=false;bill=null;reply='';
   DeckDemo.portView.render();$('port-choice-'+focus)?.focus({preventScroll:true});
  }
- return {render,back,get service(){return service},get confirming(){return !!bill},reset};
+ function invited(){reply=DeckFirstStory.text.inviteBack;}
+ return {render,back,invited,get service(){return service},get confirming(){return !!bill},reset};
 };

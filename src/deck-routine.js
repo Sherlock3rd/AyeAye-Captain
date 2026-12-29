@@ -109,6 +109,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   // The tutorial can finish outside the morning window. Give its first
   // gathering the same two game hours without rewinding the ship's clock.
   Object.assign(m,{kind,day:s.day,until:departure?s.day*24+life.hour+2:null,phase:'gathering',elapsed:0,remaining:decisionSeconds,decision:null,event:null,eventResult:null,eventReply:'',cards:A.shuffled(A.plans,random).slice(0,3)});
+  if(departure&&root.DeckFirstStory)m.cards=m.cards.map(root.DeckFirstStory.policy);
   onCommand('meeting');event('第'+s.day+'日'+(departure?'启航会议':'早会')+'开始集合');return true;
  }
  function decide(choice){
@@ -122,6 +123,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   if(choice==='rest')needs.forEach(n=>n.fatigue=Math.max(0,n.fatigue-20));
   m.decision=choice;m.remaining=decisionSeconds;
   if(!eventBag.length)eventBag=A.shuffled(A.events,random);m.event=eventBag.pop();
+  if(m.kind==='departure'&&root.DeckFirstStory)m.event=root.DeckFirstStory.proposal(m.event);
   event('船长决定：'+plan.name);return true;
  }
  function resolveEvent(yes){

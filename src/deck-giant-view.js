@@ -146,7 +146,9 @@ function shout(w,h){
  bubble.hidden=thread.hidden=!msg;
  if(!msg)return;
  write(bubble.firstElementChild,msg.name||'值更水手');
- write(bubble.lastElementChild,msg.text);
+ const extra=msg.key==='victory'?'sharkWin':msg.key==='clear'?'sharkClear':null;
+ const opening=extra&&window.DeckDemo?.ports.contracts().some(m=>m.firstSalvage&&m.status==='active');
+ write(bubble.lastElementChild,opening?DeckFirstStory.text[extra]:msg.text);
  bubble.dataset.speaker=msg.id??'';bubble.dataset.kind=msg.key;
  const a=point?.project(camera),x=a?(a.x+1)*w/2:w*.5,y=a?(1-a.y)*h/2:h*.64;
  const bw=bubble.offsetWidth,bh=bubble.offsetHeight;

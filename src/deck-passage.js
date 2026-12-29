@@ -465,7 +465,9 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   for(const p of e.sites)if(p.kind==='strait'&&!leg.seen.includes(p.id)&&
      (W.dist(a,p)<=p.r||progress()>=along(p,current(),goal()))){
    leg.seen.push(p.id);
-   record(e.zone?'丧钟海域 · 留意水下暗影':'通过'+p.name+' · 继续驶向'+goal().name);
+   const note=p.id==='gate'&&current().id==='a'&&root.DeckFirstStory&&
+    ports.contracts().some(m=>m.id==='fish'&&m.firstSalvage&&m.status==='active');
+   record(e.zone?'丧钟海域 · 留意水下暗影':note?'砚青　'+root.DeckFirstStory.text.gate:'通过'+p.name+' · 继续驶向'+goal().name);
   }
   if(ports.inBattle()||a.speed>=.7||a.vortex)return;
   // Let the pilot finish correcting an overshoot before dropping anchor.

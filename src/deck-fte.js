@@ -3,6 +3,7 @@
 // and repeatable debug drills out of the saved lesson.
 window.DeckEncounterLesson=function({fte,duel,motion,orders,prepare,remember}){
  const note=document.getElementById('encounter-coach'),bar=document.getElementById('maneuvers');
+ note.querySelector('p').textContent=DeckFirstStory.text.enemy;
  const live=()=>duel.state.active&&!duel.state.result&&!duel.locked();
  const holding=()=>!note.hidden&&live();
  function done(){
@@ -30,6 +31,7 @@ window.DeckEncounterLesson=function({fte,duel,motion,orders,prepare,remember}){
 window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,clearInput,simulate,closeDebug}){
  const enabled=!new URLSearchParams(location.search).has('sandbox');
  const state={stage:enabled?'intro':'off',elapsed:0,turn:0,manual:0,countdown:10,granted:false,joined:false,bought:false,history:[]};
+ const copy=DeckFirstStory.text;
  const exposure=5;
  const s=motion.state,c=sim.crew[6],mate=sim.crew[7],$=id=>document.getElementById(id);
  const seaStages=new Set(['intro','helm','handover','rail','chat','weather','cruise','sail','pull','battle','escape','kraken']);
@@ -63,11 +65,11 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   if(!active()||atSea()||state.chartDone||briefing.open||cg.open||!$('chart-panel').open)return;
   clearInput();talk.cancel();guide.clear();panel.hidden=true;
   const pages=[
-   ['金色虚线','船长，瞧见岛与岛之间的金色虚线了吗？那是咱们能走的航道。沿线选个航点，到了下一座岛才能换道。'],
-   ['漩涡','千万别抄近路！航道之间藏着漩涡，海流会把船推回来。看见白沫打旋，就赶紧把舵转回航道中央。'],
-   ['无风带','再往外就是无风带，升满帆也走不动。'+(journal.passage.firstSalvage()==='pending'?
-    '先点银鳞浅滩打捞，再去银鳞渔场钓鱼，最后到铁湾港交差。':journal.passage.required()?.id==='fishing'?
-    '这趟先去银鳞渔场，钓够三尾鱼，再去铁湾港交差。':'咱们沿着航道走，别往海图边上跑。')]
+   ['金色虚线',copy.chart0],
+   ['漩涡',copy.chart1],
+   ['无风带',journal.passage.firstSalvage()==='pending'?copy.chart2:
+     '再往外就是无风带，升满帆也走不动。'+(journal.passage.required()?.id==='fishing'?
+      '这趟先去银鳞渔场，钓够三尾鱼，再去铁湾港交差。':'咱们沿着航道走，别往海图边上跑。')]
   ];
   function show(i){
    const [focus,text]=pages[i];
@@ -101,16 +103,14 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  }
  function stage(key){guide?.clear();briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.committed=false;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();prepareScene(key);}
  function model(id){const ship=DeckShips.byId(id);ships.state.current=id;Object.assign(s,{shipId:id,shipScale:ship.scale,shipSpeed:ship.speed,shipMasts:ship.masts,compactRig:id==='cutter2'});ports.minCrew=ship.min;ports.maxCrew=ship.crew;$('monitor-toggle').querySelector('span').textContent=ship.name;$('wreck').querySelector('strong').textContent=ship.name+' 已沉没';$('aboard').textContent=sim.crew.filter(p=>!p.ashore).length+' 人';document.title='Aye Aye Captain · '+ship.name;}
- const actorNames={6:'船长',7:'吉布斯',102:'伊芙',8:'砚青 · 老船员',100:'米拉 · 委托官'};
+ const actorNames={2:'米娅',6:'船长',7:'吉布斯',102:'伊芙',8:'砚青 · 老船员',100:'米拉 · 委托官'};
  const story={
- escapeCG:{lines:[[7,'克拉肯……那么大的船，竟叫它拦腰撕成了两截！'],[6,'别回头，吉布斯！趁它还缠着黑帆，向晨潮港的灯火冲过去！']]},
- giftCG:{lines:[[102,'门一响，我还以为又是你父亲。你连推门的样子都像他。'],[6,'伊芙，我们刚从克拉肯嘴边捡回一条命。我来接父亲的 Nemesis，还有他的老伙计们。'],[102,'船籍替你收着呢。她就在隔壁泊位，老伙计们也一个不少。先把行李安顿好，我叫他们过来。']]},
- transferCG:{lines:[[7,'小船上最后一箱也搬过来了。粮水、工具，还有你的行李，一样没落。'],[6,'这只箱子小时候怎么也抬不动。现在倒觉得……有点轻了。']]},
- nemesisCG:{lines:[[7,'她一直在等这一天。船舱收拾好了，船长。'],[6,'父亲，我接住她了。接下来的航程，我会自己走。']]},
- crewCG:{lines:[[102,'看见你把行李搬好了，我就带大家过来了。老伙计们，船长在这儿呢！'],[8,'厨房、药箱和工具都准备好了。十六个人，一个不少，随时可以归队，船长。'],[6,'今天我亲眼见过克拉肯的厉害。答应我，下次遇上它，十六个人也得一个不少地回来。'],[7,'粮水已经装好。米拉那儿，应该有咱们的第一份差事。']]},
- worldCG:{lines:[[100,'晨潮港靠来往的船活着。有人送粮，有人带药，也有人替远方捎一句平安。'],[6,'父亲也是这样走过这些岛的？'],[100,'是啊。替我去银鳞渔场钓三尾鲜鱼，带到铁湾港。那儿的孩子天天盼着这口鲜味呢。'],
-  [100,'对了，今早收网的渔民捎来个消息。昨夜大浪翻开了银鳞浅滩的白沙，露出一片珠蚌，还有沉在沙里的宝箱。'],
-  [7,'浅滩就在去渔场的路上！趁潮还没涨，咱们先下水，说不定有月湾珍珠。带回一件，再去钓鱼。']]}
+  escapeCG:{lines:[[7,copy.escapeCG0],[6,copy.escapeCG1]]},
+  giftCG:{lines:[[102,copy.giftCG0],[6,copy.giftCG1],[102,copy.giftCG2]]},
+  transferCG:{lines:[[7,copy.transferCG0],[6,copy.transferCG1]]},
+  nemesisCG:{lines:[[7,copy.nemesisCG0],[6,copy.nemesisCG1]]},
+  crewCG:{lines:[[102,copy.crewCG0],[8,copy.crewCG1],[2,copy.crewCG2],[7,copy.crewCG3]]},
+  worldCG:{lines:[[100,copy.worldCG0],[6,copy.worldCG1],[100,copy.worldCG2],[100,copy.worldCG3],[7,copy.worldCG4]]}
  };
  // A painting interrupts the dialogue after this many lines. The moored
  // Nemesis is already an empty location, so it serves as scenery only.
@@ -186,20 +186,20 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  function grant(){if(state.granted)return;state.granted=true;if(!ships.state.owned.includes('nemesis'))ships.state.owned.push('nemesis');journal.record('伊芙交还船籍，先迁移物资，再邀请老船员。','harbor');}
  function joinCrew(){if(state.joined)return;state.joined=true;for(const p of sim.crew){p.shipReserve=false;p.ashore=false;p.portAway=false;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:'patrol',working:false});}journal.record('Nemesis 十六位船员全员归位，准备领取第一份委托。','harbor');}
  const lines={
- helm:['掌稳航向','吉布斯：正午，顺风！船长，赌一壶朗姆酒，看你能不能把她开稳。'],
- handover:['交舵','吉布斯：好手劲！这壶酒我欠下了。把舵交给我，你歇会儿。'],
+ helm:['掌稳航向','吉布斯：'+copy.helm],
+ handover:['交舵','吉布斯：'+copy.handover],
  cruise:['黑帆正在逼近'],
- sail:['升起全帆','吉布斯：左舷后方，黑帆追上来了！快升满帆，半帆甩不掉他们！'],
- pull:['拉紧帆索','船长：舵交给你了，吉布斯。这根帆索我来收拾！'],
- battle:['避开交战','吉布斯：他们把炮口转过来了！挨上一发，咱们就得游着回家了。'],
- escape:['冲向灯火','船长：咱们顺风走！……吉布斯，听见了吗？那声音是从船底传来的。'],
- tavern:['水手酒馆','吉布斯：总算踩着地了……我得去伊芙的酒馆喝一杯，压压惊。'],
- switch:['搬上 Nemesis','吉布斯：还是这口旧箱子，船长？我敢说，里面一半都是你父亲留下的海图。'],
+ sail:['升起全帆','吉布斯：'+copy.sail],
+ pull:['拉紧帆索','船长：'+copy.pull],
+ battle:['避开交战','吉布斯：'+copy.battle],
+ escape:['冲向灯火','船长：'+copy.escape],
+ tavern:['水手酒馆','吉布斯：'+copy.tavern],
+ switch:['搬上 Nemesis','吉布斯：'+copy.switch],
  welcome:['老船员归队'],
  // Crew and commission paintings already close with Gibbs' next lead.
  // Resume control directly instead of stacking a second speech over the cut.
  world:['寻找委托官'],
- mission:['第一份工作','船长：米拉，这趟差事我们接了。'],
+ mission:['第一份工作','船长：'+copy.mission],
  depart:['前往银鳞渔场'],
  done:['首航完成']};
  const carriers=[];
@@ -333,7 +333,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   if(atSea()){
    if(state.committed||briefing.open)return false;
    if(state.stage==='sail'&&key==='sail100'){s.fteCaptainSail=true;helm.release(true);if(!issue(key))return false;commitAction();return true;}
-   if(state.stage==='battle'&&key==='evade'){talk.speak(6,'evade','吉布斯，保持航向！我守住帆索，我们冲过这道浪！');commitAction();return true;}
+   if(state.stage==='battle'&&key==='evade'){talk.speak(6,'evade',copy.evade);commitAction();return true;}
    return false;
   }
   return issue(key);
@@ -387,9 +387,9 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  }
  const say=(id,text)=>{talk.cancel();talk.speak(id,'passage',text);};
  const chat=[
-  [0,7,'真到了晨潮港，你先去哪儿？'],
-  [3,6,'先去找伊芙，拿回我父亲的船。'],
-  [6.5,7,'那就好。只盼这一路别出什么岔子。']
+  [0,7,copy.chat0],
+  [3,6,copy.chat1],
+  [6.5,7,copy.chat2]
  ];
  function handover(){
   if(state.stage!=='handover'||!helm.state.engaged||briefing.open)return false;
@@ -397,7 +397,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   helm.release(false);
   state.seating=0;
   sim.order(6,0,210,27,{cutterRail:true});
-  stage('rail');say(6,'舵归你，那壶酒可别也归了你！');
+  stage('rail');say(6,copy.rail);
   return true;
  }
  function sitPose(m){
@@ -449,8 +449,8 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
     stage('weather');motion.setSea(5);s.environment={roughness:1,rain:.8,cross:.5,wind:24,source:225};
    }
   }else if(state.stage==='weather'){
-   if(t>=.9&&!state.squall){state.squall=true;say(7,'风转了！抓稳，船长！');}
-   if(t>=4.5){stage('cruise');enemy.status='patrol';voyage.state.ships.push(enemy);say(7,'船尾有黑帆！');}
+   if(t>=.9&&!state.squall){state.squall=true;say(7,copy.wind);}
+   if(t>=4.5){stage('cruise');enemy.status='patrol';voyage.state.ships.push(enemy);say(7,copy.black);}
   }else if(state.stage==='cruise'&&t>=7.5)stage('sail');
   else if(state.stage==='sail'&&state.committed&&ready)stage('pull');
   else if(state.stage==='battle'&&state.committed&&ready){

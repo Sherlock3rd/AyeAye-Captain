@@ -46,6 +46,7 @@ function summary(panel,s){
  if(s.emergency){
   const who=s.victimId===s.crew.id?s.crew.name:'船长';
   title.textContent=who+'获救，本次收获遗失';
+  if(root.DeckFirstStory)detail.textContent+=' '+root.DeckFirstStory.recovery(s);
   return;
  }
  const count=s.report.stored.length,miss=s.report.missed.length;
@@ -53,6 +54,10 @@ function summary(panel,s){
  detail.textContent=count?'船长亲采 '+s.captain.found+' 件 · '+s.crew.name+'采到 '+s.crew.found+' 件'+
   (miss?' · '+miss+' 件未装下':'')+'。接着去银鳞渔场钓鱼。':
   miss?'腾出货位，再来银鳞浅滩打捞。':'回到甲板后可以重试。游近宝物，或派同伴去采集。';
+ if(root.DeckFirstStory){
+  const aside=s.crew.name+'　'+root.DeckFirstStory.recovery(s);
+  detail.textContent=(count?detail.textContent+' ':'')+aside;
+ }
 }
 function guide(layer,scene){
  const ring=document.createElement('div'),tip=document.createElement('div');

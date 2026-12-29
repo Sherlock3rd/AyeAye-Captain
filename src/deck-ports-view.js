@@ -27,7 +27,12 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
    const row=card(o.name,m?missionText(m):(o.id==='fish'&&journal.passage.firstSalvage()==='pending'?'先去银鳞浅滩，带回任意一件收获。':'')+o.description,parent);
    make('p','',row,'奖励 '+(m||o).reward+' 金币');
    if(due){
-    button(row,'交付并领奖',()=>ports.deliver(o.id),false,'port-deliver'+suffix,refresh);
+    button(row,'交付并领奖',()=>{
+     if(ports.deliver(o.id)&&m?.id==='fish'&&m.firstSalvage){
+      s.message+=' 赛拉说，'+DeckFirstStory.text.receipt;
+      conversations.invited();
+     }
+    },false,'port-deliver'+suffix,refresh);
     continue;
    }
    if(p?.id!=='b')button(row,m?'已接取':'接取委托',()=>ports.accept(o.id),!safe||!!m,'accept-'+o.id,refresh);

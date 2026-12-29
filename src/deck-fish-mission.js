@@ -7,6 +7,7 @@ window.DeckFishMission=function({fte,diveReady,motion,life,living,orders,ports,s
  meter.innerHTML='<div><b>银鳞渔场</b><strong></strong></div><progress max="3" value="0" aria-label="已钓获鲜鱼"></progress><div class="fish-line"><span></span><small></small></div><i><em></em></i>';
  document.body.append(meter);
  const total=meter.querySelector('strong'),fill=meter.querySelector('progress'),status=meter.querySelector('span'),count=meter.querySelector('small'),cast=meter.querySelector('em');
+ const copy=DeckFirstStory.text;
  const mission=()=>ports.contracts().find(m=>m.id==='fish'&&m.status==='active');
  const active=()=>!fte.active()&&!ports.inBattle()&&!orders.state.battle&&!kraken.active()&&!flood.sinking;
  const passage=journal.passage;
@@ -33,13 +34,13 @@ window.DeckFishMission=function({fte,diveReady,motion,life,living,orders,ports,s
     if(!m.diveTold&&onShallow()&&!busy()&&diveReady()){
      m.diveTold=true;
      const launch=s.anchored?'下潜整备':'下锚整备';
-     tell('salvage','银鳞浅滩到了！点「'+launch+'」，带一位伙伴下水。浅处有珍珠和宝箱，留意两人的氧气。谁捞到都算，带回一件就行。',launch);
+     tell('salvage',copy.dive.replace('{整备}',launch),launch);
     }
     return;
    }
    if(!m.pearlTold&&passage.state.stop===DeckPassage.firstDive.id&&!journal.state.target){
     m.pearlTold=true;
-    tell('pearl','收获装船了！趁着鱼汛正好，打开海图，点「银鳞渔场」。咱们还欠铁湾的孩子三尾鲜鱼呢。','银鳞渔场');
+    tell('pearl',copy.pearl,'银鳞渔场');
     return;
    }
   }
@@ -47,13 +48,13 @@ window.DeckFishMission=function({fte,diveReady,motion,life,living,orders,ports,s
    flight=opening=0;
    if(!m.deliveryTold&&!journal.state.target&&journal.passage.state.stop==='fishing'){
     m.deliveryTold=true;
-    tell('deliver','三尾鲜鱼齐了！打开海图，直接点「铁湾港」。我会带船穿过双灯海峡。靠岸后去委托所领赏。');
+    tell('deliver',m.firstSalvage?DeckFirstStory.haul(m,passage.required()?.id===DeckWorld.targets.pirate.id):'三尾鲜鱼齐了！打开海图，直接点「铁湾港」。我会带船穿过双灯海峡。靠岸后去委托所领赏。');
    }
    return;
   }
   if(!reached()||busy()){flight=opening=0;return;}
   if(!s.anchored){
-   if(!m.anchorTold){m.anchorTold=true;tell('anchor','银鳞渔场到了！收了帆，海浪照样会把咱们推走。打开船长命令，点一下「下锚」，我让伙计们去船边下竿。');}
+   if(!m.anchorTold){m.anchorTold=true;tell('anchor',m.firstSalvage?copy.anchor:'银鳞渔场到了！收了帆，海浪照样会把咱们推走。打开船长命令，点一下「下锚」，我让伙计们去船边下竿。');}
    return;
   }
   if(!m.invited&&s.fishWatch&&s.speed<.2){
@@ -61,7 +62,7 @@ window.DeckFishMission=function({fte,diveReady,motion,life,living,orders,ports,s
    flight=Math.min(2.5,flight+dt);
    if(flight>=2.49){
     m.invited=true;opening=0;flight=0;
-    tell('invite','伙计们自备钓具。点「船长钓鱼」来帮忙，每一竿要用一份船长专用鱼饵。浮漂一沉就提竿，按住收线，张力高了就松手。');
+    tell('invite',m.firstSalvage?copy.invite:'伙计们自备钓具。点「船长钓鱼」来帮忙，每一竿要用一份船长专用鱼饵。浮漂一沉就提竿，按住收线，张力高了就松手。');
    }
   }
  }
