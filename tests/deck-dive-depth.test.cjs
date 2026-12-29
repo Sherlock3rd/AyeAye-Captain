@@ -75,9 +75,24 @@ test('every reef keeps old IDs and places optional catches below the original bo
    assert.ok(q.y<D.seabed(q.x,p)-24);
    if(q.id>11)assert.ok(q.y>D.height);
   }
-  assert.ok(job.targets.every(id=>id<12&&!nodes[id].tool));
+  assert.ok(job.targets.filter(id=>id<12&&!nodes[id].tool).length>=job.need);
+  assert.deepEqual(job.targets,nodes.filter(n=>n.key===job.icon).map(n=>n.id));
   assert.ok(nodes.some(q=>D.band(q.y)===2&&!q.tool));
   const {s}=dive(undefined,Array.from({length:12},(_,i)=>i),p);assert.equal(s.nodes.length,10);
+ }
+});
+test('reef guidance follows equipped tools and accepts a net carried only by the buddy',()=>{
+ const job=J.get(site.id);
+ for(const kit of [G.initial(),packed([],['net'])]){
+  const d=D.create(),s=d.state;
+  assert.ok(d.start(site,mate,[],job,'nemesis',kit));d.update(D.transition+.1);
+  const school=s.nodes.find(n=>n.id===14),net=kit.crew.includes('net');
+  assert.equal(school.marked,net);assert.ok(s.nodes.find(n=>n.id===3).marked);
+  if(!net)continue;
+  Object.assign(s.captain,{x:1000,y:1545});Object.assign(s.crew,{x:930,y:1520});
+  assert.ok(d.moveTo(school.x,school.y));d.update(4);
+  assert.equal(s.cmd,0);assert.equal(s.haul.find(n=>n.id===14)?.who,mate.id);
+  assert.equal(s.survey.progress,1);assert.ok(!s.nodes.some(n=>n.marked));
  }
 });
 test('both depths and both personal regulators feed a single oxygen meter',()=>{

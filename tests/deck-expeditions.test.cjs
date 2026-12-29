@@ -158,6 +158,20 @@ test('Every submerged building has a named job, valid geometry and clear water a
  }
  assert.equal(titles.size,29);assert.equal(styles.size,19);
 });
+test('all 29 reef jobs accept deep samples, mixed depths and old finds, with one payment per job',()=>{
+ const fields=Array.from(E.catalogue.values()).filter(q=>q.site.kind==='harvest');
+ assert.equal(fields.length,29);
+ for(const q of fields){
+  const {j,r,land}=setup(q.route),deep=q.targets.filter(id=>id>=12),old=q.targets.filter(id=>id<12);
+  assert.ok(old.length>=q.need&&deep.length>=q.need);
+  r.state.salvage[q.id]=[deep[0],deep[0]];
+  assert.ok(j.accept(q.id));assert.equal(j.progress(q.id),1);
+  r.state.salvage[q.id]=old.slice(0,q.need);assert.ok(j.ready(q.id));
+  r.state.salvage[q.id]=[deep[0],...old.slice(0,q.need-1)];assert.ok(j.ready(q.id));
+  r.state.salvage[q.id]=deep;assert.equal(j.progress(q.id),q.need);assert.ok(j.ready(q.id));
+  land();assert.ok(j.claim(q.id));assert.equal(j.claim(q.id),false);
+ }
+});
 test('A sample belongs to its own site, survives re-signing and only counts when safely stored',()=>{
  const {j,r,motion,ports,from}=setup(),id='harvest-0';
  motion.state.anchored=false;assert.equal(j.accept(id),false);motion.state.anchored=true;

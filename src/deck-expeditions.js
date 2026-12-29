@@ -74,11 +74,13 @@ const ruins=[
 ];
 // The central mechanism protects the three relics. Its clue varies by passage.
 const mechanisms=['顺读石刻，依次按下主机关的图案','倒读石刻，依次按下主机关的图案','将主机关的转盘对齐石刻图案'];
+// Deep finds are alternative samples at the same reef. Keep the original
+// shallow IDs first so existing surveys and unequipped dives still work.
 const fields=[
- ['采珠人','在不同贝床各采集一次珍珠',[0,2,4,8],'pearl',2],
- ['药剂师','在浅滩或漂浮的虾篓里取得一份红壳虾',[3,11],'shrimp',1],
- ['金工师','在两处沙沟各采得一颗红榴石',[5,9],'ruby',2],
- ['海图师','调查三处珍珠贝床并取样',[0,2,4,8],'pearl',3]
+ ['采珠人','从两处贝床或巨蚌里各采一次珍珠',[0,2,4,8,12,16,19],'pearl',2],
+ ['药剂师','从浅滩、虾篓或深水虾群取得一份红壳虾',[3,11,14,17],'shrimp',1],
+ ['金工师','从两处浅滩或深水矿点各采一次红榴石',[5,9,13,21],'ruby',2],
+ ['海图师','在三处贝床或巨蚌采集珍珠样本',[0,2,4,8,12,16,19],'pearl',3]
 ];
 // A fishery measures the local catch. No species, hour or season is
 // required, so an unbaited watch can always complete the request.

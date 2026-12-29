@@ -158,10 +158,12 @@ function create({settle=()=>({}),event=()=>{}}={}){
   const layout=deposits(site),nodes=layout.filter(n=>!cleared.includes(n.id));
   if(!nodes.length)return false;
   const survey=job?.id===site.id?{title:job.title,need:job.need,progress:job.targets.filter(id=>cleared.includes(id)).length}:null;
-  if(survey&&survey.progress<survey.need)for(const q of nodes)q.marked=job.targets.includes(q.id);
   const captain=diver(6,'船长',surface.x,32),crew=diver(mate.id,mate.name,surface.x-64,24);
   const bonus=Gear.bonuses(kit),airMax=air+bonus.reserve,rich=site.kind==='harvest';
   captain.gear=bonus.captain;crew.gear=bonus.crew;
+  if(survey&&survey.progress<survey.need)for(const q of nodes){
+   q.marked=job.targets.includes(q.id)&&(usable(captain,q)||usable(crew,q));
+  }
   const sharks=[[960,457,455,109,1],[1650,698,354,128,-1]].map(([x,y,span,speed,dir],i)=>({
    x:x+i*100,y,home:x,depth:y,dir,span,speed,vx:0,vy:0,mode:'patrol',clock:0,cooldown:2+i*1.4,turn:0,
    target:null,angle:0,size:i?1.13:1

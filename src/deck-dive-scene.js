@@ -137,7 +137,7 @@ window.DeckDiveScene=function(canvas,renderer){
     const owned=D.usable(c,q)||D.usable(b,q),tool=DeckDiveGear.get(q.tool);
     const name={knife:'巨蚌',pick:'硬矿',net:'活虾群'}[tool.id];
     const mx=clamp(x,53,w-53),my=y-(q.work>0?38:21);
-    label(owned?name:'需'+tool.name,mx,my,owned?gold:'#efaea2',12);
+    label(owned?(q.marked?'委托 · ':'')+name:'需'+tool.name,mx,my,owned?gold:'#efaea2',12);
     markers.push({id:q.id,x:mx,y:my});
    }else if(q.marked&&inView(q))label('委托',x,y-(q.work>0?38:18),gold,12);
    // A small gilt notch, like the chart's active course, marks salvage.
@@ -194,7 +194,10 @@ window.DeckDiveScene=function(canvas,renderer){
     }
    }
   }
-  const target=points.find(q=>q.id===c.job&&!q.taken)||points.find(q=>q.marked&&!q.taken)||points.find(q=>q.gate&&!q.taken);
+  const aim=points.find(q=>q.id===c.job&&!q.taken);
+  const sample=rich&&!aim?points.reduce((near,q)=>q.marked&&!q.taken&&
+   (!near||hypot(c.x-q.x,c.y-q.y)<hypot(c.x-near.x,c.y-near.y))?q:near,null):null;
+  const target=aim||sample||points.find(q=>q.marked&&!q.taken)||points.find(q=>q.gate&&!q.taken);
   let edge=null;
   for(const a of [target,b]){
    if(!a||inView(a))continue;
