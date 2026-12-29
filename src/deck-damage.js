@@ -498,10 +498,10 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
   function hit(side=1,module,grade=2){
     const p=resolve(side,module);
     if(!p)return;
-    const next=grade===1?1:2,was=p.grade;
+    const was=p.grade, next=min(2,(p.patched?0:was)+(grade===1?1:2));
     const shotIndex=shots.findIndex(s=>s.p===p);
     if(shotIndex>=0)shots.splice(shotIndex,1);
-    if(next>was||next===2&&p.patched){
+    if(next>was||p.patched){
       p.grade=next;
       p.patched=false;
       p.flow=0;

@@ -49,7 +49,10 @@ function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modul
     return {...base,part:'rudder',column:stern[ship],lateral:side*3,y:-50,band:1,section:0};
   }
   const section=pick(5);
-  const high=ammo==='fireball',band=high?0:pick(3);
+  const high=ammo==='fireball';
+  // Solid shot on either hull aims high / middle / low in a 1:1:3
+  // ratio. Preserve the hit roll, rigging odds and one draw for elevation.
+  const band=high?0:ammo==='solid'?Math.min(2,pick(5)):pick(3);
   const plate=ours?null:modules.find(m=>m.side===side&&m.band===band&&m.section===section);
   const column=(ours?[-126,-65,0,65,126][section]:plate.x-310)+(random()-.5)*(ours?35:40);
   const lateral=high?side*b*.55:ours?side*35:plate.z;

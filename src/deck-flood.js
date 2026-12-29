@@ -21,6 +21,14 @@ function modulesFor(beam){
 }
 function pose(sea,f){
   const t=f.sink, ease=t*t*(3-2*t);
+  if(sea.shipId==='raider'&&f.foundering){
+    // Heel and trim first, then settle the entire hull on the seabed.
+    const q=f.foundering,heel=1-(1-t)**2;
+    const settle=clamp((t-.48)/.52),bed=settle*settle*(3-2*settle);
+    return {roll:(sea.roll+q.list)*(1-heel)+f.capsize*.91*heel,
+      pitch:(sea.pitch+q.trim)*(1-ease)+q.end*(.05*ease+.35*sin(Math.PI*t)**2),
+      heave:(waves.liftFor('raider')+sea.heave-q.draft)*(1-ease)-64*ease-166*bed};
+  }
   return {roll:sea.roll+f.list+f.capsize*min(1,t*3)*.68,
     pitch:sea.pitch+f.trim-.31*sin(t*2.65),
     heave:waves.liftFor(sea.shipId)+sea.heave-f.draft-372*ease};
@@ -70,26 +78,47 @@ function create(beam){
     return admitted;
   }
   function reset(){
+    delete state.foundering;
     water.fill(0);imbalance.fill(0);
     Object.assign(state,{total:0,rate:0,draft:0,list:0,trim:0,sinking:false,sink:0,sunk:false,capsize:0,critical:0});
     for(const m of modules)Object.assign(m,{grade:0,patched:false,flow:0,wet:0,depth:0,waterY:waves.waterline});
   }
+  function sampleHull(inlets,sea,p,waterAt){
+    let rate=0;
+    // Sample both sides at the same fill. A swamped rail admits more
+    // water than a single cannon hole, only after the ship is lost.
+    for(const m of inlets){
+      sampleOpening(m,sea,p,waterAt,water[m.section]);
+      m.flow=m.rail?2*m.flow:min(.10,m.flow);
+      rate+=m.flow;
+    }
+    // Smoothly limit the combined intake as the next row of holes dips
+    // below water. Units are bays/s, divided by five for the ship's rate.
+    // Release the limit gradually during the final roll, not in one tick.
+    if(rate>0){
+      const capacity=.19+.10*state.sink;
+      const scale=1/sqrt(1+(rate/capacity)**2);
+      for(const m of inlets)m.flow*=scale;
+      rate*=scale;
+    }
+    return rate;
+  }
   function step(dt,sea,waterAt){
     const f=state;
     if(f.sinking){
-      f.rate=0;
-      for(const m of modules)m.flow=0;
       f.sink=min(1,f.sink+dt/10);
       f.sunk=f.sink>=1;
-      return;
+      if(!f.foundering||f.sunk){
+        f.rate=0;
+        for(const m of modules)m.flow=0;
+        for(const rail of f.foundering?.rails||[])rail.flow=0;
+        return;
+      }
     }
     const p=pose(sea,f);
-    let rate=0;
-    // Port and starboard see the same initial level during a step.
-    for(const m of modules){
-      rate+=sampleOpening(m,sea,p,waterAt,water[m.section]);
-    }
-    for(const m of modules){
+    const inlets=f.foundering?modules.concat(f.foundering.rails):modules;
+    const rate=sampleHull(inlets,sea,p,waterAt);
+    for(const m of inlets){
       const flow=m.flow;
       if(!flow)continue;
       const i=m.section,amount=min(1-water[i],flow*dt);
@@ -111,6 +140,7 @@ function create(beam){
       imbalance[i]*=exp(-.13*dt);heel+=imbalance[i];trim+=(i-2)*water[i];mass+=water[i];
     }
     f.total=mass/5;f.rate=rate/5;
+    if(f.sinking)return;
     const k=1-exp(-dt*1.8);
     f.draft+=k*(f.total*(41+34*f.total)-f.draft);
     f.list+=k*(.24*Math.tanh(heel*1.65)-f.list);
@@ -118,6 +148,13 @@ function create(beam){
     f.critical=f.total>=.64?f.critical+dt:0;
     if(f.critical>=1.2){
       f.sinking=true;f.capsize=f.list<0?-1:1;
+      // The gun deck and raised quarterdeck sit at different heights on
+      // the two models. Both admit water through the same immersion test.
+      const rails=modules.filter(m=>m.band===0&&m.side===f.capsize).map(m=>({
+        x:m.x,y:sea.shipId==='raider'?(m.section===0?14:-9):0,z:m.z,side:m.side,section:m.section,
+        radius:5,grade:2,rail:true
+      }));
+      f.foundering={draft:f.draft,list:f.list,trim:f.trim,end:trim<0?1:-1,rails};
     }
   }
   function update(dt,sea,waterAt){
@@ -130,8 +167,7 @@ function create(beam){
   function syncSurface(sea){
     if(state.sinking)return;
     const p=pose(sea,state);
-    state.rate=0;
-    for(const m of modules)state.rate+=sampleOpening(m,sea,p,waves.surface,water[m.section])/water.length;
+    state.rate=sampleHull(modules,sea,p,waves.surface)/water.length;
   }
   return {modules,state,update,reset,ingress,syncSurface,pose:sea=>pose(sea,state)};
 }

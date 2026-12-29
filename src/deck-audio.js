@@ -16,13 +16,14 @@ window.DeckAudio=(()=>{
  };
  const krakenSources=new Set();
  const navalClips={
+  musket:{offsets:[0,2],length:.44,level:.35},
   cannon:{offsets:[0,2],length:1.92,level:1.02},
   splash:{offsets:[4,5.86],length:1.78,level:.82},
   timber:{offsets:[7.72,8.79],length:.98,level:1}
  };
  const navalSources=new Set(),bursts=new Map();
  let navalBuffer,navalBus;
- state.naval={cannon:0,splash:0,timber:0};
+ state.naval={cannon:0,splash:0,timber:0,musket:0};
  const pending=[];
  Object.assign(state,{calls:0,lastCall:'',speaking:''});
  function warm(){
@@ -83,7 +84,7 @@ window.DeckAudio=(()=>{
   }
   const index=state.naval[kind]++,offset=clip.offsets[index%2];
   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),stereo=ctx.createStereoPanner();
-  source.buffer=navalBuffer;source.playbackRate.value=1+[0,-.032,.046,-.051,.022][index%5];
+  source.buffer=navalBuffer;source.playbackRate.value=(kind==='musket'?1.9:1)+[0,-.032,.046,-.051,.022][index%5];
   filter.type='lowpass';filter.frequency.value=16500*Math.pow(.25,far);filter.Q.value=.55;
   gain.gain.value=clip.level*(1-.32*far)*[1,.51,.36,.27,.19][i];
   stereo.pan.value=pan;

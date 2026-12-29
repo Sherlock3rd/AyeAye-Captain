@@ -5,8 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
  const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  const url=new URL(process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')));
  url.searchParams.set('sandbox','1');url.searchParams.set('seed','35');
- const prefix='artifacts/v051-encounter-'+(process.env.GAME_URL?'online-':'');
- fs.mkdirSync('artifacts',{recursive:true});
+ const prefix='artifacts/combat-wreck/encounter-'+(process.env.GAME_URL?'online-':'');
+ fs.mkdirSync('artifacts/combat-wreck',{recursive:true});
  const shot=name=>p.screenshot({path:prefix+name+'.png'});
  const tick=dt=>p.evaluate(t=>DeckDemo.advance(t),dt);
  const click=sel=>p.locator(sel).click({timeout:8000});
@@ -47,9 +47,10 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
      const visible=await p.evaluate(()=>{
       const box=id=>document.getElementById(id).getBoundingClientRect(),r=box('battle');
       if(['debug-toggle','navigation-target'].map(box).some(b=>b.width&&b.left<r.right&&b.right>r.left&&b.bottom>r.top&&b.top<r.bottom))return false;
-      return ['target-name','enemy-state','foe-flood','distance'].every(id=>{
+      return ['target-name','enemy-state','foe-flood','foe-section','distance'].every(id=>{
       const el=document.getElementById(id),r=el.getBoundingClientRect();
-      return r.width>0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&el.scrollWidth<=el.clientWidth+1;
+      return r.width>0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&el.scrollWidth<=el.clientWidth+1&&
+       (id!=='foe-section'||r.bottom<=box('battle').bottom);
      })});
      await shot('hud-'+width);assert.ok(visible,'flood readout at '+width);
     }
@@ -59,7 +60,27 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
   fs.writeFileSync(prefix+'battle.json',JSON.stringify(report,null,2));console.log(report.at(-1));
   assert.ok(report.some(q=>q.hits>0&&q.holes>0&&q.water>0&&!q.sinking&&q.draft>0));
   assert.ok(report.some(q=>q.sinking&&!q.sunk&&!q.result&&q.water>=.64));
-  assert.ok(report.at(-1).sunk);assert.equal(report.at(-1).result,'sunk');assert.deepEqual(errors,[]);
+  const twenty=report.find(q=>q.water>=.20),lost=report.find(q=>q.sinking);
+  assert.ok(lost.t-twenty.t>10,'flooding leaves time for several more broadsides');
+  assert.ok(report.at(-1).sunk);assert.equal(report.at(-1).result,'sunk');
+  assert.equal(await p.locator('#remove-duel').count(),0);
+  await click('#leave');await tick(.2);
+  assert.ok(await p.locator('#battle').isHidden());
+  assert.ok(!await p.getByText('已移除',{exact:false}).count());
+  await shot('continue');
+  const revisit=await p.evaluate(()=>{
+    const d=DeckDemo,s=d.sailing,f=d.duel.foe;
+    const at={north:f.north,east:f.east,heading:f.heading};
+    d.advance(7);
+    Object.assign(s,DeckTactics.offset(at,-210,390),{heading:at.heading});
+    d.advance(0);
+    const wreck=d.world.root.parent.getObjectByName('Enemy wreck');
+    return {active:d.duel.active,visible:wreck?.visible,offset:wreck?.position.toArray()};
+  });
+  assert.ok(!revisit.active&&revisit.visible);
+  assert.ok(Math.abs(revisit.offset[0]-520)<.01&&Math.abs(revisit.offset[2]+390)<.01);
+  await shot('revisit');
+  assert.deepEqual(errors,[]);
  }catch(e){await shot('failure');throw e}
  finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

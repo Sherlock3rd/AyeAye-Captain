@@ -207,7 +207,7 @@ function mount({clear}){
 }
 // Only the isolated document runs this function. A backward route uses
 // a real outbound trail so all regular route locks and pilot checks apply.
-function start(d,battle,voyage){
+function start(d,battle,voyage,damage){
  if(!cards.has(scenario))return;
  const {from,to,e,path,site}=plan(),r=d.journal.passage,s=d.sailing,ps=d.ports.state;
  const {bearing}=DeckJournal,heading=bearing(from,to);
@@ -295,13 +295,39 @@ function start(d,battle,voyage){
  }else if(scenario==='encounter'){
   voyage.ambush(leg,A.point(from,to,.49,-400),from);
  }else if(['ram','board','battle'].includes(scenario)){
-  battle.start(({ram:'far',board:'near',battle:'duel'})[scenario]);
+  const close=scenario==='battle'&&query.get('drill')==='crew';
+  const seabed=scenario==='battle'&&query.get('drill')==='seabed';
+  battle.start(seabed?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close);
   const foe=d.duel.foe;
   foe.planks=6+2*e.danger;
   if(scenario==='battle'){
-   // Start just after a broadside. Damage control and remaining stock
-   // are managed by the same enemy crew as in a normal encounter.
-   foe.hull.hit(1,2,1,2);foe.hull.hit(1,2,3,2);
+   // Put the damaged starboard side in view for this rehearsal. Actual
+   // encounters retain their patrol position, heading and damage.
+   Object.assign(foe,DeckTactics.offset(s,close?30:185,close?-300:-495),{heading:s.heading,course:s.heading});
+   Object.assign(d.duel,DeckTactics.relative(s,foe));
+   if(seabed){
+    // Start late in the damage drill. The regular hull solver and
+    // combat camera take it all the way through to the wreck handoff.
+    Object.assign(s,{speed:0,sail:0,targetSail:0,anchored:true});
+    Object.assign(foe,DeckTactics.offset(s,150,-525),{speed:0,planks:0});
+    for(let i=0;i<5;i++){
+     foe.hull.hit(1,2,i,2);
+     foe.hull.flooding.ingress(i,1,.54);
+    }
+    foe.hull.hit(1,1,3,2);
+    Object.assign(d.duel,DeckTactics.relative(s,foe));
+   }else if(close){
+    foe.observeCrew=true;
+    const x=foe.crew[3].x;
+    foe.hull.hit(1,0,2,2,x);
+    DeckEnemyCrew.splinters(foe,x,1,0);
+   }else for(const section of [1,3]){
+    foe.hull.hit(1,2,section,2);
+    if(query.get('drill')==='both'){
+     const plate=d.modules.find(m=>m.side===-1&&m.band===2&&m.section===section);
+     damage.hit(-1,plate,2);
+    }
+   }
    d.advance(.12);
   }
  }else if(scenario==='current'){

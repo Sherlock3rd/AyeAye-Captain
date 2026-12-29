@@ -106,7 +106,7 @@ const mate=sim.crew[7],role=p=>p===captain?'船长':p===mate?'大副 · 舵手':
 const systems=DeckSystems.create(false,talk.speak,life.change);
 const rudderPhysics=DeckPhysics.create();
 motion.state.gear=systems.parts;
-const rescue=DeckRescue.create(sim,systems,life.change),tasks=rescue.state.tasks;
+const rescue=DeckRescue.create(sim,systems,life.change,()=>life.state.stock.timber),tasks=rescue.state.tasks;
 const salvo=DeckSalvo.create(world,(x,z)=>DeckWaves.surface(motion.state,x,z),()=>motion.state);
 function fire(shots){
   if(!shots.length)return flash('暂无可用炮位，请检查装填、受损和隐蔽状态');
@@ -139,6 +139,7 @@ const cutter=DeckCutter(world,sailors);
 const gear=DeckTools.create(world,sailors);
 const raider=DeckRaider.create(scene,world,sailors);
 const raiders=[raider];
+const drawWrecks=DeckRaider.wrecks(scene);
 const crewPresence=DeckCrewPresence({world,sailors,sim,rescue,duel});
 const duty=DeckDuty.create(world,sailors);
 const grips=[6,7].map(id=>DeckWheel.create(world,sailors[id],id));
@@ -352,8 +353,10 @@ function fleetFraming(s,c,v,u){
       point(608,62,0);point(152,184,side*49);point(292,236,side*43);point(431,194,side*56);
       for(const encounter of duel.all.filter(d=>d.state.active)){
        const rel=DeckTactics.relative(motion.state,encounter.state.foe),a=(encounter.state.foe.heading-motion.state.heading)*PI/180;
+       const foe=encounter.state.foe;
+       const depth=foe.sink>0?foe.pose.heave:0;
        for(const [x,y,z] of [[-163,25,34],[-157,-72,34],[173,-72,39],[219,26,4],[-46,163,55],[78,130,55]]){
-        point(310+rel.x+x*cos(a)-side*z*sin(a),y,rel.z+x*sin(a)+side*z*cos(a));
+        point(310+rel.x+x*cos(a)-side*z*sin(a),depth+y,rel.z+x*sin(a)+side*z*cos(a));
        }
       }
     }
@@ -364,6 +367,14 @@ function fleetFraming(s,c,v,u){
     dx:(right-left)*.5,dy:(top-bottom)*.5};
 }
 function varMargin(){return clamp(w*.023,16,40)}
+// Only the close-action rehearsal starts on the enemy deck. Release
+// the camera on the first order, or pull back before the cannon volley.
+function crewShot(){
+  if(!combat.active||!combat.foe?.observeCrew||combat.result||combat.tactic||
+     mode!=='ship'||follow||combat.foe.flood.sinking)return 0;
+  const t=clamp((11.5-combat.elapsed)/2,0,1);
+  return t*t*(3-2*t);
+}
 function cameraFrame(dt,snap){
   if(ports.state.docked){mode='ship';follow=false;}
   const intro=motion.state.fteStage==='intro';
@@ -372,7 +383,13 @@ function cameraFrame(dt,snap){
   pitch+=((section?tilt*.33:tilt)-pitch)*a;
   const pursuit=motion.state.fteOcean&&fte.pursuit(w,h,!$('helm').classList.contains('folded')&&$('helm').clientWidth>0);
   const immersion=dive.framing(),turn=immersion||0,sideOn=min(1,turn*3.4);
-  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn),elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn;
+  const close=crewShot();
+  const angle=pursuit?pursuit.yaw:yaw*(1-sideOn)+(close?close*(DeckWind.delta(motion.state.heading,combat.foe.heading)*PI/180-.15-yaw):0);
+  // At a shallow angle the submerged hull can pass behind our own
+  // sails. Follow the descent from higher up while both ships are in view.
+  const sinking=battle.fleet&&!follow&&combat.active?combat.foe?.sink||0:0;
+  const watch=sinking*sinking*(3-2*sinking)*clamp((4-(combat.after||0))/1.5,0,1);
+  const elevation=pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn+close*(.81-pitch)+watch*max(0,1.1-pitch);
   const s=sin(angle),c=cos(angle),v=sin(elevation),u=cos(elevation);
   const wide=w>h,small=h<=490;
   const helmOpen=!$('helm').classList.contains('folded');
@@ -445,6 +462,11 @@ function cameraFrame(dt,snap){
     framing={x:338,y:-10,z:-95,fit:min((w-28)/540,max(h*.6,h-170)/378),dx:0,dy:0};
   }
   if(battle.fleet&&!follow&&!kraken.active()&&!motion.state.fteOcean)framing=fleetFraming(s,c,v,u);
+  if(close&&framing){
+    const deck={x:300+combat.x,y:-16,z:combat.z,dx:w>720?-76:0,dy:w>720?0:30,
+      fit:min(w/(w>720?303:162),max(120,h-192)/118)};
+    for(const k of Object.keys(deck))framing[k]+=(deck[k]-framing[k])*close;
+  }
   if(fishingFrame)framing=fishingFrame;
   if(immersion!=null&&boat&&!follow){
     const shoreFit=compactHull?min((w-34)/530,(h-162)/345):min((w-34)/860,(h-162)/515);
@@ -495,6 +517,7 @@ function cameraFrame(dt,snap){
   // A small portrait viewport beside an open panel may fit more sea than
   // the original near plane allowed. Pull back without changing ortho scale.
   const radius=max(1700,(h*.5/scale+abs(target.y+72))*u/max(.04,v)+450);
+  camera.near=.1+close*(radius-180);
   camera.far=radius*2+1800;camera.zoom=1;camera.userData.focusDistance=radius;
   camera.position.set(s*u,v,c*u).multiplyScalar(radius).add(target);camera.lookAt(target);
   camera.left=-w/(scale*2);camera.right=-camera.left;
@@ -742,7 +765,15 @@ function frame(dt,snap=false){
   world.brokenHelm.visible=systems.steer<1;
   s.enemyLampSpill=duel.all.filter(d=>d.state.active&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
   const hiddenHull=!kraken.state.scripted&&['lift','tear','lost'].includes(kraken.state.phase);
-  s.trafficWakes=[...voyage.state.ships.filter(q=>q.status==='patrol'&&q.behavior!=='waiting'),...duel.all.filter(d=>d.state!==combat&&d.state.active).map(d=>({...d.state.foe,id:d.state.worldId||'combat-'+duel.all.indexOf(d),wake:d.state.result==='sunk'?Math.max(0,1-d.state.after/4):1}))];sea(s,mode!=='ship'&&!flood.sinking,hiddenHull?1:flood.sink,yaw,combat);
+  // combat is a proxy. Compare the actual target to avoid drawing its
+  // wash twice. Wrecks cast a shadow but never generate a moving wake.
+  s.trafficWakes=voyage.state.ships.filter(q=>q.status==='patrol'&&q.behavior!=='waiting');
+  duel.all.forEach(({state:q},i)=>{
+    if(!q.active||q.foe===combat.foe||q.result==='sunk')return;
+    const {north,east,heading,speed}=q.foe;
+    s.trafficWakes.push({north,east,heading,speed,sink:q.foe.sink,pose:q.foe.pose,id:q.worldId||'combat-'+i});
+  });
+  sea(s,mode!=='ship'&&!flood.sinking,hiddenHull?1:flood.sink,yaw,combat,duel.history);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   dolphins.draw(s,mode==='ship'&&!s.docked&&(!s.fteOcean||['intro','helm','handover'].includes(s.fteStage))&&!s.anchored&&!combat.active&&!kraken.active()&&!flood.sinking&&!living.fishing.stats.active);
   cameraFrame(dt,snap||encounterLesson.holding()||viewportChanged&&!!blockingDialog());
@@ -776,10 +807,11 @@ function frame(dt,snap=false){
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   krakenView.cameraFrame(w,h);
   const cameraOwner=kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['joke','rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
-  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
+  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
   camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
   diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
+  drawWrecks(duel.history,s,mode,camera);
   renderer.render(scene,camera);renderedMode=mode;dive.draw(diveLadder.line(dive.state,project));
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
@@ -1001,11 +1033,11 @@ function drawSpeech(){
  });
  duel.all.forEach((d,i)=>{
   const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);
-  if(!d.state.active||mode!=='ship'||!e||e.ttl<=0||!p||p.dead||!head)return;
+  if(!d.state.active||mode!=='ship'||!e||f.flood.sinking||e.ttl<=0||!p||p.dead||!head)return;
   const urgent=e.stage.startsWith('fire');
   entries.push({...head,key:'enemy-'+i+'-'+p.id,kind:e.stage,name:'敌舰 · '+p.role,text:e.text,enemy:true,urgent,priority:urgent?100:4,serial:100000+i});
  });
- speechView.draw(entries,flood.sinking||!!combat.result||document.querySelector('dialog[open]')!==null);
+ speechView.draw(entries,crewShot()>0||flood.sinking||!!combat.result||document.querySelector('dialog[open]')!==null);
 }
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
@@ -1323,7 +1355,7 @@ function loop(now){
 frame(0,true);requestAnimationFrame(loop);
 DeckLoading.ready().then(()=>{
   fte.begin();
-  if(DeckSceneLab.scenario)DeckSceneLab.start(DeckDemo,battle,voyage);
+  if(DeckSceneLab.scenario)DeckSceneLab.start(DeckDemo,battle,voyage,damage);
   else if(!preview&&encounterURL.has('sandbox')&&encounterURL.has('lab')){
     command.debug(true);sceneLab.show();
     sceneLab.play(encounterURL.get('play'),encounterURL.get('place')||'');

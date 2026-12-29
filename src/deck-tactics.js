@@ -248,6 +248,14 @@ function advanceFoe(dt,d,s,w,channel){
     if(d.tactic==='board'){
       f.intent='迎击';canvas=clamp(.34+(dist-23)*.008,.34,.58);
     }else if(d.tactic==='ram'){canvas=.72;f.intent='迎击';}
+    // Close obliquely during the reload, keeping the battery in arc.
+    // Re-form the gun line once the small arms can reach across.
+    if(d.tactic==='engage'&&!d.practice&&view.off<35&&f.flood.total<.15&&
+       f.crew?.some(p=>!p.injured&&!p.dead&&p.id>=4&&['attack','musket'].includes(p.node))){
+      if(dist>34&&dist<65&&f.bursts&&f.reload>6){
+        f.intent='接近放枪';heading=norm(toUs-view.side*70);
+      }else if(dist<=35)f.intent='火枪压制';
+    }
     if(dist<18&&view.x>0)canvas=min(canvas,.4);
   }
   if(d.practice){heading=d.line;canvas=.64;f.intent='练习靶船'}

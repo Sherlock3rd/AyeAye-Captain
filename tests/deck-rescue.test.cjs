@@ -68,7 +68,9 @@ test('wet holes preempt dry repairs; a specialist has to arrive and work before 
   run(6);
   assert.equal(tasks[1].working,true);
   assert.ok(tasks[1].progress>0 && tasks[1].progress<1);
-  assert.equal(patches.length,0);
+  // The nearer dry site may already be sealed. The distant wet site
+  // must still be under repair by the specialist who actually reached it.
+  assert.ok(!patches.includes(wet.id));
   run(25);
   // The nearest second responder may finish the dry hole first.
   assert.deepEqual(patches.sort(),[wet.id,dry.id].sort());
@@ -464,9 +466,13 @@ test('non-responders evacuate a deep hold and no one pumps from another deck',()
   assert.ok(tasks.every(t=>!t.working));
 });
 
-test('real flood simulation: one low hole can be saved, five overwhelm the crew',()=>{
-  for(const count of [1,5]){
-    const {sim,ai,damage}=setup(), hull=flood.create(()=>43);
+test('real flood simulation: stopping the fire leaves time to seal five holes, but requires supplies',()=>{
+  for(const [count,supply] of [[1,1],[5,5],[5,0]]){
+    const {sim,damage}=setup(), hull=flood.create(()=>43);
+    let planks=supply;
+    const ai=rescue.create(sim,null,(key,n)=>{
+      assert.equal(key,'timber');assert.equal(n,-1);assert.ok(planks>0);planks--;return true;
+    },()=>planks);
     const sea={pitch:0,roll:0,heave:0};
     const low=hull.modules.filter(m=>m.band===2 && m.side===-1);
     for(const section of [2,1,3,0,4].slice(0,count))low[section].grade=2;
@@ -477,10 +483,14 @@ test('real flood simulation: one low hole can be saved, five overwhelm the crew'
       ai.update(.1,hull.modules,hull.state,damage);
       max=Math.max(max,hull.state.total);
     }
-    if(count===1){
-      assert.equal(low[2].patched,true);
+    if(supply){
+      assert.equal(low.filter(m=>m.patched).length,count);
+      assert.equal(planks,0);
       assert.ok(max>.02 && hull.state.total<.002);
       assert.equal(hull.state.sunk,false);
-    }else assert.equal(hull.state.sunk,true);
+    }else{
+      assert.ok(low.every(m=>!m.patched));
+      assert.equal(hull.state.sunk,true);
+    }
   }
 });

@@ -14,17 +14,30 @@ const sectionAt=x=>max(0,min(4,round(x/65)+2));
 function create(f,s){
  const flooding=Flood.create(x=>Waterline.raiderBeam(x-310));
  const {state,modules}=flooding;
- for(const p of modules){
-  const x=columns[p.section],y=heights[p.band];
-  p.x=x+310;p.y=y;p.z=p.side*(Waterline.raiderBeam(x)-23*(max(0,-y-45)/58)**2);
+ function locate(p,x){
+  p.x=x+310;p.y=heights[p.band];p.z=p.side*Waterline.raider(p.y).beam(x);
  }
+ for(const p of modules)locate(p,columns[p.section]);
+ let revision=0;
  const fires=[],scars=[];
  Object.assign(f,{modules,flood:state,scars,fires,fire:0,breaches:0,seaPose:{shipId:'raider'},planks:10,patched:0,drained:0});
+ function spend(key,delta){
+  if(key!=='timber'||!(delta<0)||f.planks+delta<0)return false;
+  f.planks+=delta;
+  return true;
+ }
  const get=(side,band,section)=>modules.find(p=>p.side===side&&p.band===band&&p.section===section);
- function hit(side,band,section,grade){
+ function hit(side,band,section,grade,impactX=columns[section]){
   const p=get(side,band,section);
   if(!p||state.sinking)return;
   f.flash=.44;
+  // Keep the opening fixed after penetration. A second round through
+  // the same panel must not teleport an existing stream of water.
+  if(p.patched||p.grade<2){
+   const center=columns[section];
+   locate(p,max(center-17,min(center+17,impactX)));
+   revision++;
+  }
   p.grade=min(2,(p.patched?0:p.grade)+grade);p.patched=false;
   if(p.grade===2){
    let scar=scars.find(s=>s.id===p.id);
@@ -37,13 +50,14 @@ function create(f,s){
  function patch(p){
   if(state.sinking||!p||p.patched||p.grade!==2)return;
   p.patched=true;p.flow=0;
+  revision++;
   const i=scars.findIndex(s=>s.id===p.id);
   if(i>=0)scars.splice(i,1);
   f.breaches=scars.length;
  }
  function impact(x,side,speed){
   const heavy=speed>3.5;
-  return hit(side,heavy?2:1,sectionAt(x),heavy?2:1);
+  return hit(side,heavy?2:1,sectionAt(x),heavy?2:1,x);
  }
  function ignite(side,section){
   if(fires.length>=3||fires.some(p=>p.side===side&&p.section===section))return;
@@ -74,7 +88,15 @@ function create(f,s){
   f.pose=flooding.pose(sea);
   f.sink=state.sink;f.sunk=state.sunk;
  }
- return {hit,impact,patch,ignite,extinguish,update,flooding};
+ // Only immutable geometry belongs in the voyage record. Do not retain
+ // a live encounter, mesh, repair job, or reference to the player.
+ function wreck(){
+  return {...(f.kind?{kind:f.kind}:{}),north:f.north,east:f.east,heading:f.heading,pose:{...f.pose},
+   broken:['main','fore','rudder'].filter(id=>f.gear[id].hp===0),
+   modules:modules.filter(m=>m.grade).map(({x,y,z,side,band,grade,patched})=>
+    ({x,y,z,side,band,grade,patched}))};
+ }
+ return {hit,impact,patch,ignite,extinguish,update,flooding,wreck,spend,get revision(){return revision}};
 }
 const api={create,sectionAt};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckEnemyHull=api;

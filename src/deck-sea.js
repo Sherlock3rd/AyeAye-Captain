@@ -18,7 +18,12 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
   };
   const material=new T.ShaderMaterial({
-    uniforms:u, side:T.DoubleSide,
+    // Sinking hulls draw before this surface. Keep opaque ordering and
+    // depth testing so exposed planks stay dry and ordinary ships occlude
+    // the wreck. Only fragments over a flooded hull transmit light.
+    uniforms:u, side:T.DoubleSide,blending:T.CustomBlending,
+    blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,
     vertexShader:`
       attribute vec4 spectralGain;
       uniform vec4 bands[${DeckWaves.count}];
@@ -273,10 +278,25 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
         sea=mix(sea,foamTint,foam*wake);
         q=originalQ;
+        float transmission=0.;
         for(int vessel=0;vessel<12;vessel++){
          vec4 enemy=vessels[vessel];float foeWake=vesselMotion[vessel].x,foeSpeed=vesselMotion[vessel].y;
-         if(foeWake<=0.)continue;
+         if(foeWake==0.)continue;
           vec2 p=mat2(enemy.z,-enemy.w,enemy.w,enemy.z)*(q-enemy.xy);
+          if(foeWake<0.){
+            // Project the submerged hull back to the wavy surface along
+            // the camera ray. This reveals the actual damaged mesh.
+            vec2 eye=vec2(viewMatrix[0].z,viewMatrix[2].z)/max(.14,viewMatrix[1].z);
+            vec2 deck=p-mat2(enemy.z,-enemy.w,enemy.w,enemy.z)*eye*foeSpeed;
+            deck+=vec2(swell.y,swell.x)*4.;
+            float rim=length(vec2((deck.x-clamp(deck.x,-119.,127.))*.77,deck.y));
+            float clear=1.-smoothstep(73.,195.,rim+11.*rip);
+            float fade=clamp(-foeWake,0.,1.);
+            transmission=max(transmission,clear*(.54-.20*fade)*(.93+.13*rip)*smoothstep(0.,.17,fade));
+            float plume=smoothstep(.15,.5,fade)*(1.-smoothstep(.57,.95,fade));
+            sea=mix(sea,foamTint,.75*plume*step(.58,rip)*(1.-smoothstep(35.,94.,abs(p.y)))*(1.-smoothstep(108.,182.,abs(p.x))));
+            continue;
+          }
           float hull=length(vec2((p.x-clamp(p.x,-157.,170.))*.67,p.y-6.));
           sea=mix(sea,abyss*.54,.86*foeWake*(1.-smoothstep(17.,56.,hull+6.*rip)));
           float stern=-p.x-157.;
@@ -318,7 +338,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
           float reflection=.35+.36*rip+.46*smoothstep(.42,.78,tide*rip+.24*tone);
           sea+=vec3(.33,.16,.049)*glow*reflection;
         }
-        gl_FragColor=vec4(sea,1.);
+        gl_FragColor=vec4(sea,1.-transmission);
       }`
   });
   // One grid with a fine patch around the vessel. The outer rings are sparse
@@ -362,7 +382,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       }`
   }));
   streaks.frustumCulled=false;streaks.renderOrder=10;scene.add(streaks);
-  return (state,inspect=false,sink=0,yaw=0,duel)=>{
+  return (state,inspect=false,sink=0,yaw=0,duel,history=[])=>{
     u.daylight.value=state.daylight??1;
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
     u.clock.value=state.time;
@@ -413,12 +433,30 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.mirror.value=inspect?0:u.wake.value*(1-.83*state.roughness)*(1-(whirl?.amount||0));
     u.hullScale.value.set(profile.length/356,profile.width/48);
     const traffic=[...(state.trafficWakes||[])];
-    if(duel?.active)traffic.push({...duel.foe,id:duel.worldId||'combat-main',wake:duel.result==='sunk'?Math.max(0,1-duel.after/4):1});
+    if(duel?.active&&duel.result!=='sunk')traffic.push({...duel.foe,id:duel.worldId||'combat-main'});
     u.vesselMotion.value.forEach(v=>v.set(0,0));
-    if(!inspect)traffic.slice(0,12).forEach((ship,i)=>{const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
+    function vessel(ship,i,wake,speed){
+      const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
       u.vessels.value[i].set(310+n*Math.cos(bearing)+e*Math.sin(bearing),e*Math.cos(bearing)-n*Math.sin(bearing),Math.cos(a),Math.sin(a));
-      u.vesselMotion.value[i].set(ship.wake??1,DeckWaterline.wakePower(ship.speed));
-    });
+      u.vesselMotion.value[i].set(wake,speed);
+    }
+    if(!inspect){
+      // Keep nearby submerged hulls visible even in busy shipping lanes.
+      // A distant wake must never take the last slot from a sinking brig.
+      let i=0;
+      for(const ship of traffic)if(ship.sink>0&&i<12)
+        vessel(ship,i++,-ship.sink,Math.max(0,-ship.pose.heave-35));
+      const nearby=[];
+      for(const {wreck} of history){
+        if(!wreck)continue;
+        const range=Math.hypot(wreck.north-state.north,wreck.east-state.east);
+        if(range<4600)nearby.push({wreck,range});
+      }
+      nearby.sort((a,b)=>a.range-b.range);
+      for(const {wreck} of nearby){if(i>=12)break;vessel(wreck,i++,-1,195);}
+      for(const ship of traffic)if(!(ship.sink>0)&&i<12)
+        vessel(ship,i++,ship.wake??1,DeckWaterline.wakePower(ship.speed));
+    }
     foamRibbons.draw({...state,trafficWakes:traffic},inspect||sink>.5);
     streaks.visible=state.rain>.025;
     streaks.material.uniforms.rain.value=state.rain;

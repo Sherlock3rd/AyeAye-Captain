@@ -100,15 +100,17 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     const win=await capture('win');
     assert.equal(win.result,'sunk');assert.ok(win.taken>0&&win.hits>0&&win.hits<win.fired);
     assert.ok(win.enemy.water>=.64);assert.equal(win.incoming%4,0);
-    await hittable(['#rematch','#leave']);await click('#rematch');
+    await hittable(['#leave']);await click('#leave');
+    await wait(()=>!DeckDemo.duel.active);
+    assert.equal(await page.locator('#remove-duel').count(),0);
+    assert.ok(!await page.getByText('敌舰已移除',{exact:false}).count());
+    await key('b');await click('[data-spawn="duel"]');
     await wait(()=>DeckDemo.duel.active&&!DeckDemo.duel.result&&DeckDemo.duel.foe.breaches===0&&DeckDemo.duel.fired===0);
     assert.equal(await page.evaluate(()=>DeckDemo.damage.repairCost),0);
     await click('#encounter');await wait(()=>!document.body.hasAttribute('data-fleet'));
     await click('[data-view="1"]');await elapse(.8);await shot('middle');
     await click('#encounter');await wait(()=>document.body.hasAttribute('data-fleet'));
-    await key('b');await click('#remove-duel');
-    assert.ok(await page.locator('#battle').isHidden());
-    await elapse(.4);assert.equal(await page.evaluate(()=>DeckDemo.duel.active),false);
+    assert.ok(await page.locator('#battle').isVisible());
   }
   async function boarding(mobile){
     await reboot(mobile?phone:desktop);

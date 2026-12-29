@@ -17,6 +17,20 @@ test('legacy aggregate values are ignored while real board, water and fire data 
  assert.equal(c.save('a'),true);assert.deepEqual(JSON.parse(raw).data.damage,restored.damage);
  assert.equal(data.damage.health,0);
 });
+test('a departure keeps wrecks, including damaged planks, without respawning a combatant',()=>{
+ const data=fixture(),history=[],storage=new Map();
+ const snapshot={north:812,east:-340,heading:127,pose:{pitch:-.29,roll:.91,heave:-64},
+  broken:['fore'],modules:[{x:310,y:-46,z:-40,side:-1,band:1,grade:2,patched:false}]};
+ data.fleetHistory=[{result:'sunk',worldId:'patrol-1'}, // earlier saves have no wreck geometry
+  {result:'sunk',worldId:'patrol-2',wreck:snapshot}];
+ const load=()=>C.create({storage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
+  capture:()=>data,apply:state=>C.hydrate(history,state.fleetHistory)});
+ assert.ok(load().save('a'));
+ data.fleetHistory.length=0;
+ assert.ok(load().restore());assert.equal(history.length,2);
+ assert.deepEqual(history[1].wreck,snapshot);assert.equal(history[0].wreck,undefined);
+ assert.equal(history[1].active,undefined);
+});
 test('invalid or incompatible checkpoints are not applied',()=>{
  const good={version:1,port:'a',data:fixture()};assert.equal(C.valid(good),true);
  for(const mutate of [s=>s.version=2,s=>delete s.data.damage,s=>s.data.fte.stage='escape',s=>s.data.passage.stage=22,s=>s.data.life.stock.food=Infinity]){const s=structuredClone(good);mutate(s);assert.equal(C.valid(s),false);}

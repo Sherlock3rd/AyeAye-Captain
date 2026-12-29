@@ -102,7 +102,7 @@
 <div class="row"><button data-spawn="duel">生成敌船</button><button data-spawn="near">接舷练习</button></div>
 <div class="row"><button id="spawn-kraken">召唤克拉肯</button><button id="practice-kraken">海怪练习</button></div>
 <div class="row"><button data-spawn="far">撞角演练</button><button data-spawn="practice" title="赤隼号航行但不开炮">移动靶船</button></div>
-<div class="row"><button id="reset-duel">重置战斗</button><button id="remove-duel">移除敌船</button></div>
+<div class="row"><button id="reset-duel">重置战斗</button></div>
 <div class="row"><button id="reef-drill" title="在当前航向前方布置一块练习礁石">前方生成礁石</button></div>
 <div class="row" id="sim-rate"><button data-rate="1" class="active">常速</button><button data-rate="2">2 倍</button><button data-rate="4">4 倍</button></div>
 <div class="legend">模拟损毁 <b>点击打断</b></div>
@@ -130,6 +130,7 @@
 <div id="target">
 <div id="target-name"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#c5413d" stroke="#ff9482" d="M3 2h22v17L14 26 3 19Z"/><path fill="#fff0cf" d="M5 7l9 5 9-5-9 12Z"/></svg><b id="foe-name">赤隼号</b><span id="intent"></span><strong id="distance"></strong></div>
 <div class="gauge bilge" aria-label="敌舰积水"><i id="enemy-water"></i></div>
+<canvas id="foe-section" width="448" height="104" hidden role="img" aria-label="敌舰五舱剖面，从船尾到船头。蓝色为积水，水流标出进水口，木板表示封堵。"></canvas>
 <div class="legend" id="enemy-state"><b id="foe-flood"></b><span id="foe-rig"></span><span id="foe-rudder"></span><span id="foe-speed"></span></div>
 <div id="foe-duty"></div>
 <button id="switch-foe" hidden>切换目标</button>

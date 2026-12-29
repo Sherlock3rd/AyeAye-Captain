@@ -47,6 +47,8 @@ body.captain-hud[data-duel] #battle{display:block;position:fixed;inset:102px aut
 body.captain-hud[data-duel] #battle #target{position:static;padding:0;display:block;border:0;box-shadow:none;background:none}
 body.captain-hud[data-duel] #battle #target-name{display:flex;margin:0 0 7px;gap:5px;align-items:center}
 #battle #foe-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:#ffdfa4}
+#battle #foe-section:not([hidden]){display:block;position:static;width:100%;height:auto;max-height:53px;margin:4px 0 -3px}
+@media(max-height:430px){#battle #foe-section:not([hidden]){max-height:38px}}
 #battle #intent,#battle #distance{white-space:nowrap;flex:none}
 body.captain-hud[data-duel] #battle #foe-duty{font-size:12px;color:#ffe0a8;margin:7px 0;line-height:1.45}
 #battle #switch-foe{width:100%;height:32px;font-size:13px;border:1px solid #a49070;background:#183d4d}

@@ -39,7 +39,15 @@ window.DeckFleet={create(options){
    }
    const traffic=[options.motion.state,...all.filter(d=>d.state.active&&!d.state.result).map(d=>d.state.foe)];
    for(const f of traffic.slice(1))Object.defineProperty(f,'traffic',{value:traffic,writable:true,configurable:true,enumerable:false});
-   for(const d of all)if(d.state.active){d.update(dt);if(d.state.result&&!d.state.recorded){history.push({seed:d.state.seed,result:d.state.result,worldId:d.state.worldId,elapsed:d.state.elapsed});d.state.recorded=true;d.state.endedAt=options.motion.state.time;}}
+   for(const d of all)if(d.state.active){
+    d.update(dt);
+    const q=d.state;
+    if(q.result&&!q.recorded){
+     const record={seed:q.seed,result:q.result,worldId:q.worldId,elapsed:q.elapsed};
+     if(q.result==='sunk'&&q.foe.hull)record.wreck=q.foe.hull.wreck();
+     history.push(record);q.recorded=true;q.endedAt=options.motion.state.time;
+    }
+   }
    if(all.some(d=>d.state.active)&&all.filter(d=>d.state.active).every(d=>d.state.result)&&all.filter(d=>d.state.active).every(d=>options.motion.state.time-(d.state.endedAt||0)>4)&&!options.flood.sinking)api.continueVoyage();
    const afloat=all.filter(d=>d.state.active&&!d.state.result&&!d.state.foe.flood.sinking&&!d.locked());
    for(let pass=0;pass<2;pass++)for(let i=0;i<afloat.length;i++)for(let j=i+1;j<afloat.length;j++){

@@ -163,7 +163,16 @@ test('Wrong side, bow-on and out-of-range orders never waste a loaded round',()=
   d.off=0;d.range=guns.solid.range+1;assert.equal(b.duel.canFire(g),false);
   Object.assign(d,actual);
   issue('port');assert.ok(until(()=>d.hits>0));
-  issue('standDown');assert.ok(until(()=>o.phase==='watch'));
+  issue('standDown');
+  // This encounter can end while a pump hand is still walking back.
+  // The battle fixture freezes at the result, unlike the sailing watch.
+  if(!until(()=>o.phase==='watch')){
+    assert.equal(d.result,'lost');
+    for(let i=0;i<150&&o.phase!=='watch';i++){
+      b.sim.update(.1);b.rescue.update(.1,b.modules,b.flood,b.damage);b.orders.update(.1);
+    }
+  }
+  assert.equal(o.phase,'watch');
   assert.equal(d.tactic,null);assert.equal(d.auto,false);
   assert.equal(o.manualSide,false);
   const fired=d.fired;b.run(4);assert.equal(d.fired,fired);
@@ -184,7 +193,10 @@ test('Normal battle uses actual crew and hull damage, then freezes the result at
     }
     assert.ok(until(()=>d.taken>0));
     assert.ok(b.damage.state.repairCost>0&&b.modules.some(m=>m.grade===2));
-    assert.ok(until(()=>d.result,80),b.status().join(' '));
+    // Separate the time to loss of control from the ten-second roll.
+    assert.ok(until(()=>d.foe.flood.sinking,80),b.status().join(' '));
+    assert.equal(d.result,null);
+    assert.ok(until(()=>d.result,11),b.status().join(' '));
     assert.equal(d.result,'sunk');assert.equal(d.foe.flood.sunk,true);assert.ok(d.foe.flood.total>=.64);
     assert.equal(d.shots.length,0);assert.ok(idle(o));
     const stats=[d.hits,d.taken,d.fired,d.foe.flood.total,d.elapsed];
