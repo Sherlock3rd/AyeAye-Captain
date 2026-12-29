@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="media/c64a5a4bdf4ba7ee8afc.css"></head>
+<link rel="stylesheet" href="media/bbb03e939aeea78f718b.css"></head>
 <body>
 <section id="game-loading" data-faces="media/f6ea30199b30a8e8a980.webp media/9325f78d9809206f90b5.webp" role="status" aria-live="polite"><img fetchpriority="high" alt=""><div class="loading-copy"><small>NEMESIS / 东行航程</small><h1>Aye Aye Captain</h1><p id="loading-label">正在准备船只与港口…</p><div class="loading-track"><span></span></div><p>是的，船长。下一段冒险就在海平线之外。</p></div></section>
 <script>window.DeckShipImages={"nemesis":"media/1b68feed62a9304687a0.webp","brig8":"media/fd57e0bc92c3cba8f0b1.webp","cutter2":"media/c3e3da5be7e3663b9468.webp"};
@@ -253,6 +253,7 @@ window.DeckLoading=(()=>{
 <dt>停船钓鱼</dt><dd>渔场上方偶有银色小鱼跃出水面。进入银鳞渔场后先下锚防止漂走，船员会到舷边自动钓鱼。钓满三尾后在海图上选「铁湾港」，通过双灯海峡后到委托所交付。首次委托可按光圈亲自试钓，平时拉近镜头，锚落定、航速低于 0.2 节、无战斗或战备且船长健康时出现「船长钓鱼」。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>克拉肯</dt><dd>航线后半段偶尔遇到，每航段最多一次。留足 16 发炮弹。每 5 秒，两根触手分别砸甲板、穿船底。点触手、准星或按 1 至 8 持续集火，两炮击退一根。全船每 2.2 秒装填一次，换目标仍须等装填。优先打断穿刺，防止大量进水。限时 60 秒。</dd>
+<dt>烬鳃巨鲨</dt><dd>航程前半段即可遭遇。看巨鲨起手，听水手提示，及时选弹。横撞用燃烧弹（W），跃起扑咬用实心弹（Q），甩尾用链弹（E）。换弹会重新装填。每招只有一次自动齐射，来不及或选错就挨一次攻击。未拦住会破舱进水并伤人，积水持续超出危险线才会沉船。累计击退 5 次，巨鲨侧翻时按 R 或点「撞击」。按 B 避战将满帆逃离，承受三次追撞，撑过约 20 秒即可脱离。巨鲨入水的涌浪会推开船体，舵手随后回正。</dd>
 <dt>破口与进水</dt><dd>敌我船只都有五个相连的舱室。海水淹过破口才会灌入。堵漏能止住进水，积水仍需排出。积水达到 64% 并持续 1.2 秒后，船只将失去浮力。</dd>
 <dt>机动</dt><dd>交战中，点「撞击」让吉布斯预判敌船走向，用撞角直冲水线。高速能撞穿两舱，本船船首也会受损。撞后恢复交战。点「战术」可接舷、保持距离、换弹或手动齐射。避战时拉开到 0.049 海里并坚持 3 秒。接舵后由你控制船头。</dd>
 <dt>弹种</dt><dd>实心弹打船体，燃烧弹会持续引燃，链弹能毁帆减速。两舷各有 84° 的射界。敌舰转舷时可下令防御，避过炮击后再选舷。</dd>
@@ -3113,7 +3114,7 @@ window.DeckSceneLab=(()=>{
 'use strict';
 const A=DeckPassage,query=new URLSearchParams(location.search);
 const scenario=query.has('sandbox')?query.get('scene'):'';
-const preview=query.has('sandbox')&&(['kraken','encounter','dive','hudKraken'].some(k=>query.has(k))||!!scenario);
+const preview=query.has('sandbox')&&(['kraken','giant','encounter','dive','fishery'].some(k=>query.has(k))||!!scenario);
 const $=id=>document.getElementById(id);
 const sections=[
  ['航道与委托',[
@@ -3145,6 +3146,7 @@ const sections=[
   ['skeleton','骷髅船突袭','破浪出水，击沉敌船','hudWreck'],
   ['shoal','丧钟海域','三艘骷髅船破浪围攻','bell'],
   ['kraken','克拉肯','六条触腕围攻','shrimp'],
+  ['giant','烬鳃巨鲨','航行选弹，整舷齐射','raw'],
   ['current','漩涡海流','航道边界的阻挡','hudCurrent']
  ]]
 ];
@@ -3470,6 +3472,9 @@ function start(d,battle,voyage,damage){
  }else if(scenario==='kraken'){
   leg.krakenSeen=true;
   d.kraken.start({practice:true,count:6});
+ }else if(scenario==='giant'){
+  leg.giantSeen=true;
+  d.giant.start({practice:true});
  }else if(scenario==='encounter'){
   voyage.ambush(leg,A.point(from,to,.49,-400),from);
  }else if(scenario==='shoal'){
@@ -9964,9 +9969,10 @@ const cache=new WeakMap();
 function params(s){
   let c=cache.get(s);
   if(!c){c={data:new Float32Array(4*bands.length),front:new Float32Array(2)};cache.set(s,c)}
-  if(c.t===s.time&&c.r===s.roughness&&c.d===s.travel&&c.heading===s.heading)return c;
+  const energy=s.roughness+(1-s.roughness)*(s.giantWeather?.swell||0);
+  if(c.t===s.time&&c.r===energy&&c.d===s.travel&&c.heading===s.heading)return c;
   c.heading=s.heading;
-  const r=c.r=s.roughness;
+  const r=c.r=energy;
   c.t=s.time;c.d=s.travel;c.amp=amplitude(r);
   const rotation=(s.windTurn||0)-(s.heading||0)*PI/180,cs=cos(rotation),sn=sin(rotation);
   c.front[0]=(600-((s.packetTime||0)*98)%1200);
@@ -9979,8 +9985,33 @@ function params(s){
   });
   return c;
 }
+
+
+
+function displaced(w,x,z){
+ if(!w)return 0;
+ const dx=x-w.x,dz=z-w.z,along=dx*w.c+dz*w.s;
+ let cross=dz*w.c-dx*w.s;
+ let y=0;
+ if(w.strength>0&&along<315&&along> -1010&&abs(cross)<630){
+  const turn=min(1.35,max(0,(-along-54)/465));
+  cross-=(w.curve||0)*turn*turn;
+  const r=224-along,width=24+max(0,r)*.031;
+  const d=(abs(cross)-27-.373*r-8*sin(.032*r+3.8*w.time))/width;
+  const taper=smooth((r+63)/135)*smooth((1155-r)/690);
+  const f=(cross-w.swing+26*sin(.026*along+4*w.time))/67;
+  const tail=smooth((-along-185)/152)*smooth((910+along)/392);
+  y=w.strength*(taper*(13*Math.exp(-d*d)-5*Math.exp(-.55*(d-1.6)**2)+
+   4.8*Math.exp(-.65*(d-3.1)**2))+tail*Math.exp(-f*f)*(6+4*sin(.052*along+5*w.time)));
+ }
+ for(const a of w.rings){
+  const d=(Math.hypot(x-a.x,z-a.z)-a.r)/(20+.042*a.r);
+  if(abs(d)<5)y+=a.a*(Math.exp(-d*d)-.44*Math.exp(-.66*(d+1.62)**2));
+ }
+ return y;
+}
 function sample(s,x,z){
-  const {amp,data,front}=params(s);
+  const {amp,data,front,r}=params(s);
   const weight=filter(x,z);
   let h=0;
   for(let i=0;i<data.length;i+=4){
@@ -9995,7 +10026,7 @@ function sample(s,x,z){
     const r=Math.hypot(x+310-s.vortex.x,z-s.vortex.z),curl=(r-262)/51;
     depression=s.vortex.amount*(6.5*Math.exp(-curl*curl)-12*Math.exp(-r*r/26000));
   }
-  return amp*(h+.21*s.roughness*(h*h-.17))+crest+depression;
+  return amp*(h+.21*r*(h*h-.17))+crest+depression+(s.giantWake?displaced(s.giantWake,x,z):0);
 }
 function cell(array,v){
   let l=0,r=array.length-1;
@@ -10011,7 +10042,7 @@ function surface(s,x,z){
     sample(s,a,c)*(1-u-v)+sample(s,b,c)*u+sample(s,a,d)*v:
     sample(s,b,d)*(u+v-1)+sample(s,b,c)*(1-v)+sample(s,a,d)*(1-u));
 }
-const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,params,sample,surface,count:bands.length};
+const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,params,sample,surface,displaced,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -10244,7 +10275,7 @@ return {create};
         if(value===5&&state.packet<.01)state.packetTime=0;
       }
     }
-    function step(dt,damage) {
+    function step(dt,damage,runSpeed) {
       const s=state;
       s.time+=dt;
       s.sail=move(s.sail,s.targetSail,dt*.58);
@@ -10266,7 +10297,10 @@ return {create};
       const target=s.anchored?0:s.harborHold?(s.pilotSpeed||0):CRUISE*(s.shipSpeed||1)*(1+(s.speedBonus||0))*Math.pow(s.sail,.78)*damage*seaFactor(r)*(s.wind?.drive??1);
       const old=s.speed;
       const tau=s.anchored?.46:old>target?1.32:2.15;
-      s.speed=target+(old-target)*exp(-dt/tau);
+
+
+      s.speed=Number.isFinite(runSpeed)&&!s.anchored&&!s.harborHold?
+        max(0,runSpeed):target+(old-target)*exp(-dt/tau);
       if(target===0 && s.speed<.015) s.speed=0;
       const leg=dt*(old+s.speed)*.5;
       if(!s.harborHold)s.distance+=leg/3600;
@@ -10308,12 +10342,12 @@ return {create};
       s.roll+=(roll-s.roll)*response;
       s.pitch+=(pitch-s.pitch)*response;
     }
-    function update(dt,damageSpeedFactor=1,wind) {
+    function update(dt,damageSpeedFactor=1,wind,runSpeed) {
       if(!Number.isFinite(dt) || dt<=0) return state;
       if(wind)state.wind=wind;
       const damage=Number.isFinite(damageSpeedFactor)?max(0,min(1,damageSpeedFactor)):1;
       const n=Math.ceil(dt*60);
-      for(let i=0;i<n;i++) step(dt/n,damage);
+      for(let i=0;i<n;i++) step(dt/n,damage,runSpeed);
       return state;
     }
     return {state,setSea,setSail,setAnchor,update};
@@ -10518,8 +10552,9 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   const coasts=new T.DataTexture(strip,N,islands.length,T.RedFormat,T.UnsignedByteType);
   coasts.wrapS=T.RepeatWrapping;coasts.magFilter=coasts.minFilter=T.LinearFilter;coasts.needsUpdate=true;
   const u={
+    sharkBend:{value:0},shark:{value:new T.Vector4()},sharkMotion:{value:new T.Vector4(0,0,0,0)},breakers:{value:Array.from({length:7},()=>new T.Vector4())},
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
-    waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
     track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
     riseOrigin:{value:Array.from({length:3},()=>new T.Vector4())},
@@ -10541,6 +10576,32 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec4 bands[${DeckWaves.count}];
       uniform float rough,amp;
       uniform vec4 vortex;
+      uniform float sharkBend;
+      uniform vec4 shark,sharkMotion,breakers[7];
+      varying float stirred;
+      float fishHeight(vec2 pt){
+        vec2 d=pt-shark.xy;
+        float x=dot(d,shark.zw),z=dot(d,vec2(-shark.w,shark.z));
+        float y=0.;
+        if(sharkMotion.x>0.&&x<315.&&x> -1010.&&abs(z)<630.){
+          float turn=clamp((-x-54.)/465.,0.,1.35);
+          z-=sharkBend*turn*turn;
+          float r=224.-x,depth=24.+max(0.,r)*.031;
+          float n=(abs(z)-27.-.373*r-8.*sin(.032*r+3.8*sharkMotion.z))/depth;
+          float taper=smoothstep(-63.,72.,r)*(1.-smoothstep(465.,1155.,r));
+          float f=(z-sharkMotion.y+26.*sin(.026*x+4.*sharkMotion.z))/67.;
+          float tail=smoothstep(185.,337.,-x)*smoothstep(-910.,-518.,x);
+          y=sharkMotion.x*(taper*(13.*exp(-n*n)-5.*exp(-.55*(n-1.6)*(n-1.6))+
+            4.8*exp(-.65*(n-3.1)*(n-3.1)))+tail*exp(-f*f)*(6.+4.*sin(.052*x+5.*sharkMotion.z)));
+        }
+        for(int i=0;i<7;i++){
+          vec4 a=breakers[i];
+          if(a.w==0.)continue;
+          float n=(length(pt-a.xy)-a.z)/(20.+.042*a.z);
+          if(abs(n)<5.)y+=a.w*(exp(-n*n)-.44*exp(-.66*(n+1.62)*(n+1.62)));
+        }
+        return y;
+      }
       uniform vec2 front;
       varying vec2 pos;
       varying vec2 swell,packet;
@@ -10572,10 +10633,13 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         // The surface itself occludes the keel and the lower spray.
         w.y+=breach.x;
         displacement=breach;
+        stirred=sharkMotion.w>0.?fishHeight(p):0.;
+        w.y+=stirred;
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
       uniform vec3 waterMass;
+      uniform float stormShade;
       uniform float clock,drift,run,rough,wake,curve,daylight,mirror;uniform vec2 hullScale;
       uniform sampler2D coast;
       uniform vec4 bays[5];
@@ -10589,6 +10653,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec2 vesselMotion[12];
       uniform vec4 bands[${DeckWaves.count}];
       varying vec2 pos,swell,packet;
+      varying float stirred;
       float hash(vec2 p) {
         vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
         a+=dot(a,a.yzx+33.33);
@@ -10749,6 +10814,18 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float lace=spilling*(topLine*(.22+.85*spritz)+.46*washout*smoothstep(.561,.827,.68*rip+.32*silver)+.33*frill*spritz);
         float cap=lace*(.67+.33*soft)+.062*stripe*spilling;
         sea=mix(sea,foamTint,min(1.,cap));
+        if(stormShade>.0001){
+          // Low clouds pass over chart space. Preserve sunlit holes and
+          // the ivory whitecaps, even at the darkest stage of the squall.
+          vec2 blown=R*warped/vec2(731.,426.)-vec2(.105,.043)*t;
+          float cloud=.68*field(blown)+.32*field(2.41*blown+5.28*currents);
+          float over=stormShade*(.35+.65*smoothstep(.26,.71,cloud));
+          vec3 under=sea*vec3(.64,.68,.81)+vec3(.002,.006,.018);
+          sea=mix(sea,under,over);
+          float chop=smoothstep(.48,.94,relief+.31*rip-.11)*smoothstep(.48,.83,rip);
+          sea=mix(sea,foamTint,.49*chop*stormShade);
+        }
+
         // A shallow jade shelf darkens over submerged stone. Thin parallel
         // fronts wash in on the beach but leave open shipping lanes clear.
         for(int i=0;i<5;i++){
@@ -10917,6 +10994,13 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
             sea=mix(sea,abyssal,shade*(1.-.34*salt*fade));
           }
         }
+        if(abs(stirred)>.06){
+          float force=smoothstep(.06,9.,abs(stirred)),wall=smoothstep(.5,8.,stirred);
+          float froth=smoothstep(2.6,11.,stirred+8.*(rip-.55)+1.4*sin(t*6.+warped.x*.13));
+          sea=mix(sea,vec3(.004,.078,.119),force*.59);
+          sea=mix(sea,vec3(.04,.64,.58),wall*.63);
+          sea=mix(sea,foamTint,froth*(.43+.52*smoothstep(.35,.66,rip)));
+        }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
           vec4 lamp=lampSpill[i];
@@ -10975,6 +11059,16 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.daylight.value=state.daylight??1;
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
     u.clock.value=state.time;
+    const fish=state.giantWake;
+    if(fish){
+      u.sharkBend.value=fish.curve||0;
+      u.shark.value.set(fish.x,fish.z,fish.c,fish.s);
+      u.sharkMotion.value.set(fish.strength,fish.swing,fish.time,1);
+      u.breakers.value.forEach((v,i)=>{
+        const a=fish.rings[i];
+        if(a)v.set(a.x,a.z,a.r,a.a);else v.set(0,0,0,0);
+      });
+    }else u.sharkMotion.value.w=0;
     const whirl=state.vortex;
     if(whirl){
       u.vortex.value.set(whirl.x,whirl.z,whirl.amount,whirl.time);
@@ -11010,8 +11104,10 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-Math.max(0,state.time-(u.last??0))*.84));
     u.last=state.time;
     u.drift.value=state.travel;
-    u.rough.value=state.roughness;
-    u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,state.rain||0);
+    const rain=(state.rain||0)+(1-(state.rain||0))*(state.giantWeather?.rain||0);
+    u.stormShade.value=state.giantWeather?.shade||0;
+    u.rough.value=DeckWaves.params(state).r;
+    u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,rain);
     u.run.value=DeckWaterline.wakePower(state.speed);
     const spec=DeckWaves.params(state);u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
 
@@ -11019,7 +11115,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     material.depthWrite=!inspect;
     const profile=DeckWaterline.profile(state);
     u.wake.value=Math.max(0,1-sink*3);
-    u.mirror.value=inspect?0:u.wake.value*(1-.83*state.roughness)*(1-(whirl?.amount||0));
+    u.mirror.value=inspect?0:u.wake.value*(1-.83*u.rough.value)*(1-(whirl?.amount||0));
     u.hullScale.value.set(profile.length/356,profile.width/48);
     const traffic=[...(state.trafficWakes||[])];
     const times=u.riseTime.value,origins=u.riseOrigin.value;
@@ -11059,8 +11155,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     }
     const foamSurface=count?(x,z)=>DeckSkeletonWater.surface(state,x,z):null;
     foamRibbons.draw({...state,trafficWakes:traffic,foamSurface},inspect||sink>.5);
-    streaks.visible=state.rain>.025;
-    streaks.material.uniforms.rain.value=state.rain;
+    streaks.visible=rain>.001;
+    streaks.material.uniforms.rain.value=rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);
   };
 };
@@ -11849,6 +11945,7 @@ const {min,max,abs,sin,cos,sqrt,exp}=Math;
 const clamp=n=>max(0,min(1,n));
 
 
+const danger=.64,criticalSeconds=1.2;
 const sections=[148,226,304,382,460], heights=[-16,waves.waterline+14,waves.waterline-1], radii=[13,9,6];
 function modulesFor(beam){
   const result=[];
@@ -11987,8 +12084,8 @@ function create(beam){
     f.draft+=k*(f.total*(41+34*f.total)-f.draft);
     f.list+=k*(.24*Math.tanh(heel*1.65)-f.list);
     f.trim+=k*(-.089*Math.tanh(trim*.72)-f.trim);
-    f.critical=f.total>=.64?f.critical+dt:0;
-    if(f.critical>=1.2){
+    f.critical=f.total>=danger?f.critical+dt:0;
+    if(f.critical>=criticalSeconds){
       f.sinking=true;f.capsize=f.list<0?-1:1;
 
 
@@ -12013,7 +12110,7 @@ function create(beam){
   }
   return {modules,state,update,reset,ingress,syncSurface,pose:sea=>pose(sea,state)};
 }
-const api={create,sampleOpening,pose,sections,heights,radii};
+const api={create,sampleOpening,pose,sections,heights,radii,danger,criticalSeconds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckFlood=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -25886,6 +25983,1996 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 })(typeof window==='undefined'?globalThis:window);
 
 ;
+/* Constant-curvature paths in the plane of the water. Heading is the
+ * tangent, measured from the bow towards the starboard beam. A run is
+ * described by signed curvature and distance, never by Euler keyframes. */
+(function(root){
+'use strict';
+const {abs,min,max,cos,sin,PI,hypot,atan2,asin,sqrt}=Math;
+const wrap=a=>atan2(sin(a),cos(a));
+const positive=a=>{const t=wrap(a);return t< -1e-7?t+2*PI:max(0,t);};
+const radius=305;
+function step(p,d,k=0){
+ const angle=p.angle+k*d,h=k*d/2,span=abs(h)<1e-6?d:d*sin(h)/h;
+ return {x:p.x+span*cos(p.angle+h),z:p.z+span*sin(p.angle+h),angle,curvature:k};
+}
+const straight=length=>({length,k:0});
+const bend=(dir,r,angle)=>({length:abs(angle)*r,k:dir/r});
+function path(from,segments){
+ let p=from,length=0;const legs=[];
+ for(const leg of segments){
+  if(leg.length<1e-6)continue;
+  legs.push({...leg,start:length,p});length+=leg.length;
+  p=step(p,leg.length,leg.k);
+ }
+ return {from,to:p,legs,length};
+}
+function approach(to,segments){
+ let p=to;
+ for(let i=segments.length-1;i>=0;i--)p=step(p,-segments[i].length,segments[i].k);
+ return path(p,segments);
+}
+
+
+function at(route,d){
+ if(d<=0)return step(route.from,d);
+ for(const l of route.legs)if(d<=l.start+l.length)return step(l.p,d-l.start,l.k);
+ return step(route.to,d-route.length);
+}
+function sample(route,d){
+ const p=at(route,d);
+ p.distance=d;
+ return p;
+}
+function centre(p,r){
+ return {x:p.x-r*sin(p.angle),z:p.z+r*cos(p.angle)};
+}
+
+
+function join(from,to,r=radius,score=q=>q.length){
+ let best=null,cost=Infinity;
+ for(const a of [-1,1])for(const b of [-1,1]){
+  const c=centre(from,r*a),f=centre(to,r*b);
+  const x=f.x-c.x,z=f.z-c.z,d=hypot(x,z),h=(b-a)*r;
+  if(d<abs(h)-1e-6)continue;
+  const t=d<1e-6?to.angle:atan2(z,x)-asin(max(-1,min(1,h/d)));
+  const line=sqrt(max(0,d*d-h*h));
+  const route=path(from,[bend(a,r,positive(a*(t-from.angle))),straight(line),bend(b,r,positive(b*(to.angle-t)))]);
+  const value=score(route);
+  if(value<cost){cost=value;best=route;}
+ }
+ return best;
+}
+
+
+function travel(route,t,seconds,v0,v1){
+ const u=min(1,max(0,t/seconds)),u2=u*u;
+ return sample(route,route.length*u2*(3-2*u)+seconds*u*(1-u)*(v0*(1-u)-v1*u));
+}
+const api={step,straight,bend,path,approach,at,sample,join,wrap,radius,travel};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGiantCourse=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
+/* Ember-gill. The captain sets ammunition and issues orders. The gun
+ * crews own the firing solution. +x is forward, +z is starboard. */
+(function(root){
+'use strict';
+const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
+const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
+const C=root.DeckGiantCourse||(typeof require==='function'&&require('./deck-giant-course.js'));
+const {abs,min,max,sin,cos,PI,hypot,atan2}=Math;
+const sat=t=>max(0,min(1,t)),smooth=t=>(t=sat(t),t*t*(3-2*t)),mix=(a,b,t)=>a+(b-a)*t;
+const rounds={
+ solid:{key:'Q',name:'实心弹',verb:'重击',speed:604},
+ fireball:{key:'W',name:'燃烧弹',verb:'引燃',speed:482},
+ chain:{key:'E',name:'链弹',verb:'缠尾',speed:513}
+};
+const timing={stalk:2.72,pass:5.93,leap:3.84,turn:1.51,rush:2.16,tail:6.13,flinch:2.06,bite:1.67,dive:2.46,
+ roll:4.29,window:10,charge:5.2,impact:1.76,sink:4.68,evade:18.1,clear:1.9,founder:10};
+const reload=3,choiceSeconds=1.5,required=5,escapeSeconds=timing.evade+timing.clear,chance=.40;
+const collisions=[5.8,11.95,timing.evade],broadside=Guns.battery('port').length,minimumStock=(required+2)*broadside;
+const firingLine={pass:4.54,rush:.41,tail:4.54},landing=3.09;
+const tailTip={x:-516,y:182,z:0};
+const tell={pass:'横撞',rush:'扑咬',tail:'甩尾'};
+const tip={x:580.5,y:-52.4,z:0};
+const wound={x:23,y:57,depth:107,z:51,runway:154,speed:7,angle:12};
+const radius=h=>h<0?wound.depth:wound.y;
+const combat=new Set(['stalk','pass','leap','turn','rush','tail','flinch','bite','dive']);
+const needed=phase=>phase==='tail'?'chain':phase==='rush'||phase==='turn'||phase==='leap'?'solid':'fireball';
+
+
+
+const surge={body:1.18,bite:1.18,tail:1.18,pursuit:.32};
+function breach(flooding,part,kind){
+ const a=flooding.state.water,centre=part.section,volume=surge[kind];
+ let remaining=volume;
+ for(let r=0;r<a.length&&remaining>1e-8;r++){
+  const open=(r?[centre-r,centre+r]:[centre]).filter(i=>i>=0&&i<a.length&&a[i]<1);
+  const capacity=open.reduce((m,i)=>m+1-a[i],0),flow=min(remaining,capacity);
+  for(const i of open){
+   remaining-=flooding.ingress(i,part.side,flow*(1-a[i])/capacity);
+  }
+ }
+ return volume-remaining;
+}
+function effect(phase,ammo){
+ if(phase==='pass'&&ammo==='fireball')return 'burn';
+ if(phase==='rush'&&ammo==='solid')return 'repel';
+ if(phase==='tail'&&ammo==='chain')return 'snare';
+ return 'glance';
+}
+
+
+function shipPoint(s,p,pose={}){
+ const [sx,sy,sz]=s.shipScale||[1,1,1],x=(p.x-310)*sx,y=(p.y+50)*sy,z=p.z*sz;
+ const {pitch=0,roll=0,heave=-20}=pose,h=sin(pitch)*x+cos(pitch)*y;
+ return {x:cos(pitch)*x-sin(pitch)*y,z:sin(roll)*h+cos(roll)*z,y:-50+heave+cos(roll)*h-sin(roll)*z};
+}
+function bow(s,pose){
+ const p=shipPoint(s,tip,pose);
+ return {...T.offset(s,p.x,p.z),y:p.y};
+}
+
+
+
+function contact(s,run,prev,next){
+ if(!run?.ordered||s.anchored||s.harborHold||s.shipId==='cutter2'||s.speed<wound.speed||
+   cos((s.heading-run.heading)*T.rad)<cos(wound.angle*T.rad))return null;
+ const a=T.local(run,prev),b=T.local(run,next);
+ if(b.x<=a.x||a.x>=0)return null;
+ const x=a.x/wound.x,z=a.z/wound.z,dx=(b.x-a.x)/wound.x,dz=(b.z-a.z)/wound.z;
+ const h=prev.y-run.y,dh=next.y-prev.y;
+ if(x*x+z*z+(h/radius(h))**2<1-1e-7)return null;
+ for(const r of [wound.y,wound.depth]){
+  const y=h/r,dy=dh/r;
+  const A=dx*dx+dy*dy+dz*dz,B=x*dx+y*dy+z*dz,C=x*x+y*y+z*z-1,D=B*B-A*C;
+  if(A<=0||B>=0||D<0)continue;
+  const t=(-B-Math.sqrt(D))/A;
+  if(t< -1e-7||t>1+1e-7||x+dx*t>0||radius(h+dh*t)!==r)continue;
+  return {north:mix(prev.north,next.north,t),east:mix(prev.east,next.east,t),y:mix(prev.y,next.y,t),
+   speed:s.speed,heading:s.heading,side:run.flank};
+ }
+ return null;
+}
+function clearWater(s,obstacles=root.DeckWorld?.obstacles?.()||[]){
+ const drift=max(450,3*max(0,s.speed||0)*T.knot);
+ return obstacles.every(rock=>{
+  const {x,z}=T.local(s,rock);
+  return hypot(x-max(0,min(drift,x)),z)>(rock.r||0)+1060;
+ });
+}
+
+
+function point(p,x,y,z){
+ if(p.pitch){
+  const fore=x*cos(p.pitch)-y*sin(p.pitch);
+  y=x*sin(p.pitch)+y*cos(p.pitch);x=fore;
+ }
+ const up=cos(p.bank)*y-sin(p.bank)*z,d=sin(p.bank)*y+cos(p.bank)*z;
+ return {x:p.x+x*cos(p.angle)-d*sin(p.angle),z:p.z+x*sin(p.angle)+d*cos(p.angle),y:p.y+up};
+}
+
+
+function beginFront(s){
+ const a=s.giantWeather;
+ return s.giantWeather={age:0,from:{shade:a?.shade||0,rain:a?.rain||0,swell:a?.swell||0},
+  shade:a?.shade||0,rain:a?.rain||0,swell:a?.swell||0,decay:null,pressure:0};
+}
+function retreatFront(a){
+ if(!a||a.decay)return;
+ a.decay={elapsed:0,shade:a.shade,rain:a.rain,swell:a.swell};
+}
+function weather(s,dt,pressure=0){
+ const a=s.giantWeather;
+ if(!a||dt<=0)return;
+ a.age+=dt;
+ if(a.decay){
+  const r=a.decay,t=r.elapsed+=dt;
+  a.rain=r.rain*(1-smooth(t/3.8));
+  a.shade=r.shade*(1-smooth((t-.6)/6.8));
+  a.swell=r.swell*(1-smooth((t-.75)/8.25));
+  if(t>=9)delete s.giantWeather;
+  return;
+ }
+ a.pressure+=(pressure-a.pressure)*(1-Math.exp(-dt*1.4));
+ const t=a.age,p=a.pressure;
+ a.shade=mix(a.from.shade,.76+.14*p+.048*sin(t*.59),smooth(t/4.25));
+ a.swell=mix(a.from.swell,.51+.112*p+.05*sin(t*.87-.44),smooth((t-.19)/5.6));
+ a.rain=mix(a.from.rain,.30+.17*p+.06*sin(t*.64),smooth((t-1.75)/5.3));
+}
+function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,canUse=()=>true,
+ random=Math.random,propulsion=()=>1,steer=()=>{},onWave=()=>{},onPhase=()=>{},onEnd=()=>{},onFire=()=>{},onHit=()=>{},onBite=()=>{},onCall=()=>{}}){
+ const s=motion.state,k={active:false,phase:'idle',shots:[],hits:[],bites:[],history:[],calls:[]};
+ const active=()=>k.active;
+ const duration=()=>k.phase==='dive'?k.diveTime:k.phase==='roll'?k.rollTime:timing[k.phase];
+ const left=()=>max(0,(duration()||0)-k.time);
+ const pct=()=>sat(k.time/(duration()||1));
+ const firing=()=>!k.wasEvading&&combat.has(k.phase)&&k.wins<required;
+ const canEvade=()=>k.active&&!k.wasEvading&&(combat.has(k.phase)||['roll','window'].includes(k.phase));
+ const battery=()=>Guns.ship.filter(g=>g.side===k.side&&canUse(g));
+ function phase(key){
+  k.phase=key;k.time=0;k.ready=false;
+  if(['impact','clear','founder'].includes(key))retreatFront(k.front);
+  if(k.call?.want&&(!firing()||k.call.want!==needed(key)))k.call=null;
+  k.history.push({key,at:k.elapsed,side:k.side});onPhase(key,k);
+ }
+ function call(key,text,duration=2.85,want=null){
+  const msg={key,text,at:k.elapsed,until:k.elapsed+duration,want};
+  k.call=msg;k.calls.push(msg);onCall(msg,k);
+ }
+
+
+ function warn(){
+  const a=k.attack;
+  if(!firing()||a?.result!=='closing'||k.ammo===a.ammo||a.locked)return;
+  if(k.call?.want===a.ammo)return;
+  const text={pass:'船长！它要横撞，换燃烧弹！',rush:'船长！当心扑咬，换实心弹！',tail:'船长！它要甩尾，换链弹！'};
+  call(a.ammo,text[a.phase],2.16,a.ammo);
+ }
+ function beginAttack(move){
+  const p=rig();
+  k.prevPose=p;k.call=k.note=null;
+  const duration=move==='rush'?timing.leap+timing.turn+timing.rush:timing[move];
+  const a=k.attack={phase:move,side:k.side,at:k.elapsed,contact:k.elapsed+duration,ammo:needed(move),
+   lockAt:k.elapsed+choiceSeconds,locked:false,volley:null,result:'closing'};
+  k.attacks.push(a);
+  phase(move==='rush'?'leap':move);warn();
+  if(!k.call)call('incoming',tell[move]+'！'+rounds[a.ammo].name+'准备！',1.84);
+ }
+ function lock(){
+  const a=k.attack;
+  if(!a||a.result!=='closing'||a.locked||k.elapsed+1e-8<a.lockAt)return;
+  a.selected=k.ammo;a.locked=true;
+ }
+ function message(text,kind='info',forTime=1.65){k.note={text,kind,until:k.elapsed+forTime};}
+ function start({practice=false,side=-1,ammo='solid'}={}){
+  if(k.active||s.shipId==='cutter2'||s.anchored||s.harborHold||s.docked)return false;
+  Object.assign(k,{active:true,practice,wins:0,burned:0,snared:0,nextMove:'pass',deck:['rush','tail'],response:null,side:side>0?1:-1,elapsed:0,cooldown:reload,spent:0,volleys:[],contacts:[],reloads:[],attack:null,attacks:[],
+   ammo:Object.hasOwn(rounds,ammo)?ammo:'solid',hits:[],shots:[],bites:[],history:[],calls:[],call:null,ready:false,
+   note:null,run:null,stopped:0,round:1,result:null,lastFire:null,
+   lastBite:null,flooding:0,patients:0,jawTarget:null,prevPose:null,reason:'',misses:0,sailOrder:s.targetSail,evaded:0,
+   travelAtStart:s.travel,distanceAtStart:s.distance,wasEvading:false,collisions:0,evadeStart:null,chase:null,hurt:0,backtrack:false,shock:null,cameraYaw:0,cameraSlip:0,landings:[]});
+  motion.setSail(.5);
+  k.front=beginFront(s);
+  waves.length=0;k.pulsePhase=0;k.lastTail=-1;k.spine=[];k.trace=[];k.bend=Array(9).fill(0);
+  prepare('pass');
+  phase('stalk');sea();call('sight','船长！船尾有条巨鲨！',2.33);return true;
+ }
+ function finish(result){
+  if(result!=='defeated')motion.setSail(k.sailOrder);
+  delete s.giantWake;
+  retreatFront(k.front);
+  k.result=result;k.active=false;k.shots.length=0;k.call=null;phase('idle');onEnd(result,k);
+ }
+ function natural(available,passage,ammo){
+  const chart=passage?.state,leg=chart?.leg;
+  if(!available||k.active||!leg||leg.danger<1||leg.kraken||leg.krakenSeen||leg.giantSeen||
+   s.docked||s.fteActive||s.anchored||s.speed<1||s.shipId==='cutter2'||stock()<minimumStock)return false;
+  const t=passage.progress();
+  if(t<.19||t>.72||root.DeckWorld?.inHarbor(s)||!clearWater(s))return false;
+
+
+
+  if(leg.giant==null)leg.giant=(!chart.giantMet&&leg.danger>=2&&leg.danger<=4)||random()<chance;
+  if(!leg.giant||!start({side:leg.back?1:-1,ammo}))return false;
+  leg.giantSeen=true;chart.giantMet=true;k.metAt=t;return true;
+ }
+ function shipPose(base=pose()){
+  if(!k.active)return base;
+  let pitch=0,roll=0,heave=0;
+  if(k.shock?.first!=null){
+   const t=k.elapsed-k.shock.first,v=sin(6.9*t)*Math.exp(-1.98*t);
+   roll+=k.shock.side*.24*v;pitch+=.053*v;heave+=20*v;
+  }
+  const recoil=k.lastFire?k.elapsed-k.lastFire.at:9;
+  if(recoil<.91){
+   const kick=sin(10*recoil)*Math.exp(-4.75*recoil)*k.lastFire.count/broadside;
+   roll-=k.lastFire.side*.049*kick;heave-=3.8*kick;
+  }
+  if(k.lastBite&&k.elapsed-k.lastBite.at<1.63){
+   const t=k.elapsed-k.lastBite.at,v=sin(7*t)*Math.exp(-3.1*t);
+   roll+=.255*k.lastBite.side*v;heave-=19*v;pitch+=.044*v;
+  }
+  if(k.phase==='charge'){
+   pitch=-.014*sin(PI*sat((k.time-.18)/2.9));
+  }else if(k.phase==='impact'){
+   const t=k.time,a=Math.exp(-2.6*t);
+   pitch=.057*a*sin(10*t);roll=.048*k.side*a*sin(13*t);heave=-13*a*sin(9*t);
+  }
+  return {...base,pitch:(base.pitch||0)+pitch,roll:(base.roll||0)+roll,heave:(base.heave??-20)+heave};
+ }
+
+
+ const shoulder={x:169,y:13,z:90};
+ const windup=436;
+ const speeds={pass:68,rush:windup/landing,tail:65};
+ function plank(level=false){
+  return k.jawTarget?shipPoint(s,k.jawTarget,level?{}:shipPose()):{x:0,y:-72,z:k.side*52};
+ }
+ function against(q,angle,bank,x,y,z){
+  const p={x:0,y:0,z:0,angle,bank,pitch:0},v=point(p,x,y,z);
+  return {...p,x:q.x-v.x,y:q.y-v.y,z:q.z-v.z};
+ }
+ function prepare(move,direction=1){
+  k.direction=direction;
+  k.jawTarget=panel(move==='pass'?310+direction*150:304);
+  const j=k.side,q=plank(true),f=direction*j;
+  if(move==='pass'){
+   const end=against(q,(direction<0?j*PI:0)-f*.62,0,shoulder.x,shoulder.y,-f*shoulder.z);
+   k.track=C.approach(end,[C.straight(203),C.bend(-f,485,.62),C.straight(130)]);
+  }else if(move==='rush'){
+   const end=against(q,-j*PI/2,0,227,8,0);
+   k.track=C.approach(end,[C.straight(windup),C.bend(-f,428,PI/2-.2),C.straight(158)]);
+  }else{
+   const end=against(q,j*.53,-j*1.33,tailTip.x,tailTip.y,0);
+   k.track=C.approach(end,[C.bend(j,582,.86)]);
+  }
+ }
+
+
+ function settle(p,amount){
+  if(amount<=0)return p;
+  const q=plank(),r=plank(true);
+  p.x+=(q.x-r.x)*amount;p.z+=(q.z-r.z)*amount;p.y+=(q.y-r.y)*amount;
+  return p;
+ }
+ function passPose(t){
+  const u=sat(t/timing.pass),j=k.side;
+  const p=C.travel(k.track,t,timing.pass,speeds.pass,164),snug=smooth((u-.74)/.26);
+  p.y=mix(-48+9*sin(5.8*u)+18*sin(PI*u),plank(true).y-shoulder.y,snug);
+  p.jaw=.21+.19*sin(PI*u);p.pitch=0;p.bank=k.direction*j*(.12+.36*smooth((u-.35)/.44))*(1-snug);
+  return settle(p,snug);
+ }
+ function attitude(a,b,t){
+  const p={};for(const key of ['y','bank','jaw','pitch'])p[key]=mix(a[key]||0,b[key]||0,t);
+  return p;
+ }
+ function lunge(t){
+  if(t<=landing)return C.sample(k.track,t*speeds.rush);
+  const span=timing.leap+timing.turn+timing.rush-landing,u=sat((t-landing)/span);
+  const a=speeds.rush*span;
+  return C.sample(k.track,windup+a*u+(k.track.length-windup-a)*u**3);
+ }
+ function rushPose(t){
+  const u=sat(t/timing.rush),leap=sin(PI*u),snug=smooth((u-.7)/.3);
+  return settle({...lunge(t+timing.leap+timing.turn),y:mix(-41,plank(true).y-8,snug)+15*leap,
+   pitch:.30*leap,bank:0,jaw:.68+.32*smooth(u*2)},snug);
+ }
+ function tailPose(t){
+  const j=k.side,u=sat(t/timing.tail),wind=smooth((u-.18)/.52),swing=smooth((u-.745)/.255);
+  const p=C.travel(k.track,t,timing.tail,speeds.tail,121);
+
+
+  const end=against(plank(true),j*.53,-j*1.33,tailTip.x,tailTip.y,0);
+  p.y=mix(-46+29*wind+8*sin(PI*u),end.y,swing);
+  p.pitch=-.219*wind*(1-swing);p.bank=mix(-j*(.08+.4*wind),end.bank,swing);
+  p.jaw=.26+.11*wind+.04*swing;
+  return settle(p,swing);
+ }
+ function setPose(move){
+  if(move==='tail')return tailPose(0);
+  if(move==='rush')return {...lunge(0),y:-54,pitch:0,bank:k.side*.12,jaw:.34};
+  return passPose(0);
+ }
+ function responsePose(t){
+  const a=k.response,p={...a.p},j=k.side,win=a.blocked;
+  const u=sat(t/(win?timing.flinch:timing.bite));
+  const drift=t*Math.exp(-t/(win?.23:.058))*(1-smooth((u-.58)/.42));
+  const thrust=smooth((u-.035)/.82),bend=sin(PI*smooth(u/.94));
+  const kick=sin(PI*smooth(u/.68)),settle=smooth((u-.48)/.52);
+
+
+  const retreat=a.phase==='tail'?68:win?-61:-83;
+  Object.assign(p,C.step(p,drift*a.speed+retreat*thrust));
+  for(const v of ['y','pitch','jaw','bank'])p[v]=(p[v]||0)+drift*a.velocity[v];
+  if(a.phase==='pass'){
+   p.y+=(win?43:13)*kick-72*settle;p.bank+=j*((win?-.67:.3)*bend-.14*thrust);
+   p.pitch+=.12*bend-.17*settle;
+  }else if(a.phase==='rush'){
+   p.y+=(win?68:17)*kick-82*settle;p.bank+=j*(win?.43:.27)*bend;
+   p.pitch+=(win?.28:.12)*kick-.21*settle;
+  }else{
+   p.y+=24*kick-72*settle;
+   p.bank+=j*((win?.42:.78)*thrust+.18*bend);p.pitch+=.18*thrust-.076*kick;
+  }
+  p.jaw=mix(p.jaw,.18+.16*settle,smooth((u-.06)/.49))+.12*kick;
+  return p;
+ }
+ function exposedPose(){
+  const r=k.run,v=T.local(s,r);
+  const a=r.flank*PI/2+(r.heading-s.heading)*T.rad,bank=-r.flank*.41;
+  const axis={x:0,y:0,z:0,angle:a,bank},spot=point(axis,0,0,r.flank*111);
+  return {...axis,x:v.x-spot.x,y:r.y-spot.y,z:v.z-spot.z,jaw:.49+.075*sin(4*k.elapsed)};
+ }
+
+
+ function clearance(p){
+  let gap=Infinity;
+  const c=cos(p.angle),d=sin(p.angle);
+  for(let a=-352;a<=208;a+=80){
+   const x=max(0,abs(p.x+a*c)-237),z=max(0,abs(p.z+a*d)-57);
+   gap=min(gap,x*x+z*z);
+  }
+  return smooth((273-Math.sqrt(gap))/193);
+ }
+ function rig(ahead=0){
+  const t=k.time+ahead,j=k.side,phase=k.phase;
+  const u=sat(t/(duration()||1)),e=smooth(u);
+  if(phase==='stalk'){
+   const p=passPose(0);
+   return {...p,...C.step(p,(-83+7.5*u+7.5)*timing.stalk*(1-u)),y:p.y-380*(1-smooth((u-.23)/.77))};
+  }
+  if(phase==='pass')return passPose(t);
+  if(phase==='tail')return tailPose(t);
+  if(phase==='leap'){
+
+
+   const fly=sat((t-.39)/(landing-.39)),a=PI*fly,crest=4*fly*(1-fly);
+   const launch=sin(PI*sat(t/.78)),land=sat((t-landing)/(timing.leap-landing));
+   const prior=k.prevPose;
+   return {...lunge(t),y:mix(prior.y,-34,e)+268*crest-33*launch-112*sin(PI*.71*land),
+    bank:mix(prior.bank,j*.17,e)+j*(.54*crest+.31*sin(PI*land)),
+    pitch:(prior.pitch||0)*(1-e)+.61*sin(2*a)+.2*launch-.18*land,
+    jaw:mix(prior.jaw,.28,e)+.68*sin(a)+.22*land};
+  }
+  if(phase==='turn'){
+   const p=attitude(k.prevPose,rushPose(0),e);p.y-=31*sin(PI*u);
+   return {...lunge(timing.leap+t),...p};
+  }
+  if(phase==='rush')return rushPose(t);
+  if(phase==='bite'||phase==='flinch')return responsePose(t);
+  if(phase==='dive'){
+   const p=attitude(k.prevPose,k.nextPose,e),dip=sin(PI*u)**2;
+   const q=C.travel(k.returnTrack,t,k.diveTime,0,speeds[k.nextMove]);
+   const deep=smooth(u/.24)*smooth((1-u)/.26);
+   p.y=mix(p.y,-119-247*clearance(q)-14*sin(3*PI*u),deep);
+   p.bank+=j*.26*dip;p.pitch-=.14*sin(2*PI*u)*dip;
+   return {...q,...p};
+  }
+  if(phase==='evade')return chasePose(t);
+  if(phase==='clear'||phase==='founder'){
+   const p=k.prevPose,w=phase==='clear'?u:sat(t/4.5);
+   return {...p,...C.step(p,487*w,j/452),y:p.y-418*smooth(w/.81),
+    jaw:mix(p.jaw,.15,smooth(w)),pitch:(p.pitch||0)-.35*sin(PI*w)};
+  }
+  if(phase==='roll'){
+   const p=attitude(k.prevPose,exposedPose(),e);
+   const q=C.travel(k.rollTrack,t,k.rollTime,0,0);
+   p.bank+=j*.65*sin(PI*u);p.y+=48*sin(PI*u)-257*clearance(q)*sin(PI*sat(u/.72))**2;
+   return {...q,...p};
+  }
+  if(k.run){
+   const p=exposedPose();
+   if(phase==='impact'||phase==='sink'){
+    const a=phase==='impact'?t:t+timing.impact;
+
+
+    const shove=1-Math.exp(-1.53*a),flip=smooth(a/1.98),drop=smooth((a-1.71)/3.42);
+    const r=k.run,yaw=(r.heading-s.heading)*T.rad;
+    const dx=48*(1-Math.exp(-4*a))+17*shove,dz=-r.flank*(328*shove+54*flip);
+    p.x+=dx*cos(yaw)-dz*sin(yaw);p.z+=dx*sin(yaw)+dz*cos(yaw);
+    p.y+=83*sin(PI*sat(a/1.72))-492*drop;
+    p.bank-=r.flank*(.78*shove+1.2*flip);p.angle-=r.flank*(.59*shove+.38*flip);
+    p.pitch=.13*sin(PI*sat(a/2.25))-.24*drop;
+    p.jaw=.49+.47*sin(PI*flip)-.42*drop;
+   }
+   return p;
+  }
+  return k.prevPose||{x:0,y:-680,z:0,angle:0,bank:0,jaw:0};
+ }
+
+
+ function intercept(ahead=0,station=310){
+  const p=rig(ahead),offset=station-310;
+
+
+  if(k.phase==='pass')return point(p,87+k.direction*.68*offset,37,-k.direction*k.side*(109-abs(offset)*.106));
+  if(k.phase==='rush')return point(p,178-abs(offset)*.16,46,k.side*offset*.61);
+  if(k.phase==='tail')return point(p,-336+offset*.15,12,-k.side*17);
+  return null;
+ }
+ function selectAmmo(ammo){
+  if(!Object.hasOwn(rounds,ammo)||!firing())return false;
+  if(k.ammo===ammo)return true;
+  lock();
+  if(k.attack?.result==='closing'&&k.attack.locked){
+   message('本轮已定弹','warn',.84);return false;
+  }
+  k.reloads.push({at:k.elapsed,from:k.ammo,to:ammo,remaining:k.cooldown});
+  k.cooldown=reload;k.ammo=ammo;k.note=null;
+  if(k.call?.want===ammo)k.call=null;
+  message('装填'+rounds[ammo].name,'info',1.14);warn();
+  return true;
+ }
+ function solution(ammo=k.ammo){
+  if(!firingLine[k.phase]||!rounds[ammo])return [];
+  const volley=[];
+  for(const g of battery()){
+   const m=muzzle(g),start=T.offset(s,m.x-310,m.z);
+   let dt=.42,q,end,dx,dz;
+   for(let i=0;i<6;i++){
+    q=intercept(dt,g.x);
+    const deg=(s.turnRate||0)*dt;
+    const centre=T.offset({...s,heading:s.heading+deg*.5},T.knot*s.speed*dt,0);
+    end=T.offset({...centre,heading:s.heading+deg},q.x,q.z);
+    const r=T.local({...start,heading:s.heading},end);dx=r.x;dz=r.z;
+    dt=hypot(dx,dz,q.y-m.y)/rounds[ammo].speed;
+   }
+   const angle=atan2(abs(dx),k.side*dz)/T.rad;
+   if(angle>42||k.side*dz<12||dt>left()-.04||abs(q.y-m.y)>hypot(dx,dz)*.77)return [];
+   volley.push({start,end,gun:g.key,station:g.x,angle,duration:dt,y:q.y,y0:m.y,ammo,
+    age:0,lift:max(2.1,12.9*dt*dt),phase:k.phase,side:k.side});
+  }
+  return volley;
+ }
+ function shoot(){
+  if(!firing()||k.cooldown>1e-6||k.shots.length||!firingLine[k.phase]||
+   k.time+1e-7<firingLine[k.phase]||!k.attack?.locked||k.attack.volley!=null||k.attack.result!=='closing')return;
+  const group=solution(k.attack.selected);
+  if(!group.length)return;
+  if(stock()<group.length){message('不足一轮，可避战','warn');return;}
+
+
+  const v={id:k.volleys.length+1,at:k.elapsed,phase:k.phase,side:k.side,ammo:k.ammo,
+   count:group.length,guns:group.map(q=>q.gun),start:group[0].start,landed:[]};
+  k.attack.volley=v.id;k.attack.shotAt=k.elapsed;
+  k.lastFire=v;k.volleys.push(v);k.cooldown=reload;k.note=null;
+  if(k.call?.want)k.call=null;
+  for(const q of group){
+   q.id=++k.spent;q.at=k.elapsed;q.volley=v.id;k.shots.push(q);
+   onFire(Guns.ship.find(g=>g.key===q.gun),q);
+  }
+ }
+ function dive(change=k.attack?.phase==='rush'){
+  k.prevPose=rig();k.oldSide=k.side;
+
+  if(change)k.side=-k.side;
+  k.round++;k.run=null;k.call=null;
+  if(!k.deck.length){
+   const previous=k.attack?.phase;
+   const initial=['pass','rush','tail'].filter(q=>q!==previous);
+   if(random()>.5)initial.reverse();
+   k.deck=[...initial,previous];
+  }
+  k.nextMove=k.wins>=required?'pass':k.deck.shift();
+
+
+  let best;
+  for(const side of [k.side,-k.side])for(const direction of k.nextMove==='tail'?[1]:[1,-1]){
+   k.side=side;prepare(k.nextMove,direction);
+   const pose=setPose(k.nextMove),path=C.join(k.prevPose,pose,C.radius);
+   const cost=path.length+(side===k.oldSide&&change?190:0);
+   if(!best||cost<best.cost)best={side,direction,pose,path,cost};
+  }
+  k.side=best.side;prepare(k.nextMove,best.direction);
+  k.nextPose=best.pose;k.returnTrack=best.path;
+  k.diveTime=max(timing.dive,k.returnTrack.length/414);
+  phase('dive');
+ }
+ function react(blocked,kind){
+  const p=rig(),old=rig(-.03);
+  const velocity={};for(const v of ['x','y','z','angle','bank','jaw','pitch'])velocity[v]=((p[v]||0)-(old[v]||0))/.03;
+  k.prevPose=p;k.response={p,velocity,speed:hypot(velocity.x,velocity.z),at:k.elapsed,phase:k.attack.phase,blocked,kind};
+  if(!blocked)strikeHull(kind);
+  k.call=null;phase(blocked?'flinch':'bite');
+ }
+ function stageRam(){
+  k.prevPose=rig();
+  const start=bow(s,shipPose());
+  k.run={...T.offset({...start,heading:s.heading},wound.runway+wound.x,0),
+    y:-69,heading:s.heading,flank:-k.side,ordered:false,hit:null,approach:0,approachSpeed:s.speed};
+  k.rollTrack=C.join(k.prevPose,exposedPose());
+
+
+  k.run.flank=k.side;
+  const other=C.join(k.prevPose,exposedPose());
+  if(other.length+44<k.rollTrack.length)k.rollTrack=other;
+  else k.run.flank=-k.side;
+  k.rollTime=max(timing.roll,k.rollTrack.length/318);
+  k.call=null;phase('roll');
+ }
+ function impact(q){
+  const p=intercept(0,q.station),at=Guns.point(q,q.duration),loc=T.local(s,at);
+  const error=p?hypot(p.x-loc.x,p.z-loc.z,p.y-at.y):Infinity;
+  const kind=p&&q.phase===k.phase&&error<=66?effect(q.phase,q.ammo):'miss';
+  const strike={id:q.id,volley:q.volley,at:k.elapsed,point:at,error,ammo:q.ammo,phase:q.phase,side:q.side,direction:k.direction,kind,gun:q.gun};
+  const v=k.volleys[q.volley-1];v.landed.push(strike);k.contacts.push(strike);
+  if(v.landed.length<v.count)return;
+  const landed=v.landed.filter(h=>h.kind!=='miss'),h=landed[0]||strike,outcome=h.kind;
+
+
+  const hit={...h,at:k.elapsed,id:v.id,count:v.count,connected:landed.length,
+   error:max(...v.landed.map(b=>b.error))};
+  k.hits.push(hit);onHit(hit);pulse(loc,outcome==='repel'?19:10,120,18);
+  if(!firing())return;
+  k.attack.impact=k.elapsed;k.attack.outcome=outcome;
+  if(['burn','repel','snare'].includes(outcome)){
+   k.attack.result='interrupted';k.wins++;
+   if(outcome==='burn')k.burned++;
+   if(outcome==='repel')k.stopped++;
+   if(outcome==='snare')k.snared++;
+   message({burn:'燃烧弹逼退横撞！',repel:'实心弹打断扑咬！',snare:'链弹缠住了尾鳍！'}[outcome],'good',timing.flinch);
+   react(true,outcome);return;
+  }
+  message('没拦住，抓紧！','warn');
+ }
+ function ram(){
+  if(k.phase!=='window'||s.anchored||s.harborHold||s.shipId==='cutter2'||k.flooding>=1)return false;
+  const r=k.run;
+  r.ordered=true;r.departure={north:s.north,east:s.east,heading:r.heading};motion.setSail(1);
+  r.bow=bow(s,shipPose());r.launch=s.speed;k.note=k.call=null;phase('charge');return true;
+ }
+ function panel(x){
+  return modules.filter(m=>m.side===k.side&&m.band===2).reduce((a,b)=>!a||abs(b.x-x)<abs(a.x-x)?b:a,null);
+ }
+ function strikeHull(kind){
+  const m=k.jawTarget,v=rig(),q=kind==='body'?point(v,shoulder.x,shoulder.y,-k.side*k.direction*shoulder.z):kind==='tail'?point(v,tailTip.x,tailTip.y,0):point(v,227,8,0);
+  if(kind!=='pursuit'&&k.attack){
+   k.attack.result='hit';k.attack.struckAt=k.elapsed;
+  }
+  const hit={side:k.side,at:k.elapsed,kind,module:m?.id,section:m?.section,x:m?.x??310,z:m?.z??k.side*52,
+   y:m?.y??-49,point:q,elapsedChase:kind==='pursuit'?k.evaded:undefined};
+  const contact=m?shipPoint(s,m,shipPose()):q;
+  hit.error=hypot(contact.x-q.x,contact.y-q.y,contact.z-q.z);
+  k.bites.push(hit);k.lastBite=hit;
+  if(m)onBite(m,hit);
+  if(hit.casualty!=null)k.hurt++;
+  if(kind==='pursuit')k.collisions++;
+  const name=hit.name?hit.name+'受伤':'船舱进水';
+  message((kind==='pursuit'?'追撞':kind==='body'?'横撞破舱':kind==='tail'?'甩尾破舱':'扑咬破舱')+' · '+name,'warn',2.46);
+  pulse(q,kind==='pursuit'?32:24,176,54);
+  onWave('strike',hit);
+ }
+ function chaseLeg(from){
+  const a=k.chase={from,start:k.evaded,end:collisions[k.collisions],side:k.side};
+
+
+  let best;
+  for(const side of [a.side,-a.side]){
+   k.side=side;k.jawTarget=panel([226,304,382][k.collisions]);
+   const q=plank(true);
+   for(const angle of [1.05,1.31,PI/2,1.84,2.09]){
+    const end=against(q,-side*angle,0,227,8,0);
+    for(const lead of [168,46]){
+     const entry=C.step(end,-lead),turn=C.join(from,entry);
+     const route=C.path(from,[...turn.legs,C.straight(lead)]);
+     const cost=route.length+(lead<100?100:0)+(a.side!==side?100:0);
+     if(!best||cost<best.cost)best={route,side,cost};
+    }
+   }
+  }
+  k.side=best.side;k.jawTarget=panel([226,304,382][k.collisions]);
+  a.route=best.route;a.duration=a.end-a.start;
+  a.v0=min(257,a.route.length/a.duration);
+  a.v1=min(257,1.7*a.route.length/a.duration);
+ }
+ function chasePose(t){
+  const a=k.chase,j=k.side,u=sat((t-a.start)/a.duration);
+  const p=C.travel(a.route,t-a.start,a.duration,a.v0,a.v1);
+  const drive=sat((u-.63)/.37),dip=sin(PI*sat(u/.64))*smooth((a.route.length-520)/560);
+  const deep=smooth(u/.52),charge=smooth(drive);
+  p.y=mix(mix(a.from.y,-54,deep),plank(true).y-8,charge)-(62+249*clearance(p))*dip+49*sin(PI*drive);
+  p.pitch=(a.from.pitch||0)*(1-deep)+.16*sin(PI*drive)-.31*sin(PI*sat(u/.35));
+  p.bank=a.from.bank*(1-deep)+j*.38*dip;p.jaw=mix(mix(a.from.jaw,.33,deep),.74,charge)+.23*sin(PI*drive);
+  return settle(p,charge);
+ }
+ function pursue(){
+  const from=rig();
+  k.prevPose=from;k.run=null;chaseLeg(from);phase('evade');k.time=k.evaded;
+ }
+ function evade(){
+  if(!canEvade())return false;
+  k.note=k.call=null;k.evaded=0;k.wasEvading=true;k.evadeStart=k.elapsed;
+  motion.setSail(1);
+
+  if(k.attack?.result==='closing')k.attack.result='evaded';
+  if(k.phase!=='leap')pursue();
+  call('pursuit','船长！它追上来了，准备挨撞！');return true;
+ }
+ function overwhelm(){
+  if(!k.active||['founder','lost'].includes(k.phase)||k.run?.hit)return false;
+  k.reason='船舱进水失控';k.prevPose=rig();k.shots.length=0;k.call=k.note=null;k.run=null;
+  phase('founder');motion.setSail(0);return true;
+ }
+ function sunk(){
+  if(k.phase!=='founder')return false;
+  k.prevPose=rig();k.result='sunk';phase('lost');onEnd('sunk',k);return true;
+ }
+
+
+ const waves=[];
+ function pulse(p,power,rate=137,reach=0){
+  waves.unshift({...T.offset(s,p.x,p.z),at:k.elapsed,power,rate,reach});
+  if(waves.length>7)waves.pop();
+ }
+ function land(p){
+
+
+  const q=point(p,38,0,0),pt=T.offset(s,q.x,q.z);
+  const a={...pt,heading:s.heading,course:p.angle,at:k.elapsed,side:k.side,r:78,rate:220,power:45,
+    first:null,slip:0,yaw:0,deflection:0};
+  k.shock=a;k.landings.push(a);
+  pulse(q,a.power,a.rate,a.r);
+  pulse(q,-13,178,43);
+  pulse(point(p,-153,0,0),25,181,42);
+  onWave('land',a);
+ }
+ function push(){
+  const a=k.shock;
+  if(!a)return;
+  const age=k.elapsed-a.at,r=a.r+age*a.rate;
+  if(a.first===null){
+   const l=T.local(s,a),gap=hypot(l.x-max(-195,min(195,l.x)),max(0,abs(l.z)-51));
+   if(r+1e-6<gap)return;
+   a.first=k.elapsed;a.startHeading=s.heading;
+
+
+   const scale=s.shipId==='brig8'?1.19:1;
+   a.dz=-a.side*71*scale;
+   a.angle=-a.side*max(5,min(9,5+l.x/55))*scale;
+   onWave('hull',a);
+  }
+  const t=k.elapsed-a.first,fall=1-smooth((t-.87)/1.37);
+  const f=smooth(t/1.05)+.13*sin(PI*sat(t/.96));
+  const dz=a.dz*f-a.slip,turn=a.angle*f-a.yaw;
+  const pos=T.offset({...s,heading:a.heading},0,dz);
+  const dn=pos.north-s.north,de=pos.east-s.east;
+
+
+  s.north=pos.north;s.east=pos.east;
+  const wind=s.windTurn||0;
+  s.waveX+=dn*cos(wind)+de*sin(wind);s.waveZ+=de*cos(wind)-dn*sin(wind);
+  s.heading=(s.heading+turn+360)%360;
+  a.yaw+=turn;a.slip+=dz;a.deflection=max(a.deflection,abs(((s.heading-a.startHeading+540)%360)-180));
+  k.cameraYaw=a.yaw*T.rad*fall;k.cameraSlip=a.slip*fall;
+  if(abs(dz)>.00001||abs(turn)>.00001)onWave('push',a);
+  if(t>2.29){k.shock=null;k.cameraSlip=k.cameraYaw=0;}
+ }
+
+
+ function trail(p,strength,dt){
+  const h=k.spine,old=h[0],dist=old?hypot(p.x-old.x,p.z-old.z):0;
+  if(!old||dist>=7){
+   h.unshift({x:p.x,z:p.z,angle:p.angle,along:(old?.along||0)+dist});
+   while(h.length>2&&h.at(-1).along<h[0].along-506)h.pop();
+  }
+  const along=old?old.along+dist:0;
+  let i=0;
+  for(let n=1;n<k.bend.length;n++){
+   const f=n/8,goal=along-448*f;
+   while(i<h.length-2&&h[i+1].along>goal)i++;
+   const a=h[i],b=h[i+1]||a;
+   const past=a.angle+C.wrap(b.angle-a.angle)*sat((a.along-goal)/max(.01,a.along-b.along));
+   const turn=C.wrap(past-p.angle);
+   const desired=max(-1.16,min(1.16,turn))*(.58+.34*smooth(f));
+   k.bend[n]+=(desired-k.bend[n])*(1-Math.exp(-dt*9));
+  }
+
+
+  const previous=k.trace.at(-1);
+  if(!previous||k.elapsed-previous.at>=.052){
+   k.trace.push({...T.offset(s,p.x,p.z),angle:p.angle+s.heading*T.rad,at:k.elapsed,strength});
+  }
+  while(k.trace.length&&k.elapsed-k.trace[0].at>3.5)k.trace.shift();
+ }
+ function sea(dt=0){
+  if(!k.active){delete s.giantWake;return;}
+  const p=rig(),ph=k.phase,near=smooth((p.y+356)/292),beat=k.elapsed*3.51;
+  const fade=ph==='stalk'?smooth((k.time-.67)/1.62):ph==='sink'?1-smooth((k.time-.82)/1.82):ph==='clear'||ph==='founder'?1-smooth(k.time/timing[ph]):1;
+  const airborne=ph==='leap'?1-smooth((p.y-32)/118):1;
+  const drive=ph==='tail'?1+.65*smooth((pct()-.59)/.4):ph==='flinch'?1.3-.74*pct():ph==='pass'?1+.54*pct():ph==='leap'?1.78*airborne:ph==='rush'?1.55:ph==='turn'?1.33:ph==='roll'?1.45:ph==='evade'?1.42:
+   ph==='window'||ph==='charge'?.35:ph==='sink'?.27:1;
+  const pulseAt={leap:.14,stalk:1.45,dive:.23,turn:.33,roll:1.85,rush:.82,tail:1.37,flinch:.38,impact:0,sink:.61};
+  if(k.time>=pulseAt[ph]&&k.pulsePhase!==k.history.length){
+   k.pulsePhase=k.history.length;
+   const shock=ph==='impact',snout=ph==='rush'||ph==='bite'||ph==='stalk';
+   const q=shock?T.local(s,k.run.hit):point(p,snout?209:ph==='tail'?-328:ph==='dive'?-148:0,0,0);
+   pulse(q,shock?33:ph==='bite'?25:ph==='roll'||ph==='sink'?23:15,shock?182:132,shock?27:70);
+  }
+  if(near*airborne>.46&&ph!=='leap'&&ph!=='tail'&&sin(beat-3.58)*sin(beat-3.58)>.91&&k.elapsed-k.lastTail>.62){
+   k.lastTail=k.elapsed;
+   pulse(point(p,-357,0,-92*sin(beat-2.17)),7*drive,96,26);
+  }
+  trail(p,fade*airborne*smooth((p.y+434)/328)*min(1.4,drive),dt);
+  const curve=-(.4*k.bend[4]+.6*k.bend[8])*236;
+  s.giantWake={curve,x:p.x,z:p.z,c:cos(p.angle),s:sin(p.angle),strength:drive*near*fade,
+   swing:-90*sin(beat-2.17),time:k.elapsed,swim:near,
+   rings:waves.filter(w=>k.elapsed-w.at<(w.power>=23?5.5:3.3)).map(w=>{
+    const pt=T.local(s,w),age=k.elapsed-w.at;
+    return {x:pt.x,z:pt.z,r:w.reach+age*w.rate,a:fade*w.power*(1-smooth(age/(w.power>=23?5.5:3.3)))*smooth(age/.09)};
+   })};
+ }
+ function tick(dt){
+  const move=k.phase==='charge',after=k.phase==='impact',matching=k.phase==='roll'||k.phase==='window';
+  let speed;
+  const through=k.run?.hit&&k.elapsed-k.run.hit.elapsed;
+  if((!k.run||through>1.32)&&k.phase!=='founder')steer(dt,k);
+  if(move)speed=mix(k.run.launch,13,smooth((k.time+dt-.24)/1.86));
+
+
+  else if(after&&k.time<.42)speed=k.run.hit.speed*(1-.13*smooth((k.time+dt)/.37));
+  else if(matching)speed=k.phase==='window'?.55:mix(k.run.approachSpeed,.55,smooth((k.time+dt)/k.rollTime));
+  else if(k.phase==='founder')speed=0;
+  const pressing=['leap','rush','turn','bite','evade'].includes(k.phase)?1:k.phase==='pass'||k.phase==='tail'?pct():.18;
+  weather(s,dt,pressing);
+  const n=s.north,e=s.east;
+  motion.update(dt,propulsion(),null,speed);
+  if(matching){
+
+
+   k.run.north+=s.north-n;k.run.east+=s.east-e;
+  }
+  k.elapsed+=dt;k.time+=dt;k.cooldown=max(0,k.cooldown-dt);
+  if(k.wasEvading&&k.phase!=='founder')k.evaded=min(escapeSeconds,k.elapsed-k.evadeStart);
+  lock();if(k.call&&k.elapsed>=k.call.until)k.call=null;
+  if(k.phase==='leap'&&k.time+1e-7>=landing&&k.time-dt<landing-1e-7)land(rig());
+  if(k.shock)push();
+  for(let i=k.shots.length-1;i>=0;i--){
+   const q=k.shots[i];q.age+=dt;if(q.age+1e-7<q.duration)continue;
+   k.shots.splice(i,1);impact(q);
+  }
+  if(k.phase==='founder')return;
+  if(k.run?.hit){
+   const age=k.elapsed-k.run.hit.elapsed;
+   if(age>=.54&&!k.run.celebrating){
+    k.run.celebrating=true;call('victory','船长！咱们干掉它了！',1.48);
+   }
+   if(age>=1.98&&!k.run.cheered){
+    k.run.cheered=true;call('cheer','好啊！',1.84);
+   }
+   if(age>=3.86&&!k.run.resumed){
+    k.run.resumed=true;call('onward','前方畅通，满帆前进！',2.49);
+   }
+  }
+  if(k.phase==='evade'){
+   if(k.evaded+1e-7>=k.chase.end){
+    const last=rig();
+    strikeHull('pursuit');
+    if(k.collisions===collisions.length){
+     k.prevPose=last;k.reason='承受三次追撞，满帆甩开巨鲨';phase('clear');
+    }else chaseLeg(last);
+   }
+   return;
+  }
+  if(k.phase==='clear'&&k.time>=1.35&&k.time-dt<1.35)call('clear','船长！甩开它了！',1.6);
+  shoot();
+  if(k.phase==='charge'){
+   const r=k.run,next=bow(s,shipPose());
+   r.hit=contact(s,r,r.bow,next);r.bow=next;
+   r.approach=sat(T.local(r.departure,s).x/wound.runway);
+   if(r.hit){
+    r.hit.elapsed=k.elapsed;r.hit.age=k.time;r.hit.travel=s.travel;
+    motion.setSail(k.sailOrder||1);phase('impact');return;
+   }
+   if(T.local(r,next).x>0||left()<=1e-7){
+    k.misses++;message('撞角擦过，等它再浮上来','warn',3.1);dive();return;
+   }
+  }
+  if(left()>1e-7)return;
+  switch(k.phase){
+   case 'stalk':case 'dive':
+    if(k.wins>=required)stageRam();else beginAttack(k.nextMove);
+    break;
+   case 'leap':
+    if(k.wasEvading){pursue();break;}
+    k.prevPose=rig();phase('turn');break;
+   case 'turn':phase('rush');break;
+   case 'pass':case 'rush':case 'tail':react(false,{pass:'body',rush:'bite',tail:'tail'}[k.phase]);break;
+   case 'flinch':case 'bite':
+    if(k.wins>=required)stageRam();else dive();
+    break;
+   case 'roll':phase('window');call('ram','船长！趁现在，撞过去！',2.9);break;
+   case 'window':message('巨鲨又绕回来了，准备再撞','warn',3.5);dive();break;
+   case 'impact':phase('sink');break;
+   case 'sink':finish('defeated');break;
+   case 'clear':k.evaded=escapeSeconds;finish('evaded');break;
+  }
+ }
+ function update(dt){
+  if(!(dt>0)||!Number.isFinite(dt))return;
+  if(!k.active){weather(s,dt);return;}
+  while(k.active&&dt>1e-8&&k.phase!=='lost'){
+   const step=min(dt,1/60,k.phase==='evade'?max(1e-8,k.chase.end-k.evaded):left()||1/60);
+   tick(step);dt-=step;sea(step);
+  }
+ }
+ return {state:k,active,start,natural,update,rig,shipPose,solution,selectAmmo,ram,evade,canEvade,firing,left,pct,overwhelm,sunk,battery};
+}
+const api={create,weather,surge,breach,choiceSeconds,tailTip,tell,landing,rounds,effect,point,bow,contact,clearWater,shipPoint,tip,wound,radius,timing,required,reload,escapeSeconds,chance,needed,collisions,broadside,minimumStock,firingLine};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGiant=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
+/* Ember-gill · whole 3D fish, sculpted in the game's world units. */
+window.DeckGiantModel=function(options){
+'use strict';
+const {scene,motion,giant}=options;
+const T=THREE,V=T.Vector3,{PI,min,max,sin,cos,abs,sqrt}=Math,tau=2*PI;
+const clamp=t=>max(0,min(1,t)),ease=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,t)=>a+(b-a)*t;
+
+
+
+function skin(){
+ const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.035,side:T.DoubleSide});
+ material.customProgramCacheKey=()=>'ember-hide-ink-v1';
+ material.onBeforeCompile=program=>{
+  program.vertexShader='attribute vec3 hidePoint; varying vec3 onHide;\n'+program.vertexShader.replace(
+   '#include <begin_vertex>','#include <begin_vertex>\n onHide=hidePoint;');
+  program.fragmentShader='varying vec3 onHide;\n'+program.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 kn = normalize(normal);
+   float face = abs(dot(kn, isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition)));
+   float key = dot(kn, vec3(-.46,.82,.34));
+   vec3 uvw = onHide * vec3(.118,.127,.132);
+   float warp = sin(uvw.y + sin(uvw.z)) + .54 * cos(uvw.x - uvw.z * .42);
+   float level = key + .054 * warp;
+   float shadow = 1. - smoothstep(.01,.065,level);
+   float light = smoothstep(.56,.605,level);
+   float line = dot(uvw,vec3(2.95,5.94,2.31)) + 1.22 * warp;
+   float tooth = smoothstep(.65,.91,sin(line)) * (1.-smoothstep(1.45,3.45,fwidth(line)));
+   vec3 litHide = max(vec3(0.),outgoingLight-totalEmissiveRadiance);
+   vec3 wash = litHide * (vec3(.78,.83,.83)+light*vec3(.37,.38,.38));
+   wash = mix(wash, wash*vec3(.37,.5,.65)+vec3(.003,.006,.009),shadow*.93);
+   wash *= 1.-(.075+.21*shadow)*tooth;
+   wash += vec3(.013,.022,.024)*smoothstep(.8,.845,level);
+   // Broken strokes of copper along the lit edge and ink on the silhouette.
+   float ridge = .36 + .038*warp;
+   float gold = (1.-smoothstep(.006,.046,abs(face-ridge))) * smoothstep(.04,.68,key) * smoothstep(-1.12,-.29,warp);
+   wash = mix(wash,vec3(.8,.55,.275),gold*.81);
+   float edge = smoothstep(.102,.238,face);
+   wash = mix(vec3(.004,.008,.013),wash,edge);
+   outgoingLight = wash+totalEmissiveRadiance;
+   #include <opaque_fragment>`);
+ };
+ return material;
+}
+const s=motion.state,k=giant.state,base=new T.Group(),fish=new T.Group(),ribs=new T.Group();
+base.visible=false;base.name='Ember-gill';scene.add(base);base.add(fish,ribs);
+const model=skin(),lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+const flexing=[];
+
+ function sculpt(parent,build,material=model,bend=false){
+  const xyz=[],rgb=[],index=[],p=new V(),ink=new T.Color(),rot=new T.Euler();
+  function grid(n,m,paint){
+   const start=xyz.length/3;
+   for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+    paint(i/n,j/m,p,ink);
+    xyz.push(p.x,p.y,p.z);rgb.push(ink.r,ink.g,ink.b);
+    if(i<n&&j<m){
+     const a=start+i*(m+1)+j,b=a+m+1;
+     index.push(a,b,a+1,b,b+1,a+1);
+    }
+   }
+  }
+  function bulb(pos,size,c,tilt=[0,0,0],n=8,m=14){
+   rot.set(...tilt);
+   grid(n,m,(u,v,p,ink)=>{
+    const h=PI*(u-.5),a=tau*v;
+    p.set(size[0]*cos(h)*cos(a),size[1]*sin(h),size[2]*cos(h)*sin(a)).applyEuler(rot);
+    p.x+=pos[0];p.y+=pos[1];p.z+=pos[2];
+    if(typeof c==='function')c(u,v,p,ink);else ink.set(c);
+   });
+  }
+  function ridge(list,c,m=9){
+   const curve=new T.CatmullRomCurve3(list.map(q=>new V(...q.slice(0,3))));
+   const f=new V(),a=new V(0,1,0),b=new V(),pt=new V();
+   let radius;
+   grid((list.length-1)*5,m,(u,v,p,ink)=>{
+    if(!v){
+     const t=u*(list.length-1),i=min(list.length-2,Math.floor(t));
+     radius=list[i][3]+(list[i+1][3]-list[i][3])*(t-i);
+     curve.getPoint(u,pt);curve.getTangent(u,f);
+     if(abs(f.dot(a))>.996)a.set(0,0,1);
+     b.crossVectors(f,a).normalize();a.crossVectors(b,f).normalize();
+    }
+    p.copy(pt).addScaledVector(a,radius*cos(tau*v)).addScaledVector(b,radius*sin(tau*v));
+    if(typeof c==='function')c(u,v,p,ink);else ink.set(c);
+   });
+  }
+  build({bulb,ridge,grid});
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  if(material===model)g.setAttribute('hidePoint',g.getAttribute('position'));
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  g.setIndex(index);g.computeVertexNormals();
+  const mesh=new T.Mesh(g,material);parent.add(mesh);if(bend)flex(mesh);return mesh;
+ }
+
+
+function flex(mesh){
+ const g=mesh.geometry,a=g.getAttribute('position'),n=g.getAttribute('normal');
+ const rest=a.clone(),normal=n.clone(),rows=[];
+ g.setAttribute('hidePoint',rest);
+ for(let i=0;i<a.count;i++){
+  const x=rest.getX(i);
+  if(x< -151)rows.push([i,Math.min(390,Math.round(-151-x))]);
+ }
+ if(!rows.length)return;
+ a.setUsage(T.DynamicDrawUsage);n.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
+ flexing.push({a,n,rest,normal,rows});
+}
+const bend=new Float32Array(391*4);
+function wag(t,amplitude,arch,steering){
+ let x=-151,z=0;
+ for(let i=0;i<=390;i++){
+  const u=i/390,index=min(7,Math.floor(u*8));
+  const trail=steering*mix(k.bend[index],k.bend[index+1],u*8-index);
+  const alpha=trail+amplitude*(1-.31*abs(trail))*u*(.91*sin(3.51*t-3.9*u)+.12*sin(7*t-6*u));
+  const a=cos(alpha),b=sin(alpha);
+  if(i){x-=a;z-=b;}
+  bend[i*4]=x+i+151;bend[i*4+1]=z;bend[i*4+2]=a;bend[i*4+3]=b;
+ }
+ for(const {a,n,rest,normal,rows} of flexing){
+  for(const [i,j] of rows){
+   const r=j*4,c=bend[r+2],d=bend[r+3],h=rest.getZ(i),l=normal.getX(i),m=normal.getZ(i);
+   a.setXYZ(i,rest.getX(i)+bend[r]-h*d,rest.getY(i)+arch*ease(j/175),bend[r+1]+h*c);
+   n.setXYZ(i,l*c-m*d,normal.getY(i),l*d+m*c);
+  }
+  a.needsUpdate=true;n.needsUpdate=true;
+ }
+}
+const deep=0x102032,black=0x0d1421,kelp=0x1b4652,jade=0x397c76,glint=0xaacbbc,
+ ivory=0xf1dbaf,gold=0xe5ab5e,bronze=0x985c39,red=0xb13f29,flame=0xfb622c,ink=0x211526;
+const C=n=>new T.Color(n),green=C(jade),ocean=C(kelp),pearl=C(ivory),light=C(glint),brass=C(gold);
+const knots=[
+ [-364,1,1,1,0],[-348,20,31,28,3],[-322,26,33,30,2],[-270,39,47,46,1],
+ [-218,61,73,61,0],[-144,83,101,91,0],[-78,101,126,113,0],[0,109,137,121,0],
+ [69,113,132,112,0],[113,108,118,94,7],[156,94,96,77,16],[195,71,70,56,23],
+ [217,41,50,31,26],[226,16,36,14,26],[228,.5,27,1,26]
+];
+function section(x){
+ let i=1;
+ while(i<knots.length-1&&x>knots[i][0])i++;
+ const a=knots[i-1],b=knots[i],t=clamp((x-a[0])/(b[0]-a[0]));
+ return [mix(a[1],b[1],t),mix(a[2],b[2],t),mix(a[3],b[3],t),mix(a[4],b[4],t)];
+}
+
+function shell(x,h,f,lift=0){
+ const [w,hi,lo,seam]=section(x);
+ const y=h>=0?seam+(hi-seam+lift)*sin(h):-seam*.33+(lo+lift)*sin(h);
+ return [x,y,f*(w+lift)*cos(h)];
+}
+function pigment(x,h,v,c){
+ const line=.14+.059*sin(.029*x)+.067*sin(x*.012);
+ const cloud=sin(x*.048+h*7+sin(h*6+x*.011));
+ c.set(deep).lerp(ocean,.48+.27*cloud).lerp(green,.21+.29*max(0,cos(h*3.5+x*.021)));
+ c.lerp(light,.19*max(0,sin(x*.083-13*h))**5);
+ if(h<line)c.lerp(pearl,.76*ease((line-h)*2.13));
+ if(h<-.48)c.lerp(pearl,.17);
+ if(h>.74)c.lerp(C(0x192535),.29);
+}
+
+function sail(b,front,back,thickness,streak,gild=true){
+ const {grid,ridge}=b;
+ const at=(t,v,f=1)=>{
+  const a=front(t),e=back(t);
+  return [mix(a[0],e[0],v),mix(a[1],e[1],v),f*thickness*(1-t)**.72*(.04+.96*sin(PI*v)**.6)];
+ };
+ for(const f of [-1,1]){
+  grid(32,16,(t,v,p,c)=>{
+   p.set(...at(t,v,f));
+   c.set(deep).lerp(green,.15+.38*sin(8.5*t+1.6*v)**2+.2*sin(37*v+t*4)**6);
+   if(v<.11)c.lerp(light,.56);
+   if(v>.78)c.lerp(C(streak),.62);
+   if(t>.92)c.lerp(pearl,.68);
+  });
+  for(const v of [.08,.22,.43,.65,.83]){
+   ridge(Array.from({length:6},(_,i)=>{
+    const t=i/5,h=at(t,v,f);h[2]+=.52*f;
+    return [...h,(v<.1?2.7:1.33)*(1-t)+.08];
+   }),v<.1&&gild?gold:v===.65?jade:deep,5);
+  }
+ }
+ ridge(Array.from({length:8},(_,i)=>[...at(i/7,0),2.54*(1-i/7)+.16]),black,6);
+}
+const jaw=new T.Group();fish.add(jaw);jaw.position.set(71,0,0);
+const makeSkin=(builder,top,x0,x1)=>{
+ for(const f of [-1,1])builder.grid(Math.ceil((x1-x0)/5),24,(u,v,p,c)=>{
+  const x=mix(x0,x1,u),h=(top?1:-1)*PI*.5*v;
+  p.set(...shell(x,h,f));pigment(x,h,v,c);
+ });
+};
+sculpt(fish,b=>{
+ const {bulb,grid,ridge}=b;
+ makeSkin(b,true,-364,228);makeSkin(b,false,-364,71);
+
+ for(const f of [1,-1]){
+  const tall=f>0?169:124,far=f>0?-516:-478;
+  sail(b,t=>[-304+(far+304)*t,13*f+f*tall*(1.44*t-.44*t*t)],
+   t=>[-390+(far+390)*t*t,2*f+(tall+11)*f*t**.85],15,red);
+ }
+ sail(b,t=>[-28-158*t+31*sin(PI*t),112+159*(1.6*t-.6*t*t)],
+  t=>[-212+26*t+29*sin(PI*t),65+206*t],18,red);
+ sail(b,t=>[-230-72*t,52+47*(2*t-t*t)],t=>[-305+3*t+15*sin(PI*t),32+67*t],8,bronze,false);
+ sail(b,t=>[-214-89*t,-46-51*(2*t-t*t)],t=>[-316+13*t+17*sin(PI*t),-18-79*t],7,red,false);
+ for(const f of [-1,1]){
+
+  for(const [offset,width,tone,lift] of [[0,.176,deep,1.1],[.02,.086,glint,1.86],[.13,.018,gold,2.1],[.24,.046,jade,1.11]]){
+   grid(76,1,(t,v,p,c)=>{
+    const x=mix(-350,18,t),h=.12+.058*sin(x*.028)+offset+(v*2-1)*width*sin(PI*t);
+    p.set(...shell(x,h,f,lift));c.set(tone);
+   });
+  }
+
+  for(let i=0;i<13;i++){
+   const x=-309+i*20.4,h=.31+.12*sin(i*1.2),r=.48+.58*sin(PI*i/13);
+   for(let j=0;j<3;j++){
+    const start=h+j*.28;
+    grid(13,1,(t,v,p,c)=>{
+     const a=sin(PI*t);
+     p.set(...shell(x-17*r*a-3*a*v,start+t*.28+.126*a,f,1.63));
+     c.set(j===0&&i%2===0?gold:j===1?0x649a96:deep);
+    });
+   }
+   if(i>3)bulb(shell(x-5,.48+.06*sin(i*.8),f,2),[2.9,1.9,2.3],i%3?glint:gold,[0,0,.53],4,7);
+  }
+ }
+},model,true);
+
+const low=sculpt(jaw,b=>{
+ makeSkin(b,false,71,226);
+ const {bulb,grid,ridge}=b;
+ grid(28,18,(u,v,p,c)=>{
+  const x=mix(71,226,u),[w,,,seam]=section(x),f=2*v-1;
+  p.set(x,-seam*.33-5*(1-f*f),f*w);c.set(0x441529).lerp(C(red),.65*f*f);
+ });
+ bulb([152,-4,0],[59,10,45],0x862b2a,[0,0,-.047],12,25);
+ for(const f of [-1,1]){
+  const gum=Array.from({length:12},(_,i)=>{
+   const x=78+13*i,[w,,,seam]=section(x);return [x,-seam*.33-1,f*(w-4),3.1+2.3*sin(i*.28)];
+  });
+  ridge(gum,0x6e2e31);
+  for(let j=0;j<11;j++){
+   const x=88+12.61*j,[w,,,seam]=section(x),y=-seam*.33,z=f*(w-5),r=6.27;
+   ridge([[x,y-5,z,r],[x-1,y+3,z,r*.83],[x-5,y+12+8*sin(j*.89)**2,z-5*f,.28]],ivory,6);
+  }
+ }
+});low.position.x=-71;
+sculpt(fish,b=>{
+ const {bulb,ridge,grid}=b;
+ grid(30,22,(u,v,p,c)=>{
+  const x=mix(68,228,u),[w,,,y]=section(x);
+  p.set(x,y+6*sin(PI*v),w*(2*v-1));c.set(0x501d2c).lerp(C(red),(v-.5)**2);
+ });
+ bulb([77,-4,0],[24,61,107],0x36182b);
+ for(const f of [-1,1]){
+  const path=pts=>pts.map(([x,y,z,r])=>[x,y,f*z,r]),line=(a,c,m)=>ridge(path(a),c,m);
+  const gum=Array.from({length:14},(_,i)=>{
+   const x=75+11.6*i,[w,,,seam]=section(x);return [x,seam-1,f*(w-1),4.2+1.4*sin(i*.28)];
+  });
+  ridge(gum,0x431d2a);
+  ridge([[224,29,f*11,6.1],[226,21,f*7,4.7],[227,8,f*.7,.67]],ivory,7);
+  for(let j=0;j<13;j++){
+   const x=86+11.45*j,[w,,,y]=section(x),z=f*(w+.1),r=6.81,h=16+(j%3?5:16)+4*sin(.91*j);
+   ridge([[x,y+4,z,r],[x-.8,y-5,z,r*.84],[x-4.4,y-h,z-2.3*f,.17]],ivory,7);
+  }
+
+
+  const gaze=[-f*.51,-f*.23,-.19];
+  bulb([116,64,f*90],[35,25,14],deep,gaze,13,24);
+  bulb([118,63,f*94],[27,19,13],black,gaze,13,24);
+  line([[173,45,84,.38],[151,62,88,6.3],[124,76,91,9],[84,90,91,12],[48,108,80,6],[-4,116,62,.3]],deep,12);
+  line([[168,52,82,.31],[145,70,90,2.5],[105,86,93,4],[65,103,88,2.4],[9,123,53,.29]],gold,7);
+  line([[158,44,88,.23],[132,44,102,2.9],[103,48,107,3.6],[72,64,105,2.7],[47,92,86,.3]],jade,7);
+  line([[169,42,85,.57],[154,34,97,3.62],[116,26,107,4.7],[83,20,112,.3]],deep,7);
+  for(let j=0;j<5;j++)bulb([77-j*7,76+6*j,f*(94-4*j)],[2.7,2.7,2.6],j%2?red:gold,[0,0,0],5,7);
+  bulb([195,43,66*f],[10,4.5,3.7],black,[-.32*f,-.64*f,.1],7,13);
+  for(let j=0;j<4;j++){
+   const a=.64+j*.195;
+   grid(35,1,(t,v,p,c)=>{
+    const x=-94+272*t,h=a+.13*sin(t*6.9+j*.71)+sin(PI*t)*v*(j%2?.013:.086);
+    p.set(...shell(x,h,f,1.6));c.set(j===1?gold:j===3?glint:0x13575d);
+   });
+  }
+ }
+});
+sculpt(fish,({bulb})=>{
+ for(const f of [-1,1]){
+  const tilt=[-.51*f,-.25*f,-.19];
+  bulb([120,63,99*f],[19,12.9,9.5],(u,v,p,c)=>c.set(0xc3471c).lerp(C(0xffc459),sin(u*PI)**2),tilt,11,24);
+  bulb([124,63,105*f],[6.6,10.8,4.5],black,tilt,10,14);
+  bulb([129,69,107*f],[3.5,3.2,3.6],0xfff1cf,tilt,7,10);
+ }
+},lit);
+
+const sides={};
+for(const f of [-1,1]){
+ const cover=new T.Group(),open=new T.Group(),flipper=new T.Group();
+ fish.add(cover,open,flipper);
+ const shade=lit.clone();
+ sides[f]={cover,open,flipper,shade};
+ sculpt(cover,({grid,ridge,bulb})=>{
+  for(let j=0;j<4;j++){
+   const plate=(t,u,offset=0)=>{
+    const q=sin(PI*t),h=-.41+t*1.461;
+    const x=39-j*20-28*u+18*sin(PI*t)-9*sin(2*PI*t);
+    return shell(x,h,f,6+10*q+4*sin(PI*u)+offset);
+   };
+   grid(27,8,(t,u,p,c)=>{
+    p.set(...plate(t,u));c.set(deep).lerp(C(0x53696c),.14+.81*(1-u)**2);
+    if(u>.77)c.lerp(brass,.58);
+   });
+   for(const [u,w,col,l] of [[1,3.9,black,.5],[.91,2.3,j===0?ivory:gold,1.76],[.66,1.57,jade,1.36]]){
+    ridge(Array.from({length:10},(_,i)=>[...plate(i/9,u,l),.16+w*sin(i*PI/9)]),col,6);
+   }
+   for(let i=0;i<4;i++)bulb(plate(.24+i*.15,.37,1.38),[2,3.2,2.7],i===3?gold:glint,[0,0,.33],4,7);
+  }
+ });
+ sculpt(open,({ridge,grid})=>{
+  for(let j=0;j<4;j++){
+   const ray=Array.from({length:9},(_,i)=>[...shell(36-20*j+8*sin(i*.54),-.48+i*.186,f,7),.12+7.4*sin(PI*i/8)]);
+   ridge(ray,j===1?0xa22923:0x551b26);
+  }
+
+  grid(34,1,(t,u,p,c)=>{
+   const a=tau*t;
+   p.set(...shell(cos(a)*(56+6*u),.19+sin(a)*(.68+.07*u),f,5));
+   c.set(bronze).lerp(pearl,.2+.2*cos(12*a));
+  });
+ });
+ sculpt(open,({ridge,bulb})=>{
+  for(let j=0;j<3;j++){
+   const flow=Array.from({length:8},(_,i)=>[...shell(27-21*j+8*sin(.6*i),-.3+i*.17,f,14),.12+4.76*sin(PI*i/7)]);
+   ridge(flow,j===1?0xffc367:0xfb6727);
+   for(let v=2;v<6;v++)bulb(flow[v],[5,8,5],0xffb345,[0,0,.22],5,6);
+  }
+ },shade);
+ sculpt(flipper,({grid,ridge})=>{
+  const at=(t,v,d=0)=>{
+   const x=mix(-26,-211,t)-(1-t)*(78-31*sin(t*PI))*v;
+   const y=1+56*t+18*sin(PI*t)-27*v*(1-t)+d*(1-t)*sin(PI*v);
+   const z=f*(87+t*165+13*sin(PI*v)*(1-t));
+   return [x,y,z];
+  };
+  for(const d of [9,-12]){
+   grid(29,15,(t,v,p,c)=>{
+    p.set(...at(t,v,d));c.set(deep).lerp(green,.25+.45*v+.24*sin(25*v)**4);
+    if(v<.1)c.lerp(light,.65);
+    if(v>.84)c.lerp(C(red),.5);
+   });
+  }
+  for(const v of [.008,.17,.36,.55,.75,1]){
+   ridge(Array.from({length:8},(_,i)=>[...at(i/7,v,10),.1+(v<.02?5:2.4)*(1-i/7)]),
+     v<.02?gold:v===.36?glint:deep,7);
+  }
+ });
+}
+
+
+
+const organ=lit.clone();
+sculpt(ribs,({grid,ridge})=>{
+ const {x,y,z}=DeckGiant.wound;
+ const char=C(0x742228),core=C(0xff7024);
+ const surface=(a,b,proj=0)=>[-(x+proj)*cos(a)*cos(b),DeckGiant.radius(b)*sin(b),z*sin(a)*cos(b)];
+ const flow=b=>.19*sin(2.64*b-.23)+.17*b;
+ grid(26,62,(u,v,p,c)=>{
+  const b=(u-.5)*PI,a=(v-.5)*PI;
+  p.set(...surface(a,b));c.set(0x18242e);
+  const stripe=.5+.5*cos((a-flow(b))*11.8+PI),strength=sin(PI*v)*sin(PI*u);
+  c.lerp(char,.86*strength).lerp(core,stripe*stripe*strength);
+ });
+ for(let i=0;i<4;i++){
+  const a=(i-1.5)*.52;
+  for(const [hue,width,d,offset] of [[0x371623,3.52,1.9,-.127],[0xff591e,2.87,2.42,0],[0xffd57a,1.21,3.82,.036]]){
+   ridge(Array.from({length:11},(_,j)=>{
+    const b=(j/10-.5)*PI*.93,angle=a+flow(b)+offset;
+    return [...surface(angle,b,d),.07+width*(.82+.14*sin(j*4.37))*cos(b)];
+   }),hue,6);
+  }
+ }
+},organ);
+
+
+const shadowGeo=new T.BufferGeometry(),cols=24,rows=9,count=(cols+1)*(rows+1);
+const shadowPos=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage);
+const shade=new Float32Array(count*4),faces=[];
+for(let i=0;i<=cols;i++)for(let j=0;j<=rows;j++){
+ const k=i*(rows+1)+j,q=i/cols,u=j/rows;
+ shade.set([.001,.014,.023,.75*sin(PI*u)**.8*min(1,4.5*sin(PI*q))],k*4);
+ if(i<cols&&j<rows)faces.push(k,k+1,k+rows+1,k+1,k+rows+2,k+rows+1);
+}
+shadowGeo.setAttribute('position',shadowPos);shadowGeo.setAttribute('color',new T.BufferAttribute(shade,4));shadowGeo.setIndex(faces);
+const shadow=new T.Mesh(shadowGeo,new T.MeshBasicMaterial({transparent:true,vertexColors:true,side:T.DoubleSide,depthWrite:false}));
+shadow.frustumCulled=false;shadow.renderOrder=2;base.add(shadow);
+const sea=(x,z)=>DeckWaves.surface(s,x,z);
+function water(p,t){
+ const depth=clamp((p.y+443)/286);
+ shadow.material.opacity=depth*(1-.64*ease((p.y-34)/215));
+ if(!depth)return;
+ for(let i=0;i<=cols;i++){
+  const x=mix(-480,282,i/cols),r=section(x)[0]*1.29+19;
+  const lag=Math.min(390,Math.max(0,Math.round(-151-x)));
+  for(let j=0;j<=rows;j++){
+   const q=DeckGiant.point(p,x+bend[lag*4],0,bend[lag*4+1]+(j/rows*2-1)*r);
+   const X=310+q.x;
+   shadowPos.setXYZ(i*(rows+1)+j,X,sea(X,q.z)+1.45,q.z);
+  }
+ }
+ shadowPos.needsUpdate=true;
+ const amount=clamp((p.y+214)/140)*(1-ease((p.y-12)/98));
+ if(amount<.002)return;
+ for(const f of [-1,1])for(let i=0;i<66;i++){
+  const x=mix(-336,224,(i+.4)/66),[w,h]=section(x);
+  const v=Math.max(0,(DeckWaves.mean-p.y)/h);if(v>1)continue;
+  const d=(w*sqrt(1-v*v)+2+5*sin(12*i+t*6))*f;
+  const lag=Math.min(390,Math.max(0,Math.round(-151-x)));
+  const q=DeckGiant.point(p,x+bend[lag*4],0,bend[lag*4+1]+d);
+  const X=q.x+310,y=sea(X,q.z)+2;
+  const w1=(3+1.6*sin(3*i+t*5))*amount;
+  fx.oval(X,y,q.z,w1,w1*3,w1,i%4?0xbaddd0:0xfff3dc,cos(p.angle),.03,sin(p.angle));
+  if(i%5===0)fx.puff(X,y,q.z,38*amount,17*amount,0xb5ece6,.67);
+ }
+}
+const fx=DeckSalvo.effects(scene,'Ember-gill · spray',2060);
+const glow=new V();
+function plume(q,age,scale=1){
+ if(age<0||age>1.42)return;
+ fx.splash(310+q.x,q.z,age,47,sea,'solid',scale);
+}
+function fire(p,f,amount,t){
+ if(amount<.01)return;
+ const q=DeckGiant.point(p,0,27,118*f);
+ for(let i=0;i<21;i++){
+  const u=(t*1.59+i*.61)%1;
+  const x=310+q.x+cos(i*4.3)*33-u*24,y=q.y+u*84+29*sin(i*2.13),z=q.z+23*cos(i*1.6);
+  const w=(1-u)*amount*(3+i%7);
+  if(y<DeckWaves.mean)continue;
+  fx.oval(x,y,z,w,3.9*w,w,i%2?0xff8721:0xffd969,-.18,1,.05);
+  if(i%3===0)fx.puff(x,y,z,62*w/9,56*w/9,0xff6124,.63*amount);
+ }
+ fx.puff(q.x+310,q.y,q.z,132,132,0xff7518,.71*amount);
+}
+function sparks(p,t,hot,scale=1){
+ if(t<0||t>1.52)return;
+ const x=p.x+310,y=p.y,z=p.z;
+ if(t<.22){
+  const f=1-t/.22;
+  fx.puff(x,y,z,124*f*scale,115*f*scale,hot?0xff9225:0xffeab0,.95);
+ }
+ for(let i=0;i<43;i++){
+  const a=i*2.4,h=58+i%10*19,r=28+i%5*17;
+  const u=t*scale,dy=u*(h-212*t),w=(2+i%3)*Math.max(0,1-t)*scale;
+  if(y+dy<-81)continue;
+  fx.oval(x+cos(a)*u*r,y+dy,z+sin(a)*u*r,w,w*2.6,w,hot?(i%4?0xffb832:0xfff1a2):(i%3?gold:0xbeebdf),sin(a+t*12),cos(a+t*6),sin(a));
+ }
+}
+function collision(r){
+ if(!r?.hit)return;
+ const u=k.elapsed-r.hit.elapsed;
+ if(u<0||u>2.03)return;
+ const p=DeckTactics.local(s,r.hit);p.y=r.hit.y;
+ const f=1-ease((u-.064)/.26);
+ if(f>0){
+  fx.puff(p.x+310,p.y+14,p.z,279,234,0xffb834,.9*f);
+  fx.puff(p.x+310,p.y+14,p.z,130,124,0xfff3be,f);
+ }
+ sparks(p,u-.055,true,1.61);
+
+ for(let j=0;j<138;j++){
+  const t=u-.011*(j%9);if(t<0)continue;
+  const a=j*2.4,dx=cos(a)*(47+j%9*9),dz=(j%2?1:-1)*(90+abs(sin(a))*138);
+  const h=106+j%13*21,v=h*t-233*t*t,w=(3+j%5*1.45)*(1-clamp(t/1.53));
+  if(v<-13)continue;
+  const x=310+p.x+dx*t,y=p.y+v,z=p.z+dz*t;
+  fx.oval(x,y,z,w,w*3.75,w,j%5?0xf1fbec:0x79d5cc,dx,h-466*t,dz);
+  if(j%7===0)fx.puff(x,y,z,w*7,w*6,0xbfeee4,.61);
+ }
+ for(const f of [-1,1])plume({...p,z:p.z+f*76},u-.18,1.84);
+}
+
+
+
+function foamTrail(t){
+ for(let i=0;i<k.trace.length;i++){
+  const pt=k.trace[i],age=t-pt.at;
+  const power=pt.strength*ease(age/.41)*(1-ease((age-.39)/3.1));
+  if(power<.06)continue;
+  const v=DeckTactics.local(s,pt),a=pt.angle-s.heading*DeckTactics.rad;
+  const c=cos(a),d=sin(a),salt=pt.at*24;
+  for(const f of [-1,1]){
+   const spread=f*(72+age*34+12*cos(2*salt));
+   const x=310+v.x-d*spread,z=v.z+c*spread,y=sea(x,z)+2.8;
+   const r=power*(2.2+sin(salt*23)*.95);
+   fx.oval(x,y,z,r,3.2+8.4*power,r,i%3?0xc4e8de:0xf4fbde,c,.025,d);
+   if(i%3===0)fx.puff(x,y,z,31*power,16*power,0x9ed8cf,.45);
+  }
+ }
+}
+function spray(p,t){
+ const w=s.giantWake;
+ if(!w||w.strength<.055)return;
+ const running=k.phase==='rush'||k.phase==='evade',smash=k.phase==='bite'||k.phase==='impact'||k.lastBite&&t-k.lastBite.at<.47;
+ const energy=w.strength;
+ for(let j=0;j<104;j++){
+  const tail=j>=62,f=j%2?1:-1;
+  const u=(t*(tail?1.42:1.92)+j*.6180339)%1;
+  const window=tail?.48+.46*sin(3.51*t-2.32)*f:.92;
+  const power=energy*window*(smash?1.35:1);
+  if(power<.105)continue;
+  const x=tail?-344-46*cos(j):189-128*(.5+.5*sin(j*2.68));
+  const z=tail?bend[Math.round(-151-x)*4+1]+31*f:f*(98+12*cos(j*5.77));
+  const q=DeckGiant.point(p,x-u*(62+(j%7)*11),0,z+u*f*(35+9*(j%6)));
+  const X=310+q.x,y=sea(X,q.z)+3;
+  const lift=power*(tail?45:running?58:28)*(1+.34*sin(j*3.53));
+  const height=lift*4*u*(1-u),r=(1.4+(j%5)*.79)*(1-u)*min(1.6,power);
+  const a=-1.2*cos(p.angle)-f*sin(p.angle),b=-1.2*sin(p.angle)+f*cos(p.angle);
+  fx.oval(X,y+height,q.z,r,r*(tail?4.7:3.45),r,j%4?0xdafff5:0x7ac8c4,a,(1-2*u)*3.5,b);
+  if(j%6===0)fx.puff(X,y+height*.5,q.z,r*11+6,r*6+8,0xd9f9ed,.36*min(1,power));
+ }
+}
+
+
+function breach(p,t){
+ if(k.phase==='leap'){
+  const a=k.time;
+  if(a<1.49)for(const f of [-1,1])plume(DeckGiant.point(k.prevPose,-122,0,f*109),a-.23,1.58);
+  if(a>.22&&a<DeckGiant.landing){
+   for(let i=0;i<97;i++){
+    const age=(a*.84+i*.4129)%1,f=i%2?1:-1;
+    const q=DeckGiant.point(p,177-(i*177.1%525),-26-51*Math.abs(sin(i*8.6)),f*(38+i*73%68));
+    const y=q.y-318*age*age,r=(1.2+i%5*.37)*(1-age);
+    if(y<DeckWaves.mean)continue;
+    fx.oval(310+q.x-57*age,y,q.z+f*age*66,r,r*(2.8+age*6),r,i%3?0xeafae6:0x77cabc,-.19,-1,.18*f);
+   }
+  }
+ }
+ const a=k.landings.at(-1);
+ if(!a)return;
+ const age=t-a.at;if(age<0||age>4.42)return;
+ const q=DeckTactics.local(s,a),dir=(a.heading-s.heading)*DeckTactics.rad+a.course,c=cos(dir),d=sin(dir);
+ const local=(x,z)=>({x:q.x+x*c-z*d,z:q.z+z*c+x*d});
+ if(age<1.9){
+  for(const f of [-1,1]){
+   plume(local(92,f*82),age-.04,2.1);plume(local(-160,f*91),age-.21,1.92);
+  }
+  for(let i=0;i<190;i++){
+   const v=age-.022*(i%11);if(v<0)continue;
+   const f=i%2?1:-1,dx=148*sin(4.76*i),dz=f*(104+i%11*19),vy=152+i%17*18;
+   const height=v*(vy-260*v),radius=(3.8+i%6*1.55)*(1-clamp(v/1.7));
+   if(height<0)continue;
+   const b=local(-111+166*cos(i*7.3)+dx*v,f*63+dz*v),y=DeckWaves.mean+height;
+   fx.oval(310+b.x,y,b.z,radius,radius*3.36,radius,i%4?0xe2fff4:0x8bddd0,dx*c-dz*d,vy-520*v,dz*c+dx*d);
+   if(i%4===0)fx.puff(310+b.x,y,b.z,radius*9,radius*6,0xc7f3e9,.5);
+  }
+ }
+
+ const rr=a.r+a.rate*age;
+ for(let j=0;j<133;j++){
+  const angle=j*tau/133,r=rr+sin(j*3.51+5*t)*14,dx=cos(angle),dz=sin(angle);
+  const x=310+q.x+dx*r,z=q.z+dz*r;
+  const size=(2.8+2.4*sin(t*5+j*2.45))*(1-ease((age-1.13)/3.25));
+  if(size<.55)continue;
+  fx.oval(x,sea(x,z)+2,z,size,min(29,size*(3.8+r*.005)),size,j%5?0xe5f6e9:0x78d0bc,-dz,0,dx);
+ }
+}
+
+
+const bind=new T.Group();bind.name='Chain shot · tail wrap';fish.add(bind);
+const iron=new T.MeshStandardMaterial({color:0x3c4549,roughness:.45,metalness:.31}),
+      brassLink=new T.MeshStandardMaterial({color:0xc49655,roughness:.5,metalness:.26});
+const linkGeom=new T.TorusGeometry(5.4,1.81,6,10),weightGeom=new T.IcosahedronGeometry(12.2,1);
+const loopCount=30;
+for(let i=0;i<loopCount;i++){
+ const u=i/(loopCount-1),a=u*tau*1.6+.45;
+ const link=new T.Mesh(i===0||i===loopCount-1?weightGeom:linkGeom,i%3?iron:brassLink);
+ link.position.set(-307-47*u,36*cos(a),31*sin(a));
+ link.rotation.set(a+PI/2,i%2?PI*.33:0,-.15);
+ link.scale.set(1,i===0||i===loopCount-1?1:1.35,1);bind.add(link);
+}
+function snag(phase,u){
+ const caught=phase==='flinch'&&k.response?.kind==='snare';
+ bind.visible=caught;if(!caught)return;
+ const fade=1-ease((u-.69)/.31),v=ease(u/.26);
+ bind.scale.set(1,(1+.22*(1-v))*fade,(1+.24*(1-v))*fade);
+ bind.rotation.x=-k.side*(1-v)*1.88;
+ for(let n=0;n<bind.children.length;n++)bind.children[n].visible=n<=2+v*loopCount;
+}
+function draw(){
+ base.visible=giant.active();
+ fx.begin();
+ if(!base.visible){fx.end();return;}
+ const p=giant.rig(),phase=k.phase,t=k.elapsed,u=giant.pct(),r=k.run;
+ fish.position.set(310+p.x,p.y,p.z);fish.rotation.set(p.bank,-p.angle,p.pitch||0,'YXZ');
+ jaw.rotation.z=-.53*p.jaw;
+ const broken=r?.hit?t-r.hit.elapsed:-1,blow=broken<0?0:ease((broken-.07)/.27);
+ const spent=phase==='roll'?ease(u):r?1:0;
+ const response=phase==='flinch'||phase==='bite',cause=response?k.response.phase:null;
+ const tail=phase==='tail'?ease((u-.07)/.44):cause==='tail'?1:phase==='dive'&&k.response?.phase==='tail'?1-ease(u/.54):0;
+ const sprint=phase==='rush'?1:phase==='turn'?ease(u):cause==='rush'?1-ease(u/.64):phase==='evade'?ease(k.time/.72):0;
+ const arch=response?23*sin(PI*u)**2:0;
+ const force=phase==='dive'?.79+.45*sin(PI*u)**2:.79+.38*sprint;
+ const stun=response?1-.8*sin(PI*u)**2:1;
+ wag(t,(1-.81*spent)*force*(1-tail)*stun+.98*blow*(1-ease((broken-.64)/1.7)),
+  (51+7*sin(3.5*t))*spent+blow*65*sin(PI*ease((broken-.15)/1.64))+arch,(1-tail)*(1-spent));
+ snag(phase,u);
+ for(const f of [-1,1]){
+  const a=sides[f];
+  a.cover.visible=k.wins<2;a.open.visible=!a.cover.visible;
+  a.shade.color.setScalar(.29+.13*k.wins+.12*sin(t*5.3));
+
+  const fold=max(spent,phase==='pass'?ease((u-.43)/.34):phase==='turn'?u:phase==='rush'||phase==='evade'||phase==='clear'?1:response?
+   (cause==='tail'?.53:1)*(1-ease((u-.28)/.72)):phase==='tail'?.53*tail:0);
+  a.flipper.scale.set(1,1,1-.59*fold);
+  a.flipper.rotation.x=f*(.33*fold+(1-fold)*(.08*sin(3.26*t+f)+.045*sin(5.25*t)));
+  const b=k.hits.findLast(v=>v.kind==='burn'&&v.side*v.direction===-f);
+  if(b)fire(p,f,1-ease((t-b.at-.51)/1.36),t);
+ }
+ ribs.visible=!!r&&spent>.38&&blow<1;
+ if(ribs.visible){
+  const at=DeckTactics.local(s,r),lift=phase==='roll'?ease((u-.58)/.4):1;
+  const g=DeckGiant.point(p,0,0,r.flank*111);
+  ribs.position.set(310+mix(g.x,at.x,lift)+blow*32,mix(g.y,r.y,lift),mix(g.z,at.z,lift));
+  ribs.scale.set(lift*(1-blow),lift*(1-blow*.66),lift*(1+.17*blow));
+  ribs.rotation.y=-(r.heading-s.heading)*DeckTactics.rad;
+  organ.color.setScalar(.91+.18*sin(t*6)+(broken>=0?1.2:0));
+  glow.set(-25,29,0).applyQuaternion(ribs.quaternion).add(ribs.position);
+  fx.puff(glow.x,glow.y,glow.z,113*lift,122*lift,0xff7225,.33+.13*sin(t*6));
+ }
+ fish.updateMatrixWorld(true);water(p,t);foamTrail(t);spray(p,t);breach(p,t);
+ if(broken>.1&&broken<3.7){
+  const outer=-r.flank;
+  plume(DeckGiant.point(p,32,0,outer*88),broken-.19,1.66);
+  plume(DeckGiant.point(p,-158,0,outer*87),broken-.61,1.58);
+  plume(DeckGiant.point(p,129,0,0),broken-1.62,1.46);
+ }
+ const nose=DeckGiant.point(p,214,0,0);
+ if(phase==='turn')plume(DeckGiant.point(p,-287,0,-91*sin(3.51*t-2.17)),k.time-.34,1.28);
+ if(phase==='dive')plume(nose,k.time-k.diveTime*.76,1.2);
+ if(phase==='evade'){
+  const leg=k.chase;
+  plume(nose,k.evaded-mix(leg.start,leg.end,.49),1.42);
+ }
+ if(phase==='tail'||cause==='tail'){
+  const tip=DeckGiant.point(p,-485,139,0);
+  if(phase==='tail')plume(DeckGiant.point(p,-338,0,0),k.time-1.08,1.45);
+  if(cause==='tail')plume(DeckGiant.point(p,-374,0,0),k.time-.47,1.57);
+  for(let i=0;i<42;i++){
+   const v=(i*.618+t*1.42)%1,dist=38*sin(8.23*i),dy=tip.y-v*v*263;
+   if(dy<DeckWaves.mean)continue;
+   const r=(1-v)*(1.8+i%4);
+   fx.oval(310+tip.x+dist-v*46,dy,tip.z+35*cos(i*8.7)+k.side*67*v,r,5*r,r,i%4?0xb1e9eb:0xf7efce,-.27,-1,k.side*.21);
+  }
+ }
+ if(phase==='flinch'&&cause!=='tail')plume(DeckGiant.point(p,cause==='rush'?173:85,0,-k.side*k.direction*61),k.time-.18,1.55);
+ if(phase==='stalk')plume(nose,k.time-2.02,1.18);
+ if(phase==='rush')plume(nose,k.time-.58,1.39);
+ if(phase==='pass')plume(DeckGiant.point(p,68,0,-k.side*k.direction*98),k.time-4.03,1.16);
+ if(k.lastBite&&t-k.lastBite.at<1.45){
+  const v=k.lastBite,age=t-v.at,p=v.point;
+  plume(p,age,2.02);
+  for(let i=0;i<42;i++){
+   const u=i*2.4,h=130+i%8*25,r=84+i%9*8;
+   const y=p.y+age*(h-277*age),w=(2+i%4)*(1-ease(age/1.1));
+   if(y<-84)continue;
+   fx.oval(310+p.x+age*r*sin(u),y,p.z+v.side*age*(18+r*cos(u)),w,w*3.4,w*.85,
+    i%3?0x946038:0xe0b16b,sin(u+age*13),cos(u+age*7),sin(u));
+  }
+  fx.puff(p.x+310,p.y+49,p.z,173,142,0xffd297,.83*(1-ease(age/.31)));
+ }
+ if(phase==='roll')for(const f of [-1,1])plume(DeckGiant.point(p,135*f,0,108*r.flank),k.time-1.74-.12*f,1.9);
+ if(phase==='dive'||phase==='evade')plume(k.prevPose,k.time-.27,1.6);
+ if(phase==='sink')for(const f of [-1,1])plume(DeckGiant.point(p,143*f,0,0),k.time-.27,1.9);
+ if(phase==='charge')for(let i=0;i<54;i++){
+  const u=(t*.63+i*.356)%1,f=i%2?1:-1;
+  const x=310+249+u*(166-136*r.approach),z=f*(115-34*u+19*cos(i*3.12)),y=sea(x,z);
+  fx.oval(x,y+2,z,2,47*sin(PI*u),2,i%4?0xa4e3da:0xfffee6,1,0,-f*.14);
+ }
+ for(const q of k.shots){
+  fx.flight(s,q);
+  const a=DeckTactics.local(s,q.start),m=1-ease(q.age/.27);
+  if(m>0){
+   fx.puff(a.x+310,q.y0,a.z,106*m,65*m,0xffce71,m);
+   fx.oval(a.x+310,q.y0,a.z+q.side*16,11*m,51*m,12*m,0xfff0b0,0,0,q.side);
+  }
+  const u=ease(q.age/.69);
+  fx.puff(a.x+310-14*u,q.y0+31*u,a.z+q.side*(19+64*u),51+96*u,39+75*u,0xf7ead3,(1-u)*.78);
+ }
+ for(const event of k.contacts){
+  const age=t-event.at;if(age>1.6)continue;
+  const q=DeckTactics.local(s,event.point);q.y=event.point.y;
+  if(event.kind==='miss'||event.kind==='glance')plume(q,age,.57);
+  else sparks(q,age,event.kind==='burn',event.kind==='repel'?.92:.81);
+ }
+ collision(r);
+ fx.end();
+}
+return {base,fish,jaw,ribs,sides,shadow,bind,fx,draw};
+};
+
+;
+/* The sailors keep using the ship's route graph and yield to damage control. */
+window.DeckGiantCrew=function(options){
+ 'use strict';
+ const {giant,sim,sailors,tasks}=options;
+ const k=giant.state,jobs=new Map(),state={stations:[],speaker:null,cheering:[]};
+ const present=c=>c&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&!tasks[c.id]?.injured&&!tasks[c.id]?.transport;
+ const free=c=>present(c)&&c.id!==6&&c.id!==7&&!c.captainOrder&&!c.aerialReturn&&!c.lookoutDuty&&
+   (['patrol','giantGun','idle'].includes(tasks[c.id]?.kind)||tasks[c.id]?.kind==='manual'&&c.autonomousOrder);
+ let next=0,session=null;
+ function release(id){
+  const c=sim.crew[id];
+  if(c.path===jobs.get(id).path&&c.autonomousOrder&&free(c))sim.release(id);
+  if(tasks[id].kind==='giantGun')Object.assign(tasks[id],{kind:'patrol',action:'自主巡视',working:false,
+   progress:0,targetId:null,reason:'回到原岗位'});
+  jobs.delete(id);
+ }
+ function reset(){
+  for(const id of jobs.keys())release(id);
+  state.stations=[];state.speaker=null;state.cheering=[];session=null;next=0;
+ }
+ function update(){
+  if(!k.active||k.phase==='lost'){reset();return;}
+  if(session!==k.history){
+   reset();session=k.history;
+   if(k.practice)for(const c of sim.crew){
+    if(present(c)&&c.id!==6&&c.id!==7&&!c.captainOrder&&c.ordered&&!c.path.length&&c.autonomousOrder==null)sim.release(c.id);
+   }
+  }
+
+
+  const onDeck=giant.firing()||k.wins>=DeckGiant.required&&!k.wasEvading&&k.phase!=='founder';
+  for(const [id,v] of jobs)if(!free(sim.crew[id])||sim.crew[id].path!==v.path||!onDeck)release(id);
+  if(giant.firing()&&k.elapsed>=next){
+   next=k.elapsed+.43;
+   const pool=sim.crew.filter(c=>free(c)&&!c.ordered&&!jobs.has(c.id));
+   const placed=new Set([...jobs.values()].map(p=>p.gun.key));
+   for(const gun of DeckGuns.ship.filter(g=>g.deck===0)){
+    if(placed.has(gun.key)||pool.length<2)continue;
+    const cost=c=>Math.hypot(c.x-gun.x,c.z-gun.z)+Math.abs(c.deck)*115+({guard:-85,loader:-66,medic:185,carpenter:165}[c.role]||0);
+    pool.sort((a,b)=>cost(a)-cost(b));
+    const c=pool.shift(),v=sim.order(c.id,0,gun.x,gun.z,{autonomous:true});
+    if(!v||v.z*gun.side<=0||Math.abs(v.x-gun.x)>22){sim.release(c.id);continue;}
+    jobs.set(c.id,{gun,path:c.path});
+   }
+  }
+  state.stations=[];
+  for(const [id,{gun:g}] of jobs){
+   const c=sim.crew[id],here=!c.moving&&!c.climbing&&c.deck===0&&g.side*c.z>0&&Math.abs(c.x-g.x)<23;
+   const loading=giant.firing()&&here&&k.side===g.side&&k.cooldown>.01;
+   state.stations.push({id,here,loading,gun:g});
+   Object.assign(tasks[id],{kind:'giantGun',targetId:g.key,deck:g.deck,x:g.x,z:g.z,working:here,
+    progress:loading?1-k.cooldown/DeckGiant.reload:0,action:here?loading?'装填火炮':'炮位待命':'奔向炮位',
+    reason:(g.side<0?'左舷':'右舷')+'炮组 · 巨鲨来袭'});
+  }
+ }
+ function assign(call){
+  const visible=c=>present(c)&&c.id!==6&&c.deck<=0&&!c.climbing&&sailors[c.id]?.root.visible;
+  state.speaker=null;
+  if(!call)return;
+  if(call.key==='onward'&&visible(sim.crew[7])&&!tasks[7]?.working){
+   call.id=7;call.name=sim.crew[7].name;
+  }
+  if(!visible(sim.crew[call.id])){
+   const score=c=>(jobs.has(c.id)?0:c.role==='lookout'?3:c.id===7?5:7)+(c.z*k.side>0?0:1);
+   const c=sim.crew.filter(c=>visible(c)&&(!k.run?.hit||!tasks[c.id].working||jobs.has(c.id))).sort((a,b)=>score(a)-score(b))[0];
+   if(!c)return;
+   call.id=c.id;call.name=c.name;
+  }
+  if(call.key==='cheer')call.name='甲板众人';
+  state.speaker=call.id;
+ }
+
+
+ function celebrate(age){
+  state.cheering=[];
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const ease=x=>(x=clamp(x),x*x*(3-2*x));
+  for(const c of sim.crew){
+   const id=c.id,m=sailors[id],job=tasks[id];
+   if(!present(c)||c.deck!==0||c.climbing||!m?.root.visible||job?.working&&!jobs.has(id)||
+      ['pump','patch','carry','treat','rescue'].includes(job?.kind))continue;
+   const lead=state.speaker===id,delay=lead?.27:.71+(id%5)*.097;
+   const t=age-delay,raise=ease(t/.39)*(1-ease((age-4.12-(id%4)*.17)/1.34));
+   if(raise<.002)continue;
+   const beat=Math.sin((6.2+.22*(id%4))*t+id*1.82),whoop=Math.max(0,beat);
+   const {armL,armR}=m.parts,pump=raise*(-2.51-.36*beat);
+   if(!c.moving){
+    DeckPoses.bend(m,-.14*raise,.97+.055*whoop*raise);
+    m.root.position.y+=3.9*raise*whoop**2;
+    m.root.rotation.z=.083*raise*beat;
+   }
+   if(m.keepsake)m.keepsake.visible=false;
+   const forward=lead&&k.call.key==='onward';
+   armL.rotation.x=armL.rotation.x*(1-raise)+pump;
+   armR.rotation.x=armR.rotation.x*(1-raise)+(forward?-1.48*raise:raise*(-2.55+.28*beat));
+   armL.rotation.z=raise*(.32+.22*beat);armR.rotation.z=-raise*(.31-.19*beat);
+   state.cheering.push(id);
+  }
+ }
+ function draw(){
+  if(!k.active||k.phase==='lost')return;
+  const t=k.elapsed;
+  assign(k.call);
+  for(const {id,here,loading,gun} of state.stations){
+   const m=sailors[id],c=sim.crew[id];
+   if(!here||!m?.root.visible||c.moving||c.climbing||!free(c))continue;
+   const beat=Math.sin(7.6*t),recoil=k.lastFire?.guns.includes(gun.key)?Math.max(0,1-(t-k.lastFire.at)/.41):0;
+   m.root.rotation.y=Math.atan2((gun.x-c.x)*.23,gun.side*24);
+   DeckPoses.bend(m,.15+(loading?.19+.09*beat:0),1-.18*recoil);
+   m.parts.armL.rotation.x=-1.44+(loading?.43*beat:0);m.parts.armR.rotation.x=-1.39-.56*recoil;
+  }
+  if(k.run?.hit){celebrate(t-k.run.hit.elapsed);return;}
+  const id=state.speaker;
+  if(id==null||id===7||!free(sim.crew[id]))return;
+  const arms=sailors[id].parts;
+  arms.armL.rotation.x=-2.43+.23*Math.sin(11*t);arms.armL.rotation.z=.27;
+ }
+ function head(){
+  const m=sailors[state.speaker];
+  return m?.root.visible?m.parts.body.localToWorld(new THREE.Vector3(0,21,0)):null;
+ }
+ return {update,reset,draw,head,state};
+};
+
+;
+window.DeckGiantView=function(options){
+'use strict';
+const {scene,camera,motion,giant,stock,paused,pause,retry,crew,passage,target}=options;
+const T=THREE,k=giant.state,s=motion.state,G=DeckGiant,{PI,min,max,abs,sin,cos}=Math;
+const clamp=t=>max(0,min(1,t)),ease=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,t)=>a+(b-a)*t;
+const ui=document.createElement('section');ui.id='giant-ui';ui.hidden=true;ui.setAttribute('aria-label','烬鳃巨鲨');
+const crest='<svg viewBox="0 0 72 52" aria-hidden="true" class="ember-crest"><path fill="currentColor" fill-rule="evenodd" d="M2 7Q15 7 22 20L30 15Q31 9 23 2Q40 3 43 13Q61 15 70 26L52 26L61 34Q50 38 39 36L27 49L28 33L21 29Q13 42 3 43L11 26ZM53 20Q55 26 60 21ZM41 17Q33 22 39 29Q37 22 41 17ZM46 18Q39 23 45 31Q43 23 46 18Z"/><path fill="currentColor" d="M55 26l4 4 1-4 4 3 1-3M15 18L4 12l8 8M22 32l-6 8 8-6"/></svg>';
+const icons={
+ solid:'<circle cx="12" cy="12" r="9.8"/><path d="M5 12q1-6 8-7M7 16l3 2" stroke="#2b3231" stroke-width="2" fill="none"/>',
+ fireball:'<path d="M12 1Q23 9 20 17C17 25 4 24 3 15Q2 10 6 6Q5 11 9 11Q14 8 12 1Z"/><path fill="#70281e" d="M12 12Q20 21 11 21Q6 20 12 12"/>',
+ chain:'<circle cx="5.3" cy="18.7" r="4.6"/><circle cx="18.7" cy="5.3" r="4.6"/><path stroke="currentColor" stroke-width="2.8" fill="none" d="M6 18L18 6M6 15l3 3m6-12 3 3"/>'
+};
+ui.innerHTML='<div class="ember-top">'+crest+'<div class="ember-label"><strong>烬鳃巨鲨</strong><small></small></div>'+
+ '<div class="ember-count"><div class="ember-pips">'+Array(G.required).fill('<b></b>').join('')+'</div><small></small></div>'+
+ '<div class="ember-clock"><time></time><small></small></div>'+
+ '<button id="giant-pause" type="button" aria-label="暂停"><svg viewBox="0 0 24 24"><use href="#i-pause"/></svg></button><i class="ember-timer"></i></div>'+
+ '<div class="ember-thread" hidden></div><div class="ember-call" role="status" aria-live="polite" hidden><small></small><strong></strong></div>'+
+ '<div class="ember-travel"><b></b><span></span></div>'+
+ '<div class="ember-orders"><div class="ember-row"><strong role="status"></strong><span></span></div>'+
+ '<div class="ember-reload" role="progressbar" aria-label="装填进度" aria-valuemin="0" aria-valuemax="100"><i></i></div>'+
+ '<div class="ember-actions"><div class="ember-ammo" role="group" aria-label="选择弹药"></div>'+
+ '<button type="button" id="giant-ram"><svg viewBox="0 0 26 24" aria-hidden="true"><path d="M2 5h6l12 7L8 19H2l9-7zM23 4v16"/></svg>撞击<kbd>R</kbd></button>'+
+ '<button type="button" id="giant-evade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m3-11h9l-3 4 3 4h-9M3 20h8"/></svg><span>避战<small>承受 3 撞</small></span><kbd>B</kbd></button></div></div>'+
+ '<div id="giant-summary" hidden>'+crest+'<h2></h2><p></p><button type="button">再战一次</button></div>';
+document.body.append(ui);
+const $=x=>ui.querySelector(x),summary=$('#giant-summary'),panel=$('.ember-orders'),ram=$('#giant-ram'),pauseButton=$('#giant-pause');
+const ammo=$('.ember-ammo'),bar=$('.ember-reload'),meter=$('.ember-timer'),evade=$('#giant-evade'),tally=$('.ember-count small');
+const bubble=$('.ember-call'),thread=$('.ember-thread'),travel=$('.ember-travel'),heading=$('.ember-top');
+const stageLabel=$('.ember-label small'),time=$('time'),clock=$('.ember-clock small');
+const line=$('.ember-row strong'),capacity=$('.ember-row span'),pips=[...ui.querySelectorAll('.ember-pips b')];
+const write=(node,text)=>{if(node.textContent!==text)node.textContent=text};
+const mark=(key,value)=>{if(ui.dataset[key]!==value)ui.dataset[key]=value};
+function select(key){
+ if(paused())return;
+ const prev=k.ammo;
+ if(giant.selectAmmo(key)&&key!==prev)DeckAudio.command(key);
+}
+function charge(){if(!paused()&&giant.ram())DeckAudio.command('sail100');}
+function withdraw(){if(!paused())giant.evade();}
+pauseButton.onclick=pause;ram.onclick=charge;evade.onclick=withdraw;summary.querySelector('button').onclick=retry;
+const shells=Object.entries(G.rounds).map(([key,r])=>{
+ const b=document.createElement('button');b.type='button';b.dataset.shell=key;
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg><span>'+r.name+'</span><kbd>'+r.key+'</kbd>';
+ b.setAttribute('aria-label',r.name+' '+r.key);b.onclick=()=>select(key);ammo.append(b);return b;
+});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let model=null;
+const lens={aim:new T.Vector3(),direction:new T.Vector3(),span:0,time:0,session:null,w:0,h:0};
+const focus=new T.Vector3(),probe=new T.Vector3(),up=new T.Vector3(),right=new T.Vector3(),back=new T.Vector3();
+function cameraFrame(w,h){
+ if(!k.active){if(model?.base.visible)model.draw();return;}
+ if(!model)model=DeckGiantModel({scene,motion,giant});
+ model.draw();crew.draw();
+ const a=w/h,narrow=a<.95,short=h<=540,ph=k.phase,pr=giant.pct(),r=k.run;
+ const end=['window','charge','impact','sink'].includes(ph),transition=ph==='roll'?ease(pr):end?1:0;
+
+
+ const leg=ph==='evade'?k.chase:null;
+ const orbital=leg?clamp((k.evaded-leg.start)/leg.duration):pr;
+ const jump=ph==='leap'?sin(PI*pr):0;
+ const response=ph==='flinch'||ph==='bite',reaction=response?k.response.phase:null;
+ const rushing=ph==='turn'?ease(pr):ph==='rush'?1:reaction==='rush'?1-ease((pr-.23)/.77):0;
+ let yaw=narrow?1.18:.105;
+ let pitch=.83-jump*.26;
+ if(rushing){
+  yaw=mix(yaw,narrow?1.14:-(k.direction*k.side)*.34,rushing);
+  pitch=mix(pitch,k.side<0?.73:.97,rushing);
+ }
+ if(ph==='dive'||leg)pitch+=.32*sin(PI*orbital)**2;
+ if(leg)yaw+=narrow?0:.16;
+ const close=ph==='charge'?ease(r.approach):ph==='impact'?1:ph==='sink'?1-ease(pr):0;
+ yaw=mix(yaw,narrow?1.1-.28*close:-.83+.28*close,transition);
+ pitch=mix(pitch,.57-.14*close,transition);
+ const age=r?.hit?k.elapsed-r.hit.elapsed:0;
+ const part=ease((age-.085)/1.51),crewShot=ease((age-2.08)/2.03);
+ if(age>0){
+  yaw=mix(yaw,narrow?.91:-.31,part);
+  pitch=mix(pitch,.76,part)+.14*crewShot;
+ }
+ yaw+=k.cameraYaw*.91;
+ back.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
+ right.set(cos(yaw),0,-sin(yaw));up.crossVectors(back,right);
+ const compact=short||w<=550;
+ const margin=(narrow?26:38),padT=short?64:compact?78:110,padB=short?88:compact?127:157;
+ let ax=1e6,bx=-1e6,ay=1e6,by=-1e6;
+ const add=(x,y,z)=>{
+  probe.set(x,y,z);const px=probe.dot(right),py=probe.dot(up);
+  ax=min(ax,px);bx=max(bx,px);ay=min(ay,py);by=max(by,py);
+ };
+ for(const x of [-263,275])for(const z of [-62,62]){add(x,-76,z);add(x,64,z);}
+ add(-166,225,0);add(-31,235,0);add(113,200,0);
+
+
+ const body=giant.rig();
+ for(const [x,y,z] of [[-516,182,0],[-462,-112,0],[-171,221,0],[235,22,0],[-101,42,-214],[-101,42,214],[90,81,66],[90,81,-66]]){
+  const q=G.point(body,x,y,z);
+  add(q.x,max(-100,q.y),q.z);
+ }
+ let span=(1.044+.061*jump)*max((bx-ax)*h/max(126,w-margin*2),(by-ay)*h/max(144,h-padT-padB));
+ const focusX=(ax+bx)/2,focusY=(ay+by)/2+(padB-padT)*span/(2*h);
+ focus.set(310,0,0).addScaledVector(right,focusX).addScaledVector(up,focusY);
+ focus.z-=k.cameraSlip*.58;
+ if(transition>0){
+  const center=DeckTactics.local(s,r);
+  const target=probe.set(310+center.x-mix(152,25,close),mix(21,5,close),-k.side*mix(-47,38,close));
+  const total=narrow?max(1100,806/a):max(749,1356/a);
+  const hero=narrow?max(870,565/a):max(614,1030/a);
+  span=mix(span,mix(total,hero,close),transition);
+  if(r.hit){
+
+
+   target.x=mix(target.x,405,part);target.y=mix(target.y,-32,part);
+   target.z=mix(target.z,-r.flank*149,part);
+   span=mix(span,narrow?max(1090,785/a):max(817,1200/a),part);
+   target.x=mix(target.x,321,crewShot);target.y=mix(target.y,40,crewShot);
+   target.z=mix(target.z,0,crewShot);
+   span=mix(span,narrow?max(663,403/a):max(381,677/a),crewShot);
+  }
+  focus.lerp(target,transition);
+ }
+
+
+ if(lens.session!==k.history||lens.w!==w||lens.h!==h||k.elapsed<lens.time){
+  lens.session=k.history;lens.w=w;lens.h=h;lens.aim.copy(focus);lens.direction.copy(back);lens.span=span;
+ }else{
+  const dt=max(0,k.elapsed-lens.time),t=1-Math.exp(-dt*(ph==='charge'?9:6.2));
+  lens.aim.lerp(focus,t);lens.direction.lerp(back,t).normalize();lens.span=mix(lens.span,span,t);
+ }
+ lens.time=k.elapsed;focus.copy(lens.aim);back.copy(lens.direction);span=lens.span;
+ if(ph==='impact'&&!reduce.matches){
+  const t=k.time,m=9*Math.exp(-5.1*t);focus.x+=m*sin(38*t);focus.y+=m*sin(63*t);
+ }
+ if(k.lastBite&&!reduce.matches){
+  const a=k.elapsed-k.lastBite.at,m=10*Math.exp(-4.7*a);
+  focus.x+=m*sin(45*a);focus.y+=m*sin(36*a);focus.z+=k.lastBite.side*m*sin(33*a);
+ }
+ camera.far=6800;camera.zoom=1;camera.userData.focusDistance=2400;
+ camera.position.copy(back).multiplyScalar(2400).add(focus);camera.lookAt(focus);
+ camera.left=-span*a*.5;camera.right=-camera.left;camera.top=span*.5;camera.bottom=-camera.top;
+ camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+}
+
+
+function shout(w,h){
+ const msg=k.call,point=crew.head();
+ bubble.hidden=thread.hidden=!msg;
+ if(!msg)return;
+ write(bubble.firstElementChild,msg.name||'值更水手');
+ write(bubble.lastElementChild,msg.text);
+ bubble.dataset.speaker=msg.id??'';bubble.dataset.kind=msg.key;
+ const a=point?.project(camera),x=a?(a.x+1)*w/2:w*.5,y=a?(1-a.y)*h/2:h*.64;
+ const bw=bubble.offsetWidth,bh=bubble.offsetHeight;
+ const clamp=(x,l,r)=>max(l,min(r,x));
+ const t=max(heading.offsetTop+heading.offsetHeight,travel.hidden?0:travel.offsetTop+travel.offsetHeight)+9,base=panel.hidden?h-10:panel.offsetTop-9;
+ const drop=(k.phase==='window'||y<t+bh+28)&&y+bh+31<base;
+ const cy=clamp(y+(drop?1:-1)*(h<500?26:61)-(drop?0:bh),t,base-bh);
+ const cx=clamp(x-bw*.5+(x>w*.53?-1:1)*(w>690?68:0),8,w-8-bw);
+ bubble.style.transform='translate('+Math.round(cx)+'px,'+Math.round(cy)+'px)';
+ const dx=clamp(x,cx+14,cx+bw-14)-x,dy=cy+(drop?0:bh)-y;
+ thread.hidden=!point||Math.hypot(dx,dy)<6||x<0||y<0||x>w||y>h;
+ thread.style.width=Math.hypot(dx,dy)+'px';
+ thread.style.transform='translate('+x+'px,'+y+'px) rotate('+Math.atan2(dy,dx)+'rad)';
+}
+const side=f=>f===1?'右舷':'左舷';
+function controls(w,h){
+ if(!k.active&&!k.practice){
+  if(!ui.hidden){ui.hidden=true;delete document.body.dataset.giant;}
+  return;
+ }
+ const ph=k.phase,ended=ph==='lost'||!k.active&&k.result;
+ mark('won',String(k.result==='defeated'));
+ if(ui.hidden)ui.hidden=false;
+ document.body.dataset.giant=ended?'done':ph;
+ mark('phase',ended?'done':ph);
+ summary.hidden=!ended;
+ if(ended){
+  const won=k.result==='defeated';
+  write(summary.querySelector('h2'),won?'击败烬鳃巨鲨':ph==='lost'?'船只沉没':'甩开了巨鲨');
+  write(summary.querySelector('p'),(won?'船首以 '+k.run.hit.speed.toFixed(1)+' 节撞中巨鲨':k.reason)+'。齐射 '+k.volleys.length+' 轮，消耗 '+k.spent+' 发。船体受击 '+k.bites.length+' 次，'+k.hurt+' 人次受伤。');
+  write(summary.querySelector('button'),k.practice?'再战一次':'返回上次出航点');return;
+ }
+ const text={
+  stalk:'船尾出现涌浪',pass:side(k.side)+' · 横撞',leap:'跃起扑咬',turn:'巨鲨回身',rush:side(k.side)+' · 扑咬',tail:side(k.side)+' · 甩尾',flinch:'巨鲨受创',bite:'船舷受损',
+  dive:'绕行回身',roll:'巨鲨失衡',window:'横在船前',charge:'撞角冲锋',impact:'撞角命中',sink:'击败巨鲨',evade:'满帆避战',clear:'甩开巨鲨'
+ };
+ const firing=giant.firing(),evading=k.wasEvading&&ph!=='founder',halt=paused();
+ const wait=evading?max(0,G.escapeSeconds-k.evaded):giant.left();
+ const label={window:'撞击时机'};
+ const wave=k.shock?.first!=null&&k.elapsed-k.shock.first<1.5;
+ const hurt=k.lastBite&&k.elapsed-k.lastBite.at<2.48;
+ const nextHit=evading&&ph==='evade'?k.chase.end-k.evaded:Infinity;
+ const danger=ph==='founder';
+ const critical=k.flooding>=DeckFlood.danger*.66&&!danger;
+ const approach=firing&&k.attack?.result==='closing';
+ const closingTime=approach?k.attack.contact-k.elapsed:wait;
+ const armed=approach&&k.attack?.phase===ph&&!!k.attack.volley;
+ const exposure=approach&&closingTime<1.8;
+ const damage=w<740&&h<=540?'积水 '+Math.round(k.flooding*100)+'% · 伤员 '+(k.patients||0):'积水 '+Math.round(k.flooding*100)+'% / '+Math.round(DeckFlood.danger*100)+'% · 伤员 '+(k.patients||0);
+ mark('warn',String(!halt&&(danger||critical||exposure||hurt||nextHit<1.5||ph==='window'&&wait<3)));
+ mark('evading',String(evading));mark('critical',String(critical));mark('attacking',String(exposure));
+ ui.style.setProperty('--ember-danger',String(approach?clamp((2.15-closingTime)/1.95):hurt?1-clamp((k.elapsed-k.lastBite.at)/1.26):0));
+ write(stageLabel,halt?'已暂停':danger?'船只下沉':wave?'浪头推船 · 回舵':evading?
+  ph==='clear'?'拉开距离':nextHit<1.6?'巨鲨追撞！':'满帆避战':ph==='leap'&&k.time>=G.landing?'砸落海面':text[ph]);
+ write(time,danger?'进水':evading?wait.toFixed(1)+'″':label[ph]?
+  wait.toFixed(1)+'″':s.speed.toFixed(1));
+ write(clock,danger?Math.round(k.flooding*100)+'%':evading?'脱离追击':label[ph]||'航速 · 节');
+ meter.style.transform='scaleX('+(ph==='charge'?k.run.approach:danger?k.flooding:evading?k.evaded/G.escapeSeconds:ph==='window'?1-giant.pct():k.wins/G.required)+')';
+ pauseButton.setAttribute('aria-label',halt?'继续':'暂停');pauseButton.querySelector('use').setAttribute('href',halt?'#i-play':'#i-pause');
+ for(const [i,b] of pips.entries()){
+  b.hidden=evading&&i>=G.collisions.length;
+  b.dataset.state=i<(evading?k.collisions:k.wins)?'lit':'';
+ }
+ write(tally,ph==='sink'?'继续航行':danger?'积水失控':evading?'追撞 '+k.collisions+'/'+G.collisions.length:k.wins>=G.required?(ph==='window'?'可撞击':'已重创'):'击退 '+k.wins+'/'+G.required);
+ ammo.hidden=!firing;bar.hidden=!firing&&!evading;capacity.hidden=!firing&&!evading;
+ ram.hidden=ph!=='window';panel.hidden=['charge','impact','sink','founder'].includes(ph);
+ evade.hidden=!giant.canEvade();evade.parentElement.hidden=evading;
+ const escapeLabel='满帆避战，20 秒内承受三次追撞，会进水并有船员受伤';
+ evade.title=escapeLabel;evade.setAttribute('aria-label',escapeLabel);
+ const tip={
+  stalk:'留意水手喊话，选弹迎击',pass:'横撞 · 燃烧弹',tail:'甩尾 · 链弹',
+  leap:'跃起扑咬 · 实心弹',turn:'张口扑咬 · 实心弹',rush:'扑咬 · 实心弹',bite:'船舷破损',flinch:'击退巨鲨',
+  dive:firing?'留意下一次进攻':'巨鲨失衡，准备撞击',roll:'巨鲨翻身，准备撞击',window:w<360?'趁现在，撞过去！':'趁它侧身，直冲水线！'
+ };
+ const note=k.note&&k.note.until>k.elapsed&&ph!=='window'?k.note:null;
+ const pursuit=ph==='clear'?'三次追撞结束，正在脱离':nextHit<1.6?'巨鲨加速，抓紧！':'满帆航行，撑过三次追撞';
+ const reloadCount=giant.battery().length;
+ const compact=w<720&&h<540;
+ const fresh=k.lastFire&&k.elapsed-k.lastFire.at<.62&&firing;
+ const broadside=side(k.side)+' '+reloadCount+' 门齐射';
+ write(line,halt?'已暂停':hurt&&note?compact&&k.lastBite.name?k.lastBite.name+'受伤':note.text:wave?'浪头推偏船首，舵手回正':evading?pursuit:
+  note?note.text:fresh||armed?broadside:tip[ph]||'');
+ line.dataset.kind=note?.kind||'';
+ if(firing||evading){
+  const r=evading?k.evaded/G.escapeSeconds:clamp(1-k.cooldown/G.reload);
+  bar.firstElementChild.style.transform='scaleX('+r+')';bar.setAttribute('aria-valuenow',Math.round(r*100));
+  bar.setAttribute('aria-label',evading?'避战进度':'整舷装填进度');
+  const countdown=k.cooldown>.001?'装填中':'齐射就绪';
+  write(capacity,evading||compact&&k.bites.length&&hurt?damage:stock()+' 发 · '+reloadCount+' 门'+countdown);
+  for(const b of shells){
+   b.setAttribute('aria-pressed',b.dataset.shell===k.ammo);
+   b.classList.toggle('suggest',!!k.call?.want&&b.dataset.shell===k.call.want&&k.ammo!==k.call.want);
+  }
+ }
+ travel.hidden=(!passage?.state.leg&&!k.bites.length&&!critical)||['charge','impact','sink','founder'].includes(ph);
+ if(!travel.hidden){
+  write(travel.firstElementChild,critical&&!evading?'进水警报':passage?.state.leg?'前往'+(target()?.name||passage.goal().name):'海上演练');
+  write(travel.lastElementChild,(k.bites.length||critical)&&!evading?damage:(passage?.state.leg?Math.round(passage.progress()*100)+'% · ':'')+s.speed.toFixed(1)+' 节 · '+(Math.round(s.heading)%360)+'°');
+ }
+ shout(w,h);
+}
+function tap(){return k.active||!!k.practice;}
+function hotkey(e){
+ if(!k.active&&!k.practice)return false;
+ if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return true;
+ if(e.code==='Enter'&&e.target.closest?.('button'))return true;
+ if(e.code==='Space'&&k.active&&k.phase!=='lost'){e.preventDefault();pause();}
+ if(!paused()&&k.active){
+  if(e.code==='KeyR')charge();
+  if(e.code==='KeyB')withdraw();
+  for(const [key,r] of Object.entries(G.rounds))if(e.code==='Key'+r.key)select(key);
+ }
+ return true;
+}
+return {cameraFrame,controls,hotkey,tap,get model(){return model;}};
+};
+
+;
 window.DeckCinematicArt={"escapeCG":{"title":"黑帆之下","alt":"克拉肯撕断了黑帆船，船长指向晨潮港的灯塔，吉布斯掌舵冲过风浪。","src":"media/965e72ab50a611dda30a.webp","portraitSrc":"media/119d0c5ab1202d791370.webp","portraitMedia":"(max-aspect-ratio: 9/10)"},"giftCG":{"title":"老位置还空着","alt":"在水手酒馆，伊芙把盖着火漆的船籍交还给船长。","src":"media/0e8fdc9870c485b1c9a3.webp"},"transferCG":{"title":"把航程搬上新船","alt":"船长和吉布斯搬起行李箱，准备登上隔壁泊位的旗舰。","src":"media/48fbedb843432a9bf57c.webp"},"nemesisCG":{"title":"Nemesis · 交到你手里","alt":"晨光照亮了泊在港内的三桅旗舰，金色船首像迎向海面。","src":"media/b38f65cdb34b3e781d2c.webp"},"crewCG":{"title":"码头上的老伙伴","alt":"老船员们聚在码头上，砚青上前和船长握手。","src":"media/683294558bc0d36f96f9.webp"},"worldCG":{"title":"灯塔之间的海","alt":"米拉在海图上为船长和吉布斯指出了第一份捕鱼委托的航线。","src":"media/dbb7717372bd9312379a.webp"},"galleyCG":{"title":"厨房失火","alt":"热油从锅里溅出，灶边蹿起火苗，厨师米娅一边拿起锅盖一边呼救。","src":"media/9415e142aa285380ad64.webp"}};
 /* First voyage: progression is driven by completed game actions. */
 
@@ -27102,6 +29189,7 @@ window.DeckPigeon="media/7b06688559e49354666a.mp3";
 window.DeckKrakenFoley="media/58b37590689255accff0.mp3";
 window.DeckNavalFoley="media/ba91b2cba551116a899b.mp3";
 window.DeckCrewCheer="media/8ebc1fb2a46095ee9e22.mp3";
+window.DeckGiantCalls={"src":"media/b9fede697b71cd21b47b.mp3","cues":{"sight":[0,1.85,"Captain! Shark astern!"],"fireball":[2.17,1.39,"Fire shot, Captain!"],"solid":[3.88,1.34,"Round shot, Captain!"],"chain":[5.54,1.38,"Chain shot, Captain!"],"ram":[7.24,1.9,"Captain! Ram it now!"],"pursuit":[9.46,1.83,"Keep sailing! It's still on us!"],"incoming":[11.61,0.82,"Here it comes!"],"clear":[12.75,1.44,"We're clear, Captain!"],"victory":[14.51,1.33,"We got it, Captain!"],"cheer":[16.16,1.7862,"[crew cheers]"],"onward":[18.2662,2.43,"Clear ahead! Full sail!"]}};
 window.DeckCaptainOrders={"src":"media/6f19c489f7d8fd9e19a8.mp3","cues":{"ready":[0.25,1.76,"Battle stations!"],"meeting":[2.35,1.86,"Morning muster! On deck!"],"aboard":[4.55,1.57,"All aboard!"],"anchor":[6.46,1.64,"Drop anchor!"],"weigh":[8.44,1.53,"Weigh anchor!"],"sail0":[10.31,1.49,"Furl the sails!"],"sail50":[12.14,1.33,"Half sail!"],"sail100":[13.81,1.33,"Full sail!"],"standDown":[15.48,1.94,"Stand down!"],"solid":[17.76,1.81,"Load round shot!"],"fireball":[19.91,1.45,"Load fire shot!"],"chain":[21.7,2.01,"Load chain shot!"],"volley":[24.05,2.83,"Broadside! Fire!"],"cover":[27.22,0.9,"Take cover!"],"lightsOn":[28.46,1.41,"Light the lanterns!"],"lightsOff":[30.21,1.18,"Lights out!"],"helm":[31.73,1.48,"I'll take the helm!"],"handover":[33.55,1.35,"Take the wheel!"]}};
 /* Original scene scores, procedural foley and captain's orders. */
 window.DeckAudio=(()=>{
@@ -27129,12 +29217,15 @@ window.DeckAudio=(()=>{
  const navalSources=new Set(),bursts=new Map();
  let cheerBuffer;
  state.cheers=0;
- let navalBuffer,navalBus;
+ let navalBuffer,navalBus,lookoutBank;
+ const lookoutCues=window.DeckGiantCalls?.cues||{};
  state.naval={cannon:0,splash:0,timber:0,musket:0};
  const pending=[];
  Object.assign(state,{calls:0,lastCall:'',speaking:''});
  function warm(){
   if(!ctx||decoding)return;
+  if(window.DeckGiantCalls)fetch(DeckGiantCalls.src).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
+   .then(buffer=>{lookoutBank=buffer;state.lookoutReady=true;pump();}).catch(()=>state.errors.push('giant-lookout'));
   fetch(DeckNavalFoley).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
    .then(buffer=>{navalBuffer=buffer;state.navalReady=true;}).catch(()=>state.errors.push('naval'));
   fetch(DeckCrewCheer).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
@@ -27224,13 +29315,25 @@ window.DeckAudio=(()=>{
   while(pending.length){
    const {key,time}=pending.shift();
    if(ctx.currentTime-time>3.1)continue;
-   const [start,duration]=cues[key],source=ctx.createBufferSource();
-   source.buffer=bank;source.connect(master);
+   const isLookout=key.startsWith('giant-'),call=key.slice(6);
+   if(isLookout&&(!lookoutBank||window.DeckDemo?.giant?.state.call?.audio!==call))continue;
+   const [start,duration]=isLookout?lookoutCues[call]:cues[key],source=ctx.createBufferSource();
+   source.buffer=isLookout?lookoutBank:bank;source.connect(master);
+   if(isLookout)state.lastLookout=call;
    voice=source;
    state.speaking=state.lastCall=key;state.calls++;
    source.onended=()=>{source.disconnect();if(voice===source){voice=null;state.speaking='';pump();}};
    source.start(0,start,duration);return;
   }
+ }
+ function lookout(key){
+  if(!Object.hasOwn(lookoutCues,key)||!enabled||!ctx||document.hidden||window.DeckDemo?.paused)return;
+
+
+  if(state.speaking==='giant-'+key)return;
+  if(['solid','fireball','chain'].includes(key)&&voice)silence();
+  pending.length=0;
+  pending.push({key:'giant-'+key,time:ctx.currentTime});pump();
  }
  function command(key){
   if(!Object.hasOwn(cues,key)||!enabled||!ctx||document.hidden||window.DeckDemo?.paused)return false;
@@ -27250,7 +29353,7 @@ window.DeckAudio=(()=>{
  }
  async function unlock(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;master.connect(ctx.destination);noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(!seaGain){seaGain=ctx.createGain();windGain=ctx.createGain();for(const [gain,hz]of [[seaGain,450],[windGain,1300]]){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value=hz;gain.gain.value=0;source.connect(filter).connect(gain).connect(master);source.start();}}warm();await ctx.resume();ready=true;pump();}
  function effect(kind){if(!ready||!enabled||document.hidden)return;const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=noiseBuffer;filter.type='lowpass';const splash=kind==='splash',anchor=kind==='anchor';filter.frequency.value=splash?1700:anchor?900:3500;const length=splash?.5:anchor?.35:.045;gain.gain.setValueAtTime(splash?.18:anchor?.13:.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+length);source.connect(filter).connect(gain).connect(master);source.start(now);source.stop(now+length);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};state.effects++;}
- function choose(d){if(d.fte?.cinematic||d.galley?.phase==='cg')return 'story';if(d.duel?.active||['battle','escape'].includes(d.fte?.state.stage))return 'battle';if(document.querySelector('#chart-panel[open]'))return 'chart';if(d.fishing?.active||d.dive?.active())return 'fishing';if(d.ports.state.docked){const service=d.shore.state.service,node=d.shore.state.actors?.[6]?.node?.replace(/Inside$/,'');return ({crew:'tavern',market:'market',yard:'workshop',board:'commission',story:'lighthouse'})[service||node]||(d.ports.state.docked==='b'?'ironharbor':'harbor');}if(d.sailing.roughness>.65)return 'storm';return 'voyage';}
+ function choose(d){if(d.fte?.cinematic||d.galley?.phase==='cg')return 'story';if(d.duel?.active||d.giant?.state.active||['battle','escape'].includes(d.fte?.state.stage))return 'battle';if(document.querySelector('#chart-panel[open]'))return 'chart';if(d.fishing?.active||d.dive?.active())return 'fishing';if(d.ports.state.docked){const service=d.shore.state.service,node=d.shore.state.actors?.[6]?.node?.replace(/Inside$/,'');return ({crew:'tavern',market:'market',yard:'workshop',board:'commission',story:'lighthouse'})[service||node]||(d.ports.state.docked==='b'?'ironharbor':'harbor');}if(d.sailing.roughness>.65)return 'storm';return 'voyage';}
 
  function update(d){if(!d)return;const scene=choose(d);state.scene=scene;if(!ready)return;const paused=d.paused||d.dive?.state.paused||document.hidden;
   if(paused||!enabled)silence();
@@ -27262,7 +29365,7 @@ window.DeckAudio=(()=>{
  }
  button.onclick=async()=>{await unlock();enabled=!enabled;if(!enabled)silence();state.enabled=enabled;button.innerHTML=DeckCargoArt.icon(enabled?'hudSound':'hudMute');button.title=enabled?'声音：开启 · 点击静音':'声音：关闭 · 点击开启';button.setAttribute('aria-label',button.title);};
  document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();for(const a of tracks.values())a.pause();}});
- return {update,effect,naval,kraken,coo,cheer,command,silence,state,choose,unlock};
+ return {update,effect,naval,kraken,coo,cheer,command,lookout,silence,state,choose,unlock};
 })();
 
 ;
@@ -31267,14 +33370,26 @@ function lights(parent){
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   Object.assign(shadow.camera,{left:-820,right:820,top:820,bottom:-820,near:80,far:2900});
   shadow.camera.updateProjectionMatrix();shadow.bias=-.00021;shadow.normalBias=.65;
-  let frameKey=null;
+  let frameKey=null,marine=null;
+  const overcast=new T.Color(0x9fcde3),filtered=new T.Color(0xd2e3dd);
   return (s,port,buildings)=>{
     DeckPersonShadow.sunlight(sun,s);
 
+    if(marine){
+      sky.color.copy(marine.sky);sky.intensity=marine.fill;
+      sun.color.copy(marine.sun);sun.intensity=marine.key;rim.intensity=marine.rim;
+      if(port||!s.giantWeather)marine=null;
+    }
     if(!port){
       if(frameKey!==null){
         renderer.shadowMap.enabled=sun.castShadow=false;sun.position.copy(original);sun.target.position.set(0,0,0);
         sky.color.set(0xfff6ea);sun.color.set(0xffedc9);frameKey=null;
+      }
+      const shade=s.giantWeather?.shade||0;
+      if(shade>0){
+       marine??={sky:sky.color.clone(),fill:sky.intensity,sun:sun.color.clone(),key:sun.intensity,rim:rim.intensity};
+       sky.intensity=marine.fill*(1-.13*shade);sun.intensity=marine.key*(1-.43*shade);
+       sky.color.lerp(overcast,shade*.63);sun.color.lerp(filtered,shade*.6);rim.intensity=marine.rim*(1+.14*shade);
       }
       return;
     }
@@ -31392,7 +33507,7 @@ function manifest(group){
 $('other-watch').onclick=()=>manifest(1-watch);
 $('aboard').textContent=sim.crew.filter(c=>!c.ashore).length+' 人';
 manifest(0);
-let kraken,krakenView;
+let kraken,krakenView,giant,giantView;
 let w,h,viewportChanged=false,clock=0,selected=captain.id,mode='ship',follow=false,paused=false,cardCamera=null;
 let cameraRevision=0;
 let inspectingGalley=false;
@@ -31855,7 +33970,7 @@ function fixedShot(){
  return shoreView.shot==='board'||['transfer','welcome','cruise','sail','pull','battle','escape'].includes(motion.state.fteStage)&&fte.active();
 }
 function panKeys(dt){
- if(!keys.size||fixedShot()||kraken.active()||cardCamera||dive.active()||living.fishing.stats.active||document.querySelector('dialog[open]'))return;
+ if(!keys.size||fixedShot()||giant.active()||kraken.active()||cardCamera||dive.active()||living.fishing.stats.active||document.querySelector('dialog[open]'))return;
  const x=+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=+keys.has('ArrowDown')-keys.has('ArrowUp');
  if(!(x||y))return;
  const step=min(.08,dt)*clamp(min(w,h)*.68,230,680)/Math.hypot(x,y);
@@ -31904,7 +34019,42 @@ function simulate(step){
       talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);fte.update(step);return;
     }
     fte?.update(step);
-    if(!practice&&!kraken.active())kraken.natural(krakenAvailable(),journal.passage);
+    if(!giant.active()&&s.giantWeather)DeckGiant.weather(s,step);
+    if(!practice&&!kraken.active()&&!giant.active())kraken.natural(krakenAvailable(),journal.passage);
+    if((!preview||giantPassage)&&!giant.active()&&!kraken.active())giant.natural(giantAvailable(),journal.passage,orders.state.ammo);
+    if(giant.active()){
+      if(giant.state.phase==='lost')return;
+      clock+=step;living.routine.advanceDescents(step);sim.update(step);
+      if(voyage.state.autoWeather&&!giant.state.practice){
+       s.environment=DeckWorld.environment(s.north,s.east,s.time);
+       if(s.returnWind)s.environment.source=(s.environment.source+180)%360;
+      }
+      wind.update(step,s,false);
+      ships.update(step);giant.update(step);giantCrew.update();
+      if(!giant.state.run||giant.state.run.hit){
+       channel.separate(s);
+       if(s.heading!==steering.heading){steering.heading=s.heading;steering.rate=s.turnRate=0;}
+      }
+      current.update(s);damage.update(step);flooding.update(step,s);
+      giant.state.flooding=flood.total;giant.state.flow=flood.rate;giant.state.patients=tasks.filter(t=>t.injured).length;
+      if(flood.sinking){
+       giant.overwhelm();giantCrew.reset();
+       if(flood.sunk)giant.sunk();
+       return;
+      }
+      rescue.update(step,modules,flood,damage,wind);orders.update(step);
+      return;
+    }
+    if(giant.state.practice&&giant.state.result){
+
+
+      if(giant.state.result==='defeated'){
+       clock+=step;sim.update(step);wind.update(step,s,false);
+       motion.update(step,damage.state.speedFactor*(1-flood.total)*systems.drive,wind.state);
+       channel.separate(s);current.update(s);
+      }
+      return;
+    }
     if(kraken.active()){
       kraken.update(step);krakenCrew.update(step);krakenView.sea();
       if(['lift','tear','lost'].includes(kraken.state.phase))return;
@@ -31995,22 +34145,22 @@ function blockingDialog(){
   return document.querySelector('dialog[open]:not(#routine-panel,#life-panel,#ship-panel,#catch-book,#chart-panel,#journal-panel,#morning-dialogue)');
 }
 function frame(dt,snap=false){
-  if(flood.sunk&&checkpoint?.available&&!kraken.active()){recoverDeparture();return;}
+  if(flood.sunk&&checkpoint?.available&&!kraken.active()&&!giant.active()){recoverDeparture();return;}
   panKeys(dt);blendDeck();
   cutter.restore();
   fte?.update(0);
   if(dive.preparing&&!paused)clock+=dt;
-  const step=paused||DeckLoading.opening||blockingDialog()?0:dt*(dive.active()||kraken.active()||fte.active()?1:battle.speed);
+  const step=paused||DeckLoading.opening||blockingDialog()?0:dt*(dive.active()||giant.active()||kraken.active()||fte.active()?1:battle.speed);
   const s=motion.state;
 
   if(step===0&&!paused&&s.docked&&dt>0)motion.update(dt,0,wind.state);
-  const ticks=Math.ceil(step/(combat.active||kraken.active()?1/30:.13));
+  const ticks=Math.ceil(step/(combat.active||kraken.active()||giant.active()?1/30:.13));
   for(let i=0;i<ticks;i++)advance(step/ticks);
   if(dive.state.phase==='swim'){dive.draw();return;}
   krakenView.sea();
   battle.sync(mode);
   flooding.syncSurface(s);
-  const pose=flooding.pose(s);
+  const pose=giant.shipPose(flooding.pose(s));
 
 
   world.root.rotation.set(pose.roll,0,pose.pitch);
@@ -32038,7 +34188,7 @@ function frame(dt,snap=false){
   });
   sea(s,mode!=='ship'&&!flood.sinking,hiddenHull?1:flood.sink,yaw,combat,duel.history,duel.all);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
-  dolphins.draw(s,mode==='ship'&&!s.docked&&(!s.fteOcean||['intro','helm','handover'].includes(s.fteStage))&&!s.anchored&&!combat.active&&!kraken.active()&&!flood.sinking&&!living.fishing.stats.active);
+  dolphins.draw(s,mode==='ship'&&!s.docked&&(!s.fteOcean||['intro','helm','handover'].includes(s.fteStage))&&!s.anchored&&!combat.active&&!kraken.active()&&!giant.active()&&!flood.sinking&&!living.fishing.stats.active);
   cameraFrame(dt,snap||encounterLesson.holding()||viewportChanged&&!!blockingDialog());
   viewportChanged=false;
   fx.draw(step,modules,flood,s,mode);
@@ -32081,9 +34231,11 @@ function frame(dt,snap=false){
   bridge.draw(step);
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   krakenView.cameraFrame(w,h);
-  const cameraOwner=kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
-  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
+  giantView.cameraFrame(w,h);
+  const cameraOwner=giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
+  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
   camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
+  giantView.controls(w,h);
   diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
   drawWrecks(duel.history,s,mode,camera);
@@ -32125,6 +34277,7 @@ function hit(x,y){
   return hits.sort((a,b)=>abs(a.z)-abs(b.z))[0];
 }
 function tap(x,y,resident){
+  if(giantView?.tap(x,y))return;
   if(fte.automatic())return;
   if(krakenView?.tap(x,y)||['approach','landing'].includes(motion.state.fteStage))return;
   if(ports.state.docked){shoreView.tap(x,y,resident);return;}if(motion.state.fteOcean)return;
@@ -32295,8 +34448,8 @@ const interactions=DeckInteractions({stations,
   }else flash('当前紧急任务中，暂不能休息或站岗');
  }});
 const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)],
- framing:()=>({world,cutter:motion.state.shipId==='cutter2',
-   cruise:mode==='ship'&&!ports.state.docked&&!motion.state.fteOcean&&!combat.active&&!kraken.active()&&!follow&&!living.fishing.shot})});
+ framing:()=>({world,sailors,mode,time:motion.state.time,cutter:motion.state.shipId==='cutter2',
+   cruise:mode==='ship'&&!ports.state.docked&&!motion.state.fteOcean&&!combat.active&&!giant.active()&&!kraken.active()&&!follow&&!living.fishing.shot})});
 function stationDraw(){interactions.draw()}
 
 const orderAimPoint=new T.Vector3();
@@ -32350,7 +34503,7 @@ $('release').onclick=()=>{};
 $('pause').onclick=setPause;$('follow').onclick=setFollow;
 $('plus').onclick=()=>magnify(1.25);$('minus').onclick=()=>magnify(.8);$('fit').onclick=reset;
 $('help').onclick=()=>{keys.clear();manual.showModal()};
-stage.addEventListener('wheel',e=>{e.preventDefault();if(kraken.active()||fixedShot()||fte.automatic()&&!ports.state.docked)return;magnify(exp(-clamp(e.deltaY,-180,180)*.0018),e.clientX,e.clientY)},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();if(giant.active()||kraken.active()||fixedShot()||fte.automatic()&&!ports.state.docked)return;magnify(exp(-clamp(e.deltaY,-180,180)*.0018),e.clientX,e.clientY)},{passive:false});
 stage.oncontextmenu=e=>e.preventDefault();
 const pointers=new Map();
 
@@ -32379,7 +34532,7 @@ stage.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
   if(Math.hypot(x-p.sx,y-p.sy)>4)p.moved=true;
-  if(!p.moved||kraken.active()||fixedShot()){return}
+  if(!p.moved||kraken.active()||giant.active()||fixedShot()){return}
   if(ports.state.docked){
     p.x=x;p.y=y;
     if(p.touch&&touches().length>=2){const now=pinchState();if(pinch&&now&&pinch.span>0){shoreView.magnify(now.span/pinch.span,now.mx,now.my);shoreView.pan(now.mx-pinch.mx,now.my-pinch.my);}pinch=now;}
@@ -32421,6 +34574,7 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=touches().length>=2?pinchState():null;if(!touches().length)touchLock=false};
 addEventListener('keydown',e=>{
+ if(giantView?.hotkey(e))return;
  if(e.code.startsWith('Arrow')&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.target.closest?.('input,textarea,select,[contenteditable]')&&!document.querySelector('dialog[open]')&&!dive.active()){
   if(!fixedShot()&&!kraken.active()&&!cardCamera&&!living.fishing.stats.active&&(ports.state.docked||!fte.automatic())){
    e.preventDefault();
@@ -32469,6 +34623,8 @@ addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();command.clear()});
 const encounterURL=new URLSearchParams(location.search);
 const practice=encounterURL.has('sandbox')&&encounterURL.has('kraken');
+const giantPractice=!practice&&encounterURL.has('sandbox')&&encounterURL.has('giant');
+const giantPassage=giantPractice&&encounterURL.get('giant')==='voyage';
 const divePreview=!practice&&encounterURL.has('sandbox')&&encounterURL.has('dive');
 const battlePreview=!practice&&!divePreview&&encounterURL.has('sandbox')&&encounterURL.has('encounter');
 const fishPreview=!practice&&!divePreview&&!battlePreview&&encounterURL.has('sandbox')&&encounterURL.has('fishery');
@@ -32519,6 +34675,97 @@ kraken=DeckKraken.create({motion,modules,
 });
 krakenView=DeckKrakenView({scene,camera,world,motion,kraken,paused:()=>paused,pause:setPause,retry:recoverDeparture});
 const krakenCrew=DeckKrakenCrew.create({kraken,krakenView,sim,sailors,tasks,camera,world,motion});
+function giantAvailable(){
+ return !fte.active()&&!galley.active()&&!kraken.active()&&!giant.active()&&!ports.state.docked&&
+  ports.state.phase==='sailing'&&motion.state.shipId!=='cutter2'&&!flood.sinking&&!cardCamera&&!dive.active()&&
+  !living.fishing.stats.active&&!duel.all.some(d=>d.state.active)&&!document.querySelector('dialog[open]')&&life.state.stock.ammo>=DeckGiant.minimumStock;
+}
+
+
+function giantCourse(dt,k){
+ const s=motion.state,r=journal.passage,leg=r.state.leg;
+ let desired=steering.course;
+ if(leg&&k.run?.hit){
+  desired=channel.guide(s,steering,wind.state,journal.course(),false);
+ }else if(leg){
+  const a=r.current(),b=r.goal(),t=r.progress();
+  if(t>.70||DeckWorld.dist(s,b)<2240)k.backtrack=true;
+  if(t<.26&&DeckWorld.dist(s,a)>1600)k.backtrack=false;
+  const point=DeckPassage.point(a,b,k.backtrack?Math.max(.11,t-.19):Math.min(.92,t+.19));
+  const direct=DeckJournal.bearing(s,point);
+  const windFrom=wind.state.world??wind.state.bearing;
+  const tack=Math.abs(((windFrom-direct+540)%360)-180)<55?DeckTactics.bestCourse(windFrom,direct,s.heading):direct;
+  desired=channel.guide(s,steering,wind.state,tack,false);
+ }
+ helm.update(dt,0,s,false,desired);
+ s.heading=steering.heading;s.turnRate=steering.rate;
+}
+giant=DeckGiant.create({motion,modules,stock:()=>life.state.stock.ammo,pose:()=>flooding.pose(motion.state),
+ propulsion:()=>damage.state.speedFactor*(1-flood.total)*systems.drive,steer:giantCourse,
+ onWave(kind,p){
+  if(kind==='land'){DeckAudio.kraken('plunge');DeckAudio.naval('splash',p);}
+  if(kind==='hull')DeckAudio.kraken('surge');
+  if(kind==='strike')DeckAudio.kraken('pierce');
+  if(kind==='push')steering.heading=motion.state.heading;
+ },
+ onCall(msg,k){
+  msg.audio=msg.key;
+  DeckAudio.lookout(msg.audio);
+ },
+ muzzle:g=>{
+  const a=DeckGiant.shipPoint(motion.state,DeckSalvo.muzzle(g.x,g.side,g.deck),giant.shipPose());
+  return {...a,x:a.x+310};
+ },
+ canUse:g=>life.state.stock.ammo>0&&!(g.deck===1&&modules.some(p=>p.side===g.side&&p.x===g.x&&p.band===0&&p.grade===2&&!p.patched)),
+ onFire(g,q){
+  life.change('ammo',-1,'巨鲨齐射');
+  DeckAudio.naval('cannon',{...q.start,y:q.y0});
+ },
+ onHit(h){DeckAudio.naval(['burn','repel','snare'].includes(h.kind)?'timber':'splash',h.point);},
+ onBite(part,hit){
+  damage.hit(part.side,part,2);
+  const pursuit=hit.kind==='pursuit';
+  hit.before=flood.total;
+  hit.ingress=DeckGiant.breach(flooding,part,hit.kind);
+  hit.after=flood.total;
+
+
+  const exposed=sim.crew.filter(c=>c.id!==6&&c.id!==7&&!c.dead&&!c.ashore&&!c.portAway&&!c.shipReserve&&
+   !c.aerialReturn&&!c.lookoutDuty&&tasks[c.id]&&!tasks[c.id].injured&&!tasks[c.id].transport);
+  const range=c=>Math.hypot(c.x-part.x,c.z-part.z,(c.deck-2)*40);
+  const nearest=exposed.sort((a,b)=>range(a)-range(b))[0];
+  if(nearest){
+   hit.casualty=rescue.wound(nearest.id,pursuit?'巨鲨追撞，摔伤待救':hit.kind==='body'?'巨鲨横撞，摔伤待救':hit.kind==='tail'?'巨鲨甩尾，震伤待救':'巨鲨咬破船舷，碎木划伤');
+   if(hit.casualty!=null)hit.name=nearest.name;
+  }
+  journal.record((pursuit?'巨鲨追撞':hit.kind==='body'?'巨鲨横撞':hit.kind==='tail'?'巨鲨甩尾':'巨鲨扑咬')+(part.side<0?'左舷':'右舷')+'，积水 '+Math.round(flood.total*100)+'%'+
+   (hit.name?'，'+hit.name+'受伤':'')+'。','danger');
+  DeckAudio.naval('timber');DeckAudio.naval('splash');
+ },
+ onPhase(stage,k){
+  if(stage==='stalk'){
+   keys.clear();command.clear();pointers.clear();pinch=null;touchLock=false;
+   if(mode!=='ship'||follow)view('ship');
+   command.debug(false);talk.cancel();living.routine.social.finish('发现巨鲨，回到战位');
+   for(const id of [...living.routine.jobs.keys()])living.routine.cancel(id);
+   journal.record('船尾出现高耸的背鳍，烬鳃巨鲨正在逼近。','danger');
+   if(steering.engaged||steering.approaching)helm.release();
+  }
+  if(['pass','rush','tail','charge'].includes(stage))DeckAudio.kraken('surge');
+  if(['dive','evade','roll','sink'].includes(stage))DeckAudio.kraken('dive');
+  if(stage==='roll')steering.rate=steering.rudder=motion.state.turnRate=0;
+  if(stage==='impact'){DeckAudio.naval('timber',k.run.hit);DeckAudio.kraken('plunge');}
+  if(stage==='founder')DeckAudio.kraken('plunge');
+ },
+ onEnd(result,k){
+  const won=result==='defeated';
+  const text=won?'撞角以 '+k.run.hit.speed.toFixed(1)+' 节撞中水线，击败烬鳃巨鲨。':k.reason+'。';
+  journal.record(text+'共齐射 '+k.volleys.length+' 轮，消耗 '+k.spent+' 发，受击 '+k.bites.length+' 次，'+k.hurt+' 人次受伤。',won?'combat':'danger');
+  if(!k.practice)flash(text,!won);
+ }
+});
+const giantCrew=DeckGiantCrew({giant,sim,sailors,tasks});
+giantView=DeckGiantView({scene,camera,motion,giant,crew:giantCrew,passage:journal.passage,target:()=>journal.state.target,stock:()=>life.state.stock.ammo,paused:()=>paused,pause:setPause,retry:recoverDeparture});
 $('spawn-kraken').onclick=()=>{
  const leg=journal.passage.state.leg;
  if(leg?.krakenSeen)return flash('本航段已遭遇过克拉肯。');
@@ -32533,7 +34780,19 @@ function practiceStart(){
  for(const p of sim.crew)p.portAway=false;
  life.state.seconds=12*3600;Object.assign(living.routine.state.meeting,{day:life.state.day,phase:'done'});
  voyage.state.ships.length=0;shore.update(0);
- kraken.start({practice:true,count:number||undefined});
+ if(giantPassage){
+  for(const c of sim.crew)if(c.id!==6&&c.id!==7&&!c.captainOrder&&c.ordered&&!c.path.length&&c.autonomousOrder==null)sim.release(c.id);
+  const r=journal.passage,e=DeckPassage.links.find(v=>v.from.id==='a'&&v.to.feature==='green');
+  const h=DeckJournal.bearing(e.from,e.to);
+  Object.assign(motion.state,DeckPassage.point(e.from,e.to,.17),{heading:h,speed:12});
+  Object.assign(helm.state,{heading:h,course:h,owner:7});
+  journal.select(e.to);
+  if(!r.state.leg)r.commit(e.to);
+
+
+  Object.assign(r.state.leg,{giant:true,spawned:e.enemies});
+ }else if(giantPractice)giant.start({practice:true});
+ else kraken.start({practice:true,count:number||undefined});
 }
 const fte=DeckFTE({rememberChart:()=>!preview&&checkpoint.completeChart(),camera,scene,world,cutter,kraken,sim,helm,motion,orders,ports,ships,shore,portView,life,living,rescue,wind,voyage,journal,duel,talk,view,simulate,
  clearInput(){keys.clear();command.clear()},
@@ -32549,7 +34808,7 @@ const encounterLesson=DeckEncounterLesson({fte,duel,motion,orders,prepare(){
  },remember:()=>!preview&&checkpoint.completeEncounter()});
 
 
-const diveReady=()=>!paused&&!fte.active()&&!galley.active()&&!kraken.active()&&!duel.all.some(q=>q.state.active)&&
+const diveReady=()=>!paused&&!fte.active()&&!galley.active()&&!giant.active()&&!kraken.active()&&!duel.all.some(q=>q.state.active)&&
    !flood.sinking&&!cardCamera&&!living.fishing.stats.active&&!document.querySelector('dialog[open]');
 const fishMission=DeckFishMission({fte,diveReady,motion,life,living,orders,ports,shore,journal,kraken,flood,view,fold,clearInput(){keys.clear();command.clear()}});
 const galley=DeckGalley({fte,motion,ports,damage,monitor,living,orders,kraken,flood,journal,sim,tasks,fold,
@@ -32628,10 +34887,10 @@ function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();co
 $('restart').textContent='返回上次出航点';$('restart').onclick=recoverDeparture;
 if(!preview)checkpoint.restore();
 else if(!DeckSceneLab.scenario){
- if(practice)practiceStart();else previewPassage();
+ if(practice||giantPractice)practiceStart();else previewPassage();
 }
 if(!fte.atSea())DeckLoading.ship(ships.current().id,ships.current().name);
-window.DeckDemo={dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={giant,giantView,giantCrew,dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},cargo:life.cargo,journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
