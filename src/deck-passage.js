@@ -91,10 +91,17 @@ for(const [source,...destinations] of paths){
  }
 }
 const sites=links.flatMap(e=>e.sites);
+// The haunted water occupies the strait, independently of the four
+// stopping marks. The chart and both directions share one commission.
+const haunted=links.find(e=>e.from===feature('bell')&&e.to===feature('palms'));
+const zone={...haunted.sites.find(p=>p.kind==='strait'),id:'skeleton-sea',name:'丧钟海域',kind:'shoal',r:735,count:3};
+haunted.zone=zone;haunted.enemies=zone.count;
 const link=id=>links.find(e=>e.id===id);
 const sources=new Map(links.flatMap(e=>e.sites.map(s=>[s.id,e])));
+sources.set(zone.id,haunted);
 const sourceOf=id=>sources.get(id);
 const marks=new Map(sites.map(s=>[s.id,s]));
+marks.set(zone.id,zone);
 const siteById=id=>marks.get(id);
 function forecast(a,b,time=0){
  const route=[.22,.48,.76].map(t=>{const p=point(a,b,t);return W.environment(p.north,p.east,time+t*W.dist(a,b)/74);});
@@ -147,6 +154,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   const options=available();
   const points=options.map(other);
   for(const e of options){
+   if(e.zone&&!state.leg?.raid)points.push(e.zone);
    for(const p of e.sites){
     const needed=ports.expeditions?.pending(p.id);
     if(e===links[0]&&ports.contracts().length&&!needed)continue;
@@ -179,7 +187,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   }
  }
  function commit(p){
-  const e=available().find(e=>other(e).id===p.id||e.sites.some(q=>q.id===p.id));
+  const e=available().find(e=>other(e).id===p.id||e.zone===p||e.sites.some(q=>q.id===p.id));
   if(!e)return false;
   if(e!==active()){
    retire();
@@ -248,6 +256,10 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
  function traffic(){
   const e=active(),leg=state.leg;
   if(!voyage?.ambush||e===links[0]&&ports.contracts().length||leg.spawned>=e.enemies)return;
+  if(e.zone){
+   if(voyage.reserve?.(leg,e.zone))leg.spawned=e.enemies;
+   return;
+  }
   const t=(leg.spawned+.98)/(e.enemies+1);
   // Place sentries ahead of the bow, with one additional reserve slot
   // for the next group. The chart never receives these coordinates.
@@ -270,16 +282,26 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    if(nearest)commit(nearest.to);
   }
   constrain(a,clamp(dt,0,.25));
-  if(!state.leg||ports.state.phase!=='sailing')return;
+  if(ports.state.phase!=='sailing')return;
+  if(!state.leg){voyage?.watch?.(dt);return;}
   const leg=state.leg,e=active();
   if(committed())leg.locked=true;
   if(leg.locked){
    life?.provisions?.issue(leg,progress());
    traffic();
   }
+  voyage?.watch?.(dt,leg,e.zone);
+  // A marked sea is entered at speed. Once inside, don't steer back to
+  // its centre after the battle. Keep an island destination intact.
+  if(leg.raid&&journal.state.target?.id===e.zone.id){
+   journal.state.target=null;
+   journal.state.status='已驶入'+e.zone.name;
+   journal.state.arrivals=(journal.state.arrivals||0)+1;
+  }
   for(const p of e.sites)if(p.kind==='strait'&&!leg.seen.includes(p.id)&&
      (W.dist(a,p)<=p.r||progress()>=along(p,current(),goal()))){
-   leg.seen.push(p.id);record('通过'+p.name+' · 继续驶向'+goal().name);
+   leg.seen.push(p.id);
+   record(e.zone?'丧钟海域 · 留意水下暗影':'通过'+p.name+' · 继续驶向'+goal().name);
   }
   if(ports.inBattle()||a.speed>=.7||a.vortex)return;
   // Let the pilot finish correcting an overshoot before dropping anchor.
@@ -307,6 +329,6 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
  }
  return {state,current,next,choices,required,pending,contractRoute,restriction,update,west,title,depart,dockable,commit,active,goal,available,progress,siteHere,restore};
 }
-const api={create,stages,nodes,sites,links,link,byId,sourceOf,siteById,divable,point,along,currents,project,world,radius,titles,extent,length,forecast,initial};
+const api={create,stages,nodes,sites,links,link,byId,sourceOf,siteById,divable,point,along,currents,project,world,radius,titles,extent,length,forecast,initial,haunted,zone};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPassage=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -27,7 +27,7 @@ function create(scene,world,tracks){
     o.updateMatrix();mesh.setMatrixAt(index,o.matrix);mesh.setColorAt(index,color.set(c));
   }
   function update(s){tracks.update(s)}
-  const surface=(s,x,z)=>DeckWaves.surface(s,x,z);
+  const surface=(s,x,z)=>typeof DeckSkeletonWater==='undefined'?DeckWaves.surface(s,x,z):DeckSkeletonWater.surface(s,x,z);
   function rollers(s,ship,r,enemy=false,id='player'){
     const water=DeckWaterline.profile(ship,enemy);
     const center=enemy?local(s,ship):{x:0,z:0};
@@ -203,7 +203,7 @@ function create(scene,world,tracks){
     const r=s.speed>0?DeckWaterline.wakePower(s.speed)*max(0,1-sink*3):0;
     if(r>.032)rollers(s,s,r);
     foam(s);stats.foam=n;
-    const traffic=[...(s.trafficWakes||[]),...(d.active&&d.result!=='sunk'?[d.foe]:[])];
+    const traffic=[...(s.trafficWakes||[]),...(d.active&&d.phase!=='rising'&&d.result!=='sunk'?[d.foe]:[])];
     for(const [i,ship] of traffic.entries()){
       const speed=DeckWaterline.wakePower(ship.speed)*(ship.wake??1);
       const id=ship===d.foe?d.worldId||'combat-main':ship.id??'traffic-'+(i+1);

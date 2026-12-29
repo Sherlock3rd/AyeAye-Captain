@@ -4,15 +4,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const url=new URL(process.env.GAME_URL||require('node:url').pathToFileURL(path.resolve('decks.html')));
 fs.mkdirSync('artifacts',{recursive:true});
 const errors=[],tested=[];
-const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','shark','breath','ladder','strait','encounter','ram','board','battle','kraken','current'];
+const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','shark','breath','ladder','strait','encounter','ram','board','battle','skeleton','shoal','kraken','current'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:900}});
+ // Each click may load the entire offline document into a fresh iframe.
+ // On software WebGL this can outlive the default navigation deadline.
+ page.setDefaultTimeout(120000);
  const shot=name=>page.screenshot({path:'artifacts/v053-lab-'+name+'.png'});
  const tap=sel=>page.locator(sel).click();
  const load=async(frame=page)=>{
-  await frame.waitForFunction(()=>window.DeckDemo,null,{timeout:60000});
-  await frame.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
+  await frame.waitForFunction(()=>window.DeckDemo);
+  await frame.locator('#game-loading').waitFor({state:'hidden'});
  };
  async function lab(){
   await page.keyboard.press('b');await tap('#scene-debug-open');
@@ -37,7 +40,6 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
  };
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text().slice(0,120));});
- page.setDefaultTimeout(10000);
  try{
   url.search='seed=171';await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await load();
   await lab();const original=await status();await tap('[data-scene=office]');await frameLoaded();
@@ -131,8 +133,8 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
      seen:r.state.leg?.seen,threat:s.sharks?.[0]?.mode,emergency:s.emergency};
    });
    const start=await read();
-   assert.equal(start.stage,key==='delivery'?'island-16':origin,JSON.stringify(start));
-   if(!['office','chart','delivery','outfitter'].includes(key))assert.equal(start.route,link,key+' flight');
+   assert.equal(start.stage,key==='delivery'?'island-16':key==='shoal'?'island-13':origin,JSON.stringify(start));
+   if(!['office','chart','delivery','outfitter'].includes(key))assert.equal(start.route,key==='shoal'?'island-13>island-2':link,key+' flight');
    if(key==='office'){
     assert.equal(await f.locator('[data-accept-site]').count(),4);
     await f.locator('[data-accept-site]').first().click();assert.equal((await read()).jobs,1);
@@ -180,6 +182,15 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
    }else if(key==='encounter'){
     await step(8);assert.ok(await f.locator('#encounter-coach').isVisible());await f.locator('[data-order=engage]').click();
     await step(3);assert.equal((await read()).tactic,'engage');
+   }else if(key==='skeleton'){
+    assert.ok(start.battle);
+    assert.equal(await f.evaluate(()=>DeckDemo.duel.foe.kind),'skeleton');
+    await step(6);assert.equal((await read()).phase,'sailing');
+    assert.ok(!await f.locator('#encounter-coach').isVisible());
+   }else if(key==='shoal'){
+    assert.ok(start.battle);await step(9.5);
+    assert.deepEqual(await f.evaluate(()=>DeckDemo.fleet.map(q=>q.foe.kind+'-'+q.phase)),Array(3).fill('skeleton-sailing'));
+    assert.ok(!await f.locator('#encounter-coach').isVisible());
    }else if(key==='kraken'){
     assert.notEqual(start.kraken,'idle');await step(6);assert.equal(await f.evaluate(()=>DeckDemo.kraken.state.arms.length),6);
    }else if(key==='current'){

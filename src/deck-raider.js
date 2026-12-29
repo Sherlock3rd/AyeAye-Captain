@@ -9,8 +9,8 @@ const brass='#e3a249',black='#211d2a',oak='#8a4530',copper='#ad5438';
 const beam=DeckWaterline.raiderBeam;
 const paintAt=y=>y<=-72?'#602e32':y===-68||y===-24?brass:
   y===-28||y===-52?'#873034':y===-32?'#b43b30':paint[(-y/4|0)%4];
-function brig(parent,blackSails=false,role='patrol'){
-  const planks=paintAt;
+function brig(parent,blackSails=false,role='patrol',bones=false){
+  const style=bones?DeckSkeletonView:null,planks=style?.paint||paintAt;
   const body=group(parent),mast=group(body),yards=[],flags=[],panels=[];
   const posts={main:group(mast),fore:group(mast)},stubs={};
   const tiller=group(body);
@@ -21,7 +21,8 @@ function brig(parent,blackSails=false,role='patrol'){
     for(const h of [-76,-55])p(-7,0,h,22,7,3,brass);
   });
   const post=x=>x<0?'main':'fore';
-  const hull=batch(body,p=>{
+  const hull=batch(body,put=>{
+    const p=style?style.timber(put):put;
     // In battle the keel and fittings stay fixed while the two sides
     // above the keel can be breached and patched independently.
     for(let y=-100;y<(role==='patrol'?-20:-80);y+=4){
@@ -137,7 +138,8 @@ function brig(parent,blackSails=false,role='patrol'){
       p(0,0,4,2,half*2+10,1,brass);
       for(let z=-half;z<=half;z+=14)p(0,z,0,5.5,1.8,5.4,'#e4b56e');
     });
-    panels.push(DeckSailcloth.create(yard,{width:half*2,height,style:blackSails?'black':'scarlet',stamp:logo?'chevron':'',seed:x*.03}));
+    const stamp=bones?(logo?'skull':x>0?'fore':'aft'):logo?'chevron':'';
+    panels.push(DeckSailcloth.create(yard,{width:half*2,height,style:bones?'drowned':blackSails?'black':'scarlet',stamp,seed:x*.03}));
   }
   for(const [x,h,b] of [[-41,160,70],[72,129,55]]){
     const id=post(x);
@@ -151,11 +153,11 @@ function brig(parent,blackSails=false,role='patrol'){
       p(x,0,h-53,17,17,4,black);p(x,0,h-49,19,19,2,brass);
       for(let y=0;y<h;y+=27)p(x,0,y,7,7,3,black);
     });
-    canvas(x,h-62,b,67,false,x<0);
+    canvas(x,h-62,b,bones&&x>0?48:67,false,x<0);
     canvas(x,h-17,b*.72,38,true,false);
     for(const m of [-1,1]){
-      for(let i=-2;i<3;i++)rope(x+i*11,-12,m*36,x,h-51,0);
-      for(let j=0;j<11;j++){
+      for(let i=-2;i<3;i++)if(!bones||abs(i)===2)rope(x+i*11,-12,m*36,x,h-51,0);
+      for(let j=0;j<(bones?6:11);j++){
         const a=j/12;
         rope(x-22*(1-a),-12+(h-39)*a,m*36*(1-a),x+22*(1-a),-12+(h-39)*a,m*36*(1-a));
       }
@@ -163,12 +165,14 @@ function brig(parent,blackSails=false,role='patrol'){
     }
     const pennant=group(posts[id]);pennant.position.set(x,h-5,0);flags.push(pennant);
     batch(pennant,p=>{
+      if(bones)return style.pennant(p);
       for(let i=0;i<10;i++)p(-i*4-2,sin(i*.6)*2,-5,4,2,12-i*.9,i===1?brass:'#ec3041');
     });
   }
   rope(-153,10,0,-41,158,0);rope(-41,158,0,72,126,0);rope(72,126,0,218,25,0);
   rope(-41,104,0,72,76,0);rope(72,84,0,206,18,0);
   batch(posts.fore,p=>{
+    if(bones)return style.jib(p);
     for(let i=0;i<26;i++){
       const t=i/26;
       p(103+94*t,0,3,4,3,92*(1-t),blackSails?(i%4?'#263444':'#415359'):i===0?'#6c1930':i%4?'#a72735':'#c73139');
@@ -190,7 +194,7 @@ function brig(parent,blackSails=false,role='patrol'){
   const shipAnchor=group(body);shipAnchor.name='Single enemy anchor';
   batch(shipAnchor,p=>{p.line([132,48,-13],[132,48,-48],2,black);p.line([123,48,-40],[132,48,-48],3,black);p.line([141,48,-40],[132,48,-48],3,black);p(132,48,-21,17,3,3,oak);});
   const cabinLight=new T.PointLight(0xffce91,0,160,2);cabinLight.position.set(-124,4,0);const enemyLamps=new T.Group();body.add(enemyLamps);
-  const lampMat=new T.MeshBasicMaterial({color:'#ffcb78'});
+  const lampMat=new T.MeshBasicMaterial({color:bones?'#79ecc9':'#ffcb78'});
   for(const x of [-124,100])for(const z of [-30,30]){const lantern=new T.Mesh(new T.BoxGeometry(4,7,4),lampMat);lantern.position.set(x,-3,z);enemyLamps.add(lantern);const pool=new T.Mesh(new T.PlaneGeometry(32,18),new T.MeshBasicMaterial({color:'#ffbc63',transparent:true,opacity:.18,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(x,-17,z*.7);enemyLamps.add(pool);}
   cabinLight.userData.lamps=enemyLamps;
   const originals=Array.from({length:hull.count},(_,i)=>{const m=new T.Matrix4();hull.getMatrixAt(i,m);return m});
@@ -236,9 +240,12 @@ function brig(parent,blackSails=false,role='patrol'){
     for(const i of [index,tube])hull.setMatrixAt(i,new T.Matrix4().multiplyMatrices(swivel,originals[i]));
     hull.instanceMatrix.needsUpdate=true;
   }
+  const lights=style?.fittings(body,posts)||[];
+  if(role==='wreck')for(const lamp of lights)lamp.visible=false;
   const floor=x=>x<-100?8:x<-82?-18+26*(-82-x)/18:-18;
   const people=Array.from({length:role==='wreck'?0:8},(_,i)=>{
-    const m=DeckPerson(body,[4,1,13,2,8,11,14,5][i]);
+    const m=bones?DeckPerson(body,i,style.sailor):DeckPerson(body,[4,1,13,2,8,11,14,5][i]);
+    if(bones)m.root.name='Skeleton mariner '+i;
     m.sword=group(m.parts.armR);
     batch(m.sword,p=>{p(0,3,-5,2,10,2,'#705135');p(0,11,-5,2,12,1,'#d2d5c6');});
     m.gun=group(m.root);m.gun.name='Enemy musket';
@@ -308,7 +315,7 @@ function brig(parent,blackSails=false,role='patrol'){
       if(!a?.injured&&a?.flinch)m.root.rotation.x-=.38*a.flinch/.55;
     }
   }
-  return {body,mast,flags,yards,panels,posts,stubs,cross,tiller,falls,hull,originals,barrels,muzzle,train,cabinLight,shipAnchor,door,people,crewDraw,floor,planks};
+  return {body,mast,flags,yards,panels,posts,stubs,cross,tiller,falls,hull,originals,barrels,muzzle,train,cabinLight,shipAnchor,door,people,crewDraw,floor,lights,bones,planks,ribs:style?.ribs};
 }
 function place(anchor,boat,f,s,pose,shock=0){
   const p=local(s,f),roll=pose.roll+shock,{pitch,heave}=pose;
@@ -356,10 +363,10 @@ function seabed(anchor){
 // Combat slots can be reused without erasing a ship from the ocean.
 // Reuse uncrewed brigs for the wrecks inside the camera frustum.
 function wrecks(scene){
-  const pool=[],frustum=new T.Frustum(),matrix=new T.Matrix4();
+  const pools=[[],[]],frustum=new T.Frustum(),matrix=new T.Matrix4();
   const bounds=new T.Sphere(new T.Vector3(),310);
   return function draw(history,s,mode,camera){
-    let used=0;
+    const used=[0,0];
     if(mode==='ship'&&history.length){
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       for(const record of history){
@@ -367,9 +374,9 @@ function wrecks(scene){
         const p=local(s,f);
         bounds.center.set(310+p.x,-230,p.z);
         if(!frustum.intersectsSphere(bounds))continue;
-        const slot=used++;
+        const bones=f.kind==='skeleton',index=Number(bones),pool=pools[index],slot=used[index]++;
         if(!pool[slot]){
-          const anchor=group(scene),boat=brig(anchor,false,'wreck');
+          const anchor=group(scene),boat=brig(anchor,false,'wreck',bones);
           anchor.name='Enemy wreck';boat.cabinLight.userData.lamps.visible=false;seabed(anchor);
           pool.push({anchor,boat});
         }
@@ -391,11 +398,12 @@ function wrecks(scene){
         rig(boat,s,f,1,f.broken);
       }
     }
-    for(let i=used;i<pool.length;i++)pool[i].anchor.visible=false;
+    pools.forEach((pool,k)=>{for(let i=used[k];i<pool.length;i++)pool[i].anchor.visible=false;});
   };
 }
 function create(scene,world,sailors){
-  const anchor=group(scene),boat=brig(anchor,false,'combat');
+  const anchor=group(scene),standard=brig(anchor,false,'combat');
+  let boat=standard,skeleton=null;
   anchor.name='赤隼号';anchor.visible=false;
   const ordnance=DeckSalvo.effects(scene,'Duel cannonballs');
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),2500);
@@ -552,6 +560,11 @@ function create(scene,world,sailors){
     if(!anchor.visible)return;
     const f=d.foe,t=s.time;
     const dt=Math.max(0,Math.min(.13,t-lastTime));lastTime=t;
+    if(boat.bones!==(f.kind==='skeleton')){
+      boat.body.visible=false;
+      boat=f.kind==='skeleton'?(skeleton??=brig(anchor,false,'combat',true)):standard;
+      boat.body.visible=true;
+    }
     if(lastFoe!==f){lastFoe=f;Object.assign(rudderPhysics,DeckPhysics.create());for(const fall of Object.values(boat.falls))Object.assign(fall.body,DeckPhysics.create())}
     anchor.name=f.name||'赤隼号';
     DeckRaiderDamage.belt(boat,f.modules,f.hull.revision,boat.planks);
@@ -586,6 +599,10 @@ function create(scene,world,sailors){
         const age=scar.age,p=b.set(scar.x+sin(j*7)*age*12,Math.max(-72,scar.y+age*16-age*age*30),scar.z+cos(j*7)*age*18).applyMatrix4(boat.body.matrixWorld);
         box(p.x,p.y,p.z,8,3,3,j%2?0x9b613d:0xe4b27a,age+j,age*.8,j);
       }
+    }
+    if(boat.bones){
+      for(const lamp of boat.lights)lamp.visible=sink<.6;
+      DeckSkeletonView.surge(boat,f,s,d.elapsed,box,bar);
     }
     DeckRaiderDamage.flood(boat,f,s,box,bar);
     if(sink>.28&&sink<1){

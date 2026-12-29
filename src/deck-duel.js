@@ -10,6 +10,7 @@ const Gunnery=root.DeckGunnery||(typeof require==='function'&&require('./deck-gu
 const Systems=root.DeckSystems||(typeof require==='function'&&require('./deck-systems.js'));
 const EnemyHull=root.DeckEnemyHull||(typeof require==='function'&&require('./deck-enemy-hull.js'));
 const EnemyCrew=root.DeckEnemyCrew||(typeof require==='function'&&require('./deck-enemy-crew.js'));
+const Skeleton=root.DeckSkeleton||(typeof require==='function'&&require('./deck-skeleton.js'));
 const {delta}=root.DeckWind||(typeof require==='function'&&require('./deck-wind.js'));
 const {max,min,abs,hypot,exp,sin,cos,PI}=Math;
 const {offset,local,relative,norm,clamp,rad,knot,metre}=T;
@@ -56,7 +57,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function measure(){Object.assign(d,relative(s,d.foe))}
   const allDead=()=>crew.length>0&&crew.every(c=>c.dead===true||rescue.state.tasks[c.id]?.dead===true);
-  function start(preset='duel',name='赤隼号'){
+  function start(preset='duel',name=preset==='skeleton'?Skeleton.name:'赤隼号',entry){
     if(flood.sunk||allDead())return false;
     reset();
     const practice=preset==='practice',close=preset==='near',far=preset==='far';
@@ -64,15 +65,19 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     random=Gunnery.source(d.seed);
     rifleRoll=Gunnery.source(d.seed^0x16a9);
     enemyParts=Systems.create(true,undefined,(key,delta)=>d.foe.hull.spend(key,delta));
-    const pos=offset(s,metre*(close?2:far?73:19),metre*(close?-14:far?87:-55));
-    const f={...pos,name,heading:s.heading,course:s.heading,rate:0,speed:min(s.speed,10.5)*(close?.9:.83),
+    const rising=preset==='skeleton';
+    const pos=entry||(rising?Skeleton.lane(s):offset(s,metre*(close?2:far?73:19),metre*(close?-14:far?87:-55)));
+    const f={north:pos.north,east:pos.east,name,heading:pos.heading??s.heading,course:pos.heading??s.heading,
+      rate:0,speed:pos.speed??min(s.speed,10.5)*(close?.9:.83),
       sink:0,sunk:false,rig:100,intent:practice?'练习靶船':'列舷',reload:close?11:13,
       bursts:0,warning:false,flash:0,gear:enemyParts.parts,rudder:100,crew:EnemyCrew.create(),
       medicine:4,treated:0,rifleShots:0,rifleHits:0};
     f.hull=EnemyHull.create(f,s);
-    Object.assign(d,{active:true,phase:'sailing',practice,foe:f,line:s.heading,flank:far?1:-1});
+    if(rising)Skeleton.begin(f);
+    Object.assign(d,{active:true,phase:rising?'rising':'sailing',practice,foe:f,line:f.heading,flank:far?1:-1});
     measure();
-    onSpeak(7,'sighted');event(shotSide(d)+'发现'+f.name+' · '+T.rangeLabel(d.range));
+    if(rising)event(shotSide(d)+'海水在翻涌！');
+    else{onSpeak(7,'sighted');event(shotSide(d)+'发现'+f.name+' · '+T.rangeLabel(d.range));}
     return true;
   }
   const locked=()=>d.active&&['grapple','boarding'].includes(d.phase);
@@ -92,6 +97,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       ['castOff','autoFire','silent'].includes(key);
     if(!d.active)return !special;
     if(ended())return false;
+    if(d.phase==='rising'&&['ram','board','volley'].includes(key))return false;
+    if(key==='board'&&(d.foe.abandoned||d.foe.flood.sinking))return false;
     if(key==='ram')return !locked()&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam>=7&&!d.foe.flood.sinking;
     if(key==='castOff')return locked()||d.tactic==='board';
     if(Object.hasOwn(counters,key))return d.phase==='boarding'&&!d.melee.choice&&!choice&&!o.pending;
@@ -110,6 +117,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function execute(key){
     if(!d.active||ended())return false;
+    if(d.foe.kind==='skeleton'&&(key==='board'||key==='ram')&&!permit(key,o))return false;
     if(Object.hasOwn(counters,key)){
       if(d.phase!=='boarding'||d.melee.choice)return false;
       d.melee.choice=key;choice=null;
@@ -146,7 +154,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     return d.course;
   }
   function canFire(g){
-    return !d.active||(!ended()&&!locked()&&!d.foe.flood.sinking&&d.reload<=0&&
+    return !d.active||(!ended()&&d.phase==='sailing'&&!d.foe.flood.sinking&&d.reload<=0&&
       g.side===d.side&&inRange(d,g.ammo||o.ammo));
   }
   function chance(g){
@@ -196,13 +204,19 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function returnFire(dt){
     const f=d.foe,view=relative(f,s);
-    if(d.practice||f.brokeOff){warning=f.warning=false;return}
+    if(d.practice||f.brokeOff||f.abandoned){warning=f.warning=false;return}
     f.reload=max(0,f.reload-dt);
     if(!firing(view)){
       if(warning){f.reload=max(f.reload,2.6);f.warning=warning=false}
       return;
     }
     if(f.reload<=2.8&&!warning){
+      // Brigs in a pack signal their broadsides in turn. Every ship
+      // still needs the right firing arc, live crew and loaded guns.
+      if(f.squad?.count>1){
+        if(s.time<f.squad.signalAt)return;
+        f.squad.signalAt=s.time+10;
+      }
       f.warning=warning=true;f.reload=max(f.reload,2.45);
       onSpeak(7,'incoming');
     }
@@ -317,6 +331,20 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     m.left=5.5;m.choice=choice=null;
   }
   const enemyDead=()=>d.foe.crew.length>0&&d.foe.crew.every(c=>c.dead===true);
+  function clearDeck(){
+    const f=d.foe;
+    if(f.kind!=='skeleton')return finish('captured');
+    if(f.abandoned)return;
+    f.abandoned=true;f.intent='无人操舵';f.speech=null;f.warning=warning=false;
+    // Release the gangways and send boarders back to their existing guns.
+    // No free ammunition or instant flooding when the last skeleton falls.
+    if(locked()||d.tactic==='board'){
+      orders.cancelQueue();
+      Object.assign(d,{phase:'sailing',grapple:0,lockTime:0,melee:null,tactic:'engage',auto:true,course:null});
+      choice=null;
+    }
+    event('骷髅已肃清，船还浮着！打穿水线或撞沉它。',true);
+  }
   const enemyStrength=()=>d.foe.crew.reduce((n,c)=>n+(c.dead?0:c.hp??100),0)/d.foe.crew.length;
   function hurtEnemy(amount,x=0,exposedOnly=false){
     const targets=d.foe.crew.filter(c=>!c.dead&&(!exposedOnly||c.deck===0)).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
@@ -350,7 +378,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     hurtEnemy(max(0,previousRed-m.red)*d.foe.crew.length);
     m.strike=1.2;event(m.report);
     if(!m.blue){m.blue=35;event('防线后退 · 船员仍存活，继续抵抗');}
-    if(enemyDead())return finish('captured');
+    if(enemyDead())return clearDeck();
     m.round++;nextRound(m);
   }
   function grapple(dt){
@@ -380,7 +408,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function enemyMuskets(dt){
     const f=d.foe;
-    if(d.practice||f.brokeOff||d.phase!=='sailing')return;
+    if(d.practice||f.abandoned||f.brokeOff||d.phase!=='sailing')return;
     const exposed=crew.filter(c=>{
       const t=rescue.state.tasks[c.id];
       return c.id!==6&&c.id!==7&&!c.ashore&&!c.dead&&c.deck===0&&t&&!t.injured&&
@@ -449,10 +477,24 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     f.flash=max(0,f.flash-dt);
     if(ended()){d.after+=dt;measure();return}
     d.elapsed+=dt;d.notice=max(0,d.notice-dt);
-    f.facingSide=relative(f,s).side;
-    if(!f.flood.sinking)EnemyCrew.update(f.crew,f,d,dt,enemyParts);
     if(flood.sunk)return finish('wreck');
     if(allDead())return finish('overrun');
+    if(d.phase==='rising'){
+      const before=f.rise.age;
+      const surfaced=Skeleton.advance(f,d.elapsed);
+      measure();
+      // Once clear of the surface, the same hands walk to their guns.
+      // No crew jobs or gunfire are processed while fully submerged.
+      if(d.elapsed>Skeleton.launch)EnemyCrew.update(f.crew,f,d,min(dt,d.elapsed-Skeleton.launch),enemyParts);
+      if(before<Skeleton.launch&&d.elapsed>=Skeleton.launch){
+        event(shotSide(d)+'骷髅船破水！准备迎战！');
+      }
+      if(!surfaced)return;
+      d.phase='sailing';event('骷髅船列舷，击沉才能获胜');
+      return;
+    }
+    f.facingSide=relative(f,s).side;
+    if(!f.flood.sinking&&!f.abandoned)EnemyCrew.update(f.crew,f,d,dt,enemyParts);
     if(f.flood.sinking){
       // No manoeuvre, grappling or escape during the submergence.
       f.hull.update(dt);measure();fireControl(dt);
@@ -464,7 +506,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       if(!f.fire){
         f.rig=enemyParts.drive*100;f.rudder=enemyParts.steer*100;
       }
-      T.advanceFoe(dt,d,s,w,channel);
+      if(f.abandoned){
+        f.speed*=exp(-dt/2.1);f.rate=0;
+        Object.assign(f,offset(f,knot*f.speed*dt,0));
+      }else T.advanceFoe(dt,d,s,w,channel);
       const ram=d.tactic==='ram'&&d.elapsed-d.lastRam>=7&&T.ramContact(s,f);
       if(ram)strikeRam(ram);
       const impact=T.separate(s,f,s.shipId==='brig8'?135:181,s.shipId==='brig8'?94:103),reef=channel?.separate(f,true);
@@ -490,12 +535,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       if(f.sunk)finish('sunk');
       return;
     }
-    smallArms(dt);if(enemyDead())return finish('captured');
+    if(!f.abandoned){
+      smallArms(dt);
+      if(enemyDead()){clearDeck();if(ended())return;}
+    }
     if(flood.sunk)return finish('wreck');
     if(allDead())return finish('overrun');
     if(d.tactic==='evade'&&d.range>=91)d.escape+=dt;
     else d.escape=0;
-    if(d.escape>=3||d.range>157)finish(d.tactic==='evade'?'escape':'lost');
+    // Don't resolve one escort as lost while the player is actively
+    // fighting her formation. The evade order still clears the fleet.
+    if(d.escape>=3||d.range>157&&!f.squad?.engaged)finish(d.tactic==='evade'?'escape':'lost');
   }
   function setRange(m){if(Number.isFinite(m))d.hold=clamp(m,40,90)}
   const api={state:d,start,reset,execute,plan,permit,launch,canFire,update,locked,standDown,setRange,chance};

@@ -234,21 +234,30 @@ window.DeckAtlas=function({map,journal,ports,motion}){
  function symbol(p,open){
   const origin=at(p),[x,y]=markers.get(p.id)||origin,locked=r.required()?.id===p.id;
   const picked=journal.state.target?.id===p.id||focus?.id===p.id;
-  const passive=p.kind==='strait',color=open||picked?gold:passive?'#91c0c2':'#9ccebf';
+  const passive=p.kind==='strait',haunted=p.kind==='shoal';
+  const color=haunted?'#ffd29a':open||picked?gold:passive?'#91c0c2':'#9ccebf';
   if(p.kind==='hunt'&&!locked)return;
   if(Math.hypot(x-origin[0],y-origin[1])>8){
    line([origin,[x,y]],'#e7c688cf',1.35);circle(...origin,2.5,gold);
   }
   g.save();g.translate(x,y);
-  const signed=jobs.active(p.id),size=open||picked?15:passive?7:5;
+  const signed=jobs.active(p.id),size=open||picked?15:haunted?10:passive?7:5;
   if(!open&&!picked)g.globalAlpha=signed?1:passive?.78:.65;
   g.scale(size/12,size/12);
-  if(!passive){
+  if(haunted){
+   circle(0,0,16,'#441f35',color,1.5);
+   circle(0,0,20,null,'#ec8e5099',1);
+  }else if(!passive){
    line([[-15,0],[0,-15],[15,0],[0,15],[-15,0]],color,1.6,[],'#0c333d');
   }
   g.strokeStyle=color;g.fillStyle=color;g.lineWidth=1.7;
   const draw=d=>g.stroke(new Path2D(d));
-  if(p.kind==='fish'){
+  if(haunted){
+   draw('M-8 6L7 11M8 6L-7 11');
+   g.fill(new Path2D('M-7 -3C-7 -12 7 -12 7 -3Q7 0 4 1V5H-4V1Q-7 0 -7 -3'));
+   for(const x of [-3,3])circle(x,-3,2,'#441f35');
+   line([[-1,1],[0,-1],[1,1]],'#441f35',1.1);
+  }else if(p.kind==='fish'){
    draw('M-4 0Q1 -8 8 0Q1 8 -4 0L-8 -4V4Z');circle(4,-.7,1,color);
   }else if(p.kind==='strait'){
    for(const i of [-7,7]){
@@ -313,7 +322,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
   const local=ports.state.docked?'整备后出航':ports.canDock()?'申请停靠':place?.kind==='fish'&&r.pending()?'下锚钓鱼':stage===8?'群岛航程完成':'选择下一航点';
   const label=focus||target||order||r.required()||r.goal()?(jobs.pending(p.id)?'委托 · ':'')+p.name+' · '+DeckMotion.formatMiles(d):
    (place||r.current()).name+' · '+local;
-  const danger=e?' · 危险 '+e.danger+'/8':'';
+  const danger=p.kind==='shoal'?' · 骷髅船 × 3':e?' · 危险 '+e.danger+'/8':'';
   $('chart-target').textContent=performance.now()<until?warning:label+((focus||target||order||r.required()||r.goal())?danger:'');
   $('chart-weather').textContent=f.weather+' · '+f.wind+' 节';
  }
@@ -329,7 +338,10 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    const color=active?gold:visited?mint:live?'#e4c37b':e.danger>6?'#b59b89a8':'#aac7b7a6';
    track(e,color,active?4.6:visited?4:live?3.4:2.1,visited,live);
   }
-  for(const e of A.links)for(const p of e.sites)symbol(p,options.includes(p));
+  for(const e of A.links)for(const p of e.sites){
+   const mark=e.zone&&p.kind==='strait'?e.zone:p;
+   symbol(mark,options.includes(mark));
+  }
   for(const p of A.nodes)island(p,options.includes(p));
   ship();
  }

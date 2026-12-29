@@ -14,6 +14,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
     track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
+    riseOrigin:{value:Array.from({length:3},()=>new T.Vector4())},
+    riseTime:{value:Array.from({length:3},()=>new T.Vector4(-1,0,0,0))},
     lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
     vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
   };
@@ -26,6 +28,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,
     vertexShader:`
       attribute vec4 spectralGain;
+      attribute vec4 breach;
+      varying vec4 displacement;
       uniform vec4 bands[${DeckWaves.count}];
       uniform float rough,amp;
       uniform vec4 vortex;
@@ -57,6 +61,9 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
           float curl=(r-262.)/51.;
           w.y+=vortex.z*(6.5*exp(-curl*curl)-12.*exp(-r*r/26000.));
         }
+        // The surface itself occludes the keel and the lower spray.
+        w.y+=breach.x;
+        displacement=breach;
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
@@ -66,6 +73,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec4 bays[5];
       uniform vec4 lampSpill[8];
       uniform vec4 track,vortex;
+      uniform vec4 riseOrigin[3],riseTime[3];
+      varying vec4 displacement;
       uniform vec2 lairAxis;
       uniform vec4 submergedArms[8];
       uniform vec4 vessels[12];
@@ -156,6 +165,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         vec3 form=surfaceWaves(offsetFromShip,shift,currents*reach);
         vec2 slope=form.yz*(1.+.42*rough*form.x);
         vec2 refraction=bearing*slope;
+        if(riseTime[0].x>=0.)refraction+=bearing*displacement.yz*.151;
         vec2 rolling=vec2(form.x,dot(refraction,vec2(30.,-23.)));
         vec2 ocean=mix(swell,rolling,reach)+packet;
         // Deep water is calm in the troughs. Curved, shorter crests pass
@@ -278,6 +288,59 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
         float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
         sea=mix(sea,foamTint,foam*wake);
         q=originalQ;
+        // The sun catches the inside lip as the water is pulled down.
+        // Shading, refracted surface grain and foam all follow the actual
+        // height and normal, including the two travelling pressure fronts.
+        if(riseTime[0].x>=0.){
+          float age=riseTime[0].x;
+          float depth=displacement.x;
+          vec2 steep=displacement.yz;
+          float ledge=length(steep);
+          float pressure=smoothstep(.014,.27,ledge+abs(depth)*.041+displacement.w);
+          if(pressure>0.){
+            vec2 grade=bearing*steep;
+            vec3 normal=normalize(vec3(-grade.x,1.,-grade.y));
+            float sun=dot(normal,normalize(vec3(-.46,.69,.58)));
+            float dark=smoothstep(0.,52.,-depth);
+            float crestLight=smoothstep(0.,37.,depth);
+            float slopeMix=smoothstep(.04,.78,ledge);
+            float eye=dot(normal,normalize(vec3(bearing*vec2(viewMatrix[0].z,viewMatrix[2].z),viewMatrix[1].z).xzy));
+            float reflectance=pow(1.-clamp(abs(eye),0.,1.),3.);
+            vec3 wall=mix(vec3(.008,.105,.19),vec3(.052,.61,.64),smoothstep(-.32,.98,sun));
+            wall+=vec3(.084,.22,.21)*reflectance;
+            vec3 waterFace=mix(sea,wall*(.82+.29*rip),.85*slopeMix);
+            waterFace*=vec3(1.-.72*dark,1.-.76*dark,1.-.56*dark);
+            waterFace+=vec3(.045,.18,.15)*crestLight*(.64+.58*sun);
+            // Broken, elongated streaks travel down the inner wall. The
+            // turbulent lip peels away in the direction of wave travel.
+            vec2 flow=grade/(.06+ledge);
+            vec2 drifted=world+flow*(22.*sin(age*2.15)+depth*.64)+currents*19.;
+            float comb=field(R*drifted*.065+vec2(.28,-.31)*t);
+            float textureFoam=.51*comb+.37*rip+.27*field(S*drifted*.146-vec2(t*.67,.05*t));
+            float lace=1.-smoothstep(.012,.103,abs(textureFoam-.64));
+            float breaks=field(R*(world+grade*13.)/vec2(70.,48.)+.31*vec2(-t,t));
+            float crestBand=clamp(displacement.w*(.74+.48*rip+.29*breaks),0.,1.);
+            float white=smoothstep(.77,1.15,textureFoam+.38*crestBand+.29*(breaks-.52));
+            float streams=slopeMix*smoothstep(.54,.9,comb)*(.28+.46*lace);
+            waterFace+=vec3(.01,.12,.14)*slopeMix*(.29+comb);
+            waterFace=mix(waterFace,vec3(.14,.74,.71),.39*crestBand);
+            waterFace=mix(waterFace,vec3(.89,1.,.95),clamp(crestBand*(white+.47*lace)+streams,0.,1.));
+            sea=mix(sea,waterFace,pressure);
+          }
+          for(int k=0;k<3;k++){
+            vec4 point=riseOrigin[k],moment=riseTime[k];
+            if(moment.x<0.||moment.x>=moment.z+.68)continue;
+            vec2 local=mat2(point.z,-point.w,point.w,point.z)*(q-point.xy);
+            local.x-=moment.y*min(moment.x,moment.w);
+            if(abs(local.x)>=249.||abs(local.y)>=130.)continue;
+            local+=vec2(swell.y,swell.x)*5.+vec2(14.,9.)*(rip-.58);
+            float shade=length(vec2((local.x-clamp(local.x,-105.,106.))*.78,local.y));
+            float shadow=smoothstep(.05,.82,moment.x)*(1.-smoothstep(1.18,moment.z+.68,moment.x));
+            sea=mix(sea,abyss*vec3(.085,.19,.36),.80*shadow*(1.-smoothstep(16.,74.,shade)));
+            float glow=(1.-smoothstep(0.,26.,abs(shade-53.)))*smoothstep(.52,1.,rip);
+            sea+=vec3(.01,.30,.25)*shadow*glow;
+          }
+        }
         float transmission=0.;
         for(int vessel=0;vessel<12;vessel++){
          vec4 enemy=vessels[vessel];float foeWake=vesselMotion[vessel].x,foeSpeed=vesselMotion[vessel].y;
@@ -353,6 +416,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   }
   grid.setAttribute('spectralGain',gains);
   const water=new T.Mesh(grid,material);
+  water.name='Ocean surface';
+  const drawBreach=DeckSkeletonWater.create(T,water);
   water.rotation.x=-Math.PI/2;
   water.position.set(310,DeckWaves.mean,0);
   scene.add(water);
@@ -382,7 +447,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       }`
   }));
   streaks.frustumCulled=false;streaks.renderOrder=10;scene.add(streaks);
-  return (state,inspect=false,sink=0,yaw=0,duel,history=[])=>{
+  return (state,inspect=false,sink=0,yaw=0,duel,history=[],fleet)=>{
     u.daylight.value=state.daylight??1;
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
     u.clock.value=state.time;
@@ -433,7 +498,18 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.mirror.value=inspect?0:u.wake.value*(1-.83*state.roughness)*(1-(whirl?.amount||0));
     u.hullScale.value.set(profile.length/356,profile.width/48);
     const traffic=[...(state.trafficWakes||[])];
-    if(duel?.active&&duel.result!=='sunk')traffic.push({...duel.foe,id:duel.worldId||'combat-main'});
+    const times=u.riseTime.value,origins=u.riseOrigin.value;
+    let count=0;
+    if(!inspect)for(const fight of fleet||[duel]){
+      const current=fight?.state||fight,rise=current?.active&&current.foe?.rise;
+      if(!rise||current.elapsed>=DeckSkeletonWater.lifetime||count===3)continue;
+      const a=(rise.heading-state.heading)*DeckTactics.rad,p=DeckTactics.local(state,rise);
+      origins[count].set(310+p.x,p.z,Math.cos(a),Math.sin(a));
+      times[count++].set(current.elapsed,rise.run,DeckSkeleton.launch,DeckSkeleton.land);
+    }
+    for(let i=count;i<times.length;i++)times[i].x=-1;
+    drawBreach(state,origins,times,count);
+    if(duel?.active&&duel.phase!=='rising'&&duel.result!=='sunk')traffic.push({...duel.foe,id:duel.worldId||'combat-main'});
     u.vesselMotion.value.forEach(v=>v.set(0,0));
     function vessel(ship,i,wake,speed){
       const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
@@ -457,7 +533,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       for(const ship of traffic)if(!(ship.sink>0)&&i<12)
         vessel(ship,i++,ship.wake??1,DeckWaterline.wakePower(ship.speed));
     }
-    foamRibbons.draw({...state,trafficWakes:traffic},inspect||sink>.5);
+    const foamSurface=count?(x,z)=>DeckSkeletonWater.surface(state,x,z):null;
+    foamRibbons.draw({...state,trafficWakes:traffic,foamSurface},inspect||sink>.5);
     streaks.visible=state.rain>.025;
     streaks.material.uniforms.rain.value=state.rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);

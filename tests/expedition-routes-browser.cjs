@@ -36,7 +36,12 @@ const errors=[],results=[];
     d.shore.state.port=null;d.shore.update(0);
     if(!from.boat){d.advance(15);d.shore.go('board');d.advance(48);}
     else{for(const c of d.sim.crew)c.portAway=false;d.advance(.2);}
+    // This suite visits the four stationary survey sites. The moving
+    // fleet, its map and its commission run in skeleton-fleet-browser.
     const route=jobs.local().find(q=>q.route===e),stops=[],report={i,back,from:from.id,to:to.id,stops};
+    route.offers=route.offers.filter(q=>q.site.kind!=='shoal');
+    if(route.offers.length!==4)throw Error('Missing survey site on '+e.id);
+    d.voyage.skeletonWait=600;
     const fail=(why,id)=>({...report,why,id,status:j.state.status,phase:ps.phase,target:j.state.target?.id,notice:ps.message,anchor:s.anchored,
       sail:s.sail,speed:s.speed,coords:[Math.round(s.north),Math.round(s.east)],edge:r.state.edge,contact:d.navigation.contacts});
     for(const q of route.offers)if(!jobs.accept(q.id))return fail('commission unavailable',q.id);

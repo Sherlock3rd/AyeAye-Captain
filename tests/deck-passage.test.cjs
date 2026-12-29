@@ -154,7 +154,7 @@ test('danger and finite ambush budgets rise eastwards and do not grow while wait
  const spare=fixture();spare.voyage.state.chance=1;
  spare.move(W.lane(1950,-500),9);spare.voyage.update(600);
  assert.ok(!spare.voyage.state.ships.some(q=>!q.guard));
- assert.deepEqual(counts,[1,1,2,2,3,3,4,4]);
+ assert.deepEqual(counts,[1,1,3,2,3,3,4,4]); // the third crossing is the fixed fleet
 });
 test('each sentry slot can deploy from either end of every channel without spawning inside land or a harbor',()=>{
  for(const e of A.links)for(const back of [false,true]){

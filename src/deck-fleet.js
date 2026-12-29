@@ -13,9 +13,12 @@ window.DeckFleet={create(options){
    let d=all.find(d=>!d.state.active);
    if(!d){if(all.filter(d=>d.state.active).length>=3)return false;d=make();all.push(d)}
    const target=all[active].state,keep=target.active&&!target.result;
-   if(!d.start('duel',ship.name))return false;
-   Object.assign(d.state.foe,{north:ship.north,east:ship.east,heading:ship.heading,course:ship.heading,
-    speed:ship.speed??d.state.foe.speed,name:ship.name,planks:6+2*(ship.danger||1)});
+   if(!d.start(ship.kind==='skeleton'?'skeleton':'duel',ship.name,ship))return false;
+   if(ship.squad)Object.assign(d.state.foe,{squad:ship.squad,ordinal:ship.ordinal});
+   // The patrol divides the passage's repair stores before diving.
+   // Each hull still consumes its own planks, with its own repair team.
+   const stores=6+2*(ship.danger||1);
+   d.state.foe.planks=Math.ceil(stores/(ship.squad?.count||1));
    Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));
    d.state.line=ship.heading;d.state.worldId=ship.id;
    if(!keep)active=all.indexOf(d);
@@ -24,7 +27,13 @@ window.DeckFleet={create(options){
   spawn(){if(all.filter(d=>d.state.active).length>=3)return false;let d=all.find((d,i)=>i!==active&&!d.state.active);if(!d){d=make();all.push(d)}d.start('duel');const i=all.indexOf(d);const pos=DeckTactics.offset(options.motion.state,1000+i*400,(i%2?1:-1)*(1700+i*300));Object.assign(d.state.foe,pos);Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));options.onEvent?.('瞭望员警报：远处又有敌舰正在接近！');return true},
   select(i){if(!all[i]?.state.active||all[i].state.result||all[active].locked()||all[i].locked())return false;all[active].state.auto=false;all[active].state.tactic=null;sharedOrders.cancelQueue();active=i;return true},
   update(dt){
-   const tactic=all[active].state.tactic;
+   const selected=all[active].state,tactic=selected.tactic;
+   const squad=selected.foe?.squad;
+   if(squad?.count>1){
+    squad.target=selected.foe.ordinal;
+    const order=tactic||selected.foe.nextOrder;
+    squad.engaged=!!order&&order!=='evade';
+   }
    // The ship can break contact with the entire group. Only the selected
    // duel ever issues helm commands, boards or fires the player's battery.
    for(const d of all){
@@ -37,19 +46,25 @@ window.DeckFleet={create(options){
      q.tactic=null;q.escape=0;q.escapeCourse=null;
     }
    }
-   const traffic=[options.motion.state,...all.filter(d=>d.state.active&&!d.state.result).map(d=>d.state.foe)];
+   const traffic=[options.motion.state,...all.filter(d=>d.state.active&&!d.state.result&&d.state.phase!=='rising').map(d=>d.state.foe)];
    for(const f of traffic.slice(1))Object.defineProperty(f,'traffic',{value:traffic,writable:true,configurable:true,enumerable:false});
    for(const d of all)if(d.state.active){
     d.update(dt);
     const q=d.state;
+    if(q===selected&&q.foe.squad&&q.foe.flood.sinking&&tactic)q.foe.nextOrder=tactic;
     if(q.result&&!q.recorded){
      const record={seed:q.seed,result:q.result,worldId:q.worldId,elapsed:q.elapsed};
+     const squad=q.foe.squad;
+     if(squad){
+      record.site=squad.site;
+      if(q.result==='sunk')squad.sunk++;
+     }
      if(q.result==='sunk'&&q.foe.hull)record.wreck=q.foe.hull.wreck();
      history.push(record);q.recorded=true;q.endedAt=options.motion.state.time;
     }
    }
    if(all.some(d=>d.state.active)&&all.filter(d=>d.state.active).every(d=>d.state.result)&&all.filter(d=>d.state.active).every(d=>options.motion.state.time-(d.state.endedAt||0)>4)&&!options.flood.sinking)api.continueVoyage();
-   const afloat=all.filter(d=>d.state.active&&!d.state.result&&!d.state.foe.flood.sinking&&!d.locked());
+   const afloat=all.filter(d=>d.state.active&&!d.state.result&&d.state.phase!=='rising'&&!d.state.foe.flood.sinking&&!d.locked());
    for(let pass=0;pass<2;pass++)for(let i=0;i<afloat.length;i++)for(let j=i+1;j<afloat.length;j++){
     const a=afloat[i].state.foe,b=afloat[j].state.foe,hit=DeckTactics.separate(a,b,121,86),now=options.motion.state.time;
     if(hit&&hit.speed>.7&&now-(a.lastImpact??-10)>2&&now-(b.lastImpact??-10)>2){
@@ -62,7 +77,8 @@ window.DeckFleet={create(options){
    for(const d of afloat)Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));
    if(['sunk','captured','lost','escape'].includes(all[active].state.result)){
     const next=all.findIndex(d=>d.state.active&&!d.state.result);
-    if(next>=0){api.select(next);if(['engage','hold','evade'].includes(tactic)&&all[active].state.tactic!==tactic)all[active].execute(tactic)}
+    const order=tactic||selected.foe?.nextOrder;
+    if(next>=0&&api.select(next)&&['engage','hold','evade'].includes(order)&&all[active].state.tactic!==order)all[active].execute(order);
    }
   }
  };

@@ -76,6 +76,9 @@ const report={runs:[],errors:[]};
      }
      d.advance(18);
     }else{
+     // This run measures the helm alone. The evasion run above and
+     // skeleton-fleet-browser cover the two independent encounter clocks.
+     d.voyage.skeletonWait=600;
      leg.spawned=DeckPassage.link(leg.id).enemies;
      d.advance(300);
     }

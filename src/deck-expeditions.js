@@ -4,7 +4,7 @@
 'use strict';
 const A=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
-const labels={wreck:'沉船探险',ruin:'遗迹探险',harvest:'潜水采集',fish:'渔场调查'};
+const labels={wreck:'沉船探险',ruin:'遗迹探险',harvest:'潜水采集',fish:'渔场调查',shoal:'海域探索'};
 // Salvage marks use a cache id from the dive model. A distinct dispatch
 // for each site keeps the local names useful in the log and in the lab.
 const wrecks=[
@@ -112,6 +112,9 @@ for(const [i,e] of A.links.entries()){
   catalogue.set(p.id,{id:p.id,site:p,route:e,label:labels[p.kind],client,title,objective,targets,icon,need,reward,landmark});
  }
 }
+catalogue.set(A.zone.id,{id:A.zone.id,site:A.zone,route:A.haunted,label:labels.shoal,
+ client:'守钟人',title:'三声丧钟',objective:'驶入椰风海峡的丧钟海域，击沉从海底跃出的三艘骷髅船',
+ targets:[],icon:'ammo',need:A.zone.count,reward:260,landmark:null});
 const get=id=>catalogue.get(id);
 function valid(book){
  if(book===undefined)return true; // Older departures predate the survey ledger.
@@ -130,7 +133,7 @@ function create({ports,passage:r,life,motion,journal,access,notify=()=>{}}){
  const target=id=>entry(id)&&reverse(get(id).route,A.byId(entry(id).from));
  function progress(id){
   const q=get(id);if(!q)return 0;
-  if(q.site.kind==='fish')return entry(id)?.caught||0;
+  if(q.site.kind==='fish'||q.site.kind==='shoal')return entry(id)?.caught||0;
   const found=r.state.salvage[id]||[];
   return Math.min(q.need,q.targets.filter(n=>found.includes(n)).length);
  }
@@ -153,7 +156,7 @@ function create({ports,passage:r,life,motion,journal,access,notify=()=>{}}){
  function local(){
   const origin=r.current();
   return r.available().map(e=>({route:e,to:reverse(e,origin),
-   offers:e.sites.map(s=>get(s.id)).filter(Boolean).sort((a,b)=>A.along(a.site,origin,reverse(e,origin))-A.along(b.site,origin,reverse(e,origin)))
+   offers:(e.zone?[...e.sites,e.zone]:e.sites).map(s=>get(s.id)).filter(Boolean).sort((a,b)=>A.along(a.site,origin,reverse(e,origin))-A.along(b.site,origin,reverse(e,origin)))
   })).sort((a,b)=>b.to.stage-a.to.stage);
  }
  function message(text,record=true){
@@ -188,6 +191,16 @@ function create({ports,passage:r,life,motion,journal,access,notify=()=>{}}){
   return q.site.name+' · '+(ready(id)?'可到'+target(id).name+'交付':q.title+' '+progress(id)+' / '+q.need);
  }
  function tick(){
+  const raid=r.state.leg?.raid;
+  if(raid?.site===A.zone.id&&pending(raid.site)){
+   const m=entry(raid.site);
+   // One complete fleet is required. Repeating an incomplete passage
+   // cannot turn the same lead ship into three separate victories.
+   if(m.caught!==raid.sunk){
+    m.caught=raid.sunk;
+    message(report(raid.site));
+   }
+  }
   const id=r.state.stop;
   if(!id||!pending(id)||get(id).site.kind!=='fish')return;
   const q=get(id),m=entry(id),last=life.state.catchSerial||0;

@@ -58,14 +58,25 @@ function intercept(wind,s,f,dn,de,top,fallback){
   }
   return high>0?heading:fallback;
 }
+const minRamSpeed=1.5;
 // Lead the exposed part of the moving keel. The last few metres use momentum
 // even when the final turn takes the sails into the eye of the wind.
 function ramCourse(d,s,w,propulsion){
   const f=d.foe,speed=max(1,s.speed),n=f.north-s.north,e=f.east-s.east;
   // From a parallel or overlapping approach the bow must clear the other
   // ship before there is enough room to swing onto the intercept.
-  if(!d.ramRunup&&d.range<25&&abs(delta(d.angle,0))>62&&d.elapsed>(d.runAfter||0)){
-    d.ramRunup={course:bestCourse(w.world,s.heading-d.side*60,s.heading),until:d.elapsed+5};
+  const alongside=d.range<25&&abs(delta(d.angle,0))>62;
+  // With no one left at the other helm, the bow can keep pushing a dry
+  // hull at less than impact speed. Clear the beam on the windward side
+  // so that the return leg can gather speed even after a boarding.
+  const stuck=f.abandoned&&d.range<42&&s.speed<minRamSpeed&&d.elapsed-d.changed>4;
+  if(!d.ramRunup&&(alongside||stuck)&&d.elapsed>(d.runAfter||0)){
+    let away=s.heading-d.side*60;
+    if(f.abandoned){
+      const axis=bearing(n,e);
+      away=axis+(delta(w.world,axis)>0?105:-105);
+    }
+    d.ramRunup={course:bestCourse(w.world,away,s.heading),until:d.elapsed+(f.abandoned?19:5)};
   }
   if(d.ramRunup){
     if(d.range<52&&d.elapsed<d.ramRunup.until)return d.ramRunup.course;
@@ -99,7 +110,7 @@ function ramCourse(d,s,w,propulsion){
 // The metal point is narrower and longer than the ordinary hull capsule.
 // Test the actual bow against the finite enemy keel before hull separation.
 function ramContact(s,f){
-  if(s.shipId==='cutter2'||s.anchored||s.speed<1.5)return;
+  if(s.shipId==='cutter2'||s.anchored||s.speed<minRamSpeed)return;
   const length=270*(s.shipScale?.[0]||1),bow=offset(s,length,0),q=local(f,bow);
   const x=clamp(q.x,-121,121),dx=q.x-x,distance=hypot(dx,q.z);
   if(distance>49)return;
@@ -216,6 +227,22 @@ function avoidTraffic(f,desired,traffic=[]){
  if(danger){if(f.passingCourse==null)f.passingCourse=norm(f.heading+38);f.avoidingShip=true;return {course:f.passingCourse,canvas:.36};}
  f.passingCourse=null;f.avoidingShip=false;return {course:desired,canvas:1};
 }
+// Approach in parallel while the captain is fighting the group. The
+// engaged brig draws level, her consorts cross-fire from wider stations.
+// Use helm and canvas orders only, retaining wind, collision and damage.
+function broadsideStation(f,s,w){
+  const group=f.squad,lane=group.entries[f.ordinal-1];
+  const front=group.target===f.ordinal;
+  const pair=group.entries.some(q=>q!==lane&&q.beam===lane.beam);
+  const heading=group.heading;
+  const station=offset({...s,heading},front?0:lane.fore*(pair?50:23)*metre,lane.beam*(front?42:65)*metre);
+  const cruise=clamp(s.speed,1.5,3.8);
+  const n=cruise*cos(heading*rad)+(station.north-f.north)*.014;
+  const e=cruise*sin(heading*rad)+(station.east-f.east)*.014;
+  const course=bearing(n,e);
+  const full=enemyMax*weather(s,w)*polarSpeed(w.world-course);
+  return {course,canvas:clamp(hypot(n,e)/max(1,full),.12,1)};
+}
 function advanceFoe(dt,d,s,w,channel){
   const f=d.foe,view=relative(f,s),dist=view.range;
   const toUs=bearing(s.north-f.north,s.east-f.east);
@@ -232,6 +259,10 @@ function advanceFoe(dt,d,s,w,channel){
   if(f.sternChase>13)f.brokeOff=true;
   if(f.brokeOff){
     f.intent='返航';heading=norm(toUs+155);canvas=.59;
+  }else if(f.squad?.engaged&&(!d.tactic||d.tactic==='engage')){
+    const lane=broadsideStation(f,s,w);
+    heading=lane.course;canvas=lane.canvas;
+    f.intent=dist>88?'拦截':d.tactic?'列舷':'夹击';
   }else if(running){
     f.intent='脱离';heading=bestCourse(w.world,toUs+180,f.heading);canvas=1;
   }else if((dist>(d.tactic==='hold'?max(82,d.hold+6):82)||d.tactic==='evade'&&d.elapsed-d.changed>9)&&!d.practice){

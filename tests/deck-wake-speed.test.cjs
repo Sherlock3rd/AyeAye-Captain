@@ -7,7 +7,7 @@ function fixture(){
   DeckChannel:require('../src/deck-channel.js'),DeckTactics:require('../src/deck-tactics.js'),
   DeckWaves:require('../src/deck-waves.js')});
  env.window=env;
- for(const name of ['deck-stack','deck-waterline','deck-wake','deck-current','deck-sea']){
+ for(const name of ['deck-stack','deck-waterline','deck-wake','deck-current','deck-skeleton','deck-skeleton-water','deck-sea']){
   const file=path.resolve(__dirname,'../src',name+'.js');
   vm.runInContext(fs.readFileSync(file,'utf8'),env,{filename:file});
  }

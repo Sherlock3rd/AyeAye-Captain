@@ -5,6 +5,7 @@ const T=THREE,patterns=new Map();
 const palettes={
  flax:['#f3cf91','#ffdfac','#a05a32','#763c29','#bd4e2e'],
  black:['#233040','#394554','#151e2c','#b98854','#d5bf92'],
+ drowned:['#48334e','#735678','#36263e','#cc9356','#f3ddb4'],
  scarlet:['#a72928','#bf3930','#611e29','#efb254','#ffebbc']
 };
 function linen(style,stamp){
@@ -68,6 +69,7 @@ function linen(style,stamp){
   c.globalAlpha=random()*.16;c.fillStyle=j%2?'#fff5cd':'#713b26';
   c.fillRect(random()*512,random()*512,random()*4+.8,random()*2+.6);
  }
+ if(style==='drowned')DeckSkeletonView.linen(c,stamp);
  const map=new T.CanvasTexture(canvas);
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;patterns.set(key,map);return map;
 }
@@ -105,7 +107,9 @@ function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=
   varying vec2 weave;
   varying float shadow;
   void main(){
-   gl_FragColor=vec4(texture2D(linen,weave).rgb*shadow,1.);
+   vec4 fabric=texture2D(linen,weave);
+   ${style==='drowned'?'if(fabric.a<.48)discard;':''}
+   gl_FragColor=vec4(fabric.rgb*shadow,1.);
    #include <colorspace_fragment>
   }`});
  const cloth=new T.Mesh(geo,mat);cloth.name=lug?'Cutter · compass lug':'Raider · '+style+' canvas';

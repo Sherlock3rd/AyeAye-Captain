@@ -25,13 +25,29 @@ function setup(e=A.links[0],back=false){
  }
  return {r,j,motion,life,ports,journal,events,from,to,land,fish};
 }
+test('the bell patrol must be sunk in one passage and repeat visits cannot collect another reward',()=>{
+ const {j,r,land,ports,to}=setup(A.haunted),id=A.zone.id;
+ assert.ok(j.accept(id));assert.equal(j.next(),A.zone);
+ assert.ok(r.commit(A.zone));assert.equal(r.goal(),to);
+ r.state.leg.raid={sunk:2};j.tick();assert.equal(j.progress(id),0);
+ r.state.leg.raid={site:id,sunk:2};j.tick();j.tick();
+ assert.equal(j.progress(id),2);assert.equal(j.ready(id),false);
+ assert.ok(j.report(id).includes('2 / 3'));assert.equal(j.claim(id),false);
+ r.state.leg.raid={site:id,sunk:1};j.tick();assert.equal(j.progress(id),1);
+ r.state.leg.raid.sunk=3;j.tick();assert.ok(j.ready(id));assert.equal(j.claim(id),false);
+ land();assert.ok(j.claim(id));assert.equal(ports.state.gold,460);
+ assert.equal(j.claim(id),false);assert.equal(j.accept(id),false);
+ assert.ok(E.valid(JSON.parse(JSON.stringify(r.state.jobs))));
+});
 test('Each passage offers one named commission per stop in both directions, paid only at the opposite island',()=>{
- assert.equal(E.catalogue.size,116);
+ assert.equal(E.catalogue.size,117);
  assert.equal(new Set([...E.catalogue.values()].map(q=>q.title)).size,E.catalogue.size);
  for(const e of A.links)for(const back of [false,true]){
   const {j,r,to,from,ports,land,fish}=setup(e,back),route=j.local().find(q=>q.route===e);
-  assert.equal(route.to,to);assert.equal(route.offers.length,4);
-  assert.deepEqual(new Set(route.offers.map(q=>q.site.kind)),new Set(['ruin','wreck','harvest','fish']));
+  const kinds=['ruin','wreck','harvest','fish'];
+  if(e===A.haunted)kinds.push('shoal');
+  assert.equal(route.to,to);assert.equal(route.offers.length,kinds.length);
+  assert.deepEqual(new Set(route.offers.map(q=>q.site.kind)),new Set(kinds));
   let distance=-1,total=0;
   for(const q of route.offers){
    const t=A.along(q.site,from,to);
@@ -42,16 +58,18 @@ test('Each passage offers one named commission per stop in both directions, paid
    total+=q.reward;
   }
   assert.equal(j.next(),route.offers[0].site);
-  assert.equal(j.assignments().length,4);
+  assert.equal(j.assignments().length,kinds.length);
   for(const q of route.offers){
    assert.ok(r.choices().includes(q.site));assert.ok(r.commit(q.site));
    r.state.stop=q.id;
    if(q.site.kind==='fish'){
     for(let k=0;k<q.need;k++)fish(q.site);
+   }else if(q.site===A.zone){
+    r.state.leg.raid={site:q.id,sunk:q.need};j.tick();
    }else r.state.salvage[q.id]=q.targets.slice(0,q.need);
    assert.equal(j.progress(q.id),q.need);assert.ok(j.ready(q.id));assert.equal(j.claim(q.id),false);
   }
-  assert.ok(E.valid(r.state.jobs));land();assert.equal(j.deliverable().length,4);
+  assert.ok(E.valid(r.state.jobs));land();assert.equal(j.deliverable().length,kinds.length);
   for(const q of route.offers){
    assert.equal(j.claim(q.id),true);assert.equal(j.claim(q.id),false);
    assert.equal(j.entry(q.id).paid,5);assert.equal(j.abandon(q.id),false);assert.equal(j.accept(q.id),false);

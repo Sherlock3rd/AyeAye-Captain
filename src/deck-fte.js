@@ -16,6 +16,7 @@ window.DeckEncounterLesson=function({fte,duel,motion,orders,prepare,remember}){
  });
  function tick(){
   if(!note.hidden||fte.active()||fte.state.encounterDone||!live()||!duel.state.worldId||
+    duel.all.some(d=>d.state.active&&d.state.phase==='rising')||
     motion.state.shipId==='cutter2'||motion.state.docked||duel.state.tactic)return;
   prepare();note.hidden=false;
  }

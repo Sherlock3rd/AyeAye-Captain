@@ -163,11 +163,14 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     $('reset-duel').disabled=!d.active;
     text('duel-debug',d.active?d.hits+' 中 / '+d.fired+' 发':'无敌舰');
     if(!d.active)return;
-    const f=d.foe;
+    const f=d.foe,rising=d.phase==='rising',bones=f.kind==='skeleton',group=f.squad;
     if(d.result){
-      text('result-kicker',['sunk','captured'].includes(d.result)?'胜利  /  VICTORY':
+      const fleet=group?.count>1,cleared=fleet&&group.sunk===group.count;
+      const partial=fleet&&!cleared&&['sunk','lost','escape'].includes(d.result);
+      text('result-kicker',partial?'脱离  /  CLEAR':['sunk','captured'].includes(d.result)?'胜利  /  VICTORY':
         ['lost','escape'].includes(d.result)?'脱离  /  CLEAR':'战败  /  DEFEAT');
-      text('result-title',DeckDuel.results[d.result]);
+      text('result-title',cleared?(group.site?'丧钟海域已肃清':'两艘骷髅船已沉没'):
+       partial?'击沉骷髅船 '+group.sunk+' / '+group.count:bones&&d.result==='sunk'?'骷髅船已沉没':DeckDuel.results[d.result]);
       text('final-score',round(d.elapsed)+' 秒 · 命中 '+d.hits+' / '+d.fired+' · 我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%');
       return;
     }
@@ -182,7 +185,8 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       text('exchange',m?m.report+' · 参战 '+o.stationed+' 人':'抢修与救护优先，其他人赶往舷边');
       return;
     }
-    text('foe-name',f.name||'赤隼号');
+    const hidden=rising&&d.elapsed<DeckSkeleton.launch;
+    text('foe-name',hidden?'水下暗影':group?.count>1?f.name+' '+['Ⅰ','Ⅱ','Ⅲ'][f.ordinal-1]:f.name||'赤隼号');
     const enemies=duel.all.filter(q=>q.state.active&&!q.state.result&&!q.state.foe.flood.sinking);
     $('switch-foe').hidden=enemies.length<2;
     if(enemies.length>1)text('switch-foe','切换目标 · '+(enemies.findIndex(q=>q.state.foe===f)+1)+' / '+enemies.length);
@@ -203,7 +207,8 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     if(work.some(c=>c.node==='fire'))report.push('扑火');
     if(work.some(c=>c.node==='repair'))report.push('抢修帆舵');
     if(!f.planks)report.push('补板用尽');
-    text('foe-duty',f.flood.sinking?'敌舰正在下沉':report.slice(0,2).join(' · ')||'已封堵 '+f.patched+' 处 · 补板 '+f.planks);
+    text('foe-duty',f.flood.sinking?'敌舰正在下沉':hidden?'海面冒泡，准备迎战':rising?'待敌船落水后开火':f.abandoned?'无人抢修 · 击沉才算赢':
+      report.slice(0,2).join(' · ')||(bones?'骷髅 '+f.crew.filter(p=>!p.dead).length+' / 8 · '+(group?.count>1?'击沉 '+group.sunk+'/'+group.count:'击沉获胜'):'已封堵 '+f.patched+' 处 · 补板 '+f.planks));
     $('foe-duty').title=[...report,'已封堵 '+f.patched+' 处，余 '+f.planks+' 块补板','救治 '+f.treated+' 人，余 '+f.medicine+' 份药品','火枪 '+f.rifleShots+' 发'].join(' · ');
     text('foe-rig','帆'+ceil(f.rig)+'%');
     text('foe-rudder','舵'+ceil(f.rudder)+'%');
@@ -212,31 +217,34 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     const r=min(40,max(16,d.range*.48));
     $('bearing-dot').setAttribute('cx',48+r*sin(d.angle*rad));
     $('bearing-dot').setAttribute('cy',48-r*cos(d.angle*rad));
-    const ok=DeckDuel.inRange(d,o.ammo);
+    const ok=!rising&&DeckDuel.inRange(d,o.ammo);
     for(const id of ['port','starboard']){
       const arc=$('arc-'+id);
       arc.classList.toggle('aimed',ok&&id===(d.side<0?'port':'starboard'));
       arc.classList.toggle('manned',o.battle&&(o.side===id||o.side==='both'));
     }
     const port=d.side<0?'左舷':'右舷';
-    text('solution',port+' · '+(ok?'在射界内':d.off>DeckDuel.arc?'偏离射界':'超出射程'));
+    text('solution',port+' · '+(hidden?'保持警戒':rising?'等待落水':ok?'在射界内':d.off>DeckDuel.arc?'偏离射界':'超出射程'));
     const chances=o.stations.filter(g=>g.side===d.side&&!g.blocked).map(duel.chance).filter(v=>v!=null);
     const avg=chances.reduce((a,b)=>a+b,0)/chances.length;
     text('range-note',ok&&chances.length?labels[o.ammo]+' · 命中 '+percent(avg):labels[o.ammo]+' '+rangeLabel(DeckDuel.guns[o.ammo].range));
     $('range-note').title='当前炮手的平均命中率，每发独立判定。射程 '+rangeLabel(DeckDuel.guns[o.ammo].range);
-    text('enemy-volley',f.flood.sinking?'敌舰正在沉没':d.practice?'靶船停火':f.brokeOff?'敌舰放弃追击':f.warning?'敌炮瞄准 '+f.reload.toFixed(1)+'s':
+    const warning=group?.count>1&&enemies.find(q=>q.state.foe.squad===group&&q.state.foe.warning)?.state;
+    text('enemy-volley',warning?(warning.side<0?'左':'右')+'舷 '+['Ⅰ','Ⅱ','Ⅲ'][warning.foe.ordinal-1]+' 瞄准 '+warning.foe.reload.toFixed(1)+'s':
+      f.flood.sinking?'敌舰正在沉没':rising?port+'海面翻涌':f.abandoned?'敌炮已哑火':d.practice?'靶船停火':f.brokeOff?'敌舰放弃追击':f.warning?'敌炮瞄准 '+f.reload.toFixed(1)+'s':
       f.reload>0?'敌炮装填 '+ceil(f.reload)+'s':'敌炮已就绪');
-    $('enemy-volley').classList.toggle('alert',f.warning);
+    $('enemy-volley').classList.toggle('alert',!!warning||f.warning);
     text('captain-mode',h.engaged?'手动掌舵':d.tactic?labels[d.tactic]:'等待命令');
     $('range-choice').hidden=d.tactic!=='hold';
     text('hold-range','目标 '+rangeLabel(d.hold));
     $('closer').disabled=d.hold<=40;$('farther').disabled=d.hold>=90;
-    $('board').lastElementChild.textContent=d.tactic==='board'?'接舷靠拢中':'接舷夺船';
-    const guidance=f.flood.sinking?'敌舰正在下沉':situation();
+    $('board').lastElementChild.textContent=d.tactic==='board'?'接舷靠拢中':bones?'接舷清敌':'接舷夺船';
+    const guidance=f.flood.sinking?'敌舰正在下沉':rising?'可先下令交战或避战':
+      f.abandoned&&d.tactic!=='ram'&&d.tactic!=='evade'?'击穿水线或撞沉敌船':situation();
     text('instruction',guidance);
     const dry=life.state.stock.ammo<1&&!['ram','evade','board'].includes(d.tactic);
     const feed=$('battle-feed'),highlight=f.warning||dry;
-    const detail=dry?'炮弹耗尽 · 可撞击、接舷或避战':f.warning?'敌舰瞄准 · '+f.reload.toFixed(1)+' 秒':d.notice>0?d.lastEvent:guidance;
+    const detail=dry?(bones?'炮弹耗尽 · 可撞击或避战':'炮弹耗尽 · 可撞击、接舷或避战'):f.warning?'敌舰瞄准 · '+f.reload.toFixed(1)+' 秒':d.notice>0?d.lastEvent:guidance;
     const score='我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%';
     if(feed.firstElementChild.textContent!==score)feed.firstElementChild.textContent=score;
     if(feed.lastElementChild.textContent!==detail)feed.lastElementChild.textContent=detail;

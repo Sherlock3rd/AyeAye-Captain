@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const Traffic=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
+const Skeleton=root.DeckSkeleton||(typeof require==='function'&&require('./deck-skeleton.js'));
 const World=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const regions=[{id:'bay',name:'避风港湾',sea:0,color:'#386d70'},{id:'swell',name:'外海航道',sea:1,color:'#2d5264'},{id:'cross',name:'交汇海峡',sea:3,color:'#4e6971'},{id:'storm',name:'风暴海域',sea:2,color:'#5e4c60'},{id:'squall',name:'阵飑带',sea:4,color:'#59677c'}];
 function regionAt(north,east){if(root.DeckWorld)return root.DeckWorld.environment(north,east).region;if(north<1800&&Math.abs(east)<1800)return regions[0];if(east<-2200)return regions[4];if(east>2200)return regions[2];return north>6500?regions[3]:regions[1];}
@@ -50,6 +51,54 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   return sentry(p,from,{name:names[(leg.serial+leg.spawned)%names.length],passage:leg.serial,
     danger:leg.danger,alertRadius:1720+45*leg.danger});
  }
+ function reserve(leg,zone){
+  if(ships.some(q=>q.status!=='resolved')||duel.all.some(d=>d.state.active)||!clearPoint(zone))return false;
+  for(let i=0;i<zone.count;i++)sentry({north:zone.north,east:zone.east},motion.state,{
+   kind:'skeleton',name:Skeleton.name,site:zone.id,passage:leg.serial,danger:leg.danger});
+  return true;
+ }
+ function surface(ship){
+  if(!duel.encounterAt(ship))return false;
+  Object.assign(ship,{status:'engaged',behavior:'intercept',alertedAt:state.time});
+  ship.squad.launched++;
+  return true;
+ }
+ function breach(count,leg,zone){
+  const s=motion.state,nearby=ships.filter(q=>q.status==='patrol'&&q.behavior!=='waiting');
+  const entries=Skeleton.formation(s,count,random,(p,end)=>
+   clearLeg(s,p)&&clearLeg(p,end)&&nearby.every(q=>World.dist(p,q)>700&&World.dist(end,q)>700));
+  if(!entries)return false;
+  const squad={site:zone?.id,count,launched:0,sunk:0,started:state.time,heading:s.heading,entries};
+  const group=zone?ships.filter(q=>q.status==='patrol'&&q.site===zone.id&&q.passage===leg.serial):
+   entries.map(p=>sentry(p,s,{name:Skeleton.name,kind:'skeleton',danger:leg?.danger||1}));
+  if(group.length!==count||group.some(q=>!q))return false;
+  group.forEach((ship,i)=>Object.assign(ship,entries[i],{squad,ordinal:i+1}));
+  if(!surface(group[0])){
+   for(const ship of group){delete ship.squad;if(!zone)ship.status='resolved';}
+   return false;
+  }
+  if(zone)leg.raid=squad;
+  return true;
+ }
+ // Only time actually spent sailing advances the watch. Its remaining
+ // duration and a deferred two-ship roll live in the departure checkpoint.
+ function watch(dt,leg,zone){
+  const s=motion.state;
+  if(!(dt>0)||s.anchored||s.docked||s.vortex||s.fteActive||s.shipId==='cutter2'||
+     World.inHarbor(s)||duel.all.some(d=>d.state.active))return;
+  if(zone){
+   if(!leg.raid&&leg.spawned===zone.count&&World.dist(s,zone)<=zone.r)breach(zone.count,leg,zone);
+   return;
+  }
+  if(!(s.speed>.3)||state.reserveHunt||state.reserveFishing)return;
+  state.skeletonWait??=Skeleton.interval(random);
+  state.skeletonWait=Math.max(0,state.skeletonWait-dt);
+  if(state.skeletonWait>0)return;
+  const count=state.pendingSize??=Skeleton.dailySize(random);
+  if(ships.filter(q=>q.status!=='resolved').length+count>3||!breach(count,leg))return;
+  delete state.pendingSize;
+  state.skeletonWait=Skeleton.interval(random);
+ }
  function course(ship,s,dt){
   const range=World.dist(ship,s),refuge=World.inHarbor(s);
   if(!ship.route){ship.route=patrolRoute(ship)||[{north:ship.north+2000,east:ship.east+2000}];ship.waypoint=0;}
@@ -73,15 +122,28 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
    s.environment=root.DeckWorld.environment(s.north,s.east,s.time);
    if(s.returnWind)s.environment.source=Traffic.norm(s.environment.source+180);
   }}else delete s.environment;
+  // Once a breach has started, queued hulls keep their original beat
+  // even when the captain drops anchor or changes target mid-flight.
+  const ambushed=ships.some(q=>q.squad&&q.status!=='resolved');
   for(const ship of ships){
    const live=duel.all.find(d=>d.state.active&&d.state.worldId===ship.id);
    const result=duel.history.find(h=>h.worldId===ship.id);
    if(result&&ship.status!=='resolved'){ship.status='resolved';ship.result=result.result;state.history.push({id:ship.id,name:ship.name,result:result.result});}
-   if(live){Object.assign(ship,{north:live.state.foe.north,east:live.state.foe.east,heading:live.state.foe.heading});continue;}
+   if(live){
+    Object.assign(ship,{north:live.state.foe.north,east:live.state.foe.east,heading:live.state.foe.heading});
+    if(ship.kind==='skeleton'&&!ship.warned&&live.state.elapsed>=Skeleton.launch){
+     ship.warned=true;ship.warnedAt=state.time;
+    }
+    continue;
+   }
    if(ship.status!=='patrol')continue;
+   if(ship.kind==='skeleton'){
+    if(ship.squad&&state.time-ship.squad.started>=ship.at)surface(ship);
+    continue;
+   }
    ship.age+=dt;const refuge=World.inHarbor(s);
    if(ship.guard&&ship.behavior==='waiting'){
-    if(refuge||World.dist(ship,s)>ship.alertRadius||!clearLeg(ship,s))continue;
+    if(ambushed||refuge||World.dist(ship,s)>ship.alertRadius||!clearLeg(ship,s))continue;
     ship.behavior='intercept';ship.alertedAt=state.time;ship.lostSight=0;
    }
    const desired=course(ship,s,dt);
@@ -91,13 +153,13 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
    const nextPosition=Traffic.offset(ship,ship.speed*5.4*dt,0);if(clearLeg(ship,nextPosition))Object.assign(ship,nextPosition);else {ship.speed=0;ship.intent='避让等待';}
    const distance=Math.hypot(ship.north-s.north,ship.east-s.east);
    if(distance<3000&&!ship.warned){const a=(s.heading||0)*Math.PI/180,n=ship.north-s.north,e=ship.east-s.east,side=e*Math.cos(a)-n*Math.sin(a)>0?'右舷':'左舷';ship.warned=onSight(side+'见帆！'+ship.name+(ship.behavior==='intercept'?'转向接近，注意戒备！':'正在附近巡逻。'),distance,!!ship.guard)!==false||ship.guard;if(ship.warned)ship.warnedAt=state.time;}
-   if(!refuge&&!World.inHarbor(ship)&&distance<1250&&ship.warned&&state.time-ship.warnedAt>=3&&duel.encounterAt(ship)){ship.status='engaged';}
+   if(!ambushed&&!refuge&&!World.inHarbor(ship)&&distance<1250&&ship.warned&&state.time-ship.warnedAt>=3&&duel.encounterAt(ship)){ship.status='engaged';}
    if(root.DeckTactics&&ship.status==='patrol'){const hit=root.DeckTactics.separate(s,ship);if(hit&&hit.speed>.7&&state.time-(ship.lastCollision??-10)>2){ship.lastCollision=state.time;onCollision(hit);}}
    if(!ship.contract&&!ship.passage&&ship.age>600&&distance>12000&&!isVisible(ship,800))ship.status='resolved';
   }
   while(ships.length>12&&ships[0].status==='resolved')ships.shift();
  }
- return {state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn,guard,ambush};
+ return {state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn,guard,ambush,reserve,watch};
 }
 function view(scene,model,motion){
  const T=root.THREE,boats=new Map();

@@ -115,9 +115,9 @@ window.DeckSitesView=function(scene,motion,journal){
   buoy(g,73,33);
   for(const i of [0,2,4,5])debris(g,i);
  }
- function lamps(g){
+ function lamps(g,span=390){
   for(const side of [-1,1]){
-   const b=group(g,0,0,side*390);
+   const b=group(g,0,0,side*span);
    for(let i=0;i<8;i++){
     const a=i*.785,r=37+i%2*15;
     mesh(b,new T.DodecahedronGeometry(20+i%4*5),i%2?'#61747a':'#495d62',r*Math.cos(a),-5,r*Math.sin(a));
@@ -152,6 +152,7 @@ window.DeckSitesView=function(scene,motion,journal){
  function instantiate(kind,index){
   const g=group(scene);g.name='航道 · '+kind;
   if(kind==='strait')lamps(g);
+  else if(kind==='shoal')lamps(g,1520);
   else if(kind==='current')eddy(g);
   else if(kind==='fish'){
    g.leaps=DeckFishLeaps.create(g);
@@ -200,7 +201,8 @@ window.DeckSitesView=function(scene,motion,journal){
    const a=Math.atan2(to.east-from.east,to.north-from.north);
    for(const p of e.sites){
     if(p.kind==='hunt'||W.dist(p,s)>4200)continue;
-    show(surfacePoint(p,a),p.kind,a);
+    // Keep the two beacons outside the marked water and all three lanes.
+    show(surfacePoint(p,a),e.zone&&p.kind==='strait'?'shoal':p.kind,a);
    }
   }
   for(const c of A.currents)if(W.dist(c,s)<4200)show(c,'current',0);

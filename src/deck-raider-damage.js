@@ -50,6 +50,7 @@ function belt(boat,modules,revision,paint){
         }
       }
     }
+    boat.ribs?.(p,opening);
     for(const m of damaged){
       const x=m.x-310,side=m.side;
       if(m.patched){
@@ -174,7 +175,7 @@ function section(canvas,f,t){
   for(let i=0;i<4;i++)rect(9+i*6,6,4,2,'#ffdf8b');
   for(const x of [84,153]){
     rect(x,3,3,12,'#e6ad65');rect(x-6,6,15,2,'#986545');
-    rect(x-5,8,12,4,'#bd4737');rect(x,8,2,4,'#f5bd91');
+    rect(x-5,8,12,4,f.kind==='skeleton'?'#886589':'#bd4737');rect(x,8,2,4,'#f5bd91');
   }
   c.save();c.clip(hull);rect(0,8,224,40,'#281b24');
   for(let j=0;j<6;j++)rect(0,16+j*5,224,1,'#503239');

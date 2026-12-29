@@ -32,6 +32,8 @@ const sections=[
   ['ram','撞角冲锋','转舵、接敌和冲撞','hudShip'],
   ['board','接舷战','登船与防御','hudCrew'],
   ['battle','火炮与抢修','检验敌船损管','timber'],
+  ['skeleton','骷髅船突袭','破浪出水，击沉敌船','ammo'],
+  ['shoal','丧钟海域','三艘骷髅船破浪围攻','ammo'],
   ['kraken','克拉肯','六条触腕围攻','shrimp'],
   ['current','漩涡海流','航道边界的阻挡','hudLog']
  ]]
@@ -39,7 +41,7 @@ const sections=[
 const cards=new Map(sections.flatMap(s=>s[1]).map(a=>[a[0],a]));
 // A saved place is enough to open its three practice actions. Preserve a
 // reverse sailing direction only when the supplied port belongs to this leg.
-const bookmark=A.siteById(query.get('place'));
+const bookmark=scenario==='shoal'||query.get('play')==='shoal'?A.zone:A.siteById(query.get('place'));
 const markedRoute=bookmark&&cards.has(bookmark.kind)?A.sourceOf(bookmark.id):null;
 const other=(e,p)=>p===e.to?e.from:e.to;
 const adjacent=p=>A.links.filter(e=>e.from===p||e.to===p).sort((a,b)=>other(b,p).stage-other(a,p).stage);
@@ -57,7 +59,7 @@ function plan(){
  // Practice the shared hazards and ascent in open water. No cabin or
  // mechanism should have to be completed to set up a recovery drill.
  const kind=['shark','breath','ladder','outfit','trench'].includes(scenario)?'harvest':scenario;
- const site=e.sites.find(p=>p.kind===kind);
+ const site=kind==='shoal'?e.zone:e.sites.find(p=>p.kind===kind);
  return {from,to,e,path,site};
 }
 function mount({clear}){
@@ -102,7 +104,7 @@ function mount({clear}){
   const ordered=[A.link(to.value),...A.links.filter(e=>e.id!==to.value)];
   for(const e of ordered){
    const start=from.value===e.to.id?e.to:e.from,end=other(e,start);
-   for(const p of e.sites){
+   for(const p of e.zone?[...e.sites,e.zone]:e.sites){
     const q=DeckExpeditions.get(p.id);
     if(!q&&p.kind!=='strait')continue;
     const activity=A.divable(p)?cards.get(p.kind)[1]:q?.label||'经过海峡';
@@ -161,12 +163,13 @@ function mount({clear}){
   if(!cards.has(key))return;
   if(!lab.open)show();
   current=key;mark=id;lab.classList.add('playing');
-  const e=A.link(to.value),origin=A.byId(from.value),dest=other(e,origin);
+  const e=key==='shoal'?A.haunted:A.link(to.value),chosen=A.byId(from.value);
+  const origin=chosen===e.from||chosen===e.to?chosen:e.from,dest=other(e,origin);
   const url=new URL(location.href);url.hash='';url.search='sandbox=1&seed=171';
   if(query.has('v'))url.searchParams.set('v',query.get('v'));
   url.searchParams.set('scene',key);url.searchParams.set('origin',origin.id);url.searchParams.set('leg',e.id);
   if(key==='kraken')url.searchParams.set('kraken','6');
-  const stop=e.sites.find(p=>p.kind===key&&A.divable(p))||e.sites.find(p=>p.id===id);
+  const stop=key==='shoal'||id===e.zone?.id?e.zone:e.sites.find(p=>p.kind===key&&A.divable(p))||e.sites.find(p=>p.id===id);
   if(stop)url.searchParams.set('place',stop.id);
   title.textContent=cards.get(key)[1]+' · '+(stop?stop.name:origin.name+' → '+dest.name);
   const frame=document.createElement('iframe');frame.title=title.textContent;
@@ -228,7 +231,7 @@ function start(d,battle,voyage,damage){
  function sign(p,complete=false){
   const q=DeckExpeditions.get(p.id);
   if(!q)return;
-  r.state.jobs[p.id]={from:from.id,caught:complete&&p.kind==='fish'?q.need:0,paid:0,serial:d.life.catchSerial||0};
+  r.state.jobs[p.id]={from:from.id,caught:complete&&!A.divable(p)?q.need:0,paid:0,serial:d.life.catchSerial||0};
   if(complete&&A.divable(p))r.state.salvage[p.id]=q.targets.slice(0,q.need);
  }
  if(outfitter){
@@ -238,8 +241,9 @@ function start(d,battle,voyage,damage){
   return;
  }
  if(office){
-  const selected=e.sites.find(p=>p.id===query.get('place')&&DeckExpeditions.get(p.id));
-  if(scenario==='delivery')for(const p of selected?[selected]:e.sites)sign(p,true);
+  const marks=e.zone?[...e.sites,e.zone]:e.sites;
+  const selected=marks.find(p=>p.id===query.get('place')&&DeckExpeditions.get(p.id));
+  if(scenario==='delivery')for(const p of selected?[selected]:marks)sign(p,true);
   if(moored){
    d.advance(10);d.shore.go('board');d.advance(45);
   }
@@ -258,14 +262,15 @@ function start(d,battle,voyage,damage){
   d.advance(.05);$('map-open').click();return;
  }
  const diving=A.divable(site),stop=diving||site?.kind==='fish';
- const t=stop?0:scenario==='strait'?A.along(site,from,to)-.067:scenario==='route'?.145:.43;
+ const t=stop?0:scenario==='strait'?A.along(site,from,to)-.067:
+  scenario==='shoal'?A.along(site,from,to)-.06:scenario==='route'?.145:.43;
  const place=stop?DeckTactics.offset({...site,heading},site.kind==='fish'?-100:-175,0):A.point(from,to,t);
  const sail=stop?0:1;
  Object.assign(s,place,{sail,targetSail:sail,anchored:stop,speed:12*sail,harborHold:false});
  if(stop)sign(site);
  r.commit(stop?site:to);
  const leg=r.state.leg;
- if(scenario!=='route'){leg.spawned=e.enemies;leg.kraken=false;}
+ if(scenario!=='route'&&scenario!=='shoal'){leg.spawned=e.enemies;leg.kraken=false;}
  if(stop){
   r.update();d.advance(.12);
   if(scenario==='outfit'||scenario==='trench'){
@@ -294,6 +299,15 @@ function start(d,battle,voyage,damage){
   d.kraken.start({practice:true,count:6});
  }else if(scenario==='encounter'){
   voyage.ambush(leg,A.point(from,to,.49,-400),from);
+ }else if(scenario==='shoal'){
+  sign(site);
+  d.fte.state.encounterDone=true;
+  d.voyage.region=DeckWorld.environment(s.north,s.east,s.time).region;
+  r.update(.001);
+ }else if(scenario==='skeleton'){
+  // A rehearsal starts at sea, without crossing a weather boundary.
+  d.voyage.region=DeckWorld.environment(s.north,s.east,s.time).region;
+  battle.start('skeleton');
  }else if(['ram','board','battle'].includes(scenario)){
   const close=scenario==='battle'&&query.get('drill')==='crew';
   const gunnery=scenario==='battle'&&query.get('drill')==='guns';

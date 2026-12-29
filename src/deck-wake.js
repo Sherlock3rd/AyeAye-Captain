@@ -1,6 +1,7 @@
 /* Foam is left in the sea, not parented to a moving boat. A turn rotates
  * only the fresh stern section. The old streamers spread and break up. */
 window.DeckWake=function(scene){
+ const surface=(s,x,z)=>s.foamSurface?s.foamSurface(x,z):DeckWaves.surface(s,x,z);
  const T=THREE,{sin,cos,max,min,hypot,PI}=Math,rad=PI/180;
  const lifetime=12,limit=100;
  const capacity=13*limit*3*6,position=new Float32Array(capacity*3),water=new Float32Array(capacity*4);
@@ -87,7 +88,7 @@ window.DeckWake=function(scene){
   const n=ship.north-s.north,e=ship.east-s.east,b=s.heading*rad;
   const cx=310+n*cos(b)+e*sin(b),cz=e*cos(b)-n*sin(b);
   const size=water.scale,wind=sin((s.wind?.bearing??0)*rad-a),rough=s.roughness;
-  const contact=DeckWaves.surface(s,cx+water.bow*c,cz+water.bow*sn)+72-(ship.heave||0)-water.bow*sin(ship.pitch||0);
+  const contact=surface(s,cx+water.bow*c,cz+water.bow*sn)+72-(ship.heave||0)-water.bow*sin(ship.pitch||0);
   for(const side of [-1,1]){
    const load=rough*(.4+min(1,max(0,.46+contact/25)))*(1-side*wind*.28);
    const run=(64+146*power+32*load)*size;
@@ -97,7 +98,7 @@ window.DeckWake=function(scene){
     const span=size*(10+power*42+load*21)*(.23+sin(PI*u*.86))*(1+pulse);
     const z=side*(r+u*size*(8+47*power));
     const X=cx+c*x-sn*z,Z=cz+sn*x+c*z;
-    const from=DeckWaves.surface(s,X,Z),to=DeckWaves.surface(s,X-sn*span*side,Z+c*span*side);
+    const from=surface(s,X,Z),to=surface(s,X-sn*span*side,Z+c*span*side);
     for(let k=0;k<=columns;k++){
      const v=k/columns,d=span*v*side;
      const h=power*(12+16*load)*size*(.85+pulse)*sin(PI*v)*sin(PI*u)**.5;
@@ -163,7 +164,7 @@ window.DeckWake=function(scene){
       const spread=middle+width*edge;
       const n=q.north-sin(q.heading)*spread-s.north,e=q.east+cos(q.heading)*spread-s.east;
       const x=310+n*cs+e*sn,z=e*cs-n*sn;
-      return [x,DeckWaves.surface(s,x,z)+1.65,z,edge,q.distance*.089+side*89,alpha,v];
+      return [x,surface(s,x,z)+1.65,z,edge,q.distance*.089+side*89,alpha,v];
      }
      const a=point(-1),c=point(1);
      if(left&&!q.cut){vertex(left);vertex(a);vertex(c);vertex(left);vertex(c);vertex(right)}

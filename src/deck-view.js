@@ -124,7 +124,10 @@ function patrolVisible(p,margin=600){
  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  return frustum.intersectsSphere(new T.Sphere(new T.Vector3(310+n*Math.cos(a)+e*Math.sin(a),70,e*Math.cos(a)-n*Math.sin(a)),margin));
 }
-const voyage=DeckVoyage.create({motion,duel,isVisible:patrolVisible,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:(text,distance,guard)=>{const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6/(DeckRoster.factor(c,3)));if(!p||distance>1800+DeckRoster.stats(p)[3]*12){if(guard){talk.speak(7,'sighted',text);flash('吉布斯：'+text,true);return true;}return false;}talk.speak(p.id,'sighted',text);flash(p.name+'（瞭望员）警报：'+text,true);return true;}}),voyageView=DeckVoyage.view(scene,voyage,motion);
+const drillSeed=new URLSearchParams(location.search).get('seed');
+const voyage=DeckVoyage.create({motion,duel,
+ random:DeckSceneLab.scenario&&drillSeed?DeckGunnery.source(Number(drillSeed)):Math.random,
+ isVisible:patrolVisible,onEvent:flash,onCollision:hit=>{const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);flash('碰撞警报：船壳受损！',true);},onSight:(text,distance,guard)=>{const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6/(DeckRoster.factor(c,3)));if(!p||distance>1800+DeckRoster.stats(p)[3]*12){if(guard){talk.speak(7,'sighted',text);flash('吉布斯：'+text,true);return true;}return false;}talk.speak(p.id,'sighted',text);flash(p.name+'（瞭望员）警报：'+text,true);return true;}}),voyageView=DeckVoyage.view(scene,voyage,motion);
 const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
 const journal=DeckJournal.create({life,motion,helm,orders,channel,voyage,duel,flood,notify:flash,harborMode:true});
@@ -337,11 +340,13 @@ const target=new T.Vector3();
 function fleetFraming(s,c,v,u){
   const clash=duel.locked()||combat.melee,finished=!!combat.result;
   const compact=w<960||h<620,portrait=w<640;
-  const left=finished||clash?16:portrait?10:compact?194:varMargin()+248;
-  const right=finished||clash?16:portrait?10:compact?14:
+  const ambush=!clash&&!finished&&combat.foe?.kind==='skeleton';
+  const pack=ambush&&combat.foe.squad?.count>1;
+  const left=finished||clash?16:portrait?(pack&&$('scene-exit')?54:10):compact?194:varMargin()+248;
+  const right=finished||clash?16:portrait?(ambush?58:10):compact?14:
     $('helm').classList.contains('folded')?30:varMargin()+238;
-  const top=portrait?(clash||finished?82:182):h<490?54:104;
-  const bottom=finished?185:clash?(h<490?122:200):portrait?214:h<490?51:159;
+  const top=portrait?(clash||finished?82:ambush?242:182):h<490?(pack?91:ambush?104:54):104;
+  const bottom=finished?185:clash?(h<490?122:200):portrait?(ambush?min(153,h*.2):214):h<490?(pack?115:ambush?90:51):159;
   const x0=310+combat.x*.5,y0=clash?-8:44,z0=combat.z*.5;
   let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity;
   function point(x,y,z){
@@ -353,15 +358,28 @@ function fleetFraming(s,c,v,u){
       point(x,y,z);point(x+combat.x,y-14,z+combat.z);
     }
   }else{
+    const hulls=duel.all.filter(d=>d.state.active&&!d.state.result).map(d=>d.state);
+    const group=combat.foe?.squad;
+    // Include the launch lanes before they become visible. Start the
+    // shot wide enough for the last ship, without drawing her early.
+    if(ambush&&group)for(const entry of group.entries.slice(group.launched)){
+      hulls.push({foe:DeckTactics.offset(entry,-(entry.at-combat.elapsed)*entry.speed*DeckTactics.knot,0),
+       phase:'rising',elapsed:0});
+      hulls.at(-1).foe.heading=entry.heading;
+    }
+    if(!hulls.length)hulls.push(combat);
     for(const side of [-1,1]){
       for(const x of [75,520])for(const y of [-73,34])point(x,y,side*52);
       point(608,62,0);point(152,184,side*49);point(292,236,side*43);point(431,194,side*56);
-      for(const encounter of duel.all.filter(d=>d.state.active)){
-       const rel=DeckTactics.relative(motion.state,encounter.state.foe),a=(encounter.state.foe.heading-motion.state.heading)*PI/180;
-       const foe=encounter.state.foe;
+      for(const encounter of hulls){
+       const rel=DeckTactics.relative(motion.state,encounter.foe),a=(encounter.foe.heading-motion.state.heading)*PI/180;
+       // Reserve the full leap before the bow moves. Ease the headroom
+       // away on descent, so the camera never chases a submerged mast.
+       const lift=encounter.phase==='rising'?clamp((DeckSkeleton.land-encounter.elapsed)/1.16,0,1):0;
+       const foe=encounter.foe;
        const depth=foe.sink>0?foe.pose.heave:0;
        for(const [x,y,z] of [[-163,25,34],[-157,-72,34],[173,-72,39],[219,26,4],[-46,163,55],[78,130,55]]){
-        point(310+rel.x+x*cos(a)-side*z*sin(a),depth+y,rel.z+x*sin(a)+side*z*cos(a));
+        point(310+rel.x+x*cos(a)-side*z*sin(a),depth+y+(y>0?lift*(x>0?91:69):0),rel.z+x*sin(a)+side*z*cos(a));
        }
       }
     }
@@ -773,17 +791,17 @@ function frame(dt,snap=false){
   world.rudder.position.y=-34-rudderPhysics.angle*9;
   world.rudder.rotation.y=-steering.rudder*PI/180;
   world.brokenHelm.visible=systems.steer<1;
-  s.enemyLampSpill=duel.all.filter(d=>d.state.active&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
+  s.enemyLampSpill=duel.all.filter(d=>d.state.active&&d.state.phase!=='rising'&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
   const hiddenHull=!kraken.state.scripted&&['lift','tear','lost'].includes(kraken.state.phase);
   // combat is a proxy. Compare the actual target to avoid drawing its
   // wash twice. Wrecks cast a shadow but never generate a moving wake.
   s.trafficWakes=voyage.state.ships.filter(q=>q.status==='patrol'&&q.behavior!=='waiting');
   duel.all.forEach(({state:q},i)=>{
-    if(!q.active||q.foe===combat.foe||q.result==='sunk')return;
+    if(!q.active||q.foe===combat.foe||q.result==='sunk'||q.phase==='rising')return;
     const {north,east,heading,speed}=q.foe;
     s.trafficWakes.push({north,east,heading,speed,sink:q.foe.sink,pose:q.foe.pose,id:q.worldId||'combat-'+i});
   });
-  sea(s,mode!=='ship'&&!flood.sinking,hiddenHull?1:flood.sink,yaw,combat,duel.history);
+  sea(s,mode!=='ship'&&!flood.sinking,hiddenHull?1:flood.sink,yaw,combat,duel.history,duel.all);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   dolphins.draw(s,mode==='ship'&&!s.docked&&(!s.fteOcean||['intro','helm','handover'].includes(s.fteStage))&&!s.anchored&&!combat.active&&!kraken.active()&&!flood.sinking&&!living.fishing.stats.active);
   cameraFrame(dt,snap||encounterLesson.holding()||viewportChanged&&!!blockingDialog());
@@ -966,6 +984,7 @@ const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,fla
   focus(clash){
     view('ship');panX=panY=0;zoom=1;
     yaw=clash||combat.melee?(combat.side<0?.07:PI+.07):combat.side<0?.48:PI+.48;
+    if(!clash&&combat.foe?.kind==='skeleton'&&combat.side>0)yaw=PI-.48;
     tilt=clash||combat.melee?1.09:.72;
     fold('helm',true);
   },
@@ -1039,6 +1058,7 @@ function drawSpeech(){
   // A moving bubble can cover Gibbs as he returns to the wheel. Use the
   // existing FTE subtitle for this line, then resume anchored dialogue.
   if(motion.state.fteStage==='rail'&&e.kind==='passage')return [];
+  if(duel.all.some(q=>q.state.active&&q.state.phase==='rising')&&!e.command&&!DeckTalk.urgency(e.kind))return [];
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
   return [{...e,key:'crew-'+e.id,head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,

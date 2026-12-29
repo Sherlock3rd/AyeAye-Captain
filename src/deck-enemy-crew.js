@@ -148,7 +148,7 @@ function update(crew,f,d,dt,systems){
   const stage=node==='attack'?(p.moving?'approach':gun&&f.reload<3?'aim':'load'):node+(p.moving?'-walk':'');
   if(stage!==p.voiceStage){p.voiceStage=stage;p.spoken=false}
   if(f.speech?.id===p.id&&f.speech.stage!==stage)f.speech.ttl=0;
-  if(!p.deck&&!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
+  if(!p.deck&&d.phase!=='rising'&&!p.spoken&&f.voiceClock>=(f.nextVoice||0)){
    const v=voices[p.id],lines={approach:v[1],aim:v[2],load:v[3],boarding:v[4],
     'medic-walk':'让开，我去救人！',medic:'按住这里，我来包扎！',
     'musket-walk':'火枪手，到舷边！',musket:'等他们露头再打！',
@@ -157,6 +157,11 @@ function update(crew,f,d,dt,systems){
     'patch-walk':'船壳破了！把木楔递过来！',patch:'扶住补板，别松手！',
     'pump-walk':'舱底进水，快去开泵！',pump:'再使把劲，把水排出去！',
     'repair-walk':'让开，木匠带楔子来了！',repair:job?.id==='rudder'?'压住舵链，我上铜箍！':'桅座给我顶住，落锤了！'};
+   if(f.kind==='skeleton')Object.assign(lines,{
+    approach:'捡好下巴，各就炮位！',aim:'等浪头过去，瞄水线！',load:'装铁弹！别把指骨塞进去。',
+    boarding:'把他们赶回去！',patch:'快钉上！我可刚从海底回来。',
+    pump:'骨头缝里全是水！',fire:'快！别烧了我的腿！'
+   });
    f.speech={id:p.id,stage,text:lines[stage],ttl:4};p.spoken=true;f.nextVoice=f.voiceClock+5;
   }
   p.progress=0;
