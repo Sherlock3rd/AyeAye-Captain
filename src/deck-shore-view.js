@@ -235,6 +235,8 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const remaining=shore.state.actors.filter(a=>sim.crew[a.id].portAway).length;
   const lines=shore.state.recallSpeech.filter(q=>q.start<=clock&&q.until>clock),line=lines.at(-1);
   $('shore-recall-line').hidden=!line;$('shore-recall-line').textContent=line?(sim.crew[line.id]?.name||'船长')+'：'+line.text:'';
+  const back=$('scene-exit')?.getBoundingClientRect();
+  if(back?.width)occupied.push({x:back.x,y:back.y,w:back.width,h:back.height});
   const limit=Math.min(speechNodes.length,Number($('speech-limit')?.value)||speechNodes.length);
   let shown=0;
   function reply(a,m,text){
@@ -248,7 +250,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
    const name=a.name||sim.crew[a.id]?.name||'船员';
    if(e.firstElementChild.textContent!==name)e.firstElementChild.textContent=name;
    if(e.lastElementChild.textContent!==text)e.lastElementChild.textContent=text;
-   const r=e.getBoundingClientRect(),box={x:r.x,y:r.y,w:r.width,h:r.height+7};
+   const r=DeckSpeech.measure(e,x,back),box={x:r.x,y:r.y,w:r.width,h:r.height+7};
    if(r.left<6||r.right>w-6||r.top<topEdge||y>bottomEdge||occupied.some(b=>overlap(box,b))){e.hidden=true;return;}
    occupied.push(box);shown++;
   }

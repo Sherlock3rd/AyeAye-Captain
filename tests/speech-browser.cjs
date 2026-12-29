@@ -21,6 +21,13 @@
    document.getElementById('speech-limit').value='1';ui.draw([{...entry('order',-40),priority:500},entry('emergency',40,true)]);result.priority=ui.shown.length===1&&ui.shown[0].key==='emergency';
    document.getElementById('speech-limit').value='5';ui.draw([entry('routine',0),entry('urgent',0,true)]);result.overlap=ui.shown.length===1&&ui.shown[0].key==='urgent';
    ui.draw([entry('a',0)],true);result.blocked=ui.shown.length===0;
+   const back=document.createElement('button');back.id='scene-exit';
+   back.style.cssText='position:fixed;left:6px;top:310px;width:34px;height:110px';document.body.append(back);
+   const long={...entry('practice',-75.6),text:'各守各的活，干完我请第一杯。'};
+   ui.draw([long]);const wrap=ui.shown[0];
+   result.wrap=!!wrap&&wrap.box.x>=back.getBoundingClientRect().right+6&&Math.abs(wrap.box.x+wrap.box.width/2-wrap.head.x)<1&&Math.abs(wrap.box.y+wrap.box.height+7-wrap.head.y)<1;
+   ui.draw([{...long,head:new T.Vector3(-87,0,0)}]);result.noRoom=ui.shown.length===0;
+   back.remove();ui.draw([long]);result.restore=!!ui.shown[0]&&ui.shown[0].box.width>wrap?.box.width;
    return result;
   });assert.ok(Object.values(checks).every(Boolean),JSON.stringify(checks));report.checks.push(checks);
   // The tutorial starts on a cutter and pins its own camera. Exercise free

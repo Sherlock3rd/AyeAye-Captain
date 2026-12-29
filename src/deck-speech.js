@@ -1,6 +1,18 @@
 /* Speech shares the actor's rendered transform and the camera's depth test. */
 window.DeckSpeech=(()=>{
  'use strict';
+ // A standalone practice scene has a fixed return button on the left.
+ // Only wrap a line that crosses it. Never move the speaker's anchor.
+ function measure(node,x,back){
+  if(node.style.maxWidth)node.style.removeProperty('max-width');
+  const box=node.getBoundingClientRect();
+  if(!back||box.left>=back.right+6||box.top>=back.bottom+6||box.bottom<=back.top-6)return box;
+  const available=2*Math.floor(x-back.right-8);
+  if(available<110)return box;
+  node.style.boxSizing='border-box';
+  node.style.maxWidth=available+'px';
+  return node.getBoundingClientRect();
+ }
  function create({camera,obstacles,framing=()=>null}){
   const T=THREE,ray=new T.Raycaster(),nodes=new Map(),layer=document.createElement('div');
   layer.id='crew-speech';layer.setAttribute('aria-label','船员对话');document.body.append(layer);
@@ -74,6 +86,8 @@ window.DeckSpeech=(()=>{
    const occupied=[];
    const panels=[...document.querySelectorAll('#notice.show,#layers,#helm-toggle,#audio-toggle,#debug-toggle,#ship-interactions button:not([hidden]),dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#monitor:not(.folded),#gold-resource,#navigation-bar,#navigation-target:not([hidden]),#galley-guide:not([hidden]),#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
     .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
+   const back=document.getElementById('scene-exit')?.getBoundingClientRect();
+   if(back?.width)panels.push(back);
    for(const e of entries.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||b.priority-a.priority||a.serial-b.serial)){
     if(shown.length>=limit)break;
     if(e.owner&&!visible(e.owner))continue;
@@ -89,7 +103,7 @@ window.DeckSpeech=(()=>{
     n.style.left=p.x+'px';n.style.top=(p.y-7)+'px';n.hidden=false;
     // Keep the tail anchored. If the rectangle will not fit, omit it rather
     // than inventing an off-screen radio or shifting it onto another actor.
-    const box=n.getBoundingClientRect();
+    const box=measure(n,p.x,back);
     if(box.left<8||box.right>innerWidth-8||box.top<8||box.bottom>innerHeight-8||
       occupied.some(r=>overlaps(box,r))||panels.some(r=>overlaps(box,r))||
       panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom))n.hidden=true;
@@ -99,5 +113,5 @@ window.DeckSpeech=(()=>{
   }
   return {draw,get shown(){return shown}};
  }
- return {create};
+ return {create,measure};
 })();
