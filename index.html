@@ -8118,7 +8118,7 @@ window.deckRig = function(parent,group,batch){
   const T=THREE, {sin,cos,round,abs,PI}=Math;
   const tar='#442921',rope='#774728',oak='#81482c',light='#d6954b',
     gold='#f0ba5b',iron='#242031',linen='#fff3d7',blue='#182339';
-  const lines=[],flags=[],cloths=[],braces=[],ties=[];
+  const lines=[],flags=[],sheets=[],braces=[],ties=[];
   function line(a,b,owner){
     const tied=p=>p[2]<24||p[0]>550&&p[2]<61?null:p[0]<212?163:p[0]<366?286:429;
     ties.push(owner?[owner]:[tied(a),tied(b)].filter(Boolean));
@@ -8194,58 +8194,47 @@ window.deckRig = function(parent,group,batch){
       for(const t of [-1,1])for(const s of [-1,1])p(x+t*10,-10+s*9,a+5,2,2,6,tar);
       for(const s of [-1,1])p(x,-10+s*9,a+10,23,2,1.5,gold);
       flags.push([x,-10,h-1,x===286?46:29]);
-      if(x===163)p.line([88,-12,131],[201,-12,60],2.6,tar);
+      if(x===163){
+        p.line([163,-10,144],[142,-10,133],2.5,tar);
+        p.line([163,-10,61],[142,-10,62],2.5,tar);
+      }
     });
   }
   batch(parent,p=>{
 
     flags.push([82,-32,72,37]);
     p.line([504,0,10],[612,0,59],3,oak);
-    line([88,-12,131],[163,-10,159]);
-    line([91,-12,66],[96,-30,38]);
-    line([442,2,175],[429,-10,187]);
-    line([446,-14,125],[429,-10,143]);
-    line([442,2,68],[490,18,12]);
   });
   const common={brig:{value:0},daylight:{value:1},time:{value:0},sail:{value:1},gust:{value:0},load:{value:1},tack:{value:1}};
-  function canvas(x,y,w,h,kind,seed,paint){
+  function canvas(x,y,w,h,seed,paint){
     const material=new T.ShaderMaterial({
-      uniforms:{...common,anchor:{value:new T.Vector4(x,y,w,h)},kind:{value:kind},seed:{value:seed}},
+      uniforms:{...common,anchor:{value:new T.Vector4(x,y,w,h)},seed:{value:seed}},
       vertexShader:`
         uniform vec4 anchor;
-        uniform float brig,time,sail,gust,seed,kind,load,tack;
+        uniform float brig,time,sail,gust,seed,load,tack;
         varying vec3 ink;
         varying vec2 canvasUV;
         void main(){
           vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
           float u=(p.z+10.)/(.88*anchor.z);
           float yard=anchor.y+(p.z+10.)*.03977;
-          if(kind>.5){
-            u=(p.x-anchor.x)/anchor.z;
-            yard=anchor.y-u*anchor.w;
-          }
           float v=clamp((yard-p.y)/anchor.w,0.,1.);
           float area=smoothstep(.0,1.,clamp(sail*1.18-seed*.18,0.,1.));
           float flutter=sin(3.6*time+seed*5.+u*6.+v*2.)*(1.25+gust*1.8)
                        +sin(6.1*time+u*11.+v*4.)*(.52+gust*.85);
-          float drop=kind>.5?max(.035,.92*(1.-u)):1.;
-          float f=clamp(v/drop,0.,1.);
+          float f=v;
           float arch=sin(3.14159*f);
-          float belly=arch*drop*(.151*anchor.w*load+flutter*(1.+.65*(1.-load)));
+          float belly=arch*(.151*anchor.w*load+flutter*(1.+.65*(1.-load)));
           float hem=flutter*smoothstep(.40,1.,v);
           float bundle=sin(42.*v+5.*u)*(1.-area);
           p.y=yard-(yard-p.y)*(.062+.938*area)+hem*area+bundle*.85;
-          if(kind<.5){
-            p.x+=area*(belly+hem)+bundle*1.5;
-            p.z+=area*hem*.37;
-          }else{
-            p.z+=(belly*tack+hem)*area*.67+bundle*1.6;
-          }
+          p.x+=area*(belly+hem)+bundle*1.5;
+          p.z+=area*hem*.37;
           // Use the slope of the filled sheet rather than the box normals.
           // Backlit flax transmits a warm centre but not the doubled hem.
-          float span=kind>.5?u-.5:u;
+          float span=u;
           float tilt=.475*load*area*cos(3.14159*f);
-          vec3 local=kind>.5?vec3(.15+span*.32,tilt*tack*.67,1.):vec3(1.,tilt,.54+span*.52);
+          vec3 local=vec3(1.,tilt,.54+span*.52);
           float facing=dot(normalize(mat3(modelMatrix)*local),normalize(vec3(-.49,1.,.62)));
           float rim=smoothstep(.25,.51,abs(span+.05*tack));
           float underYard=1.-smoothstep(.0,.19,f+.032*span);
@@ -8256,7 +8245,7 @@ window.deckRig = function(parent,group,batch){
           vec3 transmitted=vec3(.127,.071,.012)*arch*area*(1.-rim)*(1.-max(facing,0.));
           ink=instanceColor*beam*mix(vec3(1.06,1.,.93),vec3(.83,.88,1.06),trough)+transmitted;
           canvasUV=vec2((u+.5)*anchor.z,v*anchor.w);
-          if(brig>.5&&kind<.5){
+          if(brig>.5){
             float edge=abs(u);
             if(edge>.404||v<.043||v>.94)ink=vec3(.022,.19,.23);
             else if(edge>.384||v<.075||v>.912)ink=vec3(.88,.44,.082);
@@ -8282,11 +8271,11 @@ window.deckRig = function(parent,group,batch){
           #include <colorspace_fragment>
         }`
     });
-    const mesh=batch(kind?pivots.get(x<200?163:429).column:pivots.get(x).stock,paint,material);
-    mesh.frustumCulled=false;cloths.push(mesh);
+    const mesh=batch(pivots.get(x).stock,paint,material);
+    mesh.frustumCulled=false;
   }
   for(const [index,[x,y,w,h]]of plan.entries()){
-    canvas(x,y,w,h,0,index/7,p=>{
+    canvas(x,y,w,h,index/7,p=>{
       for(let i=0;i<h;i+=2){
         const f=i/h,half=round((.43+.07*f)*w/2)*2;
         for(let j=-half;j<half;j+=2){
@@ -8301,21 +8290,103 @@ window.deckRig = function(parent,group,batch){
     });
   }
 
-  for(const [x,y,w,h,dz]of [[442,175,162,116,2],[446,125,97,78,-14],[91,129,108,68,-12]]){
-    line([x,dz,y],[x+w,dz,y-h]);
-    canvas(x,y,w,h,1,.5,p=>{
-      for(let j=0;j<w;j+=2){
-        const f=j/w,drop=h*(1-f)*.92;
-        const base=y-h*f-drop;
 
-
-        if(drop>.5)for(let k=0;k<12;k++){
-          const c=j<2||k===0||k===11?'#e5ba7e':j%18===0?'#ecd5b0':'#fff0d5';
-          p(x+j,dz,base+drop*k/12,2.1,2.5,drop/12+.15,c);
-        }
+  const vec=(...p)=>new T.Vector3(...p);
+  function sheet(name,x,head,tack,clew,lead,limit){
+    const pivot=pivots.get(x),axis=tack.clone().sub(head),foot=clew.clone().sub(head);
+    const along=axis.clone().multiplyScalar(foot.dot(axis)/axis.lengthSq());
+    const radius=foot.sub(along),unit=axis.clone().normalize(),corner=vec();
+    const n=20,uv=[],faces=[];
+    for(let row=0;row<=n;row++){
+      for(let j=0;j<=n-row;j++){
+        const i=uv.length/2,next=i+n-row+1;
+        uv.push(j/n,row/n);
+        if(j<n-row)faces.push(i,i+1,next);
+        if(j+1<n-row)faces.push(i+1,next+1,next);
       }
+    }
+    const geometry=new T.BufferGeometry(),pos=new T.Float32BufferAttribute(new Float32Array(uv.length/2*3),3);
+    pos.setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute('position',pos);
+    geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geometry.setIndex(faces);
+    const mat=new T.ShaderMaterial({
+      side:T.DoubleSide,uniforms:{daylight:common.daylight},
+      vertexShader:`
+        varying vec2 cloth;
+        varying vec3 viewPos;
+        void main(){
+          cloth=uv;
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          viewPos=p.xyz;
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader:`
+        uniform float daylight;
+        varying vec2 cloth;
+        varying vec3 viewPos;
+        void main(){
+          float a=cloth.x,b=cloth.y,c=1.-a-b;
+          float border=min(min(a,c),b);
+          float edge=smoothstep(.012,.026,border);
+          float thread=fract(7.*a+2.7*b);
+          float seam=1.-smoothstep(.014,.067,abs(thread-.5));
+          vec3 normal=normalize(cross(dFdx(viewPos),dFdy(viewPos)));
+          float glow=.76+.18*abs(normal.z)+.16*sin(b*3.14159)-.12*pow(c,3.);
+          vec3 ink=mix(vec3(.74,.45,.20),vec3(1.,.89,.68),edge);
+          ink*=glow-.086*seam+.016*sin(46.*a+16.*b);
+          gl_FragColor=vec4(ink*(.22+.78*daylight),1.);
+          #include <colorspace_fragment>
+        }`
+    });
+    const mesh=new T.Mesh(geometry,mat);
+    mesh.name=name;mesh.frustumCulled=false;pivot.column.add(mesh);
+    const cord=new T.BufferGeometry(),ends=new T.Float32BufferAttribute([0,0,0,...lead.toArray()],3);
+    cord.setAttribute('position',ends);
+    const control=new T.Line(cord,new T.LineBasicMaterial({color:rope}));
+    control.frustumCulled=false;control.name=name+' sheet';pivot.column.add(control);
+    const seed=x===163?2:head.y*.03;
+    sheets.push(state=>{
+      const area=Math.max(0,Math.min(1,state.sail));
+      mesh.visible=control.visible=area>.012&&state.gear?.[pivot.id]?.hp!==0;
+      if(!mesh.visible)return;
+      const yard=state.wind?.yards.find(y=>y.id===pivot.id);
+      const trim=-sin((yard?.angle||0)*PI/180);
+      const drive=common.tack.value*.70+trim*.30;
+
+
+      const pressure=Math.max(0,drive*trim*(x===163?1:-1));
+      const side=drive/(1+pressure*2.2);
+      const load=common.load.value,t=state.time,rough=state.roughness||0;
+      const flutter=sin(t*2.9+seed)*(.028+.025*rough);
+      const swing=area*(limit*side+flutter);
+
+
+      corner.copy(radius).applyAxisAngle(unit,-swing).multiplyScalar(area).add(along);
+      const billow=area*(side*(2.8+4.4*load)+flutter*12);
+      for(let i=0;i<pos.count;i++){
+        const a=uv[2*i],b=uv[2*i+1],c=1-a-b;
+        const belly=27*a*b*c*billow;
+        const flap=area*4*b*c*sin(5*t+7*a+seed)*(.68+rough);
+        pos.setXYZ(i,head.x+a*axis.x+b*corner.x,
+          head.y+a*axis.y+b*corner.y+flap*.48,
+          head.z+a*axis.z+b*corner.z+belly+flap);
+      }
+      pos.needsUpdate=true;
+      ends.setXYZ(0,head.x+corner.x,head.y+corner.y,head.z+corner.z);
+      ends.needsUpdate=true;control.material.color.copy(stays.material.color);
     });
   }
+
+
+  const fore=vec(429,190,-10),bow=vec(612,60,0);
+  const inner=vec(429,143,-10),stem=vec(554,33,-3);
+  line([429,-10,143],[554,-3,33],429);
+  line([142,-10,133],[142,-10,62],163);
+  sheet('Outer jib',429,fore.clone().lerp(bow,.28),fore.clone().lerp(bow,.97),vec(543,69,-4),vec(502,17,0),.85);
+  sheet('Inner jib',429,inner.clone().lerp(stem,.39),inner.clone().lerp(stem,.97),vec(490,47,-6),vec(451,13,-10),.75);
+  sheet('Mizzen driver',163,vec(142,133,-10),vec(142,62,-10),vec(91,71,-10),vec(82,38,-10),.57);
+
   for(const [a,b]of [
     [[82,-32,70],[163,-10,161]],[[163,-10,161],[286,-10,236]],[[286,-10,236],[429,-10,190]],
     [[429,-10,190],[612,0,60]],[[609,0,59],[529,0,-8]],[[575,0,43],[535,0,2]],
@@ -8380,6 +8451,7 @@ window.deckRig = function(parent,group,batch){
       common.load.value=wind.load;
       common.tack.value=-sin(wind.bearing*PI/180);
     }
+    for(const trim of sheets)trim(state);
     banners.forEach((o,i)=>o.rotation.y=-(wind?.bearing||0)*PI/180+
       sin(state.time*(3+state.roughness)+i)*(.15+.15*state.roughness));
   };
