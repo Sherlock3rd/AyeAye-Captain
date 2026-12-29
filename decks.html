@@ -1413,8 +1413,11 @@ body.captain-hud dialog#ship-panel{padding:0!important;background:#182e35!import
 
 /* Only the current task stays on the HUD between conversations. */
 /* The first leg sits on the left of the real chart. Keep it readable. */
-#fte-briefing[data-chart] .dialogue-stage{--axis:85vw}
+#fte-briefing[data-chart] .dialogue-cast{--axis:85vw}
 #fte-briefing[data-chart] .dialogue-portrait{--stand:min(178cqh,82vw)}
+@media(orientation:landscape){
+ #fte-briefing[data-chart] .dialogue-sheet{margin-left:max(var(--safe-l),min(41vw,460px))}
+}
 @media(orientation:portrait){
  #fte-briefing[data-chart] .dialogue-portrait{--stand:min(136cqh,116vw)}
 }

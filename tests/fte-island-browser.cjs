@@ -112,7 +112,20 @@ async function firstJob(p){
  await tap('#shore-recall');await tick(65);
  assert.deepEqual(await p.evaluate(()=>[DeckDemo.ports.state.phase,DeckDemo.navigation.contacts]),['awaiting',0]);
  await tap('#harbor-badge');
- await require('./chart-lesson.cjs')(p,tap,key=>p.screenshot({path:path.join(out,key+'.png')}));
+ await require('./chart-lesson.cjs')(p,tap,async key=>{
+  // The portrait and dialogue sheet must not share a horizontal offset.
+  for(const [width,height]of [[320,568],[568,320],[667,375],[844,390],[390,844]]){
+   await p.setViewportSize({width,height});
+   await p.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h,[width,height]);
+   assert.ok(await p.evaluate(()=>{
+    const copy=document.querySelector('#fte-briefing .dialogue-words');
+    const next=document.querySelector('#fte-briefing-next'),r=next.getBoundingClientRect();
+    return copy.scrollHeight<=copy.clientHeight+1&&copy.scrollWidth<=copy.clientWidth+1&&
+     next.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }),key+' overflows or cannot advance at '+width+'x'+height);
+   if(width===390||width===667)await p.screenshot({path:path.join(out,key+'-'+width+'.png')});
+  }
+ });
  await checkSweep(p,'#passage-choices [data-route=fishing]','fishing');
  await tap('#chart-close');await tap('#harbor-badge');
  assert.ok(await p.locator('#fte-briefing').isHidden());
