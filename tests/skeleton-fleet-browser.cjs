@@ -12,6 +12,18 @@ fs.mkdirSync(out,{recursive:true});
  const snap=key=>page.screenshot({path:path.join(out,key+'.jpg'),quality:90});
  const step=seconds=>page.evaluate(t=>DeckDemo.advance(t),seconds);
  const click=sel=>page.locator(sel).click({timeout:45000});
+ const noIntel=async()=>{
+  for(const selector of ['#battle','#foe-name','#foe-flood','#enemy-volley','#foe-duty','#distance']){
+   assert.ok(await page.locator(selector).isHidden(),selector);
+  }
+  assert.doesNotMatch(await page.locator('#battle-feed').innerText(),/敌炮|敌舰瞄准|已封堵|补板|骷髅船列队/);
+ };
+ async function tactics(open){
+  await click('#tactical-toggle');await step(0);
+  assert.equal(await page.locator('#tactical-toggle').getAttribute('aria-expanded'),String(open));
+  assert.equal(await page.locator('#tactical-more #switch-foe').isVisible(),open);
+  await noIntel();
+ }
  const read=()=>page.evaluate(()=>{
   const d=DeckDemo,r=d.journal.passage,j=d.ports.expeditions,zone=DeckPassage.zone;
   const raid=r.state.leg?.raid;
@@ -34,6 +46,13 @@ fs.mkdirSync(out,{recursive:true});
   assert.ok(Math.abs(next*2-last)>.5);
   await to(1.1);await snap('undertow');
   await to(next+.25);assert.equal((await read()).count,2);
+  // A submerged spawn should not announce the second ship through the menu.
+  await click('#tactical-toggle');await step(0);
+  assert.ok(await page.locator('#tactical-more').isVisible());
+  assert.ok(await page.locator('#switch-foe').isHidden());
+  assert.ok(await page.locator('#switch-foe').locator('..').isHidden());
+  assert.ok(await page.locator('#order-aim').isHidden());
+  await click('#tactical-toggle');await step(0);
   await to(3);await snap('first');
   await to(last+1);await snap('second');
   await to(last+3);const crest=report.crest=await read();await snap('third');
@@ -49,10 +68,34 @@ fs.mkdirSync(out,{recursive:true});
   assert.ok(firstLine.ships.every(f=>f.kind==='skeleton'&&f.crew===8&&f.phase==='sailing'));
   assert.equal(firstLine.credit,0);assert.ok(!firstLine.coach);
   for(const [i,foe] of firstLine.ships.entries())assert.ok(Math.abs(foe.age+a.plans[i]-firstLine.ships[0].age)<.09);
+  await noIntel();assert.ok(await page.locator('#switch-foe').isHidden());
+  assert.equal(await page.locator('#switch-foe').count(),1);
+  await tactics(true);await snap('commands');
+  const aim=async()=>{
+   const box=await page.locator('#order-aim').boundingBox();
+   assert.ok(box&&box.width>0&&box.height>0);
+   return [Math.round(box.x),Math.round(box.y)];
+  };
+  let prev=await aim();
   for(const n of [2,3,1]){
    await click('#switch-foe');await step(.06);assert.equal((await read()).target,n);
+   const point=await aim();assert.notDeepEqual(prev,point);prev=point;
   }
+  await tactics(false);
+  assert.ok(await page.locator('#order-aim').isHidden());
+  await click('#debug-toggle');await step(0);
+  assert.ok(await page.locator('#debug #battle').isVisible());
+  assert.ok(await page.locator('#switch-foe').isHidden());
+  assert.match(await page.locator('#foe-name').textContent(),/骷髅船 Ⅰ/);
+  await snap('intel');
+  await click('#debug-close');await step(0);await noIntel();
   await command('engage');await step(6);assert.equal((await read()).order,'engage');
+  await tactics(true);
+  for(const n of [2,3,1]){
+   await click('#switch-foe');await step(0);
+   const change=await read();assert.equal(change.target,n);assert.equal(change.order,'engage');
+  }
+  await tactics(false);
   await snap('crossfire');
   // Isolate the sinking threshold. Exercise actual breaches, ingress,
   // loss of buoyancy, wreck creation and the change of selected target.
@@ -74,6 +117,11 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(down.history.filter(q=>q==='sunk').length,n);
    if(n<3){assert.ok(down.active);assert.equal(down.order,'engage');assert.notEqual(down.target,listing.target);}
    else assert.equal(down.title,'丧钟海域已肃清');
+   if(n<3){
+    await click('#tactical-toggle');await step(0);
+    assert.equal(await page.locator('#switch-foe').isVisible(),n===1);
+    await noIntel();await click('#tactical-toggle');
+   }
   }
   await snap('complete');await click('#leave');await step(.5);
   assert.equal((await read()).active,false);
@@ -136,8 +184,14 @@ fs.mkdirSync(out,{recursive:true});
   const phone=report.phone=await read();
   assert.equal(phone.from,'island-2');assert.equal(phone.ships.length,3);
   assert.notDeepEqual(phone.plans,firstLine.plans);await snap('phone');
+  await tactics(true);await snap('phone-commands');
+  await click('#switch-foe');await step(0);assert.equal((await read()).target,2);
+  await tactics(false);await snap('phone-closed');
   await page.setViewportSize({width:844,height:390});await to(9.2);
-  await snap('landscape');await click('#switch-foe');assert.equal((await read()).target,2);
+  await snap('landscape');await tactics(true);await snap('landscape-commands');
+  await click('#switch-foe');await step(0);assert.equal((await read()).target,3);
+  await tactics(false);await noIntel();
+  console.log('Tactical targeting and debug-only enemy information passed.');
   await page.setViewportSize({width:1366,height:768});
   await open('route',{origin:'island-7',leg:'island-7>island-2'});
   await page.evaluate(()=>{
@@ -152,6 +206,23 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(pair.ships.length,2);assert.ok(pair.ships.every(q=>q.kind==='skeleton'));
   assert.equal(pair.wait,armed.wait);assert.equal(pair.count,undefined);assert.equal(pair.credit,0);
   await snap('double');
+  await to(9);await tactics(true);
+  assert.equal((await read()).target,1);
+  // Freeze the menu open as the *other* ship loses buoyancy, then verify
+  // the order and its entire row disappear before the wreck is removed.
+  await page.evaluate(()=>{
+   const f=DeckDemo.fleet.find(q=>q.active&&q.foe.ordinal===2).foe;
+   for(let i=0;i<5;i++){f.hull.hit(1,2,i,2);f.hull.flooding.ingress(i,1,.85)}
+  });
+  for(let k=0;k<9&&!await page.evaluate(()=>DeckDemo.fleet[1].foe.flood.sinking);k++)await step(1);
+  assert.ok(await page.evaluate(()=>DeckDemo.fleet[1].foe.flood.sinking&&!DeckDemo.fleet[1].result));
+  assert.ok(await page.locator('#tactical-more').isVisible());
+  assert.ok(await page.locator('#switch-foe').isHidden());
+  assert.ok(await page.locator('#switch-foe').locator('..').isHidden());
+  assert.ok(await page.locator('#order-aim').isHidden());
+  assert.ok(await page.locator('#board').isVisible());await noIntel();
+  await snap('no-other-target');
+  console.log('No target button or empty row for submerged or sinking alternatives.');
   assert.deepEqual(errors,[]);
   console.log('Reverse passage, phone, landscape and double daily encounter passed.');
  }catch(e){

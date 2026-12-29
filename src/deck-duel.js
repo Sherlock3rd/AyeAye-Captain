@@ -370,7 +370,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       m.report='破招成功 · 突进敌舰';
     }else if(draw){
       m.red=max(0,m.red-9);m.blue=max(0,m.blue-9);
-      m.report='双方僵持 · 各损 9';
+      m.report='双方僵持 · 我方损失 9';
     }else{
       m.blue=max(0,m.blue-34);
       m.report=hands===0?'舷边无人 · 防线后退':!m.choice?'错过时机 · 防线后退':'招式被克 · 防线后退';
@@ -465,7 +465,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       {...hit,y:-72,age:0,kind:'splash',ammo:'solid',seed:++serial});
     root.DeckAudio?.naval('timber',hit);root.DeckAudio?.naval('splash',hit);
     d.tactic='engage';d.auto=true;d.course=null;d.flank=hit.side>0?-1:1;
-    event('撞角击穿敌舰'+Gunnery.positions[section]+' · '+(strong?'两舱进水':'一舱进水')+'，恢复列舷交战！',true);
+    event('撞角击穿敌舰'+Gunnery.positions[section]+' · '+(strong?'两舱进水':'一舱进水')+'，恢复列舷交战！');
+    onEvent('撞击完成，恢复列舷交战！');
   }
   function update(dt){
     if(!d.active||!(dt>0&&Number.isFinite(dt)))return;

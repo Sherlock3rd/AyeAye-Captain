@@ -115,7 +115,7 @@ function fire(shots){
 }
 const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onCommand:DeckAudio.command,onVolley:fire,pay:life.change});
 const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world,tracks);
-const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:(id,kind,...args)=>{if(kind!=='sighted')talk.speak(id,kind,...args)},onEvent:flash,
+const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak:(id,kind,...args)=>{if(kind!=='sighted'&&(kind!=='incoming'||!$('debug').hidden))talk.speak(id,kind,...args)},onEvent:flash,
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
   muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)});
@@ -342,11 +342,15 @@ function fleetFraming(s,c,v,u){
   const compact=w<960||h<620,portrait=w<640;
   const ambush=!clash&&!finished&&combat.foe?.kind==='skeleton';
   const pack=ambush&&combat.foe.squad?.count>1;
-  const left=finished||clash?16:portrait?(pack&&$('scene-exit')?54:10):compact?194:varMargin()+248;
+  const clear=$('debug').hidden;
+  const left=finished||clash?16:portrait?(pack&&$('scene-exit')?54:10):
+    clear?($('scene-exit')?54:30):compact?194:varMargin()+248;
   const right=finished||clash?16:portrait?(ambush?58:10):compact?14:
     $('helm').classList.contains('folded')?30:varMargin()+238;
-  const top=portrait?(clash||finished?82:ambush?242:182):h<490?(pack?91:ambush?104:54):104;
-  const bottom=finished?185:clash?(h<490?122:200):portrait?(ambush?min(153,h*.2):214):h<490?(pack?115:ambush?90:51):159;
+  const top=portrait?(clash||finished?82:ambush&&!clear?242:ambush?146:182):h<490?(pack?91:ambush?104:54):104;
+  const reserve=finished?185:clash?(h<490?122:200):portrait?(ambush?min(153,h*.2):214):h<490?(pack?115:ambush?90:51):159;
+  const picking=!$('tactical-more').hidden&&!$('switch-foe').hidden;
+  const bottom=picking?max(reserve,min(h*.51,$('maneuvers').offsetHeight+26)):reserve;
   const x0=310+combat.x*.5,y0=clash?-8:44,z0=combat.z*.5;
   let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity;
   function point(x,y,z){
@@ -836,7 +840,7 @@ function frame(dt,snap=false){
   krakenView.cameraFrame(w,h);
   const cameraOwner=kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
-  camera.updateMatrixWorld();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
+  camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
   diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
   drawWrecks(duel.history,s,mode,camera);
@@ -1052,9 +1056,22 @@ const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.
  framing:()=>({world,sailors,mode,time:motion.state.time,cutter:motion.state.shipId==='cutter2',
    cruise:mode==='ship'&&!ports.state.docked&&!motion.state.fteOcean&&!combat.active&&!kraken.active()&&!follow&&!living.fishing.shot})});
 function stationDraw(){interactions.draw()}
+// Keep the aiming brackets in the tactical view. They carry no ship data.
+const orderAimPoint=new T.Vector3();
+function drawOrderAim(){
+ const mark=$('order-aim'),ship=raiders[duel.active];
+ const show=mode==='ship'&&combat.active&&!combat.result&&!duel.locked()&&ship?.anchor.visible&&
+   !$('tactical-more').hidden&&!$('switch-foe').hidden&&!combat.foe.flood.sinking&&
+   (combat.phase!=='rising'||combat.elapsed>=DeckSkeleton.launch);
+ if(!show){if(!mark.hasAttribute('hidden'))mark.setAttribute('hidden','');return}
+ const point=ship.boat.body.localToWorld(orderAimPoint.set(0,48,0)).project(camera);
+ mark.toggleAttribute('hidden',Math.abs(point.x)>1||Math.abs(point.y)>1||Math.abs(point.z)>1);
+ mark.style.transform='translate('+Math.round((1+point.x)*w*.5-16)+'px,'+Math.round((1-point.y)*h*.5-16)+'px)';
+}
 function drawSpeech(){
  scene.updateMatrixWorld(true);
  const entries=talk.visible.flatMap(e=>{
+  if(e.kind==='incoming'&&$('debug').hidden)return [];
   // A moving bubble can cover Gibbs as he returns to the wheel. Use the
   // existing FTE subtitle for this line, then resume anchored dialogue.
   if(motion.state.fteStage==='rail'&&e.kind==='passage')return [];
@@ -1064,7 +1081,7 @@ function drawSpeech(){
   return [{...e,key:'crew-'+e.id,head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
    name:e.to?e.name+' → '+e.to:e.name,color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
  });
- duel.all.forEach((d,i)=>{
+ if(!$('debug').hidden)duel.all.forEach((d,i)=>{
   const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);
   if(!d.state.active||mode!=='ship'||!e||f.flood.sinking||e.ttl<=0||!p||p.dead||!head)return;
   const urgent=e.stage.startsWith('fire');

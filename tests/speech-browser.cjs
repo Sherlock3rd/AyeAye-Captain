@@ -65,6 +65,9 @@
   await p.locator('#debug-toggle').click();await p.locator('[data-spawn="near"]').click();
   if(!await p.evaluate(()=>DeckDemo.paused))await p.keyboard.press('Space');
   await p.evaluate(()=>{DeckDemo.clearSpeech();DeckDemo.duel.foe.speech={id:3,stage:'fire',ttl:5,text:'水往火根泼！'};DeckDemo.say(6,'manual');document.getElementById('speech-limit').value='1'});
+  await p.evaluate(()=>DeckDemo.advance(0));
+  assert.ok(!(await p.evaluate(()=>DeckDemo.speechVisible)).some(e=>e.key.startsWith('enemy-')));
+  await p.keyboard.press('b');
   await p.waitForFunction(()=>DeckDemo.speechVisible.length===1&&DeckDemo.speechVisible[0].key==='enemy-0-3');
   await p.screenshot({path:'artifacts/speech-enemy.png'});
   await p.evaluate(()=>DeckDemo.duel.foe.crew[3].dead=true);await p.waitForFunction(()=>!DeckDemo.speechVisible.some(e=>e.key==='enemy-0-3'));

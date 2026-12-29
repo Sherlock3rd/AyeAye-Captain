@@ -110,7 +110,8 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     await click('#encounter');await wait(()=>!document.body.hasAttribute('data-fleet'));
     await click('[data-view="1"]');await elapse(.8);await shot('middle');
     await click('#encounter');await wait(()=>document.body.hasAttribute('data-fleet'));
-    assert.ok(await page.locator('#battle').isVisible());
+    assert.ok(await page.locator('#battle').isHidden());
+    await key('b');await page.locator('#battle').waitFor({state:'visible'});
   }
   async function boarding(mobile){
     await reboot(mobile?phone:desktop);

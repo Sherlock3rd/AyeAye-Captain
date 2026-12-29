@@ -126,14 +126,13 @@
 <div class="row"><button id="ignite" title="引燃一处甲板">点火</button><button id="douse">灭火</button><button id="repair" title="复原船板，清除积水、火灾和伤势">修复</button></div>
 <button id="galley-drill" title="自由航行时重看厨房失火剧情，跟随船员扑火">厨房失火演练</button>
 </div></section>
-<section id="battle" class="panel" hidden aria-label="海战指挥">
+<section id="battle" class="panel" hidden aria-label="敌舰调试">
 <div id="target">
 <div id="target-name"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#c5413d" stroke="#ff9482" d="M3 2h22v17L14 26 3 19Z"/><path fill="#fff0cf" d="M5 7l9 5 9-5-9 12Z"/></svg><b id="foe-name">赤隼号</b><span id="intent"></span><strong id="distance"></strong></div>
 <div class="gauge bilge" aria-label="敌舰积水"><i id="enemy-water"></i></div>
 <canvas id="foe-section" width="448" height="104" hidden role="img" aria-label="敌舰五舱剖面，从船尾到船头。蓝色为积水，水流标出进水口，木板表示封堵。"></canvas>
 <div class="legend" id="enemy-state"><b id="foe-flood"></b><span id="foe-rig"></span><span id="foe-rudder"></span><span id="foe-speed"></span></div>
 <div id="foe-duty"></div>
-<button id="switch-foe" hidden>切换目标</button>
 <div id="rangefinder">
 <svg viewBox="0 0 96 96" aria-label="炮口射界，船首朝上">
 <circle cx="48" cy="48" r="45" fill="#081f31" stroke="#486d7a"/>
@@ -144,11 +143,13 @@
 </svg><div><strong id="solution"></strong><span id="enemy-volley"></span><span id="range-note"></span></div>
 </div></div>
 </section>
+<svg id="order-aim" viewBox="0 0 32 32" aria-hidden="true" hidden><path d="M3 13V6h7m12 0h7v7M3 19v7h7m12 0h7v-7" fill="none" stroke="#ffdf87" stroke-width="2.5"/><path fill="#ffdc79" d="m16 11 5 5-5 5-5-5z"/></svg>
 <section id="maneuvers" hidden aria-label="战斗指令">
 <aside id="encounter-coach" hidden><div><b>吉布斯　·　发现敌船</b><p>点「交战」，我来转舵，炮手会自动装弹开火。</p></div><button id="skip-encounter">跳过引导</button></aside>
 <div id="battle-feed" hidden role="status"><strong></strong><span></span></div>
 <div id="tactical-more" hidden>
 <div class="legend"><b>机动与炮术</b><span id="captain-mode"></span></div>
+<div class="row"><button id="switch-foe" hidden>切换目标</button></div>
 <div class="row"><button id="board" data-order="board"><svg><use href="#i-swords"/></svg><span>接舷夺船</span></button>
 <button data-order="hold" title="调整到指定距离并列舷开火">保持距离</button></div>
 <div id="range-choice" class="row" hidden><button id="closer" aria-label="保持距离减十米">−</button><span id="hold-range"></span><button id="farther" aria-label="保持距离加十米">+</button></div>
@@ -188,7 +189,7 @@
 <div class="manual-tools"><a id="manual-guide" hidden target="_blank" rel="noopener" href="manual.html">图文手册 ↗</a>
 <a id="manual-gallery" hidden target="_blank" rel="noopener" href="fte.html#gallery">首航图册 ↗</a>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
-<dl><dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。战斗栏只在遇敌时出现。点「战术」可以切换作战舷、换弹、保持距离、接舷或手动齐射。敌船会派人分头堵漏和排水，留意敌情栏的抢修进度和补板数量。</dd>
+<dl><dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。点「战术」可以切换目标和作战舷、换弹、保持距离、接舷或手动齐射。按 B 打开调试，可查看敌船积水、损管和炮位状态。</dd>
 <dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，跟着从屏幕边缘收拢的金色光圈升满帆，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。召回登船并起锚，点待命提示，在海图选银鳞渔场。</dd>
 <dt>直接上岛</dt><dd>序航上岛前，点扳手或按 B，选择「跳过海上教学 · 直接上岛」，从晨潮港码头继续酒馆引导。</dd>
 <dt>船锚</dt><dd>点「下锚」立即放链，约 0.65 秒落定。起锚时看绞盘边实际有几人在推。大船 1 人需 12 秒，2 人 6 秒，3 人 4 秒，4 人 3 秒，走到岗位另计。</dd>
@@ -204,7 +205,7 @@
 <dt>克拉肯</dt><dd>航线后半段偶尔遇到，每航段最多一次。留足 16 发炮弹。每 5 秒，两根触手分别砸甲板、穿船底。点触手、准星或按 1 至 8 持续集火，两炮击退一根。全船每 2.2 秒装填一次，换目标仍须等装填。优先打断穿刺，防止大量进水。限时 60 秒。</dd>
 <dt>破口与进水</dt><dd>敌我船只都有五个相连的舱室。海水淹过破口才会灌入。堵漏能止住进水，积水仍需排出。积水达到 64% 并持续 1.2 秒后，船只将失去浮力。</dd>
 <dt>机动</dt><dd>交战中，点「撞击」让吉布斯预判敌船走向，用撞角直冲水线。高速能撞穿两舱，本船船首也会受损。撞后恢复交战。点「战术」可接舷、保持距离、换弹或手动齐射。避战时拉开到 0.049 海里并坚持 3 秒。接舵后由你控制船头。</dd>
-<dt>弹种</dt><dd>实心弹打船体，燃烧弹会持续引燃，链弹能毁帆减速。两舷各有 84° 的射界。看到敌舰瞄准，可下令防御，避过炮击后再选舷。</dd>
+<dt>弹种</dt><dd>实心弹打船体，燃烧弹会持续引燃，链弹能毁帆减速。两舷各有 84° 的射界。敌舰转舷时可下令防御，避过炮击后再选舷。</dd>
 <dt>自动瞄准</dt><dd>每门炮各自预判目标。瞄准技能越高，命中率越高。距离、海况、转向和射角都会影响命中。按 B，展开「炮手与落点记录」可查看实际炮手、概率和命中部位。</dd>
 <dt>桅杆与舵</dt><dd>断桅会损失帆力，舵损毁后无法主动转向。保持自主救援开启，船员会跑到桅座或船尾修复。点受损项可查看抢修人员。</dd>
 <dt>接舷夺船</dt><dd>点接舷后停火靠拢。两船并航靠近至 0.012 海里内会搭钩。每轮看准敌招，格挡克强攻、迂回克格挡、强攻克迂回。集结人数影响攻势。也可割索撤离。</dd>

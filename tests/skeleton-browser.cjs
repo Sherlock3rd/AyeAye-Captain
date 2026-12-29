@@ -28,7 +28,7 @@ fs.mkdirSync(out,{recursive:true});
    }
    sea={low:+low.toFixed(2),high:+high.toFixed(2),foam:+foam.toFixed(2),vertices:field.count};
   }
-  return {time:+q.elapsed.toFixed(3),idle:!q.active,phase:q.phase,kind:f.kind,name:el('foe-name').textContent,
+  return {time:+q.elapsed.toFixed(3),idle:!q.active,phase:q.phase,kind:f.kind,name:f.name,intel:ui.width>0,
    sea,
    worldId:q.worldId||null,range:+q.range.toFixed(2),heave:+f.pose.heave.toFixed(2),
    sailors:sailors.length,rig:a?.visible&&b?.visible,head:p,mast:b?point(b.parent,-41,160,0):[],
@@ -59,7 +59,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(state.damage.filter(m=>m.grade===2&&!m.patched).length,state.breaches);
   assert.ok(Math.abs(state.water-state.bays.reduce((n,v)=>n+v,0)/5)<.00001);
   if(!state.result){
-   assert.equal(state.feed,'破口 '+state.breaches+' · 积水 '+Math.round(state.water*100)+'%');
+   assert.equal(state.intel,false);
    assert.equal(state.muzzles,8);
   }
   if(state.phase==='rising'){
@@ -115,7 +115,18 @@ fs.mkdirSync(out,{recursive:true});
   for(const [t,tag] of [[.8,'warning'],[2.32,'up'],[3.03,'crest']]){
    await to(t,true);const q=check(await view());report.practice.push(q);await shot('practice-'+tag);
    assert.ok(!q.worldId&&q.range>=40&&q.range<60&&q.wake===0);
-   if(t===.8)assert.ok(q.name==='水下暗影'&&q.heave<-225);
+   if(t===.8){
+    assert.ok(q.heave<-225);
+    await page.locator('#tactical-toggle').click();
+    assert.ok(await page.locator('#switch-foe').isHidden());
+    await page.locator('#tactical-toggle').click();
+    await page.keyboard.press('b');await page.evaluate(()=>DeckDemo.advance(0));
+    assert.ok(await page.locator('#debug #battle').isVisible());
+    assert.equal(await page.locator('#foe-name').textContent(),'水下暗影');
+    assert.equal((await view()).feed,'破口 0 · 积水 0%');
+    await page.keyboard.press('Escape');await page.evaluate(()=>DeckDemo.advance(0));
+    assert.ok(await page.locator('#battle').isHidden());
+   }
    if(t===.8)assert.ok(q.sea.low < -32&&q.sea.high>10&&q.sea.foam>.15);
    if(t===2.32)assert.ok(q.sea.high>22&&q.sea.low < -29);
    if(t>2)assert.ok(q.name==='骷髅船'&&q.heave>20);

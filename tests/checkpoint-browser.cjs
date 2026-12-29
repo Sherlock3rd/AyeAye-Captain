@@ -9,7 +9,7 @@ try{for(const width of [1440,390]){
  await page.evaluate(()=>{const d=DeckDemo;d.ports.locationGate=()=>true;d.ports.accept('fish');d.ports.state.gold=723;d.life.stock.rum=21;});
  await leave();assert.ok(await page.evaluate(()=>DeckDemo.checkpoint.available));
  const first=await page.evaluate(()=>JSON.parse(localStorage.getItem(DeckCheckpoint.KEY)));
- assert.equal(first.port,'a');assert.equal(first.data.ports.gold,723);assert.equal(first.data.life.stock.rum,21);assert.equal(first.data.ports.mission.id,'fish');
+ assert.equal(first.port,'a');assert.equal(first.data.ports.gold,723);assert.equal(first.data.life.stock.rum,21);assert.equal(first.data.ports.missions[0].id,'fish');
  // Mutate voyage results and sink through the real flood animation.
  await page.evaluate(()=>{const d=DeckDemo;d.ports.state.gold=1;d.life.stock.rum=0;d.ports.state.mission.status='failed';d.sailing.north+=1900;d.flood.sinking=true;});
  await Promise.all([page.waitForEvent('domcontentloaded'),page.evaluate(()=>DeckDemo.advance(11))]);

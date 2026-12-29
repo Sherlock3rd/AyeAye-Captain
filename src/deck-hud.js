@@ -25,6 +25,8 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  $('debug-toggle').title='调试控制台（B）';
  $('debug-toggle').setAttribute('aria-controls','debug');
  $('debug-toggle').setAttribute('aria-keyshortcuts','B');
+ // The console and the enemy readout share a single visibility boundary.
+ $('debug-title').after($('battle'));
  $('helm-toggle').setAttribute('aria-label','船长命令');
  $('helm-toggle').querySelector('svg').outerHTML=pixel('hudHelm');
  const compass=make('section','hud-compass','');compass.className='panel';compass.setAttribute('aria-label','指北针');compass.append($('heading-row'));
@@ -187,7 +189,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
    const state=make('p','behavior-state-'+c.id,'',row);state.textContent=(c.moving?'移动中':t.working?'执行中':'等待 / 值守')+' · 进度 '+Math.round(Math.max(0,Math.min(1,t.progress||0))*100)+'%';
   }
   $('enemy-jobs').replaceChildren();
-  for(const d of duel.all)if(d.state.active&&d.state.foe){const title=document.createElement('h4');title.textContent=d.state.foe.name||'敌船';$('enemy-jobs').append(title);for(const c of d.state.foe.crew){const p=document.createElement('p');p.textContent='敌员'+(c.id+1)+'：'+(c.action||'值守');$('enemy-jobs').append(p)}}
+  for(const d of duel.all)if(!$('debug').hidden&&d.state.active&&d.state.foe){const title=document.createElement('h4');title.textContent=d.state.foe.name||'敌船';$('enemy-jobs').append(title);for(const c of d.state.foe.crew){const p=document.createElement('p');p.textContent='敌员'+(c.id+1)+'：'+(c.action||'值守');$('enemy-jobs').append(p)}}
   if(!$('enemy-jobs').childElementCount)$('enemy-jobs').textContent='当前没有可查看的敌船';
  }
 
