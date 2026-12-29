@@ -2253,11 +2253,13 @@ const ruins=[
 ];
 // The central mechanism protects the three relics. Its clue varies by passage.
 const mechanisms=['顺读石刻，依次按下主机关的图案','倒读石刻，依次按下主机关的图案','将主机关的转盘对齐石刻图案'];
+// Deep finds are alternative samples at the same reef. Keep the original
+// shallow IDs first so existing surveys and unequipped dives still work.
 const fields=[
- ['采珠人','在不同贝床各采集一次珍珠',[0,2,4,8],'pearl',2],
- ['药剂师','在浅滩或漂浮的虾篓里取得一份红壳虾',[3,11],'shrimp',1],
- ['金工师','在两处沙沟各采得一颗红榴石',[5,9],'ruby',2],
- ['海图师','调查三处珍珠贝床并取样',[0,2,4,8],'pearl',3]
+ ['采珠人','从两处贝床或巨蚌里各采一次珍珠',[0,2,4,8,12,16,19],'pearl',2],
+ ['药剂师','从浅滩、虾篓或深水虾群取得一份红壳虾',[3,11,14,17],'shrimp',1],
+ ['金工师','从两处浅滩或深水矿点各采一次红榴石',[5,9,13,21],'ruby',2],
+ ['海图师','在三处贝床或巨蚌采集珍珠样本',[0,2,4,8,12,16,19],'pearl',3]
 ];
 // A fishery measures the local catch. No species, hour or season is
 // required, so an unbaited watch can always complete the request.
@@ -23199,10 +23201,12 @@ function create({settle=()=>({}),event=()=>{}}={}){
   const layout=deposits(site),nodes=layout.filter(n=>!cleared.includes(n.id));
   if(!nodes.length)return false;
   const survey=job?.id===site.id?{title:job.title,need:job.need,progress:job.targets.filter(id=>cleared.includes(id)).length}:null;
-  if(survey&&survey.progress<survey.need)for(const q of nodes)q.marked=job.targets.includes(q.id);
   const captain=diver(6,'船长',surface.x,32),crew=diver(mate.id,mate.name,surface.x-64,24);
   const bonus=Gear.bonuses(kit),airMax=air+bonus.reserve,rich=site.kind==='harvest';
   captain.gear=bonus.captain;crew.gear=bonus.crew;
+  if(survey&&survey.progress<survey.need)for(const q of nodes){
+   q.marked=job.targets.includes(q.id)&&(usable(captain,q)||usable(crew,q));
+  }
   const sharks=[[960,457,455,109,1],[1650,698,354,128,-1]].map(([x,y,span,speed,dir],i)=>({
    x:x+i*100,y,home:x,depth:y,dir,span,speed,vx:0,vy:0,mode:'patrol',clock:0,cooldown:2+i*1.4,turn:0,
    target:null,angle:0,size:i?1.13:1
@@ -25506,7 +25510,7 @@ window.DeckDiveScene=function(canvas,renderer){
     const owned=D.usable(c,q)||D.usable(b,q),tool=DeckDiveGear.get(q.tool);
     const name={knife:'巨蚌',pick:'硬矿',net:'活虾群'}[tool.id];
     const mx=clamp(x,53,w-53),my=y-(q.work>0?38:21);
-    label(owned?name:'需'+tool.name,mx,my,owned?gold:'#efaea2',12);
+    label(owned?(q.marked?'委托 · ':'')+name:'需'+tool.name,mx,my,owned?gold:'#efaea2',12);
     markers.push({id:q.id,x:mx,y:my});
    }else if(q.marked&&inView(q))label('委托',x,y-(q.work>0?38:18),gold,12);
    // A small gilt notch, like the chart's active course, marks salvage.
@@ -25563,7 +25567,10 @@ window.DeckDiveScene=function(canvas,renderer){
     }
    }
   }
-  const target=points.find(q=>q.id===c.job&&!q.taken)||points.find(q=>q.marked&&!q.taken)||points.find(q=>q.gate&&!q.taken);
+  const aim=points.find(q=>q.id===c.job&&!q.taken);
+  const sample=rich&&!aim?points.reduce((near,q)=>q.marked&&!q.taken&&
+   (!near||hypot(c.x-q.x,c.y-q.y)<hypot(c.x-near.x,c.y-near.y))?q:near,null):null;
+  const target=aim||sample||points.find(q=>q.marked&&!q.taken)||points.find(q=>q.gate&&!q.taken);
   let edge=null;
   for(const a of [target,b]){
    if(!a||inView(a))continue;
