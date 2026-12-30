@@ -210,7 +210,7 @@ function create({ports,passage:r,life,motion,journal,access,notify=()=>{}}){
    // cannot turn the same lead ship into three separate victories.
    if(m.caught!==raid.sunk){
     m.caught=raid.sunk;
-    message(report(raid.site));
+    message(report(raid.site),false);
    }
   }
   const id=r.state.stop;
@@ -222,7 +222,7 @@ function create({ports,passage:r,life,motion,journal,access,notify=()=>{}}){
   for(const event of life.state.catchEvents||[]){
    if(event.serial>m.serial&&event.fish&&event.anchored&&W.dist(event,q.site)<=q.site.r&&m.caught<q.need)m.caught++;
   }
-  m.serial=last;if(m.caught>before)message(report(id));
+  m.serial=last;if(m.caught>before)message(report(id),false);
  }
  function next(){
   const options=r.choices();

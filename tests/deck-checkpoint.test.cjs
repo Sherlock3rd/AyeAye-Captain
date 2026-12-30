@@ -257,3 +257,35 @@ test('the wider map preserves the anchorage and trail from the nine-islet previe
   assert.deepEqual(updated.passage.leg,p.leg);
  }
 });
+
+test('departure stores only paid market letters, morale and round dates, and accepts older empty ledgers',()=>{
+ const data=fixture(),Life=require('../src/deck-life.js'),Tavern=require('../src/deck-tavern.js');
+ const T=require('../src/deck-trade.js'),life=Life.create(),state=data.ports;
+ data.life=life.state;data.routine.needs=data.crew.map(c=>({hunger:24,fatigue:28}));
+ const t=Tavern.create({state,life,access:()=>true,sim:{crew:data.crew},rescue:{state:data.rescue},log:()=>true,bad:()=>false});
+ let raw,restored;
+ const make=()=>C.create({storage:{setItem:(k,v)=>{raw=v},getItem:()=>raw},capture:()=>data,apply:d=>restored=d});
+ assert.ok(make().save('a'));const old=raw;
+ const id=T.boats[0].id;
+ assert.ok(t.inquire(id));assert.ok(t.buyRound(data.routine.needs));
+ const quote=structuredClone(t.read(id));life.state.day++;T.replenish(state,life.state.day);
+ assert.ok(make().save('a'));assert.ok(make().restore());
+ assert.deepEqual(restored.ports.marketLetters,{[id]:quote});assert.equal(restored.ports.rounds.a,1);
+ assert.equal(restored.ports.gold,20);assert.equal(restored.routine.needs[0].spirit,8);
+ const reload=(s,l)=>Tavern.create({state:s,life:{state:l},access:()=>true,log:()=>true,bad:()=>false});
+ const copy=reload(restored.ports,restored.life);
+ assert.deepEqual(copy.known(),[quote]);assert.equal(copy.letterQuote().ready,false);
+ const legacy=structuredClone(restored);delete legacy.ports.marketLetters[id].days;
+ assert.ok(Tavern.valid(legacy.ports.marketLetters,legacy.life.day));
+ const prev=reload(legacy.ports,legacy.life);
+ assert.equal(prev.read(id).day,1);legacy.life.day=4;
+ assert.equal(prev.read(id),null);assert.equal(prev.letterQuote().id,'island-8');
+ for(const item of [r=>r.days=2,r=>r.days=8,r=>r.days=3.5,r=>r.source='b',r=>r.day=3,r=>r.goods.food.left=-1,r=>r.id='b',r=>r.source=id,r=>r.seconds=86400]){
+  const s=JSON.parse(raw);item(s.data.ports.marketLetters[id]);
+  assert.equal(C.valid(s),false);
+ }
+ life.state.day=1+quote.days;assert.ok(make().save('a'));assert.ok(make().restore());
+ const expired=reload(restored.ports,restored.life);assert.deepEqual(expired.known(),[]);
+ assert.equal(expired.letterQuote().id,'island-8');assert.equal(restored.ports.gold,20);
+ raw=old;assert.ok(make().restore());assert.equal(restored.ports.marketLetters,undefined);
+});

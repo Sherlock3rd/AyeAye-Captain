@@ -817,7 +817,7 @@ test('the v2 grid upgrades into independent objects once and retains anchored pa
  assert.ok(cp.available,cp.error);assert.ok(cp.restore(),cp.error);assert.equal(loaded.life.hold.gridVersion,4);
  assert.deepEqual(loaded.life.hold,upgraded);
 });
-const chef={role:'cook',name:'米娅',id:2};
+const chef={role:'cook',name:'老黄',id:2};
 test('only explicit ingredients in the 6×4 cooking chest can become meals, never from a backpack action',()=>{
  const {life,c,ports:p}=fixture(),s=life.state;
  assert.equal(c.cook,undefined);assert.equal(life.cook,undefined);

@@ -19,9 +19,10 @@ function timbers(p){
   for(let u=s.aft+1.5;u<s.bow;u+=3){
    const x=310+u,z=s.beam(u);
    const tint=j>=9?plank[(j+1)%3]:j===8?tar:j===7?brass:j>=4?plank[2+(j%4)]:j===3?gold:j===2?teal:dark;
-   p(x,0,y,3.05,2*z,4,tint);
+   const zone=j===3||j===7?'trim':'hull';
+   p(x,0,y,3.05,2*z,4,tint,zone);
    for(const side of [-1,1]){
-    p(x,side*z,y+.4,3.02,1.45,3.25,tint);
+    p(x,side*z,y+.4,3.02,1.45,3.25,tint,zone);
     if(j<8&&(round(u)+9*j)%21===0)p(x,side*(z+.84),y+1.4,1.3,.6,1.15,j<4?gold:bark);
    }
   }
@@ -39,7 +40,7 @@ function hull(p){
   const row=8+z/4;
   for(let x=a,i=0;x<b;i++){
    const len=min(b-x,i?33+((row+i)*7)%13:14+row*11%24);
-   p(x+len/2,z,deck-.42,len-.48,3.75,.6,wood[(row*3+i)%5]);
+   p(x+len/2,z,deck-.42,len-.48,3.75,.6,wood[(row*3+i)%5],'deck');
    if(len>8)p(x+2,z,deck+.2,.9,1,.22,bark);
    x+=len;
   }
@@ -54,13 +55,13 @@ function hull(p){
  for(const side of [-1,1]){
   for(let x=206;x<420;x+=3){
    const b=half(x),z=side*(b-1.6),rise=sheer(x);
-   p(x,z,deck,3.1,4,5+rise,teal);
-   p(x,z,deck+4+rise,3.1,5,2,bark);
-   p(x,z,deck+6+rise,3.1,4.6,1.25,gold);
-   p(x,side*(b+1),deck-4.5+rise*.28,3.1,4.8,5.2,oak);
-   p(x,side*(b+2.3),deck-2.5+rise*.28,3.1,4,2.6,honey);
-   p(x,side*(b+1),deck-10.1+rise*.28,3.1,5.3,5,bark);
-   p(x,side*(b+2.7),deck-8.1+rise*.28,3.1,4,3.1,'#b86635');
+   p(x,z,deck,3.1,4,5+rise,teal,'hull');
+   p(x,z,deck+4+rise,3.1,5,2,bark,'trim');
+   p(x,z,deck+6+rise,3.1,4.6,1.25,gold,'trim');
+   p(x,side*(b+1),deck-4.5+rise*.28,3.1,4.8,5.2,oak,'hull');
+   p(x,side*(b+2.3),deck-2.5+rise*.28,3.1,4,2.6,honey,'hull');
+   p(x,side*(b+1),deck-10.1+rise*.28,3.1,5.3,5,bark,'hull');
+   p(x,side*(b+2.7),deck-8.1+rise*.28,3.1,4,3.1,'#b86635','hull');
   }
   for(const x of [211,227,249,275,293,317,331,356,378,394,408]){
    const b=half(x),z=side*(b-2),h=deck+sheer(x);
@@ -142,18 +143,18 @@ function steering(root){
  return {wheel,rudder};
 }
 function model(){
- const root=new T.Group();root.name='Two-person open cutter';
+ const root=new T.Group();root.name='Two-person open cutter';root.userData.cutter=true;
  const boards=batch(root,p=>{hull(p);fittings(p)});boards.name='Cutter · lashed timbers and deck gear';
  const {wheel,rudder}=steering(root);
  const mast=group(root);mast.position.set(mastX,step,mastZ);mast.name='Cutter · hinged mainmast';
  const broken=batch(root,p=>{
-  p(mastX,mastZ,step,6,6,14,oak);
+  p(mastX,mastZ,step,6,6,14,oak,'masts');
   for(let j=0;j<3;j++)p(mastX+j*2-2,mastZ,step+14,2,6,j===1?3:7,rope);
   p(mastX,mastZ,step+7,8,8,1.8,tar);
  });
  batch(mast,p=>{
-  p(0,0,0,5,5,100,oak);p(0,0,100,3.6,3.6,39,oak);
-  p(-.4,2,1,1.6,1.3,98,honey);
+  p(0,0,0,5,5,100,oak,'masts');p(0,0,100,3.6,3.6,39,oak,'masts');
+  p(-.4,2,1,1.6,1.3,98,honey,'masts');
   for(const y of [4,7,17,54,56,93,98,104,108,113,122,133]){
    const w=y<100?6.4:5;
    p(0,0,y,w,w,y%2?1.6:2,y%3?rope:tar);
@@ -219,7 +220,7 @@ function model(){
   wheel.rotation.x=-helm*2.4;rudder.rotation.y=-helm;rudder.rotation.z=blade.angle*.7;
   const angle=s.wind?.yards?.find(y=>y.id==='main')?.angle??-28;
   yard.rotation.y=.15-angle*PI/360;
-  flag.rotation.y=-.32+sin(t*4)*(.14+.15*(s.roughness||0))-(s.wind?.leeway||0)*.3;
+  flag.rotation.y=-.32+sin((t+(s.seaTimeOffset||0))*4)*(.14+.15*(s.roughness||0))-(s.wind?.leeway||0)*.3;
   const drop=sail.trim(s,s.sail??0);
   boom.position.y=-drop;boom.scale.x=1+.08*drop/88;
   const a=yard.rotation.y;

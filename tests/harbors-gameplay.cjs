@@ -14,15 +14,18 @@ report.personnel=await p.evaluate(()=>{
  d.shore.go('crew');d.advance(35);const dismissed=d.ports.personnel(8,false);d.portView.panel.close();
  d.shore.go('board');d.advance(35);const passenger=d.ports.accept('passengers'),survey=d.ports.expeditions.accept('ruin-0');
  d.portView.panel.close();d.shore.recall();d.advance(95);
- return {dismissed,passenger,survey,ashore:d.sim.crew[8].ashore,visible:d.crewVisuals[8].visible,task:d.rescue.tasks[8],
+ // The ship view hides the cook on the lower deck. Inspect all decks after recall.
+ d.view('cut');d.advance(0);
+ return {dismissed,passenger,survey,ashore:!!d.sim.crew[8].ashore,visible:d.crewVisuals[8].visible,task:d.rescue.tasks[8],
   jobs:d.routineJobs.some(([id])=>id===8),legacy:d.living.some(([id])=>id===8),phase:d.ports.state.phase};
 });
-assert.ok(report.personnel.dismissed&&report.personnel.ashore);assert.equal(report.personnel.visible,false);assert.equal(report.personnel.jobs,false);assert.equal(report.personnel.legacy,false);assert.equal(report.personnel.task.working,false);
+assert.equal(report.personnel.dismissed,false);assert.equal(report.personnel.ashore,false);assert.equal(report.personnel.visible,true);
+assert.notEqual(report.personnel.task.kind,'ashore');
 assert.equal(report.personnel.phase,'awaiting');assert.ok(report.personnel.passenger&&report.personnel.survey);
 // A real passenger mission now spawns a distant patrol, which must sail
 // into line of sight and be reported by the lookout before it can fight.
 report.encounter=await p.evaluate(()=>{
- const d=DeckDemo,m=d.ports.state.mission,r=d.journal.passage;
+ const d=DeckDemo,m=d.ports.state.mission,r=d.journal.passage;d.view('ship');
  if(!d.journal.select(DeckPassage.siteById('ruin-0')))throw Error(d.ports.state.message);
  // Keep the contract patrol active without a second, random boss encounter.
  r.state.leg.giant=false;d.voyage.skeletonWait=600;

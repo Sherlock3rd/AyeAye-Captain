@@ -30,14 +30,7 @@ body.captain-hud #port-panel[data-page=service][data-refit] #port-content{
 }
 #port-panel[data-refit] #port-feedback:empty{display:none}
 #port-panel[data-refit] #port-feedback{color:var(--fleet-aqua);min-height:0}
-body.captain-hud #port-panel[data-refit] #port-actions{
- position:static;display:flex;gap:8px;padding:12px 0 0;
- border-top:1px solid var(--fleet-line);background:none;
-}
-#port-panel[data-refit] .refit-repair{
- display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:var(--fleet-faint);
-}
-#port-panel[data-refit] #port-repair{white-space:nowrap}
+body.captain-hud #port-panel[data-refit] #port-actions:empty{display:none}
 #port-panel[data-refit] button{touch-action:manipulation}
 .refit-plan,.refit-detail{
  min-width:0;border:1px solid #8b8068;background:var(--fleet-pool);
@@ -255,8 +248,6 @@ body.captain-hud #port-panel[data-refit] #port-content .refit-maxed #refit-upgra
  .refit-systems .refit-emblem{height:22px;width:22px}
  .refit-deck[data-deck="1"]{grid-template-columns:1fr 1fr 1.65fr 1fr 1fr}
  #port-panel[data-refit] #port-title{font-size:21px}
- #port-panel[data-refit] .refit-repair{font-size:12px}
- #port-panel[data-refit] .refit-repair span{max-width:10em}
 }
 @media(max-width:745px),(max-height:520px){
  body.captain-hud dialog#port-panel[data-refit][open]{
@@ -298,8 +289,6 @@ body.captain-hud #port-panel[data-refit] #port-content .refit-maxed #refit-upgra
  }
  body.captain-hud #port-panel[data-refit] #port-actions{gap:5px}
  #port-panel[data-refit] #port-actions button{padding-inline:4px}
- #port-panel[data-refit] .refit-repair{flex-basis:auto;justify-content:space-between;gap:4px}
- #port-panel[data-refit] .refit-repair span{max-width:none;line-height:1.3}
  #port-panel[data-refit] #port-actions>button{flex:1 0 auto}
  .refit-plan{min-height:0}
  .refit-stat{padding:5px 8px}
@@ -324,7 +313,6 @@ body.captain-hud #port-panel[data-refit] #port-content .refit-maxed #refit-upgra
 }
 @media(max-width:364px){
  .refit-systems{--yard-type:11px;gap:2px}
- #port-panel[data-refit] .refit-repair{flex-basis:100%}
 }
 @media(max-height:480px) and (min-width:646px){
  body.captain-hud dialog#port-panel[data-refit][open]{--yard-cell:35px;--yard-gap:6px}

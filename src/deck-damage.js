@@ -99,14 +99,19 @@ function rebuild(T,source,k,parts){
   // A sealed hole has its original backing and all fittings again. Only
   // active damage can remove the ports or cut the wood underneath them.
   const side=parts[0].side,cuts=parts.filter(p=>!p.patched);
-  const add=(x,y,z,w,h,d,color)=>out.push([x,y+k*32,z,w,h,d,color]);
+  const origins=source.geometry.getAttribute('coatTag')?[]:null;
+  let original=null,sourceIndex=-1;
+  const add=(x,y,z,w,h,d,color)=>{
+    origins?.push(color===original?sourceIndex:-1);
+    out.push([x,y+k*32,z,w,h,d,color]);
+  };
   function plank(a,b,y,h,z,d,color){
     if(b-a>.05)add((a+b)/2,y,z,b-a,h,d,color);
   }
   for(let i=0;i<source.count;i++){
     source.getMatrixAt(i,m);source.getColorAt(i,ink);
     const e=m.elements,w=e[0],h=e[5],d=e[10],x=e[12],y=e[13]-k*32,z=e[14];
-    const orig=ink.clone();
+    const orig=ink.clone();original=orig;sourceIndex=i;
     // Gunports and window trim are raised, separate pieces. Drop the entire
     // fitting when its base is struck. The stock and crown of a hit anchor
     // must disappear together, even where its flukes extend below deck 1.
@@ -184,6 +189,7 @@ function rebuild(T,source,k,parts){
     }
   }
   const mesh=new T.InstancedMesh(source.geometry,source.material,out.length);
+  if(origins)root.DeckPaint.remap(source,mesh,origins);
   out.forEach(([x,y,z,w,h,d,c],i)=>{
     mesh.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));
     mesh.setColorAt(i,ink.set(c));
@@ -550,7 +556,12 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   }
   for(const p of modules)if(p.grade)refresh(p);
   stats();
-  return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,
+  // Re-cut already damaged boards from the newly painted source batches.
+  // Do not repair them or clear live fires as a side effect of paint.
+  function refreshPaint(){
+    for(const p of modules)if(p.grade)refresh(p);
+  }
+  return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,refreshPaint,
     snapshot(){
       const saved={fires:fires.map(f=>({...f})),elapsed,seed,serial};
       if(state.hullGuard>0||guardSeed!==null)saved.guardSeed=guardState();

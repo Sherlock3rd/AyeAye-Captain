@@ -32,7 +32,7 @@ function create(scene,world,tracks){
     const water=DeckWaterline.profile(ship,enemy);
     const center=enemy?local(s,ship):{x:0,z:0};
     if(enemy&&hypot(center.x,center.z)>1800)return;
-    const dir=(ship.heading-s.heading)*rad,c=cos(dir),sn=sin(dir),t=s.time;
+    const dir=(ship.heading-s.heading)*rad,c=cos(dir),sn=sin(dir),t=DeckWaves.time(s);
     const bx=310+center.x,bz=center.z;
     const size=.32+water.scale*.68,rough=s.roughness,wind=sin((s.wind?.bearing??0)*rad-dir);
     const {bow,beam,length}=water,plane=surface(s,bx+bow*c,bz+bow*sn);
@@ -108,7 +108,7 @@ function create(scene,world,tracks){
     const strength=(.68+.32*min(1,hypot(x,z)/14))*s.sail*Math.sqrt(r);
     air.material.opacity=.48+.26*gust;
     if(strength<.035)return;
-    const drift=Math.atan2(z,x),dx=cos(drift),dz=sin(drift);
+    const drift=Math.atan2(z,x),dx=cos(drift),dz=sin(drift),t=DeckWaves.time(s);
     // Short telltales start on the leeches and stay attached to the
     // yardarms. Only a gale can tear longer streaks away from the cloth.
     for(const [i,yard] of (s.wind?.yards||[]).entries()){
@@ -116,8 +116,8 @@ function create(scene,world,tracks){
       const h=[137,119,111][i],span=[80,63,45][i],angle=yard.angle*rad;
       for(const side of [-1,1])for(let j=0;j<(gust>.38?2:1);j++){
         const seed=(i*6+j)*1.428+side*.33;
-        const u=(s.time*(.85+gust*.75)+seed+4)%1;
-        const y=h+side*.035*span-2-j*19+sin(s.time*3+seed)*.8;
+        const u=(t*(.85+gust*.75)+seed+4)%1;
+        const y=h+side*.035*span-2-j*19+sin(t*3+seed)*.8;
         const sx=yard.x+side*sin(angle)*(span*.96-j*2);
         const sz=-10+side*cos(angle)*(span*.96-j*2);
         if(s.shipId==='cutter2'){
@@ -154,11 +154,12 @@ function create(scene,world,tracks){
       o.position.set(u,-73+height*.28,v);o.scale.set(width,height,width*(kind===1?.54:.82));o.rotation.set(.14*sin(seed+i),h-axis+i*.21,.19*cos(i));o.updateMatrix();
       reefRocks.setMatrixAt(rockCount,o.matrix);reefRocks.setColorAt(rockCount++,color.set(i<2?0x587b72:i%3?0x68746c:0x96927e));
     }
+    const t=DeckWaves.time(s);
     for(let j=0;j<33;j++){
       const angle=j*.19+seed,k=r*(.72+.17*sin(j*2.7+seed));
       const dn=k*cos(angle),de=k*sin(angle),u=x+dn*cos(h)+de*sin(h),v=z+de*cos(h)-dn*sin(h),y=surface(s,u,v);
-      if(sin(j*.8+s.time*1.5)<-.4)continue;
-      put(u,y+1.45,v,7+sin(s.time*3+j)*3,1.2,3,j%4?0xc4e5db:0x8ac9c6,h-angle);
+      if(sin(j*.8+t*1.5)<-.4)continue;
+      put(u,y+1.45,v,7+sin(t*3+j)*3,1.2,3,j%4?0xc4e5db:0x8ac9c6,h-angle);
     }
   }
   function landmarks(s,d){

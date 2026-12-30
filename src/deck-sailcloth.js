@@ -76,9 +76,13 @@ function linen(style,stamp){
 function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=0}){
  const geo=new T.PlaneGeometry(1,1,lug?28:16,lug?22:12);
  const uniforms={
-  linen:{value:linen(style,stamp)},size:{value:new T.Vector2(width,height)},slant:{value:slant},
+  shipDye:{value:new T.Color(0xffffff)},shipPrint:{value:null},hasPrint:{value:0},linen:{value:linen(style,stamp)},size:{value:new T.Vector2(width,height)},slant:{value:slant},
   reach:{value:1},power:{value:1},sun:{value:1},gust:{value:0},time:{value:seed},lug:{value:lug?1:0}
  };
+ if(lug&&stamp){
+  uniforms.originalLinen={value:uniforms.linen.value};
+  uniforms.blankLinen={value:linen(style,'')};
+ }
  const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms,vertexShader:`
   uniform vec2 size;
   uniform float slant,reach,power,sun,gust,time,lug;
@@ -103,19 +107,27 @@ function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=
    shadow*=mix(1.,.68+.28*smoothstep(0.,.16,f)+.16*twist-.13*x*x+.18*incidence,lug);
    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }`,fragmentShader:`
-  uniform sampler2D linen;
+  uniform sampler2D linen,shipPrint;
+  uniform float hasPrint;
+  uniform vec3 shipDye;
   varying vec2 weave;
   varying float shadow;
   void main(){
    vec4 fabric=texture2D(linen,weave);
    ${style==='drowned'?'if(fabric.a<.48)discard;':''}
-   gl_FragColor=vec4(fabric.rgb*shadow,1.);
+   vec3 ink=fabric.rgb*shipDye;
+   if(hasPrint>.5){
+    vec4 coat=texture2D(shipPrint,vec2(weave.x,1.-weave.y));
+    float edge=min(min(weave.x,1.-weave.x),min(weave.y,1.-weave.y));
+    ink=mix(ink,coat.rgb*(.78+.22*fabric.r),coat.a*smoothstep(.035,.065,edge));
+   }
+   gl_FragColor=vec4(ink*shadow,1.);
    #include <colorspace_fragment>
   }`});
  const cloth=new T.Mesh(geo,mat);cloth.name=lug?'Cutter · compass lug':'Raider · '+style+' canvas';
  cloth.frustumCulled=false;yard.add(cloth);
  function trim(s,open=1){
-  uniforms.time.value=s.time+seed;
+  uniforms.time.value=s.time+(s.seaTimeOffset||0)+seed;
   uniforms.gust.value=s.roughness||0;
   uniforms.sun.value=s.daylight??1;
   uniforms.power.value=.34+.66*(s.wind?.load??1);

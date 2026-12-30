@@ -24,7 +24,9 @@ const flightAt = c => stairEnds.find(([a,b]) =>
   distance(a,c) + distance(c,b) <= distance(a,b) + 1e-6);
 const GAP = 16;
 const WALK = 44;
-const anchorCenter={x:465,z:0};
+// Forward half of the main deck, clear of the mainmast (286), gangway
+// (310) and hatch (392). Bars, crew berths, picker and drum share this origin.
+const anchorCenter=Object.freeze({x:352,z:0});
 function aroundCapstan(at,steps){
   const result=[];
   for(const to of steps){
@@ -113,7 +115,7 @@ const watches = [
   {deck:1,home:[160,6],away:[238,6],wait:1.7}
 ];
 const privateRoom=(deck,x,z)=>deck===0&&x<140;
-function create(roster, clearance,{capstan=false}={}) {
+function create(roster, clearance,{capstan=false,stations={}}={}) {
   let captain = null, helmsman = null, steered = false;
   // Optional bounds already account for a person's radius and include z=0.
   function reachable(deck,x,z) {
@@ -204,6 +206,15 @@ function create(roster, clearance,{capstan=false}={}) {
     const c = crew.find(p => p.id === id);
     if (!c || c===helmsman || !Number.isInteger(deck) || !DECKS[deck] || (deck < 0 && c !== captain) ||
         !Number.isFinite(x) || !Number.isFinite(z)) return null;
+    // The wall instruments stand just outside the normal mast exclusion.
+    // Keep the ordinary aisle and cabin rules for every other destination.
+    if(c.recital||options.recital){
+      const station=stations[c.recital];
+      if(!station||!options.recital||!options.autonomous||station.deck!==deck||station.x!==x||station.z!==z)return null;
+      const target=point(deck,x,z);
+      c.ordered=true;c.autonomousOrder=true;
+      c.path=route(c,target,capstan);facing(c);return target;
+    }
     if(c.id!==6&&privateRoom(deck,x,z))return null;
     if (c === captain) {steered = false;if(!options.autonomous)c.inputSerial=(c.inputSerial||0)+1;}
     c.ordered = true;c.autonomousOrder=!!options.autonomous;

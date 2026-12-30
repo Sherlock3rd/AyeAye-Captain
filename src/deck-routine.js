@@ -101,7 +101,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   if(kind==='rest'&&Rest.target(j))socialSay(c.id,Rest.line(c.id,j,0));
   else if(!extra.social&&kind!=='pet'&&extra.mast!=='deck'&&!toolLabels[kind])speak(c.id,kind,0,extra.patient??null);return j;
  }
- function available(c){return !c.ashore&&!c.portAway&&!c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id))}
+ function available(c){return !c.recital&&!c.ashore&&!c.portAway&&!c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id))}
  const social=Social.create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting:()=>state.meeting,wound,say:socialSay,onCoo,event,random,captainBusy});
  function beginMeeting(kind='morning'){
   const m=state.meeting,departure=kind==='departure';

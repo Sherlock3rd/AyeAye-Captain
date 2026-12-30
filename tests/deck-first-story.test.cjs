@@ -45,3 +45,32 @@ test('mandatory tutorial actions and the changeable dive button survive the scri
   for(const t of terms)assert.ok(story.text[key].includes(t),key+' '+t);
  }
 });
+test('the invitation and the second sunset lead from the log to the fishing commission',()=>{
+ const t=story.text;
+ assert.match(t.introIsland,/一天落两回/);
+ assert.match(t.introLetter,/杰克.*第二次日落.*爸/);
+ assert.match(t.nemesisCG2,/日落.*点灯.*渔船/);
+ assert.match(t.nemesisCG3,/一刻钟后.*太阳/);
+ assert.match(t.nemesisCG4,/重新点灯/);
+ assert.match(t.nemesisCG5,/红鱼/);
+ assert.match(t.nemesisCG7,/涨潮.*进得去/);
+ assert.match(t.crewCG0,/^进不去/);
+ assert.match(t.crewCG12,/下午三点涨潮/);
+ assert.match(t.crewCG14,/桌布.*红鱼/);
+ assert.match(t.crewCG15,/铁湾港.*西码头.*头一次日落/);
+ assert.match(t.crewCG18,/跟我一起出海吧/);
+ assert.equal(t.crewCG19,'是的，船长！');
+ assert.match(t.crewCG20,/十六个.*米拉.*铁湾港.*委托所/);
+ assert.match(t.office,/铁湾港.*红鱼/);
+ assert.doesNotMatch(t.helm+t.handover,/十秒|赌|壶酒/);
+});
+
+test('first voyage addresses match the current portrait roster and the kitchen is run by the cook',()=>{
+ const roster=require('../src/deck-roster.js');
+ const crew=[...roster.fresh().crew,null,null,...roster.reserve()];
+ for(const [key,id] of Object.entries({giftCG0:8,crewCG1:8,crewCG3:10,crewCG5:2,office:12,worldCG1:2,inviteBack:2})){
+  assert.ok(story.text[key].includes(crew[id].name),key+' should mention '+crew[id].name);
+ }
+ assert.match(story.text.crewCG14,/夜宵摊/);
+ assert.doesNotMatch(Object.values(story.text).join(' '),/洛汐|阿砾|米娅|闻舟|铁鸥|砚青|榛果|白浪|苏荻|铜铃|贺岩|栀子/);
+});

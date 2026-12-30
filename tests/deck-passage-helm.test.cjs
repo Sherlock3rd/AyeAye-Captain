@@ -149,3 +149,31 @@ test('the watch issues half sail in either harbor and restores full sail on exit
  Object.assign(s,approach(490));journal.update();
  assert.equal(orders.state.pending,'sail0');assert.equal(s.targetSail,0);
 });
+
+test('the watch clears the port light before turning back from an evasive tack towards Iron Bay',()=>{
+ for(const dt of [.05,.1])for(const [east,offset,release] of [[-475,28,13900],[-675,4,13700],[-600,24,13900]]){
+  const {motion,wind,channel,helm,journal,passage}=setup();
+  const s=motion.state,h=helm.state,port=W.ports[1];
+  channel.boundary=passage.boundary;
+  // Plot the route at the fishery. Replay the offset approach to the
+  // gate, then return the helm to that same route as the patrol disengages.
+  Object.assign(s,W.targets.fish);
+  assert.ok(journal.select(port));journal.course();
+  Object.assign(s,{north:13300,east,heading:offset,speed:10,time:409,roughness:.38,sea:1,shipId:'nemesis'});
+  Object.assign(h,{heading:s.heading,course:s.heading});
+  let avoided=false;
+  for(let i=0;i<50/dt&&s.north<15200;i++){
+   const route=journal.course();
+   const run=T.bearing(port.north-s.north,port.east-s.east)-offset;
+   const course=channel.guide(s,h,wind.state,s.north<release?run:route);
+   avoided||=channel.state.avoiding&&channel.state.hazard?.id==='light-gate-port';
+   helm.update(dt,0,s,false,course);s.heading=h.heading;s.turnRate=h.rate;
+   s.environment=W.environment(s.north,s.east,s.time);wind.update(dt,s);
+   for(const y of wind.state.yards)wind.pull(y.id,dt);
+   motion.update(dt,1,wind.state);
+   assert.equal(channel.separate(s),null,'hull swept across the tower at step '+dt);
+  }
+  assert.ok(avoided);
+  assert.ok(s.north>=15200&&W.dist(s,port)<1600,'returned to the channel beyond the gate');
+ }
+});

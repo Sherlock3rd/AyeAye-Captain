@@ -90,7 +90,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   function wound(id,reason='摔伤，等待救援'){const a=agents.find(a=>a.c.id===id);return a?injure(a,reason):null}
   function impact(m,hit) {
     if (!m) return null;
-    const exposed=agents.filter(a=>!a.c.ashore&&!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1));
+    const exposed=agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1));
     if(hit?.kind==='deck'||hit?.kind==='pierce'){
       // The tentacle strikes in model space, not at the damaged plank's
       // band. Decks are 32 units apart here (40 in the crew route map).
@@ -202,7 +202,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     const {water}=flood;
     const sheltered=[];
     const carried=new Set(state.transports.flatMap(t=>t.helpers));
-    const free=new Set(agents.filter(a=>!a.c.ashore&&!a.c.dead&&!a.c.lookoutDuty&&!a.c.aerialReturn&&!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
+    const free=new Set(agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.c.dead&&!a.c.lookoutDuty&&!a.c.aerialReturn&&!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
       !(a.manual && !a.job && a.c.ordered && a.c.moving)));
     for (const a of free) {
       const j=a.job;
@@ -325,7 +325,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       return;
     }
     if(j.kind==='rescue'){
-      const patient=j.patient,helper=agents.filter(b=>!b.c.ashore&&!b.c.dead&&!b.c.portAway&&!b.c.lookoutDuty&&!b.c.aerialReturn&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
+      const patient=j.patient,helper=agents.filter(b=>!b.c.recital&&!b.c.ashore&&!b.c.dead&&!b.c.portAway&&!b.c.lookoutDuty&&!b.c.aerialReturn&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
       const helpers=[a,...(helper?[helper]:[])];
       const t={patient:patient.c.id,helpers:helpers.map(h=>h.c.id),mode:helper?'stretcher':'drag',elapsed:0,phase:'carry'};state.transports.push(t);
       for(const h of helpers){remember(h);h.job=null;h.path=null;takeToInfirmary(h.c,h===a);Object.assign(h.ui,{kind:'rescue',action:helper?'担架抬送伤员':'拖送伤员',reason:patient.c.name+' → 医务舱',targetId:patient.c.id,working:true});}
@@ -434,7 +434,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       nextDecision=now+.25;
     }
     for (const a of agents) {
-      if (a.c.ashore||a.c.dead||a.ui.injured||state.transports.some(t=>t.helpers.includes(a.c.id))) continue;
+      if (a.c.recital||a.c.ashore||a.c.dead||a.ui.injured||state.transports.some(t=>t.helpers.includes(a.c.id))) continue;
       if (a.job) work(a,dt,flood,damage,fires,wind);
       else idle(a);
     }

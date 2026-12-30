@@ -5,7 +5,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
 const url=new URL(process.env.SHIPS_URL||require('url').pathToFileURL(path.resolve('decks.html')));
 const report={ships:[],errors:[],screens:[],online:url.protocol!=='file:'};
 const output='artifacts/v051-ships'+(report.online?'-online':'');
-url.searchParams.set('sandbox','1');url.searchParams.set('seed','327');
+url.searchParams.set('sandbox','1');url.searchParams.set('scene','refit');url.searchParams.set('place','fleet');url.searchParams.set('seed','327');
 let page;
 const snap=async name=>{await page.locator('#game-loading').waitFor({state:'hidden'});const f=output+'-'+name+'.png';await page.screenshot({path:f});report.screens.push(f)};
 const health=()=>page.evaluate(()=>{
@@ -28,6 +28,17 @@ async function start(){
  await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
  await page.waitForFunction(()=>window.DeckDemo);
  await page.locator('#game-loading').waitFor({state:'hidden'});
+ // The register is intentionally available only in the isolated rehearsal.
+ // Start each purchase with the original 900-gold, unmodified fleet.
+ await page.locator('#ship-close').click();
+ await page.evaluate(()=>{
+  const {ships,ports}=DeckDemo;
+  if(!DeckSceneLab.fleet||!DeckSceneLab.preview)throw Error('not isolated');
+  ships.state.owned=['nemesis'];
+  ports.state.gold=900;
+  for(const row of Object.values(ports.state.upgradesByShip))Object.assign(row,DeckRefit.initial());
+  ports.applyRefit();
+ });
  assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'nemesis');
  await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.social.state.enabled=false;d.advance(18)});}
 try{
@@ -89,8 +100,11 @@ try{
   if(await page.evaluate(()=>DeckDemo.ports.repairCost()>0)){
    await page.locator('#shore-go-yard').click();
    await page.evaluate(()=>DeckDemo.advance(35));
-   await page.locator('#port-choice-service').click();
-   await page.locator('#port-repair').click();
+   const [cost,gold]=await page.evaluate(()=>[DeckDemo.ports.repairCost(),DeckDemo.ports.state.gold]);
+   await page.locator('#port-choice-quote').click();
+   assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),gold);
+   await page.locator('#port-choice-repair').click();
+   assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),gold-cost);
    assert.equal(await page.evaluate(()=>DeckDemo.ports.repairCost()),0);
    await page.locator('#port-close').click();
   }

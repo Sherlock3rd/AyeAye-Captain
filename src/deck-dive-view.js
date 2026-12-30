@@ -1,5 +1,5 @@
 /* The surface buoy, a single dive session and the ship's real cargo ledger. */
-window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,prepare,flash,renderer,rejoin,guide,recovered}){
+window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,prepare,flash,renderer,rejoin,guide,recovered,salvage}){
  const $=id=>document.getElementById(id),D=DeckDive,r=journal.passage,jobs=ports.expeditions;
  const readyPanel=document.createElement('section'),layer=document.createElement('section');
  // Reuse the same paintings as the hold and deck HUD.
@@ -46,7 +46,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  const pad=$('dive-stick'),canvas=$('dive-water'),keys=new Set(),stick={x:0,y:0,id:null};
  const scene=DeckDiveScene(canvas,renderer);
  const firstGuide=DeckDiveFirst.guide(layer,scene);
- let waiting=null,shown='',summary=null;
+ let waiting=null,shown='',summary=null,prizeJob=null;
  const model=D.create({settle,event});
  const s=model.state;
  const puzzle=DeckDivePuzzle($('dive-puzzle'),model);
@@ -60,6 +60,15 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  const victim=session=>session.victimId===session.crew.id?session.crew:session.captain;
  function settle(kept,session){
   rejoin(session);
+  if(session.site.prize){
+   // Do not mark a permanent dive site, pay a commission or write the
+   // first-dive checkpoint. Only a valid job may credit a boarded item.
+   const receipt=salvage.returnDive(prizeJob,kept);prizeJob=null;
+   const haul=receipt?[kept[0].name+' ×'+kept[0].n+' · '+DeckSalvage.boxName(receipt.places[0].key)]:[];
+   const commission=receipt?'已实收 · 这处藏物已取走':kept.length?'仓位或作业条件有变，藏物仍在原处':'藏物仍在原处，可以再来';
+   journal.record(session.site.name+' · '+(session.emergency?victim(session).name+'遇险获救':haul[0]||'空手返航')+'。'+commission,'dive');
+   return {stored:receipt?kept:[],missed:receipt?[]:kept,haul,commission};
+  }
   const site=session.site,stored=[],missed=[],done=catches(site).slice();
   for(const q of kept){
    if(done.includes(q.id))continue;
@@ -72,16 +81,15 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   if(stored.length){r.state.salvage[site.id]=done;recovered?.(site,stored);}
   const amounts={};for(const q of stored)amounts[q.key]=(amounts[q.key]||0)+q.n;
   const haul=Object.entries(amounts).map(([key,n])=>D.names[key]+' ×'+n);
-  journal.record('在'+site.name+'与'+session.crew.name+'下潜 '+Math.ceil(session.elapsed)+' 秒'+
+  if(session.emergency||haul.length)journal.record('在'+site.name+'与'+session.crew.name+'下潜 '+Math.ceil(session.elapsed)+' 秒'+
    '，最深 '+session.deepest.toFixed(1)+' 英寻'+(session.emergency?'，'+session.reason+'。船员救起'+victim(session).name+'，打捞物全部丢失，伤员等待救治':'，安全返航')+'。'+(haul.length?'带回'+haul.join('、')+'。':'')+(missed.length?'仓位不足，部分发现留在水下。':''),'dive');
   const commission=jobs.report(site.id);
-  if(commission)journal.record(commission,'mission');
   return {stored,missed,haul,commission};
  }
  const outfit=DeckDiveGearView.outfit({ports,sim,confirm:start});
  function candidates(allowStairs=false){
   const fit=c=>!!c&&!c.dead&&!tasks[c.id]?.dead&&!c.ashore&&!c.portAway&&!c.injured&&!tasks[c.id]?.injured&&
-   !c.aerialReturn&&!c.lookoutDuty&&(allowStairs||!c.climbing);
+   !c.aerialReturn&&!c.recital&&!c.lookoutDuty&&(allowStairs||!c.climbing);
   if(!fit(sim.crew[6]))return [];
   if(motion.state.shipId==='cutter2')return fit(sim.crew[7])?[sim.crew[7]]:[];
   return sim.crew.filter(c=>c.id!==6&&c.id!==7&&fit(c));
@@ -98,12 +106,18 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
    ports.state.phase==='sailing'&&ready()?p:null;
  }
  function start(site,draft){
-  if(here()?.id!==site.id||!motion.state.anchored||orders.state.anchor||model.active())return false;
+  if((site.prize?!ready():here()?.id!==site.id)||!motion.state.anchored||orders.state.anchor||model.active())return false;
   const mate=candidates().find(c=>c.id===draft.mate);
   if(!mate)return flash('船长需要一位健康的船员一同下潜。');
-  const job=jobs.pending(site.id)?DeckExpeditions.get(site.id):null;
+  const job=!site.prize&&jobs.pending(site.id)?DeckExpeditions.get(site.id):null;
   if(!ports.diveGear.save(draft))return flash('装备已变动，请重新整备。');
-  if(!model.start(site,mate,catches(site),job,motion.state.shipId,draft))return flash('这里已经搜寻完毕。');
+  if(site.prize&&!(prizeJob=salvage.beginDive(site))){
+   flash('请重新确认残骸、锚位和舱位。藏物没有取走。');return false;
+  }
+  if(!model.start(site,mate,site.prize?[]:catches(site),job,motion.state.shipId,draft)){
+   if(prizeJob){salvage.cancel();prizeJob=null;}
+   flash('这里已经搜寻完毕。');return false;
+  }
   waiting=null;summary=null;shown='';readyPanel.hidden=true;
   prepare();clear();document.body.dataset.diving='true';layer.hidden=false;
   $('dive-location').textContent=site.name;
@@ -120,6 +134,17 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   if(quick&&!DeckDiveFirst.is(site))return start(site,{...ports.diveGear.locker(),mate:mate.id});
   clear();return outfit.show(site,candidates(),mate);
  }
+ function wreckReady(){
+  if(waiting||model.active()||outfit.open)return '另一项潜水作业正在进行';
+  if(member())return '';
+  if(member(true))return '船员正在上下甲板，请稍候';
+  if(tasks[6]?.injured||sim.crew[6]?.injured)return '船长受伤，请等待治疗';
+  return '需要一位健康且空闲的同行船员';
+ }
+ function launchWreck(site){
+  if(!site?.prize||!ready()||wreckReady())return false;
+  return plan(site,false);
+ }
  function launch(quick=false){
   const p=here(),mate=member()||member(true);
   if(!p||!mate||waiting||model.active()||outfit.open||depleted(p))return false;
@@ -133,7 +158,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   if(!model.close())return;
   if(DeckDiveFirst.is(s.site))guide.clear();
   clear();layer.hidden=true;delete document.body.dataset.diving;
-  flash(s.emergency?victim(s).name+'受伤 · '+(tasks[victim(s).id]?.reason||'等待船医救治'):'两人已回到甲板 · 收获已记入船长日志');
+  flash(s.emergency?victim(s).name+'受伤 · '+(tasks[victim(s).id]?.reason||'等待船医救治'):s.report?.haul.length?'两人已回到甲板 · 收获已记入船长日志':'两人已回到甲板 · 本次未带回物品');
  }
  function showReady(){
   const p=here();readyPanel.hidden=!p;
@@ -255,7 +280,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   panel.classList.toggle('distress',s.emergency);
   const list=$('dive-rewards');list.replaceChildren();
   for(const line of report.haul){
-   const row=document.createElement('span');const item=report.stored.find(e=>line.startsWith(D.names[e.key]+' ×'));
+   const row=document.createElement('span');const item=report.stored.find(e=>line.startsWith((e.name||D.names[e.key])+' ×'));
    if(item)row.innerHTML=icon(item.key);row.append(document.createTextNode(line));list.append(row);
   }
   if(s.emergency){
@@ -269,7 +294,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   const help=s.victimId===s.crew.id?s.captain:s.crew;
   const medic=s.shipId==='cutter2'?help.name+'会在甲板急救，缺酒时急救需要更久。':'船员已把伤者捞回甲板。请等船医包扎，缺酒时可靠港救治。';
   panel.querySelector('p').textContent=s.emergency?medic+victim(s).name+'康复后才能再次下潜。':
-   detail+(report.missed.length?' · 仓位不足，'+report.missed.length+' 份留在原处':'');
+   detail+(!s.site.prize&&report.missed.length?' · 仓位不足，'+report.missed.length+' 份留在原处':'');
   DeckDiveFirst.summary(panel,s);
   $('dive-finish').focus({preventScroll:true});
  }
@@ -339,10 +364,17 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   $('dive-pack').querySelector('strong').textContent=s.haul.length+' / '+s.nodes.length;
   $('dive-resume').hidden=!s.paused;
   $('dive-pause').textContent=s.paused?'▷':'Ⅱ';$('dive-pause').setAttribute('aria-label',s.paused?'继续潜水':'暂停潜水');
-  const note=$('dive-alert'),task=s.survey;
-  note.hidden=s.ttl<=0&&!task||s.paused||seal||s.low;
+  const note=$('dive-alert'),task=s.survey,prize=s.site.prize;
+  let hint='';
+  if(prize){
+   const q=s.nodes[0],dx=q.x-s.captain.x,dy=q.y-s.captain.y;
+   const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8];
+   hint=q.taken?'已装袋 · 安全登船后入仓':Math.hypot(dx,dy)<=D.radius(q)?'搜寻中 · '+q.fixture:
+    arrow+' '+DeckSalvage.roomNames[q.room]+'  '+(q.y/D.fathom).toFixed(1)+' 英寻';
+  }
+  note.hidden=s.ttl<=0&&!task&&!prize||s.paused||seal||s.low;
   if(!note.hidden){
-   note.textContent=s.ttl>0?s.message:'委托 · '+task.title+'  '+task.progress+' / '+task.need;
+   note.textContent=s.ttl>0?s.message:prize?hint:'委托 · '+task.title+'  '+task.progress+' / '+task.need;
    note.classList.toggle('danger',s.urgent>0||s.sharks.some(h=>h.mode==='warn')||s.skeletons.some(h=>h.mode==='warn'));
   }
   const buddy=$('dive-companion');buddy.querySelector('strong').textContent=s.crew.name;
@@ -370,5 +402,5 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   return p?0:null;
  }
  function smooth(n){n=Math.min(1,Math.max(0,n));return n*n*(3-2*n);}
- return {state:s,scene,get preparing(){return outfit.open;},active:model.active,launch,draw,tick,framing,update:dt=>model.update(dt,...direction()),attack:model.attack,command,press:model.press,leave:model.leave,recall:model.recall,burst,pause,close:surface};
+ return {state:s,scene,get preparing(){return outfit.open;},active:model.active,launch,launchWreck,wreckReady,draw,tick,framing,update:dt=>model.update(dt,...direction()),attack:model.attack,command,press:model.press,leave:model.leave,recall:model.recall,burst,pause,close:surface};
 };

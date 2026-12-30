@@ -25,6 +25,32 @@ async function open(browser,mode){
  const click=selector=>page.locator(selector).click();
  const snap=key=>page.screenshot({path:prefix+'-'+key+'.png'});
  async function check(kind,key,actor,screens=false){
+  if(kind==='port'&&actor===102&&await page.locator('#port-panel[data-tavern]').count()){
+   for(const [width,height] of screens?sizes:[[page.viewportSize().width,page.viewportSize().height]]){
+    await page.setViewportSize({width,height});
+    const proof=await page.evaluate(async()=>{
+     const root=document.querySelector('.tavern-host'),img=root.querySelector('img'),actor=root.querySelector('.tavern-portrait');
+     await img.decode();
+     const visible=[...document.querySelectorAll('#port-choices button,#port-close,#tavern-work button')].every(b=>{
+      const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+     });
+     // The standing portrait bleeds past the cropped artwork. Check the
+     // visible frame and text, not the intrinsic width of that background.
+     const frame=root.getBoundingClientRect(),paint=actor.getBoundingClientRect();
+     const overlap=Math.min(frame.right,paint.right)-Math.max(frame.left,paint.left);
+     const fit=['#port-panel','.tavern-layout','#port-choices','.tavern-greeting','#tavern-work'].every(s=>{
+      const n=document.querySelector(s);return n.scrollWidth<=n.clientWidth+1;
+     });
+     const inside=frame.x>=0&&frame.right<=innerWidth+1&&frame.y>=0&&frame.bottom<=innerHeight+1;
+     return [img.getAttribute('src')===DeckPortArt.crew,Number(actor.dataset.artId),DeckDialogueWindow.spoken()?.id,
+      visible,fit&&inside&&overlap>75&&getComputedStyle(actor).backgroundImage!=='none'];
+    });
+    assert.deepEqual(proof,[true,102,102,true,true],key+' '+width);
+    evidence.checks.push({key,width,id:actor});if(screens)await snap(key+'-'+width);
+   }
+   if(screens)await page.setViewportSize({width:1440,height:900});
+   return;
+  }
   const root=page.locator('.dialogue-'+kind+':visible');
   await root.waitFor();
   for(const [width,height] of screens?sizes:[[page.viewportSize().width,page.viewportSize().height]]){
@@ -83,7 +109,7 @@ async function open(browser,mode){
 
 async function firstLine(browser){
  const {page,click,check,tick}=await open(browser,'brief');
- await tick(5.1);await check('brief','first',7,true);
+ await tick(9.1);await check('brief','first',7,true);
  assert.equal(await page.locator('#fte-briefing .dialogue-caption,#dialogue-indicator').count(),0);
  assert.doesNotMatch(await page.locator('#fte-briefing .dialogue-words').textContent(),/按住|点击|按键|轻轻带一点舵/);
  await page.evaluate(()=>{
@@ -122,9 +148,9 @@ async function harbor(browser){
   await check('port',place,id,place==='crew'||place==='market');
   const expectedChoices={
    board:['expeditions','leave'],market:['service','refill','leave'],
-   crew:['round','rumor','service'],yard:['service','quote','repair'],story:['weather','routes','departure']
+   crew:['drink','rumor'],yard:['service','paint','quote'],story:['weather','routes','departure']
   };
-  assert.deepEqual(await page.locator('#port-choices button').evaluateAll(nodes=>nodes.map(n=>n.id)),expectedChoices[place].map(k=>'port-choice-'+k));
+  assert.deepEqual(await page.locator('#port-choices button').evaluateAll(nodes=>nodes.map(n=>n.id)),expectedChoices[place].map(k=>k==='drink'?'tavern-drink':'port-choice-'+k));
   const before=await page.evaluate(()=>DeckDemo.ports.state.gold);
   await click('#port-npc-line');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before);
   await click('#port-choice-'+ask);
@@ -134,15 +160,16 @@ async function harbor(browser){
    await click('#port-choice-leave');continue;
   }
   await check('port',place+'-reply',id,place==='market');
-  if(place==='market'){
+  if(place==='market'||place==='yard'){
    await click('#port-choice-cancel');
    assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before);
   }
   if(place==='crew'){
-   await click('#port-choice-round');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before-60);
+   await click('#tavern-drink');await click('#port-choice-round');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before-60);
    assert.ok(await page.locator('#port-choice-round').isDisabled());
-  }
-  if(place!=='story'){
+   assert.equal(await page.locator('#port-choice-service,#contract-candidates').count(),0);
+   await click('#port-choice-rumor');await check('port',place+'-return',id);
+  }else if(place!=='story'){
    await click('#port-choice-service');
    assert.equal(await visible('.dialogue-port'),false);
    assert.ok(await visible('#port-content'));

@@ -122,6 +122,8 @@ window.DeckDialogueWindow=(()=>{
   if(host.open)button.focus({preventScroll:true});
  }
  function spoken(){
+  const host=document.querySelector('#port-panel[open][data-tavern] .tavern-host');
+  if(host)return {id:Number(host.dataset.actorId),text:host.querySelector('#port-npc-line').textContent.trim()};
   const line=document.querySelector('dialog[open] .dialogue-stage .dialogue-words');
   if(!line||line.closest('[hidden]'))return null;
   return {id:Number(line.closest('.dialogue-stage').dataset.actorId),text:line.textContent.trim()};

@@ -21,7 +21,7 @@ fs.mkdirSync('artifacts',{recursive:true});
  };
  const near=(x,y)=>assert.ok(Math.abs(x-y)<.0001,x+' vs '+y);
  try{
-  await open();await page.evaluate(()=>DeckDemo.advance(5.1));
+  await open();await page.evaluate(()=>DeckDemo.advance(9.1));
   await page.locator('#fte-briefing-next').click();
   for(const speed of [3,8,12,16,20]){
    const sample=await page.evaluate(speed=>{

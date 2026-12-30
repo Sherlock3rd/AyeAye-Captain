@@ -13,10 +13,10 @@ const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured',
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
 const anchorCenter=(root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'))).anchorCenter;
 const anchorPoint={deck:0,x:anchorCenter.x,z:anchorCenter.z-13};
-// Four bars on the forecastle capstan. The anchor falls under its own
+// Four bars on the main deck capstan. The anchor falls under its own
 // weight, but hauling it back costs twelve person-seconds of actual work.
 const fallTime=.65,haulWork=12;
-const bars=[anchorPoint,{deck:0,x:anchorCenter.x+13,z:0},{deck:0,x:anchorCenter.x,z:13},{deck:0,x:anchorCenter.x-13,z:0}];
+const bars=[anchorPoint,...[[13,0],[0,13],[-13,0]].map(([x,z])=>({deck:0,x:anchorCenter.x+x,z:anchorCenter.z+z}))];
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const shelters=[
   [[136,23],[163,6],[224,24],[222,-24],[286,6],[367,24],[381,-24],[429,6],[482,23]],
@@ -39,7 +39,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   const state={};
   let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
   function idle(i){
-    return !hands[i].ashore&&!hands[i].portAway&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
+    return !hands[i].recital&&!hands[i].ashore&&!hands[i].portAway&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
   }
   function forget(i,release=false){
     const c=hands[i],order=work[i];
@@ -168,7 +168,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       state.manualSide=false;
       project(state,key);
       formation={key};
-      for(const c of staff)returning.add(c.id);
+      for(const c of staff)if(!c.recital)returning.add(c.id);
       for(const g of state.stations)g.ready=false;
     }else{
       if(Object.hasOwn(sides,key))state.manualSide=true;
@@ -265,7 +265,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       state.anchorProgress=Math.min(1,state.anchorProgress+working.length*dt/haulWork);
       for(const [id,slot] of assigned){
         const ready=working.includes(id);
-        show(id,bars[slot],'anchor',ready?'合力起锚':'前往艏锚机','起锚 · '+working.length+' 人出力','weigh',state.anchorProgress,ready);
+        show(id,bars[slot],'anchor',ready?'合力起锚':'前往主甲板绞盘','起锚 · '+working.length+' 人出力','weigh',state.anchorProgress,ready);
         tasks[id].anchorSlot=slot;
       }
     }
@@ -498,6 +498,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     anchorWork(free,dt);sailWork(free,dt);
     if(state.phase==='ready'&&!duel?.locked())distribute(free);
     if(state.phase==='standDown'){
+      for(const i of returning)if(hands[i].recital)returning.delete(i);
       for(const g of state.stations)if(g.id==null)g.id=g.crew;
     }
     if(formation&&!formation.heard){

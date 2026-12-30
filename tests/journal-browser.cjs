@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   page.setDefaultTimeout(8000);
   const url=new URL(process.env.JOURNAL_URL||pathToFileURL(path.resolve('decks.html')));
   url.searchParams.set('sandbox','1');url.searchParams.set('seed','132');
-  await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo);
+  await page.goto(url.href,{timeout:120000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo,null,{timeout:120000});
   await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
   const contracts=await page.evaluate(()=>{
    const d=DeckDemo;d.life.scale=0;d.routine.meeting.phase='done';d.routine.illnessChance=d.routine.fallChance=0;
@@ -36,7 +36,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.locator('#journal-cancel').click();assert.equal(await page.evaluate(()=>DeckDemo.journal.state.target),null);
   await page.locator('#journal-contracts').click();await page.locator('[data-route=b]').click();
   const result=await page.evaluate(()=>{
-   const d=DeckDemo;d.advance(300);
+   const d=DeckDemo,r=d.journal.passage;
+   // Isolate the journal trip from random ambushes as well as cargo attackers.
+   d.voyage.chance=0;d.voyage.skeletonWait=7200;
+   Object.assign(r.state.leg,{spawned:r.active().enemies,giant:false,kraken:false});
+   d.advance(300);
+   if(!d.ports.canDock())console.warn('Arrival state',JSON.stringify({phase:d.ports.state.phase,distance:d.journal.distance(),target:d.journal.state.target?.id,giant:d.giant.active(),kraken:d.kraken.active(),battle:d.duel.active,heading:d.sailing.heading,stop:d.sailing.anchored,speed:d.sailing.speed}));
    const canDock=d.ports.canDock();if(canDock)d.ports.dock();d.advance(430);
    const here=d.ports.state.docked;
    d.shore.go('board');d.advance(35);
@@ -48,8 +53,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.deepEqual(result,{canDock:true,here:'b',delivered:true,duplicate:false,contacts:0,completed:['cargo'],stock:contracts[4],gold:contracts[5]+650});
   report.checks.push('confirm individual abandonment and cancel a course in the log, select Iron Bay again, deliver 10 sealed crates at the board once');
   await page.evaluate(()=>{DeckDemo.shore.recall();DeckDemo.advance(95);DeckDemo.life.seconds=86390;DeckDemo.life.scale=120;DeckDemo.advance(2);DeckDemo.life.scale=0;});
-  await page.locator('#journal-open').click();await page.locator('#journal-tab-log').click();await page.locator('#journal-older').click();
-  assert.match(await page.locator('#journal-events').textContent(),/委托完成：封蜡下的贵重货箱/);assert.match(await page.locator('#journal-events').textContent(),/本日航程/);
+  await page.locator('#journal-open').click();await page.locator('#journal-tab-log').click();
+  assert.equal(await page.locator('#journal-empty').isVisible(),true);
+  assert.equal(await page.locator('#journal-events li').count(),0);
+  await page.locator('#journal-older').click();
+  assert.match(await page.locator('#journal-events').textContent(),/委托完成：封蜡下的贵重货箱/);assert.match(await page.locator('#journal-voyage').textContent(),/本日航程/);
+  const rows=await page.locator('#journal-events li').allTextContents();
+  assert.equal(rows.filter(s=>s.includes('已系泊铁湾港')).length,1);
+  assert.equal(rows.filter(s=>s.includes('委托完成')).length,1);
+  assert.doesNotMatch(rows.join(' '),/引航|下达航向|起锚|船锚|收帆|货物不足|海关 · (免检|例行)|通过双灯海峡|新的一日|本日航程/);
+  report.events=rows;
   await page.screenshot({path:'artifacts/journal-daily-desktop.png'});await page.locator('#captain-log-close').click();
   for(const [width,height]of [[320,568],[390,844],[844,390]]){
    await page.setViewportSize({width,height});

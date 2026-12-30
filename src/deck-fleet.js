@@ -137,6 +137,7 @@ window.DeckFleet={create(options){
      }
      if(q.result==='sunk'&&q.foe.hull)record.wreck=q.foe.hull.wreck();
      history.push(record);q.recorded=true;q.endedAt=options.motion.state.time;
+     options.onRecord?.(record,q);
     }
    }
    // Resolve the group once, after every ship (including its wreck) is in history.

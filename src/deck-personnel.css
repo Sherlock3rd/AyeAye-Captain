@@ -7,47 +7,357 @@ body.captain-hud .management .position-person{display:flex;align-items:center;ga
 
 .skill-radar{max-width:330px;margin:12px auto;background:#102e36;border-radius:12px}.skill-radar svg{width:100%;display:block}.skill-radar p{font-size:11px;text-align:center;padding:0 10px 12px;color:#b6cbd0}#batch-recruit{padding:14px;background:#153b42;border:1px solid #537176;border-radius:10px;margin:10px 0}#batch-recruit label{display:inline-flex;align-items:center;gap:5px;margin:5px 12px 5px 0}
 
-/* The directory and the selected profile use the full dialog width. */
-#routine-panel .management-header{padding:14px 24px}
-#routine-panel .management-header h2{margin:2px 0;font-size:23px}
-#crew-detail .person-tabs{margin:0;align-items:center}
-#crew-contracts{margin-left:auto}
-#crew-detail .position-grid,#crew-detail .position-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:10px}
-#crew-detail .position-card.group{grid-column:1/-1}
-#crew-detail .position-person{margin:0;min-width:0}
-#crew-detail .position-person:hover{background:#294440!important;border-color:#cfbb81!important}
-#crew-detail .position-person small{font-size:11px;line-height:1.5}
-#crew-detail .position-person .person-face{height:78px;width:54px}
-#crew-back{margin:12px 16px 0}
-#crew-profile .dossier-person{margin:0 0 16px}
-#crew-profile .dossier-person .character-art{width:120px}
-#crew-profile .skill-radar{width:100%}
-#crew-profile .skill-radar p{font-size:12px}
-@media(min-width:761px){
- #crew-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,34%);gap:14px 30px}
- #crew-profile .skill-radar{grid-column:2;grid-row:1/4;align-self:start;margin-top:0}
- #crew-profile .dossier-person{margin:0}
- #crew-profile .dossier-bio h4:first-child{margin-top:8px}
+/* The ship's roster. Keep the contract desk in the tavern independent. */
+body.captain-hud dialog#routine-panel.management{
+ --book-edge:clamp(12px,1.55vw,22px);--book-gap:12px;--book-bar:80px;
+ --book-line:#b49b7169;--book-light:#ffe4b0;--book-muted:#c3d0c9;
+ width:min(1180px,96vw)!important;height:min(850px,94dvh);max-height:94dvh;
+ background:var(--fleet-hull)!important;scroll-padding-block:calc(var(--book-bar) + 8px) 14px;
+ overscroll-behavior:contain;scrollbar-color:#8c8772 #1c2a2c;scrollbar-width:thin;
+ font-variant-numeric:tabular-nums;
 }
-@media(max-width:760px){
- body.captain-hud dialog#routine-panel{max-height:94dvh}
- #routine-panel .management-header{padding:10px 14px}
- #routine-panel .management-header h2{font-size:18px}
- #routine-panel .management-header small{display:none}
- #crew-summary.person-metrics{grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
- #crew-summary.person-metrics>div{padding:9px 1px}
- #crew-summary.person-metrics strong{font-size:clamp(12px,3.6vw,17px);margin-top:4px;white-space:nowrap}
- #crew-summary.person-metrics small{letter-spacing:0}
- #crew-detail .person-tabs button{padding:6px}
- #crew-detail .person-tools{margin:10px 0}
- #crew-profile .dossier-person{gap:14px}
- #crew-profile .dossier-person .character-art{width:90px}
- #crew-profile .dossier-stats{gap:10px}
- #crew-profile .crew-meter{gap:4px}
- #crew-profile .crew-meter b{font-size:11px}
+#routine-panel :is(#crew-layout,#routine-panel-header) *{box-sizing:border-box}
+#routine-panel :is(input,select,button,summary){touch-action:manipulation}
+#routine-panel :is(#crew-book,#crew-layout,#routine-panel-header) button{
+ min-height:44px;line-height:1.25;font-size:14px;letter-spacing:.03em;
 }
-@media(max-width:380px){
- #crew-detail .person-tabs button{font-size:10px;letter-spacing:0;padding:3px}
- #crew-detail .position-card{padding:9px}
- #crew-profile .dossier-stats{grid-template-columns:1fr}
+#routine-panel .crew-icon{margin:0;display:block;flex:none;width:26px;height:26px;object-fit:contain;image-rendering:auto;pointer-events:none}
+body.captain-hud #routine-panel #routine-panel-header{
+ display:flex;align-items:center;gap:12px;height:var(--book-bar);padding:9px var(--book-edge);
+ background:linear-gradient(90deg,#203a393d,#192f3085),var(--fleet-masthead);border-bottom:1px solid #a58a63;
+}
+#routine-panel #routine-panel-header>.crew-icon{width:50px;height:50px}
+#routine-panel-header>div{flex:none}
+#routine-panel #routine-panel-header small{display:block;line-height:1.2;font-size:11px;text-transform:uppercase}
+#routine-panel #routine-panel-header h2{font-size:23px;margin:4px 0 0;line-height:1.25;letter-spacing:.09em;white-space:nowrap}
+#routine-panel #routine-panel-header button{padding:0 14px;white-space:nowrap}
+body.captain-hud #routine-panel #crew-summary.person-metrics{
+ flex:1;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;max-width:650px;
+ padding:0;margin:0 clamp(0px,1vw,14px) 0 auto;border:0;background:none;line-height:1.2;text-align:center;
+}
+#routine-panel #crew-summary.person-metrics>div{border-left:1px solid var(--book-line);background:none;padding:1px 0}
+#routine-panel #crew-summary.person-metrics small{color:var(--book-muted);letter-spacing:.1em}
+#routine-panel #crew-summary strong{font:700 20px/1.25 var(--fleet-title);color:var(--book-light);margin-top:4px;white-space:nowrap}
+#routine-panel #crew-summary .needs-care strong,#routine-panel #crew-book .vacant .crew-count{color:var(--fleet-warn)}
+body.captain-hud #routine-panel #crew-layout{margin:0 var(--book-edge) 18px;border:none}
+body.captain-hud #routine-panel #crew-layout #crew-detail{padding:0;background:none;border:0}
+#routine-panel #crew-book .crew-tools{
+ display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--book-line);
+}
+#routine-panel #crew-book .person-tabs{display:flex;flex-wrap:nowrap;gap:4px;margin:0}
+#routine-panel #crew-book .person-tabs button{font:700 16px/1.2 var(--fleet-title);white-space:nowrap;padding:0 18px}
+body.captain-hud #routine-panel #crew-book .person-tabs button:is(#crew-positions,#crew-manifest)[aria-pressed=true]{
+ background:var(--fleet-cinnabar)!important;border-color:#dcac7d!important;color:var(--fleet-ivory)!important;
+}
+#routine-panel #crew-book .person-tools{
+ display:grid;flex:1;grid-template-columns:minmax(0,1fr) 118px 146px;gap:6px;min-width:0;margin:0 0 0 auto;max-width:580px;
+}
+body.captain-hud #routine-panel #crew-book :is(input,select){
+ appearance:auto;margin:0;border:1px solid #82948788;background:#14272a;color:var(--fleet-ivory);
+ border-radius:3px;line-height:1.4;padding:0 10px;height:44px;font-size:14px;color-scheme:dark;
+}
+#routine-panel #crew-book input::placeholder{color:#adbfbb;opacity:1}
+#routine-panel #crew-book :is(#crew-contracts,#crew-reset),#routine-panel #crew-profile #crew-locate{
+ display:flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap;
+ font-weight:700;padding:0 14px;
+}
+body.captain-hud #routine-panel #crew-book #crew-contracts{color:var(--book-light)!important;border-color:#a38b69!important}
+#routine-panel #crew-results .person-empty{display:grid;justify-items:center;gap:12px}
+#crew-book #crew-results.position-grid{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--book-gap);
+ margin:14px 0 0;align-items:start;
+}
+#routine-panel #crew-book .position-card{
+ background:none;border:0;padding:0;box-shadow:none;border-radius:0;min-width:0;
+}
+#crew-book #crew-results .group{grid-column:1/-1}
+#crew-book #crew-results .pair{grid-column:span 2}
+#crew-book .position-members{display:grid;gap:var(--book-gap);grid-template-columns:repeat(5,minmax(0,1fr))}
+#crew-book .pair .position-members{grid-template-columns:repeat(2,minmax(0,1fr))}
+#crew-book .single .position-members{grid-template-columns:minmax(0,1fr)}
+#routine-panel #crew-book .position-title{
+ display:flex;align-items:center;justify-content:start;gap:7px;margin:0 0 9px;min-height:32px;
+}
+#routine-panel #crew-book .position-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--book-line),transparent)}
+#routine-panel #crew-book .position-title h4{font-size:18px!important;letter-spacing:.08em!important;line-height:1.4;white-space:nowrap}
+#routine-panel #crew-book .position-title h4::before{display:none}
+#crew-book .crew-count{font:600 13px/1.25 var(--fleet-title);color:var(--book-light);white-space:nowrap}
+#crew-book .crew-duty{border-left:1px solid var(--book-line);padding-left:10px;color:var(--book-muted);font-size:12px;line-height:1.1}
+#crew-book .single .crew-duty{display:none}
+#crew-book .single .position-title{gap:5px}
+#routine-panel #crew-results .crew-icon{background:none;border:0;box-shadow:none}
+#crew-book .position-title .crew-count{order:1}
+
+/* Individual painted portraits and a denser ledger use the same live controls. */
+#routine-panel #crew-results .position-person{
+ --inset:11px;--plate-height:clamp(136px,13vw,166px);
+ position:relative;display:grid;margin:0;gap:0;align-items:center;isolation:isolate;min-width:0;
+ padding:0 0 9px;background:var(--fleet-grain),linear-gradient(130deg,#30474a,#213336)!important;
+ font-weight:400;color:var(--fleet-ivory)!important;border:1px solid #918165!important;border-radius:3px!important;
+ box-shadow:0 3px 6px #0a161944,inset 0 0 0 2px #1024265e;
+ grid-template-columns:auto 1fr;grid-template-rows:var(--plate-height) auto auto;
+ grid-template-areas:"plate plate" "state action" "skill pay";letter-spacing:0;
+}
+#routine-panel #crew-results .position-person:is(:hover,:focus-visible){
+ border-color:#ffd488!important;box-shadow:0 0 0 1px #eccf9275,inset 0 -45px 48px #6593852b;
+}
+#routine-panel #crew-results .position-person.needs-care{border-color:#dc926b!important}
+#routine-panel #crew-results .on-shore .crew-plate{filter:saturate(.5)}
+#routine-panel #crew-detail .crew-plate{
+ display:block;grid-area:plate;align-self:stretch;position:relative;overflow:hidden;isolation:isolate;
+ background:linear-gradient(150deg,#f5e8c574,#3c656480 80%),var(--fleet-rose) 66% 22% / 124% auto no-repeat,var(--fleet-grain),
+  radial-gradient(ellipse at 48% 24%,#c8bea1 0%,#8fa297 42%,#4b7270 77%,#345555);
+}
+body.captain-hud #routine-panel #crew-detail .crew-plate .person-face.character-art{
+ position:absolute;inset:0;display:block;aspect-ratio:auto;width:100%;height:100%;border:none;
+ box-shadow:none;background-color:transparent;background-image:var(--art-image);
+ background-repeat:no-repeat;background-position:center 4px;background-size:auto 168%;
+ image-rendering:auto!important;border-radius:0;
+}
+#crew-book .crew-plate::after{
+ content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px #152d3075,inset 0 0 0 3px #ffde9f6b;
+ background:linear-gradient(180deg,transparent 45%,#14282a38 58%,#16282aeb 90%,#17292b);
+}
+#crew-book .crew-name{
+ grid-area:plate;z-index:1;align-self:end;display:flex;align-items:baseline;justify-content:space-between;
+ gap:4px;padding:0 var(--inset) 9px;text-shadow:0 1px 3px #091414;
+}
+#crew-book .crew-name b{font:800 22px/1.3 var(--fleet-title);color:#fff3da;letter-spacing:.04em;white-space:nowrap}
+#crew-book .crew-name>span{font-size:12px;color:var(--book-light);text-align:right}
+#crew-book .crew-state{grid-area:state;display:flex;align-items:center;gap:5px;color:#b9e5d2;font-size:13px;padding:9px 0 7px var(--inset)}
+#crew-book .crew-state::before,#crew-profile .crew-health::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#crew-book #crew-results:not(.manifest) .needs-care{grid-template-columns:1fr 1fr}
+#crew-book .on-shore .crew-state{color:var(--book-light)}
+#crew-book .needs-care .crew-state,#crew-profile .crew-health.needs-care{color:var(--fleet-warn)}
+body.captain-hud #crew-book #crew-results .person-action{
+ grid-area:action;text-align:right;line-height:1.35;font-size:13px;margin:0;padding:9px var(--inset) 7px 4px;color:#deebe2;
+}
+#crew-book :is(.crew-skill,.crew-pay){
+ border-top:1px solid #a8b59f42;color:var(--book-muted);font-size:13px;padding:6px 0 0;align-self:stretch;
+}
+#crew-book .crew-skill{grid-area:skill;padding-left:var(--inset)}
+#crew-book .crew-pay{grid-area:pay;padding-right:var(--inset);text-align:right}
+#crew-book :is(.crew-skill,.crew-pay) b{font:700 15px/1.2 Georgia,serif;color:var(--book-light)}
+#crew-book .crew-next{grid-area:next;display:none;font:26px/1 Georgia;color:var(--book-light)}
+#crew-book #crew-results.manifest{grid-template-columns:minmax(0,1fr);gap:5px}
+#routine-panel #crew-results.manifest .position-person{
+ grid-template-columns:64px minmax(110px,1fr) minmax(92px,.7fr) minmax(108px,1.4fr) 86px 110px 30px;
+ grid-template-areas:"plate name state action skill pay next";grid-template-rows:minmax(68px,auto);
+ padding:0;min-height:68px;border-color:#526968!important;
+}
+#routine-panel #crew-results.manifest .position-person:is(:hover,:focus-visible){border-color:#ffd488!important}
+#routine-panel #crew-results.manifest .crew-plate .person-face.character-art{background-size:100% auto;background-position:center 1px}
+#crew-book .manifest .crew-plate::after{background:linear-gradient(transparent 75%,#15262875);box-shadow:none}
+#crew-book .manifest .crew-name{grid-area:name;flex-direction:column;align-self:center;align-items:start;padding:5px 10px}
+#crew-book .manifest .crew-name b{font-size:18px}
+#crew-book .manifest .crew-name>span{text-align:left}
+#crew-book .manifest :is(.crew-skill,.crew-pay,.crew-state),body.captain-hud #crew-book .manifest#crew-results .person-action{
+ text-align:left;padding:4px;border:0;align-self:center;font-size:14px;
+}
+#crew-book .manifest .crew-next{display:block;text-align:center}
+
+/* One full dossier, with the portrait's complete silhouette above the waves. */
+#routine-panel #crew-back{margin:10px 0;padding:0 14px}
+#routine-panel #crew-profile{
+ display:grid;gap:18px 26px;grid-template-columns:minmax(0,32%) 1fr minmax(0,29%);
+ grid-template-areas:"plate identity abilities" "plate stats abilities" "plate bio abilities";align-items:start;
+}
+body.captain-hud #routine-panel #crew-profile .dossier-person{display:contents}
+body.captain-hud #routine-panel #crew-profile .crew-plate{
+ min-height:460px;border:1px solid #b79c71;
+ background:linear-gradient(130deg,#f9ebc534,#3d686578),var(--fleet-rose) center 12%/122% auto no-repeat,var(--fleet-grain),
+  radial-gradient(ellipse at 45% 18%,#e2cda3,#92a698 44%,#3e6865 75%,#25393c);
+}
+body.captain-hud #routine-panel #crew-profile .crew-plate .person-face.character-art{
+ inset:8px 0 0;height:auto;background-size:contain;background-position:center bottom;
+}
+#crew-profile .crew-plate::after{
+ content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px #192e3159,inset 0 0 0 5px #ffe1a684;
+ background:var(--fleet-surf) right bottom / auto 16% no-repeat,linear-gradient(transparent 75%,#14292eb5);
+}
+#routine-panel #crew-profile #crew-locate .crew-icon{background:none;border:none;box-shadow:none}
+#crew-profile .crew-identity{grid-area:identity;min-width:0;align-self:center}
+body.captain-hud #crew-detail #crew-profile p{margin:0;line-height:1.7;font-size:14px;overflow-wrap:anywhere}
+body.captain-hud #crew-detail #crew-profile .crew-rank{font:700 15px/1.5 var(--fleet-title);letter-spacing:.12em;color:var(--book-light)}
+#crew-detail #crew-profile h3{display:inline-block;vertical-align:middle;margin:4px 12px 6px 0;font-size:34px;letter-spacing:.06em}
+#crew-profile .crew-health{display:inline-flex;vertical-align:middle;align-items:center;gap:6px;font-size:14px;color:var(--fleet-aqua)}
+#crew-detail #crew-profile .dossier-location{padding:2px 0 0}
+body.captain-hud #routine-panel #crew-profile #crew-locate{margin-top:12px;width:100%;background:var(--fleet-cinnabar)!important;border-color:#cc9974!important}
+body.captain-hud #routine-panel #crew-profile #crew-locate:disabled{background:var(--fleet-button)!important;border-color:#829487!important;opacity:.8}
+body.captain-hud #routine-panel #crew-profile #crew-locate:enabled:hover{filter:brightness(1.15)}
+#crew-profile .dossier-stats{grid-area:stats;gap:12px 20px;border-block:1px solid var(--book-line);padding:14px 0;min-width:0}
+#crew-profile .crew-meter{font-size:13px;gap:4px;color:#dbe5de}
+#crew-profile .crew-meter b{font:700 13px/1.35 Georgia,serif}
+#crew-profile .crew-meter meter{height:12px;min-width:0}
+#crew-profile .dossier-bio{grid-area:bio}
+#routine-panel #crew-profile h4{margin:0 0 6px;padding:0;border:0;font:700 17px/1.5 var(--fleet-title);color:var(--book-light);letter-spacing:.08em}
+#routine-panel #crew-profile p+h4{margin-top:16px}
+#crew-profile .dossier-bio progress{display:block;margin:5px 0;height:10px}
+body.captain-hud #crew-detail #crew-profile .muted{font-size:12px;color:var(--book-muted)}
+#crew-profile .crew-abilities{
+ grid-area:abilities;min-width:0;align-self:stretch;padding:18px 14px;
+ background:var(--fleet-flame) right bottom/60% auto no-repeat,var(--fleet-grain),#172a2d8a;
+ border-block:1px solid var(--book-line);
+}
+#routine-panel #crew-profile .skill-radar{width:100%;margin:12px auto 0;background:none;box-shadow:none}
+#crew-profile .skill-radar svg{display:block;width:100%;height:auto}
+#crew-profile .skill-radar text{font-size:12px;font-weight:600;fill:#ffe1a6}
+#crew-profile .skill-radar polygon:last-of-type{stroke:#a3e1c9;fill:#80cdb67d}
+body.captain-hud #crew-detail #crew-profile .skill-radar p{padding:12px 0 0;font-size:13px;text-align:left;color:var(--book-muted);line-height:1.85}
+body.captain-hud #routine-panel>details{margin:0 var(--book-edge);padding:0;border-top:1px solid var(--book-line);font-size:13px;line-height:1.8;color:var(--book-muted)}
+#routine-panel>details summary{font:700 14px/1.5 var(--fleet-title);color:var(--book-light);padding:12px 0;cursor:pointer}
+#routine-panel>details>div{padding:0 0 14px;overflow-wrap:anywhere}
+
+@media(max-width:1080px){
+ body.captain-hud dialog#routine-panel.management{--book-gap:9px;--book-bar:70px}
+ #routine-panel #crew-book .crew-tools{gap:8px}
+ #routine-panel #crew-book .person-tabs button{font-size:14px;padding:0 12px}
+ #routine-panel #crew-book .person-tools{grid-template-columns:minmax(0,1fr) 104px 132px}
+ #routine-panel #crew-results .position-person{--inset:8px}
+ #crew-book .crew-name b{font-size:19px}
+ #crew-book .crew-name>span{font-size:11px}
+ #crew-book #crew-results.position-grid:not(.manifest){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #crew-book .group .position-members{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #routine-panel #crew-profile{gap:16px;grid-template-columns:minmax(0,31%) 1fr minmax(0,29%)}
+}
+@media(max-width:930px){
+ #crew-book .single{grid-column:span 2}
+ #crew-book .single .crew-duty{display:inline}
+ #crew-book .pair .crew-duty{display:none}
+ #crew-book .crew-state,#crew-book :is(.crew-skill,.crew-pay),body.captain-hud #crew-book #crew-results .person-action{font-size:12px}
+ #routine-panel #crew-book .crew-tools{display:grid;grid-template-columns:auto 1fr auto;gap:6px;padding:8px 0}
+ #routine-panel #crew-book .person-tools{grid-template-columns:minmax(0,1fr) 105px 125px;max-width:none}
+ body.captain-hud #routine-panel #crew-book :is(input,select){padding:0 6px;font-size:13px}
+ #routine-panel #crew-book #crew-contracts{padding:0 8px}
+ #routine-panel #crew-profile{
+  grid-template-areas:"plate identity" "plate stats" "abilities bio";
+  grid-template-columns:minmax(0,42%) 1fr;
+ }
+ body.captain-hud #routine-panel #crew-profile .crew-plate{min-height:310px}
+ #routine-panel #crew-profile .crew-abilities{padding:12px}
+ #routine-panel #crew-profile .skill-radar{margin-top:6px}
+}
+@media(max-width:790px){
+ #routine-panel #routine-panel-header>.crew-icon{width:36px;height:36px}
+ #routine-panel #routine-panel-header h2{font-size:18px}
+ #routine-panel #crew-summary strong{font-size:16px}
+ #routine-panel #crew-book .crew-tools{grid-template-columns:minmax(0,1fr) auto}
+ #routine-panel #crew-book .person-tools{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(0,1fr) 120px 142px;width:100%}
+ #routine-panel #crew-book .crew-tools:not(:has(#crew-contracts)) .person-tabs{grid-column:1/-1}
+ #routine-panel #crew-book .person-tabs button{flex:1}
+ #routine-panel #crew-book #crew-contracts{padding:0 16px}
+ #routine-panel #crew-results.manifest .position-person{
+  grid-template-areas:"plate name state skill next" "plate name action pay next";
+  grid-template-columns:60px minmax(110px,.9fr) minmax(110px,1fr) 86px 20px;grid-template-rows:repeat(2,minmax(32px,auto));
+ }
+ #crew-book .manifest :is(.crew-skill,.crew-pay,.crew-state),body.captain-hud #crew-book .manifest#crew-results .person-action{font-size:12px}
+ #crew-book .single .crew-duty{display:none}
+ #crew-book .group .position-members{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ body.captain-hud dialog#routine-panel.management{--book-gap:8px;--book-edge:10px;--book-bar:108px}
+ body.captain-hud #routine-panel #routine-panel-header{
+  display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:44px auto;gap:3px 9px;
+  padding:4px var(--book-edge) 7px;
+ }
+ #routine-panel #routine-panel-header>div{display:flex;align-items:baseline;gap:10px;min-width:0}
+ #routine-panel #routine-panel-header h2{font-size:18px;margin:0;order:-1}
+ #routine-panel #routine-panel-header>div small{font-size:10px;letter-spacing:.07em;white-space:nowrap}
+ #routine-panel #routine-panel-header button{padding:0 9px;font-size:13px}
+ body.captain-hud #routine-panel #crew-summary.person-metrics{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+ #routine-panel #crew-summary.person-metrics small{font-size:11px;letter-spacing:0}
+ #routine-panel #crew-summary.person-metrics>div:first-child{border-left:none}
+ #routine-panel #crew-summary strong{margin-top:3px;font-size:15px}
+ body.captain-hud #routine-panel:has(#crew-profile).management{--book-bar:54px}
+ body.captain-hud #routine-panel:has(#crew-profile) #crew-summary.person-metrics{display:none}
+ #routine-panel #crew-book .person-tools{grid-template-columns:minmax(0,1fr) 95px 124px}
+ #crew-book #crew-results.position-grid:not(.manifest){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #crew-book .single{grid-column:span 1}
+ #crew-book .group .position-members{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #routine-panel #crew-results .position-person{--plate-height:clamp(124px,36vw,162px)}
+ #routine-panel #crew-results.position-grid{margin-top:7px}
+ #routine-panel #crew-book .position-title{gap:5px;margin:0 0 6px}
+ #routine-panel #crew-book .position-title h4{font-size:16px!important}
+ #crew-book .crew-count{font-size:12px}
+ #routine-panel #crew-back{margin:6px 0}
+ #routine-panel #crew-profile{
+  grid-template-areas:"plate identity" "stats stats" "bio bio" "abilities abilities";
+  grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:12px;
+ }
+ body.captain-hud #routine-panel #crew-profile .crew-plate{min-height:194px}
+ #crew-detail #crew-profile h3{font-size:26px;margin:3px 8px 2px 0}
+ body.captain-hud #crew-detail #crew-profile .crew-rank{font-size:14px;letter-spacing:0}
+ body.captain-hud #crew-detail #crew-profile :is(.crew-terms,.dossier-location){font-size:12px}
+ #crew-profile .crew-health{font-size:12px;gap:4px}
+ #crew-profile .dossier-stats{gap:9px 14px;padding:10px 0}
+ #routine-panel #crew-profile p+h4{margin-top:10px}
+ #routine-panel #crew-profile #crew-locate{font-size:13px;padding:0;gap:4px}
+}
+@media(max-width:485px){
+ #routine-panel #crew-book .person-tools{grid-template-columns:1fr 1fr}
+ #routine-panel #crew-book input{grid-column:1/-1}
+ #routine-panel #crew-book .person-tabs button{padding:0 4px}
+ #routine-panel #crew-book #crew-contracts{padding:0 8px;gap:4px;font-size:13px}
+ #routine-panel #crew-results .position-person{--inset:7px;grid-template-columns:max-content 1fr}
+ #crew-book .crew-name{align-items:end;padding-bottom:6px}
+ #crew-book .crew-name b{font-size:18px}
+ #crew-book .crew-state{font-size:11px;gap:3px}
+ #crew-book .crew-state::before{width:5px;height:5px}
+ body.captain-hud #crew-book #crew-results .person-action{font-size:11px}
+ #routine-panel #crew-results.manifest .position-person{
+  grid-template-areas:"plate name name next" "plate state action next" "plate skill pay next";
+  grid-template-columns:64px minmax(78px,auto) 1fr 17px;grid-template-rows:auto auto auto;
+ }
+ #crew-book .manifest .crew-name{flex-direction:row;align-items:baseline;padding:5px 4px 1px 9px;justify-content:start;gap:6px}
+ #crew-book .manifest :is(.crew-skill,.crew-pay,.crew-state),body.captain-hud #crew-book .manifest#crew-results .person-action{padding:2px 0 4px 9px}
+ #crew-book .manifest .crew-state{align-items:center}
+ #crew-book .manifest .crew-name b{font-size:17px}
+}
+@media(max-width:375px){
+ body.captain-hud dialog#routine-panel.management{--book-edge:7px;--book-gap:6px}
+ #routine-panel #routine-panel-header>div small,#routine-panel #crew-contracts .crew-icon{display:none}
+ #routine-panel #crew-summary strong{font-size:13px}
+ #routine-panel #crew-book .position-title .crew-icon{width:20px;height:20px}
+ #routine-panel #crew-results .position-person{--inset:5px}
+ #crew-book .crew-name b{font-size:16px}
+ #crew-book :is(.crew-skill,.crew-pay){font-size:11px}
+ #crew-book :is(.crew-skill,.crew-pay) b{font-size:13px}
+ #crew-profile .crew-meter,#crew-profile .crew-meter b{font-size:12px}
+ #routine-panel #crew-profile{gap:9px}
+ #crew-detail #crew-profile h3{font-size:22px}
+ #routine-panel #crew-profile #crew-locate .crew-icon{width:20px;height:20px}
+}
+@media(max-height:520px) and (min-width:651px){
+ body.captain-hud dialog#routine-panel.management{--book-bar:54px}
+ body.captain-hud #routine-panel #routine-panel-header{padding-block:4px}
+ #routine-panel #routine-panel-header>div small{display:none}
+ #routine-panel #routine-panel-header h2{margin:0;font-size:18px}
+ #routine-panel #routine-panel-header>.crew-icon{width:38px;height:38px}
+ #routine-panel #crew-summary strong{margin-top:1px;font-size:15px}
+ #routine-panel #crew-back{margin:5px 0}
+ #routine-panel #crew-results .position-person{--plate-height:120px}
+ #routine-panel #crew-book .crew-tools{padding:6px 0}
+ #routine-panel #crew-results.position-grid{margin-top:6px}
+ #routine-panel #crew-book .position-title{margin-bottom:4px}
+}
+
+/* A short landscape viewport still shows the crew's names before the first swipe. */
+@media(min-width:486px) and (max-width:790px) and (max-height:450px){
+ body.captain-hud dialog#routine-panel.management{--book-bar:52px;--book-edge:8px;--book-gap:6px;height:96dvh;max-height:96dvh}
+ body.captain-hud #routine-panel #routine-panel-header{display:flex;gap:6px;padding:3px var(--book-edge)}
+ #routine-panel #routine-panel-header>div small,#routine-panel #routine-panel-header>.crew-icon{display:none}
+ #routine-panel #routine-panel-header h2{font-size:16px;letter-spacing:0;margin:0}
+ #routine-panel #routine-panel-header button{padding:0 8px}
+ body.captain-hud #routine-panel #crew-summary.person-metrics{margin:0;width:auto}
+ #routine-panel #crew-summary.person-metrics small{font-size:10px;letter-spacing:0}
+ #routine-panel #crew-summary strong{font-size:13px;margin-top:2px}
+ #routine-panel #crew-book .crew-tools{gap:4px;padding:4px 0}
+ #routine-panel #crew-results.position-grid{margin-top:4px}
+ #routine-panel #crew-book .position-title{min-height:24px;margin-bottom:3px}
+ #routine-panel #crew-book .position-title .crew-icon{width:22px;height:22px}
+ #crew-book .group .position-members{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #routine-panel #crew-results .position-person{--plate-height:clamp(96px,32dvh,130px);--inset:6px}
+ #crew-book .crew-name b{font-size:16px}
+ #crew-book .crew-name>span{font-size:11px}
+ #routine-panel #crew-back{margin-block:4px}
 }

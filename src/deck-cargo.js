@@ -594,15 +594,21 @@ function create(s){
   const prev=reason,bins=transferPlan(from,undefined,dest,pending);reason=prev;
   return !!bins;
  }
- function compact(key='main'){
+ function previewCompact(key='main'){
   const bins=copy(s.hold.bins);
   if(!Object.hasOwn(bins,key))return fail('请选择要整理的箱子');
   const cargo=regroup(bins[key]);
   const fitted=key==='main'&&s.hold.galleyFixed&&Grid.tidy([...cargo,{box:'galley'}]);
   const packed=fitted||Grid.tidy(cargo,key);
-  if(fitted)delete s.hold.galleyFixed;
+  // Preview shares the final packing plan without moving the galley.
   if(!packed)return fail('保留原状，现有货物无法再集中摆放');
   bins[key]=packed;
+  return {bins,fitted:!!fitted};
+ }
+ function compact(key='main'){
+  const plan=previewCompact(key);if(!plan)return false;
+  const {bins,fitted}=plan;
+  if(fitted)delete s.hold.galleyFixed;
   return commit(bins);
  }
  function discard(from,n){
@@ -709,7 +715,7 @@ function create(s){
   }
   return fail('该商品不能直接使用');
  }
- return {count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,exchange,forecast,packOrder,receive,tradeTable,packSale,dispatch,
+ return {count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,previewCompact,exchange,forecast,packOrder,receive,tradeTable,packSale,dispatch,
   owner:(i,key='main')=>(maps[key]?.[i]||0)-1,can:(changes,placement)=>!!plan(changes,placement),
   restore,start,advance,collect,risk,confiscate,kitchen,finishMeal,makeBait,use,
   get hold(){return s.hold},get revision(){return revision},get reason(){return reason}};

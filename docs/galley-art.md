@@ -1,6 +1,6 @@
 # 厨房失火
 
-使用内置 ImageGen 生成首航剧情插画。人物参考为现有的厨师米娅立绘，画风参考为「灯塔之间的海」。游戏和图鉴使用同一份 [WebP 插画](../assets/illustrations/galley-v052.webp)。
+使用内置 ImageGen 生成首航剧情插画。人物参考为现有的厨师老黄立绘，画风参考为「灯塔之间的海」。游戏和图鉴使用同一份 [WebP 插画](../assets/illustrations/galley-v052.webp)。
 
 ## 生成提示词
 

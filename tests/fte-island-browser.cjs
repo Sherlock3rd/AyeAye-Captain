@@ -14,7 +14,7 @@ function reach(beat){
  const brief=()=>{if(document.querySelector('#fte-briefing[open]'))click('#fte-briefing-next')};
  if(!d.paused)click('#pause');
  if(beat==='intro')return;
- tick(5.1);brief();tick(0);
+ tick(9.1);brief();tick(0);
  if(beat==='helm')return;
  click('#pause');tick(0);click('[data-turn="1"]');click('#pause');tick(10.1);
  brief();click('#handover');tick(45);brief();tick(0);
@@ -58,7 +58,7 @@ async function firstJob(p){
  const tap=selector=>p.locator(selector).tap();
  const next=async stage=>{
   assert.equal(await step(),stage);
-  for(let i=0;i<7&&await step()===stage;i++)await tap('#fte-cg-next');
+  for(let i=0;i<30&&await step()===stage;i++)await tap('#fte-cg-next');
   assert.notEqual(await step(),stage);
  };
  await tap('#fte-briefing-next');

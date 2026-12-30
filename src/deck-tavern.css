@@ -1,0 +1,181 @@
+/* Deep green joinery and a single paper letter, using the fleet palette. */
+body.captain-hud dialog#port-panel[data-tavern][open],
+body.captain-hud dialog#cargo-prices.news-book[open]{
+ --gold:var(--fleet-glint);--letter-ink:#312e2b;--news-line:#887254;
+ --news-height:min(624px,calc(100dvh - 32px));
+ display:flex;flex-direction:column;gap:0;overflow:hidden;scrollbar-gutter:auto;
+ width:min(982px,calc(100vw - 28px))!important;max-width:none!important;height:var(--news-height)!important;max-height:none!important;
+ box-sizing:border-box;padding:0!important;background:var(--fleet-hull)!important;color:#fff1db!important;
+ font:15px/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;
+ border:1px solid var(--fleet-metal)!important;box-shadow:var(--fleet-frame);border-radius:4px!important
+}
+:is(#port-panel[data-tavern],#cargo-prices.news-book) :is(h2,h3,p,nav,section){margin:0}
+:is(#port-panel[data-tavern],#cargo-prices.news-book) img.cargo-pixel{display:inline-block;width:24px;height:24px;object-fit:contain;vertical-align:middle;flex:none}
+body.captain-hud dialog#port-panel[data-tavern] .management-header,
+#cargo-prices.news-book .news-mast{display:flex;align-items:center;gap:10px;flex:none;position:static;margin:0!important;
+ height:64px;box-sizing:border-box;padding:8px 16px!important;background:var(--fleet-masthead);border-bottom:1px solid var(--news-line)}
+#port-panel[data-tavern] .management-header>div{display:flex;align-items:baseline;gap:14px}
+#port-panel[data-tavern] .management-header small,#port-panel[data-tavern] #port-tabs{display:none!important}
+body.captain-hud #port-panel[data-tavern] #port-title,#cargo-prices.news-book #quotes-title{
+ display:flex;align-items:center;gap:9px;line-height:1.3;font:800 24px/1.3 var(--fleet-title);letter-spacing:.065em;color:#fff1db;white-space:nowrap;margin:0}
+#port-panel[data-tavern] #port-title img,#cargo-prices.news-book .news-mast img{width:35px;height:35px}
+body.captain-hud #port-panel[data-tavern] #port-subtitle,#cargo-prices.news-book .news-mast small{display:block!important;font-size:14px;color:var(--gold);padding:0;margin:0}
+body.captain-hud dialog#port-panel[data-tavern] #port-overview{
+ display:flex;align-items:center;gap:5px;position:absolute;z-index:8;top:0;right:78px;height:64px;
+ margin:0;padding:0!important;background:none!important;color:var(--gold);border:none;font-size:16px}
+#port-panel[data-tavern] #port-close,#cargo-prices.news-book .hold-x{
+ position:relative;inset:auto;display:grid;place-content:center;margin:0 0 0 auto;
+ width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;font-size:0;line-height:1}
+#port-panel[data-tavern] #port-close:before,#cargo-prices.news-book .hold-x:before{content:"×";font:26px/1 var(--fleet-title)}
+#port-panel[data-tavern] #port-conversation{flex:1;min-height:0;padding:0;margin:0;overflow:hidden}
+.tavern-layout{height:100%;display:grid;grid-template-columns:35% minmax(0,1fr);overflow:hidden}
+.tavern-host{position:relative;isolation:isolate;overflow:hidden;border-right:1px solid var(--news-line);background:#492e20}
+#port-panel .tavern-host .dialogue-scenery{position:absolute;inset:0;z-index:-2;opacity:1;filter:none}
+.tavern-host .dialogue-scenery img{width:100%;height:100%;object-fit:cover;object-position:47% center}
+.tavern-host:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 47%,#221a1666 61%,#171d1def 85%,#151f21);pointer-events:none}
+#port-panel .tavern-host .tavern-portrait{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:auto;height:108%;border:0;border-radius:0;background-color:transparent;filter:drop-shadow(2px 3px 5px #27160ca1)}
+.tavern-greeting{position:absolute;z-index:2;bottom:7%;left:9%;right:8%;text-shadow:1px 1px 2px #201910}
+.tavern-greeting b{font:700 19px/1.5 var(--fleet-title);color:var(--gold);letter-spacing:.06em}
+#port-panel[data-tavern] #port-npc-line{font:16px/1.75 var(--fleet-title);color:#fff1db;margin:6px 0 0}
+body.captain-hud #port-panel[data-tavern] #pay-wages{
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:4px 8px;
+ font-size:14px;line-height:1.3;color:var(--fleet-ivory)!important;background:var(--fleet-pool)!important;border:1px solid var(--news-line)!important}
+.tavern-desk,#tavern-work,#news-page{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1}
+#port-panel[data-tavern] #port-choices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex:none;gap:0;height:57px;border-bottom:1px solid var(--news-line);background:#101e236b}
+body.captain-hud #port-panel[data-tavern] #port-choices button{
+ position:relative;white-space:nowrap;height:100%;width:100%;min-width:0;font:700 18px/1.35 var(--fleet-title);letter-spacing:.06em;
+ padding:0;color:#e0d5c3!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+body.captain-hud #port-panel[data-tavern] #port-choices button[aria-pressed=true]{
+ color:#ffdda1!important;background:linear-gradient(transparent,#a276422b)!important;box-shadow:inset 0 -3px #dfb778!important}
+body.captain-hud #port-panel[data-tavern] #port-choices button:hover{color:#ffdda1!important}
+#tavern-work{padding:16px 22px 0;gap:13px;overflow:auto}
+.tavern-toast,.news-sheet,.news-blank{position:relative;display:flex;flex:1;min-height:0;min-width:0;flex-direction:column;
+ color:var(--letter-ink);background:var(--fleet-paper);border:1px solid #b69b70;box-shadow:0 3px 8px #0004,inset 0 0 12px #8c63311c;border-radius:2px}
+.tavern-toast,.news-blank{align-items:center;justify-content:center;text-align:center;box-sizing:border-box;padding:20px;gap:9px;min-height:244px}
+.tavern-toast:before,.news-blank:before{content:"";position:absolute;inset:7px;border:1px solid #92784e59;pointer-events:none}
+#tavern-work img.toast-art,.news-blank img.cargo-pixel,#cargo-prices.news-book .news-blank img.cargo-pixel{height:clamp(48px,10vh,86px);width:auto;filter:drop-shadow(1px 3px 2px #4d2f1650)}
+body.captain-hud :is(#port-panel[data-tavern],#cargo-prices.news-book) :is(.tavern-toast,.news-blank,.news-sheet) h3{font:800 24px/1.35 var(--fleet-title);color:#3f2a1c;letter-spacing:.055em}
+body.captain-hud #port-panel[data-tavern] .tavern-toast p,body.captain-hud :is(#port-panel[data-tavern],#cargo-prices.news-book) .news-blank p{color:#534132;font-size:15px}
+body.captain-hud #port-panel[data-tavern] .tavern-toast small{color:#695440!important;font-size:13px}
+#port-panel[data-tavern] #tavern-work .tavern-toast img.toast-art{width:clamp(48px,10vh,86px);height:auto}
+.toast-numbers{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:15px}
+.toast-numbers b{font-size:22px}.toast-numbers span{color:#715734}.toast-numbers strong,.news-profit{color:#155544}
+.toast-meter{position:relative;height:8px;width:min(300px,94%);background:#bfa580;box-shadow:inset 0 1px 3px #67391873}
+.toast-meter>*{position:absolute;left:0;top:0;bottom:0}.toast-meter b{background:#256657}.toast-meter i{background:#92b77c}
+#tavern-work .tavern-foot{display:flex;align-items:center;gap:12px;min-height:78px;flex:none;padding:6px 0 12px;box-sizing:border-box}
+#tavern-work .tavern-foot p{flex:1;font-size:14px;line-height:1.55;color:#eadbc0}
+#tavern-work .tavern-foot p.problem{color:#ffb49a}
+body.captain-hud #port-panel[data-tavern] #tavern-work .tavern-foot button{
+ display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-height:46px;padding:8px 18px;
+ border-radius:3px!important;border:1px solid #e5ae78!important;background:var(--fleet-cinnabar)!important;color:#fff1db!important;font-size:16px;font-weight:bold}
+body.captain-hud #port-panel[data-tavern] #tavern-work .tavern-foot button:disabled{
+ opacity:1;background:var(--fleet-pool)!important;border-color:#72695d!important;color:#c4baac!important}
+.news-filters,.news-filters label{display:flex;align-items:center;gap:9px;min-width:0;flex:none}
+.news-filters label{font-size:14px;color:var(--gold);white-space:nowrap}
+body.captain-hud #cargo-prices.news-book select{
+ min-width:0;flex:1 1 0;padding:6px 10px;height:44px;border:1px solid #877457;background:#16282b;color:#fff1db;box-shadow:none;
+ font:15px/1.4 "Microsoft YaHei",sans-serif;border-radius:2px;text-overflow:ellipsis}
+.news-sheet{padding:15px 18px 10px;min-height:188px;box-sizing:border-box}
+.news-head,.news-tides{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.news-head strong,.news-blank strong{border:1px solid #a97154;color:#80391e;padding:2px 7px;flex:none;font:700 15px/1.45 var(--fleet-title)}
+.news-sheet[data-state=fresh] strong{color:#225b4b;border-color:#507662;white-space:nowrap}
+#news-offer p{max-width:32em;text-wrap:pretty}
+#port-panel[data-tavern] #news-offer img.cargo-pixel{width:clamp(44px,9vh,72px);height:auto}
+@media(max-width:380px){
+ body.captain-hud #port-panel[data-tavern] #news-offer p{font-size:13px;line-height:1.8}
+}
+.news-loss{color:#962f24}
+.news-source{font-size:13px;color:#624c3a;margin-top:2px}
+.news-tides{justify-content:flex-start;gap:26px;font-size:14px;margin:7px 0;color:#215d4c}
+.news-tides span+span{color:#8c391d}
+.news-sheet #quote-scroll{min-height:0;max-height:none;margin:0;flex:1;scrollbar-color:#a08963 transparent;font-size:14px;overflow:auto}
+.news-sheet #quote-scroll table{font-variant-numeric:tabular-nums}
+.news-sheet #quote-scroll tr{background:transparent}
+.news-sheet #quote-scroll :is(th,td){padding:6px 8px;text-align:right;border-bottom:1px solid #82623e44;line-height:1.4;color:var(--letter-ink);white-space:nowrap}
+.news-sheet #quote-scroll th{background:#d1bc98;color:#573d28;font-weight:600}
+.news-sheet #quote-scroll :is(th,td):first-child{text-align:left}
+.news-sheet #quote-scroll td span{color:inherit;vertical-align:middle}
+.news-sheet #quote-scroll td img.cargo-pixel{margin-right:8px;width:28px;height:28px}
+.news-sheet #quote-scroll tr.news-focus{background:#ae6c1f22}
+.news-sheet #quote-scroll .news-profit{color:#155544}
+.news-sheet #quote-scroll .news-loss{color:#96331d}
+body.captain-hud dialog#cargo-prices.news-book[open]{width:min(712px,calc(100vw - 22px))!important;height:min(700px,calc(100dvh - 30px))!important}
+.news-filters{padding:13px 20px;gap:20px}
+.news-filters label{flex:1}
+#news-page{margin:0 20px}
+#cargo-prices.news-book .news-blank{max-height:none;min-height:160px;margin:16px 0 0;overflow:auto}
+#cargo-prices.news-book #news-note{color:#e2d7c2;padding:12px 20px;font-size:14px;line-height:1.55}
+@media(max-width:760px),(max-height:610px){
+ body.captain-hud dialog#port-panel[data-tavern][open],body.captain-hud dialog#cargo-prices.news-book[open]{
+  width:calc(100vw - 10px)!important;height:calc(100dvh - 10px)!important;--news-height:calc(100dvh - 10px);
+  padding-bottom:env(safe-area-inset-bottom)!important}
+ body.captain-hud dialog#port-panel[data-tavern] .management-header,#cargo-prices.news-book .news-mast{height:52px;padding:4px 8px!important;gap:6px}
+ body.captain-hud #port-panel[data-tavern] #port-title,#cargo-prices.news-book #quotes-title{font-size:19px;letter-spacing:0;gap:5px}
+ #port-panel[data-tavern] #port-title img,#cargo-prices.news-book .news-mast img{width:26px;height:26px}
+ #port-panel[data-tavern] .management-header>div{gap:7px}
+ body.captain-hud dialog#port-panel[data-tavern] #port-overview{height:52px;right:63px;gap:2px;font-size:14px}
+ #port-panel[data-tavern] #port-choices{height:46px}
+ body.captain-hud #port-panel[data-tavern] #port-choices button{font-size:16px;letter-spacing:0}
+ #tavern-work{padding:9px 10px 0;gap:8px}
+ #tavern-work .tavern-foot{min-height:60px;padding:0 0 8px;gap:7px}
+ #tavern-work .tavern-foot p{font-size:12px}
+ body.captain-hud #port-panel[data-tavern] #tavern-work .tavern-foot button{font-size:14px;padding:6px 9px;min-height:44px}
+ .news-sheet{padding:9px 10px 6px}
+ .news-sheet #quote-scroll :is(th,td){padding:6px 5px;font-size:13px}
+ .news-sheet #quote-scroll td img.cargo-pixel{width:22px;height:22px;margin-right:4px}
+ body.captain-hud :is(#port-panel[data-tavern],#cargo-prices.news-book) :is(.tavern-toast,.news-blank,.news-sheet) h3{font-size:20px}
+ .news-tides{font-size:13px;gap:15px;margin:5px 0}
+ .news-filters,.news-filters label{gap:5px}
+ .news-filters{padding:9px 10px}
+ #news-page{margin:0 10px;min-height:0;overflow:auto}
+ #cargo-prices.news-book #news-note{font-size:12px;padding:8px 10px}
+ body.captain-hud #cargo-prices.news-book select{font-size:14px;padding:4px}
+ .tavern-toast,.news-blank{gap:6px;padding:14px 9px;min-height:209px}
+ #tavern-work img.toast-art,.news-blank img.cargo-pixel{height:48px}
+ .tavern-toast small{font-size:12px}
+ body.captain-hud #port-panel[data-tavern] .tavern-toast p,body.captain-hud :is(#port-panel[data-tavern],#cargo-prices.news-book) .news-blank p{font-size:14px}
+ .toast-numbers{margin-top:0}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .tavern-layout{grid-template-columns:1fr;grid-template-rows:clamp(90px,21dvh,188px) minmax(0,1fr)}
+ .tavern-host{border:0;border-bottom:1px solid var(--news-line)}
+ #port-panel .tavern-host .tavern-portrait{left:21%;height:158%;top:3%}
+ .tavern-host:after{background:linear-gradient(90deg,transparent 18%,#241b136b 36%,#171b1de0 59%,#131f21ec)}
+ .tavern-greeting{left:43%;right:5%;top:50%;bottom:auto;transform:translateY(-50%)}
+ .tavern-greeting b{font-size:16px}
+ #port-panel[data-tavern] #port-npc-line{font-size:14px;line-height:1.5;margin-top:4px}
+ .news-sheet #quote-scroll :is(th,td){padding:5px 4px;font-size:12px}
+ .news-head h3{max-width:74%}
+}
+@media(max-width:380px){
+ #port-panel[data-tavern] .management-header>div{display:block}
+ body.captain-hud #port-panel[data-tavern] #port-title{font-size:17px}
+ body.captain-hud #port-panel[data-tavern] #port-subtitle{font-size:11px;margin-left:31px;line-height:1}
+ .tavern-layout{grid-template-rows:min(18dvh,124px) minmax(0,1fr)}
+ .tavern-greeting b{font-size:14px}
+ .news-sheet #quote-scroll td img.cargo-pixel{display:none}
+ .news-sheet #quote-scroll :is(th,td){padding:5px 3px}
+ .news-filters label{flex-direction:column;align-items:stretch;gap:2px}
+ body.captain-hud #cargo-prices.news-book select{flex:auto}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .tavern-layout{grid-template-columns:29% minmax(0,1fr)}
+ #port-panel .tavern-host .tavern-portrait{max-width:118%}
+ .tavern-greeting{bottom:4%;left:6%;right:6%}
+ .tavern-greeting b{font-size:14px}
+ #port-panel[data-tavern] #port-npc-line{font-size:13px;line-height:1.4;margin-top:3px}
+ #tavern-work,.news-filters{padding-top:4px;gap:4px}
+ #tavern-work .tavern-foot{min-height:50px;padding-bottom:4px}
+ .tavern-toast,.news-blank{min-height:100px;gap:2px;padding:9px}
+ #tavern-work img.toast-art,.news-blank img.cargo-pixel,.tavern-toast small{display:none}
+ .news-sheet{min-height:95px;padding:4px 7px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;grid-template-rows:auto auto minmax(0,1fr)}
+ #port-panel[data-tavern] #tavern-work .news-blank p{font-size:12px;line-height:1.25}
+ .news-head{gap:5px}.news-source{font-size:12px;margin-top:0}
+ .news-head strong{font-size:12px;padding:0 3px}
+ body.captain-hud :is(#port-panel[data-tavern],#cargo-prices.news-book) .news-sheet h3{font-size:16px;letter-spacing:0}
+ .news-tides{margin:1px 0;font-size:12px;grid-column:1/-1}
+ .news-sheet #quote-scroll{grid-column:1/-1;height:100%;width:100%}
+ .news-sheet #quote-scroll :is(th,td){padding:3px 5px;font-size:12px}
+ #cargo-prices.news-book #news-note{padding:5px 10px}
+ .news-filters{padding-bottom:5px}
+}

@@ -282,9 +282,14 @@ for(const n of [1,2,3,4,6])test('A capstan with '+n+' available hands counts onl
  assert.equal(state.anchorProgress,0);
  wait(()=>state.anchorCrew===target);
  assert.equal(new Set(state.anchorHands).size,target);
- const before=state.anchorProgress;
- run(.5);
- assert.ok(Math.abs(state.anchorProgress-before-.5*target/12)<1e-6);
+ // The last hand can arrive with less than half a second left. Check the
+ // exact work of every frame including the one that finishes the haul.
+ for(let frame=0;frame<15&&motion.state.anchored;frame++){
+   const expected=state.anchorProgress+dt*target/12;
+   run(dt);
+   assert.equal(motion.state.anchored,expected<1-1e-9);
+   assert.ok(Math.abs(state.anchorProgress-(motion.state.anchored?expected:0))<1e-6);
+ }
  wait(()=>!motion.state.anchored);assert.equal(state.anchorCrew,0);
  assert.ok(!sim.crew.some(c=>c.captainOrder));
 });
@@ -296,4 +301,12 @@ test('Releasing a partly recovered anchor stops hauling immediately and clears e
  assert.ok(issue('anchor'));assert.ok(Math.abs(state.anchorProgress+before-1)<1e-6);
  assert.equal(state.anchorCrew,0);assert.ok(!sim.crew.some(c=>c.captainOrder));
  run(1);assert.equal(state.anchor,null);assert.ok(motion.state.anchored);
+});
+
+test('a reserved musician neither joins battle nor blocks a stand-down',()=>{
+ const {sim,issue,run,state}=setup();
+ const c=sim.crew[0];c.recital='violin';c.ordered=true;
+ issue('ready');run(5);assert.ok(!c.captainOrder);
+ issue('standDown');run(45);
+ assert.equal(state.phase,'watch');assert.ok(!c.captainOrder);
 });

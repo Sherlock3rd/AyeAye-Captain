@@ -347,3 +347,75 @@ test('one historical ledger belongs only to the recorded ship, even after repeat
  }
  assert.equal(Refit.valid({upgradesByShip:{},upgrades:{sails:1}}),false);
 });
+
+test('paint is free, vessel-specific and blocked outside the current shipwright',()=>{
+ const {state,ports,motion}=fixture(),before=ledger(state),changes=[];
+ ports.bindPaint((id,colors)=>changes.push([id,{...colors}]));
+ const draft={hull:'#915532',trim:'#0011ff',deck:'#aacc88',masts:'#00ccee',sails:'#ffffff'};
+ ports.locationGate=()=>false;
+ assert.equal(ports.paintShip('nemesis',draft),false);
+ ports.locationGate=key=>key==='yard';
+ motion.state.fteActive=true;assert.equal(ports.paintShip('nemesis',draft),false);
+ motion.state.fteActive=false;state.phase='weighing';assert.equal(ports.paintShip('nemesis',draft),false);
+ state.phase='moored';
+ for(const dirty of [null,[],{sails:'red'},{flag:'#556677'},{hull:'#abcdef00'},{deck:1}]){
+  assert.equal(ports.paintShip('nemesis',dirty),false);
+ }
+ assert.equal(changes.length,1);
+ assert.ok(ports.paintShip('nemesis',draft));draft.deck='#ff8800';
+ motion.state.shipId='brig8';ports.applyRefit();
+ assert.deepEqual(changes.at(-1),['brig8',{}]);
+ assert.equal(ports.paintShip('nemesis',draft),false);
+ assert.ok(ports.paintShip('brig8',draft));
+ motion.state.shipId='nemesis';ports.applyRefit();
+ assert.equal(changes.at(-1)[1].deck,'#aacc88');
+ assert.deepEqual(ledger(state),before);
+ const copy=JSON.parse(JSON.stringify(state));Refit.normalize(copy,'brig8');
+ assert.deepEqual(copy.paintByShip,state.paintByShip);
+ assert.ok(ports.paintShip('nemesis',{}));
+ assert.deepEqual(state.paintByShip,{nemesis:{},brig8:draft,cutter2:{}});
+});
+
+test('paint defaults and corrupt optional colours do not overwrite good grades or another hull',()=>{
+ const state={upgrades:{sails:2}};
+ Refit.normalize(state,'cutter2');
+ assert.deepEqual(state.paintByShip,{nemesis:{},brig8:{},cutter2:{}});
+ state.paintByShip={cutter2:{deck:'#442200'},brig8:{hull:8},unknown:{masts:'#888888'}};
+ Refit.normalize(state,'cutter2');
+ assert.equal(state.upgradesByShip.cutter2.sails,2);
+ assert.deepEqual(state.paintByShip,{nemesis:{},brig8:{},cutter2:{deck:'#442200'}});
+});
+
+test('layered paint survives swaps, checks optional fields, and owns its colour data',()=>{
+ const {ports,state,motion}=fixture(),before=ledger(state);
+ const draft={hull:{base:'#101010',end:'#80f0fe',pattern:'scales',ink:'#ef8010'},trim:'#effefe',
+  sails:{mark:'dragon',scope:'main',pattern:'stars',base:'#733aaa',ink:'#ffbbcc'}};
+ const expected=structuredClone(draft);
+ assert.equal(ports.paintShip('nemesis',draft),true);
+ draft.hull.end='#ffffff';delete draft.sails.mark;
+ assert.deepEqual(state.paintByShip.nemesis,expected);
+ for(const v of [{hull:{mark:'anchor'}},{deck:{pattern:'bogus'}},{sails:{mark:'bad'}},{sails:{mark:'anchor',scope:'foe'}},
+  {sails:{pattern:'stars',scope:'main'}},{hull:{ink:'#001122'}},{hull:{end:'#778899'}},{sails:{mark:'whale',ink:'red'}},
+  {deck:{base:'#aa4455',end:'#90ffaa',unknown:true}},{masts:{base:'#aaaaaa',pattern:{}}}]){
+  assert.equal(ports.paintShip('nemesis',v),false);
+ }
+ motion.state.shipId='brig8';ports.applyRefit();
+ assert.ok(ports.paintShip('brig8',{sails:{mark:'moon',scope:'all'}}));
+ assert.equal(state.paintByShip.nemesis.sails.scope,'main');
+ const saved=JSON.parse(JSON.stringify(state));
+ Refit.normalize(saved,'nemesis');assert.deepEqual(saved.paintByShip,state.paintByShip);
+ assert.deepEqual(ledger(state),before);
+});
+
+test('each stock gradient, motif, and sail mark round trips, including legacy solid paint',()=>{
+ const book=require('../src/deck-livery.js'),paint=require('../src/deck-paint.js');
+ assert.equal(new Set(Object.values(book.marks).map(row=>row[1])).size,36);
+ assert.equal(Object.keys(book.patterns).length,11);
+ assert.equal(book.gradients.length,12);
+ for(const [name,base,end]of book.gradients)assert.ok(base!==end&&paint.valid({trim:{base,end}}),name);
+ for(const key of Object.keys(book.patterns))assert.ok(paint.valid({masts:{pattern:key}}));
+ for(const key of Object.keys(book.marks))assert.ok(paint.valid({sails:{mark:key}}));
+ assert.equal(paint.pack(paint.expand('#b78412')),'#b78412');
+ assert.equal(paint.pack({base:'#ffeedd',ink:'#000000',scope:'main'}),'#ffeedd');
+ assert.equal(paint.pack({}),undefined);
+});

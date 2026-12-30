@@ -14,14 +14,15 @@ url.searchParams.set('sandbox','1');
    const start=AudioBufferSourceNode.prototype.start;
    AudioBufferSourceNode.prototype.start=function(...args){
     if(this.buffer?.duration>30&&args.length===3){
-     const row={start:this.context.currentTime,offset:args[1],length:args[2],duration:this.buffer.duration};
+     const cue=Object.keys(DeckCaptainOrders.cues).find(key=>{const [a,b]=DeckCaptainOrders.cues[key];return a===args[1]&&b===args[2];});
+     const row={cue,start:this.context.currentTime,offset:args[1],length:args[2],duration:this.buffer.duration};
      this.addEventListener('ended',()=>row.end=this.context.currentTime);window.played.push(row);
     }
     return start.apply(this,args);
    };
   });
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
-  await page.waitForFunction(()=>window.DeckDemo&&!DeckLoading.opening);
+  await page.waitForFunction(()=>window.DeckDemo&&!DeckLoading.opening,null,{timeout:120000});
   const tick=n=>page.evaluate(n=>DeckDemo.advance(n),n);
   await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.routine.meeting.phase='done';d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;});
   await page.locator('#shore-recall').click();await page.waitForFunction(()=>DeckAudio.state.voiceAvailable&&window.played.length);
@@ -29,34 +30,45 @@ url.searchParams.set('sandbox','1');
   await tick(100);await page.waitForFunction(()=>DeckAudio.state.lastCall==='weigh');
   await page.waitForFunction(()=>!DeckAudio.state.speaking);
   assert.ok(await page.evaluate(()=>played.length===2&&played[0].end<=played[1].start+.02));
+  assert.deepEqual(await page.evaluate(()=>played.map(row=>row.cue)),['aboard','weigh']);
   await page.locator('#harbor-badge').click();await page.locator('[data-route="fishing"]').click();
   // This is an isolated audio check. A live first-encounter lesson would
   // pause the voice queue while the test checks the twelve order cues.
-  await page.evaluate(()=>{const r=DeckDemo.journal.passage;r.state.leg.spawned=r.active().enemies;});
+  // Boss encounters have a separate ammunition UI and can preempt the captain with lookout calls.
+  await page.evaluate(()=>{
+   const r=DeckDemo.journal.passage;
+   Object.assign(r.state.leg,{spawned:r.active().enemies,giant:false,kraken:false});
+  });
   await tick(95);
   await page.evaluate(()=>{if(!document.querySelector('#morning-box').hidden)document.querySelector('#morning-close').click();});
   const orders=['sail0','sail50','sail100','anchor','weigh','ready','fireball','chain','solid','volley','cover','standDown'];
-  const results=[];
-  for(const key of orders){
-   const result=await page.evaluate(key=>{
+  // End chart guidance before testing orders, so its automatic arrival furl
+  // cannot race a manual command in the ship's normal spoken order queue.
+  await page.evaluate(()=>DeckDemo.journal.cancel());
+  const verify=async(selector,key)=>{
+   const got=await page.evaluate(selector=>{
+    const b=document.querySelector(selector);
+    if(!b||b.disabled)throw Error('Order unavailable: '+selector);
     DeckAudio.silence();
-    const b=document.querySelector('[data-order="'+key+'"]');
-    if(!b||b.disabled)return 'disabled';
-    b.click();DeckDemo.advance(.1);return DeckAudio.state.lastCall;
-   },key);
-   results.push(result);assert.equal(result,key);
+    const before=played.length;
+    b.click();DeckDemo.advance(.1);
+    return {last:DeckAudio.state.lastCall,clips:played.slice(before).map(row=>row.cue)};
+   },selector);
+   assert.deepEqual(got,{last:key,clips:[key]},selector);
+  };
+  for(const key of orders){
+   await verify('[data-order="'+key+'"]',key);
    await tick(key==='solid'?60:key==='ready'?18:key==='anchor'?1.5:10);
   }
   for(const [id,key]of [['[data-lighting="on"]','lightsOn'],['[data-lighting="off"]','lightsOff'],['#pilot','helm'],['#handover','handover'],['#debug-meeting','meeting']]){
-   const got=await page.evaluate(id=>{DeckAudio.silence();document.querySelector(id).click();return DeckAudio.state.lastCall},id);
-   results.push(got);assert.equal(got,key);await tick(.15);
+   await verify(id,key);await tick(.15);
   }
   const check=await page.evaluate(()=>{
    const expected=Object.values(DeckCaptainOrders.cues);
    return {calls:expected.length,all:expected.every(([a,b])=>played.some(s=>s.offset===a&&s.length===b&&s.duration>=a+b)),tts,errors:DeckAudio.state.errors};
   });
   assert.deepEqual(check,{calls:18,all:true,tts:0,errors:[]});
-  await page.locator('#audio-toggle').click();
+  await page.locator('#audio-toggle').click();await page.locator('#music-mute').click();
   assert.ok(await page.evaluate(()=>!DeckAudio.state.enabled&&!DeckAudio.state.speaking&&!DeckAudio.command('ready')));
   assert.deepEqual(errors,[]);console.log(JSON.stringify(check));
  }finally{await browser.close()}

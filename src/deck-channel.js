@@ -56,7 +56,9 @@ function create(onSpeak=()=>{}){
     const reference={...p,heading:base};
     // Lead the bow, not just the centre of mass. Hysteresis holds the
     // chosen side until the entire beam has cleared the rock.
-    const sight=(brig?705:793)+p.speed*16;
+    const lead=p.speed*16;
+    const sight=(brig?705:793)+lead;
+    const watchTower=rock=>!brig&&rock.kind==='lighthouse';
     const turn=W.delta(base,p.heading),length=brig?121:181;
     for(const rock of rocks){
       const q=local(reference,rock),r=rock.r+hull;
@@ -64,10 +66,17 @@ function create(onSpeak=()=>{}){
       near=min(near,along-r);
       // The bow sweeps out a wide arc when a new order arrives beside a
       // shoal. A ray along the final bearing alone misses the inside rock.
-      if(abs(turn)>21&&along<length+r+205&&along<inside&&rock!==a.rock){
+      // The current hold can expire below on this very tick. When handing
+      // back from an evasive tack, check the same tower before the new
+      // course can flip the chosen side and swing our bow into its base.
+      // Carry the lookout's speed allowance into both dimensions of
+      // the sweep. At full sail the helm takes several seconds to reverse.
+      const extraRoom=watchTower(rock)?lead:0;
+      if(abs(turn)>21&&along<length+r+205+extraRoom&&along<inside&&
+        (rock!==a.rock||watchTower(rock))){
         const now=local(p,rock);
         const angle=W.delta(T.bearing(now.x,now.z),0);
-        if(now.x> -length&&abs(now.z)<=length+r+119&&angle*turn>0&&abs(angle)<abs(turn)+39&&
+        if(now.x> -length&&abs(now.z)<=length+r+119+extraRoom&&angle*turn>0&&abs(angle)<abs(turn)+39&&
           (abs(angle)<abs(turn)+12||abs(q.z)<r+75)){
           // A ship already swinging around the inside headland can clear it
           // with both ends of the hull. Reversing the wheel here can send the
@@ -87,7 +96,8 @@ function create(onSpeak=()=>{}){
     if(a.rock&&auto){
       const q=local({ ...p,heading:a.base },a.rock);
       const safe=(a.rock.r+hull+119);
-      if(a.sweep?q.x< -length-80||abs(q.z)>length+safe:q.x< -95||abs(q.z)>safe){
+      const sweepWidth=length+safe+(watchTower(a.rock)?lead:0);
+      if(a.sweep?q.x< -length-80||abs(q.z)>sweepWidth:q.x< -95||abs(q.z)>safe){
         a.rock=null;
         if(!brig){state.passed++;onSpeak(7,'pastReef')}
       }

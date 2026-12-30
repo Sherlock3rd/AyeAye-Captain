@@ -1,6 +1,6 @@
 window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,sailors,person,stage,clearInput}){
  const T=THREE,$=id=>document.getElementById(id),make=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;document.body.append(e);return e};
- const bar=make('section','shore-toolbar','<div class="shore-heading"><div><small>OUTPOST / 港口生活</small><h2 id="shore-title"></h2></div><span id="shore-status"></span></div><div class="shore-footer"><button id="shore-transfer" hidden>搬运行李 · 登上 Nemesis</button><button id="shore-ship-overview">船只检查</button><button id="shore-crew-overview">船员</button><button id="shore-warehouse">仓库</button><button id="shore-recall">召回登船 · 起锚</button></div><p id="shore-recall-line" role="status" hidden></p><p class="shore-hint">滚轮 / 双指缩放 · 拖动环视 · 方向键 / 右键 / 双指平移 · 近景全岛掀顶 · 最远层恢复屋顶</p>');
+ const bar=make('section','shore-toolbar','<div class="shore-heading"><div><small>OUTPOST / 港口生活</small><h2 id="shore-title"></h2></div><span id="shore-status"></span></div><div class="shore-footer"><button id="shore-transfer" hidden>搬运行李 · 登上 Nemesis</button><button id="shore-ship-overview" hidden>船只检查</button><button id="shore-crew-overview">船员</button><button id="shore-warehouse">仓库</button><button id="shore-recall">召回登船 · 起锚</button></div><p id="shore-recall-line" role="status" hidden></p><p class="shore-hint">滚轮 / 双指缩放 · 拖动环视 · 方向键 / 右键 / 双指平移 · 近景全岛掀顶 · 最远层恢复屋顶</p>');
  for(const [id,key]of [['shore-ship-overview','hudShip'],['shore-crew-overview','hudCrew'],['shore-warehouse','main']]){
   $(id).insertAdjacentHTML('afterbegin',DeckCargoArt.icon(key));
  }
@@ -76,7 +76,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  }
  chat.addEventListener('close',()=>{if(!chat.open)shore.state.talking=null});
  $('shore-transfer').onclick=()=>window.DeckDemo.fte.startTransfer();
- $('shore-ship-overview').onclick=()=>window.DeckDemo.shipView.open();
+ if(DeckSceneLab.fleet)$('shore-ship-overview').onclick=()=>window.DeckDemo.shipView.open();
  $('shore-crew-overview').onclick=()=>{clearInput();$('routine-open').click()};
  $('shore-warehouse').onclick=()=>$('warehouse-open').click();
  $('shore-recall').onclick=()=>{clearInput();shore.recall()};centerButton.onclick=()=>{manualCamera=true;reset()};
@@ -133,7 +133,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
    if(active){manualCamera=false;delete bar.dataset.cameraStep;reset();Object.assign(smooth,orbit)}
    else chat.close();
   }
-  const fte=window.DeckDemo?.fte,step=fte?.state.stage;$('shore-transfer').hidden=step!=='switch';$('shore-ship-overview').hidden=!!fte?.active();
+  const fte=window.DeckDemo?.fte,step=fte?.state.stage;$('shore-transfer').hidden=step!=='switch';$('shore-ship-overview').hidden=!DeckSceneLab.fleet||!!fte?.active();
   // Establish the landing and island only once. A pan, orbit, zoom or
   // recenter hands the camera to the player for the entire port visit.
   if(active&&!manualCamera&&['landing','tavern'].includes(step)&&bar.dataset.cameraStep!==step){

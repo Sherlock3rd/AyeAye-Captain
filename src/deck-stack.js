@@ -9,7 +9,15 @@ const dark='#45263a', timber='#80402e', oak='#ac582f', honey='#d78341',
 function group(parent){const a=new T.Group();parent.add(a);return a}
 function batch(parent,paint,material=mat) {
   const parts=[];
-  function put(x,z,y,w,d,h,c){if(w>0&&d>0&&h>0)parts.push([x,z,y,w,d,h,c])}
+  let slots;
+  function put(x,z,y,w,d,h,c,zone){
+    if(!(w>0&&d>0&&h>0))return;
+    if(zone){
+      slots??={};
+      (slots[zone]??=[]).push(parts.length);
+    }
+    parts.push([x,z,y,w,d,h,c]);
+  }
   // Voxel line between two points. For rigging use thin continuous lines below.
   put.line=(a,b,w,c)=>{
     let n=Math.ceil(max(...b.map((v,i)=>abs(v-a[i])))/w);
@@ -22,6 +30,7 @@ function batch(parent,paint,material=mat) {
     mesh.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y+h/2,z));
     mesh.setColorAt(i,color.set(c));
   });
+  if(slots)mesh.paintSlots=slots;
   mesh.computeBoundingSphere();parent.add(mesh);return mesh;
 }
 function span(at,points) {
@@ -56,8 +65,10 @@ function deckLight(floor,rig){
   const spars=[0,1,2].map(()=>new T.Vector4());
   const shadow={value:0},sun={value:1};
   const material=floor.material===mat?(floor.material=mat.clone()):floor.material;
-  material.customProgramCacheKey=()=>'upper-planks-1';
-  material.onBeforeCompile=shader=>{
+  const before=material.onBeforeCompile,previous=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>previous+'|upper-planks-1';
+  material.onBeforeCompile=(shader,renderer)=>{
+    before.call(material,shader,renderer);
     Object.assign(shader.uniforms,{spars:{value:spars},showCloth:shadow,plankSun:sun});
     shader.vertexShader='varying vec2 board;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n board=(instanceMatrix*vec4(position,1.)).xz;');
@@ -119,7 +130,7 @@ function deckFloor(put,k){
       const p=x+row*22;
       return p%70===0?'#9f603c':colors[(row*3+Math.floor(p/70)*2)%5];
     },(x,w,c)=>{
-      put(x,z+2,-3,w,4,2.6,timber);put(x,z+2,-1,w,3.81,1,c);
+      put(x,z+2,-3,w,4,2.6,timber);put(x,z+2,-1,w,3.81,1,c,k===0?'deck':null);
     });
   }
   for(let side of [-1,1])for(let x=aft+6;x<bow-5;x+=10){
@@ -147,6 +158,7 @@ function shell(put,k,s){
     const {aft,bow,beam}=slice(y);
     const stripe=k===2 ? (row===1?ochre:row<4?pitch:null) :
       row===0||row===13?gilt:row===3?ochre:row===15||row===14||row<3?pitch:null;
+    const zone=stripe?'trim':'hull';
     const tint=stripe||(k===1&&row===9?'#3b2625':tones[(row>>1)%5]),lip=stripe?2:0;
     runs(aft,bow,x=>beam(x+1),(x,w,b)=>{
       if(!b)return;
@@ -155,10 +167,10 @@ function shell(put,k,s){
       // would span an opening when a broadside cuts that course in two.
       const wood=k===0&&!stripe&&row%3===2?'#824326':tint;
       const edge=k<2&&row===0?(k?'#d4964c':'#ffd37e'):wood;
-      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,edge);
+      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,edge,zone);
     });
-    put(aft,s*beam(aft)/2,-row*2-2,5,beam(aft),2,tint);
-    put(bow-2,s*2,-row*2-2,4,4,2,tint);
+    put(aft,s*beam(aft)/2,-row*2-2,5,beam(aft),2,tint,zone);
+    put(bow-2,s*2,-row*2-2,4,4,2,tint,zone);
   }
   if(k===2)return;
   // Two-pixel relief lets damage remove a gunport and its entire trim as
@@ -291,7 +303,7 @@ function fittings(p,gates){
       const b=s*(beam(x)-2);
       const h=8+max(0,round((159-x)/7),round((x-440)/6));
       const rail=x>=302&&x<=320?gate:p;
-      rail(x,b,0,6,4,h-2,teal);rail(x,b,h-2,6,5,2,timber);rail(x,b,h,6,5,1.5,'#f2b258');
+      rail(x,b,0,6,4,h-2,teal,'hull');rail(x,b,h-2,6,5,2,timber,'trim');rail(x,b,h,6,5,1.5,'#f2b258');
       if((x-80)%18===0){
         rail(x,b,0,4,6,h+2,'#6b3525');rail(x,b,h+2,4,6,2,brass);
         rail(x,b,h+4,4.5,6.3,.65,'#ffdc88');
@@ -483,7 +495,8 @@ function create(scene){
     const open=port?Math.sign((port.islandEast-port.east)*cos(state.heading*PI/180)):0;
     for(const {side,mesh} of rails){
       mesh.visible=side!==open;
-      mesh.material=levels[0].cargo.material; // Share the active section cut.
+      if(!mesh.paintSlots)mesh.material=levels[0].cargo.material;
+      else mesh.material.clippingPlanes=levels[0].cargo.material.clippingPlanes;
     }
     trimRig(state);
     // Install after the camera has cloned each cutaway material.

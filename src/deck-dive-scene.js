@@ -152,7 +152,7 @@ window.DeckDiveScene=function(canvas,renderer){
   if(s.site.kind==='wreck')for(const [room,center] of Object.entries(D.centers)){
    const x=px(center),y=py(center)-313*camera.scale;
    if(y<90||y>h-90||x<-200||x>w+200)continue;
-   const marked=points.some(q=>q.room===room&&q.marked&&!q.taken);
+   const marked=points.some(q=>q.room===room&&(q.marked||s.site.prize)&&!q.taken);
    label((marked?'◆ ':'')+D.rooms[room][0],clamp(x,63,w-63),y,marked?gold:'#c2f6ea',w>600?16:13);
   }
   for(const q of points){
@@ -167,7 +167,7 @@ window.DeckDiveScene=function(canvas,renderer){
    if(c.working&&c.job===q.id||b.working&&b.job===q.id)continue;
    if((q.fixture||q.gate)&&inView(q)){
     const mx=clamp(x,57,w-57),my=y-(q.work>0?38:22);
-    label((q.marked?'委托 · ':'')+(q.fixture||q.name),mx,my,q.marked?gold:linen,13);
+    label((s.site.prize?'◆ ':q.marked?'委托 · ':'')+(q.fixture||q.name),mx,my,(q.marked||s.site.prize)?gold:linen,13);
    }else if(q.tool&&inView(q)){
     const owned=D.usable(c,q)||D.usable(b,q),tool=DeckDiveGear.get(q.tool);
     const name={knife:'巨蚌',pick:'硬矿',net:'活虾群'}[tool.id];

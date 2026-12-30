@@ -139,7 +139,7 @@ window.DeckWake=function(scene){
  let count=0;
  function draw(s,inspect){
   mesh.visible=breaker.visible=!inspect;count=sheets=0;
-  mat.uniforms.time.value=s.time;mat.uniforms.light.value=.28+.72*(s.daylight??1);
+  mat.uniforms.time.value=DeckWaves.time(s);mat.uniforms.light.value=.28+.72*(s.daylight??1);
   const ships=[s,...(s.trafficWakes||[])],seen=new Set(),b=s.heading*rad,cs=cos(b),sn=sin(b);
   function vertex(p){
    xyz.setXYZ(count,p[0],p[1],p[2]);sample.setXYZW(count++,p[3],p[4],p[5],p[6]);

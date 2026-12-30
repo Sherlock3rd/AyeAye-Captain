@@ -49,12 +49,12 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  briefing.oncancel=e=>e.preventDefault();
  function brief(){
   const info=lines[state.stage];if(!info?.[1]||state.stage==='done')return;
-  const captain=info[1].startsWith('船长');clearInput();talk.cancel();
+  const id=info[2];clearInput();talk.cancel();
   const place={tavern:'harbor',switch:'harbor',mission:'board'}[state.stage];
   DeckDialogueWindow.mount(briefing,{
-   kind:'brief',id:captain?6:7,name:captain?'船长':'吉布斯',
+   kind:'brief',id,name:speaker(id),
    art:place&&DeckPortArt[place],artAlt:place==='board'?'委托所':'码头与广场',
-   text:info[1].replace(/^(吉布斯|船长)：/,''),tap:true,
+   text:info[1],tap:true,
    onNext(){clearInput();briefing.close();draw(true)}
   });
   briefing.showModal();draw(true);
@@ -103,14 +103,68 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  }
  function stage(key){guide?.clear();briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.committed=false;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();prepareScene(key);}
  function model(id){const ship=DeckShips.byId(id);ships.state.current=id;Object.assign(s,{shipId:id,shipScale:ship.scale,shipSpeed:ship.speed,shipMasts:ship.masts,compactRig:id==='cutter2'});ports.minCrew=ship.min;ports.maxCrew=ship.crew;ports.applyRefit?.();$('monitor-toggle').querySelector('span').textContent=ship.name;$('wreck').querySelector('strong').textContent=ship.name+' 已沉没';$('aboard').textContent=sim.crew.filter(p=>!p.ashore).length+' 人';document.title='Aye Aye Captain · '+ship.name;}
- const actorNames={2:'米娅',6:'船长',7:'吉布斯',102:'伊芙',8:'砚青 · 老船员',100:'米拉 · 委托官'};
+ // Keep dialogue names paired with the portrait IDs used by this edition.
+ function speaker(id){
+  if(id===6)return '杰克 · 船长';
+  if(id===100)return '米拉 · 委托官';
+  if(id===102)return '伊芙';
+  return sim.crew[id].name;
+ }
  const story={
-  escapeCG:{lines:[[7,copy.escapeCG0],[6,copy.escapeCG1]]},
-  giftCG:{lines:[[102,copy.giftCG0],[6,copy.giftCG1],[102,copy.giftCG2]]},
-  transferCG:{lines:[[7,copy.transferCG0],[6,copy.transferCG1]]},
-  nemesisCG:{lines:[[7,copy.nemesisCG0],[6,copy.nemesisCG1]]},
-  crewCG:{lines:[[102,copy.crewCG0],[8,copy.crewCG1],[2,copy.crewCG2],[7,copy.crewCG3]]},
-  worldCG:{lines:[[100,copy.worldCG0],[6,copy.worldCG1],[100,copy.worldCG2],[100,copy.worldCG3],[7,copy.worldCG4]]}
+  escapeCG:{lines:[
+   [7,copy.escapeCG0],
+   [6,copy.escapeCG1]
+  ]},
+  giftCG:{lines:[
+   [102,copy.giftCG0],
+   [6,copy.giftCG1],
+   [102,copy.giftCG2],
+   [102,copy.giftCG3]
+  ]},
+  transferCG:{lines:[
+   [7,copy.transferCG0],
+   [6,copy.transferCG1]
+  ]},
+  nemesisCG:{lines:[
+   [7,copy.nemesisCG0],
+   [6,copy.nemesisCG1],
+   [7,copy.nemesisCG2],
+   [6,copy.nemesisCG3],
+   [7,copy.nemesisCG4],
+   [6,copy.nemesisCG5],
+   [7,copy.nemesisCG6],
+   [6,copy.nemesisCG7]
+  ]},
+  crewCG:{lines:[
+   [8,copy.crewCG0],
+   [7,copy.crewCG1],
+   [102,copy.crewCG2],
+   [6,copy.crewCG3],
+   [10,copy.crewCG4],
+   [13,copy.crewCG5],
+   [2,copy.crewCG6],
+   [6,copy.crewCG7],
+   [2,copy.crewCG8],
+   [6,copy.crewCG9],
+   [2,copy.crewCG10],
+   [6,copy.crewCG11],
+   [2,copy.crewCG12],
+   [6,copy.crewCG13],
+   [2,copy.crewCG14],
+   [2,copy.crewCG15],
+   [6,copy.crewCG16],
+   [7,copy.crewCG17],
+   [6,copy.crewCG18],
+   [7,copy.crewCG19,'和大伙儿'],
+   [12,copy.crewCG20]
+  ]},
+  worldCG:{lines:[
+   [100,copy.worldCG0],
+   [6,copy.worldCG1],
+   [100,copy.worldCG2],
+   [100,copy.worldCG3],
+   [7,copy.worldCG4]
+  ]}
  };
  // A painting interrupts the dialogue after this many lines. The moored
  // Nemesis is already an empty location, so it serves as scenery only.
@@ -128,12 +182,12 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  function render(){
   if(!shown&&page===after){shown=true;DeckDialogueWindow.showEvent(cg,plate,render);return;}
   if(page===def.lines.length){finish();return;}
-  const [id,line]=def.lines[page],last=page===def.lines.length-1;
+  const [id,line,chorus]=def.lines[page],last=page===def.lines.length-1;
   const action={giftCG:'领取船籍',crewCG:'接受伙伴归队',worldCG:'接下捕鱼委托'}[kind];
   const confirm=last&&!!action,label=confirm?action:last?'继续航程':'继续';
   const portrait=kind==='escapeCG'?(id===7?'helmStorm':'captainStorm'):null;
   DeckDialogueWindow.mount(cg,{kind:'story',art:scenery,artAlt:alt||plate.alt,portrait,
-    id,name:actorNames[id],text:line,title:plate.title,
+    id,name:chorus?speaker(id)+' · '+chorus:speaker(id),text:line,title:plate.title,
     focus:kind==='worldCG'?({2:'三尾鲜鱼',3:'银鳞浅滩',4:'月湾珍珠'})[page]:undefined,
     label,showLabel:confirm,tap:!confirm,onNext:next});
  }
@@ -183,23 +237,23 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   DeckAudio.silence();
   if(state.stage==='tavern')$('notice').classList.remove('show');
  }
- function grant(){if(state.granted)return;state.granted=true;if(!ships.state.owned.includes('nemesis'))ships.state.owned.push('nemesis');journal.record('伊芙交还船籍，先迁移物资，再邀请老船员。','harbor');}
- function joinCrew(){if(state.joined)return;state.joined=true;for(const p of sim.crew){p.shipReserve=false;p.ashore=false;p.portAway=false;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:'patrol',working:false});}journal.record('Nemesis 十六位船员全员归位，准备领取第一份委托。','harbor');}
+ function grant(){if(state.granted)return;state.granted=true;if(!ships.state.owned.includes('nemesis'))ships.state.owned.push('nemesis');journal.record('伊芙交来父亲的船籍。搬完行李，去 Nemesis 上翻那本航海日志。','story');}
+ function joinCrew(){if(state.joined)return;state.joined=true;for(const p of sim.crew){p.shipReserve=false;p.ashore=false;p.portAway=false;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:'patrol',working:false});}journal.record('十六个人齐了。去委托所接单，往铁湾港找那艘也见过第二次日落的红鱼帆船。','story');}
  const lines={
- helm:['掌稳航向','吉布斯：'+copy.helm],
- handover:['交舵','吉布斯：'+copy.handover],
+ helm:['掌稳航向',copy.helm,7],
+ handover:['交舵',copy.handover,6],
  cruise:['黑帆正在逼近'],
- sail:['升起全帆','吉布斯：'+copy.sail],
- pull:['拉紧帆索','船长：'+copy.pull],
- battle:['避开交战','吉布斯：'+copy.battle],
- escape:['冲向灯火','船长：'+copy.escape],
- tavern:['水手酒馆','吉布斯：'+copy.tavern],
- switch:['搬上 Nemesis','吉布斯：'+copy.switch],
- welcome:['老船员归队'],
+ sail:['升起全帆',copy.sail,7],
+ pull:['拉紧帆索',copy.pull,6],
+ battle:['避开交战',copy.battle,7],
+ escape:['冲出炮线',copy.escape,6],
+ tavern:['水手酒馆',copy.tavern,7],
+ switch:['搬上 Nemesis',copy.switch,7],
+ welcome:['老朋友归队'],
  // Crew and commission paintings already close with Gibbs' next lead.
  // Resume control directly instead of stacking a second speech over the cut.
  world:['寻找委托官'],
- mission:['第一份工作','船长：'+copy.mission],
+ mission:['第一份工作',copy.mission,6],
  depart:['前往银鳞渔场'],
  done:['首航完成']};
  const carriers=[];
@@ -347,7 +401,6 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   if(id!=='fish')return;
   const m=ports.contracts().find(q=>q.id==='fish');
   m.firstSalvage=true;
-  journal.record('米拉捎来的消息 · 银鳞浅滩露出了珠蚌。带回任意一件收获，再去银鳞渔场钓三尾鲜鱼。','mission');
  });
  wrap(ports,'leave',()=>state.stage==='depart');
  for(const name of ['buyRound','upgrade','repair','abandon'])wrap(ports,name,()=>false);
@@ -375,7 +428,24 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  const caption=document.createElement('aside');
  caption.id='fte-caption';caption.setAttribute('aria-live','polite');caption.hidden=true;
  caption.innerHTML='<b></b><span></span>';document.body.append(caption);
+ // Only the prologue has authored timestamps. Keep the original sea shot,
+ // pause/debug behaviour and text fallback for all subsequent dialogue.
+ const opening=[
+  [0,'小杰克',copy.introIsland],
+  [3,'小吉布斯',copy.introAsk+'　小杰克　'+copy.introAnswer],
+  [5,'父亲的信',copy.introLetter]
+ ];
  function subtitle(){
+  if(state.stage==='intro'&&!DeckLoading.opening){
+   const [at,who,words]=opening.findLast(([start])=>state.elapsed>=start);
+   if(caption.dataset.serial!=='intro-'+at){
+    caption.dataset.serial='intro-'+at;
+    caption.firstChild.textContent=who;
+    caption.lastChild.textContent=words;
+   }
+   caption.hidden=!!document.querySelector('dialog[open]');
+   return;
+  }
   // A small viewport, an occluding sail or a user setting can hide a
   // world-space bubble. Story beats still need to be readable in that case.
   const line=talk.visible.find(q=>q.kind==='passage');
@@ -386,15 +456,15 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   caption.dataset.serial=String(line.serial);
   DeckSpeech.animate(caption,line.serial,line.age,line.remaining);
   if(caption.lastChild.textContent!==line.text){
-   caption.firstChild.textContent=actorNames[line.id];caption.lastChild.textContent=line.text;
+   caption.firstChild.textContent=speaker(line.id).split(' · ')[0];caption.lastChild.textContent=line.text;
   }
  }
  const say=(id,text)=>{talk.cancel();talk.speak(id,'passage',text);talk.shown([id]);};
  const {beat}=DeckTalk.timing,windAt=.9;
  const chat=[
-  [0,7,copy.chat0],
-  [beat,6,copy.chat1],
-  [2*beat,7,copy.chat2]
+  [0,6,copy.chat0],
+  [beat,7,copy.chat1],
+  [2*beat,6,copy.chat2]
  ];
  const chatEnd=chat.length*beat-windAt;
  function handover(){
@@ -403,7 +473,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   helm.release(false);
   state.seating=0;
   sim.order(6,0,210,27,{cutterRail:true});
-  stage('rail');say(6,copy.rail);
+  stage('rail');say(7,copy.rail);
   return true;
  }
  function sitPose(m){
@@ -442,8 +512,10 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
     roughness:.12*run+.34*chop*chop,cross:.43*chop,wind:14+4*chop});
   }
   if(state.stage==='intro'){
-   if(t>=5)stage('helm');
+   if(t>=9)stage('helm');
   }else if(state.stage==='helm'&&helm.state.engaged&&state.touched){
+   if(state.manual===0)say(6,copy.home);
+   if(state.manual<beat&&state.manual+dt>=beat)say(7,copy.ship);
    state.manual=Math.min(10,state.manual+dt);state.turn+=turn;
    if(state.manual>=10-1e-7){state.manual=10;stage('handover');}
   }else if(state.stage==='rail'&&!c.moving&&!c.path.length){
@@ -463,7 +535,10 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
    state.countdown=10;performance.start(s,enemy);stage('escape');return;
   }
   else if(state.stage==='pull'&&ready&&!orders.state.sail&&!orders.state.pending&&s.sail>=.999){s.fteCaptainSail=false;rescue.override(6);stage('battle');}
-  else if(state.stage==='escape'){state.countdown=Math.max(0,10-state.elapsed);if(state.elapsed>=10-1e-7){state.countdown=0;performance.stop();enemy.speed=0;kraken.start({scripted:true,enemy,count:6});stage('kraken');return;}}
+  else if(state.stage==='escape'){
+   if(state.elapsed<=dt)say(7,copy.shadow);
+   if(state.elapsed-dt<beat&&state.elapsed>=beat)say(6,copy.swim);
+   state.countdown=Math.max(0,10-state.elapsed);if(state.elapsed>=10-1e-7){state.countdown=0;performance.stop();enemy.speed=0;kraken.start({scripted:true,enemy,count:6});stage('kraken');return;}}
   if(enemy?.status==='patrol'){
    if(state.stage==='escape')state.range=performance.tick(dt,s,enemy,state.elapsed).range;
    else blackSail(dt);
@@ -481,7 +556,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   else if(state.stage==='depart'&&ports.state.phase==='sailing'&&journal.state.target){
    life.state.scale=oldScale;talk.setScripted(false);stage('done');
    living.routine.beginMeeting('departure');
-   journal.record('完成初次航行教学，船员在甲板集合，准备启航会议。','harbor');
+   journal.record('完成初次航行教学，船员在甲板集合，准备启航会议。','story');
   }
   draw();
  }

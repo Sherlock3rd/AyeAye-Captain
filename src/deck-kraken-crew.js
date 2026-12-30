@@ -30,9 +30,9 @@ function pursuit(boat,time){
 }
 function pursuitLine(phase,time){
  if(phase==='warning')return time<2
-  ?[5,'黑帆水手','船长！水在往下陷！']
-  :[4,'黑帆船长','别追了！快打满舵！'];
- if(phase==='rise')return [7,'黑帆炮手','触、触手！它抓住船了！'];
+  ?[5,'黑帆新兵','师父，好大一条鱼！']
+  :[4,'黑帆老炮手','正好，晚上吃它。'];
+ if(phase==='rise')return [7,'黑帆炮手','师父，咱晚上吃点别的吧！'];
  if(phase==='lift')return [6,'黑帆水手','救命！我抓不住了！'];
  return null;
 }
@@ -41,7 +41,7 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
  const state={current:null,calls:[],gunners:[],reactions:[]};
  let session=null,phase='',strikes=0,blocked=0,selection=null,fire=null,warning='',next=0,decide=0;
  let bubble,line,storyLayer;
- const present=c=>c&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&!tasks[c.id]?.injured&&!tasks[c.id]?.transport;
+ const present=c=>c&&!c.recital&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&!tasks[c.id]?.injured&&!tasks[c.id]?.transport;
  const free=c=>present(c)&&c.id!==6&&c.id!==7&&!c.captainOrder&&!c.aerialReturn&&!c.lookoutDuty&&!priority.has(tasks[c.id]?.kind);
  const threats=()=>k.attackers.map(id=>k.arms[id]).filter(a=>a?.hp>0&&a.swing);
  const reloading=gun=>k.cooldown>0&&k.lastFire?.gun===gun.key;
@@ -106,7 +106,7 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
    rise:{5:'那第八声……是触手！',9:'这根会动！是触手！',11:'触手！它比我这根桅杆还高！'},
    lift:{6:'离水了！都抓紧身边的人！',7:'舵空了！抱住桅杆，快！'},
    tear:{6:'龙骨断了！弃船，我最后走！',13:'船裂了！两人一组跳！'},
-   stations:{6:'铁鸥，白浪！两舷都给我架炮！',13:'两舷就位！谁落下了，喊我！'},
+   stations:{6:'肯特，然宝！两舷都给我架炮！',13:'两舷就位！谁落下了，喊我！'},
    retreat:{6:'它松手了！让我听见你们的声音！',13:'松开了！从船头开始报数！'}
   };
   text=personal[kind]?.[c.id]||text;

@@ -5,6 +5,7 @@
 'use strict';
 const Ships=root.DeckShips||(typeof require==='function'&&require('./deck-ships.js'));
 const Supplies=root.DeckRefitSupplies||(typeof require==='function'&&require('./deck-refit-supplies.js'));
+const Paint=root.DeckPaint||(typeof require==='function'&&require('./deck-paint.js'));
 const max=6,materialStart=4;
 const cost={ship:180,bay:90,room:60};
 const rooms=[
@@ -72,6 +73,7 @@ function normalize(state,activeId='nemesis'){
  }
  state.upgradesByShip=Object.fromEntries(Ships.catalog.map(({id})=>[id,{...initial(),...books[id]}]));
  state.materials??=Supplies.create();
+ Paint.normalize(state,Ships.catalog);
 }
 const percent=n=>(n>0?'+':'')+n+'%';
 function create({state,motion,sim,damage,systems,flood,access,log,bad}){
@@ -115,7 +117,19 @@ function create({state,motion,sim,damage,systems,flood,access,log,bad}){
   return !special[room.key]&&available(byKey.get(room.key),motion.state.shipId)?1+bonus(room.key):1;
  }
  pace.cuts=cuts;
+ let repaint;
+ function paintShip(id,colors){
+  if(id!==currentShip().id)return bad('当前船只已变化，请重新打开船厂。');
+  const blocked=access();
+  if(blocked)return bad(blocked);
+  if(!Paint.valid(colors))return bad('无效的部位或颜色，请重新选择。');
+  state.paintByShip[id]=Paint.copy(colors);
+  repaint?.(id,state.paintByShip[id]);
+  return log(currentShip().name+' 已换上新涂装。');
+ }
+ function bindPaint(fn){repaint=fn;repaint(currentShip().id,state.paintByShip[currentShip().id]);}
  function apply(){
+  repaint?.(currentShip().id,state.paintByShip[currentShip().id]);
   motion.state.speedBonus=bonus('sails');
   flood.pumpBonus=bonus('pumps');
   flood.bayGuard=bays.map(b=>bonus(b.key));
@@ -146,12 +160,12 @@ function create({state,motion,sim,damage,systems,flood,access,log,bad}){
   apply();
   const paid=[q.gold+' 金币',...q.materials.map(m=>m.name+' ×'+m.need)].join('、');
   const gains=[q,q.secondary].filter(Boolean).map(g=>g.stat+' '+g.next).join('，');
-  return log(q.name+'已强化至 '+(q.level+1)+' 级，'+gains+'。花费 '+paid+'。');
+  return log(q.name+'已强化至 '+(q.level+1)+' 级，'+gains+'。花费 '+paid+'。','refit');
  }
  function refitCount(id){
   return catalog.filter(item=>available(item,id)&&state.upgradesByShip[id]?.[item.key]>0).length;
  }
- return {refit,refitCount,upgrade,applyRefit:apply};
+ return {refit,refitCount,upgrade,applyRefit:apply,paintShip,bindPaint,paintAccess:access};
 }
 const api={create,initial,normalize,valid,rooms};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRefit=api;

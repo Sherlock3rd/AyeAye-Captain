@@ -442,7 +442,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(d.practice||f.abandoned||f.brokeOff||d.phase!=='sailing')return;
     const exposed=crew.filter(c=>{
       const t=rescue.state.tasks[c.id];
-      return c.id!==6&&c.id!==7&&!c.ashore&&!c.dead&&c.deck===0&&t&&!t.injured&&
+      return !c.recital&&c.id!==6&&c.id!==7&&!c.ashore&&!c.dead&&c.deck===0&&t&&!t.injured&&
         t.kind!=='cover'&&o.phase!=='cover';
     });
     for(const p of f.crew){

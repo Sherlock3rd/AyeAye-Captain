@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const url=new URL(process.env.GAME_URL||require('node:url').pathToFileURL(path.resolve('decks.html')));
 fs.mkdirSync('artifacts',{recursive:true});
 const errors=[],tested=[];
-const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','dive-skeleton','rescue','shark','breath','ladder','strait','encounter','ram','board','battle','skeleton','shoal','kraken','giant','current'];
+const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','dive-skeleton','rescue','shark','breath','ladder','strait','encounter','ram','board','battle','salvage','skeleton','shoal','kraken','giant','current'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:900}});
@@ -250,6 +250,11 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
     assert.ok((await read()).rams>0,'bow made contact');
    }else if(key==='board'){
     await step(2);const s=await read();assert.ok(s.tactic==='board'||['grapple','boarding'].includes(s.phase),JSON.stringify(s));
+   }else if(key==='salvage'){
+    await step(11);
+    assert.equal(await f.evaluate(()=>DeckDemo.salvage.list().length),2);
+    await f.locator('#salvage-open').click();
+    assert.ok(await f.locator('#salvage-body').isVisible());
    }else if(key==='battle'){
     assert.ok(start.holes===2);await step(12);assert.ok((await read()).patched>0,JSON.stringify(await read()));
    }

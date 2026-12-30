@@ -16,7 +16,7 @@
 
   function create() {
     const state = {
-      time:0, sail:1, targetSail:1, sea:0, roughness:0,
+      time:0, seaTimeOffset:0, sail:1, targetSail:1, sea:0, roughness:0,
       speed:CRUISE, distance:0, travel:0, anchored:false, heading:0, north:0, east:0,
       waveX:0,waveZ:0,
       roll:0, pitch:0, heave:0, phase:[0,1.75,3.7],
@@ -41,7 +41,6 @@
       s.rain=move(s.rain,s.environment?.rain??(s.sea===4?.25+.75*s.squall:s.sea===2?.22:0),dt*.25);
       s.cross=move(s.cross,s.environment?.cross??(s.sea===3?1:0),dt*(s.environment?.25:.47));
       s.packet=move(s.packet,s.sea===5?1:0,dt*.72);
-      if(s.packet>0)s.packetTime+=dt;
       const r=s.roughness=move(s.roughness,s.environment?.roughness??[0,.5,1,.67,.45+.55*s.squall,.73][s.sea],dt*.25);
       if(s.wind){
         // Long swells rotate slowly with the prevailing wind. Keep phase
@@ -80,6 +79,11 @@
         s.waveX+=slip*cos(dir-s.windTurn);s.waveZ+=slip*sin(dir-s.windTurn);
         s.distance+=nauticalMiles(slip);s.travel+=slip;
       }
+      floatHull(dt);
+    }
+    function floatHull(dt){
+      const s=state;
+      if(s.packet>0)s.packetTime+=dt;
       // Ten water samples drive the hull. Short chop can overtop an opening
       // without forcing the entire vessel to assume that instantaneous angle.
       const spectrum=waves.params(s).data;
@@ -99,6 +103,16 @@
       s.roll+=(roll-s.roll)*response;
       s.pitch+=(pitch-s.pitch)*response;
     }
+    // During boarding only the sea and the moored hull move. Keep the extra
+    // phase when sailing resumes so the crew never see a previous wave again.
+    function updateSea(dt){
+      if(!Number.isFinite(dt)||dt<=0)return;
+      const n=Math.ceil(dt*60);
+      for(let i=0;i<n;i++){
+        state.seaTimeOffset+=dt/n;
+        floatHull(dt/n);
+      }
+    }
     function update(dt,damageSpeedFactor=1,wind,runSpeed) {
       if(!Number.isFinite(dt) || dt<=0) return state;
       if(wind)state.wind=wind;
@@ -107,7 +121,7 @@
       for(let i=0;i<n;i++) step(dt/n,damage,runSpeed);
       return state;
     }
-    return {state,setSea,setSail,setAnchor,update};
+    return {state,setSea,setSail,setAnchor,update,updateSea};
   }
   const api={create,profiles,CRUISE,UNITS_PER_KNOT,nauticalMiles,formatMiles,seaFactor};
   if(typeof module!=='undefined' && module.exports) module.exports=api;

@@ -18,12 +18,36 @@ test('ten minutes of shore activity and all services remain reachable with solid
   shore.recall();for(let i=0;i<2000&&ports.state.docked;i++)shore.update(.05);assert.equal(ports.state.docked,null);assert.ok(sim.crew.every(c=>!c.portAway));
  }
 });
-test('berthing from four headings in each port has positive forward motion and swept hull clearance',()=>{
- for(const port of W.ports)for(const heading of [0,90,180,270]){
-  const path=P.plan({north:port.north+300,east:port.east,heading},{...port,heading:0});assert.ok(path,port.id+' '+heading);let previous=P.pose(path,0);
-  for(let s=1;s<path.total+1;s++){const next=P.pose(path,Math.min(s,path.total)),angle=previous.heading*Math.PI/180;assert.ok((next.north-previous.north)*Math.cos(angle)+(next.east-previous.east)*Math.sin(angle)>=-1e-7);assert.deepEqual(G.shipHits(next),[]);previous=next;}
-  assert.ok(Math.hypot(previous.north-port.north,previous.east-port.east)<1e-6);assert.ok(Math.min(previous.heading,360-previous.heading)<1e-6);
+test('the pilot aligns in place, then translates parallel to either quay without a forward loop',()=>{
+ for(const port of W.ports)for(const heading of [0,45,90,140,180,230,270,346]){
+  const start={north:port.north+300,east:port.east+(port.id==='a'?400:-400),heading};
+  const path=P.plan(start,{...port,heading:0});assert.ok(path);
+  assert.equal(path.total,500);assert.ok(path.duration<7);
+  let previous=start,slides=0;
+  for(let t=.01;t<path.duration+.01;t+=.01){
+   const next=P.arrival(path,t),step=W.dist(next,previous);
+   if(step>0){
+    slides++;assert.equal(next.heading,0);assert.ok(step<1.4);
+    assert.ok(W.dist(next,port)<W.dist(previous,port));
+   }
+   assert.deepEqual(G.shipHits(next),[]);previous=next;
+  }
+  assert.ok(slides>500);assert.equal(W.dist(previous,port),0);assert.equal(previous.heading,0);
  }
+});
+test('tight turns first move the hull offshore to keep the bow and stern clear of the pier',()=>{
+ for(const port of W.ports){
+  const start={north:port.north+300,east:port.east,heading:port.id==='a'?90:270};
+  const path=P.plan(start,{...port,heading:0});assert.ok(path);assert.ok(path.duration<7);
+  const first=P.arrival(path,.5);assert.equal(first.heading,start.heading);
+  assert.ok((first.east-start.east)*(port.id==='a'?1:-1)>0);
+  for(let t=0;t<path.duration;t+=.01)assert.deepEqual(G.shipHits(P.arrival(path,t)),[]);
+  assert.deepEqual(P.arrival(path,path.duration),{north:port.north,east:port.east,heading:0});
+ }
+});
+test('a hull inside the end of the pier can clear its corner before the shift',()=>{
+ const start={north:400,east:-300,heading:0},path=P.plan(start,{...W.ports[0],heading:0});
+ assert.ok(path);for(let t=0;t<path.duration;t+=.01)assert.deepEqual(G.shipHits(P.arrival(path,t)),[]);
 });
 test('embedded starts are rejected; quay and land are solid but aligned berth is clear',()=>{
  for(const port of W.ports){assert.deepEqual(G.shipHits({...port,heading:0}),[]);const quay=G.world(port,G.layout(port.id).surfaces.find(s=>s.id==='quay'));assert.ok(G.shipHits({...quay,heading:0}).length);assert.equal(P.plan({...quay,heading:0},{...port,heading:0}),null);assert.ok(G.shipHits({north:port.islandNorth,east:port.islandEast,heading:0}).length);}

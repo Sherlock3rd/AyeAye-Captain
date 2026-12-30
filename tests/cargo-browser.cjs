@@ -113,7 +113,7 @@ async function play(browser,touch=false){
   await click('[data-ingredient="pantry:1"]');
   await click('[data-do=reserve]');
   assert.ok(await p.locator('#bin-grid[data-bin=galley] [data-item=raw]').isVisible());
-  assert.match(await p.locator('#galley-note').innerText(),/厨师长.*米娅/);
+  assert.match(await p.locator('#galley-note').innerText(),/厨师长.*老黄/);
   assert.deepEqual(await value(()=>[DeckDemo.cargo.reserved('raw'),DeckDemo.life.stock.raw,DeckDemo.life.stock.water,DeckDemo.life.stock.food]),[12,12,40,32]);
   await shot('galley');await click('[data-do=reclaim]');
   assert.equal(await value(()=>DeckDemo.cargo.reserved('raw')),0);
@@ -203,17 +203,12 @@ async function play(browser,touch=false){
   check(true,'seller lots preserve their actual quantities and physical proportions');
   await visit('guild',false);await click('[data-good=pepper]');await click('#trade-auto');
   await shot('market');
-  await click('#store-quotes');await click('#quote-sort');await shot('prices');
-  const markets=await value(()=>DeckTrade.places.map(p=>p.id).sort());
-  assert.equal(markets.length,37);
-  assert.deepEqual(await p.locator('#quote-scroll tbody tr').evaluateAll(rows=>rows.map(r=>r.dataset.place).sort()),markets);
-  const deltas=await p.locator('#quote-scroll tbody tr td:last-child').allTextContents();
-  const quoted=deltas.filter(t=>t!=='—');
-  assert.equal(quoted.length,markets.length-1);assert.ok(quoted.every((v,i)=>!i||Number(v)<=Number(quoted[i-1])));
+  await click('#store-quotes');await shot('prices');
+  assert.equal(await value(()=>DeckTrade.places.length),37);
+  assert.deepEqual(await p.locator('#quote-origin option').evaluateAll(rows=>rows.map(r=>r.value)),['a']);
   assert.equal(await p.locator('#quote-scroll [data-place=a] td').nth(3).innerText(),'不收');
-  assert.equal(await p.locator('#quote-scroll [data-place=b] td').nth(2).innerText(),'—');
-  assert.equal(await p.locator('#quote-origin option[value=b]').count(),0);
-  assert.ok(await p.locator('#quote-origin option[value=a]').count());
+  assert.equal(await p.locator('#quote-scroll tr[data-place]:not([data-place=a])').count(),0);
+  assert.match(await p.locator('#news-note').innerText(),/尚未打听/);
   await click('#cargo-prices .hold-x');assert.equal(await p.locator('.cart-line').count(),1);
   const predicted=async direction=>{
    const label=await p.locator('#trade-packing').innerText();

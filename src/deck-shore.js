@@ -5,21 +5,21 @@ const G=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-h
 const locations=G.locations,nodes=G.layout('a').nodes,edges=G.layout('a').edges;
 // Each visitor has an ordinary and an urgent answer, plus a conversation with a local.
 const ashore=`
-灯都没灭呢，就叫咱们上船啦？ 贺岩，前面我领路！ 到这儿还会有人等末班船吗？ 你爹那条船开多久，就等多久。
-我拿了颗旧钉，这就回去。 砚青，工具先扔给我！ 借我听听这块木头的响。 你跟你师父一样，摸两下还要敲两下。
-劳驾把方子写背面，我该走啦。 铁鸥，盘子撂下！跑了！ 十六个人吃饭，得支几张桌？ 你们那张桌子，往两头再各挤一个。
+灯都没灭呢，就叫咱们上船啦？ 布鲁斯，前面我领路！ 到这儿还会有人等末班船吗？ 你爹那条船开多久，就等多久。
+我拿了颗旧钉，这就回去。 毛子，工具先扔给我！ 借我听听这块木头的响。 你跟你师父一样，摸两下还要敲两下。
+劳驾把方子写背面，我该走啦。 肯特，盘子撂下！跑了！ 十六个人吃饭，得支几张桌？ 你们那张桌子，往两头再各挤一个。
 谁脚上起泡了，路上找我。 当心栈桥！摔了我还得背你！ 以前义诊棚总备着姜糖。 现在也是。走时揣两块。
-我等后头那个，没耽误吧？ 白浪，跑快点儿！ 你看见刚才那大嗓门没？ 那位也在找你。说要还你半杯酒。
+我等后头那个，没耽误吧？ 然宝，跑快点儿！ 你看见刚才那大嗓门没？ 那位也在找你。说要还你半杯酒。
 钟响第二声我就到。 隼尾，快！我听见船长在喊！ 这儿夜里也能听见回声吗？ 能。你下回晚上来，喊我一声。
 一会儿还坐一桌。 回船，快！ 窗边那桌还能坐下十六个吗？ 给你们拼好了，就缺你来。
 来了船长。还欠着酒呢，我记得。 让让！你们还得靠我掌舵！ 能先欠两壶酒吗？ 我认得你们船长。也认得你的欠条。
-我把尺寸记下就回去。 阿砾，抓紧了！咱们跑！ 有张旧桌子，我想找截木头配它。 你小时候刻了名字那张？我还认得。
+我把尺寸记下就回去。 马星，抓紧了！咱们跑！ 有张旧桌子，我想找截木头配它。 你小时候刻了名字那张？我还认得。
 给我留根绳，我很快就到。 我先到栈桥等你们！ 这儿的绳结怎么跟我学的不一样？ 坐下，教我你的，我也教你一招。
-铁鸥走了没？我还得跟他算一炮。 铁鸥，咱俩比到船头！ 旧炮台现在谁在值更？ 你走后那口钟，就没再敲准过。
+肯特走了没？我还得跟他算一炮。 肯特，咱俩比到船头！ 旧炮台现在谁在值更？ 你走后那口钟，就没再敲准过。
 我瞧见船长了，马上回去。 栈桥上还有人！我去喊！ 原来从岸边也看得见桅顶。 看得见。上回你挥手，我还挥回去了。
 账对完了。等我把零钱收好。 找零下回拿！先跑了！ 这回零头怎么少一个？ 你同伴拿去买糖了，给你也留了一颗。
 我压队，你们先走。 听到的往后传！跑步回船！ 交班的时候，你们也点两遍名？ 我们不点名，数桌上有几双筷子。
-白糖！要想跟来就自己飞呀！ 铜铃！快把账本夹紧！ 你们管那只海鸥叫什么？ 不知道。你一喊白糖，它倒真回头。
+白糖！要想跟来就自己飞呀！ 橘子！快把账本夹紧！ 你们管那只海鸥叫什么？ 不知道。你一喊白糖，它倒真回头。
 我认得船头那盏灯，这就来。 星禾，看我手势！往这儿跑！ 灯塔上还缺守夜的吗？ 你想回去？那怎么老朝船上看？
 `.trim().split('\n').map(line=>line.split(' '));
 const residentNames={
@@ -186,7 +186,7 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
  function arrive(a,key){key=serviceKey(key);a.moving=false;a.wait=14+random(a)*24;if(key==='ship'){if(a.id<100)sim.crew[a.id].portAway=false;a.action='已回船待命';}else if(a.id===6){a.action='抵达'+locations[key]?.name;state.service=key;if(state.talking!=null){const r=state.residents.find(r=>r.id===state.talking);if(r)a.action='等候'+r.name;}else if(key!=='dock'){if(state.escort)state.pendingService=key;else onArrive(key);}}else{a.kind=a.id>=100?'resident':'leisure';a.action=key==='market'?'采购鲜果':key==='crew'?'酒馆歇脚':key==='story'?'灯塔观海':key==='board'?'阅读委托账册':key==='yard'?'观摩船匠修船':'码头散步';const host=state.residents.find(r=>r.home===key);a.heading=host?Math.atan2(host.x-a.x,host.z-a.z):random(a)*Math.PI*2;}}
  function canUse(key){const a=state.actors[6];return !!state.port&&!state.recalling&&ports.safe()&&a&&!a.moving&&serviceKey(a.node)===key;}
  function converse(id){const r=state.residents.find(r=>r.id===id);if(!r)return false;const key=locations[r.home]?r.home:'dock';if(!r.stationary)reroute(r,key);return go(key,id);}
- function dialogue(r){const other=state.port==='a'?'铁湾港':'晨潮港';return {title:r.name+' · '+r.role,lines:['欢迎来到'+ports.port().name+'，船长。',({board:'委托板上有捕鱼、运人、运货和清剿海盗的活。先备足补给，再接适合船员的航程。',market:'淡水、食物和木材都在集市。留点金币发工资，船员才有心情出海。',crew:'海上的人也要歇口气。招募、解雇和补发工资都来酒馆谈。',yard:'船壳、帆装和水泵都能检查。带伤出海可不划算。',story:'港口灯火入夜就亮。旧航海图的故事还没开始，眼下先把船照料好。',square:'我常去'+other+'走商。海峡外可不太平，遇上敌船要先脱离交战才能靠港。',dock:'港口周围是安全水域。召回岸上船员，收妥船锚后，再给舵手下航向。'})[r.home]],service:locations[r.home]&&r.home!=='dock'?r.home:null};}
+ function dialogue(r){const other=state.port==='a'?'铁湾港':'晨潮港';return {title:r.name+' · '+r.role,lines:['欢迎来到'+ports.port().name+'，船长。',({board:'委托板上有捕鱼、运人、运货和清剿海盗的活。先备足补给，再接适合船员的航程。',market:'淡水、食物和木材都在集市。留点金币发工资，船员才有心情出海。',crew:'海上的人也要歇口气。给大伙儿叫轮酒，还是听听邻岛的行情？',yard:'船壳、帆装和水泵都能检查。带伤出海可不划算。',story:'港口灯火入夜就亮。旧航海图的故事还没开始，眼下先把船照料好。',square:'我常去'+other+'走商。海峡外可不太平，遇上敌船要先脱离交战才能靠港。',dock:'港口周围是安全水域。召回岸上船员，收妥船锚后，再给舵手下航向。'})[r.home]],service:locations[r.home]&&r.home!=='dock'?r.home:null};}
  function recall(){
   if(!state.port||!ports.safe()||state.urgent)return false;
   const urgent=state.recalling;state.recalling=true;state.urgent=urgent;state.conversations=[];state.service=null;state.talking=null;
@@ -348,7 +348,7 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   if(state.port!==ports.state.docked){state.welcome=null;enter(readyToSail);}state.clock+=dt;state.readingTime+=readingDt;
   if(state.speech&&state.readingTime>=state.speech.until)state.speech=null;
   const paired=walkTogether(dt);
-  for(const a of state.actors){const c=sim.crew[a.id],t=rescue.state.tasks[c.id];if(a.welcome){welcomeWalk(a,dt);continue;}if(a.veteran){if(!a.muster)stroll(a,dt);continue;}if(c.ashore||t?.injured){c.portAway=false;a.moving=false;a.path=[];a.action=c.shipReserve?'留港待命':c.ashore?'已解雇':'留船接受治疗';continue;}
+  for(const a of state.actors){const c=sim.crew[a.id],t=rescue.state.tasks[c.id];if(c.recital){c.portAway=false;a.action='留船演奏';continue;}if(a.welcome){welcomeWalk(a,dt);continue;}if(a.veteran){if(!a.muster)stroll(a,dt);continue;}if(c.ashore||t?.injured){c.portAway=false;a.moving=false;a.path=[];a.action=c.shipReserve?'留港待命':c.ashore?'已解雇':'留船接受治疗';continue;}
    if(guards.has(a.id)&&!a.path.length){if(t?.working&&!['patrol','bridge','harbor'].includes(t.kind)){a.kind='emergency';a.action=t.action;continue;}if(!state.recalling&&!c.moving){a.wait-=dt;if(a.wait<=0){a.watch=((a.watch||0)+1)%3;a.wait=5+random(a)*14;const stops=a.id===3?[[1,320,0],[1,365,12],[1,290,0]]:a.id===1?[[2,250,0],[0,440,20],[1,210,-8]]:[[0,200,20],[0,390,-20],[0,290,0]];sim.order?.(c.id,...stops[a.watch]);}}a.kind='guard';a.action=a.id===1?'留船 · 巡查舱底与缆绳':a.id===3?'留船 · 照看医务舱':'留船 · 巡视甲板';if(t){t.action=a.action;t.reason='靠泊留守：巡查 → 检查 → 歇脚';}continue;}
    if(a.path.length){c.portAway=true;if(!paired||a.id!==6&&a.id!==7)walk(a,dt);}else if(!state.readyToSail&&a.id!==6&&!(state.escort&&a.id===7)&&!state.recalling){a.wait-=dt;if(a.wait<=0&&state.conversations[0]?.a!==a.id){const spots=['market','crew','story','board','yard','dock'].filter(k=>k!==serviceKey(a.node)),dest=spots[Math.floor(random(a)*spots.length)];assign(a,dest);a.action='前往'+locations[dest].name;}}
    if(t&&c.portAway){t.action=a.action;t.reason=state.recalling?(state.urgent?'船长催促 · 加速返船':'召回返船'):a.id===6?'船长地点交互':a.moving?'沿路散步':'岸上休息';}

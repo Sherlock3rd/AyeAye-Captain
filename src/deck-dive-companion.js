@@ -16,6 +16,7 @@ function create(s,{targets,radius,usable,steer,gather,event,status,attack}){
   const c=s.captain,b=s.crew;
   let next=null,best=Infinity;
   for(const q of targets(s)){
+   if(s.site?.prize&&s.room!==q.room)continue;
    if(q.gate||q.taken||q.dismissed||q.id===c.job||!usable(b,q))continue;
    if(camera?.w&&(q.x<camera.x+12||q.x>camera.x+camera.w-12||
      q.y<camera.y+18||q.y>camera.y+camera.h-18))continue;
@@ -54,7 +55,7 @@ function create(s,{targets,radius,usable,steer,gather,event,status,attack}){
   if(b.dash>0)return true;
   if(order.mode==='collect'){
    const q=targets(s).find(f=>f.id===order.target);
-   if(!q||q.taken||!usable(b,q)||dist(c,q)>650){recall();return false;}
+   if(!q||q.taken||s.site?.prize&&s.room!==q.room||!usable(b,q)||dist(c,q)>650){recall();return false;}
    if(s.puzzle||b.swing>0){steer(b,dt,0,0,0);return true;}
    const gap=dist(b,q);
    if(gap>radius(q)){

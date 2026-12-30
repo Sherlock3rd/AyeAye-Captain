@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:1280,height:800}}),errors=[],report={};p.on('pageerror',e=>errors.push(e.message));
  const url=pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1&seed=35';
- const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={checkpoint,','window.probe={world,sailors,living,rescue,orders,pets,frame,focus(id){view("0");select(id);if(!follow)setFollow();yaw=.8;tilt=.7;zoom=1.6;frame(0,true)},freeze(){paused=true}};window.DeckDemo={checkpoint,');
+ const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={','window.probe={world,sailors,living,rescue,orders,pets,frame,focus(id){view("0");select(id);if(!follow)setFollow();yaw=.8;tilt=.7;zoom=1.6;frame(0,true)},freeze(){paused=true}};window.DeckDemo={');
  await p.route(url,r=>r.fulfill({body:html,contentType:'text/html'}));
  const boot=async()=>{await p.goto(url);await p.waitForFunction(()=>window.DeckDemo?.social);await p.locator('#game-loading').waitFor({state:'hidden'});
  await p.evaluate(()=>{probe.freeze();const d=DeckDemo;
@@ -16,7 +16,7 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
  const start=async kind=>{assert.equal(await p.evaluate(kind=>DeckDemo.social.start(kind),kind),true);for(let i=0;i<70;i++){await advance(.5);const s=await p.evaluate(()=>DeckDemo.social.state.active?.phase);if(s==='play')return;}throw Error('event never assembled '+kind+' '+JSON.stringify(await p.evaluate(()=>DeckDemo.social.state)));};
  const shot=async name=>{await p.screenshot({path:'artifacts/v022-'+name+'.png'});};
  try{
-  await boot();assert.deepEqual(await p.evaluate(()=>DeckDemo.capstan.position),[465,0,0]);
+  await boot();assert.deepEqual(await p.evaluate(()=>DeckDemo.capstan.position),[352,0,0]);
   assert.equal(await p.locator('#ship-interact').isVisible(),false,'far view hides gameplay controls');
   await p.evaluate(()=>DeckDemo.view('0'));await p.waitForFunction(()=>!document.getElementById('ship-interact').hidden);
   await p.locator('#ship-interact').click();assert.equal(await p.locator('#quick-cards').isVisible(),false,'no phantom card entry before event');await p.locator('#ship-interact').click();

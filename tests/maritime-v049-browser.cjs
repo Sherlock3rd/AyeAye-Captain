@@ -21,7 +21,7 @@ fs.mkdirSync('artifacts',{recursive:true});
   p=await browser.newPage({viewport:{width:1360,height:824}});
   p.on('pageerror',e=>report.errors.push(e.message));
   p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon.ico'))report.errors.push(m.text().slice(0,520))});
-  await ready();await p.evaluate(()=>DeckDemo.advance(5.1));
+  await ready();await p.evaluate(()=>DeckDemo.advance(9.1));
   await p.locator('#fte-briefing-next').click();
   report.cutter=await p.evaluate(()=>{
    const d=DeckDemo,s=d.sailing;

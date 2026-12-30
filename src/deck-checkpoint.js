@@ -1,7 +1,9 @@
 /* Departure checkpoints are committed before harbor state is changed. */
 (function(root){
 'use strict';
+const Roster=root.DeckRoster||(typeof require==='function'&&require('./deck-roster.js'));
 const First=root.DeckDiveFirst||(typeof require==='function'&&require('./deck-dive-first.js'));
+const Tavern=root.DeckTavern||(typeof require==='function'&&require('./deck-tavern.js'));
 const Stall=root.DeckStall||(typeof require==='function'&&require('./deck-stall.js'));
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
@@ -70,7 +72,7 @@ function valid(s){
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
   object(d.life?.stock)&&Provisions.validMess(d.life)&&Object.values(d.life.stock).every(n=>Number.isSafeInteger(n)&&n>=0)&&
   (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&DiveGear.valid(d.ports.diveGear)&&
-  Stall.valid(d.ports.stall)&&Refit.valid(d.ports)&&
+  Stall.valid(d.ports.stall)&&Refit.valid(d.ports)&&Tavern.valid(d.ports.marketLetters,d.life.day,d.life.seconds)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
   Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&
@@ -94,6 +96,7 @@ function hydrate(target,source){
 // their actual boards, fires and water. Drop it only on the local copy.
 function normalize(s){
  if(!valid(s))throw Error('invalid departure state');
+ Roster.refreshCast(s.data.crew);
  s.data.motion.shipId=s.data.ships.current;
  Refit.normalize(s.data.ports,s.data.ships.current);
  Passage.relocate(s.data,Passage.byId(s.port));

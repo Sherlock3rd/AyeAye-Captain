@@ -34,6 +34,7 @@ const sections=[
   ['ram','撞角冲锋','转舵、接敌和冲撞','hudShip'],
   ['board','接舷战','登船与防御','hudBlades'],
   ['battle','火炮与抢修','检验敌船损管','hudCannon'],
+  ['salvage','战后打捞','起捞漂货或下潜搜舱','hudWreck'],
   ['skeleton','骷髅船突袭','破浪出水，击沉敌船','hudWreck'],
   ['shoal','丧钟海域','三艘骷髅船破浪围攻','bell'],
   ['kraken','克拉肯','六条触腕围攻','shrimp'],
@@ -44,7 +45,7 @@ const sections=[
 const cards=new Map(sections.flatMap(s=>s[1]).map(a=>[a[0],a]));
 // A saved place is enough to open its three practice actions. Preserve a
 // reverse sailing direction only when the supplied port belongs to this leg.
-const bookmark=scenario==='shoal'||query.get('play')==='shoal'?A.zone:A.siteById(query.get('place'));
+const bookmark=scenario==='shoal'||scenario==='salvage'&&query.get('drill')==='bones'||query.get('play')==='shoal'?A.zone:A.siteById(query.get('place'));
 const markedRoute=bookmark&&cards.has(bookmark.kind)?A.sourceOf(bookmark.id):null;
 const other=(e,p)=>p===e.to?e.from:e.to;
 const adjacent=p=>A.connections.filter(e=>e.from===p||e.to===p).sort((a,b)=>other(b,p).stage-other(a,p).stage);
@@ -258,14 +259,33 @@ function start(d,battle,voyage,damage,fleet){
    d.life.scale=scale;d.shipView.open();return;
   }
   d.shore.go('yard');d.advance(38);d.life.scale=scale;
-  $('port-choice-service').click();
+  $(query.get('place')==='paint'?'port-choice-paint':'port-choice-service').click();
   if(query.get('place')==='fire')$('port-content').querySelector('[data-refit-key=fire]')?.click();
   return;
  }
  if(scenario==='trade'){
   const place=query.get('place'),scale=d.life.scale;
   d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);
+  if(place==='crew'||place==='journal'){
+   d.life.scale=scale;
+   $(place==='crew'?'shore-crew-overview':'journal-open').click();return;
+  }
+  if(place==='berth'){
+   // Isolated handover rehearsal: just inside the normal 500-unit
+   // pilot radius. The real port button still owns the entire approach.
+   d.shore.recall();d.advance(100);d.journal.cancel();
+   const p=DeckWorld.ports.find(p=>p.id==='a');
+   Object.assign(d.ports.state,{docked:null,phase:'sailing',berth:null});
+   d.journal.passage.depart(p.id);
+   Object.assign(d.sailing,{north:p.north-470,east:p.east,heading:0,speed:0,sail:0,targetSail:0,anchored:false,docked:false,harborHold:false});
+   Object.assign(d.steering,{heading:0,course:0,engaged:false,approaching:false});
+   d.advance(.1);d.life.scale=scale;return;
+  }
   Object.assign(d.life.stock,{food:22,water:28,ammo:144});
+  if(place==='tavern'){
+   d.routine.needs.forEach(n=>{n.fatigue=36;n.hunger=16;});
+   d.shore.go('crew');d.advance(38);d.life.scale=scale;return;
+  }
   if(['sell','stall','buyer','exchange','debt'].includes(place)){
    // A few loose wares make both the counter and a partial sale easy to try.
    d.cargo.receive([{id:'pepper',n:1,placement:{to:'main:206'}},
@@ -390,6 +410,7 @@ function start(d,battle,voyage,damage,fleet){
  r.commit(stop?site:to);
  const leg=r.state.leg;
  if(scenario!=='route'&&scenario!=='shoal'){leg.spawned=e.enemies;leg.kraken=false;}
+ if(scenario==='salvage')return DeckSalvageDemo(d,voyage,fleet,leg,query.get('drill'));
  if(stop){
   r.update();d.advance(.12);
   if(scenario==='outfit'||scenario==='trench'){
@@ -542,5 +563,5 @@ function start(d,battle,voyage,damage,fleet){
   s.heading=DeckTactics.norm(heading+Math.sign(side)*62);d.steering.heading=d.steering.course=s.heading;
  }else d.journal.select(to);
 }
-return {mount,preview,scenario,plan,start};
+return {mount,preview,scenario,plan,start,fleet:preview&&scenario==='refit'&&query.get('place')==='fleet'};
 })();

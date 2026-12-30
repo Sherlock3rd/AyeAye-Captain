@@ -108,7 +108,7 @@ function detail(host,item,quote,confirm){
  button.disabled=maxed||!item.ok;
  button.onclick=()=>confirm(button,item);
 }
-function create({ports,panel,refresh}){
+function create({ports,panel,refresh,paint}){
  const $=id=>document.getElementById(id);
  let active='mainDeck';
  function render(safe){
@@ -124,6 +124,10 @@ function create({ports,panel,refresh}){
   const head=add(view,'div','refit-heading');
   add(head,'h3','',quote.shipName);
   add(head,'span','','点选部位预览强化');
+  const recolor=add(view,'button','refit-paint','船身涂装');
+  recolor.id='refit-paint';
+  recolor.disabled=!safe||!!ports.paintAccess();
+  recolor.onclick=paint;
   const drawing=add(view,'div','refit-drawing');
   const sky=add(drawing,'div','refit-sky');
   const plate=add(sky,'img','refit-rig');
@@ -179,16 +183,10 @@ function create({ports,panel,refresh}){
   for(const bay of items.filter(i=>i.unit==='bay'))part(watertight,bay);
   const caption=add(view,'div','refit-heading refit-ship-label');
   add(caption,'b','','整船强化');
-  add(caption,'span','','仅本船生效，换回保留');
+  add(caption,'span','',DeckSceneLab.fleet?'仅本船生效，换回保留':'仅本船生效，离港保存');
   const ship=group(view,'refit-systems','整船强化');
   for(const system of items.filter(i=>i.unit==='ship'))part(ship,system);
   select(items.find(i=>i.key===active)||items[0]);
-  const repair=add($('port-actions'),'div','refit-repair'),cost=ports.repairCost();
-  add(repair,'span','',cost?'船壳、桅杆、船舵修复与排水':'船体与设备完好');
-  const fix=add(repair,'button','',cost?'确认维修 · '+cost+' 金币':'无需维修');
-  fix.id='port-repair';
-  fix.disabled=!safe||!cost||cost>quote.gold;
-  fix.onclick=()=>apply(fix,()=>ports.repair());
  }
  return {render};
 }

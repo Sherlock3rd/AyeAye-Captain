@@ -2,68 +2,10 @@
 window.DeckMarketView=(()=>{
  'use strict';
  const $=id=>document.getElementById(id),G=DeckGoods,T=DeckTrade,C=DeckCargo,{icon}=DeckCargoArt;
- const ordered=[...G.supplies.map(G.get),...G.list.filter(g=>!G.supplies.includes(g.id))];
  const amount=n=>n>0?'+'+n:String(n);
  const size=g=>g.w+'×'+g.h;
  const cellStyle=(i,g,cols=C.COLS)=>'--x:'+i%cols+';--y:'+Math.floor(i/cols)+';--w:'+g.w+';--h:'+g.h;
- function neighbours(id){
-  const chart=window.DeckDemo?.journal.passage;
-  const sea=DeckPassage.crossings.find(c=>c.from.id===id||c.to.id===id||c.islands.some(p=>p.id===id));
-  const choices=chart?.current()?.id===id?chart.next():
-   DeckPassage.connections.filter(l=>l.to.id===id||l.from.id===id).map(l=>l.from.id===id?l.to:l.from);
-  if(!sea)return choices;
-  return [...new Set([...choices,sea.from,...sea.islands,sea.to])].filter(p=>p.id!==id);
- }
- function quotes(key,ports,life,guest=null){
-  ports.refreshMarkets();
-  if(!guest&&document.querySelector('#port-panel[data-market][open]')&&ports.canTrade())guest=ports.stall.status().active;
-  const origin=ports.market()||DeckDemo.journal.passage.current(),day=life.state.day;
-  let panel=$('cargo-prices');
-  if(!panel){panel=document.createElement('dialog');panel.id='cargo-prices';document.body.append(panel);}
-  panel.setAttribute('aria-labelledby','quotes-title');
-  panel.innerHTML=`
-   <div class="hold-label"><h3 id="quotes-title">群岛行情 · 第 ${day} 日</h3><button class="hold-x" aria-label="关闭行情">×</button></div>
-   <div id="quote-bar"><label>货物<select id="quote-item" aria-label="行情商品">${ordered.map(g=>'<option value="'+g.id+'">'+g.name+'</option>').join('')}</select></label>
-    <label>进货地<select id="quote-origin" aria-label="进货地点"></select></label>
-    <button id="quote-sort">按差价排序</button></div>
-   <p id="quote-compare"></p>
-   <div id="quote-scroll"><table><thead><tr><th>岛屿</th><th>过剩 / 紧缺</th><th>买价</th><th>卖价</th><th>差价</th></tr></thead><tbody></tbody></table></div>
-   <p>各岛价格为市场参考价。${guest?guest.name+'不收的货物在本地不列卖价和差价。':'实际收购价看顾客的兴趣和声望。'}</p>`;
-  const item=$('quote-item'),source=$('quote-origin'),sort=$('quote-sort');
-  item.value=G.get(key)?key:'food';
-  let ranked=false;
-  function choose(){
-   const id=item.value,merchants=T.places.filter(p=>T.offers(p.id,id));
-   const available=merchants.filter(p=>ports.state.markets[p.id][id]>0);
-   const first=available.find(p=>p.id===origin.id)||available.sort((a,b)=>T.price(a.id,id,day)-T.price(b.id,id,day))[0]||merchants[0];
-   source.innerHTML=merchants.map(p=>'<option value="'+p.id+'">'+p.name+(ports.state.markets[p.id][id]?'':' · 售罄')+'</option>').join('');
-   source.value=first.id;
-   draw();
-  }
-  function draw(){
-   const from=source.value,id=item.value,g=G.get(id),base=T.price(from,id,day),linked=neighbours(from);
-   const left=ports.state.markets[from][id];
-   const prices=T.places.map(q=>{
-    const m=T.conditions(q.id,day),buy=T.price(q.id,id,day),sell=T.price(q.id,id,day,true);
-    const local=guest&&q.id===origin.id?DeckStall.bid(guest,{id,unit:sell,n:1})?.value??null:sell;
-    return {q,m,buy,sell:local,margin:local==null?null:local-base,near:linked.some(n=>n.id===q.id)};
-   });
-   prices.sort((a,b)=>ranked?(b.margin??-Infinity)-(a.margin??-Infinity):Number(b.near)-Number(a.near)||a.q.stage-b.q.stage);
-   $('quote-compare').innerHTML=icon(id)+'<span>'+g.name+' · '+size(g)+' 格　'+T.byId[from].name+
-    (left?' 买入 <b>'+base+'</b> 金币/'+g.unit+' · 余 '+left+g.unit:' 已售罄 · 差价仅供参考')+'</span>';
-   sort.textContent=ranked?'邻岛优先':'按差价排序';
-   panel.querySelector('tbody').innerHTML=prices.map(({q,m,buy,sell,margin,near})=>{
-    const label=buy===null?'—':ports.state.markets[q.id][id]?buy:'售罄';
-    return '<tr data-place="'+q.id+'" class="'+(from===q.id?'source':near?'near':'')+'"><td>'+q.name+(near?' <small>邻岛</small>':'')+'</td>'+
-     '<td><span>'+G.groups[m.surplus]+'</span> / <em>'+G.groups[m.scarce]+'</em></td><td>'+label+'</td><td>'+(sell??'不收')+'</td>'+
-     '<td class="'+(margin>0?'profit':margin<0?'loss':'')+'">'+(margin==null?'—':amount(margin))+'</td></tr>';
-   }).join('');
-   $('quote-scroll').scrollTop=0;
-  }
-  item.onchange=choose;source.onchange=draw;
-  sort.onclick=()=>{ranked=!ranked;draw();};
-  panel.querySelector('.hold-x').onclick=()=>panel.close();choose();panel.showModal();
- }
+ const quotes=DeckTavernView.quotes;
  function create({ports,life,panel,content,showCargo}){
   const c=life.cargo,s=ports.state,backLabel=$('port-service-back').textContent;
   const view=document.createElement('div');view.id='trade-desk';
@@ -74,7 +16,7 @@ window.DeckMarketView=(()=>{
     <button id="store-range" aria-haspopup="dialog" aria-controls="provision-bill"></button>
     <button id="port-refill" aria-haspopup="dialog" aria-controls="provision-bill"></button>
     <button id="store-diving" aria-haspopup="dialog">潜水装备</button>
-    <button id="store-quotes">各岛行情</button>
+    <button id="store-quotes">市场消息</button>
     <button id="stall-renown" aria-haspopup="dialog">声望簿</button>
    </section>
    <div id="market-body">
@@ -409,7 +351,7 @@ window.DeckMarketView=(()=>{
    if(!guest){
     detail.innerHTML=`<div class="closed-book">${icon('paper')}<h3>本批生意已结束</h3>
      <p>每 3 个航海日更换来客，第 ${visitors.nextDay} 日零时开新市。</p>
-     <p>本摊补给、各岛行情和声望簿仍可使用。</p></div>`;
+     <p>本摊补给、市场消息和声望簿仍可使用。</p></div>`;
     placeShelf();shadows();return;
    }
    const g=G.get(id),rows=order(),pack=cart[last]||line();

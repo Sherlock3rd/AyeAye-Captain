@@ -595,7 +595,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   motion.state.returnWind=west();
   state.edge='';state.notice='';state.stop='';delete state.saveAt;return true;
  }
- function record(line){state.notice=line;journal.record(line,'navigation');notify(line);}
+ function record(line,kind='navigation',entry=line){state.notice=line;journal.record(entry,kind);notify(line);}
  // Only an actual completed leg can open a delivery. The anchor may take
  // several ticks to fall. Settle once before the anchorage is autosaved.
  function settleSupplies(){
@@ -604,7 +604,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
      a.vortex||ports.inBattle()||W.dist(a,place)>=place.r)return;
   supplyStop=null;
   const line=Supplies.award(ports.state,place);
-  if(line)record(line);
+  if(line)record(line,'refit');
  }
  function arrive(n){
   if(active()?.sea&&n===current()){
@@ -631,7 +631,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    const water=openSea();
    const hint=water?' · '+water.sea.name+'可点选水面或驶往'+other(water).name:
     n.feature==='stormgate'?' · 前方为危险航段，请整备弹药':'';
-   record(reached+hint+(gains.length?' · '+gains.join(' '):'')+(ports.endurance?.().low?' · 粮水不足一趟，请向商艇补给':' · 可与商船交易'));
+   record(reached+hint+(gains.length?' · '+gains.join(' '):'')+(ports.endurance?.().low?' · 粮水不足一趟，请向商艇补给':' · 可与商船交易'),'arrival',reached+'。');
    if(!motion.state.anchored)orders?.issue('anchor');
    state.saveAt=n.id;
    if(Supplies.hint(n)){supplyStop=n;settleSupplies();}
@@ -712,7 +712,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    leg.seen.push(p.id);
    const note=p.id==='gate'&&current().id==='a'&&root.DeckFirstStory&&
     ports.contracts().some(m=>m.id==='fish'&&m.firstSalvage&&m.status==='active');
-   record(e.zone?'丧钟海域 · 留意水下暗影':note?'砚青　'+root.DeckFirstStory.text.gate:'通过'+p.name+' · 继续驶向'+goal().name);
+   record(e.zone?'丧钟海域 · 留意水下暗影':note?'毛子　'+root.DeckFirstStory.text.gate:'通过'+p.name+' · 继续驶向'+goal().name);
   }
   if(ports.inBattle()||a.speed>=.7||a.vortex)return;
   // Let the pilot finish correcting an overshoot before dropping anchor.
@@ -724,7 +724,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
     state.visits[stop.id]=true;
     if(!a.anchored)orders?.issue('anchor');
     state.saveAt=stop.id;
-    record('抵达'+stop.name+' · 下锚后可交易，离岛可继续自由航行');
+    record('抵达'+stop.name+' · 下锚后可交易，离岛可继续自由航行','arrival','抵达'+stop.name+'。');
    }
    if(stop.kind==='fish'&&!required()&&!a.anchored){
     orders?.issue('anchor');record('抵达'+stop.name+' · 下锚后可在船边钓鱼');

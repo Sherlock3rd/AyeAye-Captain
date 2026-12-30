@@ -30,7 +30,7 @@ function band(y){
 }
 const tool=(p,id)=>p.gear.items.includes(id);
 const usable=(p,q)=>!q.tool||tool(p,q.tool);
-const radius=q=>q.gate?99:q.fixture?91:q.kind==='school'?112:79;
+const radius=q=>q.gate?99:q.fixture?(q.salvage?182:91):q.kind==='school'?112:79;
 function ascentTime(s){
  const span=max(distance(s.captain,surface),distance(s.crew,surface));
  return clamp(1.65+span/470,2.35,7.5);
@@ -144,6 +144,14 @@ function mechanism(site,gate){
  return {gate,mode,clue,dials:clue.map((value,k)=>(value+1+(i+k+side)%2)%3),step:0,wrong:false};
 }
 function deposits(site){
+ // A newly defeated hull uses the normal dive geometry, but only one
+ // known fixture. It must never inherit a permanent site's treasure table.
+ if(site.prize){
+  const p=site.prize;
+  if(site.kind!=='wreck'||!Object.hasOwn(rooms,p.room))return [];
+  const spot=fixtures(p.room).find(f=>f.id===p.fixture);
+  return spot?[{...spot,salvage:true,kind:'chest',key:p.key,n:p.n,name:p.name,time:2.15,work:0,taken:false,seen:true}]:[];
+ }
  const wreck=site.kind==='wreck',ruin=site.kind==='ruin';
  const lane=Number(site.id.split('-').at(-1))||0;
  const seed=Array.from(site.id).reduce((n,c)=>(n*33+c.charCodeAt(0))>>>0,537);
@@ -249,7 +257,7 @@ function create({settle=()=>({}),event=()=>{}}={}){
    }
   }
   const gates=entrances(site,nodes);
-  Object.assign(s,{phase:'enter',shipId,site:{id:site.id,kind:site.kind,name:site.name},captain,crew,nodes,layout,sharks,survey,
+  Object.assign(s,{phase:'enter',shipId,site:{id:site.id,kind:site.kind,name:site.name,...(site.prize?{prize:{...site.prize}}:{})},captain,crew,nodes,layout,sharks,survey,
    area:'sea',gates,interactables:[...gates,...nodes.filter(q=>!q.sealed)],room:null,puzzle:null,sealCount:0,
    reachedBand:0,springs:springs(site),limit:deepHeight,deepest:0,depth:0,rate:1,band:0,
    independentAir,victimId:null,distressAge:0,
@@ -368,7 +376,7 @@ function create({settle=()=>({}),event=()=>{}}={}){
   }
   s.effects.push({x:place.x,y:place.y,life:1.7,text:'+'+q.n+' '+q.name,who:p.id});
   event('pickup');
-  if(!First.is(s.site)&&!free().length){s.order='follow';status('已搜遍潜点 · 点击「立刻返航」',10);}
+  if(!First.is(s.site)&&!free().length){s.order='follow';status(s.site.prize?'已装袋 · 立刻返航，登船后入仓':'已搜遍潜点 · 点击「立刻返航」',10);}
  }
  function steer(p,dt,dx,dy,speed){
   const dist=hypot(dx,dy),k=1-Math.exp(-dt*8.5);
@@ -399,6 +407,7 @@ function create({settle=()=>({}),event=()=>{}}={}){
   if(!captain&&First.is(s.site))return null;
   let best=null,score=Infinity,missing;
   for(const q of targets(s)){
+   if(s.site.prize&&s.room!==q.room)continue;
    if(captain&&q.id===s.buddy.target)continue;
    if(q.taken||q.dismissed||q.gate&&!captain||other.job===q.id&&(!captain||other.working))continue;
    const d=distance(p,q);

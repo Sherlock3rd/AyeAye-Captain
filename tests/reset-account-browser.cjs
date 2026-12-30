@@ -73,7 +73,7 @@ const report={checks:[],errors:[]};
      await shot('rollback');
     }
     await Promise.all([p.waitForEvent('domcontentloaded',{timeout:150000}),hit('reset-account-confirm')]);
-    await ready();await p.evaluate(()=>DeckDemo.advance(5.1));await el('fte-briefing').waitFor();
+    await ready();await p.evaluate(()=>DeckDemo.advance(9.1));await el('fte-briefing').waitFor();
     assert.equal(p.url(),base.href,'version and unrelated query values survive reset');
     assert.deepEqual(await records(),{save:null,book:null,other:'untouched',session:'also untouched'});
     assert.deepEqual(await p.evaluate(()=>{

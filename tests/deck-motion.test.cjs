@@ -1,6 +1,34 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {create}=require('../src/deck-motion.js');
+const waves=require('../src/deck-waves.js');
+
+test('boarding keeps the anchored wave field and hull moving at normal speed without sailing',()=>{
+  const boarding=create(),reference=create();
+  for(const m of [boarding,reference]){
+    m.setAnchor(true);
+    m.setSea(5);
+    m.update(8);
+  }
+  const s=boarding.state,r=reference.state;
+  const voyage=()=>[s.time,s.weatherTime,s.distance,s.travel,s.north,s.east,s.waveX,s.waveZ,s.rain,s.roughness];
+  const start=voyage(),before=structuredClone(s);
+  for(const dt of [0,NaN,-1,Infinity])boarding.updateSea(dt);
+  assert.deepEqual(s,before);
+  for(const dt of [.5,1.25,4.25]){
+    boarding.updateSea(dt);
+    reference.update(dt);
+    assert.deepEqual(voyage(),start);
+    assert.deepEqual(s.phase,r.phase);
+    assert.deepEqual(waves.params(s).front,waves.params(r).front);
+    for(const field of ['roll','pitch','heave'])assert.ok(Math.abs(s[field]-r[field])<1e-6);
+    assert.ok(Math.abs(waves.surface(s,332,67)-waves.surface(r,332,67))<1e-5);
+  }
+  assert.notDeepEqual(s.phase,before.phase);
+  boarding.update(.25);reference.update(.25);
+  assert.ok(Math.abs(waves.time(s)-r.time)<1e-8);
+  assert.deepEqual(s.phase,r.phase);
+});
 
 test('full sail starts moving, distance uses knots and hours, zero time freezes waves',()=>{
   const m=create(),s=m.state;

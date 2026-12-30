@@ -145,27 +145,30 @@ const report={screens:[],checks:[],errors:[]};
   async function switchTo(id,price,count,expected){
    await p.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.advance(25)});
    const grades=await fleet(),{gold,materials}=await ledger(),before=await effects();
-   await press('#shore-ship-overview');await press('[data-ship="'+id+'"]');
+   // Normal departure saves still need compatibility coverage. The ship
+   // register itself is now confined to the non-saving fleet rehearsal.
+   assert.ok(await l('#shore-ship-overview').isHidden());
+   await p.evaluate(()=>{DeckDemo.shipView.open();DeckDemo.shipView.render()});
+   assert.equal(await l('#ship-panel[open],#ship-buy,#ship-equip').count(),0);
    if(price){
-    await press('#ship-buy');await press('#ship-confirm');
+    assert.equal(await p.evaluate(id=>DeckDemo.ships.buy(id),id),true);
     assert.deepEqual(await effects(),before,'buying a ship must not equip it');
    }
-   assert.ok((await l('.ship-detail').innerText()).includes('本船已改造 '+count+' 项'));
+   assert.equal(await p.evaluate(id=>DeckDemo.ports.refitCount(id),id),count);
    assert.deepEqual(await fleet(),grades);
-   await press('#ship-equip');await press('#ship-cancel');assert.deepEqual(await effects(),before);
-   await press('#ship-equip');await press('#ship-confirm');
+   assert.equal(await p.evaluate(id=>DeckDemo.ships.equip(id,DeckDemo.ships.suggest(id)),id),true);
    assert.deepEqual(await effects(),expected);
    assert.deepEqual(await fleet(),grades);
    const now=await ledger();
    assert.equal(now.gold,gold-price);assert.deepEqual(now.materials,materials);
    assert.deepEqual(now.upgrades,grades[id]);
-   await shot('owned-'+id);await press('#ship-close');
+   await shot('owned-'+id);
    await p.evaluate(()=>DeckDemo.advance(25));
   }
   async function inspectShip(id){
    await service();await choose('mainDeck');await shot((await p.evaluate(()=>navigator.maxTouchPoints))?'touch-'+id:id);
    assert.equal(await l('.refit-plan').getAttribute('data-vessel'),id);
-   assert.match(await l('.refit-ship-label').innerText(),/仅本船生效，换回保留/);
+   assert.match(await l('.refit-ship-label').innerText(),/仅本船生效，(离港保存|换回保留)/);
    assert.equal(await l('[data-refit-key]').count(),id==='cutter2'?13:23);
    const current=(await ledger()).upgrades;
    const buttons=await l('[data-refit-key]').evaluateAll(es=>es.map(b=>[b.dataset.refitKey,b.querySelector('.refit-level').textContent]));
@@ -197,14 +200,15 @@ const report={screens:[],checks:[],errors:[]};
   await switchTo('brig8',0,3,brig);await inspectShip('brig8');await press('#port-close');
   await switchTo('nemesis',0,7,flagship);await inspectShip('nemesis');await press('#port-close');
   assert.deepEqual(await fleet(),books);assert.equal((await ledger()).gold,cash.gold);
-  status('three independent ships, purchases, cancelled and confirmed swaps, room layouts, real effects, second departure and reload');
+  status('hidden fleet UI, three independent saved ships, room layouts, real effects, second departure and reload');
   await launch(true,'?sandbox=1&scene=refit&place=fleet&seed=327');
   await l('#ship-panel[open]').waitFor();
   for(const [id,count]of [['nemesis',6],['cutter2',0],['brig8',2]]){
    await press('[data-ship="'+id+'"]');
    assert.ok((await l('.ship-detail').innerText()).includes('本船已改造 '+count+' 项'));
   }
-  await shot('fleet-touch');await press('#ship-equip');await press('#ship-confirm');await press('#ship-close');
+  await shot('fleet-touch');await press('#ship-equip');await press('#ship-cancel');assert.equal((await effects())[0],'nemesis');
+  await press('#ship-equip');await press('#ship-confirm');await press('#ship-close');
   assert.deepEqual(await effects(),['brig8',0,.06,.08,.06,0,0,1,1]);
   await p.evaluate(()=>DeckDemo.advance(25));await inspectShip('brig8');await choose('fire');await buy('fire');
   assert.equal((await fleet()).nemesis.fire,3);assert.equal((await fleet()).brig8.fire,2);

@@ -38,7 +38,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   report.checks.push('cargo grid, hold capacity, resource counters and depleted water warning');
   await p.locator('#routine-open').click();await p.waitForSelector('#crew-card-15');await p.locator('#crew-card-1').click();
   const skill=await p.evaluate(()=>DeckRoster.stats(DeckDemo.sim.crew[1])[1]);
-  assert.match(await p.locator('#crew-detail').textContent(),/阿砾/);
+  assert.match(await p.locator('#crew-detail').textContent(),/马星/);
   assert.match(await p.locator('#crew-detail').textContent(),new RegExp('战斗\\s*'+skill+'\\s*/\\s*100'));
   assert.match(await p.locator('#crew-summary').textContent(),/16\s*\/\s*16/);await shot('crew');await p.locator('#routine-panel-header button').click();
   await p.locator('#map-open').click();assert.ok(await p.locator('#chart-target').isVisible());

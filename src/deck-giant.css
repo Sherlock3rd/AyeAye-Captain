@@ -1,6 +1,6 @@
 /* The creature keeps its own combat overlay. No changes to the Kraken or
    to the ordinary naval HUD. Use the fleet palette when present. */
-body[data-giant]>:not(#stage,#giant-ui,#audio-toggle,#game-loading,svg,script,style){visibility:hidden!important;pointer-events:none!important}
+body[data-giant]>:not(#stage,#giant-ui,#audio-toggle,#music-panel,#game-loading,svg,script,style){visibility:hidden!important;pointer-events:none!important}
 body[data-giant] #stage{cursor:default}
 body[data-giant] #audio-toggle{visibility:visible!important;pointer-events:auto!important;z-index:124!important;display:grid!important;place-items:center;
  right:max(13px,env(safe-area-inset-right))!important;top:max(17px,env(safe-area-inset-top))!important;background:#192d2ee8!important;border:1px solid #a9946c!important;border-radius:50%!important}

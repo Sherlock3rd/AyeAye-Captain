@@ -1,0 +1,113 @@
+/* Hand-drawn sail marks share their paths with the swatch book and the
+   moving cloth. All coordinates in the mark book are in a 100 x 100 square. */
+(function(root){
+'use strict';
+const gradients=[
+ ['潮汐','#0a235b','#38e9c4'],['极光','#4d238a','#3feae3'],
+ ['晚霞','#832553','#ffb646'],['珊瑚','#db3748','#ffb6a1'],
+ ['月海','#253775','#cadfff'],['金砂','#7e3b1b','#ffe999'],
+ ['青瓷','#0e5b50','#d4ffba'],['紫藤','#521568','#d0a2ff'],
+ ['玫瑰','#451b55','#ff617d'],['冰川','#1674c9','#ecffff'],
+ ['墨金','#161927','#efbf54'],['风暴','#132438','#879aaa']
+];
+const patterns={
+ breakers:'浪尖',scales:'鱼鳞',rhombus:'菱格',diagonal:'斜纹',wings:'飞羽',braid:'绞索',
+ checks:'棋盘',sunburst:'旭日',wake:'涟漪',bars:'条纹',stars:'星屑'
+};
+const marks={
+ anchor:['铁锚','M45 28A12 12 0 1 1 55 28L55 35H71V44H55V75Q72 72 78 57L68 55L91 42L90 69L84 63Q79 80 50 94Q21 80 16 63L10 69L9 42L32 55L22 57Q28 72 45 75V44H29V35H45Z M45 17A5 5 0 1 0 55 17A5 5 0 1 0 45 17'],
+ compass:['罗盘','M50 2L59 30L80 20L70 41L98 50L70 59L80 80L59 70L50 98L41 70L20 80L30 59L2 50L30 41L20 20L41 30Z M50 29L57 43L71 50L57 57L50 71L43 57L29 50L43 43Z M50 42L58 50L50 58L42 50Z'],
+ skull:['骷髅','M14 39C14 -3 86 -3 86 39L82 61L68 68V85H58V74H54V89H46V74H42V85H32V68L18 61Z M23 39Q45 40 44 53C24 64 22 50 23 39Z M77 39Q55 40 56 53C76 64 78 50 77 39Z M50 55L44 67H56Z'],
+ swords:['双刀','M9 5L29 16L51 41L41 51L16 29Z M91 5L84 29L37 77L42 83L36 89L12 65L18 59L24 65L70 16Z M61 54L76 68L83 61L89 67L67 89L61 83L68 76L54 61Z M12 82L18 76L25 83L19 89Q8 97 12 82Z M82 77L90 85Q96 97 84 91L76 83Z'],
+ wheel:['舵轮','M45 4H55V16L69 22L78 13L87 22L78 31L84 45H96V55H84L78 69L87 78L78 87L69 78L55 84V96H45V84L31 78L22 87L13 78L22 69L16 55H4V45H16L22 31L13 22L22 13L31 22L45 16Z M46 26Q30 28 26 46H40L46 40Z M74 46Q72 29 54 26V40L60 46Z M26 54Q29 72 46 74V60L40 54Z M54 74Q72 71 74 54H60L54 60Z M46 50A4 4 0 1 0 54 50A4 4 0 1 0 46 50'],
+ kraken:['巨章鱼','M30 42C9 -6 91 -6 70 42Q72 67 88 40Q99 39 93 55Q80 76 64 53Q78 85 91 69Q84 98 59 74L54 59Q50 99 30 91Q45 80 43 59Q26 99 11 75Q31 81 35 55Q10 79 7 48Q10 35 17 52Q29 59 30 42Z M34 30L47 35Q45 47 34 39Z M66 30L53 35Q55 47 66 39Z'],
+ whale:['巨鲸','M7 52Q9 17 52 28Q78 35 78 56Q84 47 76 31Q92 32 91 47L98 39Q98 59 85 64Q60 97 24 77Q11 69 7 52Z M17 54Q39 69 62 55Q48 78 17 60Z M27 44A4 4 0 1 0 35 44A4 4 0 1 0 27 44 M40 23Q38 3 26 12Q28 -1 44 11Q62 -1 63 12Q50 4 47 24Z'],
+ shark:['鲨鱼','M3 47Q21 29 45 31Q48 16 38 8Q63 12 65 35L78 43L96 25L91 50L97 70L77 57L58 67L67 83Q49 81 41 69Q24 71 11 57L35 57L40 51Z M22 42L33 39L34 46Z M48 42L44 58L50 53Z M56 42L52 58L58 53Z'],
+ ray:['蝠鲼','M49 29L41 15L35 23L40 34Q19 35 2 13Q0 54 35 63L48 70L54 97L54 65Q96 54 98 13Q81 35 60 34L65 23L59 15Z M28 44L44 47L39 53Z M72 44L56 47L61 53Z'],
+ shell:['珍珠贝','M41 86L7 45C0 33 11 21 22 25Q25 8 40 15Q50 2 60 15Q75 8 78 25C89 21 100 33 93 45L59 86Z M19 34L40 70L27 32Z M35 24L47 67L41 22Z M81 34L60 70L73 32Z M65 24L53 67L59 22Z M47 75A4 4 0 1 0 55 75A4 4 0 1 0 47 75'],
+ crab:['红蟹','M18 36L6 28L10 9L18 22L27 11Q39 33 24 39L32 46L40 43L37 32H45L49 42H52L55 32H63L60 43L68 46L76 39Q61 33 73 11L82 22L90 9L94 28L82 36L78 49L94 43L96 53L79 57L96 65L92 72L75 64L87 83L78 86L65 70Q50 86 35 70L22 86L13 83L25 64L8 72L4 65L21 57L4 53L6 43L22 49Z M33 51L43 55L39 60Z M67 51L57 55L61 60Z'],
+ sun:['烈日','M50 2L59 21L77 10L74 31L96 29L80 47L98 58L77 65L85 84L64 78L57 98L45 82L29 95L28 73L7 75L18 57L1 45L22 37L15 17L37 23Z M31 50A19 19 0 1 0 69 50A19 19 0 1 0 31 50 M38 50A12 12 0 1 0 62 50A12 12 0 1 0 38 50'],
+ moon:['月牙','M71 11C34 8 20 62 57 73Q74 80 93 58C86 104 14 108 8 52Q6 2 71 11Z M69 20L74 35L90 40L74 45L69 61L64 45L49 40L64 35Z'],
+ star:['北辰','M50 3L63 35L97 38L71 60L79 94L50 75L21 94L29 60L3 38L37 35Z M50 29L43 45L26 46L40 56L35 73L50 63L65 73L60 56L74 46L57 45Z'],
+ eclipse:['日蚀','M10 50A40 40 0 1 0 90 50A40 40 0 1 0 10 50 M18 50A32 32 0 1 0 82 50A32 32 0 1 0 18 50 M50 24A26 26 0 1 1 50 76C24 76 34 50 50 50Q69 38 50 24Z M46 63A4 4 0 1 0 54 63A4 4 0 1 0 46 63 M42 37A5 5 0 1 0 52 37A5 5 0 1 0 42 37'],
+ lightning:['雷霆','M49 4H83L58 37H89L20 97L39 55H12Z'],
+ storm:['风暴眼','M3 51Q40 3 81 29L71 32L97 49Q54 98 14 69L26 68Z M26 49A24 24 0 1 0 74 49A24 24 0 1 0 26 49 M35 49A15 15 0 1 0 65 49A15 15 0 1 0 35 49 M50 9L60 21H40Z M50 91L40 79H60Z'],
+ flame:['烈焰','M51 94C18 97 4 58 27 32Q25 52 39 52Q33 25 59 4Q51 26 67 40L73 25C105 70 70 93 51 94Z M50 84Q68 82 58 61L52 71L43 56Q31 74 50 84Z'],
+ wave:['怒涛','M4 77Q22 74 32 37Q48 -8 94 27Q63 18 66 42L87 39L77 50L92 57Q60 67 42 46Q36 73 4 77Z M4 86Q21 86 37 72Q50 63 68 77Q83 83 95 71Q84 97 61 88Q46 79 36 86Q18 96 4 86Z'],
+ peak:['雪峰','M4 80L38 20L51 42L67 10L97 80Z M17 72L38 37L50 56L44 60L38 54L33 62L28 59Z M54 50L67 27L81 55L69 46L63 55Z M26 88H78V94H26Z'],
+ aurora:['流星','M3 10L65 33L50 37Z M12 33L51 43L47 52Z M15 51L44 56L41 66Z M64 38L73 55L94 58L79 71L82 92L63 82L45 92L48 72L33 58L55 55Z'],
+ vortex:['旋涡','M51 5Q88 3 96 42Q79 23 61 29Q93 40 88 69L74 89Q80 61 64 58Q56 100 12 82Q34 81 41 66Q10 76 4 35Q16 51 30 44Q21 10 51 5Z M37 49A13 13 0 1 0 63 49A13 13 0 1 0 37 49'],
+ lantern:['引航灯','M34 84L39 43H31V24L50 8L69 24V43H61L66 84H78V92H22V84Z M41 25V36H59V25Z M45 51L44 61L58 56L57 46Z M43 70L42 79L59 73L59 65Z M24 25L4 16V42L24 34Z M76 25L96 16V42L76 34Z'],
+ crown:['王冠','M8 25L32 50L50 10L68 50L92 25L81 71H19Z M43 51L50 39L57 51L50 61Z M20 77H80V87H20Z'],
+ shield:['卫盾','M50 5Q70 21 90 19V46Q88 80 50 96Q12 80 10 46V19Q30 21 50 5Z M50 18L22 29V49Q26 71 50 83L50 49H78L78 29Z'],
+ trident:['海神戟','M45 94V67Q13 62 13 33H4L18 9L32 33H23Q24 52 45 55V27H36L50 3L64 27H55V55Q76 52 77 33H68L82 9L96 33H87Q87 62 55 67V94Z'],
+ lily:['鸢尾','M50 3C28 26 46 42 45 56Q27 5 6 40Q2 59 26 58Q13 40 35 53L41 63H31V71H43L31 82L44 80L50 97L56 80L69 82L57 71H69V63H59L65 53Q87 40 74 58Q98 59 94 40Q73 5 55 56C54 42 72 26 50 3Z'],
+ gem:['宝石','M5 38L26 13H74L95 38L50 91Z M19 34H35L42 20H31Z M81 34H65L58 20H69Z M43 34H57L50 21Z M20 43H35L43 69Z M80 43H65L57 69Z M43 43L50 72L57 43Z'],
+ heart:['赤心','M50 91C37 76 3 57 7 31C13 5 42 9 50 28C58 9 87 5 93 31C97 57 63 76 50 91Z M17 40Q21 19 37 29Q26 26 24 42Z'],
+ gull:['信天翁','M48 44Q26 14 3 20Q15 30 20 48L9 43L23 61L41 58L31 84L50 74L69 84L59 58L77 61L91 43L80 48Q85 30 97 20Q74 14 52 44L55 34L67 28L50 24L43 29Z'],
+ bat:['夜翼','M3 22Q21 35 36 19L33 40L42 44L43 26L50 33L57 26L58 44L67 40L64 19Q79 35 97 22L90 67Q74 54 68 76Q60 61 50 90Q40 61 32 76Q26 54 10 67Z'],
+ dragon:['海龙','M11 65Q24 83 54 70L38 62L62 58L37 42L26 48L6 40L22 28L42 24L25 5L59 22L73 6L68 28L94 36L76 39L94 59L77 56Q97 88 50 95L57 85Q24 94 11 65Z M29 34L46 32L38 39Z'],
+ fox:['赤狐','M11 8L43 27H57L89 8L81 47L93 61L70 72L50 94L30 72L7 61L19 47Z M18 51L37 56L44 69L29 62Z M82 51L63 56L56 69L71 62Z M45 78L50 84L55 78Z'],
+ cat:['船猫','M12 9L40 27Q50 24 60 27L88 9L84 46Q96 86 50 91Q4 86 16 46Z M23 48L41 52Q37 67 23 48Z M77 48L59 52Q63 67 77 48Z M42 65L50 74L58 65Z'],
+ palm:['椰岛','M47 80Q52 55 46 38Q30 40 19 65Q11 48 28 32Q18 28 4 38Q12 12 39 21Q31 12 21 7Q42 1 51 19Q65 0 89 15Q68 18 65 26Q93 21 96 49Q82 36 63 38Q79 46 70 64Q64 45 55 42L62 80Q78 80 95 91H5Q21 80 47 80Z'],
+ key:['秘钥','M13 42A23 23 0 1 1 49 45L56 52L77 31L92 46L82 56L73 48L65 56L73 64L84 54L94 64L78 80L63 80L54 71L41 84L31 74L44 61L36 53Q20 56 13 42Z M23 30A10 10 0 1 0 43 30A10 10 0 1 0 23 30']
+};
+// Repeat a single tile in the part's own grain direction. The sail and
+// timber atlases are drawn only when the player actually changes a finish.
+function decorate(c,pattern,ink,w,h,nx,ny){
+ const tile=96;
+ c.save();c.scale(w/(tile*nx),h/(tile*ny));
+ c.lineWidth=8;c.lineCap='round';c.lineJoin='round';c.strokeStyle=c.fillStyle=ink;
+ const line=path=>c.stroke(new Path2D(path)),fill=path=>c.fill(new Path2D(path));
+ for(let y=-1;y<ny+1;y++)for(let x=-1;x<nx+1;x++){
+  c.save();c.translate(tile*x,tile*y);
+  switch(pattern){
+   case 'breakers':line('M0 26 Q24 -3 48 26 T96 26 M0 70 Q24 41 48 70 T96 70');break;
+   case 'scales':
+    for(let r=46;r>=15;r-=15)line('M'+(48-r)+' 48a'+r+' '+r+' 0 0 0 '+2*r+' 0M'+(-r)+' 0a'+r+' '+r+' 0 0 0 '+2*r+' 0');break;
+   case 'rhombus':line('M48 0L96 48 48 96 0 48Z');fill('M48 28L68 48 48 68 28 48Z');break;
+   case 'diagonal':fill('M0 0H26L-70 96H-96Z M43 0H50L-46 96H-53Z');break;
+   case 'wings':fill('M0 9L48 44 96 9V33L48 68 0 33Z');line('M0 51L48 86 96 51');break;
+   case 'braid':line('M0 48C23 -2 25 -2 48 48S73 98 96 48 M0 48C23 98 25 98 48 48S73 -2 96 48');break;
+   case 'checks':c.fillRect(0,0,48,48);c.fillRect(48,48,48,48);break;
+   case 'sunburst':for(let i=0;i<12;i++){c.save();c.translate(48,48);c.rotate(i*Math.PI/6);fill('M0 -16L-6 -42H6Z');c.restore()}c.beginPath();c.arc(48,48,11,0,Math.PI*2);c.fill();break;
+   case 'wake':for(let r=10;r<=45;r+=16){c.beginPath();c.arc(48,48,r,0,Math.PI*2);c.stroke()}break;
+   case 'bars':c.fillRect(0,0,34,96);c.fillRect(44,0,7,96);break;
+   case 'stars':fill('M48 6L57 36 87 48 57 58 48 90 39 58 9 48 39 36Z M0 -15L6 -5 15 0 6 5 0 15 -6 5 -15 0 -6 -5Z');break;
+  }
+  c.restore();
+ }
+ c.restore();
+}
+function contrast(hex){
+ const v=parseInt((hex||'#efe4c1').slice(1),16);
+ return .299*(v>>16)+.587*((v>>8)&255)+.114*(v&255)>145?'#162539':'#fff0c3';
+}
+function mark(c,key,color,x,y,size){
+ const path=new Path2D(marks[key][1]);
+ c.save();c.translate(x-size/2,y-size/2);c.scale(size/100,size/100);
+ c.lineWidth=6;c.strokeStyle=contrast(color);c.lineJoin='round';c.lineCap='round';c.stroke(path);
+ c.fillStyle=color;c.fill(path,'evenodd');c.restore();
+}
+function draw(c,part,style,w,h){
+ c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
+ const vertical=part==='sails';
+ if(style.end){
+  const g=c.createLinearGradient(0,0,vertical?0:w,vertical?h:0);
+  g.addColorStop(0,style.base);g.addColorStop(1,style.end);
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+ }
+ if(style.pattern){
+  c.globalAlpha=part==='sails'&&style.mark ? .43 : .8;
+  const [nx,ny]={hull:[14,1],trim:[22,1],deck:[9,2],masts:[8,1],sails:[5,3]}[part];
+  decorate(c,style.pattern,style.ink||contrast(style.base),w,h,nx,ny);c.globalAlpha=1;
+ }
+ if(style.mark){
+  const ink=style.ink||contrast(style.base);
+  mark(c,style.mark,ink,w*.5,h*.5,Math.min(w,h)*.84);
+ }
+ c.restore();
+}
+const api={gradients,patterns,marks,draw,decorate,mark,contrast};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckLivery=api;
+})(typeof window==='undefined'?globalThis:window);

@@ -30,7 +30,7 @@ window.deckRig = function(parent,group,batch){
     const column=group(parent),broken=group(deck),repair=group(deck);
     broken.visible=repair.visible=false;
     batch(broken,p=>{
-      p(x,-10,5,8,8,24,oak);
+      p(x,-10,5,8,8,24,oak,'masts');
       for(let j=0;j<4;j++)p(x-3+j*2,-10,27,2,6,[8,4,12,6][j],j%2?light:'#f8c978');
       p(x,-10,16,9,9,3,tar);
       p.line([x-12,-19,4],[x+17,-16,8],5,light);
@@ -70,7 +70,7 @@ window.deckRig = function(parent,group,batch){
   });
   for(const [x,h] of mastList){
     batch(pivots.get(x).column,p=>{
-      p(x,-10,7,6,6,h-9,oak);p(x+2,-7,7,1,1.5,h-9,light);
+      p(x,-10,7,6,6,h-9,oak,'masts');p(x+2,-7,7,1,1.5,h-9,light,'masts');
       p(x,-10,h-2,5,5,4,gold);
       for(let j=14;j<h-12;j+=16)p(x,-10,j,7,7,2.3,tar);
       for(let s of [-1,1]){
@@ -108,9 +108,12 @@ window.deckRig = function(parent,group,batch){
   const common={brig:{value:0},daylight:{value:1},time:{value:0},sail:{value:1},gust:{value:0},load:{value:1},tack:{value:1}};
   function canvas(x,y,w,h,seed,paint){
     const material=new T.ShaderMaterial({
-      uniforms:{...common,anchor:{value:new T.Vector4(x,y,w,h)},seed:{value:seed}},
+      uniforms:{...common,shipDye:{value:new T.Color(0xffffff)},shipPrint:{value:null},hasPrint:{value:0},anchor:{value:new T.Vector4(x,y,w,h)},seed:{value:seed}},
       vertexShader:`
         uniform vec4 anchor;
+        uniform float hasPrint;
+        varying vec3 printLight;
+        uniform vec3 shipDye;
         uniform float brig,time,sail,gust,seed,load,tack;
         varying vec3 ink;
         varying vec2 canvasUV;
@@ -143,13 +146,14 @@ window.deckRig = function(parent,group,batch){
           float folds=.03*sin(39.*u+1.8*f+seed)+.012*flutter;
           float beam=.865+.23*facing+.19*arch-.29*trough+folds;
           vec3 transmitted=vec3(.127,.071,.012)*arch*area*(1.-rim)*(1.-max(facing,0.));
-          ink=instanceColor*beam*mix(vec3(1.06,1.,.93),vec3(.83,.88,1.06),trough)+transmitted;
+          printLight=beam*mix(vec3(1.06,1.,.93),vec3(.83,.88,1.06),trough);
+          ink=instanceColor*shipDye*printLight+transmitted;
           canvasUV=vec2((u+.5)*anchor.z,v*anchor.w);
           if(brig>.5){
             float edge=abs(u);
             if(edge>.404||v<.043||v>.94)ink=vec3(.022,.19,.23);
             else if(edge>.384||v<.075||v>.912)ink=vec3(.88,.44,.082);
-            if(anchor.z>150.){
+            if(anchor.z>150.&&hasPrint<1.5){
               vec2 d=vec2(u*1.7,v-.51);
               float r=length(d);
               float star=.11+.108*pow(abs(cos(atan(d.y,d.x)*4.)),6.);
@@ -162,12 +166,22 @@ window.deckRig = function(parent,group,batch){
       fragmentShader:`
         varying vec3 ink;
         varying vec2 canvasUV;
-        uniform float daylight;
+        varying vec3 printLight;
+        uniform float daylight,hasPrint;
+        uniform vec4 anchor;
+        uniform sampler2D shipPrint;
         void main(){
           // Fade the woven grain before it is smaller than a screen pixel.
           float detail=1.-smoothstep(.45,1.45,length(fwidth(canvasUV)));
           float fibre=sin(dot(canvasUV,vec2(1.6,.06)))*sin(canvasUV.y*2.45);
-          gl_FragColor=vec4(ink*(1.+.027*fibre*detail)*(.22+.78*daylight),1.);
+          vec3 fabric=ink;
+          if(hasPrint>.5){
+            vec2 uvSheet=canvasUV/anchor.zw;
+            vec4 coat=texture2D(shipPrint,uvSheet);
+            float edge=min(min(uvSheet.x,1.-uvSheet.x),min(uvSheet.y,1.-uvSheet.y));
+            fabric=mix(ink,coat.rgb*printLight,coat.a*smoothstep(.018,.05,edge));
+          }
+          gl_FragColor=vec4(fabric*(1.+.027*fibre*detail)*(.22+.78*daylight),1.);
           #include <colorspace_fragment>
         }`
     });
@@ -211,7 +225,7 @@ window.deckRig = function(parent,group,batch){
     geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     geometry.setIndex(faces);
     const mat=new T.ShaderMaterial({
-      side:T.DoubleSide,uniforms:{daylight:common.daylight},
+      side:T.DoubleSide,uniforms:{daylight:common.daylight,shipDye:{value:new T.Color(0xffffff)},hasPrint:{value:0},shipPrint:{value:null}},
       vertexShader:`
         varying vec2 cloth;
         varying vec3 viewPos;
@@ -222,7 +236,9 @@ window.deckRig = function(parent,group,batch){
           gl_Position=projectionMatrix*p;
         }`,
       fragmentShader:`
-        uniform float daylight;
+        uniform float daylight,hasPrint;
+        uniform sampler2D shipPrint;
+        uniform vec3 shipDye;
         varying vec2 cloth;
         varying vec3 viewPos;
         void main(){
@@ -233,7 +249,12 @@ window.deckRig = function(parent,group,batch){
           float seam=1.-smoothstep(.014,.067,abs(thread-.5));
           vec3 normal=normalize(cross(dFdx(viewPos),dFdy(viewPos)));
           float glow=.76+.18*abs(normal.z)+.16*sin(b*3.14159)-.12*pow(c,3.);
-          vec3 ink=mix(vec3(.74,.45,.20),vec3(1.,.89,.68),edge);
+          vec3 ink=mix(vec3(.74,.45,.20),vec3(1.,.89,.68)*shipDye,edge);
+          if(hasPrint>.5){
+            vec2 uvSheet=vec2(.5+(b-a)*.52,.5+(a+b-.66)*1.57);
+            vec4 coat=texture2D(shipPrint,uvSheet);
+            ink=mix(ink,coat.rgb,coat.a*edge);
+          }
           ink*=glow-.086*seam+.016*sin(46.*a+16.*b);
           gl_FragColor=vec4(ink*(.22+.78*daylight),1.);
           #include <colorspace_fragment>
@@ -257,7 +278,7 @@ window.deckRig = function(parent,group,batch){
       // can cross the bow long before the crew finishes turning the yards.
       const pressure=Math.max(0,drive*trim*(x===163?1:-1));
       const side=drive/(1+pressure*2.2);
-      const load=common.load.value,t=state.time,rough=state.roughness||0;
+      const load=common.load.value,t=common.time.value,rough=state.roughness||0;
       const flutter=sin(t*2.9+seed)*(.028+.025*rough);
       const swing=area*(limit*side+flutter);
       // Gather the sheet against the stay. Preserve both attachments and
@@ -333,7 +354,8 @@ window.deckRig = function(parent,group,batch){
     }
     lastTime=state.time;
     stays.material.color.set(rope).multiplyScalar(.21+.79*(state.daylight??1));
-    common.daylight.value=state.daylight??1;common.time.value=state.time;common.sail.value=state.sail;common.gust.value=state.roughness;
+    common.time.value=state.time+(state.seaTimeOffset||0);
+    common.daylight.value=state.daylight??1;common.sail.value=state.sail;common.gust.value=state.roughness;
     const wind=state.wind;
     if(wind){
       const points=geo.getAttribute('position');
@@ -353,6 +375,6 @@ window.deckRig = function(parent,group,batch){
     }
     for(const trim of sheets)trim(state);
     banners.forEach((o,i)=>o.rotation.y=-(wind?.bearing||0)*PI/180+
-      sin(state.time*(3+state.roughness)+i)*(.15+.15*state.roughness));
+      sin(common.time.value*(3+state.roughness)+i)*(.15+.15*state.roughness));
   };
 };

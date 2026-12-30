@@ -3,6 +3,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..','artifacts'),live=process.env.GAME_URL;
+const files=live?null:new Set(JSON.parse(fs.readFileSync(path.join(root,'pages-files.json'),'utf8')));
 const base=new URL(live||'http://127.0.0.1:34129/');
 const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 (async()=>{
@@ -22,7 +23,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
     const file=request.pathname.slice(base.pathname.lastIndexOf('/')+1)||'index.html';
     if(/\.webp$/.test(file)&&held){requests.add(file);await gate}
     if(live)return r.continue();
-    if(file!=='index.html'&&!/^media\/[0-9a-f]{20}\.(webp|mp3|png)$/.test(file))return r.abort();
+    if(!files.has(file))return r.abort();
     return r.fulfill({path:path.join(root,'pages',file)});
    });
    try {
@@ -47,9 +48,10 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
     if(delay)assert.ok(requests.size>=(sandbox?1:2),'must withhold the actual illustration');
     assert.equal(held,delay);
     if(sandbox) {
-     await page.locator('#shore-ship-overview').click({timeout:5000});
-     assert.equal(await page.locator('[data-ship]').count(),3);
-     await page.locator('#ship-close').click();
+     assert.ok(await page.locator('#shore-ship-overview').isHidden());
+     await page.locator('#shore-crew-overview').click({timeout:5000});
+     assert.ok(await page.locator('#crew-results [data-person]').count()>0);
+     await page.locator('#routine-panel .management-header button').click();
     }else{
      assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'cutter2');
      assert.ok(await page.locator('#debug-toggle').isVisible());

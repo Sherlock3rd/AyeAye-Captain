@@ -83,42 +83,82 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  $('routine-crew').hidden=true;
  const controls=make('section','crew-controls','',panel);controls.append($('team'),$('focus'));
 
- let crewId=null,personnelBoard=null,overviewScroll=0,lastProfile='';
+ let crewId=null,personnelBoard=null,overviewScroll=0,lastMetrics='';
  const directory=document.createElement('div'),profile=document.createElement('div');
  profile.id='crew-profile';
  back.onclick=()=>{
   const id=crewId;
   crewId=null;renderCrew();panel.scrollTop=overviewScroll;
-  $('crew-card-'+id)?.focus({preventScroll:true});
+  ($('crew-card-'+id)||$('crew-search')).focus({preventScroll:true});
  };
  function showCrew(id){
   overviewScroll=panel.scrollTop;
-  crewId=id;renderCrew();
-  panel.scrollTop+=crewLayout.getBoundingClientRect().top-panel.querySelector('.management-header').getBoundingClientRect().bottom;
+  crewId=id;renderCrew();panel.scrollTop=0;
   back.focus({preventScroll:true});
+ }
+ function buildProfile(c){
+  const bars=['生活士气','饥饿','疲劳','战斗'].map(name=>`<div class="crew-meter">
+   <span>${name}</span> <b></b><meter aria-label="${name}" max="100"></meter></div>`).join('');
+  profile.innerHTML=`<div class="dossier-person">
+    <div class="crew-plate">${DeckCharacterArt.html(c.id,'person-face',c.name)}</div>
+    <div class="crew-identity">
+     <p class="crew-rank"></p><h3></h3><b class="crew-health"></b>
+     <p class="crew-terms"></p><p class="dossier-location"></p>
+     <button id="crew-locate">${pixel('hudCompass','crew-icon')}定位此船员</button>
+    </div>
+   </div>
+   <div class="dossier-stats">${bars}</div>
+   <div class="dossier-bio"><h4>正在做什么</h4><p class="crew-job"></p>
+    <progress aria-label="当前行动进度" max="1"></progress><p class="muted"></p>
+    <h4>个人档案</h4><p class="crew-story"></p>
+   </div>
+   <div class="crew-abilities"><h4>六维能力</h4>${DeckPersonnel.radar(c)}</div>`;
+  profile.querySelector('h3').textContent=c.name;
+  profile.querySelector('.crew-rank').textContent=c.name==='船长'?'水手':DeckRoster.title(c);
+  profile.querySelector('.crew-story').textContent=c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[c.id])||'职责：'+DeckRoster.title(c)+'。性格：'+(c.trait||'沉着')+'。';
+  profile.querySelector('#crew-locate').onclick=()=>{select(c.id,true);panel.close()};
+ }
+ function refreshProfile(c){
+  // Never replace the active button while a moving crew member changes deck or assignment.
+  const n=r.state.needs[c.id],t=rescue.state.tasks[c.id],j=r.jobs.get(c.id);
+  const write=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+  const away=c.ashore||c.portAway,owed=ports.state.wages.owed[c.id]||0;
+  const health=profile.querySelector('.crew-health');
+  write(health,t?.injured?'负伤待救':n.sick?'生病待诊':'健康');
+  health.classList.toggle('needs-care',!!(t?.injured||n.sick));
+  write(profile.querySelector('.crew-terms'),(c.trait||'沉稳')+' · '+ports.wage(c)+' 金币 / 日'+(owed?' · 欠薪 '+owed+' 金币':''));
+  write(profile.querySelector('.dossier-location'),'位置：'+(c.shipReserve?'留港待命':c.ashore?'已离船':c.portAway?'港口岸上':(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z)));
+  $('crew-locate').disabled=!!away;
+  const values=[data.morale(n,t),n.hunger,n.fatigue,DeckRoster.stats(c)[1]];
+  profile.querySelectorAll('.crew-meter').forEach((row,i)=>{
+   const bar=row.querySelector('meter'),v=values[i];
+   write(row.querySelector('b'),Math.round(v)+' / 100');
+   if(bar.value!==v)bar.value=v;
+  });
+  write(profile.querySelector('.crew-job'),away?DeckPersonnel.status(c,rescue):j?.kind==='rest'&&j.pose==='sleep'?j.name:t?.action||'舵楼值守');
+  const progress=profile.querySelector('progress'),value=Math.max(0,Math.min(1,t?.progress||0));
+  if(!progress.hasAttribute('value')||progress.value!==value)progress.value=value;
+  write(profile.querySelector('.muted'),away?'返回船上后可定位':c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守');
  }
  function renderCrew(){
   back.hidden=crewId===null;
-  overview.classList.add('person-metrics');
+  const ship=DeckShips.byId(motion.state.shipId)?.name||'nemesis';
+  if(crewVessel.textContent!==ship)crewVessel.textContent=ship;
   const metrics=DeckPersonnel.metrics(sim,ports,rescue);
-  if(overview.innerHTML!==metrics)overview.innerHTML=metrics;
-  // Keep the original directory and its query, filters and tab when viewing a
-  // profile. Only one occupies the dialog, so there is one scrolling surface.
+  if(lastMetrics!==metrics){
+   overview.innerHTML=metrics;lastMetrics=metrics;
+   overview.lastElementChild.classList.toggle('needs-care',ports.debt()>0);
+  }
+  // Detach the directory while a profile is open to preserve filters and keep just one scroll surface.
   const page=crewId===null?directory:profile;
-  if(detail.firstElementChild!==page)detail.replaceChildren(page);
+  if(detail.firstElementChild!==page){
+   detail.replaceChildren(page);
+   if(page===profile)buildProfile(sim.crew[crewId]);
+  }
   if(crewId===null){
    if(!personnelBoard)personnelBoard=DeckPersonnel.overview(directory,{sim,ports,rescue,needs:r.state.needs,select:showCrew,contracts(){panel.close();window.DeckDemo.portView.openCrew()}});
    else personnelBoard.render();
-   return;
-  }
-
-  const c=sim.crew[crewId],n=r.state.needs[crewId],t=rescue.state.tasks[crewId];
-  const meter=(name,value)=>'<div class="crew-meter"><span>'+name+'</span><b>'+Math.round(value)+' / 100</b><meter max="100" value="'+value+'"></meter></div>';
-  const j=r.jobs.get(crewId),job=c.ashore?'离船候补':c.portAway?'上岸活动':j?.kind==='rest'&&j.pose==='sleep'?j.name:t?.action||'舵楼值守';
-  const html='<div class="dossier-person">'+DeckCharacterArt.html(c.id,'person-face',c.name)+'<div><h3>'+c.name+'</h3><p>'+DeckRoster.title(c)+' · '+(c.trait||'沉稳')+'</p><b>'+(t?.injured?'负伤待救':n.sick?'生病待诊':'健康')+'</b></div></div><div class="dossier-stats">'+meter('生活士气',data.morale(n,t))+meter('饥饿',n.hunger)+meter('疲劳',n.fatigue)+meter('战斗',DeckRoster.stats(c)[1])+'</div>'+DeckPersonnel.radar(c)+'<div class="dossier-bio"><h4>正在做什么</h4><p>'+job+'</p><progress aria-label="当前行动进度" max="1" value="'+Math.max(0,Math.min(1,t?.progress||0))+'"></progress><p class="muted">'+(c.moving?'正在前往工作位置':t?.working?'正在执行':'等待 / 值守')+'</p><h4>个人档案</h4><p>'+(c.persona||({6:'负责航线和全船指挥。空闲时巡视，疲劳或夜晚回专用船长室休息。',7:'在舵楼值守，船长接手后让出舵轮。'}[crewId])||'职责：'+DeckRoster.title(c)+'。性格：'+(c.trait||'沉着')+'。')+'</p><div class="dossier-location">位置：'+(c.ashore?'已离船':c.portAway?'港口岸上':(DeckRoutes.DECKS[c.deck]?.name||'甲板')+' · '+Math.round(c.x)+' / '+Math.round(c.z))+'</div><button id="crew-locate">定位此船员 →</button></div>';
-
-  if(lastProfile!==html&&!profile.matches(':has(button:active,button:focus-visible)')){profile.innerHTML=html;lastProfile=html;}
-  $('crew-locate').disabled=!!c.ashore||!!c.portAway;$('crew-locate').onclick=()=>{select(crewId,true);panel.close()};
+  }else refreshProfile(sim.crew[crewId]);
  }
  const map=make('dialog','chart-panel',`
   <header id="chart-panel-header">
@@ -147,7 +187,12 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  for(const id of ['warehouse-open','routine-open'])$(id).addEventListener('click',()=>{clearInput();if(id==='routine-open'){crewId=null;renderCrew();panel.scrollTop=0;}draw()});
  function renderMap(){atlas.draw()}
  function workspace(dialog,title,subtitle){dialog.classList.add('management');const header=make('div',dialog.id+'-header','<div><small>NEMESIS / 航行管理</small><h2>'+title+'</h2><p>'+subtitle+'</p></div><button aria-label="关闭'+title+'">关闭 ×</button>',dialog);header.className='management-header';header.querySelector('button').onclick=()=>dialog.close();dialog.prepend(header);return header;}
- workspace(panel,'船员议事厅','');
+ const crewHeader=workspace(panel,'船员议事厅','');
+ const crewVessel=crewHeader.querySelector('small');
+ crewHeader.insertAdjacentHTML('afterbegin',pixel('hudCrew','crew-icon'));
+ overview.classList.add('person-metrics');
+ crewHeader.querySelector('button').before(overview);
+ panel.setAttribute('aria-label','船员议事厅');
  panel.querySelector(':scope > h2').hidden=true;$('routine-close').hidden=true;
  $('routine-overview').hidden=true;controls.hidden=true;
 

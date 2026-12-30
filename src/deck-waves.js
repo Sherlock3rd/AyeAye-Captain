@@ -50,14 +50,16 @@ function axis(n,span){
 const xs=axis(160,442),zs=axis(144,323),width=xs.length-1,depth=zs.length-1;
 const amplitude=r=>.84+7.5*r+12.5*r*r;
 const cache=new WeakMap();
+const time=s=>s.time+(s.seaTimeOffset||0);
 function params(s){
   let c=cache.get(s);
   if(!c){c={data:new Float32Array(4*bands.length),front:new Float32Array(2)};cache.set(s,c)}
   const energy=s.roughness+(1-s.roughness)*(s.giantWeather?.swell||0);
-  if(c.t===s.time&&c.r===energy&&c.d===s.travel&&c.heading===s.heading)return c;
+  const t=time(s);
+  if(c.t===t&&c.r===energy&&c.d===s.travel&&c.heading===s.heading)return c;
   c.heading=s.heading;
   const r=c.r=energy;
-  c.t=s.time;c.d=s.travel;c.amp=amplitude(r);
+  c.t=t;c.d=s.travel;c.amp=amplitude(r);
   const rotation=(s.windTurn||0)-(s.heading||0)*PI/180,cs=cos(rotation),sn=sin(rotation);
   c.front[0]=(600-((s.packetTime||0)*98)%1200);
   c.front[1]=(s.packet||0)*smooth((600-abs(c.front[0]))/158);
@@ -126,7 +128,7 @@ function surface(s,x,z){
     sample(s,a,c)*(1-u-v)+sample(s,b,c)*u+sample(s,a,d)*v:
     sample(s,b,d)*(u+v-1)+sample(s,b,c)*(1-v)+sample(s,a,d)*(1-u));
 }
-const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,params,sample,surface,displaced,count:bands.length};
+const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,displaced,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);

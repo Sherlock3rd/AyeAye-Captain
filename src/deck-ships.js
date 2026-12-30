@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const catalog=[
- {id:'nemesis',name:'nemesis',type:'三桅旗舰',price:0,min:6,crew:16,scale:[1,1,1],masts:['aft','main','fore'],speed:1,description:'完整三层船体，适合全员分工与双舷战斗。',structure:['露天甲板 · 三桅帆装、舵楼、艏锚机','生活甲板 · 寝舱、医务舱与炮位','底舱 · 物资、修复材料与排水设备']},
+ {id:'nemesis',name:'nemesis',type:'三桅旗舰',price:0,min:6,crew:16,scale:[1,1,1],masts:['aft','main','fore'],speed:1,description:'完整三层船体，适合全员分工与双舷战斗。',structure:['露天甲板 · 三桅帆装、舵楼、主甲板绞盘','生活甲板 · 寝舱、医务舱与炮位','底舱 · 物资、修复材料与排水设备']},
  {id:'brig8',name:'八人双桅船',type:'双桅巡航船',price:600,min:8,crew:8,scale:[.76,.9,.85],masts:['main','fore'],speed:1.06,description:'8人可完整运行；缩短船体，集中航海、帆缆与损管分工。',structure:['露天甲板 · 双桅帆装、舵楼与锚机','生活甲板 · 紧凑寝舱、医务与炮位','底舱 · 补给与排水设备']},
  {id:'cutter2',name:'双人小船',type:'单桅近海船',price:300,min:2,crew:2,scale:[.48,.78,.64],masts:['main'],speed:1.12,description:'船长和舵手即可航行。单桅开放甲板，船艉舵轮与轻锚；没有炮组与多层舱楼。',structure:['开放甲板 · 两人座板、艉部舵轮与轻锚','单桅帆装 · 一面主帆、近身拉索','船底空间 · 压舱与小型物资箱，无独立炮层']}
 ];

@@ -6,12 +6,13 @@ window.DeckFTEChase=function({scene,camera}){
  const state={active:false,phase:'approach',elapsed:0,shots:[],history:[],range:0,startRange:0,startSpeed:0,peakSpeed:0};
  let serial=0;
  const node=(name,test,act)=>({name,test,act});
- function say(text){
+ function say(text,role='老炮手'){
   // Preserve the pursuit decisions and all three shots. Only start a
   // visible order when the remaining chase can fit the complete line.
   state.speech=text;
   const {duration,beat}=DeckTalk.timing;
   if(state.elapsed<state.speechStart+beat||state.elapsed+duration>10)return;
+  bubble.firstElementChild.textContent='黑帆 · '+role;
   state.call=text;state.speechStart=state.elapsed;state.speechUntil=state.elapsed+duration;
  }
  const firingTimes=[2.2,5.2,8.2];
@@ -38,13 +39,13 @@ window.DeckFTEChase=function({scene,camera}){
   const start={north:q.muzzle.north,east:q.muzzle.east};
   e.crew[q.gunner].gunKick=.55;
   const shot={...q,id:++serial,age:0,ammo:'solid',start,y0:q.muzzle.y,result:'in-flight'};
-  window.DeckAudio?.naval('cannon',q.muzzle);state.shots.push(shot);say(['开炮！给他们洗个脸！','再开炮！这回别打鱼了！','开炮！……谁在底下撞船？'][shot.id-1]);
+  window.DeckAudio?.naval('cannon',q.muzzle);state.shots.push(shot);say(['开炮！','不错，第一炮打中海了。','再开炮！'][shot.id-1]);
  }
  const tree=[
-  node('lost-target',()=>state.elapsed>=9,()=>say('别追了！水下有只眼睛……')),
+  node('lost-target',()=>state.elapsed>=9,()=>say('先别装弹，看水底！')),
   node('fire',()=>firingTimes[serial]<=state.elapsed,(s,e)=>fire(s,e)),
-  node('aim',()=>[1,4,7][serial]<=state.elapsed,()=>say(['瞄船尾！两个人里谁在掌舵？','新来的，瞄船尾，往前让点！','瞄准船尾！这浪怎么还会拐弯？'][serial])),
-  node('pursue',()=>true,()=>say('追！就俩人，还能跑得过咱们？'))
+  node('aim',()=>[1,4,7][serial]<=state.elapsed,()=>say(['我？','师父，刚才那炮……','师父，水里有东西！'][serial],'新兵')),
+  node('pursue',()=>true,()=>say('看见那条小船了？今儿你来。'))
  ];
  function start(s,e){
   Object.assign(state,{active:true,elapsed:0,startRange:Math.hypot(s.north-e.north,s.east-e.east),startSpeed:s.speed,peakSpeed:s.speed,phase:''});

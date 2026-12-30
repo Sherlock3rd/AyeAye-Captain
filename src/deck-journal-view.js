@@ -4,8 +4,8 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  const button=make('button','journal-open',$('bottom-nav'),DeckCargoArt.icon('hudLog'));
  button.className='hud-icon';button.title='船长日志';button.setAttribute('aria-label','船长日志');
  const panel=make('dialog','journal-panel',document.body);panel.className='management';
- panel.innerHTML='<div class="management-header"><div><small>NEMESIS / CAPTAIN’S LOG</small><h2>船长日志</h2><p>每日航行 / 当前任务 / 遭遇记录</p></div><button id="captain-log-close" aria-label="关闭船长日志">关闭 ×</button></div><p id="journal-voyage"></p><div id="journal-tabs" role="tablist"><button id="journal-tab-log" role="tab" aria-controls="journal-log">每日航行</button><button id="journal-tab-mission" role="tab" aria-controls="journal-mission">当前任务</button></div><section id="journal-log" role="tabpanel" aria-labelledby="journal-tab-log"><div id="journal-pages"><button id="journal-older">← 前一天</button><b id="journal-day"></b><button id="journal-newer">后一天 →</button></div><ol id="journal-events"></ol><section id="journal-encounters"><h3>海域遭遇记录</h3><div id="journal-encounter-list"></div></section></section><section id="journal-mission" role="tabpanel" aria-labelledby="journal-tab-mission" hidden><small>运输委托 / TEST VOYAGE</small><h3>首航委托 · A → B</h3><p>从地点 A 运送 10 箱货物至地点 B。货物开局已装入舰船仓储；抵达并减速后自动交货。</p><div id="mission-state"></div><p id="mission-stock"></p><div class="journal-actions"><button id="mission-navigate">导航至地点 B</button><button id="mission-chart">在地图查看任务点</button><button id="mission-deliver">交付货物</button></div><p class="journal-note">本日志记录本次航程；刷新或重新开始会重置。查看日志和地图时暂停航行。</p></section>';
- let tab='log',pageDay=null;
+ panel.innerHTML='<div class="management-header"><div><small>NEMESIS / CAPTAIN’S LOG</small><h2>船长日志</h2><p>航行大事 / 当前任务 / 遭遇记录</p></div><button id="captain-log-close" aria-label="关闭船长日志">关闭 ×</button></div><p id="journal-voyage"></p><div id="journal-tabs" role="tablist"><button id="journal-tab-log" role="tab" aria-controls="journal-log">航行大事</button><button id="journal-tab-mission" role="tab" aria-controls="journal-mission">当前任务</button></div><section id="journal-log" role="tabpanel" aria-labelledby="journal-tab-log"><div id="journal-pages"><button id="journal-older">← 上一页</button><b id="journal-day"></b><button id="journal-newer">下一页 →</button></div><p id="journal-empty" class="journal-note">今日暂无大事件。</p><ol id="journal-events"></ol><section id="journal-encounters"><h3>海域遭遇记录</h3><div id="journal-encounter-list"></div></section></section><section id="journal-mission" role="tabpanel" aria-labelledby="journal-tab-mission" hidden><small>运输委托 / TEST VOYAGE</small><h3>首航委托 · A → B</h3><p>从地点 A 运送 10 箱货物至地点 B。货物开局已装入舰船仓储；抵达并减速后自动交货。</p><div id="mission-state"></div><p id="mission-stock"></p><div class="journal-actions"><button id="mission-navigate">导航至地点 B</button><button id="mission-chart">在地图查看任务点</button><button id="mission-deliver">交付货物</button></div><p class="journal-note">本日志记录本次航程；刷新或重新开始会重置。查看日志和地图时暂停航行。</p></section>';
+ let tab='log',pageDay=null,pages=[];
  const time=t=>t>=86400?'日终':String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0');
  function refresh(){
   $('journal-voyage').textContent='第 '+life.state.day+' 日 · '+voyage.state.region.name+' · 航程 '+motion.state.distance.toFixed(2)+' 海里 · '+motion.state.speed.toFixed(1)+' 节';
@@ -14,8 +14,11 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   if(!encounters.childElementCount)encounters.textContent='暂无已结算遭遇';
   $('journal-log').hidden=tab!=='log';$('journal-mission').hidden=tab!=='mission';
   for(const t of ['log','mission']){$('journal-tab-'+t).setAttribute('aria-selected',String(tab===t));$('journal-tab-'+t).tabIndex=tab===t?0:-1}
-  const page=s.days.find(d=>d.day===pageDay)||s.days[0];pageDay=page.day;
-  const i=s.days.indexOf(page);$('journal-day').textContent='第 '+page.day+' 日';$('journal-older').disabled=i===s.days.length-1;$('journal-newer').disabled=i===0;
+  pages=journal.pages();
+  const page=pages.find(d=>d.day===pageDay)||pages[0];pageDay=page.day;
+  const i=pages.indexOf(page);$('journal-day').textContent='第 '+page.day+' 日';$('journal-older').disabled=i===pages.length-1;$('journal-newer').disabled=i===0;
+  if(tab==='log'&&Number.isFinite(page.miles))$('journal-voyage').textContent='第 '+page.day+' 日 · 本日航程 '+page.miles.toFixed(2)+' 海里';
+  $('journal-empty').hidden=page.events.length>0;
   const events=$('journal-events');events.replaceChildren();
   for(const row of [...page.events].reverse()){const li=document.createElement('li'),stamp=document.createElement('time'),text=document.createElement('span');stamp.textContent=time(row.time);text.textContent=row.text;li.dataset.kind=row.kind;li.append(stamp,text);events.append(li)}
   if(s.harborMode){
@@ -54,8 +57,8 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
  button.onclick=()=>{clearInput();pageDay=life.state.day;refresh();panel.showModal()};$('captain-log-close').onclick=()=>panel.close();
  for(const t of ['log','mission'])$('journal-tab-'+t).onclick=()=>{tab=t;refresh()};
  $('journal-tabs').onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();tab=e.key==='Home'?'log':e.key==='End'?'mission':tab==='log'?'mission':'log';refresh();$('journal-tab-'+tab).focus()}};
- $('journal-older').onclick=()=>{pageDay=s.days[s.days.findIndex(d=>d.day===pageDay)+1]?.day||pageDay;refresh()};
- $('journal-newer').onclick=()=>{pageDay=s.days[s.days.findIndex(d=>d.day===pageDay)-1]?.day||pageDay;refresh()};
+ $('journal-older').onclick=()=>{pageDay=pages[pages.findIndex(d=>d.day===pageDay)+1]?.day||pageDay;refresh()};
+ $('journal-newer').onclick=()=>{pageDay=pages[pages.findIndex(d=>d.day===pageDay)-1]?.day||pageDay;refresh()};
  $('mission-navigate').onclick=()=>{if(journal.select(s.mission.to))panel.close();refresh()};
  $('mission-chart').onclick=()=>{panel.close();$('map-open').click()};
  $('mission-deliver').onclick=()=>{journal.deliver();refresh()};

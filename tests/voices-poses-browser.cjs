@@ -4,7 +4,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:1130,height:720}}),errors=[];
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
- const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={checkpoint,','window.probe={sailors,world,damage,talk,orders,living,duel,frame,followId(id){view("0");select(id);setFollow();yaw=id===4?.84:.91;tilt=id===4?.55:.65;zoom=id===4?1.89:1.5;frame(0,true)},freeze(){paused=true}};window.DeckDemo={checkpoint,');
+ const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={','window.probe={sailors,world,damage,talk,orders,living,duel,frame,followId(id){view("0");select(id);setFollow();yaw=id===4?.84:.91;tilt=id===4?.55:.65;zoom=id===4?1.89:1.5;frame(0,true)},freeze(){paused=true}};window.DeckDemo={');
  const url='http://localhost/decks.html?sandbox=1&seed=35';
  try{
   // Only the isolated test receives the joint probe. Never load a live server.

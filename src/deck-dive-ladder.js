@@ -117,7 +117,7 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter,rescue})
   const hand=!compact()&&sim.crew.filter(c=>{
    const task=rescue.state.tasks[c.id];
    return c.id!==6&&c.id!==7&&c.id!==s.crew.id&&c.deck===0&&!c.ashore&&!c.dead&&
-    !c.portAway&&!c.climbing&&!c.lookoutDuty&&!c.aerialReturn&&!task?.injured&&!task?.working&&
+    !c.portAway&&!c.climbing&&!c.recital&&!c.lookoutDuty&&!c.aerialReturn&&!task?.injured&&!task?.working&&
     sailors[c.id].root.visible;
   }).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
   return hand?hand.id:swimmer;

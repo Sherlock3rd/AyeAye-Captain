@@ -7,7 +7,7 @@ window.DeckGalley=function({fte,motion,ports,damage,monitor,living,orders,kraken
  const clip=document.createElement('dialog'),art=DeckCinematicArt.galleyCG;
  clip.id='galley-cg';clip.setAttribute('aria-labelledby','galley-title');
  clip.innerHTML='<img><div><section><small>底舱 · 厨房</small><h2 id="galley-title">厨房失火！</h2><p></p></section><button id="galley-start">查看火情 →</button></div>';
- clip.querySelector('p').textContent='米娅　'+DeckFirstStory.text.galley;
+ clip.querySelector('p').textContent='老黄　'+DeckFirstStory.text.galley;
  const image=clip.querySelector('img');image.alt=art.alt;
  const note=document.createElement('aside');note.id='galley-guide';note.hidden=true;
  note.innerHTML='<span role="status"></span><span id="galley-clock" hidden><b></b><progress max="1" value="0" aria-label="扑火进度"></progress></span><button id="galley-skip">跳过引导</button>';
@@ -87,7 +87,7 @@ window.DeckGalley=function({fte,motion,ports,damage,monitor,living,orders,kraken
   }else if(state.phase==='watch'){
    const fire=damage.state.firePoints.find(f=>f.id===state.fire);
    if(fire)state.burning=fire.age;
-   else{state.phase='return';journal.record('厨房的明火已经扑灭。米娅　'+DeckFirstStory.text.fireDone,'ship');}
+   else{state.phase='return';journal.record('厨房的明火已经扑灭。老黄　'+DeckFirstStory.text.fireDone,'ship');}
   }
  }
  function draw(){

@@ -1,21 +1,49 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),{pathToFileURL}=require('url');
-fs.mkdirSync('artifacts',{recursive:true});
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],report={checks:[],online:!!process.env.PERSONNEL_URL};page.on('pageerror',e=>errors.push(e.message));
-const snap=async name=>page.screenshot({path:'artifacts/v026-'+name+(report.online?'-online':'')+'.png'});
-const closeCrew=()=>page.locator('#routine-panel .management-header button').click();
-try{
- await page.goto(process.env.PERSONNEL_URL||pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);await page.evaluate(()=>DeckDemo.advance(18));
- await page.locator('#shore-crew-overview').click();assert.equal(await page.locator('.position-card').count(),14);assert.equal(await page.locator('#crew-results [data-person]').count(),16);await snap('positions');
- await page.locator('#crew-search').fill('砚青');await page.waitForTimeout(1000);assert.equal(await page.locator('#crew-search').inputValue(),'砚青');assert.equal(await page.locator('#crew-results [data-person]').count(),1);await page.locator('#crew-results [data-person="8"]').click();assert.ok((await page.locator('#crew-detail').textContent()).includes('砚青'));await page.locator('#crew-back').click();await page.locator('#crew-manifest').click();await page.locator('#crew-sort').selectOption('aim');assert.equal(await page.locator('#crew-results [data-person]').first().getAttribute('data-person'),'4');await snap('manifest');report.checks.push('14职位、16人物、搜索保持焦点、档案跳转、真实瞄准排序');
- await page.locator('#crew-contracts').click();assert.ok(!await page.locator('#port-panel').isVisible());await page.evaluate(()=>DeckDemo.advance(18));assert.ok(await page.locator('#port-panel').isVisible());assert.equal(await page.evaluate(()=>DeckDemo.shore.state.actors[6].node),'crew');
- await page.locator('[data-contract-tab="reserve"]').click();assert.ok((await page.locator('#contract-candidates').textContent()).includes('暂无离船候补'));await page.locator('[data-contract-tab="active"]').click();await page.locator('#candidate-8').click();await snap('contract');
- const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,wages:DeckDemo.ports.dailyWages()}));await page.locator('#personnel-8').click();assert.ok(!await page.evaluate(()=>DeckDemo.sim.crew[8].ashore));await page.locator('#personnel-cancel').click();assert.ok(!await page.evaluate(()=>DeckDemo.sim.crew[8].ashore));await page.locator('#personnel-8').click();await snap('confirm');await page.locator('#personnel-confirm').click();assert.ok(await page.evaluate(()=>DeckDemo.sim.crew[8].ashore));assert.equal(await page.evaluate(()=>DeckDemo.ports.dailyWages()),before.wages-9);assert.equal(await page.locator('#candidate-8').count(),1);
- await page.locator('#person-overview').click();await page.locator('#crew-positions').click();assert.ok(await page.locator('.position-card.vacant').count()>=1);await page.locator('#crew-contracts').click();await page.locator('[data-contract-tab="reserve"]').click();await page.locator('#candidate-8').click();await snap('recruit');await page.locator('#personnel-8').click();await page.locator('#personnel-confirm').click();assert.ok(!await page.evaluate(()=>DeckDemo.sim.crew[8].ashore));assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-120);assert.equal(await page.evaluate(()=>DeckDemo.ports.dailyWages()),before.wages);report.checks.push('酒馆到场门禁、候补空态、解雇取消/确认、岗位空缺、招募扣款与工资守恒');
- await page.locator('#contract-role').selectOption('captain');await page.locator('#candidate-6').click();assert.ok(await page.locator('#personnel-6').isDisabled());assert.ok((await page.locator('#contract-detail').textContent()).includes('固定岗位'));await page.locator('#contract-role').selectOption('all');
- await page.evaluate(()=>{DeckDemo.ports.state.gold=0;DeckDemo.life.day++;DeckDemo.ports.update();DeckDemo.portView.render()});await page.locator('#candidate-8').click();assert.ok(await page.locator('#personnel-8').isDisabled());assert.ok(await page.locator('#pay-wages').isDisabled());await page.evaluate(()=>{DeckDemo.ports.state.gold=1000;DeckDemo.portView.render()});const debt=await page.evaluate(()=>DeckDemo.ports.debt());await page.locator('#pay-wages').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.debt()),0);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),1000-debt);report.checks.push('船长固定岗位、欠薪解雇禁用、补薪余额核验');
- for(const [width,height]of [[1440,900],[390,844],[320,740],[844,390]]){
-  await page.setViewportSize({width,height});await page.locator('#candidate-8').click();await snap('contract-'+width);assert.ok(await page.locator('#port-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'port overflow '+width);await page.locator('#personnel-8').click();await page.locator('#personnel-cancel').click();await page.locator('#person-overview').click();await snap('positions-'+width);assert.ok(await page.locator('#routine-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'crew overflow '+width);await page.locator('#crew-search').fill('不存在');assert.ok(await page.locator('.person-empty').isVisible());await page.locator('#crew-search').fill('');await page.locator('#crew-contracts').click();
- }
- report.checks.push('1440/390/320/844布局、窄屏确认按钮、搜索空态与返回入口');
- assert.deepEqual(errors,[]);report.ok=true;
-}catch(e){report.failure=e.stack;await snap('failure');throw e;}finally{report.errors=errors;fs.writeFileSync('artifacts/v026-browser'+(report.online?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});
+/* Public fixed-crew build. Keep the old save roster and independent payroll. */
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
+const out=path.resolve('artifacts/personnel');fs.mkdirSync(out,{recursive:true});
+const url=new URL(process.env.PERSONNEL_URL||pathToFileURL(path.resolve('decks.html')));
+for(const [k,v]of Object.entries({sandbox:1,seed:327,scene:'trade',place:'tavern'}))url.searchParams.set(k,v);
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true,reducedMotion:'reduce'});
+ const errors=[],l=s=>page.locator(s),tap=s=>l(s).tap(),ev=f=>page.evaluate(f);
+ const roster=()=>ev(()=>DeckDemo.sim.crew.map(c=>[c.id,c.name,!!c.ashore,!!c.shipReserve]));
+ const forbidden='#port-tab-crew,#crew-contracts,#contract-candidates,[data-contract-tab],#personnel-confirm,#batch-recruit';
+ page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);
+ try{
+  await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});await l('#game-loading').waitFor({state:'hidden'});
+  await l('#tavern-drink').waitFor();const before=await roster();
+  assert.deepEqual(await l('#port-choices button').allTextContents(),['喝酒','打听消息']);
+  assert.equal(await l(forbidden+',#port-choice-service,#pay-wages').count(),0);
+  assert.deepEqual(await ev(()=>{const d=DeckDemo;return [d.portView.openCrew(),d.ports.personnel(8,false),d.ports.recruitBatch([8]),d.ports.state.gold]}),[false,false,false,900]);
+  const debt=await ev(()=>{const d=DeckDemo;d.ports.state.gold=0;d.life.day++;d.ports.update();d.portView.render();return d.ports.debt()});
+  assert.ok(debt>0);assert.ok(await l('#pay-wages').isDisabled());
+  await ev(()=>{DeckDemo.ports.state.gold=900;DeckDemo.portView.render()});
+  for(const [width,height] of [[1440,900],[390,844],[844,390],[568,320],[320,568]]){
+   await page.setViewportSize({width,height});
+   assert.ok(await l('#pay-wages').evaluate(e=>{
+    const r=e.getBoundingClientRect();
+    return !e.disabled&&r.height>=44&&r.left>=0&&r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   }));
+   await page.screenshot({path:path.join(out,'debt-'+width+'.png')});
+  }
+  await tap('#pay-wages');assert.equal(await l('#pay-wages').count(),0);
+  assert.deepEqual(await ev(()=>[DeckDemo.ports.payWages(),DeckDemo.ports.state.gold,DeckDemo.ports.debt()]),[false,900-debt,0]);
+  await tap('#port-choice-rumor');await tap('#tavern-drink');assert.equal(await l(forbidden+',#pay-wages').count(),0);
+  await tap('#port-close');await tap('#shore-crew-overview');
+  assert.equal(await l('#crew-results [data-person]').count(),before.length);
+  const [target,name]=before.find(([id])=>id===8);
+  assert.equal(name,'毛子');
+  await tap('#crew-manifest');await l('#crew-search').fill(name);
+  assert.equal(await l('#crew-results [data-person]').count(),1);
+  await tap('#crew-card-'+target);assert.equal(await l('#crew-profile h3').innerText(),name);
+  await tap('#crew-back');assert.equal(await l('#crew-search').inputValue(),name);
+  await l('#crew-search').fill('');await l('#crew-sort').selectOption('aim');
+  const best=await ev(()=>Math.max(...DeckDemo.sim.crew.map(c=>DeckRoster.stats(c)[1])));
+  const first=Number(await l('#crew-results [data-person]').first().getAttribute('data-person'));
+  assert.equal(await page.evaluate(id=>DeckRoster.stats(DeckDemo.sim.crew.find(c=>c.id===id))[1],first),best);
+  assert.equal(await l(forbidden).count(),0);assert.deepEqual(await roster(),before);assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({ok:true,crew:before.length,debt,balance:900-debt,sizes:5,errors}));
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

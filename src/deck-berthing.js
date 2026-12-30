@@ -1,4 +1,4 @@
-/* Forward-only bounded-curvature harbor pilot. Every sampled hull pose is checked. */
+/* Parallel berthing and bow-first departure, checked against the same harbor solids. */
 (function(root){
 'use strict';
 const G=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
@@ -13,22 +13,49 @@ function candidates(start,end,r){
  return out;
 }
 function advance(p,type,length,r){const a=p.heading*Math.PI/180,k=type==='L'?1:type==='R'?-1:0,b=a+k*length/r;return {north:p.north+(k?(Math.sin(b)-Math.sin(a))*r/k:Math.cos(a)*length),east:p.east+(k?(Math.cos(a)-Math.cos(b))*r/k:Math.sin(a)*length),heading:mod(b)*180/Math.PI};}
-function pose(path,distance){if(path.parts){for(const part of path.parts){if(distance<=part.total)return pose(part,distance);distance-=part.total;}return pose(path.parts.at(-1),path.parts.at(-1).total);}let p={...path.start};for(let i=0;i<3;i++){const step=Math.min(Math.max(0,distance),path.lengths[i]);p=advance(p,path.types[i],step,path.radius);distance-=step;}return p;}
+function pose(path,distance){let p={...path.start};for(let i=0;i<3;i++){const step=Math.min(Math.max(0,distance),path.lengths[i]);p=advance(p,path.types[i],step,path.radius);distance-=step;}return p;}
+// Check the swept hull, including turns in place. One degree sweeps the bow
+// about three world units. The held ship never sails a loop around the quay.
+function interpolate(leg,t){
+ const {from,to,turn}=leg;
+ if(t>=1)return {...to};
+ return {north:from.north+(to.north-from.north)*t,east:from.east+(to.east-from.east)*t,heading:(from.heading+turn*t+360)%360};
+}
 function plan(start,end){
- if(Math.hypot(start.north-end.north,start.east-end.east)<.05&&Math.abs(Math.atan2(Math.sin(start.heading*Math.PI/180),Math.cos(start.heading*Math.PI/180)))<.001)return {start:{...start},types:'SSS',lengths:[0,0,0],radius:160,total:0};
- const straight=(start,total)=>({start,types:'SSS',lengths:[total,0,0],radius:160,total});
- const paths=[160,240,340,480].flatMap(r=>candidates(start,end,r));for(const p of paths)p.total=p.lengths.reduce((a,b)=>a+b,0);
- const staging={...end,north:end.north-650};
- for(const prefix of [0,200,400,700]){const first=straight({...start},prefix),from=pose(first,prefix);for(const middle of [160,240,340].flatMap(r=>candidates(from,staging,r))){middle.total=middle.lengths.reduce((a,b)=>a+b,0);paths.push({parts:[first,middle,straight(staging,650)],total:prefix+middle.total+650});}}
- // Wide three-berth quays require the turn to stay on the seaward side.
- for(const prefix of [0,400,800,1800,2500])for(const distance of [2100,2600])for(const radius of [160,240]){
-  const sign=end.east>0?-1:1,way={north:end.north-distance,east:end.east+sign*900,heading:180},staging={...end,north:end.north-2100},lead=straight({...start},prefix);
-  for(const first of candidates(pose(lead,prefix),way,radius))for(const second of candidates(way,staging,radius)){
-   first.total=first.lengths.reduce((a,b)=>a+b,0);second.total=second.lengths.reduce((a,b)=>a+b,0);const last=straight(staging,2100);paths.push({parts:[lead,first,second,last],total:prefix+first.total+second.total+2100});
+ const goal={north:end.north,east:end.east,heading:end.heading};
+ if(G.shipHits(start).length||G.shipHits(goal).length)return null;
+ function route(pivot){
+  const aligned={...pivot,heading:goal.heading},legs=[];
+  let from=start,total=0,duration=0;
+  for(const to of [pivot,aligned,goal]){
+   const distance=Math.hypot(to.north-from.north,to.east-from.east),turn=(to.heading-from.heading+540)%360-180;
+   if(!distance&&!turn)continue;
+   const seconds=distance ? .6+distance*.0096 : .2+Math.abs(turn)/150;
+   const leg={from,to,turn,seconds},steps=Math.ceil(Math.max(distance/3,Math.abs(turn)));
+   for(let i=1;i<=steps;i++)if(G.shipHits(interpolate(leg,i/steps)).length)return null;
+   legs.push(leg);duration+=seconds;total+=distance;from=to;
   }
+  return {legs,duration,total,goal};
  }
- paths.sort((a,b)=>a.total-b.total);
- for(const p of paths){let safe=true;for(let d=0;d<=p.total+3;d+=3){if(G.shipHits(pose(p,Math.min(d,p.total)),2).length){safe=false;break;}}if(safe)return p;}return null;
+ // If the bow or stern would clip the pier during the pivot, slide just
+ // offshore at the incoming heading before turning parallel to the quay.
+ const direct=route(start);
+ if(direct)return direct;
+ const offshore=end.islandEast>end.east?-1:1;
+ const clear={...start,east:end.east+offshore*100};
+ // A vessel just inside the end of the pier must also clear its corner.
+ return route(clear)||route({...clear,north:start.north+(start.north<end.north?-280:280)});
+}
+function arrival(path,elapsed){
+ if(elapsed>=path.duration)return {...path.goal};
+ for(const leg of path.legs){
+  if(elapsed<leg.seconds){
+   const t=elapsed/leg.seconds;
+   return interpolate(leg,t*t*(3-2*t));
+  }
+  elapsed-=leg.seconds;
+ }
+ return {...path.goal};
 }
 function depart(start,port,target){
  // Stay under pilot control through the turn, until the entire hull is seaward
@@ -43,5 +70,5 @@ function depart(start,port,target){
  for(const p of paths){let safe=true;for(let d=0;d<=p.total+3;d+=3)if(G.shipHits(pose(p,Math.min(d,p.total)),8).length){safe=false;break;}if(safe)return p;}
  return null;
 }
-const api={plan,depart,pose,candidates};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckBerthing=api;
+const api={plan,arrival,depart,pose,candidates};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckBerthing=api;
 })(typeof window==='undefined'?globalThis:window);

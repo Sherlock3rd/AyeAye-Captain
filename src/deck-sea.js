@@ -516,7 +516,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   return (state,inspect=false,sink=0,yaw=0,duel,history=[],fleet)=>{
     u.daylight.value=state.daylight??1;
     const own=(state.lampSpill||[]).filter(p=>p[2]>0),spills=[...own.filter((_,i)=>i%Math.max(1,Math.ceil(own.length/4))===0).slice(0,4),...(state.enemyLampSpill||[])].slice(0,8);
-    u.clock.value=state.time;
+    const spec=DeckWaves.params(state);
+    u.clock.value=spec.t;
     const fish=state.giantWake;
     if(fish){
       u.sharkBend.value=fish.curve||0;
@@ -564,10 +565,10 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.drift.value=state.travel;
     const rain=(state.rain||0)+(1-(state.rain||0))*(state.giantWeather?.rain||0);
     u.stormShade.value=state.giantWeather?.shade||0;
-    u.rough.value=DeckWaves.params(state).r;
+    u.rough.value=spec.r;
     u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,rain);
     u.run.value=DeckWaterline.wakePower(state.speed);
-    const spec=DeckWaves.params(state);u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
+    u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
     // In inspection views the outer sea is a backdrop. Only compartment
     // water occludes the deck, even when the ship rolls below a high crest.
     material.depthWrite=!inspect;

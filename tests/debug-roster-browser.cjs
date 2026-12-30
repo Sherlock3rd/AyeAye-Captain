@@ -69,12 +69,12 @@ const checks=[],errors=[];
     await hit('#crew-positions');await el('#crew-search').fill('');
     assert.equal(await el('#crew-results [data-person]').count(),16);
     await shot('overview');
-    await hit('#crew-manifest');await el('#crew-search').fill('砚青');await scroll(false);
+    await hit('#crew-manifest');await el('#crew-search').fill('毛子');await scroll(false);
     assert.equal(await el('#crew-results [data-person]').count(),1);
     await hit('#crew-results [data-person="8"]');await scroll(false);
-    assert.equal(await el('#crew-detail .dossier-person h3').textContent(),'砚青');
+    assert.equal(await el('#crew-detail .dossier-person h3').textContent(),'毛子');
     await hit('#crew-back');assert.equal(await el('#crew-manifest').getAttribute('aria-pressed'),'true');
-    assert.equal(await el('#crew-search').inputValue(),'砚青');await el('#crew-search').fill('');
+    assert.equal(await el('#crew-search').inputValue(),'毛子');await el('#crew-search').fill('');
     await hit('#crew-card-15');await scroll(false);
     assert.equal(await el('#crew-detail .skill-radar text').count(),6);
     assert.equal(await el('#crew-detail meter').count(),4);
@@ -87,7 +87,7 @@ const checks=[],errors=[];
     checks.push([p.viewportSize().width,'roster']);
    }
    try{
-    await load(false);await p.evaluate(()=>DeckDemo.advance(5.1));await el('#fte-briefing').waitFor();
+    await load(false);await p.evaluate(()=>DeckDemo.advance(9.1));await el('#fte-briefing').waitFor();
     await p.keyboard.press('b');assert.ok(await el('#debug').isHidden());
     await hit('#fte-briefing-next');await debug('tutorial',true);
     assert.equal(await p.evaluate(()=>DeckDemo.fte.state.stage),'helm');

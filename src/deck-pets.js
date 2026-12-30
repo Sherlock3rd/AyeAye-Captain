@@ -32,7 +32,7 @@ function create(){
 }
 function view(world,model){const T=root.THREE;
  const meshes=model.cats.map((cat,i)=>{
-  const g=new T.Group();g.name=cat.name+' · '+cat.breed;world.root.add(g);
+  const g=new T.Group();g.name=cat.name+' · '+cat.breed;g.userData.deckCompanion=true;world.root.add(g);
   const fur=i?'#7d90a5':'#eee6d7',point=i?'#65788e':'#756257';
   const body=new T.Group();g.add(body);
   const box=(parent,x,y,z,w,h,d,color)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;};

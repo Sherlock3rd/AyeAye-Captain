@@ -375,7 +375,7 @@ function create({state:s,life,current,access,log,bad,random}){
   const text=p.name+'海关 · '+(!checked?'免检放行':manifest?'查收 '+manifest:'例行查验通过')+
    (checked&&hidden?'，暗格保住 '+hidden+' 件':'')+'。';
   s.customs={port:p.id,day:today(),checked,hidden,exposed,seized,text,visit:(s.customs?.visit||0)+1};
-  log(text);
+  log(text,manifest?'customs':null);
  }
  function settleTable(outgoing,incoming,order){
   const p=current(),stock=s.markets[p.id];

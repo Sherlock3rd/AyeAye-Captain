@@ -13,7 +13,7 @@ const style=document.createElement('style');style.textContent='#routine-panel{wi
 status.onclick=()=>{refresh();panel.showModal()};$('routine-close').onclick=()=>panel.close();
 const {meetingDraw,foldMeeting}=DeckMeetingView({model,life,sim,motion,duel,talk,flash});
 const debug=document.createElement('section');debug.innerHTML='<div class="legend"><b>船员生活验证</b></div><button id="debug-sickness">船员生病</button><button id="debug-hungry">全员饥饿</button><button id="debug-tired">全员疲劳</button><button id="debug-meeting">次日早会</button>';$('debug').append(debug);
-$('debug-sickness').onclick=()=>{model.infect(1);flash('阿砾生病，等待船医诊治')};
+$('debug-sickness').onclick=()=>{model.infect(1);flash('马星生病，等待船医诊治')};
 $('debug-hungry').onclick=()=>s.needs.forEach(n=>{if(n.id!==6&&n.id!==7&&!sim.crew[n.id].ashore)n.hunger=90});
 $('debug-tired').onclick=()=>{s.needs.forEach(n=>{if(n.id!==7&&!sim.crew[n.id].ashore){n.fatigue=95;n.hunger=0}});life.state.seconds=14*3600;for(const id of model.jobs.keys())model.cancel(id)};
 $('debug-meeting').onclick=()=>{life.state.day++;life.state.seconds=7*3600;model.beginMeeting()};

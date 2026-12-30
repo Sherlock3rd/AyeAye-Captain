@@ -3,7 +3,7 @@ window.DeckGiantCrew=function(options){
  'use strict';
  const {giant,sim,sailors,tasks}=options;
  const k=giant.state,jobs=new Map(),state={stations:[],speaker:null,cheering:[]};
- const present=c=>c&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&!tasks[c.id]?.injured&&!tasks[c.id]?.transport;
+ const present=c=>c&&!c.recital&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&!tasks[c.id]?.injured&&!tasks[c.id]?.transport;
  const free=c=>present(c)&&c.id!==6&&c.id!==7&&!c.captainOrder&&!c.aerialReturn&&!c.lookoutDuty&&
    (['patrol','giantGun','idle'].includes(tasks[c.id]?.kind)||tasks[c.id]?.kind==='manual'&&c.autonomousOrder);
  let next=0,session=null;

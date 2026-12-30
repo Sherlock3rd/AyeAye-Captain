@@ -68,7 +68,7 @@ test('each real outward or return leg pays the destination once even with a full
   const deliveries=events.filter(q=>q.text.includes('改造材料'));
   assert.equal(deliveries.length,m?1:0);
   if(m){
-   assert.equal(deliveries[0].kind,'navigation');
+   assert.equal(deliveries[0].kind,'refit');
    assert.ok(deliveries[0].text.includes(goal.name+'水手站 · 改造材料 '+m.name+' +'+m.qty));
    assert.equal(messages.at(-1),deliveries[0].text);
   }

@@ -1,6 +1,6 @@
 /* The encounter owns the same viewport as the helm. Keep the stage active
    and the loading screen intact; no stray crew labels or command targets. */
-body[data-kraken]>:not(#stage,#kraken-ui,#game-loading,svg,script,style){visibility:hidden!important;pointer-events:none!important}
+body[data-kraken]>:not(#stage,#kraken-ui,#audio-toggle,#music-panel,#game-loading,svg,script,style){visibility:hidden!important;pointer-events:none!important}
 body[data-kraken] #stage{cursor:crosshair}
 body[data-kraken=story] #stage{cursor:default}
 #kraken-ui{--gold:#ffda8c;--aqua:#66e4c7;position:fixed;inset:0;pointer-events:none;z-index:120;isolation:isolate;color:#fdf3d2;box-shadow:inset 0 0 12vh #04162846}

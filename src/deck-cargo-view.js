@@ -25,7 +25,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   <div class="hold-strip">
    <div id="hold-cap"></div>
    <button id="hold-risk"></button>
-   <button data-do="quotes">各岛行情</button>
+   <button data-do="quotes">市场消息</button>
    <button data-do="log">收支</button>
    <button id="hold-craft" class="hold-primary" aria-controls="craft-view" aria-expanded="false">制作</button>
    <button id="hold-market" class="hold-gold"></button>
@@ -571,7 +571,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const estimate=id==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':supply?.hours!=null&&supply.count?
    '普通航程约需 '+ports.endurance().normal[id]+' 份，停泊可供 '+supply.remaining:supply?.remaining||'';
   el.innerHTML='<div class="hold-info">'+icon(id)+'<div><h3>'+title(id)+'</h3><span class="'+(g.illegal&&!inside?'short':'')+'">'+where+' · 全船 '+c.count(id)+g.unit+'</span></div>'+
-   '<button data-do="quotes" title="参考基价，点此查看各岛实际买卖价格">'+icon('gold')+g.base+'</button></div>'+
+   '<button data-do="quotes" title="参考基价，点此翻看已打听的市场消息">'+icon('gold')+g.base+'</button></div>'+
    '<p>'+(held?'留给厨师长的食材，不会被卖出或用于制作。':g.note)+(estimate?' '+estimate+'。':'')+'</p>'+
    (selected?'<div class="hold-item-size"><span>'+G.tags[g.tag]+' · '+size(a)+' 格</span>'+
      (g.capacity?'<strong>余量 '+G.contents(g,a.value)+'</strong>':'')+'</div><div class="hold-stack-actions">'+
@@ -584,7 +584,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  }
  function drawLog(){
   $('stock-log').innerHTML=s.ledger.map(r=>'<div><span>第 '+r.day+' 日 '+String(r.hour).padStart(2,'0')+' 时</span><b>'+esc(r.why)+'</b><span>'+esc(title(r.key)||'物资')+'</span><em class="'+(r.n<0?'short':'')+'">'+(r.n>0?'+':'')+r.n+'</em></div>').join('')||'<p>还没有收支记录。</p>';
-  $('hold-log-tip').textContent=ports.state.customs?.text||'最近 50 笔物资变动。海关查验也会写入船长日志。';
+  $('hold-log-tip').textContent=ports.state.customs?.text||'最近 50 笔物资变动。海关查收的货物也会记入船长日志。';
  }
  panel.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;

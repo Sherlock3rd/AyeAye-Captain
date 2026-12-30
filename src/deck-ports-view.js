@@ -5,9 +5,10 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
  panel.innerHTML='<div class="management-header"><div><small>ARCHIPELAGO / 港口事务</small><h2 id="port-title"></h2><p id="port-subtitle"></p></div><button id="port-close" aria-label="关闭港口">返回港口 ×</button></div><div id="port-overview"></div><div id="port-tabs" aria-label="港口服务"></div><button id="port-service-back" hidden>← 返回交谈</button><div id="port-content" hidden></div><p id="port-feedback" role="status"></p><footer id="port-actions"></footer>';
  const conversations=DeckPortConversations({ports,shore:()=>shore,sim});
  const marketView=DeckMarketView.create({ports,life,panel,showCargo,content:$('port-content')});
- const refitView=DeckRefitView.create({ports,panel,refresh:()=>render()});
+ const refitView=DeckRefitView.create({ports,panel,refresh:()=>render(),paint:()=>conversations.paint()});
+ const paintView=DeckPaintView.create({ports,panel});
  $('port-service-back').onclick=()=>{conversations.back();panel.scrollTop=0};
- const tabs={board:'委托所',market:'集市',crew:'招募所',yard:'船厂',story:'港口传闻'};let tab='board',shore=null;
+ const tabs={board:'委托所',market:'集市',...(ports.crewChanges?{crew:'水手酒馆'}:{}),yard:'船厂',story:'港口传闻'};let tab='board',shore=null;
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
  function button(parent,text,action,disabled=false,id,refresh=render){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;if(id)b.id=id;b.onclick=()=>{action();refresh()};parent.append(b);return b;}
  function card(title,text,parent=$('port-content')){const c=make('section','',parent);c.className='port-card';make('h3','',c,title);make('p','',c,text);return c;}
@@ -45,13 +46,15 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   if(!due&&s.completed.length)card('已完成航程',s.completed.map(q=>q.name+' +'+q.reward+' 金币').join(' / '),parent);
  }
  function render(enterMarket=false){
+  if(tab==='crew'&&!ports.crewChanges&&!ports.port())tab='board';
   const s=ports.state,p=ports.port(),safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
   $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
   for(const id of Object.keys(tabs))$('port-tab-'+id).setAttribute('aria-pressed',String(tab===id));$('port-content').classList.remove('personnel-content');$('port-content').replaceChildren();$('port-actions').replaceChildren();
   conversations.render(tab,safe,enterMarket);
   if(panel.hasAttribute('data-market')&&(tab!=='market'||p&&!conversations.service||!ports.canTrade()))marketView.exit();
-  panel.dataset.page=p&&!conversations.service?'dialogue':'service';
+  panel.dataset.page=panel.hasAttribute('data-tavern')?'tavern':p&&!conversations.service?'dialogue':'service';
   panel.toggleAttribute('data-refit',tab==='yard'&&panel.dataset.page==='service');
+  panel.toggleAttribute('data-paint',tab==='yard'&&conversations.service==='paint');
   $('port-close').hidden=panel.dataset.page==='dialogue'&&(tab==='board'||tab==='market');
   if(p&&!conversations.service)return;
   if(tab==='board'){
@@ -59,9 +62,10 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   }else if(tab==='market'){
    if(ports.canTrade())marketView.render();
    else card('集市未开放','到港后前往集市，或在外岛商艇旁停稳下锚。');
-  }else if(tab==='crew'){
+  }else if(tab==='crew'&&ports.crewChanges){
    DeckPersonnel.contracts($('port-content'),{sim,ports,rescue,safe:()=>ports.safe()&&(!shore||shore.canUse('crew')),onOverview(){panel.close();$('routine-open').click()}});
   }else if(tab==='yard'){
+   if(conversations.service==='paint'){paintView.render();return;}
    refitView.render(safe);
   }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
@@ -93,5 +97,5 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   badge.title=phase==='awaiting'?'打开海图，下达航向':'点击后由引航员自动收帆、靠泊和抛锚';
  }
 
- return {draw,render,panel,surveys,openMarket,openCrew(){tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){conversations.reset();tab=key;render();if(!panel.open)panel.showModal()}};
+ return {draw,render,panel,surveys,openMarket,openCrew(){if(!ports.crewChanges)return false;tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){conversations.reset();tab=key;render();if(!panel.open)panel.showModal()}};
 };
