@@ -8,15 +8,19 @@ const pitch='#221e29',ink='#171829',tar='#352333',iron='#37303a',rust='#754332',
 function swimmer(parent,id){
  const root=group(parent),rig=group(root),parts={},blocks={};
  root.name='Swimmer · '+id;rig.position.y=-10.5;
- crewModel(id,(part,x,z,y,w,d,h,c)=>{
-  const head=part==='body'&&(y>=11.3||id===6&&z>=3.5&&y>=9.3);
-  (blocks[head?'head':part]??=[]).push([x,z,y,w,d,h,c]);
- });
- for(const [key,vox]of Object.entries(blocks)){
-  const pivot=key==='head'?11.3:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
-  const m=parts[key]=group(rig);m.position.y=pivot;
-  m.name=key;
-  batch(m,p=>{for(const [x,z,y,...size]of vox)p(x,z,y-pivot,...size);});
+ if(DeckOfficers.owns(id)){
+  Object.assign(parts,DeckOfficers.rig(rig,id).parts);
+ }else{
+  crewModel(id,(part,x,z,y,w,d,h,c)=>{
+   const head=part==='body'&&y>=11.3;
+   (blocks[head?'head':part]??=[]).push([x,z,y,w,d,h,c]);
+  });
+  for(const [key,vox]of Object.entries(blocks)){
+   const pivot=key==='head'?11.3:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
+   const m=parts[key]=group(rig);m.position.y=pivot;
+   m.name=key;
+   batch(m,p=>{for(const [x,z,y,...size]of vox)p(x,z,y-pivot,...size);});
+  }
  }
  // Canvas collecting bag secured by a leather belt, knife in a brass sheath.
  batch(parts.body,p=>{
@@ -24,12 +28,6 @@ function swimmer(parent,id){
   p(-2,-3.4,7.1,3.7,1.1,.82,'#643722');p(-2,-3.9,6.6,.9,.5,.9,gold);
   p(2.8,1.65,3.85,1.1,1.5,3.3,'#4b2522');p(2.8,1.65,7,1.3,1.65,.52,brass);
  });
- const tails=[];
- if(id===6)for(const side of [-1,1]){
-  const flag=group(rig);flag.position.set(side*2,17.6,-3.7);
-  batch(flag,p=>{for(let i=0;i<9;i++)p(-.2*i,-.38*i,-i,side===1?1.7:1.2,.75,1.2,(i%4===0?'#a32f21':'#db3927'));});
-  tails.push(flag);
- }
  const hand=parts.armL,tool=group(hand);
  const sabre=group(hand);
  if(sabre)batch(sabre,p=>{
@@ -99,7 +97,7 @@ function swimmer(parent,id){
   for(const n of [-1,1]){
    const hand=n>0?'armR':'armL',foot=n>0?'legR':'legL';
    const arm=parts[hand],leg=parts[foot];
-   const x=blocks[hand][0][0],hip=blocks[foot][0][0];
+   const x=arm.userData.hingeX??blocks[hand][0][0],hip=leg.userData.hingeX??blocks[foot][0][0];
    arm.scale.y=1;
    if(adrift){
     const wave=sin(age*1.69+.8*n);
@@ -113,7 +111,6 @@ function swimmer(parent,id){
     hinge(leg,hip,6,(.24+n*.71*stroke)*free-.24*turn,n*(.19*free+.085*turn));
    }
   }
-  tails.forEach((a,i)=>a.rotation.set(.52+.12*sin(age*1.9+i),0,.08*sway));
  }
  function pose(p,t,slot=0,turn=0,rescueAge=null){
   const items=p.gear.items;
@@ -154,7 +151,6 @@ function swimmer(parent,id){
    leg.rotation.z=n*(.16+.05*reach);
    arm.position.set(0,10,0);leg.position.set(0,6,0);
   }
-  tails.forEach((a,i)=>{a.rotation.x=.45+.3*sin(phase*.6+i*1.4);a.rotation.z=.1+.13*kick;});
   pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
   tool.visible=!cut&&p.working&&!pick.visible&&!net.visible;
  }

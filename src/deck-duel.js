@@ -300,7 +300,11 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         const lead=q.index===0;
         damage.hit(side,m,grade);
         if(lead&&q.burst%2===0)rescue.impact(m);
-        if(lead)event(shotSide({side})+'中弹 · '+(q.ammo==='fireball'?'甲板起火':m.grade===1?'船板受损':q.band===2?'水下破口':'船板击穿'));
+        if(lead){
+          const effect=q.ammo==='fireball'?'甲板起火':m.grade===1?
+            (grade===2?'加固船板挡下重击 · 出现裂纹':'船板受损'):q.band===2?'水下破口':'船板击穿';
+          event(shotSide({side})+'中弹 · '+effect);
+        }
       }
     }
     d.effects.push({north:point.north,east:point.east,y:hit?y:point.y,kind:hit?'burst':'splash',

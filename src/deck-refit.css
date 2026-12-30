@@ -1,0 +1,354 @@
+/* The yard lives inside the regular port dialog. No global HUD overrides. */
+body.captain-hud dialog#port-panel[data-refit][open]{
+ --yard-cell:46px;
+ --yard-type:14px;
+ --yard-gap:14px;
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;
+ align-items:center;align-content:start;gap:var(--yard-gap);
+ width:min(1080px,96vw)!important;max-height:calc(100dvh - 20px);height:fit-content;
+ padding:18px!important;scrollbar-gutter:auto;overflow:auto;overscroll-behavior:contain;
+ font-size:var(--yard-type);font-variant-numeric:tabular-nums;
+}
+#port-panel[data-refit] .management-header{display:contents}
+#port-panel[data-refit] .management-header small{display:none}
+#port-panel[data-refit] .management-header>div{display:flex;align-items:center;gap:15px;grid-area:1/1}
+#port-panel[data-refit] #port-title{margin:0;font-size:24px;color:var(--fleet-ivory)}
+#port-panel[data-refit] #port-subtitle{margin:0;color:var(--fleet-faint)}
+body.captain-hud #port-panel[data-refit] #port-overview{
+ grid-area:1/2;display:flex;gap:6px;align-items:center;white-space:nowrap;
+ background:none;padding:0 10px;color:var(--fleet-glint);
+}
+#port-panel[data-refit] #port-overview img{width:26px;height:26px}
+#port-panel[data-refit] #port-service-back{grid-area:1/3;margin:0}
+#port-panel[data-refit] #port-close{grid-area:1/4}
+#port-panel[data-refit] :is(#port-tabs,#port-content,#port-actions,#port-feedback){
+ grid-column:1/-1;min-width:0;margin:0;
+}
+body.captain-hud #port-panel[data-page=service][data-refit] #port-content{
+ display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+ align-items:stretch;gap:var(--yard-gap);margin:0;scroll-margin-top:100px;outline:none;
+}
+#port-panel[data-refit] #port-feedback:empty{display:none}
+#port-panel[data-refit] #port-feedback{color:var(--fleet-aqua);min-height:0}
+body.captain-hud #port-panel[data-refit] #port-actions{
+ position:static;display:flex;gap:8px;padding:12px 0 0;
+ border-top:1px solid var(--fleet-line);background:none;
+}
+#port-panel[data-refit] .refit-repair{
+ display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:var(--fleet-faint);
+}
+#port-panel[data-refit] #port-repair{white-space:nowrap}
+#port-panel[data-refit] button{touch-action:manipulation}
+.refit-plan,.refit-detail{
+ min-width:0;border:1px solid #8b8068;background:var(--fleet-pool);
+ box-shadow:0 2px 5px #07131866;
+}
+.refit-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--fleet-glint);
+}
+.refit-heading h3{margin:0;font:800 1.45em/1.2 var(--fleet-title);color:var(--fleet-ivory)}
+.refit-heading>span{font-size:.91em;color:var(--fleet-faint)}
+.refit-plan{
+ --beam:linear-gradient(#be9057,#795333 25%,#5d3928 79%,#c6985b 84%,#4e3125);
+ position:relative;isolation:isolate;display:flex;flex-direction:column;
+ padding:0 0 var(--yard-gap);
+ background:var(--fleet-grain),var(--fleet-waves),linear-gradient(#263e40,#1b373b 70%,#14262a);
+}
+.refit-plan>.refit-heading:first-child{
+ position:absolute;z-index:1;top:var(--yard-gap);left:var(--yard-gap);display:block;
+ pointer-events:none;line-height:1.8;text-shadow:0 1px 3px #101b1d,0 0 8px #10191b;
+}
+.refit-plan>.refit-heading:first-child h3{font-size:1.72em}
+.refit-plan>.refit-heading:first-child span{color:#e6e2cc}
+.refit-drawing{flex:1;display:flex;flex-direction:column}
+.refit-sky{
+ position:relative;isolation:isolate;overflow:hidden;flex:1 0 auto;
+ aspect-ratio:3.05;width:100%;min-height:108px;
+ background:var(--fleet-surf) right bottom / auto 88% no-repeat,linear-gradient(125deg,#1b3337,#406063 66%,#244346);
+}
+.refit-rig{
+ position:absolute;top:0;left:53%;transform:translateX(-50%);height:111%;width:auto;max-width:100%;object-fit:contain;
+ pointer-events:none;user-select:none;
+ mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);
+}
+.refit-sky::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,#162a2ed9,#162a2e88 14%,transparent 32% 78%,#172d316e),
+  radial-gradient(ellipse 134px 76px at left top,#112326e6,#14292c8c 58%,transparent),
+  linear-gradient(transparent 78%,#13262a90 98%,#101718);
+ box-shadow:inset 0 0 0 1px #efd8a22e;
+}
+/* The deck beams trace the hull. Every visible cabin remains a native
+   button in stern-to-bow order, even when there is only one deck. */
+.refit-deck,.refit-bays,.refit-systems{display:grid;gap:3px}
+.refit-deck{
+ position:relative;z-index:1;padding:3px 4px 2px;
+ background:var(--beam);box-shadow:0 -1px #2b1d16,0 1px #291b14;
+}
+.refit-deck[data-deck="-1"]{
+ position:absolute;left:2.6%;bottom:0;width:17%;min-width:48px;
+ border-top:2px solid #e2ba77;border-radius:8px 8px 0 0;box-shadow:0 -2px 7px #17191670;
+}
+.refit-deck[data-deck="0"]{margin:0 4% 0 2%;grid-template-columns:1fr 1.2fr 2.4fr 1.9fr}
+.refit-plan[data-vessel=cutter2] .refit-deck[data-deck="0"]{grid-template-columns:1fr 1.5fr 1fr}
+.refit-deck[data-deck="1"]{margin:0 9% 0 5%;grid-template-columns:1fr .78fr 2fr .78fr 1fr}
+.refit-deck[data-deck="2"]{margin:0 15% 0 12%;grid-template-columns:1.8fr 1fr 1.1fr}
+.refit-hull{position:relative;padding:2px 0 9px;margin-inline:1%}
+.refit-hull::before,.refit-hull::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ clip-path:polygon(0 0,100% 0,96% 37%,91% 72%,86% 91%,80% 100%,16% 100%,10% 89%,5% 70%,2% 37%);
+}
+.refit-hull::before{background:linear-gradient(90deg,#ecbe7c,#7b5638 29%,#daba73 75%,#c2864c)}
+.refit-hull::after{
+ inset:2px 3px 3px;z-index:0;
+ background:linear-gradient(90deg,#41292099,transparent 10% 84%,#2b20194a),
+  repeating-linear-gradient(#442918 0 1px,#885b36 1px,#5e3822 9px,#a37349 10px);
+}
+.refit-plan[data-vessel=cutter2] .refit-hull::before,.refit-plan[data-vessel=cutter2] .refit-hull::after{
+ clip-path:polygon(0 0,100% 0,97% 82%,92% 100%,8% 100%,2% 82%);
+}
+.refit-bays{
+ grid-template-columns:repeat(5,minmax(0,1fr));position:relative;
+ margin:-5px 0 0;padding:7px 3% 0;gap:4px;
+ border-top:1px solid #7ec1c3;
+ background:var(--fleet-surf) center top / cover no-repeat,linear-gradient(#65c3cc40,transparent);
+}
+.refit-ship-label,.refit-systems{margin-inline:var(--yard-gap)}
+.refit-ship-label{margin-block:12px 7px}
+.refit-ship-label b{font:800 1.08em/1.25 var(--fleet-title)}
+.refit-ship-label::after{content:'';order:1;flex:1;margin:0 6px;border-bottom:1px solid #d1bb8757}
+.refit-ship-label span{order:2}
+.refit-systems{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+body.captain-hud #port-panel[data-refit] #port-content .refit-plan button.refit-part{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:0;height:var(--yard-cell);
+ padding:0 2px;letter-spacing:0;border-radius:2px!important;
+ line-height:1.15;white-space:nowrap;font-size:var(--yard-type);
+ background:var(--fleet-grain),linear-gradient(#354c4e,#223639)!important;
+ border-color:#8c8467!important;box-shadow:inset 0 1px #fcdf9e2e,0 2px 4px #08171c54;
+ text-shadow:0 1px 2px #140f0d;
+}
+.refit-part>span{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;pointer-events:none}
+.refit-part .refit-level{font-size:.88em;color:var(--fleet-glint);font-weight:500}
+.refit-part[aria-pressed=true] .refit-level{color:#ffe4ad;font-weight:700}
+.refit-emblem{display:block;width:2.14em;height:2.14em;flex:none;filter:drop-shadow(0 2px 2px #14181a91);color:var(--fleet-glint);pointer-events:none}
+.refit-deck .refit-emblem{width:1.76em;height:1.76em}
+.refit-deck :is([data-refit-key=aftStairs],[data-refit-key=foreStairs]) .refit-emblem{display:none}
+body.captain-hud #port-panel #port-content .refit-plan .refit-deck button.refit-part[aria-pressed=false]{
+ background:var(--fleet-grain),radial-gradient(ellipse at top,#725038 0,#4b3428 70%,#39271e)!important;
+ border-color:#38241a!important;box-shadow:inset 0 2px 4px #2a16127a,inset 0 -1px #bc8a5559;
+}
+body.captain-hud #port-panel #port-content .refit-plan .refit-bays button.refit-part[aria-pressed=false]{
+ background:linear-gradient(#255258,#1b363c)!important;border-color:#639692!important;
+}
+body.captain-hud #port-panel #port-content .refit-plan button.refit-part[aria-pressed=true]{
+ background:var(--fleet-cinnabar)!important;
+ border-color:#ffe29f!important;box-shadow:inset 0 0 0 1px #ffcb7799,inset 0 0 11px #ffb35442,0 0 6px #efb5526b;
+}
+#port-panel[data-refit] .refit-part:hover{filter:brightness(1.18)}
+body.captain-hud dialog#port-panel[data-refit] button.refit-part:focus-visible{
+ outline:2px solid var(--fleet-aqua);outline-offset:-3px;
+}
+.refit-detail{
+ --sheet-pad:clamp(10px,1.15vw,16px);
+ padding:calc(var(--yard-gap) * 1.2);display:flex;flex-direction:column;gap:12px;
+ background:var(--fleet-grain),linear-gradient(#1b3337ba,#15292dc4),var(--fleet-surf) right top / auto 38% no-repeat,
+  linear-gradient(155deg,#284144,#162a2d 64%,#162426);
+}
+.refit-title .refit-emblem{width:2.22em;height:2.22em;margin-right:4px}
+.refit-rank{margin-left:auto;font:800 1.12em/1.4 var(--fleet-title);white-space:nowrap}
+.refit-detail p{margin:0;line-height:1.6}
+.refit-steps{display:flex;gap:4px}
+.refit-steps i{height:7px;flex:1;background:#0f1f23;border:1px solid #637979;transform:skew(-17deg)}
+.refit-steps .done{background:linear-gradient(#f7dca7,#d69f54);border-color:#f1c985}
+.refit-steps .next{border-color:#f7d69e;background:#e4bb6921;box-shadow:0 0 3px #f4cb7d40}
+.refit-steps .later{margin-left:8px}
+.refit-stages{display:flex;justify-content:space-between;color:var(--fleet-faint);font-size:.92em;margin-top:-5px}
+.refit-stat,.refit-cost-heading,.refit-resource,.refit-resource-name{display:flex;align-items:center;gap:6px}
+.refit-stat{
+ border-block:1px solid var(--fleet-line);
+ background:linear-gradient(95deg,#101d2188,#13252acc);padding:12px 10px;color:var(--fleet-glint);
+}
+.refit-detail[data-refit-detail=fire] .refit-stat{padding-block:5px}
+.refit-stat+.refit-stat{margin-top:-5px;border-top:0}
+.refit-stat strong{font-size:1.27em;color:var(--fleet-ivory);white-space:nowrap}
+.refit-stat span{color:#d1b477}
+.refit-stat strong.refit-gain{color:#9befcd;font-size:1.5em}
+.refit-stat b,.refit-cost-heading b,.refit-resource>span:first-child{margin-right:auto}
+.refit-description{color:#d3dcd2;text-wrap:balance}
+.refit-cost{
+ margin-top:auto;padding:var(--sheet-pad);position:relative;color:#382817;text-shadow:none;
+ background:var(--fleet-paper);border:1px solid #d3b57d;
+ box-shadow:0 3px 7px #0a161862,inset 0 0 0 3px #faebcc,inset 0 0 0 4px #a884565c;
+}
+.refit-cost::before{
+ content:'';position:absolute;inset:0;background:var(--fleet-rose) right -35px bottom -52px / 62% auto no-repeat;
+ opacity:.08;pointer-events:none;
+}
+.refit-cost-heading{
+ color:#452e1b;padding-bottom:6px;margin-bottom:5px;
+ border-bottom:1px solid #835c3470;
+}
+.refit-cost-heading b{font:800 1.13em/1.25 var(--fleet-title)}
+.refit-cost-heading span{font-size:.92em;color:#6c5236}
+.refit-resource{line-height:1.85}
+.refit-resource b{min-width:6.3em;text-align:right}
+.refit-resource b span:not(.refit-short){color:#245f53}
+.refit-material{flex:none;width:1.45em;height:1.45em;pointer-events:none}
+.refit-short{font-size:.97em;color:var(--fleet-warn)}
+.refit-resource .refit-short{color:#992e1c}
+.refit-source{
+ display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-top:7px;
+ border-top:1px dashed #85663775;color:#66492c;font-size:.95em;line-height:1.55;
+}
+.refit-source>span{word-break:keep-all;text-wrap:balance;overflow-wrap:anywhere}
+.refit-source .refit-heading{color:#75401e}
+.refit-source .refit-heading span{color:#6e502d}
+.refit-source .refit-material{width:1.25em;height:1.25em}
+.refit-yard{
+ position:relative;flex:1;min-height:80px;overflow:hidden;pointer-events:none;
+ border:1px solid #8c7959;
+}
+.refit-yard img{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 52%;
+}
+.refit-yard::after{
+ content:'';position:absolute;inset:0;
+ box-shadow:inset 0 0 0 3px #2c241c70,inset 0 0 0 4px #efd5a278,inset 0 0 36px #101f24b5;
+}
+body.captain-hud #port-panel[data-refit] #refit-upgrade{
+ order:1;height:auto;min-height:46px;padding:7px 10px;font-size:1.13em;scroll-margin-bottom:6px;
+}
+body.captain-hud #port-panel[data-refit] #port-content #refit-upgrade:enabled{
+ background:var(--fleet-grain),linear-gradient(#ffdfa0,#e8b569 66%,#dca559)!important;color:#382411!important;
+ border-color:#ffe1a7!important;box-shadow:inset 0 -2px 1px #976233,inset 0 0 0 3px #eac180,inset 0 0 0 4px #bb894a,0 2px 4px #0b1d20bb;
+}
+#refit-upgrade:enabled:hover{filter:brightness(1.08)}
+body.captain-hud #port-panel[data-refit] #port-content .refit-maxed #refit-upgrade{
+ opacity:1;color:var(--fleet-glint)!important;border-color:#927d58!important;
+ background:var(--fleet-waves),#293d3d!important;
+}
+
+@media(min-width:961px) and (min-height:651px){
+ /* A long three-ingredient quote should not move the cutaway under the pointer. */
+ .refit-plan{min-height:532px}
+ .refit-detail:has(.refit-resource:nth-child(4)),.refit-detail:has(>p.refit-short){
+  --sheet-pad:12px;gap:8px;
+ }
+ .refit-detail:has(>p.refit-short) .refit-source{margin-top:5px;padding-top:4px}
+}
+@media(max-width:1060px),(max-height:650px){
+ .refit-deck .refit-emblem{display:none}
+ .refit-sky{aspect-ratio:3.6}
+}
+@media(max-width:940px){
+ .refit-systems .refit-emblem{display:none}
+}
+@media(max-width:960px),(max-height:650px){
+ body.captain-hud dialog#port-panel[data-refit][open]{
+  --yard-type:13px;--yard-gap:10px;--yard-cell:42px;
+  padding:10px!important;
+ }
+ .refit-plan{min-height:470px}
+ .refit-detail{gap:7px}
+ .refit-stat{padding:7px}
+ .refit-source{margin-top:5px;padding-top:4px;line-height:1.4}
+ .refit-systems .refit-emblem{height:22px;width:22px}
+ .refit-deck[data-deck="1"]{grid-template-columns:1fr 1fr 1.65fr 1fr 1fr}
+ #port-panel[data-refit] #port-title{font-size:21px}
+ #port-panel[data-refit] .refit-repair{font-size:12px}
+ #port-panel[data-refit] .refit-repair span{max-width:10em}
+}
+@media(max-width:745px),(max-height:520px){
+ body.captain-hud dialog#port-panel[data-refit][open]{
+  --yard-gap:7px;--yard-type:12px;--yard-cell:38px;
+  width:calc(100vw - 10px)!important;max-width:calc(100vw - 10px);
+  max-height:calc(100dvh - 8px);padding:7px!important;
+ }
+ #port-panel[data-refit] #port-title{font-size:18px;letter-spacing:1px}
+ #port-panel[data-refit] #port-subtitle{display:none}
+ .refit-plan{min-height:383px}
+ .refit-sky{aspect-ratio:3.45;min-height:100px}
+ .refit-title .refit-emblem{width:23px;height:23px}
+ .refit-plan>.refit-heading:first-child h3{font-size:1.35em}
+ .refit-plan>.refit-heading:first-child span{font-size:11px}
+ .refit-stat strong.refit-gain{font-size:1.36em}
+ .refit-material{width:1.28em;height:1.28em}
+ .refit-rank{font-size:1.08em}
+ body.captain-hud #port-panel[data-refit] #port-overview{padding:0;gap:3px}
+ #port-panel[data-refit] #port-overview img{width:18px;height:18px}
+ #port-panel[data-refit] :is(#port-close,#port-service-back,#port-actions button){
+  min-width:0;min-height:32px;height:auto;padding:5px 7px;font-size:12px;letter-spacing:0;
+ }
+ .refit-heading h3{font-size:16px}
+ .refit-detail{gap:7px}
+ .refit-ship-label{margin-block:8px 4px}
+ .refit-systems{gap:3px}
+ .refit-stat{padding:6px}
+ .refit-cost-heading{padding-bottom:4px;margin-bottom:4px}
+ .refit-resource{line-height:1.6}
+ .refit-source{margin-top:5px;gap:1px;font-size:12px}
+ .refit-detail p{line-height:1.4}
+ .refit-deck[data-deck="1"]{grid-template-columns:1fr 1fr 1.25fr 1fr 1fr}
+ body.captain-hud #port-panel[data-refit] #refit-upgrade{min-height:39px}
+ body.captain-hud #port-panel[data-refit] #port-actions{padding-top:7px}
+}
+@media(max-width:645px){
+ body.captain-hud #port-panel[data-page=service][data-refit] #port-content{
+  grid-template-columns:minmax(0,1fr);scroll-margin-top:70px;
+ }
+ body.captain-hud #port-panel[data-refit] #port-actions{gap:5px}
+ #port-panel[data-refit] #port-actions button{padding-inline:4px}
+ #port-panel[data-refit] .refit-repair{flex-basis:auto;justify-content:space-between;gap:4px}
+ #port-panel[data-refit] .refit-repair span{max-width:none;line-height:1.3}
+ #port-panel[data-refit] #port-actions>button{flex:1 0 auto}
+ .refit-plan{min-height:0}
+ .refit-stat{padding:5px 8px}
+ .refit-source{margin-top:4px;padding-top:3px}
+ .refit-detail{padding:8px 10px;gap:6px}
+ .refit-steps i{height:5px}
+ .refit-sky{aspect-ratio:3.55;min-height:105px}
+}
+@media(max-width:380px){
+ body.captain-hud dialog#port-panel[data-refit][open]{
+  --yard-gap:5px;--yard-cell:36px;padding:5px!important;
+ }
+ #port-panel[data-refit] #port-title{font-size:16px;letter-spacing:0}
+ #port-panel[data-refit] #port-overview img{display:none}
+ #port-panel[data-refit] :is(#port-close,#port-service-back){padding:4px;font-size:11px}
+ .refit-deck[data-deck="1"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .refit-deck,.refit-bays{gap:2px}
+ .refit-deck{padding:2px}
+ .refit-deck[data-deck="-1"]{min-width:45px}
+ .refit-systems .refit-emblem{display:none}
+ .refit-deck[data-deck="0"]{grid-template-columns:1.1fr 1.18fr 1.75fr 1.55fr}
+}
+@media(max-width:364px){
+ .refit-systems{--yard-type:11px;gap:2px}
+ #port-panel[data-refit] .refit-repair{flex-basis:100%}
+}
+@media(max-height:480px) and (min-width:646px){
+ body.captain-hud dialog#port-panel[data-refit][open]{--yard-cell:35px;--yard-gap:6px}
+ .refit-sky{min-height:88px;aspect-ratio:5.8}
+ .refit-cost{padding:7px 10px}
+ .refit-title .refit-emblem{height:20px;width:20px}
+ .refit-yard{min-height:48px}
+ .refit-plan{min-height:336px}
+ .refit-detail{padding:7px 10px;gap:5px}
+ .refit-stat{padding-block:4px}
+ .refit-detail[data-refit-detail=fire] .refit-stat{padding-block:3px}
+ .refit-source{margin-top:2px;padding-top:2px;line-height:1.3}
+ .refit-deck{padding-block:1px}
+}
+@media(max-height:480px) and (min-width:646px) and (max-width:745px){
+ .refit-plan{min-height:368px}
+}
+@media(max-height:390px) and (min-width:520px) and (max-width:645px){
+ /* A material and its island hint fit together on short landscape phones. */
+ .refit-detail{gap:4px;padding:6px 9px}
+ .refit-stages{margin-top:0}
+ .refit-cost{padding:7px 10px}
+ .refit-cost-heading{padding-bottom:3px;margin-bottom:3px}
+ .refit-source{flex-direction:row;align-items:center;gap:14px;padding-top:3px;margin-top:3px}
+ .refit-source .refit-heading{gap:8px}
+ .refit-stat{padding:4px 8px}
+}

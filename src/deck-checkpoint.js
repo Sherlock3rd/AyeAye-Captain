@@ -6,6 +6,7 @@ const Stall=root.DeckStall||(typeof require==='function'&&require('./deck-stall.
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
+const Refit=root.DeckRefit||(typeof require==='function'&&require('./deck-refit.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('./deck-expeditions.js'));
 // Trial links share the game, but never read or replace the player's ordinary records.
@@ -69,7 +70,7 @@ function valid(s){
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
   object(d.life?.stock)&&Provisions.validMess(d.life)&&Object.values(d.life.stock).every(n=>Number.isSafeInteger(n)&&n>=0)&&
   (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&DiveGear.valid(d.ports.diveGear)&&
-  Stall.valid(d.ports.stall)&&
+  Stall.valid(d.ports.stall)&&Refit.valid(d.ports)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
   Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&
@@ -93,6 +94,8 @@ function hydrate(target,source){
 // their actual boards, fires and water. Drop it only on the local copy.
 function normalize(s){
  if(!valid(s))throw Error('invalid departure state');
+ s.data.motion.shipId=s.data.ships.current;
+ Refit.normalize(s.data.ports,s.data.ships.current);
  Passage.relocate(s.data,Passage.byId(s.port));
  delete s.data.damage.health;delete s.data.damage.hp;
  // Previous saves carried the old hourly illness default in crew state.

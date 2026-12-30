@@ -5,6 +5,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
  panel.innerHTML='<div class="management-header"><div><small>ARCHIPELAGO / 港口事务</small><h2 id="port-title"></h2><p id="port-subtitle"></p></div><button id="port-close" aria-label="关闭港口">返回港口 ×</button></div><div id="port-overview"></div><div id="port-tabs" aria-label="港口服务"></div><button id="port-service-back" hidden>← 返回交谈</button><div id="port-content" hidden></div><p id="port-feedback" role="status"></p><footer id="port-actions"></footer>';
  const conversations=DeckPortConversations({ports,shore:()=>shore,sim});
  const marketView=DeckMarketView.create({ports,life,panel,showCargo,content:$('port-content')});
+ const refitView=DeckRefitView.create({ports,panel,refresh:()=>render()});
  $('port-service-back').onclick=()=>{conversations.back();panel.scrollTop=0};
  const tabs={board:'委托所',market:'集市',crew:'招募所',yard:'船厂',story:'港口传闻'};let tab='board',shore=null;
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
@@ -50,6 +51,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   conversations.render(tab,safe,enterMarket);
   if(panel.hasAttribute('data-market')&&(tab!=='market'||p&&!conversations.service||!ports.canTrade()))marketView.exit();
   panel.dataset.page=p&&!conversations.service?'dialogue':'service';
+  panel.toggleAttribute('data-refit',tab==='yard'&&panel.dataset.page==='service');
   $('port-close').hidden=panel.dataset.page==='dialogue'&&(tab==='board'||tab==='market');
   if(p&&!conversations.service)return;
   if(tab==='board'){
@@ -60,8 +62,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   }else if(tab==='crew'){
    DeckPersonnel.contracts($('port-content'),{sim,ports,rescue,safe:()=>ports.safe()&&(!shore||shore.canUse('crew')),onOverview(){panel.close();$('routine-open').click()}});
   }else if(tab==='yard'){
-   const cost=ports.repairCost(),r=card('船坞维修','修复船壳、桅杆、船舵并排水。当前报价 '+cost+' 金币。');button(r,'确认维修',()=>ports.repair(),!safe||!cost,'port-repair');
-   for(const [key,name,desc]of [['sails','帆装','每级增加 6% 驱动力'],['pumps','排水泵','每级增加 20% 工作排水量']]){const level=s.upgrades[key],c=card(name+' '+level+'/3',desc+'；'+(level>=3?'已达上限':'下级 '+180*(level+1)+' 金币'));button(c,'改造',()=>ports.upgrade(key),!safe||level>=3,'upgrade-'+key);}
+   refitView.render(safe);
   }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
   if(p)button($('port-actions'),'召回登船 · 起锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {if(ports.canDock())button($('port-actions'),'自动停靠',()=>{panel.close();clearInput();ports.dock()},false,'port-dock');button($('port-actions'),'查看航线',navigate);}

@@ -21,7 +21,7 @@ function create({ports,sim,rescue,motion,orders,wind,onChange=()=>{},notify=()=>
   for(const c of employed()){c.shipReserve=!selected.has(c.id);c.ashore=c.shipReserve;c.path=[];c.moving=false;c.ordered=c.shipReserve;c.portAway=false;rescue.override(c.id);Object.assign(rescue.state.tasks[c.id],{kind:c.shipReserve?'ashore':'patrol',action:c.shipReserve?'留港待命':'出航编制',working:false});}
   state.current=id;if(['switch','transfer'].includes(motion.state.fteStage))ports.state.fleetOffset=-520;Object.assign(motion.state,{shipId:id,shipScale:current().scale,shipSpeed:current().speed,shipMasts:current().masts,compactRig:id==='cutter2',anchored:true,speed:0,sail:0,targetSail:0});
   if(ports.state.docked==='a'&&ports.state.fleetOffset){motion.state.north=ports.port().north+ports.state.fleetOffset;motion.state.heading=180;}
-  ports.minCrew=current().min;ports.maxCrew=current().crew;onChange(current());state.message='已启用'+current().name+' · 出航 '+ids.length+' 人。留港船员保留契约及工资，可免费重新编入。';notify(state.message);return true;
+  ports.minCrew=current().min;ports.maxCrew=current().crew;ports.applyRefit?.();onChange(current());state.message='已启用'+current().name+' · 出航 '+ids.length+' 人。留港船员保留契约及工资，可免费重新编入。';notify(state.message);return true;
  }
  function update(dt){if(!motion.state.compactRig)return;const active=[6,7].every(i=>!sim.crew[i].ashore&&!sim.crew[i].portAway&&!rescue.state.tasks[i]?.injured);motion.state.compactRigReady=active;if(active)for(const y of wind.state.yards)wind.pull(y.id,dt);}
  return {state,current,employed,buy,suggest,check,equip,update,ready};

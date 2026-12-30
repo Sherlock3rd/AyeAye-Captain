@@ -613,13 +613,32 @@ function cameraFrame(dt,snap){
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 const pathMatrix=new T.Matrix4();
+// Idle time belongs to one person, never to a global modulo clock. Recheck
+// eligibility at draw time as orders, voices and menus can change between ticks.
+function offDuty(i){
+ const c=sim.crew[i],job=tasks[i],voice=talk.active,cheer=talk.cheerAge(i);
+ return !!c&&!c.dead&&!c.ashore&&!c.portAway&&!c.shipReserve&&allowed(c)&&
+  !c.moving&&!c.climbing&&!c.path?.length&&!job?.injured&&!job?.working&&
+  (job?.kind==='bridge'||job?.kind==='patrol')&&
+  steering.owner!==i&&!steering.approaching&&voice?.id!==i&&voice?.toId!==i&&
+  !(talk.busy&&talk.visible.some(e=>e.id===i||e.toId===i))&&
+  (cheer<0||cheer>=2.3)&&!living.jobs.has(i)&&!living.routine.jobs.has(i)&&
+  !living.routine.social.state.active?.captain&&!living.fishing.stats.active&&
+  ports.state.phase==='sailing'&&!motion.state.docked&&!motion.state.fteOcean&&!fte.active()&&!dive.active()&&!dive.preparing&&
+  !flood.sinking&&!combat.active&&!combat.result&&!giant.active()&&!kraken.active()&&
+  !orders.state.battle&&!orders.state.anchor&&!galley.holding()&&!encounterLesson.holding();
+}
 function peopleFrame(){
+  const modal=!!blockingDialog();
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
     DeckPoses.reset(m);m.parts.body.rotation.x=m.parts.body.rotation.z=0;m.root.rotation.x=0;
     m.root.visible=allowed(p)&&!flood.sunk;m.root.position.copy(feet(p));
-    if(!m.root.visible)continue;
+    if(!m.root.visible){
+      if(m.officer){DeckOfficers.tick(m,false,0);m.officer.display(clock,false);}
+      continue;
+    }
     m.shadow.floor=m.root.position.y;m.shadow.mesh.visible=!p.climbing;
     const t=clock*(p.ordered?12:8)+i*1.5;
     const swing=p.moving?sin(t)*(p.climbing?.91:.66):sin(clock*2+i)*.035;
@@ -630,7 +649,14 @@ function peopleFrame(){
     const job=tasks[i];
     m.root.rotation.z=job?.injured?1.32:0;
     if(job?.injured)m.root.position.y+=3;
-    if(!p.moving&&!job?.injured&&!job?.working&&(job?.kind==="patrol"||job?.kind==="bridge"&&i===6&&!steering.engaged&&!steering.approaching&&!combat.active&&!living.fishing.stats.active))DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    if(m.officer){
+      const free=m.root.visible&&!modal&&offDuty(i);
+      if(!free)DeckOfficers.tick(m,false,0);
+      m.officer.display(clock,free);
+      if(talk.active?.id===i&&!p.moving&&!job?.injured&&!job?.working&&steering.owner!==i&&
+        !steering.approaching&&!combat.active&&!living.fishing.stats.active&&job?.kind==='bridge')
+        DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    }else if(!p.moving&&!job?.injured&&!job?.working&&job?.kind==="patrol")DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
     if(job?.working&&!p.moving&&!job.injured){
       DeckPoses.emergency(m,i,p,job,clock,damage.state);
     }
@@ -713,6 +739,10 @@ function walk(dt){
   return 0;
 }
 function advance(step,readingDt=step){
+  advanceWorld(step,readingDt);
+  for(const i of [6,7])DeckOfficers.tick(sailors[i],offDuty(i),readingDt);
+}
+function advanceWorld(step,readingDt){
   if(dive.preparing)return;
   if(dive.active()){if(!dive.state.paused)clock+=step;dive.update(step);return;}
   // Keep the pilot, anchor crew and gangway walk in sync. Run two normal
@@ -1400,7 +1430,7 @@ kraken=DeckKraken.create({motion,modules,
  onHit(arm,q){DeckAudio.naval('splash',{...q.end,y:q.y});},
  onStrike(part,hit){
   damage.hit(part.side,part,2);
-  if(hit.kind==='pierce')hit.ingress=flooding.ingress(part.section,part.side,.52);
+  if(hit.kind==='pierce'&&part.grade===2)hit.ingress=flooding.ingress(part.section,part.side,.52);
   hit.casualty=rescue.impact(part,hit);
  },
  onSound:DeckAudio.kraken,
@@ -1635,7 +1665,7 @@ const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setIte
   for(const m of modules){
    m.y=DeckFlood.heights[m.band];m.radius=DeckFlood.radii[m.band];m.z=m.side*StackShip.slice(m.y).beam(m.x);
   }
-  motion.state.gear=systems.parts;damage.restoreSnapshot(d.damage);ports.minCrew=ships.current().min;ports.maxCrew=ships.current().crew;
+  motion.state.gear=systems.parts;damage.restoreSnapshot(d.damage);ports.applyRefit();ports.minCrew=ships.current().min;ports.maxCrew=ships.current().crew;
   helm.state.engaged=false;helm.state.approaching=false;helm.state.rudder=helm.state.rate=0;
   fte.restore(d.fte);shore.state.port=null;shore.update(0,fte.state.stage==='depart');view('ship');reset();
   $('monitor-toggle').querySelector('span').textContent=ships.current().name;

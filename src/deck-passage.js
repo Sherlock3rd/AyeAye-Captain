@@ -5,6 +5,7 @@
 const First=root.DeckDiveFirst||(typeof require==='function'&&require('./deck-dive-first.js'));
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const Boundary=root.DeckBoundary||(typeof require==='function'&&require('./deck-boundary.js'));
+const Supplies=root.DeckRefitSupplies||(typeof require==='function'&&require('./deck-refit-supplies.js'));
 const {project,lane:world,waypoints:nodes}=W;
 const Fairway=root.DeckFairway||(typeof require==='function'&&require('./deck-fairway.js'));
 const titles=['晨潮群岛','铁湾水道','沉钟浅滩','月湾外海',
@@ -417,6 +418,7 @@ function relocate(data,port){
 const initial=()=>({chart:2,geography,stage:0,path:['a'],leg:null,stop:'',edge:'',notice:'',visits:{a:true},salvage:{},jobs:{},serial:0});
 function create({motion,ports,life,journal,voyage,orders,random=Math.random,notify=()=>{}}){
  const state=initial();
+ let supplyStop=null;
  life?.provisions?.connect(()=>state.leg);
  if(voyage)voyage.state.managed=true;
  const current=()=>byId(state.path.at(-1));
@@ -476,6 +478,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
  const dockable=()=>goal()?.id==='b'||goal()?.id==='a'?goal().id:current()?.id;
  function depart(port){
   if(current()?.id===port)return;
+  supplyStop=null;
   Object.assign(state,initial());
   if(port==='b'){state.path.push('b');state.stage=1;state.visits.b=true;}
  }
@@ -580,6 +583,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   if(!e)return false;
   if(e!==active()){
    retire();
+   supplyStop=null;
    const to=other(e),previous=state.leg;
    state.leg={id:e.id,serial:++state.serial,to:to.id,back:e.to!==to,locked:false,danger:e.danger,seen:[],spawned:0,
     kraken:e.danger>4&&random()<.22,krakenSeen:false};
@@ -592,6 +596,16 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   state.edge='';state.notice='';state.stop='';delete state.saveAt;return true;
  }
  function record(line){state.notice=line;journal.record(line,'navigation');notify(line);}
+ // Only an actual completed leg can open a delivery. The anchor may take
+ // several ticks to fall. Settle once before the anchorage is autosaved.
+ function settleSupplies(){
+  const place=supplyStop,a=motion.state;
+  if(!place||state.leg||current()!==place||!a.anchored||orders?.state?.anchor||
+     a.vortex||ports.inBattle()||W.dist(a,place)>=place.r)return;
+  supplyStop=null;
+  const line=Supplies.award(ports.state,place);
+  if(line)record(line);
+ }
  function arrive(n){
   if(active()?.sea&&n===current()){
    // Retiring to the near shore does not push or pop the itinerary.
@@ -620,6 +634,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    record(reached+hint+(gains.length?' · '+gains.join(' '):'')+(ports.endurance?.().low?' · 粮水不足一趟，请向商艇补给':' · 可与商船交易'));
    if(!motion.state.anchored)orders?.issue('anchor');
    state.saveAt=n.id;
+   if(Supplies.hint(n)){supplyStop=n;settleSupplies();}
   }else record('抵达'+n.name+(n.id==='b'&&ports.contracts().length?' · 到委托所交付':' · 可上岸整备')+
    (ports.endurance?.().low?' · 粮水不足一趟，请到集市补给':''));
  }
@@ -659,6 +674,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    return;
   }
   if(!['sailing','approaching'].includes(ports.state.phase)||ports.sinking()||a.fteActive)return;
+  if(supplyStop&&ports.state.phase==='sailing')settleSupplies();
   if(!state.leg&&!a.practice&&W.dist(current(),a)>lockDistance&&W.dist(current(),a)<radius+400){
    // Taking the helm without a target locks the nearest outgoing branch.
    const nearest=available().map(e=>{
@@ -724,6 +740,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   return site&&W.dist(motion.state,site)<site.r?site:null;
  }
  function restore(port){
+  supplyStop=null;
   if(state.chart!==2||current()?.id!==port)departLegacy(port);
   if(voyage)voyage.state.managed=true;
  }

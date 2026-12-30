@@ -281,12 +281,21 @@ function create(roster, clearance,{capstan=false}={}) {
     const d = DECKS[c.deck], x0 = c.x, z0 = c.z;
     // Resolve the two axes in small steps so a long frame cannot tunnel
     // through narrow stair openings, and diagonal input slides along a wall.
-    const travel = Math.min(WALK*dt,d.max-d.min+d.maxZ-d.minZ);
-    const steps = Math.ceil(travel), scale = travel / (steps*Math.max(1,norm));
-    for (let i=0; i<steps; i++) {
-      const x = Math.max(d.min, Math.min(d.max, c.x + dx*scale));
-      if (reachable(c.deck,x,c.z).z === c.z) c.x = x;
-      c.z = reachable(c.deck,c.x,c.z + dz*scale).z;
+    const pace=sim.roomPace,limit=d.max-d.min+d.maxZ-d.minZ;
+    const travel=Math.min(WALK*dt,limit),steps=pace?limit:Math.ceil(travel);
+    const fixed=travel/(steps*Math.max(1,norm));
+    let left=travel;
+    for(let i=0;i<steps;i++){
+      const gain=pace?pace(c.deck,c.x+Math.sign(dx)*1e-8):1;
+      const stride=Math.min(1,gain*left);
+      const scale=pace?stride/Math.max(1,norm):fixed;
+      const x=Math.max(d.min,Math.min(d.max,c.x+dx*scale));
+      if(reachable(c.deck,x,c.z).z===c.z)c.x=x;
+      c.z=reachable(c.deck,c.x,c.z+dz*scale).z;
+      if(pace){
+        left-=stride/gain;
+        if(left<=1e-9)break;
+      }
     }
     const length = Math.hypot(c.x-x0,c.z-z0);
     c.moving = length > 1e-8;
@@ -337,13 +346,29 @@ function create(roster, clearance,{capstan=false}={}) {
           send(c,deck,...(watch.away ? away : home));
           if (!c.moving) continue;
         }
-        const to = c.path[0], speed = c.ordered ? WALK : 26;
+        let to=c.path[0],speed=c.ordered?WALK:26;
+        const pace=sim.roomPace;
+        if(pace){
+          if(c.y!==to.y){
+            // Both halves of the flight belong to the stairwell, even
+            // as the displayed deck changes at the midpoint.
+            speed*=Math.min(c.y,to.y)<DECKS[0].y?pace(-1,139):pace(1,c.x);
+          }else{
+            // Split at the next doorway without changing a queued order.
+            // A long frame can cross several differently fitted rooms.
+            let end=to.x;
+            for(const x of pace.cuts?.[c.deck]||[]){
+              if(c.x<x&&x<end||c.x>x&&x>end)end=x;
+            }
+            speed*=pace(c.deck,(c.x+end)/2);
+            if(end!==to.x)to={...to,x:end,z:c.z+(to.z-c.z)*(end-c.x)/(to.x-c.x)};
+          }
+        }
         const span = distance(c,to);
         if (span <= speed * left + 1e-8) {
           left -= span / speed;
           c.x = to.x; c.y = to.y; c.z = to.z; c.deck = to.deck;
-          c.path.shift();
-          facing(c);
+          if(to===c.path[0]){c.path.shift();facing(c);}
         } else {
           const fraction = speed * left / span;
           c.x += (to.x-c.x)*fraction;
@@ -355,7 +380,8 @@ function create(roster, clearance,{capstan=false}={}) {
       }
     }
   }
-  return {crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+  const sim={crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+  return sim;
 }
 const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

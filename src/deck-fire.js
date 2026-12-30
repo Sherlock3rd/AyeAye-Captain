@@ -3,7 +3,13 @@
 (function(root){
 'use strict';
 const limit=6,spreadAt=8,breachAt=12,acrossAt=16,burnSeconds=3.5;
-const steps=[spreadAt,breachAt,acrossAt];
+const rate=guard=>Number.isFinite(guard)?1-Math.min(1,Math.max(0,guard)):1;
+// Snap a fractional final tick to its event. This prevents both missed
+// thresholds and a second zero-length step at fast-forward speeds.
+function progress(before,dt,speed,at){
+ const value=before+dt*speed;
+ return before<at&&speed>0&&value>=at-1e-9?at:value;
+}
 const live=p=>p.cool==null;
 const side=p=>p.side??Math.sign(p.z);
 // The same fill profile drives the visible water surfaces. Ignore numerical
@@ -33,9 +39,10 @@ function douse(fires,flood){
  }
  return changed;
 }
-function advance(fires,dt,flood,spark,breach){
+function advance(fires,dt,flood,spark,breach,guards){
  douse(fires,flood);
  if(!(dt>0&&Number.isFinite(dt)))return;
+ const spreadRate=rate(guards?.fireGuard),burnRate=rate(guards?.burnGuard);
  // Step to the next event, not just the end of a fast-forward. A child
  // fire only ages for time after its actual ignition.
  while(dt>0){
@@ -43,21 +50,29 @@ function advance(fires,dt,flood,spark,breach){
   if(!active.length)break;
   let step=dt;
   for(const p of active)if(!p.contained){
-   const next=steps.find(age=>p.age<age);
-   if(next)step=Math.min(step,next-p.age);
+   // A pre-refit save only has age. In that version both clocks ran
+   // at full speed, so earned progress is exactly its elapsed age.
+   if(!Number.isFinite(p.spread)||p.spread<0)p.spread=p.age;
+   if(!Number.isFinite(p.burn)||p.burn<0)p.burn=p.age;
+   const next=p.spread<spreadAt?spreadAt:acrossAt;
+   if(spreadRate>0&&p.spread<next)step=Math.min(step,(next-p.spread)/spreadRate);
+   if(burnRate>0&&p.burn<breachAt)step=Math.min(step,(breachAt-p.burn)/burnRate);
   }
   for(const p of active){
-   const before=p.age;p.age+=step;
+   p.age+=step; // Crew exposure, smoke and the kitchen lesson use real time.
    if(p.contained)continue;
+   const {spread,burn}=p;
+   p.spread=progress(spread,step,spreadRate,spread<spreadAt?spreadAt:acrossAt);
+   p.burn=progress(burn,step,burnRate,breachAt);
    const s=side(p),k=p.deck,i=p.section;
    const across=()=>spark(s,k,i-1)||spark(s,k,i+1);
-   if(before<spreadAt&&p.age>=spreadAt){
+   if(spread<spreadAt&&p.spread>=spreadAt){
     // Spread through the hatch first. If the next deck is flooded or
     // already burning, try adjacent dry planks on the current deck.
     if(!spark(s,k===2?1:k+1,i))across();
    }
-   if(before<breachAt&&p.age>=breachAt)breach(s,k,i);
-   if(before<acrossAt&&p.age>=acrossAt)across();
+   if(burn<breachAt&&p.burn>=breachAt)breach(s,k,i);
+   if(spread<acrossAt&&p.spread>=acrossAt)across();
   }
   dt-=step;
  }

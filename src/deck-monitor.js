@@ -9,18 +9,10 @@ const navy='#081d2d', metal='#a56c39', gold='#efc77a', mint='#71d5b7';
 const waterEdges=[110,187,265,343,421,499].map(X);
 const deckY=k=>59+k*38;
 const taskInk={rescue:'#78ffc1',pump:'#57daff',patch:'#ffca61',fire:'#ff9550'};
-const rows=[
-  {deck:-1,top:0,bottom:32,rooms:[[77,144,'舵楼']]},
-  {deck:0,top:33,bottom:69,rooms:[[80,140,'船长室',110],[140,219,'后甲板',180],[219,382,'主甲板',320],[382,544,'前甲板',464]]},
-  {deck:1,top:70,bottom:107,rooms:[
-    [98,178,'海图室'],[178,215,'后梯间'],[215,381,'寝舱 · 20铺'],[381,424,'前梯间'],[424,511,'医务舱',461]
-  ]},
-  {deck:2,top:108,bottom:146,rooms:[
-    [135,300,'货舱',254],[300,381,'厨房'],[381,475,'弹药库',443]
-  ]}
-];
-const rooms=rows.flatMap(({deck,top,bottom,rooms})=>rooms.map(([a,b,name,center=(a+b)/2])=>
-  ({deck,top,bottom,a,b,left:X(a),right:X(b),cx:X(center),name})));
+const rooms=root.DeckRefit.rooms.map(({deck,a,b,key,name,center=(a+b)/2})=>{
+  const top=[0,33,70,108][deck+1],bottom=[32,69,107,146][deck+1];
+  return {deck,top,bottom,a,b,left:X(a),right:X(b),cx:X(center),name:key==='berths'?name+' · 20铺':name};
+});
 const between=(x,r)=>x>=r.a && x<r.b;
 
 function create(canvas,onSelect,onView) {
@@ -193,18 +185,38 @@ function create(canvas,onSelect,onView) {
   }
 
   function person(p,selected,t,task){
-    const {x,y,c}=p, captain=c.id===6, color=captain?'#ff8c31':c.color;
+    const {x,y,c}=p, captain=c.id===6, color=c.color;
     const box=(a,b,w,h,ink)=>rect(face,x+a,y+b,w,h,ink);
     const stride=c.moving?Math.round(Math.sin(t*12+c.id)):0;
-    box(-5,-13,10,12,navy);box(-6,-7,12,5,navy);
-    box(-4,-12,8,6,'#ffce91');box(c.dir<0?-3:1,-10,2,2,navy);
-    box(-4,-7,8,5,color);box(-5,-6,10,3,color);
-    box(-1,-7,2,3,'#fff3bb');
-    box(-4+stride,-2,3,2,'#e6cf9c');box(1-stride,-2,3,2,'#e6cf9c');
-    box(-5,-14,10,3,color);box(-3,-15,6,1,color);
-    if(captain){
-      box(-6,-14,12,3,'#fc8531');box(-4,-16,8,3,'#fc8531');
-      box(-1,-16,2,3,'#fff2a5');box(-6,-12,12,1,'#ffe086');
+    if(captain||c.id===7){
+      // The tiny watch display keeps the 16px footprint and selection
+      // bracket. Read by hat or silver hair even with the panel folded.
+      const hair=captain?'#32202a':'#aca39a',coat=captain?'#72412b':'#273349';
+      box(-5,-13,10,11,navy);box(-6,-7,12,5,navy);
+      box(-5,-12,10,6,hair);box(-4,-12,8,5,'#f4a66d');
+      box(c.dir<0?-3:1,-10,2,1,navy);
+      box(-5,-6,10,4,coat);box(-1,-6,2,3,'#ffeab7');
+      box(-4,-3,8,1,'#c83c28');box(1,-3,1,1,'#ffe086');
+      for(const s of [-1,1]){
+        box(s<0?-4+stride:1-stride,-2,3,2,'#9f6744');
+        box(s<0?-6:4,-6,2,3,captain?'#a02b2b':'#f8dfb0');
+      }
+      if(captain){
+        box(-6,-14,12,3,coat);box(-3,-16,7,3,coat);
+        box(4,-16,2,4,coat);box(-6,-12,7,1,'#d79155');
+        box(3,-14,2,2,'#ffcf63');box(-3,-8,6,1,hair);
+      }else{
+        box(-5,-14,10,2,hair);box(-3,-15,6,2,'#eee2c7');
+        box(-4,-9,8,2,'#e5d3b8');box(-3,-7,6,1,hair);
+        box(-2,-9,4,1,'#8a492e');box(3,-4,2,2,'#f1bc51');
+      }
+    }else{
+      box(-5,-13,10,12,navy);box(-6,-7,12,5,navy);
+      box(-4,-12,8,6,'#ffce91');box(c.dir<0?-3:1,-10,2,2,navy);
+      box(-4,-7,8,5,color);box(-5,-6,10,3,color);
+      box(-1,-7,2,3,'#fff3bb');
+      box(-4+stride,-2,3,2,'#e6cf9c');box(1-stride,-2,3,2,'#e6cf9c');
+      box(-5,-14,10,3,color);box(-3,-15,6,1,color);
     }
     if(task?.injured)injured(face,x,y-8);
     if(task?.working || (task?.injured && task.progress>0)){

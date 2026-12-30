@@ -354,7 +354,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       const skilled=c.role===preferred[j.kind];
       const seconds=j.kind==='rescue'?(skilled?4:6.5):Control.fireSeconds;
       if(j.kind==='patch'){
-        const done=control.patch(j.module,c,dt,pay,m=>damage.patch(m));
+        const done=control.patch(j.module,c,dt*(sim.roomWork?.('hold')??1),pay,m=>damage.patch(m));
         ui.progress=done??.99;
         if(done===null)ui.reason='修复材料不足';
       }else ui.progress=clamp(j.elapsed/seconds);
@@ -406,7 +406,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
           t.phase='treat';t.elapsed=0;
         }
       }else{
-        t.elapsed+=dt;
+        t.elapsed+=dt*(sim.roomWork?.('infirmary')??1);
         if(patient===dive.patient){
           if(!dive.dress(t,lead.name))continue;
           dive.clear();

@@ -73,7 +73,7 @@ function create(beam){
   // that compartment even when the next wave exposes the hole.
   function ingress(section,side,amount){
     if(state.sinking||water[section]==null||!(amount>0)||!Number.isFinite(amount))return 0;
-    const admitted=min(1-water[section],amount);
+    const admitted=min(1-water[section],amount*(1-(state.bayGuard?.[section]||0)));
     water[section]+=admitted;imbalance[section]+=admitted*side;
     state.total=water.reduce((v,n)=>v+n,0)/water.length;
     return admitted;
@@ -102,8 +102,14 @@ function create(beam){
     if(rate>0){
       const capacity=.19+.10*state.sink;
       const scale=1/sqrt(1+(rate/capacity)**2);
-      for(const m of inlets)m.flow*=scale;
       rate*=scale;
+      // The common multi-hole pressure limit comes first. Reinforcing
+      // one bay must not increase another bay's inflow at the same pose.
+      for(const m of inlets){
+        m.flow*=scale;
+        const guard=!m.rail&&state.bayGuard?.[m.section];
+        if(guard){rate-=m.flow*guard;m.flow*=1-guard;}
+      }
     }
     return rate;
   }

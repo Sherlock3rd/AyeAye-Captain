@@ -39,7 +39,8 @@ function create(sim,say=()=>{}){
     mate.moving=abs(gap)>.001;
     if(mate.moving){
       mate.dx=mate.dir=Math.sign(gap);
-      mate.x+=max(-dt*49,min(dt*49,gap));
+      const step=dt*49*(sim.roomPace?.(-1,mate.x)??1);
+      mate.x+=max(-step,min(step,gap));
     }else mate.dx=mate.dir=1;
     if(s.approaching&&distance()<.001&&!captain.moving&&mate.x<=103){
       s.approaching=false;s.engaged=true;s.owner=6;

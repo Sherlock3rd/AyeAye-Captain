@@ -5,7 +5,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
 const url=new URL(process.env.SHIPS_URL||require('url').pathToFileURL(path.resolve('decks.html')));
 const report={ships:[],errors:[],screens:[],online:url.protocol!=='file:'};
 const output='artifacts/v051-ships'+(report.online?'-online':'');
-url.searchParams.set('sandbox','1');
+url.searchParams.set('sandbox','1');url.searchParams.set('seed','327');
 let page;
 const snap=async name=>{await page.locator('#game-loading').waitFor({state:'hidden'});const f=output+'-'+name+'.png';await page.screenshot({path:f});report.screens.push(f)};
 const health=()=>page.evaluate(()=>{
@@ -24,7 +24,7 @@ async function start(){
  if(page)await page.close();
  page=await browser.newPage({viewport:{width:1440,height:900}});
  await page.addInitScript(require('./kraken-passage.cjs'));
- page.on('pageerror',e=>report.errors.push(e.message));page.setDefaultTimeout(30000);
+ page.on('pageerror',e=>report.errors.push(e.message));page.setDefaultTimeout(75000);
  await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
  await page.waitForFunction(()=>window.DeckDemo);
  await page.locator('#game-loading').waitFor({state:'hidden'});
@@ -36,23 +36,45 @@ try{
  for(const [width,height]of [[1440,900],[390,844],[320,740],[844,390]]){await page.setViewportSize({width,height});await page.locator('[data-ship="cutter2"]').click();await snap('management-'+width);assert.ok(await page.locator('#ship-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+2));await page.locator('#ship-buy').click();await page.locator('#ship-cancel').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),900);}
  await page.locator('#ship-close').click();
  for(const [id,count]of [['brig8',8],['cutter2',2]]){
-  await start();await page.setViewportSize({width:1440,height:900});await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="'+id+'"]').click();
+  await start();await page.setViewportSize({width:1440,height:900});
+  await page.locator('#shore-go-yard').click();await page.evaluate(()=>DeckDemo.advance(45));
+  await page.locator('#port-choice-service').click();await page.locator('[data-refit-key=mainDeck]').click();
+  await page.locator('#refit-upgrade').click();await page.locator('#port-close').click();
+  const deck=()=>page.evaluate(()=>[DeckDemo.ports.state.upgrades.mainDeck,DeckDemo.sim.roomPace?.(0,260)??1]);
+  assert.deepEqual(await deck(),[1,1.06]);await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="'+id+'"]').click();
   const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,wages:DeckDemo.ports.dailyWages(),stock:{...DeckDemo.life.stock}}));
   await page.locator('#ship-buy').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'nemesis');
   const paid=await page.evaluate(()=>DeckDemo.ports.state.gold);assert.equal(paid,before.gold-(id==='brig8'?600:300));
   assert.equal(await page.evaluate(id=>DeckDemo.ships.buy(id),id),false);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),paid);
   assert.equal(await page.locator('[data-embark]:checked').count(),count);await page.locator('#ship-equip').click();await page.locator('#ship-cancel').click();assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);
   await page.locator('#ship-equip').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),id);assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),count);assert.equal(await page.evaluate(()=>DeckDemo.ports.dailyWages()),before.wages);assert.deepEqual(await page.evaluate(()=>DeckDemo.life.stock),before.stock);
+  assert.deepEqual(await deck(),[0,1]);
   await snap(id+'-equipped');await page.locator('#ship-close').click();await page.evaluate(()=>DeckDemo.advance(25));await page.locator('#shore-recall').click();
   const departure=await page.evaluate(()=>{const d=DeckDemo;for(let i=0;i<30&&d.ports.state.phase!=='awaiting';i++)d.advance(10);return {phase:d.ports.state.phase,crew:d.sim.crew.filter(c=>!c.ashore).length,anchor:d.sailing.anchored,scale:d.world.root.scale.toArray()};});assert.equal(departure.phase,'awaiting',id+JSON.stringify(departure));assert.equal(departure.anchor,false);assert.equal(departure.crew,count);
   assert.ok(await page.locator('#shore-ship-overview').isHidden());assert.equal(await page.evaluate(()=>DeckDemo.ships.equip('nemesis',DeckDemo.ships.suggest('nemesis'))),false);
   const voyage=await page.evaluate(()=>{
     const d=DeckDemo,legs=[];
-    for(const i of [1,2,3,4]){
-      const dest=DeckPassage.stages[i][0];
-      if(!d.journal.select(dest))throw Error('route denied '+i);
-      // Check before the 5.6 second warning and rise can pass unnoticed.
-      for(let k=0;k<120&&d.journal.state.target&&!d.navigation.contacts;k++){d.advance(5);window.finishSeaEncounter();}
+    // Iron Bay is now the first waypoint. Sail out through the first open
+    // sea to the first dangerous waters and retrace that trail to the yard.
+    const route=['b','bell','palms','confluence','whitesail','dawntide','channel','tails','firs'];
+    for(const i of [...route,...route.slice(0,-1).reverse()]){
+      const dest=DeckPassage.nodes.find(p=>(p.feature||p.id)===i);
+      const r=d.journal.passage;
+      if(!d.journal.select(dest))throw Error('route denied '+i+' '+[r.restriction(dest),d.ports.state.phase,r.current().id,d.ports.state.message].join(' '));
+      // Offer one Kraken encounter to both vessels, keeping independent
+      // patrols out of this embarkation and return trip.
+      Object.assign(r.state.leg,{spawned:r.active().enemies,giant:false,kraken:i==='firs'});
+      d.voyage.skeletonWait=60000;
+      for(let k=0;k<400&&d.journal.state.target&&!d.navigation.contacts&&!d.flood.sinking;k++){d.advance(5);window.finishSeaEncounter();}
+      d.advance(12);
+      if(i==='b'&&!legs.length){
+       // Record the intermediate port before ordering the next leg.
+       if(!d.ports.dock())throw Error('cannot dock at Iron Bay '+d.ports.state.message);
+       for(let n=0;n<45&&!d.ports.state.docked;n++)d.advance(10);
+       d.advance(25);
+       if(d.ports.state.docked!=='b'||!d.shore.recall())throw Error('cannot depart Iron Bay');
+       d.advance(115);
+      }
       const s=d.sailing;
       legs.push({id:dest.id,...DeckWorld.project(s),heading:s.heading,speed:s.speed,distance:DeckWorld.dist(s,dest),contacts:d.navigation.contacts});
       if(d.journal.state.target||d.navigation.contacts)throw Error('navigation '+i+' '+JSON.stringify({
@@ -72,8 +94,8 @@ try{
    assert.equal(await page.evaluate(()=>DeckDemo.ports.repairCost()),0);
    await page.locator('#port-close').click();
   }
-  const ready=await health();assert.equal(ready.check,'',JSON.stringify(ready));
-  await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="nemesis"]').click();assert.equal(await page.locator('[data-embark]:checked').count(),16);await page.locator('#ship-equip').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);report.ships.push({id,count,departure,voyage,arrival,restored:16});
+  const ready=await health();assert.equal(ready.check,'',JSON.stringify(ready));assert.deepEqual(await deck(),[0,1]);
+  await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="nemesis"]').click();assert.equal(await page.locator('[data-embark]:checked').count(),16);await page.locator('#ship-equip').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);assert.deepEqual(await deck(),[1,1.06]);report.ships.push({id,count,departure,voyage,arrival,restored:16});
  }
  assert.deepEqual(report.errors,[]);report.ok=true;
 }catch(e){report.state=await health();report.failure=e.stack;await snap('failure');throw e;}finally{fs.writeFileSync(output+'.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});

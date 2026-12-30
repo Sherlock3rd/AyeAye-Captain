@@ -24,6 +24,8 @@ assert.equal(report.personnel.phase,'awaiting');assert.ok(report.personnel.passe
 report.encounter=await p.evaluate(()=>{
  const d=DeckDemo,m=d.ports.state.mission,r=d.journal.passage;
  if(!d.journal.select(DeckPassage.siteById('ruin-0')))throw Error(d.ports.state.message);
+ // Keep the contract patrol active without a second, random boss encounter.
+ r.state.leg.giant=false;d.voyage.skeletonWait=600;
  for(let t=0;t<110&&!d.fleet.some(f=>f.active);t++)d.advance(5);
  const patrol=d.voyage.ships.find(s=>m.shipIds.includes(s.id));
  return {spawned:m.spawned,fleet:d.fleet.filter(f=>f.active).map(f=>({id:f.worldId,name:f.foe.name,range:f.range})),
@@ -36,12 +38,14 @@ assert.equal(report.encounter.fleet[0].id,report.encounter.patrol.id);
 assert.ok(report.encounter.survey&&report.encounter.patrol.warned);
 await p.screenshot({path:'artifacts/harbor-ambush.png'});
 // Sample a storm on a later passage instead of a fixed old map coordinate.
-url.searchParams.set('origin','island-0');url.searchParams.set('leg','island-0>island-10');
+// On the expanded chart the approach to 风笛岛 from 小锚岛 crosses
+// the northern storm and ends at an ironwood anchorage.
+url.searchParams.set('origin','island-12');url.searchParams.set('leg','island-12>island-15');
 url.searchParams.set('scene','route');await load();
 report.weather=await p.evaluate(()=>{
  const d=DeckDemo,r=d.journal.passage,e=r.active();
- r.state.leg.kraken=false;r.state.leg.spawned=e.enemies;
+ r.state.leg.kraken=r.state.leg.giant=false;r.state.leg.spawned=e.enemies;d.voyage.skeletonWait=600;
  Object.assign(d.sailing,DeckPassage.point(e.from,e.to,.5));d.advance(8);
- return {rough:d.sailing.roughness,rain:d.sailing.rain,wind:d.wind.knots,cross:d.sailing.cross};
-});assert.ok(report.weather.rough>.7);assert.ok(report.weather.wind>19);assert.deepEqual(errors,[]);report.ok=true;
+ return {region:d.sailing.environment.region.id,rough:d.sailing.roughness,rain:d.sailing.rain,wind:d.wind.knots,cross:d.sailing.cross};
+});assert.equal(report.weather.region,'storm');assert.ok(report.weather.rough>.7);assert.ok(report.weather.wind>19);assert.deepEqual(errors,[]);report.ok=true;
 }finally{fs.writeFileSync('artifacts/harbors-gameplay.json',JSON.stringify({...report,errors},null,2));await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

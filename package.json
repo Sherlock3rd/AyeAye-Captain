@@ -53,6 +53,7 @@
     "test:social": "node --test tests/deck-social.test.cjs && node tests/social-browser.cjs",
     "test:near-play": "node --test tests/deck-capstan.test.cjs && node tests/near-play-browser.cjs",
     "build:harbors": "node build-harbors.cjs",
+    "test:refit": "node --test tests/deck-refit*.test.cjs && node tests/refit-browser.cjs && node tests/refit-fire-browser.cjs && node tests/refit-supplies-browser.cjs",
     "test:ports": "node --test tests/deck-ports.test.cjs tests/deck-shore.test.cjs && node tests/shore-browser.cjs && node tests/harbors-gameplay.cjs",
     "test:personnel": "node --test tests/deck-ports.test.cjs tests/deck-shore.test.cjs && node tests/personnel-browser.cjs",
     "test:harbor-flow": "node tests/seamless-harbor-browser.cjs && node tests/harbor-voyage-browser.cjs",

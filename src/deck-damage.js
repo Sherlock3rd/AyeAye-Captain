@@ -196,8 +196,19 @@ function rebuild(T,source,k,parts){
 function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   const T=root.THREE,state={fires:0,breaches:0,cracks:0,patched:0,repairCost:0,danger:0,speedFactor:1};
   const patches=new Map(),fires=[],chips=[],shots=[],blasts=[];
-  let elapsed=0,seed=957,serial=0;
-  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  let elapsed=0,seed=957,serial=0,guardSeed=null;
+  const advance=n=>(Math.imul(1664525,n)+1013904223)>>>0;
+  const rand=()=>((seed=advance(seed))/4294967296);
+  // Plank resistance has its own replayable stream. A ship with no
+  // reinforcement never takes an extra draw for either aiming or debris.
+  function guardState(){
+    if(guardSeed===null){
+      const replay=typeof URLSearchParams==='function'&&new URLSearchParams(root.location?.search).get('seed');
+      guardSeed=/^\d{1,10}$/.test(replay)?advance(Number(replay)):Math.floor(Math.random()*4294967296);
+    }
+    return guardSeed;
+  }
+  const guardRoll=()=>((guardSeed=advance(guardState()))/4294967296);
   const open=p=>p.grade===2&&!p.patched;
   const lit=f=>f.cool===null;
   Object.defineProperties(state,{
@@ -315,7 +326,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   function kindle(x,z,deck,section,contained=false){
     if(!Fire.canLight(fires,flood,Math.sign(z),deck,section))return false;
     if(fires.length>=Fire.limit*2)fires.splice(fires.findIndex(f=>!lit(f)),1);
-    fires.push({id:'fire-'+(++serial),x,z,deck,section,age:0,cool:null,contained});
+    fires.push({id:'fire-'+(++serial),x,z,deck,section,age:0,spread:0,burn:0,cool:null,contained});
     stats();
     return true;
   }
@@ -364,7 +375,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
       // A burn removes planks without simulating a cannon blast.
       Object.assign(m,{grade:2,patched:false,burned:true,flow:0});
       refresh(m);
-    });
+    },state);
     stats();paintFire();
   }
 
@@ -497,7 +508,11 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   function hit(side=1,module,grade=2){
     const p=resolve(side,module);
     if(!p)return;
-    const was=p.grade, next=min(2,(p.patched?0:was)+(grade===1?1:2));
+    // Sound boards, including patches, can resist one heavy impact.
+    // Cracked planks, fire and light hits do not draw resistance rolls.
+    const was=p.grade,base=p.patched?0:was;
+    const resisted=grade!==1&&!base&&state.hullGuard>0&&guardRoll()<state.hullGuard;
+    const next=min(2,base+(grade===1||resisted?1:2));
     const shotIndex=shots.findIndex(s=>s.p===p);
     if(shotIndex>=0)shots.splice(shotIndex,1);
     if(next>was||p.patched){
@@ -536,8 +551,19 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   for(const p of modules)if(p.grade)refresh(p);
   stats();
   return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,
-    snapshot:()=>({fires:fires.map(f=>({...f})),elapsed,seed,serial}),
-    restoreSnapshot(saved){fires.splice(0,fires.length,...saved.fires.map(f=>({...f})));({elapsed,seed,serial}=saved);Fire.douse(fires,flood);for(const p of modules)if(p.grade)refresh(p);stats();paintFire();}
+    snapshot(){
+      const saved={fires:fires.map(f=>({...f})),elapsed,seed,serial};
+      if(state.hullGuard>0||guardSeed!==null)saved.guardSeed=guardState();
+      return saved;
+    },
+    restoreSnapshot(saved){
+      fires.splice(0,fires.length,...saved.fires.map(f=>({...f})));
+      ({elapsed,seed,serial}=saved);
+      guardSeed=Number.isInteger(saved.guardSeed)&&saved.guardSeed>=0&&saved.guardSeed<=0xffffffff?saved.guardSeed:null;
+      Fire.douse(fires,flood);
+      for(const p of modules)if(p.grade)refresh(p);
+      stats();paintFire();
+    }
   };
 }
 root.DeckDamage={create,repairCourses};

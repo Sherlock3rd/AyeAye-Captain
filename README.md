@@ -1,5 +1,9 @@
 # Aye Aye Captain / 是的，船长 · v0.52
 
+[换船演练](decks.html?sandbox=1&scene=refit&place=fleet&seed=327) · [船厂改造演练](decks.html?sandbox=1&scene=refit&seed=327) · [试升船体火抗](decks.html?sandbox=1&scene=refit&seed=327&place=fire) · [船只改造与远航工料](docs/shipyard-refit.md)
+
+在两港的修船工坊点选剖面图，分别强化舱室、五段水密舱和整船。前三级只收金币，四至六级追加后期外岛工料。演练带有样例金币和材料，独立于正式存档。
+
 [开始试玩](https://sherlock3rd.github.io/AyeAye-Captain/) · [海怪练习](https://sherlock3rd.github.io/AyeAye-Captain/?sandbox=1&kraken=6) · [首航图册](https://sherlock3rd.github.io/AyeAye-Captain/fte.html#gallery) · [首航引导](docs/fte-design-v052.md) · [本版改动](docs/v0.52-changes.md) · [直接进入晨潮港](https://sherlock3rd.github.io/AyeAye-Captain/?sandbox=1) · [双港与群岛实景](https://sherlock3rd.github.io/AyeAye-Captain/manual.html#part-2)
 
 ## 丧钟海域与骷髅船突袭
@@ -360,7 +364,7 @@
 
 ## v0.37 · 船只检查与出航编制
 
-停靠后打开“船只检查”：查看当前船只立绘、名称、船体结构和人数，购买八人双桅船（600金币）或双人小船（300金币），预览并确认换船。8人船需要8人，双人小船由船长与舵手即可运行；未编入人员留港待命，保留契约和工资，可免费编回。换船前需修复完好，金币、物资、委托和改造随队转移；刷新仍重开。船员默认按职级排序：船长第一，大副·舵手第二。
+停靠后打开“船只检查”：查看当前船只立绘、名称、船体结构和人数，购买八人双桅船（600金币）或双人小船（300金币），预览并确认换船。8人船需要8人，双人小船由船长与舵手即可运行；未编入人员留港待命，保留契约和工资，可免费编回。换船前需修复完好。金币、物资、工料与委托随队转移。每艘船独立保存改造等级，新船从零级开始。换回时恢复原船的强化效果，离港时自动存档。船员默认按职级排序：船长第一，大副·舵手第二。
 
 ## v0.36 · 近距离自动停靠
 船只驶入泊位500世界单位内的安全水面才显示停靠按钮，驶离后隐藏。点击后引航员接管，收帆、正向靠泊、抛锚依次执行，锚落定后开放下船。进港导航在近距离提前收帆等候操作；自动靠泊期间不能重新选航向、升帆或接管舵轮。

@@ -239,6 +239,29 @@ function mount({clear}){
 function start(d,battle,voyage,damage,fleet){
  // A direct local preview uses the normal merchant, chest and contract
  // controls with one short trip's supplies missing. Never read a save here.
+ // Only the sandbox uses these example levels and supplies. Walk to the
+ // actual shipwright and open the same service a normal visit would use.
+ if(scenario==='refit'){
+  const scale=d.life.scale,ps=d.ports.state;
+  d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);
+  if(query.get('place')!=='early'){
+   ps.gold=12000;
+   Object.assign(ps.upgrades,{hull:3,fire:3,masts:1,sails:2,galley:1,bay0:1});
+   for(const m of DeckRefitSupplies.list)ps.materials[m.id]=m.qty;
+   ps.materials.steel=9; // A full set for both the hull and fire protection.
+   d.ports.applyRefit();
+  }
+  if(query.get('place')==='fleet'){
+   // A comparison in this isolated rehearsal only. Normal purchases start at zero.
+   d.ships.buy('brig8');d.ships.buy('cutter2');
+   Object.assign(ps.upgradesByShip.brig8,{sails:1,fire:1});
+   d.life.scale=scale;d.shipView.open();return;
+  }
+  d.shore.go('yard');d.advance(38);d.life.scale=scale;
+  $('port-choice-service').click();
+  if(query.get('place')==='fire')$('port-content').querySelector('[data-refit-key=fire]')?.click();
+  return;
+ }
  if(scenario==='trade'){
   const place=query.get('place'),scale=d.life.scale;
   d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);

@@ -30,10 +30,15 @@ fs.mkdirSync(artifacts,{recursive:true});
       return images.length>=7&&images.every(i=>i.complete&&i.naturalWidth>1000);
     }));
     const pictures=await sel('figure img').count();assert.ok(pictures>=13);
-    for(const text of ['双港实景','外岛总览','船体与破浪']){
+    for(const text of ['双港实景','船厂改造','外岛总览','船体与破浪']){
       const target=await sel('nav a').filter({hasText:text}).getAttribute('href');
       assert.ok(await sel(target).count(),text);
     }
+    const yard=await sel('nav a').filter({hasText:'船厂改造'}).getAttribute('href');
+    assert.match(await sel(yard).innerText(),/船厂改造/);
+    assert.match(await sel(yard+' + p').innerText(),/检查船只与改造/);
+    assert.match(await sel(yard+' + p + figure img').getAttribute('alt'),/船板硬度/);
+    assert.deepEqual(await sel(yard+' ~ .scroll').first().locator('tr td:first-child').allTextContents(),['铁木','锻钢件','风纹帆布']);
     assert.equal(await sel('nav a').first().evaluate(el=>el.href),game);
     assert.ok(await tab.evaluate(()=>Array.from(document.querySelectorAll('nav a[href^="#"]')).every(n=>!!document.querySelector(n.hash))));
     for(const c of crew){
@@ -49,9 +54,10 @@ fs.mkdirSync(artifacts,{recursive:true});
     const report=await sel('#results').innerText();
     assert.ok(report.includes('望见黑塔岛')&&tower.every(q=>report.includes(q)));
     await sel('#topic').selectOption('refit');
-    await sel('#find').fill('木刺');
+    await sel('#find').fill('楔子');
     assert.equal(await sel('#results article').count(),1);
     assert.ok((await sel('#results').innerText()).includes('抢修桅舵'));
+    assert.ok((await sel('#results').innerText()).includes('阿砾，楔子削好了！'));
     await sel('#find').fill('绝无此台词000');
     assert.equal(await sel('#total').innerText(),'没有匹配的台词');
     await sel('#find').fill('');await sel('#topic').selectOption('');

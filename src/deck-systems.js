@@ -22,9 +22,10 @@ function create(brig=false,speak=()=>{},pay=()=>true){
     for(const p of list)Object.assign(p,{hp:100,work:0,progress:0,delay:0,paid:false});
   }
   reset();
-  function damage(id,amount){
+  function damage(id,amount,forced=false){
     const p=parts[id];
     if(!p||!(amount>0&&Number.isFinite(amount)))return false;
+    if(!forced&&id!=='rudder'&&ship.mastGuard>0)amount*=1-ship.mastGuard;
     p.hp=Math.max(0,p.hp-amount);
     p.delay=8;p.work=p.progress=0;p.paid=false;
     speak(7,id==='rudder'?'helmHit':'mastHit');
@@ -56,9 +57,10 @@ function create(brig=false,speak=()=>{},pay=()=>true){
     const job=jobs().find(j=>!j.part.delay);
     if(job)work(job.id,dt*.65);
   }
-  return {parts,damage,work,reset,jobs,repairBrig,get repaired(){return repaired},
+  const ship={parts,damage,work,reset,jobs,repairBrig,get repaired(){return repaired},
     get drive(){return list.reduce((v,p)=>v+p.weight*p.hp,0)/100},
     get steer(){return parts.rudder.hp/100}};
+  return ship;
 }
 const api={create,info};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckSystems=api;

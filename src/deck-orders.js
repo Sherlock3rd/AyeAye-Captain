@@ -403,7 +403,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     if(at&&!g.ammo){
       const seconds={solid:2.3,chain:2.8,fireball:3.1}[state.ammo];
-      job.progress=Math.min(1,job.progress+dt*(root.DeckRoster?.factor(c,1)||(c.role==='guard'?1.25:1))/seconds);
+      job.progress=Math.min(1,job.progress+dt*(root.DeckRoster?.factor(c,1)||(c.role==='guard'?1.25:1))*(sim.roomWork?.('magazine')??1)/seconds);
       if(job.progress===1){
         g.ammo=state.ammo;
         if(!formation.loaded){formation.loaded=true;onSpeak(i,'loaded')}

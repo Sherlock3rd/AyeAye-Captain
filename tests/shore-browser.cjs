@@ -29,7 +29,7 @@ try{
  assert.equal(await page.locator('[data-branch="a>island-4"]').count(),0);
  assert.match(await page.locator('#survey-feedback').innerText(),/已接.*铁湾港.*绿脊岛.*1 份/);
  await press('[data-accept-site=wreck-0]');await press('#survey-close');await press('#port-choice-leave');
- await go('yard');await page.locator('#upgrade-pumps').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.upgrades.pumps),1);await close();report.checks.push('地点委托与船厂改造');
+ await go('yard');await press('[data-refit-key=pumps]');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.upgrades.pumps),0);await press('#refit-upgrade');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.upgrades.pumps),1);await close();report.checks.push('地点委托与船厂改造');
  for(const size of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){await page.setViewportSize(size);await page.evaluate(()=>DeckDemo.advance(.1));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.ok(await page.locator('#shore-go-market').isVisible());await page.screenshot({path:'artifacts/v025-shore-'+size.width+'.png'});}
  await page.setViewportSize({width:1440,height:900});await page.locator('#shore-recall').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.docked),'a');await tick(95);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.docked),null);assert.ok(await page.evaluate(()=>DeckDemo.sim.crew.every(c=>!c.portAway)));assert.ok(await page.locator('#bottom-nav').isVisible());report.checks.push('三种窄屏无溢出，鸣钟召回全员后起航并恢复航海 UI');
  await press('#journal-open');await press('#journal-tab-mission');
@@ -52,6 +52,10 @@ try{
  });
  await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
  await page.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
- assert.equal(await page.evaluate(()=>DeckDemo.ports.state.docked),'b');await go('market');await close();await page.screenshot({path:'artifacts/v025-ironbay.png'});report.checks.push('第二港靠泊与地点交互');assert.deepEqual(errors,[]);report.ok=true;
+ assert.equal(await page.evaluate(()=>DeckDemo.ports.state.docked),'b');await go('market');await close();
+ await go('yard');await press('[data-refit-key=pumps]');
+ assert.equal(await page.evaluate(()=>DeckDemo.ports.state.upgrades.pumps),1);
+ assert.match(await page.locator('#refit-detail').innerText(),/20%.*40%/s);await close();
+ await page.screenshot({path:'artifacts/v025-ironbay.png'});report.checks.push('第二港靠泊与地点交互');assert.deepEqual(errors,[]);report.ok=true;
 }catch(e){await page.screenshot({path:'artifacts/v053-port-access-error.png'}).catch(()=>{});throw e;}
 finally{report.errors=errors;fs.writeFileSync('artifacts/v025-browser.json',JSON.stringify(report,null,2));await browser.close();}console.log(JSON.stringify(report));})().catch(e=>{console.error(e);process.exitCode=1});

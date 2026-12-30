@@ -25,7 +25,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     const id=b.dataset.break,part=systems.parts[id];
     b.onclick=()=>{
       if(d.result||duel.locked())return;
-      systems.damage(id,100);
+      systems.damage(id,100,true);
       flash(part.name+'损毁 · '+(rescue.state.enabled?'船员准备抢修':'自主救援已关闭'));
     };
     const entry=icons[id]=document.createElement('button');
@@ -45,7 +45,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       const i=rescue.state.tasks.findIndex(t=>t.kind==='refit'&&t.targetId===p.id);
       const t=rescue.state.tasks[i];
       const note=i<0?(rescue.state.enabled?'待修':'抢修暂停'):crew[i].name+' '+(t.working?percent(p.progress):'赶来中');
-      const msg=p.name+' '+(p.hp?p.hp+'%':'损毁')+' · '+note;
+      const msg=p.name+' '+(p.hp?ceil(p.hp)+'%':'损毁')+' · '+note;
       if(b.textContent!==msg)b.textContent=msg;
       b.style.setProperty('--fixed',percent(p.progress));
     }

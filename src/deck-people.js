@@ -2,6 +2,7 @@
    renderer can pivot complete sleeves at 10 and trousers at 6. */
 window.crewModel = function crewModel(id, add) {
   'use strict';
+  if(DeckOfficers.owns(id))return DeckOfficers.blocks(id,add);
   const ink = '#19172b', boot = '#352337', leather = '#693625';
   const brass = '#ffbe39', sun = '#ffe587', linen = '#fff4d5', red = '#df3532';
   // Coat, shade, trim, hair, hair highlights, face, skin shadow.
@@ -36,7 +37,7 @@ window.crewModel = function crewModel(id, add) {
     add(leg,hip,.5,0,2.6,4.2,.7,ink);
     add(leg,hip,.5,.7,2.5,4.05,1.3,boot);
     add(leg,hip,0,2,2.45,3,.65,leather);
-    add(leg,hip,0,2.65,2.2,2.7,3.35,id===6||id===7?'#4c392c':'#253253');
+    add(leg,hip,0,2.65,2.2,2.7,3.35,'#253253');
     add(arm,x,0,5.1,2,2.35,1.8,skin);
     add(arm,x,0,6.9,2.3,3,.9,cuffs);
     add(arm,x,0,7.8,2.35,3.25,2.7,coat);
@@ -143,39 +144,6 @@ window.crewModel = function crewModel(id, add) {
     box(0,3.1,11.1,4.4,1.1,.85,lock);
     box(4.7,1,12.4,.6,1.5,1.5,brass);
     for (let i=0;i<4;i++) box(i*1.4-2,2.8,6.9+i*.8,1.6,.8,1.2,leather);
-  } else if (id===7) {
-    // Gibbs reference: bare grey hair, sideburns, navy waistcoat, ivory sleeves.
-    for(const side of [-1,1]){
-      box(side*2.3,2.55,6.6,2.3,.7,3.6,dark);
-      box(side*3.6,2.5,11.6,1.8,2.3,4.2,hair);
-      box(side*1.6,3.75,11.5,2.7,1,1.4,hair);
-    }
-    box(0,3.3,10.6,4,1.1,1.5,lock);
-    box(0,0,5.4,7.6,4.9,1.4,'#766044');
-    box(0,-1,19.1,7,6,1.6,hair);
-  } else if (id===6) {
-    // Jack reference: brown tricorn, red bandanna, beaded locks and twin beard.
-    box(0,-2.8,3,8.7,1.5,7,coat);
-    for(const side of [-1,1]){
-      box(side*3.5,1.4,3.2,1.5,3,5.7,coat);
-      box(side*3.8,-1.8,8.8,1.5,2,8.5,hair);
-      box(side*4.1,3.5,9.3,1.1,1.2,7.3,hair);
-      box(side*4.1,3.5,10,1.3,1.4,.8,brass);
-      box(side*4.1,3.5,13,1.3,1.4,.7,'#9e3430');
-      box(side*1.4,3.8,9.6,.8,1,2.2,hair);
-      box(side*1.4,3.8,9.5,1,1,.5,brass);
-      box(side*1.5,3.8,12.3,2.6,.5,.7,hair);
-    }
-    box(0,0,17.1,8.8,7.9,1.3,'#9e3430');
-    box(0,0,18.5,12.5,9.7,.9,dark);
-    box(0,-.6,19.3,8.3,7,2.3,coat);
-    box(0,3.7,19,7.2,1.2,2.6,coat);
-    for(const side of [-1,1]){box(side*5,-.5,19.2,2,6,1.7,coat);box(side*5.8,-1,20.7,1.8,3.8,1.1,coat);}
-    box(0,-4,19.4,4,2,2.2,coat);box(0,-4.7,21.2,2.2,1.5,1.1,coat);
-    box(0,0,5.9,7.6,4.8,1.2,'#9e3430');
-    box(2,2.8,3.7,1.6,.7,3,'#9e3430');
-    for(let i=0;i<5;i++)box(-2+i,2.8,6.7+i*.65,1.4,.6,1.1,leather);
-    box(-2.5,3,5.5,1.7,.7,1.7,brass);
   } else {
     box(0,-3.45,9,5.5,2.3,5,hair);
     box(0,-.45,18,10.6,9.45,1.3,dark);
@@ -195,6 +163,10 @@ window.crewModel = function crewModel(id, add) {
 // One articulated person factory for player, shore and enemy decks.
 window.DeckPerson=function(parent,id,model=crewModel){
   const root=StackShip.group(parent),parts={},vox={};
+  if(model===crewModel&&DeckOfficers.owns(id)){
+    const rig=DeckOfficers.rig(root,id);
+    return {root,...rig,shadow:DeckPersonShadow.create(root,rig.parts)};
+  }
   model(id,(part,...args)=>(vox[part]??=[]).push(args));
   for(const [key,cubes]of Object.entries(vox)){
     const pivot=key.startsWith('arm')?10:key.startsWith('leg')?6:0,g=parts[key]=StackShip.group(root);

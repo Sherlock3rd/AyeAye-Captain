@@ -83,7 +83,7 @@ window.DamageControl=function({damage,flooding,rescue,crew,nearSide,align,flash,
       const patient=heavy&&(shot.salvo?m.section===1:m.band===2||count%2===0)?rescue.impact(m):null;
       const fire=(shot.fire||heavy&&count%3===0&&m.band!==2)&&damage.ignite(m);
       if(!shot.salvo){
-        const status=g===1?'擦伤':m.depth>0?'击穿进水':'击穿';
+        const status=m.grade===1?(g===1?'擦伤':'加固船板挡下重击 · 出现裂纹'):m.depth>0?'击穿进水':'击穿';
         flash(name(m.side)+parts[m.section]+' · '+status+(fire?'起火':'')+
           (patient==null?'':' · '+crew[patient].name+'受伤'));
       }

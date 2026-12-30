@@ -1,6 +1,7 @@
 /* Harbor economy and contracts operate on existing simulation systems. */
 (function(root){
 'use strict';
+const Refit=root.DeckRefit||(typeof require==='function'&&require('./deck-refit.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('./deck-expeditions.js'));
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
@@ -23,7 +24,8 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  const Motion=root.DeckMotion||(typeof require==='function'&&require('./deck-motion.js'));
  let api;
  const service=key=>!api?.locationGate||api.locationGate(key);
- const state={docked:'a',phase:'moored',berth:null,gold:900,missions:[],completed:[],serial:0,upgrades:{sails:0,pumps:0},markets:{},message:'已系泊晨潮港，欢迎上岸整备。'};
+ const state={docked:'a',phase:'moored',berth:null,gold:900,missions:[],completed:[],serial:0,markets:{},message:'已系泊晨潮港，欢迎上岸整备。'};
+ Refit.normalize(state);
  // Legacy single-contract access remains a view of the first contract.
  Object.defineProperty(state,'mission',{get:()=>state.missions[0]||null,set:value=>{state.missions=value?[value]:[];},configurable:true});
  const salvageDue=()=>journal.passage?.firstSalvage()==='pending';
@@ -149,7 +151,6 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   journal.passage?.update(dt);
   commerce.refreshMarkets();
   accrueWages();
-  motion.state.speedBonus=state.upgrades.sails*.06;flood.pumpBonus=state.upgrades.pumps*.2;
   if(state.docked){const p=port();Object.assign(motion.state,{north:p.north+(p.id==='a'?(state.fleetOffset||0):0),east:p.east,speed:0,sail:0,targetSail:0,anchored:true});}
   for(const m of state.missions)updateMission(m);syncHunt();
   api.expeditions?.tick();
@@ -197,7 +198,14 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function recruitBatch(ids){const reason=batchCheck(ids);if(reason)return bad(reason);if(motion.state.fteActive&&motion.state.fteStage!=='recruit')return bad('请先完成当前教学。');for(const id of ids)personnel(id,true);return log('已批量招募 '+ids.length+' 人，支出 '+ids.length*120+' 金币。');}
  function repairCost(){return Math.ceil(damage.state.repairCost+Object.values(systems.parts).reduce((a,p)=>a+(100-p.hp)*.5,0)+(flood.total||0)*200);}
  function repair(){if(!service('yard'))return bad('请船长前往修船工坊。');const cost=repairCost();if(!safe()||!cost||state.gold<cost)return bad(cost?'维修资金不足或当前不在安全港。':'船体及设备完好，无需维修。');state.gold-=cost;damage.repair();systems.reset();flooding.reset();return log('船厂修复船壳、桅杆、船舵并排空积水，花费 '+cost+' 金币。');}
- function upgrade(key){if(!service('yard'))return bad('请船长前往修船工坊。');if(!safe()||!Object.hasOwn(state.upgrades,key))return false;const level=state.upgrades[key],cost=180*(level+1);if(level>=3||state.gold<cost)return bad('已达改造上限或资金不足。');state.gold-=cost;state.upgrades[key]++;update();return log((key==='sails'?'帆装':'排水泵')+'改造达到 '+(level+1)+' 级。');}
+ function yardAccess(){
+  if(motion.state.fteActive)return '首航教学结束后开放改造。';
+  if(!port()||!safe()||state.phase!=='moored')return '请先在港口安全系泊。';
+  if(!service('yard'))return '请船长前往修船工坊。';
+  return '';
+ }
+ const yard=Refit.create({state,motion,sim,damage,systems,flood,access:yardAccess,log,bad});
+ yard.applyRefit();
  const wages=state.wages={lastDay:life.state.day,owed:{},ledger:[],paid:0};
  function wage(c){return c.id===6?0:(c.id===7?7:({cook:6,medic:8,carpenter:7,lookout:6}[Roster.profession(c)]||4));}
  function dailyWages(){return sim.crew.filter(c=>!c.ashore||c.shipReserve).reduce((n,c)=>n+wage(c),0);}
@@ -221,7 +229,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   });
  }
  const diveGear=DiveGear.create({state,access,log,bad});
- api={diveGear,diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
+ api={diveGear,diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,...yard,offers};
  if(journal.state?.harborMode){
   journal.passage=Passage.create({motion,ports:api,life,journal,voyage,orders,random,notify});
   api.expeditions=Expeditions.create({ports:api,passage:journal.passage,life,motion,journal,notify,

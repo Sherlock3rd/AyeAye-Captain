@@ -6067,6 +6067,361 @@ body.captain-hud dialog#stall-book:is([data-kind=confirm],[data-kind=queue]){wid
  #trade-desk #trade-dock .trade-actions button{font-size:15px;letter-spacing:0}
  #trade-desk #trade-dock #cart-confirm[data-rep]::after{margin-left:7px;padding-left:7px}
 }
+
+/* The yard lives inside the regular port dialog. No global HUD overrides. */
+body.captain-hud dialog#port-panel[data-refit][open]{
+ --yard-cell:46px;
+ --yard-type:14px;
+ --yard-gap:14px;
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;
+ align-items:center;align-content:start;gap:var(--yard-gap);
+ width:min(1080px,96vw)!important;max-height:calc(100dvh - 20px);height:fit-content;
+ padding:18px!important;scrollbar-gutter:auto;overflow:auto;overscroll-behavior:contain;
+ font-size:var(--yard-type);font-variant-numeric:tabular-nums;
+}
+#port-panel[data-refit] .management-header{display:contents}
+#port-panel[data-refit] .management-header small{display:none}
+#port-panel[data-refit] .management-header>div{display:flex;align-items:center;gap:15px;grid-area:1/1}
+#port-panel[data-refit] #port-title{margin:0;font-size:24px;color:var(--fleet-ivory)}
+#port-panel[data-refit] #port-subtitle{margin:0;color:var(--fleet-faint)}
+body.captain-hud #port-panel[data-refit] #port-overview{
+ grid-area:1/2;display:flex;gap:6px;align-items:center;white-space:nowrap;
+ background:none;padding:0 10px;color:var(--fleet-glint);
+}
+#port-panel[data-refit] #port-overview img{width:26px;height:26px}
+#port-panel[data-refit] #port-service-back{grid-area:1/3;margin:0}
+#port-panel[data-refit] #port-close{grid-area:1/4}
+#port-panel[data-refit] :is(#port-tabs,#port-content,#port-actions,#port-feedback){
+ grid-column:1/-1;min-width:0;margin:0;
+}
+body.captain-hud #port-panel[data-page=service][data-refit] #port-content{
+ display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+ align-items:stretch;gap:var(--yard-gap);margin:0;scroll-margin-top:100px;outline:none;
+}
+#port-panel[data-refit] #port-feedback:empty{display:none}
+#port-panel[data-refit] #port-feedback{color:var(--fleet-aqua);min-height:0}
+body.captain-hud #port-panel[data-refit] #port-actions{
+ position:static;display:flex;gap:8px;padding:12px 0 0;
+ border-top:1px solid var(--fleet-line);background:none;
+}
+#port-panel[data-refit] .refit-repair{
+ display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:var(--fleet-faint);
+}
+#port-panel[data-refit] #port-repair{white-space:nowrap}
+#port-panel[data-refit] button{touch-action:manipulation}
+.refit-plan,.refit-detail{
+ min-width:0;border:1px solid #8b8068;background:var(--fleet-pool);
+ box-shadow:0 2px 5px #07131866;
+}
+.refit-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--fleet-glint);
+}
+.refit-heading h3{margin:0;font:800 1.45em/1.2 var(--fleet-title);color:var(--fleet-ivory)}
+.refit-heading>span{font-size:.91em;color:var(--fleet-faint)}
+.refit-plan{
+ --beam:linear-gradient(#be9057,#795333 25%,#5d3928 79%,#c6985b 84%,#4e3125);
+ position:relative;isolation:isolate;display:flex;flex-direction:column;
+ padding:0 0 var(--yard-gap);
+ background:var(--fleet-grain),var(--fleet-waves),linear-gradient(#263e40,#1b373b 70%,#14262a);
+}
+.refit-plan>.refit-heading:first-child{
+ position:absolute;z-index:1;top:var(--yard-gap);left:var(--yard-gap);display:block;
+ pointer-events:none;line-height:1.8;text-shadow:0 1px 3px #101b1d,0 0 8px #10191b;
+}
+.refit-plan>.refit-heading:first-child h3{font-size:1.72em}
+.refit-plan>.refit-heading:first-child span{color:#e6e2cc}
+.refit-drawing{flex:1;display:flex;flex-direction:column}
+.refit-sky{
+ position:relative;isolation:isolate;overflow:hidden;flex:1 0 auto;
+ aspect-ratio:3.05;width:100%;min-height:108px;
+ background:var(--fleet-surf) right bottom / auto 88% no-repeat,linear-gradient(125deg,#1b3337,#406063 66%,#244346);
+}
+.refit-rig{
+ position:absolute;top:0;left:53%;transform:translateX(-50%);height:111%;width:auto;max-width:100%;object-fit:contain;
+ pointer-events:none;user-select:none;
+ mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);
+}
+.refit-sky::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,#162a2ed9,#162a2e88 14%,transparent 32% 78%,#172d316e),
+  radial-gradient(ellipse 134px 76px at left top,#112326e6,#14292c8c 58%,transparent),
+  linear-gradient(transparent 78%,#13262a90 98%,#101718);
+ box-shadow:inset 0 0 0 1px #efd8a22e;
+}
+/* The deck beams trace the hull. Every visible cabin remains a native
+   button in stern-to-bow order, even when there is only one deck. */
+.refit-deck,.refit-bays,.refit-systems{display:grid;gap:3px}
+.refit-deck{
+ position:relative;z-index:1;padding:3px 4px 2px;
+ background:var(--beam);box-shadow:0 -1px #2b1d16,0 1px #291b14;
+}
+.refit-deck[data-deck="-1"]{
+ position:absolute;left:2.6%;bottom:0;width:17%;min-width:48px;
+ border-top:2px solid #e2ba77;border-radius:8px 8px 0 0;box-shadow:0 -2px 7px #17191670;
+}
+.refit-deck[data-deck="0"]{margin:0 4% 0 2%;grid-template-columns:1fr 1.2fr 2.4fr 1.9fr}
+.refit-plan[data-vessel=cutter2] .refit-deck[data-deck="0"]{grid-template-columns:1fr 1.5fr 1fr}
+.refit-deck[data-deck="1"]{margin:0 9% 0 5%;grid-template-columns:1fr .78fr 2fr .78fr 1fr}
+.refit-deck[data-deck="2"]{margin:0 15% 0 12%;grid-template-columns:1.8fr 1fr 1.1fr}
+.refit-hull{position:relative;padding:2px 0 9px;margin-inline:1%}
+.refit-hull::before,.refit-hull::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ clip-path:polygon(0 0,100% 0,96% 37%,91% 72%,86% 91%,80% 100%,16% 100%,10% 89%,5% 70%,2% 37%);
+}
+.refit-hull::before{background:linear-gradient(90deg,#ecbe7c,#7b5638 29%,#daba73 75%,#c2864c)}
+.refit-hull::after{
+ inset:2px 3px 3px;z-index:0;
+ background:linear-gradient(90deg,#41292099,transparent 10% 84%,#2b20194a),
+  repeating-linear-gradient(#442918 0 1px,#885b36 1px,#5e3822 9px,#a37349 10px);
+}
+.refit-plan[data-vessel=cutter2] .refit-hull::before,.refit-plan[data-vessel=cutter2] .refit-hull::after{
+ clip-path:polygon(0 0,100% 0,97% 82%,92% 100%,8% 100%,2% 82%);
+}
+.refit-bays{
+ grid-template-columns:repeat(5,minmax(0,1fr));position:relative;
+ margin:-5px 0 0;padding:7px 3% 0;gap:4px;
+ border-top:1px solid #7ec1c3;
+ background:var(--fleet-surf) center top / cover no-repeat,linear-gradient(#65c3cc40,transparent);
+}
+.refit-ship-label,.refit-systems{margin-inline:var(--yard-gap)}
+.refit-ship-label{margin-block:12px 7px}
+.refit-ship-label b{font:800 1.08em/1.25 var(--fleet-title)}
+.refit-ship-label::after{content:'';order:1;flex:1;margin:0 6px;border-bottom:1px solid #d1bb8757}
+.refit-ship-label span{order:2}
+.refit-systems{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+body.captain-hud #port-panel[data-refit] #port-content .refit-plan button.refit-part{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:0;height:var(--yard-cell);
+ padding:0 2px;letter-spacing:0;border-radius:2px!important;
+ line-height:1.15;white-space:nowrap;font-size:var(--yard-type);
+ background:var(--fleet-grain),linear-gradient(#354c4e,#223639)!important;
+ border-color:#8c8467!important;box-shadow:inset 0 1px #fcdf9e2e,0 2px 4px #08171c54;
+ text-shadow:0 1px 2px #140f0d;
+}
+.refit-part>span{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;pointer-events:none}
+.refit-part .refit-level{font-size:.88em;color:var(--fleet-glint);font-weight:500}
+.refit-part[aria-pressed=true] .refit-level{color:#ffe4ad;font-weight:700}
+.refit-emblem{display:block;width:2.14em;height:2.14em;flex:none;filter:drop-shadow(0 2px 2px #14181a91);color:var(--fleet-glint);pointer-events:none}
+.refit-deck .refit-emblem{width:1.76em;height:1.76em}
+.refit-deck :is([data-refit-key=aftStairs],[data-refit-key=foreStairs]) .refit-emblem{display:none}
+body.captain-hud #port-panel #port-content .refit-plan .refit-deck button.refit-part[aria-pressed=false]{
+ background:var(--fleet-grain),radial-gradient(ellipse at top,#725038 0,#4b3428 70%,#39271e)!important;
+ border-color:#38241a!important;box-shadow:inset 0 2px 4px #2a16127a,inset 0 -1px #bc8a5559;
+}
+body.captain-hud #port-panel #port-content .refit-plan .refit-bays button.refit-part[aria-pressed=false]{
+ background:linear-gradient(#255258,#1b363c)!important;border-color:#639692!important;
+}
+body.captain-hud #port-panel #port-content .refit-plan button.refit-part[aria-pressed=true]{
+ background:var(--fleet-cinnabar)!important;
+ border-color:#ffe29f!important;box-shadow:inset 0 0 0 1px #ffcb7799,inset 0 0 11px #ffb35442,0 0 6px #efb5526b;
+}
+#port-panel[data-refit] .refit-part:hover{filter:brightness(1.18)}
+body.captain-hud dialog#port-panel[data-refit] button.refit-part:focus-visible{
+ outline:2px solid var(--fleet-aqua);outline-offset:-3px;
+}
+.refit-detail{
+ --sheet-pad:clamp(10px,1.15vw,16px);
+ padding:calc(var(--yard-gap) * 1.2);display:flex;flex-direction:column;gap:12px;
+ background:var(--fleet-grain),linear-gradient(#1b3337ba,#15292dc4),var(--fleet-surf) right top / auto 38% no-repeat,
+  linear-gradient(155deg,#284144,#162a2d 64%,#162426);
+}
+.refit-title .refit-emblem{width:2.22em;height:2.22em;margin-right:4px}
+.refit-rank{margin-left:auto;font:800 1.12em/1.4 var(--fleet-title);white-space:nowrap}
+.refit-detail p{margin:0;line-height:1.6}
+.refit-steps{display:flex;gap:4px}
+.refit-steps i{height:7px;flex:1;background:#0f1f23;border:1px solid #637979;transform:skew(-17deg)}
+.refit-steps .done{background:linear-gradient(#f7dca7,#d69f54);border-color:#f1c985}
+.refit-steps .next{border-color:#f7d69e;background:#e4bb6921;box-shadow:0 0 3px #f4cb7d40}
+.refit-steps .later{margin-left:8px}
+.refit-stages{display:flex;justify-content:space-between;color:var(--fleet-faint);font-size:.92em;margin-top:-5px}
+.refit-stat,.refit-cost-heading,.refit-resource,.refit-resource-name{display:flex;align-items:center;gap:6px}
+.refit-stat{
+ border-block:1px solid var(--fleet-line);
+ background:linear-gradient(95deg,#101d2188,#13252acc);padding:12px 10px;color:var(--fleet-glint);
+}
+.refit-detail[data-refit-detail=fire] .refit-stat{padding-block:5px}
+.refit-stat+.refit-stat{margin-top:-5px;border-top:0}
+.refit-stat strong{font-size:1.27em;color:var(--fleet-ivory);white-space:nowrap}
+.refit-stat span{color:#d1b477}
+.refit-stat strong.refit-gain{color:#9befcd;font-size:1.5em}
+.refit-stat b,.refit-cost-heading b,.refit-resource>span:first-child{margin-right:auto}
+.refit-description{color:#d3dcd2;text-wrap:balance}
+.refit-cost{
+ margin-top:auto;padding:var(--sheet-pad);position:relative;color:#382817;text-shadow:none;
+ background:var(--fleet-paper);border:1px solid #d3b57d;
+ box-shadow:0 3px 7px #0a161862,inset 0 0 0 3px #faebcc,inset 0 0 0 4px #a884565c;
+}
+.refit-cost::before{
+ content:'';position:absolute;inset:0;background:var(--fleet-rose) right -35px bottom -52px / 62% auto no-repeat;
+ opacity:.08;pointer-events:none;
+}
+.refit-cost-heading{
+ color:#452e1b;padding-bottom:6px;margin-bottom:5px;
+ border-bottom:1px solid #835c3470;
+}
+.refit-cost-heading b{font:800 1.13em/1.25 var(--fleet-title)}
+.refit-cost-heading span{font-size:.92em;color:#6c5236}
+.refit-resource{line-height:1.85}
+.refit-resource b{min-width:6.3em;text-align:right}
+.refit-resource b span:not(.refit-short){color:#245f53}
+.refit-material{flex:none;width:1.45em;height:1.45em;pointer-events:none}
+.refit-short{font-size:.97em;color:var(--fleet-warn)}
+.refit-resource .refit-short{color:#992e1c}
+.refit-source{
+ display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-top:7px;
+ border-top:1px dashed #85663775;color:#66492c;font-size:.95em;line-height:1.55;
+}
+.refit-source>span{word-break:keep-all;text-wrap:balance;overflow-wrap:anywhere}
+.refit-source .refit-heading{color:#75401e}
+.refit-source .refit-heading span{color:#6e502d}
+.refit-source .refit-material{width:1.25em;height:1.25em}
+.refit-yard{
+ position:relative;flex:1;min-height:80px;overflow:hidden;pointer-events:none;
+ border:1px solid #8c7959;
+}
+.refit-yard img{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 52%;
+}
+.refit-yard::after{
+ content:'';position:absolute;inset:0;
+ box-shadow:inset 0 0 0 3px #2c241c70,inset 0 0 0 4px #efd5a278,inset 0 0 36px #101f24b5;
+}
+body.captain-hud #port-panel[data-refit] #refit-upgrade{
+ order:1;height:auto;min-height:46px;padding:7px 10px;font-size:1.13em;scroll-margin-bottom:6px;
+}
+body.captain-hud #port-panel[data-refit] #port-content #refit-upgrade:enabled{
+ background:var(--fleet-grain),linear-gradient(#ffdfa0,#e8b569 66%,#dca559)!important;color:#382411!important;
+ border-color:#ffe1a7!important;box-shadow:inset 0 -2px 1px #976233,inset 0 0 0 3px #eac180,inset 0 0 0 4px #bb894a,0 2px 4px #0b1d20bb;
+}
+#refit-upgrade:enabled:hover{filter:brightness(1.08)}
+body.captain-hud #port-panel[data-refit] #port-content .refit-maxed #refit-upgrade{
+ opacity:1;color:var(--fleet-glint)!important;border-color:#927d58!important;
+ background:var(--fleet-waves),#293d3d!important;
+}
+
+@media(min-width:961px) and (min-height:651px){
+ /* A long three-ingredient quote should not move the cutaway under the pointer. */
+ .refit-plan{min-height:532px}
+ .refit-detail:has(.refit-resource:nth-child(4)),.refit-detail:has(>p.refit-short){
+  --sheet-pad:12px;gap:8px;
+ }
+ .refit-detail:has(>p.refit-short) .refit-source{margin-top:5px;padding-top:4px}
+}
+@media(max-width:1060px),(max-height:650px){
+ .refit-deck .refit-emblem{display:none}
+ .refit-sky{aspect-ratio:3.6}
+}
+@media(max-width:940px){
+ .refit-systems .refit-emblem{display:none}
+}
+@media(max-width:960px),(max-height:650px){
+ body.captain-hud dialog#port-panel[data-refit][open]{
+  --yard-type:13px;--yard-gap:10px;--yard-cell:42px;
+  padding:10px!important;
+ }
+ .refit-plan{min-height:470px}
+ .refit-detail{gap:7px}
+ .refit-stat{padding:7px}
+ .refit-source{margin-top:5px;padding-top:4px;line-height:1.4}
+ .refit-systems .refit-emblem{height:22px;width:22px}
+ .refit-deck[data-deck="1"]{grid-template-columns:1fr 1fr 1.65fr 1fr 1fr}
+ #port-panel[data-refit] #port-title{font-size:21px}
+ #port-panel[data-refit] .refit-repair{font-size:12px}
+ #port-panel[data-refit] .refit-repair span{max-width:10em}
+}
+@media(max-width:745px),(max-height:520px){
+ body.captain-hud dialog#port-panel[data-refit][open]{
+  --yard-gap:7px;--yard-type:12px;--yard-cell:38px;
+  width:calc(100vw - 10px)!important;max-width:calc(100vw - 10px);
+  max-height:calc(100dvh - 8px);padding:7px!important;
+ }
+ #port-panel[data-refit] #port-title{font-size:18px;letter-spacing:1px}
+ #port-panel[data-refit] #port-subtitle{display:none}
+ .refit-plan{min-height:383px}
+ .refit-sky{aspect-ratio:3.45;min-height:100px}
+ .refit-title .refit-emblem{width:23px;height:23px}
+ .refit-plan>.refit-heading:first-child h3{font-size:1.35em}
+ .refit-plan>.refit-heading:first-child span{font-size:11px}
+ .refit-stat strong.refit-gain{font-size:1.36em}
+ .refit-material{width:1.28em;height:1.28em}
+ .refit-rank{font-size:1.08em}
+ body.captain-hud #port-panel[data-refit] #port-overview{padding:0;gap:3px}
+ #port-panel[data-refit] #port-overview img{width:18px;height:18px}
+ #port-panel[data-refit] :is(#port-close,#port-service-back,#port-actions button){
+  min-width:0;min-height:32px;height:auto;padding:5px 7px;font-size:12px;letter-spacing:0;
+ }
+ .refit-heading h3{font-size:16px}
+ .refit-detail{gap:7px}
+ .refit-ship-label{margin-block:8px 4px}
+ .refit-systems{gap:3px}
+ .refit-stat{padding:6px}
+ .refit-cost-heading{padding-bottom:4px;margin-bottom:4px}
+ .refit-resource{line-height:1.6}
+ .refit-source{margin-top:5px;gap:1px;font-size:12px}
+ .refit-detail p{line-height:1.4}
+ .refit-deck[data-deck="1"]{grid-template-columns:1fr 1fr 1.25fr 1fr 1fr}
+ body.captain-hud #port-panel[data-refit] #refit-upgrade{min-height:39px}
+ body.captain-hud #port-panel[data-refit] #port-actions{padding-top:7px}
+}
+@media(max-width:645px){
+ body.captain-hud #port-panel[data-page=service][data-refit] #port-content{
+  grid-template-columns:minmax(0,1fr);scroll-margin-top:70px;
+ }
+ body.captain-hud #port-panel[data-refit] #port-actions{gap:5px}
+ #port-panel[data-refit] #port-actions button{padding-inline:4px}
+ #port-panel[data-refit] .refit-repair{flex-basis:auto;justify-content:space-between;gap:4px}
+ #port-panel[data-refit] .refit-repair span{max-width:none;line-height:1.3}
+ #port-panel[data-refit] #port-actions>button{flex:1 0 auto}
+ .refit-plan{min-height:0}
+ .refit-stat{padding:5px 8px}
+ .refit-source{margin-top:4px;padding-top:3px}
+ .refit-detail{padding:8px 10px;gap:6px}
+ .refit-steps i{height:5px}
+ .refit-sky{aspect-ratio:3.55;min-height:105px}
+}
+@media(max-width:380px){
+ body.captain-hud dialog#port-panel[data-refit][open]{
+  --yard-gap:5px;--yard-cell:36px;padding:5px!important;
+ }
+ #port-panel[data-refit] #port-title{font-size:16px;letter-spacing:0}
+ #port-panel[data-refit] #port-overview img{display:none}
+ #port-panel[data-refit] :is(#port-close,#port-service-back){padding:4px;font-size:11px}
+ .refit-deck[data-deck="1"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .refit-deck,.refit-bays{gap:2px}
+ .refit-deck{padding:2px}
+ .refit-deck[data-deck="-1"]{min-width:45px}
+ .refit-systems .refit-emblem{display:none}
+ .refit-deck[data-deck="0"]{grid-template-columns:1.1fr 1.18fr 1.75fr 1.55fr}
+}
+@media(max-width:364px){
+ .refit-systems{--yard-type:11px;gap:2px}
+ #port-panel[data-refit] .refit-repair{flex-basis:100%}
+}
+@media(max-height:480px) and (min-width:646px){
+ body.captain-hud dialog#port-panel[data-refit][open]{--yard-cell:35px;--yard-gap:6px}
+ .refit-sky{min-height:88px;aspect-ratio:5.8}
+ .refit-cost{padding:7px 10px}
+ .refit-title .refit-emblem{height:20px;width:20px}
+ .refit-yard{min-height:48px}
+ .refit-plan{min-height:336px}
+ .refit-detail{padding:7px 10px;gap:5px}
+ .refit-stat{padding-block:4px}
+ .refit-detail[data-refit-detail=fire] .refit-stat{padding-block:3px}
+ .refit-source{margin-top:2px;padding-top:2px;line-height:1.3}
+ .refit-deck{padding-block:1px}
+}
+@media(max-height:480px) and (min-width:646px) and (max-width:745px){
+ .refit-plan{min-height:368px}
+}
+@media(max-height:390px) and (min-width:520px) and (max-width:645px){
+ /* A material and its island hint fit together on short landscape phones. */
+ .refit-detail{gap:4px;padding:6px 9px}
+ .refit-stages{margin-top:0}
+ .refit-cost{padding:7px 10px}
+ .refit-cost-heading{padding-bottom:3px;margin-bottom:3px}
+ .refit-source{flex-direction:row;align-items:center;gap:14px;padding-top:3px;margin-top:3px}
+ .refit-source .refit-heading{gap:8px}
+ .refit-stat{padding:4px 8px}
+}
 </style></head>
 <body>
 <section id="game-loading" role="status" aria-live="polite"><img fetchpriority="high" alt=""><div class="loading-copy"><small>NEMESIS / 东行航程</small><h1>Aye Aye Captain</h1><p id="loading-label">正在准备船只与港口…</p><div class="loading-track"><span></span></div><p>是的，船长。下一段冒险就在海平线之外。</p></div></section>
@@ -6585,7 +6940,7 @@ function create({ports,sim,rescue,motion,orders,wind,onChange=()=>{},notify=()=>
   for(const c of employed()){c.shipReserve=!selected.has(c.id);c.ashore=c.shipReserve;c.path=[];c.moving=false;c.ordered=c.shipReserve;c.portAway=false;rescue.override(c.id);Object.assign(rescue.state.tasks[c.id],{kind:c.shipReserve?'ashore':'patrol',action:c.shipReserve?'留港待命':'出航编制',working:false});}
   state.current=id;if(['switch','transfer'].includes(motion.state.fteStage))ports.state.fleetOffset=-520;Object.assign(motion.state,{shipId:id,shipScale:current().scale,shipSpeed:current().speed,shipMasts:current().masts,compactRig:id==='cutter2',anchored:true,speed:0,sail:0,targetSail:0});
   if(ports.state.docked==='a'&&ports.state.fleetOffset){motion.state.north=ports.port().north+ports.state.fleetOffset;motion.state.heading=180;}
-  ports.minCrew=current().min;ports.maxCrew=current().crew;onChange(current());state.message='已启用'+current().name+' · 出航 '+ids.length+' 人。留港船员保留契约及工资，可免费重新编入。';notify(state.message);return true;
+  ports.minCrew=current().min;ports.maxCrew=current().crew;ports.applyRefit?.();onChange(current());state.message='已启用'+current().name+' · 出航 '+ids.length+' 人。留港船员保留契约及工资，可免费重新编入。';notify(state.message);return true;
  }
  function update(dt){if(!motion.state.compactRig)return;const active=[6,7].every(i=>!sim.crew[i].ashore&&!sim.crew[i].portAway&&!rescue.state.tasks[i]?.injured);motion.state.compactRigReady=active;if(active)for(const y of wind.state.yards)wind.pull(y.id,dt);}
  return {state,current,employed,buy,suggest,check,equip,update,ready};
@@ -6599,7 +6954,7 @@ window.DeckShipsView=function({ships,ports,sim,clearInput}){
  let chosen='nemesis',selected=[],pending=null,lastCheck='';
  const picture=s=>'<img class="ship-portrait" src="'+DeckShipImages[s.id]+'" alt="'+s.name+'船只立绘">';
  function render(){const s=DeckShips.byId(chosen),own=ships.state.owned.includes(chosen),current=ships.current(),cash=ports.state.gold;
-  panel.innerHTML='<div class="management-header"><div><small>FLEET / 船只管理</small><h2>船只检查</h2><p>当前：'+current.name+' · 出航 '+sim.crew.filter(c=>!c.ashore).length+' 人 · '+cash+' 金币</p></div><button id="ship-close">返回港口 ×</button></div><div class="ship-layout"><aside class="ship-catalog" aria-label="船只列表">'+DeckShips.catalog.map(v=>'<button data-ship="'+v.id+'" aria-pressed="'+(v.id===chosen)+'">'+picture(v)+'<span><b>'+v.name+'</b><small>'+v.type+' · 适合 '+v.crew+' 人</small><small>'+(v.id===ships.state.current?'当前船只':ships.state.owned.includes(v.id)?'已拥有':v.price+' 金币')+'</small></span></button>').join('')+'</aside><section class="ship-detail">'+picture(s)+'<div class="ship-heading"><div><small>'+s.type+'</small><h3>'+s.name+'</h3></div><strong>'+s.crew+' 人<span>适合人数</span></strong></div><p>'+s.description+'</p><div class="ship-facts"><span>最低运行 <b>'+s.min+' 人</b></span><span>出航上限 <b>'+s.crew+' 人</b></span><span>桅杆 <b>'+s.masts.length+' 根</b></span></div><h4>船体结构</h4><ol class="ship-structure">'+s.structure.map((v,i)=>'<li><span>0'+(i+1)+'</span>'+v+'</li>').join('')+'</ol>'+(own?'<h4>出航编制 · '+selected.length+' / '+s.crew+'</h4><p class="ship-note">船长第一，舵手兼大副第二。未编入人员留港待命，保留契约和工资；重新编入免费。物资、金币、委托与改造随船队转移。刷新仍重开。</p><div class="ship-crew">'+ships.employed().sort(DeckShips.compare).map(c=>'<label><input type="checkbox" data-embark="'+c.id+'" '+(selected.includes(c.id)?'checked ':'')+([6,7].includes(c.id)?'disabled ':'')+'><span>'+c.name+'<small>'+DeckRoster.title(c)+(c.shipReserve?' · 留港待命':'')+'</small></span></label>').join('')+'</div><button id="ship-equip" '+(ships.check(chosen,selected)?'disabled':'')+'>预览换船与编制</button><p class="ship-note">'+ships.check(chosen,selected)+'</p>':'<p>购入后保留现有船只。购买不会立即换船或改变船员。</p><button id="ship-buy" '+(!ships.ready()||cash<s.price?'disabled':'')+'>购买 · '+s.price+' 金币</button>'+(cash<s.price?'<p>金币不足，还差 '+(s.price-cash)+' 金币。</p>':''))+'<div id="ship-confirmation"></div><p id="ship-feedback" role="status">'+ships.state.message+'</p></section></div>';
+  panel.innerHTML='<div class="management-header"><div><small>FLEET / 船只管理</small><h2>船只检查</h2><p>当前：'+current.name+' · 出航 '+sim.crew.filter(c=>!c.ashore).length+' 人 · '+cash+' 金币</p></div><button id="ship-close">返回港口 ×</button></div><div class="ship-layout"><aside class="ship-catalog" aria-label="船只列表">'+DeckShips.catalog.map(v=>'<button data-ship="'+v.id+'" aria-pressed="'+(v.id===chosen)+'">'+picture(v)+'<span><b>'+v.name+'</b><small>'+v.type+' · 适合 '+v.crew+' 人</small><small>'+(v.id===ships.state.current?'当前船只':ships.state.owned.includes(v.id)?'已拥有':v.price+' 金币')+'</small></span></button>').join('')+'</aside><section class="ship-detail">'+picture(s)+'<div class="ship-heading"><div><small>'+s.type+'</small><h3>'+s.name+'</h3></div><strong>'+s.crew+' 人<span>适合人数</span></strong></div><p>'+s.description+'</p><div class="ship-facts"><span>最低运行 <b>'+s.min+' 人</b></span><span>出航上限 <b>'+s.crew+' 人</b></span><span>桅杆 <b>'+s.masts.length+' 根</b></span></div><h4>船体结构'+(own?' · 本船已改造 '+ports.refitCount(chosen)+' 项':'')+'</h4><ol class="ship-structure">'+s.structure.map((v,i)=>'<li><span>0'+(i+1)+'</span>'+v+'</li>').join('')+'</ol>'+(own?'<h4>出航编制 · '+selected.length+' / '+s.crew+'</h4><p class="ship-note">船长第一，舵手兼大副第二。未编入人员留港待命，保留契约和工资；重新编入免费。物资、金币和委托随队转移。各船改造独立，换回保留，离港时存档。</p><div class="ship-crew">'+ships.employed().sort(DeckShips.compare).map(c=>'<label><input type="checkbox" data-embark="'+c.id+'" '+(selected.includes(c.id)?'checked ':'')+([6,7].includes(c.id)?'disabled ':'')+'><span>'+c.name+'<small>'+DeckRoster.title(c)+(c.shipReserve?' · 留港待命':'')+'</small></span></label>').join('')+'</div><button id="ship-equip" '+(ships.check(chosen,selected)?'disabled':'')+'>预览换船与编制</button><p class="ship-note">'+ships.check(chosen,selected)+'</p>':'<p>购入后保留现有船只。购买不会立即换船或改变船员。</p><button id="ship-buy" '+(!ships.ready()||cash<s.price?'disabled':'')+'>购买 · '+s.price+' 金币</button>'+(cash<s.price?'<p>金币不足，还差 '+(s.price-cash)+' 金币。</p>':''))+'<div id="ship-confirmation"></div><p id="ship-feedback" role="status">'+ships.state.message+'</p></section></div>';
   lastCheck=ships.check(chosen,selected);
   $('ship-close').onclick=()=>panel.close();panel.querySelectorAll('[data-ship]').forEach(b=>b.onclick=()=>{chosen=b.dataset.ship;selected=ships.suggest(chosen);pending=null;render()});
   panel.querySelectorAll('[data-embark]').forEach(b=>b.onchange=()=>{const id=Number(b.dataset.embark);selected=b.checked?[...selected,id]:selected.filter(i=>i!==id);pending=null;render()});
@@ -9388,6 +9743,211 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 })(typeof window==='undefined'?globalThis:window);
 
 ;
+/* Shipwrights' supplies are separate from trade goods. A bag of repair
+   planks or a roll of ordinary canvas cannot substitute for these parts. */
+(function(root){
+'use strict';
+const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
+const list=[],stations=new Map();
+for(const [id,name,qty,features] of [
+ ['ironwood','铁木',6,['fangs','watch','pipes']],
+ ['steel','锻钢件',4,['crown','black-tower']],
+ ['sailcloth','风纹帆布',3,['return']]
+]){
+ // The archipelago can gain new stages. Follow the named main-route
+ // islands only. Open-sea islets can have the same visual features.
+ const sites=W.roadsteads.filter(p=>features.includes(p.feature));
+ const stage=sites[0]?.stage;
+ const item=Object.freeze({id,name,stage,qty,source:sites.map(p=>p.name).join('、')});
+ list.push(item);
+ for(const site of sites)stations.set(site.id,{site,item});
+}
+Object.freeze(list);
+function create(){return Object.fromEntries(list.map(m=>[m.id,0]));}
+function valid(stock){
+ // A departure written before shipwrights' supplies has no such field.
+ return stock===undefined||!!stock&&typeof stock==='object'&&!Array.isArray(stock)&&
+  Object.keys(stock).length===list.length&&list.every(({id})=>
+   Object.hasOwn(stock,id)&&Number.isSafeInteger(stock[id])&&stock[id]>=0);
+}
+function hint(target){
+ const item=stations.get(target?.id)?.item;
+ return item?item.name+' +'+item.qty:'';
+}
+function award(state,site){
+ const station=stations.get(site?.id);
+ if(!station||station.site!==site||!valid(state.materials))return '';
+ const {id,qty}=station.item;
+ const stock=state.materials??=create();
+ if(!Number.isSafeInteger(stock[id]+qty))return '';
+ stock[id]+=qty;
+ return site.name+'水手站 · 改造材料 '+hint(site)+' · 持有 '+stock[id];
+}
+const api={list,create,valid,hint,award};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRefitSupplies=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
+/* The live cutaway and the shipyard use the same room boundaries. Ship
+   coordinates run from stern to bow. Bulkheads below the rooms are the
+   five independent water volumes used by DeckFlood. */
+(function(root){
+'use strict';
+const Ships=root.DeckShips||(typeof require==='function'&&require('./deck-ships.js'));
+const Supplies=root.DeckRefitSupplies||(typeof require==='function'&&require('./deck-refit-supplies.js'));
+const max=6,materialStart=4;
+const cost={ship:180,bay:90,room:60};
+const rooms=[
+ // deck, left, right, key, name, material, optional label position
+ [-1,77,144,'wheelhouse','舵楼','steel'],
+ [0,80,140,'captain','船长室','sailcloth',110],
+ [0,140,219,'aftDeck','后甲板','ironwood',180],
+ [0,219,382,'mainDeck','主甲板','ironwood',320],
+ [0,382,544,'foreDeck','前甲板','ironwood',464],
+ [1,98,178,'chart','海图室','ironwood'],
+ [1,178,215,'aftStairs','后梯间','steel'],
+ [1,215,381,'berths','寝舱','sailcloth'],
+ [1,381,424,'foreStairs','前梯间','steel'],
+ [1,424,511,'infirmary','医务舱','sailcloth',461],
+ [2,135,300,'hold','货舱','ironwood',254],
+ [2,300,381,'galley','厨房','steel'],
+ [2,381,475,'magazine','弹药库','steel',443]
+].map(([deck,a,b,key,name,material,center])=>({deck,a,b,key,name,material,center}));
+const special={
+ captain:['睡眠恢复','改善船长的床铺，让船长睡眠时消除更多疲劳。'],
+ berths:['睡眠恢复','换上厚实吊床，让船员睡眠时消除更多疲劳。'],
+ infirmary:['治疗速度','改良病床，船医治病和舱内包扎更快。'],
+ galley:['烹饪速度','改良炉灶，厨师制作正餐更快。'],
+ hold:['堵漏速度','分放堵漏楔和木板，船员就位后能更快封住破口。',6],
+ magazine:['装填速度','改进送弹滑槽，加快舷炮手就位后的装填。',6]
+};
+const burnLoss={stat:'燃烧损耗',step:-8};
+const ship=[
+ ['hull','船板硬度','重击防穿率',8,'ironwood','完整或已修补的船板有机会把重击挡成裂纹。'],
+ ['masts','桅杆硬度','桅杆受损',-6,'ironwood','加固全部桅杆，受击时损失更少耐久。'],
+ ['sails','帆速','航行速度',6,'sailcloth','相同风况和帆位下，提高航行目标速度。'],
+ ['fire','船体火抗','蔓延速度',-6,'steel','加装隔火板，减缓火势蔓延与船板烧损。'],
+ ['pumps','排水泵','工作排水量',20,'steel','改良泵体，船员操作时每秒排出更多积水。']
+].map(([key,name,stat,step,material,description])=>({key,name,stat,step,material,description,unit:'ship'}));
+const bays=['艉舱','后舱','中舱','前舱','艏舱'].map((name,i)=>({
+ unit:'bay',key:'bay'+i,name,stat:'破口进水',step:-8,material:'ironwood',
+ description:'加固'+name+'内衬，减少本舱破口进水和冲击灌水。'
+}));
+const fittings=rooms.map(room=>{
+ const [stat,description,step=10]=special[room.key]||['通行速度','清理通道与脚下障碍，加快船员在'+room.name+'的移动。',6];
+ return {...room,unit:'room',stat,description,step};
+});
+const catalog=[...ship,...bays,...fittings];
+const byKey=new Map(catalog.map(c=>[c.key,c]));
+const rows=Object.fromEntries([-1,0,1,2].map(d=>[d,rooms.filter(r=>r.deck===d)]));
+const cuts=Object.fromEntries(Object.entries(rows).map(([d,row])=>[d,row.slice(1).map(r=>r.a)]));
+const available=(item,id)=>id!=='cutter2'||item.unit!=='room'||item.deck===0&&item.key!=='captain';
+const initial=()=>Object.fromEntries(catalog.map(c=>[c.key,0]));
+const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const gradesValid=v=>record(v)&&Object.entries(v).every(([key,n])=>byKey.has(key)&&Number.isInteger(n)&&n>=0&&n<=max);
+const hasLegacy=state=>Object.prototype.propertyIsEnumerable.call(state,'upgrades');
+function valid(state){
+ if(!Supplies.valid(state.materials))return false;
+ const books=state.upgradesByShip;
+ if(books===undefined)return !hasLegacy(state)||gradesValid(state.upgrades);
+ return !hasLegacy(state)&&record(books)&&Object.entries(books).every(([id,grades])=>Ships.byId(id)&&gradesValid(grades));
+}
+// Legacy checkpoints have one set of grades. Assign it exactly once to
+// the ship in service at departure. Even untouched ships get distinct rows.
+function normalize(state,activeId='nemesis'){
+ const books=state.upgradesByShip??{};
+ if(hasLegacy(state)){
+  books[activeId]=state.upgrades;
+  delete state.upgrades;
+ }
+ state.upgradesByShip=Object.fromEntries(Ships.catalog.map(({id})=>[id,{...initial(),...books[id]}]));
+ state.materials??=Supplies.create();
+}
+const percent=n=>(n>0?'+':'')+n+'%';
+function create({state,motion,sim,damage,systems,flood,access,log,bad}){
+ const currentShip=()=>Ships.byId(motion.state.shipId)||Ships.byId('nemesis');
+ // The live UI and simulation see only the active ship. This accessor is
+ // non-enumerable so saves contain only the per-ship ledger, never a second copy.
+ Object.defineProperty(state,'upgrades',{configurable:true,get:()=>state.upgradesByShip[currentShip().id]});
+ function quote(item,blocked){
+  const {key,unit,name,stat,step,description,deck}=item;
+  const level=state.upgrades[key],full=level>=max,target=level+1;
+  const gold=full?0:cost[unit]*target;
+  const futureMaterials=[item.material,...(key==='hull'?['steel']:[])].map((id,i)=>{
+   const m=Supplies.list.find(s=>s.id===id);
+   return {key:id,name:m.name,start:materialStart+i,have:state.materials[id],source:m.source+' · 抵达落锚 +'+m.qty};
+  });
+  const materials=full?[]:futureMaterials.map(m=>({...m,need:target-m.start+1})).filter(m=>m.need>0);
+  const missing=materials.filter(m=>m.have<m.need);
+  const reason=full?'已达最高等级':blocked||[
+    ...(state.gold<gold?['金币差 '+(gold-state.gold)]:[]),
+    ...missing.map(m=>m.name+'差 '+(m.need-m.have))
+  ].join('、');
+  const secondary=key==='fire'?{stat:burnLoss.stat,current:percent(level*burnLoss.step),
+    next:full?null:percent(target*burnLoss.step)}:null;
+  return {key,name,unit,deck,level,max,stat,current:percent(level*step),next:full?null:percent(target*step),secondary,
+   description,gold,materials,futureMaterials,materialStart,ok:!reason,reason};
+ }
+ function refit(){
+  const current=currentShip(),blocked=access();
+  return {shipId:current.id,shipName:current.name,gold:state.gold,
+   items:catalog.filter(item=>available(item,current.id)).map(item=>quote(item,blocked))};
+ }
+ function bonus(key){
+  const item=byKey.get(key);
+  return Math.abs(item.step)*state.upgrades[key]/100;
+ }
+ // The routes module uses the cuts to split long steps at room boundaries.
+ function pace(deck,x){
+  const row=rows[deck];
+  if(!row)return 1;
+  const room=row.find(r=>x<r.b)||row.at(-1);
+  return !special[room.key]&&available(byKey.get(room.key),motion.state.shipId)?1+bonus(room.key):1;
+ }
+ pace.cuts=cuts;
+ function apply(){
+  motion.state.speedBonus=bonus('sails');
+  flood.pumpBonus=bonus('pumps');
+  flood.bayGuard=bays.map(b=>bonus(b.key));
+  if(damage?.state){
+   damage.state.hullGuard=bonus('hull');
+   damage.state.fireGuard=bonus('fire');
+   damage.state.burnGuard=Math.abs(burnLoss.step)*state.upgrades.fire/100;
+  }
+  if(systems)systems.mastGuard=bonus('masts');
+  if(sim){
+   sim.roomPace=fittings.some(r=>!special[r.key]&&state.upgrades[r.key])?pace:null;
+   sim.roomWork=key=>motion.state.shipId==='cutter2'?1:1+bonus(key);
+  }
+ }
+ function upgrade(key,expectedLevel,expectedShipId){
+  if(expectedShipId!==undefined&&expectedShipId!==currentShip().id)return bad('当前船只已更换，请重新选择改造部位。');
+  const item=byKey.get(key);
+  if(!item||!available(item,currentShip().id))return bad('当前船型没有这项改造。');
+  if(!valid(state)||!Number.isInteger(state.upgrades?.[key])||!state.materials||!Number.isFinite(state.gold))return bad('无法核对船厂账目，本次未扣款。');
+  const q=quote(item,access());
+  if(expectedLevel!==undefined&&q.level!==expectedLevel)return bad('等级已变化，请核对新报价。');
+  if(!q.ok)return bad(q.reason);
+  // Re-quote under the current location gate. Do not trust DOM costs or
+  // spend any part of a mixed recipe until all ingredients are present.
+  state.gold-=q.gold;
+  for(const m of q.materials)state.materials[m.key]-=m.need;
+  state.upgrades[key]=q.level+1;
+  apply();
+  const paid=[q.gold+' 金币',...q.materials.map(m=>m.name+' ×'+m.need)].join('、');
+  const gains=[q,q.secondary].filter(Boolean).map(g=>g.stat+' '+g.next).join('，');
+  return log(q.name+'已强化至 '+(q.level+1)+' 级，'+gains+'。花费 '+paid+'。');
+ }
+ function refitCount(id){
+  return catalog.filter(item=>available(item,id)&&state.upgradesByShip[id]?.[item.key]>0).length;
+ }
+ return {refit,refitCount,upgrade,applyRefit:apply};
+}
+const api={create,initial,normalize,valid,rooms};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckRefit=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
 /* Directed chart with one reversible trail. A waypoint always represents an
    island. Fisheries, diving buoys and straits belong to edges, never to stages. */
 (function(root){
@@ -9395,6 +9955,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 const First=root.DeckDiveFirst||(typeof require==='function'&&require('./deck-dive-first.js'));
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
 const Boundary=root.DeckBoundary||(typeof require==='function'&&require('./deck-boundary.js'));
+const Supplies=root.DeckRefitSupplies||(typeof require==='function'&&require('./deck-refit-supplies.js'));
 const {project,lane:world,waypoints:nodes}=W;
 const Fairway=root.DeckFairway||(typeof require==='function'&&require('./deck-fairway.js'));
 const titles=['晨潮群岛','铁湾水道','沉钟浅滩','月湾外海',
@@ -9807,6 +10368,7 @@ function relocate(data,port){
 const initial=()=>({chart:2,geography,stage:0,path:['a'],leg:null,stop:'',edge:'',notice:'',visits:{a:true},salvage:{},jobs:{},serial:0});
 function create({motion,ports,life,journal,voyage,orders,random=Math.random,notify=()=>{}}){
  const state=initial();
+ let supplyStop=null;
  life?.provisions?.connect(()=>state.leg);
  if(voyage)voyage.state.managed=true;
  const current=()=>byId(state.path.at(-1));
@@ -9866,6 +10428,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
  const dockable=()=>goal()?.id==='b'||goal()?.id==='a'?goal().id:current()?.id;
  function depart(port){
   if(current()?.id===port)return;
+  supplyStop=null;
   Object.assign(state,initial());
   if(port==='b'){state.path.push('b');state.stage=1;state.visits.b=true;}
  }
@@ -9970,6 +10533,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   if(!e)return false;
   if(e!==active()){
    retire();
+   supplyStop=null;
    const to=other(e),previous=state.leg;
    state.leg={id:e.id,serial:++state.serial,to:to.id,back:e.to!==to,locked:false,danger:e.danger,seen:[],spawned:0,
     kraken:e.danger>4&&random()<.22,krakenSeen:false};
@@ -9982,6 +10546,16 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   state.edge='';state.notice='';state.stop='';delete state.saveAt;return true;
  }
  function record(line){state.notice=line;journal.record(line,'navigation');notify(line);}
+ // Only an actual completed leg can open a delivery. The anchor may take
+ // several ticks to fall. Settle once before the anchorage is autosaved.
+ function settleSupplies(){
+  const place=supplyStop,a=motion.state;
+  if(!place||state.leg||current()!==place||!a.anchored||orders?.state?.anchor||
+     a.vortex||ports.inBattle()||W.dist(a,place)>=place.r)return;
+  supplyStop=null;
+  const line=Supplies.award(ports.state,place);
+  if(line)record(line);
+ }
  function arrive(n){
   if(active()?.sea&&n===current()){
    // Retiring to the near shore does not push or pop the itinerary.
@@ -10010,6 +10584,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    record(reached+hint+(gains.length?' · '+gains.join(' '):'')+(ports.endurance?.().low?' · 粮水不足一趟，请向商艇补给':' · 可与商船交易'));
    if(!motion.state.anchored)orders?.issue('anchor');
    state.saveAt=n.id;
+   if(Supplies.hint(n)){supplyStop=n;settleSupplies();}
   }else record('抵达'+n.name+(n.id==='b'&&ports.contracts().length?' · 到委托所交付':' · 可上岸整备')+
    (ports.endurance?.().low?' · 粮水不足一趟，请到集市补给':''));
  }
@@ -10049,6 +10624,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    return;
   }
   if(!['sailing','approaching'].includes(ports.state.phase)||ports.sinking()||a.fteActive)return;
+  if(supplyStop&&ports.state.phase==='sailing')settleSupplies();
   if(!state.leg&&!a.practice&&W.dist(current(),a)>lockDistance&&W.dist(current(),a)<radius+400){
    // Taking the helm without a target locks the nearest outgoing branch.
    const nearest=available().map(e=>{
@@ -10114,6 +10690,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
   return site&&W.dist(motion.state,site)<site.r?site:null;
  }
  function restore(port){
+  supplyStop=null;
   if(state.chart!==2||current()?.id!==port)departLegacy(port);
   if(voyage)voyage.state.managed=true;
  }
@@ -10607,6 +11184,29 @@ function mount({clear}){
 function start(d,battle,voyage,damage,fleet){
  // A direct local preview uses the normal merchant, chest and contract
  // controls with one short trip's supplies missing. Never read a save here.
+ // Only the sandbox uses these example levels and supplies. Walk to the
+ // actual shipwright and open the same service a normal visit would use.
+ if(scenario==='refit'){
+  const scale=d.life.scale,ps=d.ports.state;
+  d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);
+  if(query.get('place')!=='early'){
+   ps.gold=12000;
+   Object.assign(ps.upgrades,{hull:3,fire:3,masts:1,sails:2,galley:1,bay0:1});
+   for(const m of DeckRefitSupplies.list)ps.materials[m.id]=m.qty;
+   ps.materials.steel=9; // A full set for both the hull and fire protection.
+   d.ports.applyRefit();
+  }
+  if(query.get('place')==='fleet'){
+   // A comparison in this isolated rehearsal only. Normal purchases start at zero.
+   d.ships.buy('brig8');d.ships.buy('cutter2');
+   Object.assign(ps.upgradesByShip.brig8,{sails:1,fire:1});
+   d.life.scale=scale;d.shipView.open();return;
+  }
+  d.shore.go('yard');d.advance(38);d.life.scale=scale;
+  $('port-choice-service').click();
+  if(query.get('place')==='fire')$('port-content').querySelector('[data-refit-key=fire]')?.click();
+  return;
+ }
  if(scenario==='trade'){
   const place=query.get('place'),scale=d.life.scale;
   d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);
@@ -11825,7 +12425,9 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    if(assigned)b.dataset.commission='true';
    const progress=finds.get(p.id);
    if(progress)b.dataset.exploration=progress.full?'complete':'partial';
+   const supplies=DeckRefitSupplies.hint(p);
    b.setAttribute('aria-label',(kind?kind+' · ':'')+p.name+(p.islet&&r.state.visits[p.id]?' · 已到访':'')+(progress?' · '+progress.label:'')+
+    (supplies?' · 落锚获得'+supplies:'')+
     (jobs.ready(p.id)?' · 委托可交付':assigned?' · 已接委托':''));
    b.style.left=x/width*100+'%';b.style.top=y/height*100+'%';
    b.className=p.islet?'site islet':p.kind?'site':'isle';b.onclick=()=>choose(p);
@@ -11855,7 +12457,9 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    e?(e.finalStretch?' · 危险航段 ':' · 危险 ')+e.danger+'/8':'';
   const summary=localFinds?place.name+' · '+localFinds.label+(selected?' → '+p.name:''):
    label+(progress?' · '+progress.label:'')+danger;
-  $('chart-target').textContent=performance.now()<until?warning:summary;
+  const supplies=localFinds&&!selected?'':DeckRefitSupplies.hint(p);
+  const delivery=supplies?' · '+(selected?'':p.stage>stage?'东行':'返航')+'落锚获得'+supplies:'';
+  $('chart-target').textContent=performance.now()<until?warning:summary+delivery;
   $('chart-weather').textContent=f.weather+' · '+f.wind+' 节';
   $('chart-leg').textContent=view.overview?A.nodes.length+islets.length+' 座岛 · '+A.links.length+' 条航道 · '+basins.length+' 片海域':
    sea&&(!lead||lead.sea)?sea.name+' · 到访 '+sea.islands.filter(p=>r.state.visits[p.id]).length+'/'+sea.islands.length:
@@ -12808,6 +13412,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
 /* Harbor economy and contracts operate on existing simulation systems. */
 (function(root){
 'use strict';
+const Refit=root.DeckRefit||(typeof require==='function'&&require('./deck-refit.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('./deck-expeditions.js'));
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
@@ -12830,7 +13435,8 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  const Motion=root.DeckMotion||(typeof require==='function'&&require('./deck-motion.js'));
  let api;
  const service=key=>!api?.locationGate||api.locationGate(key);
- const state={docked:'a',phase:'moored',berth:null,gold:900,missions:[],completed:[],serial:0,upgrades:{sails:0,pumps:0},markets:{},message:'已系泊晨潮港，欢迎上岸整备。'};
+ const state={docked:'a',phase:'moored',berth:null,gold:900,missions:[],completed:[],serial:0,markets:{},message:'已系泊晨潮港，欢迎上岸整备。'};
+ Refit.normalize(state);
  // Legacy single-contract access remains a view of the first contract.
  Object.defineProperty(state,'mission',{get:()=>state.missions[0]||null,set:value=>{state.missions=value?[value]:[];},configurable:true});
  const salvageDue=()=>journal.passage?.firstSalvage()==='pending';
@@ -12956,7 +13562,6 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   journal.passage?.update(dt);
   commerce.refreshMarkets();
   accrueWages();
-  motion.state.speedBonus=state.upgrades.sails*.06;flood.pumpBonus=state.upgrades.pumps*.2;
   if(state.docked){const p=port();Object.assign(motion.state,{north:p.north+(p.id==='a'?(state.fleetOffset||0):0),east:p.east,speed:0,sail:0,targetSail:0,anchored:true});}
   for(const m of state.missions)updateMission(m);syncHunt();
   api.expeditions?.tick();
@@ -13004,7 +13609,14 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function recruitBatch(ids){const reason=batchCheck(ids);if(reason)return bad(reason);if(motion.state.fteActive&&motion.state.fteStage!=='recruit')return bad('请先完成当前教学。');for(const id of ids)personnel(id,true);return log('已批量招募 '+ids.length+' 人，支出 '+ids.length*120+' 金币。');}
  function repairCost(){return Math.ceil(damage.state.repairCost+Object.values(systems.parts).reduce((a,p)=>a+(100-p.hp)*.5,0)+(flood.total||0)*200);}
  function repair(){if(!service('yard'))return bad('请船长前往修船工坊。');const cost=repairCost();if(!safe()||!cost||state.gold<cost)return bad(cost?'维修资金不足或当前不在安全港。':'船体及设备完好，无需维修。');state.gold-=cost;damage.repair();systems.reset();flooding.reset();return log('船厂修复船壳、桅杆、船舵并排空积水，花费 '+cost+' 金币。');}
- function upgrade(key){if(!service('yard'))return bad('请船长前往修船工坊。');if(!safe()||!Object.hasOwn(state.upgrades,key))return false;const level=state.upgrades[key],cost=180*(level+1);if(level>=3||state.gold<cost)return bad('已达改造上限或资金不足。');state.gold-=cost;state.upgrades[key]++;update();return log((key==='sails'?'帆装':'排水泵')+'改造达到 '+(level+1)+' 级。');}
+ function yardAccess(){
+  if(motion.state.fteActive)return '首航教学结束后开放改造。';
+  if(!port()||!safe()||state.phase!=='moored')return '请先在港口安全系泊。';
+  if(!service('yard'))return '请船长前往修船工坊。';
+  return '';
+ }
+ const yard=Refit.create({state,motion,sim,damage,systems,flood,access:yardAccess,log,bad});
+ yard.applyRefit();
  const wages=state.wages={lastDay:life.state.day,owed:{},ledger:[],paid:0};
  function wage(c){return c.id===6?0:(c.id===7?7:({cook:6,medic:8,carpenter:7,lookout:6}[Roster.profession(c)]||4));}
  function dailyWages(){return sim.crew.filter(c=>!c.ashore||c.shipReserve).reduce((n,c)=>n+wage(c),0);}
@@ -13028,7 +13640,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   });
  }
  const diveGear=DiveGear.create({state,access,log,bad});
- api={diveGear,diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,upgrade,offers};
+ api={diveGear,diners,endurance,provisionRoutes,contracts,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,...yard,offers};
  if(journal.state?.harborMode){
   journal.passage=Passage.create({motion,ports:api,life,journal,voyage,orders,random,notify});
   api.expeditions=Expeditions.create({ports:api,passage:journal.passage,life,motion,journal,notify,
@@ -14964,6 +15576,204 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort,showCo
 };
 
 ;
+/* The ship profile is also the control surface. Each cell below the rig is a
+   native button, ordered as in DeckMonitor from the stern to the bow. */
+(function(root){
+'use strict';
+// Use the same ship plates as the loading screen and the fleet register.
+// Only the room buttons are hit targets, including the wheelhouse over the stern.
+const icons={
+ wheelhouse:'hudHelm',captain:'officer',aftDeck:'hudAnchor',mainDeck:'hudShip',
+ foreDeck:'hudSpy',chart:'hudMap',berths:'bedding',infirmary:'bandage',
+ hold:'cargo',galley:'pot',magazine:'ammo',hull:'lumber',masts:'rope',sails:'sail100',fire:'hudFireball',pumps:'valve'
+};
+function emblem(item){
+ if(icons[item.key])return DeckIcons.icon(icons[item.key],'refit-emblem');
+ const bay=item.unit==='bay';
+ return '<svg class="refit-emblem" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+
+  (bay?'<path d="M5 4v13q0 6 11 11 11-5 11-11V4M5 11h22m-17 5q3-2 6 0t6 0m-10 5q2-1 4 0t4 0"/>':
+   '<path d="M7 28 15 4M17 28 25 4M8 24h10m-8-5h10m-8-5h10M13 9h10"/>')+'</svg>';
+}
+// Refit supplies are separate from ordinary trading goods. Give them their
+// own marks so a roll of windcloth is never quoted as ordinary cargo canvas.
+const marks={
+ ironwood:'<path fill="#91572f" d="M3 12 16 3l5 6-13 10ZM3 18 17 9l4 3-13 10Z"/><path d="M3 12l5 3 13-9M8 15v4m0 3v-3l13-9M6 10l5 3M14 4l4 4" fill="none" stroke="#efc37f"/>',
+ steel:'<path fill="#69818a" d="M2 15l2-5 12-6 5 3 1 6-13 7Z"/><path fill="#d0d7cf" d="M4 10l12-6 5 3-12 6Z"/><path d="M9 13v7l13-7-1-6Z" fill="#435764"/><path d="m14 4 4 4M7 9l5 3" stroke="#fff0c8"/>',
+ sailcloth:'<path fill="#fff1c8" d="M3 16 7 5q0-2 3-2h10l-4 14Z"/><path fill="#b79460" d="M3 16q1-4 4-2l11 2-1 5-12-1q-3-1-2-4"/><path d="M16 16q-3 5 1 5m-6-7 3-10M8 9q5 1 6-2t3 0" stroke="#753e2c" fill="none"/>'
+};
+function supply(key){
+ if(key==='gold')return DeckIcons.icon('gold','refit-material');
+ return marks[key]?'<svg class="refit-material" viewBox="0 0 24 24" aria-hidden="true" stroke="#593920" stroke-width="1.1" stroke-linejoin="round">'+marks[key]+'</svg>':'';
+}
+function add(host,tag,cls,label){
+ const node=document.createElement(tag);
+ if(cls)node.className=cls;
+ if(label!=null)node.textContent=label;
+ host.append(node);
+ return node;
+}
+function group(host,cls,name){
+ const bar=add(host,'div',cls);
+ bar.setAttribute('role','group');
+ bar.setAttribute('aria-label',name);
+ return bar;
+}
+function costs(host,item,gold){
+ const box=add(host,'div','refit-cost');
+ const heading=add(box,'div','refit-cost-heading');
+ add(heading,'b','','强化消耗');
+ add(heading,'span','','持有 / 需要');
+ function line(key,name,have,need){
+  const row=add(box,'div','refit-resource');
+  const label=add(row,'span','refit-resource-name');
+  label.innerHTML=supply(key);
+  label.append(name);
+  const amount=add(row,'b');
+  add(amount,'span',need>have?'refit-short':'',have);
+  amount.append(' / '+need);
+ }
+ if(item.gold)line('gold','金币',gold,item.gold);
+ for(const part of item.materials)line(part.key,part.name,part.have,part.need);
+ for(const mat of item.futureMaterials){
+  const hint=add(box,'div','refit-source');
+  const title=add(hint,'div','refit-heading');
+  const label=add(title,'b','refit-resource-name');
+  label.innerHTML=supply(mat.key);
+  label.append(mat.start+' 级起 · '+mat.name);
+  add(title,'span','','持有 '+mat.have);
+  add(hint,'span','',mat.source);
+ }
+}
+function detail(host,item,quote,confirm){
+ host.replaceChildren();
+ const maxed=item.level===item.max;
+ host.dataset.refitDetail=item.key;
+ host.classList.toggle('refit-maxed',maxed);
+ const title=add(host,'div','refit-heading refit-title');
+ title.innerHTML=emblem(item);
+ add(title,'h3','',item.unit==='bay'?'水密舱 · '+item.name:item.name);
+ add(title,'b','refit-rank',item.level+' / '+item.max+' 级');
+ const steps=add(host,'div','refit-steps');
+ steps.setAttribute('aria-hidden','true');
+ for(let n=1;n<=item.max;n++){
+  const step=add(steps,'i',n<=item.level?'done':n===item.level+1?'next':'');
+  if(n===item.materialStart)step.classList.add('later');
+ }
+ const stages=add(host,'div','refit-stages');
+ add(stages,'span','','1–'+(item.materialStart-1)+' 级仅需金币');
+ add(stages,'span','',item.materialStart+'–'+item.max+' 级追加材料');
+ for(const metric of [item,item.secondary]){
+  if(!metric)continue;
+  const stats=add(host,'div','refit-stat');
+  add(stats,'b','',metric.stat);
+  add(stats,'strong','',metric.current);
+  if(!maxed){
+   add(stats,'span','','→');
+   add(stats,'strong','refit-gain',metric.next);
+  }
+ }
+ add(host,'p','refit-description',item.description);
+ if(maxed){
+  const yard=add(host,'div','refit-yard');
+  const plate=add(yard,'img');
+  plate.alt='';
+  plate.draggable=false;
+  plate.src=DeckPortArt.yard;
+ }else costs(host,item,quote.gold);
+ if(!maxed&&!item.ok)add(host,'p','refit-short',item.reason);
+ const button=add(host,'button','',maxed?'已满级':'强化至 '+(item.level+1)+' 级');
+ button.id='refit-upgrade';
+ button.disabled=maxed||!item.ok;
+ button.onclick=()=>confirm(button,item);
+}
+function create({ports,panel,refresh}){
+ const $=id=>document.getElementById(id);
+ let active='mainDeck';
+ function render(safe){
+  const quote=ports.refit(),items=quote.items;
+  const content=$('port-content'),feedback=$('port-feedback');
+  $('port-title').textContent='船只改造';
+  $('port-subtitle').textContent=ports.port()?.name||'航行中';
+  $('port-overview').innerHTML=DeckIcons.icon('gold');
+  $('port-overview').append(quote.gold+' 金币');
+  feedback.textContent='';
+  const view=add(content,'section','refit-plan');
+  view.dataset.vessel=quote.shipId;
+  const head=add(view,'div','refit-heading');
+  add(head,'h3','',quote.shipName);
+  add(head,'span','','点选部位预览强化');
+  const drawing=add(view,'div','refit-drawing');
+  const sky=add(drawing,'div','refit-sky');
+  const plate=add(sky,'img','refit-rig');
+  plate.alt='';
+  plate.draggable=false;
+  plate.src=DeckShipImages[quote.shipId];
+  const body=add(drawing,'div','refit-hull');
+  const buttons=new Map();
+  const inspector=add(content,'section','refit-detail');
+  inspector.id='refit-detail';
+  inspector.setAttribute('aria-live','polite');
+  function apply(button,action){
+   if(!panel.open||!button.isConnected||button.disabled)return;
+   button.disabled=true;
+   action();
+   refresh();
+   feedback.textContent=ports.state.message;
+   feedback.scrollIntoView({block:'nearest'});
+   const renewed=$(button.id);
+   (renewed?.disabled?content.querySelector('[aria-pressed=true]'):renewed)?.focus({preventScroll:true});
+  }
+  function select(item){
+   active=item.key;
+   for(const [key,b]of buttons)b.setAttribute('aria-pressed',String(key===active));
+   feedback.textContent='';
+   detail(inspector,item,quote,(b,i)=>apply(b,()=>ports.upgrade(i.key,i.level,quote.shipId)));
+  }
+  function part(host,item){
+   const b=add(host,'button','refit-part');
+   buttons.set(item.key,b);
+   b.dataset.refitKey=item.key;
+   b.setAttribute('aria-controls',inspector.id);
+   b.setAttribute('aria-label',item.name+' '+item.level+' 级');
+   if(item.unit!=='bay')b.innerHTML=emblem(item);
+   const text=add(b,'span');
+   add(text,'b','',item.name);
+   add(text,'span','refit-level',item.level===item.max?'满级':item.level+' 级');
+   b.onclick=()=>{
+    select(item);
+    // Bring the quote and confirmation into view on a short phone. The
+    // desktop inspector already fits, so this leaves the chart in place.
+    $('refit-upgrade').scrollIntoView({block:'nearest'});
+   };
+  }
+  for(const deck of [-1,0,1,2]){
+   const rooms=items.filter(i=>i.unit==='room'&&i.deck===deck);
+   if(!rooms.length)continue;
+   const row=group(deck<0?sky:body,'refit-deck',['舵楼','露天甲板','生活甲板','底舱'][deck+1]);
+   row.dataset.deck=deck;
+   for(const room of rooms)part(row,room);
+  }
+  const watertight=group(drawing,'refit-bays','水密舱');
+  for(const bay of items.filter(i=>i.unit==='bay'))part(watertight,bay);
+  const caption=add(view,'div','refit-heading refit-ship-label');
+  add(caption,'b','','整船强化');
+  add(caption,'span','','仅本船生效，换回保留');
+  const ship=group(view,'refit-systems','整船强化');
+  for(const system of items.filter(i=>i.unit==='ship'))part(ship,system);
+  select(items.find(i=>i.key===active)||items[0]);
+  const repair=add($('port-actions'),'div','refit-repair'),cost=ports.repairCost();
+  add(repair,'span','',cost?'船壳、桅杆、船舵修复与排水':'船体与设备完好');
+  const fix=add(repair,'button','',cost?'确认维修 · '+cost+' 金币':'无需维修');
+  fix.id='port-repair';
+  fix.disabled=!safe||!cost||cost>quote.gold;
+  fix.onclick=()=>apply(fix,()=>ports.repair());
+ }
+ return {render};
+}
+root.DeckRefitView={create};
+})(window);
+
+;
 window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,clearInput}){
  const $=id=>document.getElementById(id),make=(tag,id,parent,html='')=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;parent.append(e);return e};
  const open=make('button','port-open',$('bottom-nav'),DeckIcons.icon('hudAnchor'));open.className='hud-icon';open.title='港口与委托';open.setAttribute('aria-label','港口与委托');
@@ -14971,6 +15781,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
  panel.innerHTML='<div class="management-header"><div><small>ARCHIPELAGO / 港口事务</small><h2 id="port-title"></h2><p id="port-subtitle"></p></div><button id="port-close" aria-label="关闭港口">返回港口 ×</button></div><div id="port-overview"></div><div id="port-tabs" aria-label="港口服务"></div><button id="port-service-back" hidden>← 返回交谈</button><div id="port-content" hidden></div><p id="port-feedback" role="status"></p><footer id="port-actions"></footer>';
  const conversations=DeckPortConversations({ports,shore:()=>shore,sim});
  const marketView=DeckMarketView.create({ports,life,panel,showCargo,content:$('port-content')});
+ const refitView=DeckRefitView.create({ports,panel,refresh:()=>render()});
  $('port-service-back').onclick=()=>{conversations.back();panel.scrollTop=0};
  const tabs={board:'委托所',market:'集市',crew:'招募所',yard:'船厂',story:'港口传闻'};let tab='board',shore=null;
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
@@ -15016,6 +15827,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   conversations.render(tab,safe,enterMarket);
   if(panel.hasAttribute('data-market')&&(tab!=='market'||p&&!conversations.service||!ports.canTrade()))marketView.exit();
   panel.dataset.page=p&&!conversations.service?'dialogue':'service';
+  panel.toggleAttribute('data-refit',tab==='yard'&&panel.dataset.page==='service');
   $('port-close').hidden=panel.dataset.page==='dialogue'&&(tab==='board'||tab==='market');
   if(p&&!conversations.service)return;
   if(tab==='board'){
@@ -15026,8 +15838,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   }else if(tab==='crew'){
    DeckPersonnel.contracts($('port-content'),{sim,ports,rescue,safe:()=>ports.safe()&&(!shore||shore.canUse('crew')),onOverview(){panel.close();$('routine-open').click()}});
   }else if(tab==='yard'){
-   const cost=ports.repairCost(),r=card('船坞维修','修复船壳、桅杆、船舵并排水。当前报价 '+cost+' 金币。');button(r,'确认维修',()=>ports.repair(),!safe||!cost,'port-repair');
-   for(const [key,name,desc]of [['sails','帆装','每级增加 6% 驱动力'],['pumps','排水泵','每级增加 20% 工作排水量']]){const level=s.upgrades[key],c=card(name+' '+level+'/3',desc+'；'+(level>=3?'已达上限':'下级 '+180*(level+1)+' 金币'));button(c,'改造',()=>ports.upgrade(key),!safe||level>=3,'upgrade-'+key);}
+   refitView.render(safe);
   }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
   if(p)button($('port-actions'),'召回登船 · 起锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {if(ports.canDock())button($('port-actions'),'自动停靠',()=>{panel.close();clearInput();ports.dock()},false,'port-dock');button($('port-actions'),'查看航线',navigate);}
@@ -15598,6 +16409,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    }
   }
  }
+ const sleepRate=id=>sim.roomWork?.(id===6?'captain':'berths')??1;
  function record(c,j){
   state.daily.work[j.slot]={id:c.id,hour:life.hour};
   event(c.name+'完成'+j.name);
@@ -15663,7 +16475,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     // fatigue during a long berth, even when interrupted by an alarm.
     const asleep=jobs.get(n.id)?.pose==='sleep'&&jobs.get(n.id).started;
     if(n.id!==6&&n.id!==7)n.hunger=Math.min(100,n.hunger+5);
-    if(n.id!==7)n.fatigue=Math.max(0,Math.min(100,n.fatigue+(asleep?-20:6)));
+    if(n.id!==7)n.fatigue=Math.max(0,Math.min(100,n.fatigue+(asleep?-20*sleepRate(n.id):6)));
     n.immune=Math.max(0,n.immune-1);
     const p=state.illnessChance*(s.clean<40?2:1)*(state.policy==='care'&&state.policyDay===s.day?.45:1);
     if(n.id!==6&&n.id!==7&&!n.sick&&!n.immune&&random()<p)infect(n.id);
@@ -15787,7 +16599,11 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    }
    if(ready&&j.kind==='treat'&&s.stock.rum<state.treatmentCost){if(!j.waited){j.waited=true;speak(id,'treat',2,j.patient)}Object.assign(t,{kind:'treat',action:'等待治疗用酒',reason:'治疗用酒不足',working:false});continue}
    if(ready&&j.kind==='eat'&&!canServe(j.meal)){Object.assign(t,{kind:'eat',action:'等待补给',reason:'食物或淡水不足，等待补给',working:false});continue}
-   if(ready){j.elapsed+=dt*(['treat','cook','inventory','light','captainPatrol'].includes(j.kind)?root.DeckRoster?.factor(c,j.kind==='treat'?2:5)||1:1);if(!j.started){j.started=true;if(j.kind==='rest'&&Rest.target(j))socialSay(id,Rest.line(id,j,1));else speak(id,j.kind==='fishing'?'angling':j.kind,j.kind==='pet'||toolLabels[j.kind]?0:1,j.patient??null)}}
+   if(ready){
+    const skill=['treat','cook','inventory','light','captainPatrol'].includes(j.kind)?root.DeckRoster?.factor(c,j.kind==='treat'?2:5)||1:1;
+    const room=j.kind==='treat'?'infirmary':j.kind==='cook'?'galley':null;
+    j.elapsed+=dt*skill*(room&&sim.roomWork?sim.roomWork(room):1);
+    if(!j.started){j.started=true;if(j.kind==='rest'&&Rest.target(j))socialSay(id,Rest.line(id,j,1));else speak(id,j.kind==='fishing'?'angling':j.kind,j.kind==='pet'||toolLabels[j.kind]?0:1,j.patient??null)}}
    if(j.kind==='rest'&&Rest.target(j)&&j.elapsed>=15&&!j.returnLine){j.returnLine=true;socialSay(id,Rest.line(id,j,2));}
    const action=j.kind==='rest'?(j.pose==='sleep'?'睡觉':'休息'):j.relief?j.shift+'接岗':j.name||toolLabels[j.kind]||labels[j.kind];
    const reason=n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+(Rest.sample(j)?.phase||action):j.slot?'今日分工 · '+action:j.meal?'轮流用餐 · '+action:action;
@@ -15809,7 +16625,7 @@ event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
     if(j.kind==='fishing')life.crewCatch(j);else s.clean=Math.min(100,s.clean+3);
     cancel(id);
    }else if(j.kind==='eat'&&j.elapsed>=durations.eat){if(serve(c,j.meal))cancel(id)}
-   else if(j.kind==='rest'&&j.elapsed>=durations.rest&&(!j.offWatch||!sleeping(c,hour))){n.fatigue=Math.max(0,n.fatigue-70);event(c.name+'休息结束');cancel(id)}
+   else if(j.kind==='rest'&&j.elapsed>=durations.rest&&(!j.offWatch||!sleeping(c,hour))){n.fatigue=Math.max(0,n.fatigue-70*(j.pose==='sleep'?sleepRate(id):1));event(c.name+'休息结束');cancel(id)}
    else if(j.kind==='treat'){
     if(j.elapsed>=10){
      if(life.change('rum',-state.treatmentCost,'疾病治疗')){needs[j.patient].sick=false;needs[j.patient].immune=12;event(sim.crew[j.patient].name+'治疗完成，消耗酒 '+state.treatmentCost);cancel(j.patient);cancel(id)}
@@ -15841,7 +16657,13 @@ const api={create,decisionSeconds,spots,labels,captainBed,aerial,durations};if(t
 (function(root){
 'use strict';
 const limit=6,spreadAt=8,breachAt=12,acrossAt=16,burnSeconds=3.5;
-const steps=[spreadAt,breachAt,acrossAt];
+const rate=guard=>Number.isFinite(guard)?1-Math.min(1,Math.max(0,guard)):1;
+// Snap a fractional final tick to its event. This prevents both missed
+// thresholds and a second zero-length step at fast-forward speeds.
+function progress(before,dt,speed,at){
+ const value=before+dt*speed;
+ return before<at&&speed>0&&value>=at-1e-9?at:value;
+}
 const live=p=>p.cool==null;
 const side=p=>p.side??Math.sign(p.z);
 // The same fill profile drives the visible water surfaces. Ignore numerical
@@ -15871,9 +16693,10 @@ function douse(fires,flood){
  }
  return changed;
 }
-function advance(fires,dt,flood,spark,breach){
+function advance(fires,dt,flood,spark,breach,guards){
  douse(fires,flood);
  if(!(dt>0&&Number.isFinite(dt)))return;
+ const spreadRate=rate(guards?.fireGuard),burnRate=rate(guards?.burnGuard);
  // Step to the next event, not just the end of a fast-forward. A child
  // fire only ages for time after its actual ignition.
  while(dt>0){
@@ -15881,21 +16704,29 @@ function advance(fires,dt,flood,spark,breach){
   if(!active.length)break;
   let step=dt;
   for(const p of active)if(!p.contained){
-   const next=steps.find(age=>p.age<age);
-   if(next)step=Math.min(step,next-p.age);
+   // A pre-refit save only has age. In that version both clocks ran
+   // at full speed, so earned progress is exactly its elapsed age.
+   if(!Number.isFinite(p.spread)||p.spread<0)p.spread=p.age;
+   if(!Number.isFinite(p.burn)||p.burn<0)p.burn=p.age;
+   const next=p.spread<spreadAt?spreadAt:acrossAt;
+   if(spreadRate>0&&p.spread<next)step=Math.min(step,(next-p.spread)/spreadRate);
+   if(burnRate>0&&p.burn<breachAt)step=Math.min(step,(breachAt-p.burn)/burnRate);
   }
   for(const p of active){
-   const before=p.age;p.age+=step;
+   p.age+=step; // Crew exposure, smoke and the kitchen lesson use real time.
    if(p.contained)continue;
+   const {spread,burn}=p;
+   p.spread=progress(spread,step,spreadRate,spread<spreadAt?spreadAt:acrossAt);
+   p.burn=progress(burn,step,burnRate,breachAt);
    const s=side(p),k=p.deck,i=p.section;
    const across=()=>spark(s,k,i-1)||spark(s,k,i+1);
-   if(before<spreadAt&&p.age>=spreadAt){
+   if(spread<spreadAt&&p.spread>=spreadAt){
     // Spread through the hatch first. If the next deck is flooded or
     // already burning, try adjacent dry planks on the current deck.
     if(!spark(s,k===2?1:k+1,i))across();
    }
-   if(before<breachAt&&p.age>=breachAt)breach(s,k,i);
-   if(before<acrossAt&&p.age>=acrossAt)across();
+   if(burn<breachAt&&p.burn>=breachAt)breach(s,k,i);
+   if(spread<acrossAt&&p.spread>=acrossAt)across();
   }
   dt-=step;
  }
@@ -16676,12 +17507,21 @@ function create(roster, clearance,{capstan=false}={}) {
     const d = DECKS[c.deck], x0 = c.x, z0 = c.z;
     // Resolve the two axes in small steps so a long frame cannot tunnel
     // through narrow stair openings, and diagonal input slides along a wall.
-    const travel = Math.min(WALK*dt,d.max-d.min+d.maxZ-d.minZ);
-    const steps = Math.ceil(travel), scale = travel / (steps*Math.max(1,norm));
-    for (let i=0; i<steps; i++) {
-      const x = Math.max(d.min, Math.min(d.max, c.x + dx*scale));
-      if (reachable(c.deck,x,c.z).z === c.z) c.x = x;
-      c.z = reachable(c.deck,c.x,c.z + dz*scale).z;
+    const pace=sim.roomPace,limit=d.max-d.min+d.maxZ-d.minZ;
+    const travel=Math.min(WALK*dt,limit),steps=pace?limit:Math.ceil(travel);
+    const fixed=travel/(steps*Math.max(1,norm));
+    let left=travel;
+    for(let i=0;i<steps;i++){
+      const gain=pace?pace(c.deck,c.x+Math.sign(dx)*1e-8):1;
+      const stride=Math.min(1,gain*left);
+      const scale=pace?stride/Math.max(1,norm):fixed;
+      const x=Math.max(d.min,Math.min(d.max,c.x+dx*scale));
+      if(reachable(c.deck,x,c.z).z===c.z)c.x=x;
+      c.z=reachable(c.deck,c.x,c.z+dz*scale).z;
+      if(pace){
+        left-=stride/gain;
+        if(left<=1e-9)break;
+      }
     }
     const length = Math.hypot(c.x-x0,c.z-z0);
     c.moving = length > 1e-8;
@@ -16732,13 +17572,29 @@ function create(roster, clearance,{capstan=false}={}) {
           send(c,deck,...(watch.away ? away : home));
           if (!c.moving) continue;
         }
-        const to = c.path[0], speed = c.ordered ? WALK : 26;
+        let to=c.path[0],speed=c.ordered?WALK:26;
+        const pace=sim.roomPace;
+        if(pace){
+          if(c.y!==to.y){
+            // Both halves of the flight belong to the stairwell, even
+            // as the displayed deck changes at the midpoint.
+            speed*=Math.min(c.y,to.y)<DECKS[0].y?pace(-1,139):pace(1,c.x);
+          }else{
+            // Split at the next doorway without changing a queued order.
+            // A long frame can cross several differently fitted rooms.
+            let end=to.x;
+            for(const x of pace.cuts?.[c.deck]||[]){
+              if(c.x<x&&x<end||c.x>x&&x>end)end=x;
+            }
+            speed*=pace(c.deck,(c.x+end)/2);
+            if(end!==to.x)to={...to,x:end,z:c.z+(to.z-c.z)*(end-c.x)/(to.x-c.x)};
+          }
+        }
         const span = distance(c,to);
         if (span <= speed * left + 1e-8) {
           left -= span / speed;
           c.x = to.x; c.y = to.y; c.z = to.z; c.deck = to.deck;
-          c.path.shift();
-          facing(c);
+          if(to===c.path[0]){c.path.shift();facing(c);}
         } else {
           const fraction = speed * left / span;
           c.x += (to.x-c.x)*fraction;
@@ -16750,7 +17606,8 @@ function create(roster, clearance,{capstan=false}={}) {
       }
     }
   }
-  return {crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+  const sim={crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+  return sim;
 }
 const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -18195,10 +19052,917 @@ window.DeckPersonShadow=(()=>{
 })();
 
 ;
+/* Jack B and Gibbs. One horizontal stack per moving piece so rotating an
+   arm never opens a hole in the jacket. X right, Y up from sole, +Z forward.
+   Kept procedural so a new cast member can be sculpted without a mesh import. */
+window.DeckOfficerShapes=(()=>{
+'use strict';
+const {abs,max,min,floor,ceil,round,pow,hypot,cos,sin,PI,sqrt}=Math;
+const clamp=(a,b,c)=>max(b,min(a,c));
+const mix=(a,b,t)=>a+(b-a)*t;
+const keyOf=(x,y,z)=>((y+24)<<16)|((z+128)<<8)|(x+128);
+const coords=k=>[(k&255)-128,(k>>16)-24,((k>>8)&255)-128];
+function steps(t,rows){
+ let p=rows[0];if(t<=p[0])return p.slice(1);
+ for(const q of rows.slice(1)){
+  if(t<=q[0])return q.slice(1).map((v,i)=>mix(p[i+1],v,(t-p[0])/(q[0]-p[0])));
+  p=q;
+ }
+ return p.slice(1);
+}
+function volume(){
+ const pieces=new Map();let cells;
+ function use(part){
+  if(!pieces.has(part))pieces.set(part,new Map());
+  cells=pieces.get(part);
+ }
+ function put(x,y,z,ink){
+  const key=keyOf(round(x),round(y),round(z));
+  if(ink) cells.set(key,ink);else cells.delete(key);
+ }
+ function box(x,y,z,rx,ry,rz,ink){
+  for(let i=ceil(x-rx);i<=x+rx;i++)
+   for(let j=ceil(y-ry);j<=y+ry;j++)
+    for(let k=ceil(z-rz);k<=z+rz;k++)put(i,j,k,ink);
+ }
+ function oval(x,y,z,rx,ry,rz,ink,exp=2){
+  for(let i=ceil(x-rx);i<=x+rx;i++)
+   for(let j=ceil(y-ry);j<=y+ry;j++){
+    const d=1-pow(abs(i-x)/rx,exp)-pow(abs(j-y)/ry,exp);
+    if(d<0)continue;const b=pow(d,1/exp)*rz;
+    for(let k=ceil(z-b);k<=z+b;k++)put(i,j,k,ink);
+   }
+ }
+ // Variable radius stroke. Flat narrow strokes stay connected at low resolution.
+ function path(points,r,ink,scale=[1,1,1]){
+  for(let a=1;a<points.length;a++){
+   const p=points[a-1],q=points[a];
+   const n=max(1,ceil(hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])*1.7));
+   for(let j=0;j<=n;j++){
+    const t=j/n,s=mix(p[3]??r,q[3]??r,t),x=mix(p[0],q[0],t),y=mix(p[1],q[1],t),z=mix(p[2],q[2],t);
+    if(s>.65)oval(x,y,z,s*scale[0],s*scale[1],s*scale[2],ink);
+    put(x,y,z,ink);
+   }
+  }
+ }
+ function face(x,y,which=1){
+  const X=round(x),Y=round(y);
+  for(let z=45*which;z*which>=-45;z-=which)if(cells.has(keyOf(X,Y,z)))return z;
+  return 0;
+ }
+ return {pieces,use,put,oval,box,path,face};
+}
+function sculpt(){
+ const m=volume(),{put,oval,path,face}=m;
+ m.use('body');
+ const ink='#1b1620';
+ const belt=['#291c21','#472b23','#6b3c27','#995930','#c8874e'];
+ const legs=['#1c1c29','#302634','#47323a','#61423e'];
+ const g=['#6c391d','#ad652c','#e69635','#ffcd63','#ffeda0'];
+ const e=['#78604b','#b68d62','#e3c399','#f6e2bc','#fff3d1'];
+ const rr=n=>n-Math.floor(n);
+ const rand=(x,y,z=0)=>rr(sin(x*13.28+y*71.47+z*37.816)*41127.33);
+ const at=(x,y,z,rx,ry,rz,col,p=2)=>oval(x,y,z,rx,ry,rz,col,p);
+ const line=(pts,col,w=.6,sc)=>path(pts,w,col,sc);
+ const front=(x,y,col,h=0)=>put(x,y,face(x,y)+h,col);
+ function edge(x,y,z,t,idx,n=0){
+  const q=rand(x,y,z);
+  return t[clamp(idx+((q<.054&&n)?-1:q>.961&&n?1:0),0,t.length-1)];
+ }
+ // Softly faceted stacked tailoring. The rows describe height, half width,
+ // depth, X drift and Z drift. The ink callback can leave a shape open.
+ function loft(rows,p,fn){
+  for(let y=ceil(rows[0][0]);y<=rows.at(-1)[0];y++){
+   const [w,d,ox=0,oz=0]=steps(y,rows);
+   for(let x=ceil(ox-w);x<=ox+w;x++){
+    const u=(x-ox)/w,t=d*pow(max(0,1-pow(abs(u),p)),1/p);
+    const back=ceil(oz-t),nose=floor(oz+t);
+    for(let z=back;z<=nose;z++){
+     const rgb=fn(x,y,z,u,(z-oz)/d,z===nose,z===back,ox,w,nose,back);
+     if(rgb)put(x,y,z,rgb);
+    }
+   }
+  }
+ }
+ function stud(x,y,z,radius=1,medal=false){
+  at(x,y,z,radius+.46,radius+.46,.81,g[0]);
+  at(x,y,z+.5,radius,radius,.92,g[3]);
+  if(radius>=1.25){
+   at(x,y,z+1,radius*.7,radius*.7,.66,g[1]);put(x,y,z+1,g[4]);
+   if(medal)for(const d of [-1,1]){put(x+d,y,z+1,g[3]);put(x,y+d,z+1,g[3]);}
+  }
+  put(x-radius*.5,y+radius*.45,z+1,g[4]);
+ }
+ return Object.assign(m,{ink,belt,legs,g,e,at,line,front,edge,loft,stud});
+}
+const between=(p,q,t)=>p.map((n,i)=>mix(n,q[i],t));
+const loc=(p,dx,dy,dz)=>[p[0]+dx,p[1]+dy,p[2]+dz];
+
+// The approved 64-slice tricorn, compass pin and wind-swept split coat.
+function captain(){
+ const m=sculpt(),{put,box,use,face,ink,belt,legs,g,e,at,line,front,edge,loft,stud}=m;
+ const s={H:64,jaw:36,face:18,head:9.6,depth:7.8,brim:49,hat:19,hd:12.4,
+  hip:17,shoulder:33,chest:8.8,waist:6.8,thick:4.8,boot:8,leg:2.7,stride:4.3,
+  hem:6,flare:1.6,cuff:3.4,pin:2.25,locks:7,wind:4,arm:2.8,
+  skin:['#a44d35','#d78156','#f6aa72','#ffd298'],coat:['#281d24','#452a26','#653c2c','#945637'],sash:['#681923','#9e2625','#cd3e2f','#ef6943']};
+ const {H,jaw:J,face:F,head:R,depth:D,brim:B,hat:W,hd:Z,hip:P,shoulder:S,chest:C,waist:A,thick:T,leg:L,boot:K,stride:X,arm:U,sash:r,coat:b,skin:k}=s;
+ const hair=['#17151d','#261b20','#3d2a28','#634035','#946044'];
+ // Staggered, turned-out boots. The sole is a common fixed datum.
+ for(const side of [-1,1]){
+  const hip=side*X*.76,stand=side*X,foot=side;
+  use(side<0?'legL':'legR');
+  const lift=1;
+  loft([[0,L+.3,L*1.44,stand+.35*side,foot+L*.45],
+   [lift,L+.4,L*1.58,stand+.35*side,foot+L*.49],
+   [K*.43,L*.93,L*1.34,stand,foot+L*.29],[K*.61,L*.82,L*.93,stand,foot],
+   [K-1,L*1.05,L*1.06,stand,foot],[K,L*1.22,L*1.15,stand,foot],
+   [K+1,L*1.1,L*1.02,stand,foot],[P*.76,L*1.04,L*1.14,stand*.88,foot*.55],
+   [P+1,L*1.12,L*1.17,hip,0]],3.7,(x,y,z,u,v,fr,be)=>{
+    if(y===0)return ink;
+    if(y<=K+1){
+     if(y===K-1||y===K)return abs(u)>.76?belt[1]:belt[3];
+     if(y===K+1)return belt[1];
+     if(y===round(K*.46))return belt[2];
+
+     return edge(x,y,z,belt,fr&&abs(u+.4)<.47?2:abs(u)>.8||be?0:1);
+    }
+    return edge(x,y,z,legs,abs(u)>.79||v<-.51?0:fr&&u<.15?2:1,1);
+  });
+  const bz=foot+L*1.08;
+  put(stand+side*(L-.9),K,bz,g[2]);put(stand+side*(L-.9),K-1,bz,g[1]);
+  {
+   line([[stand-1,round(K*.36),foot+L*1.45],[stand+1,round(K*.36),foot+L*1.45]],belt[3]);
+   line([[stand+L*side,K+2,foot],[hip+L*side,P,0]],belt[1]);
+  }
+ }
+ use('body');
+ at(0,P,0,A*.96,L*1.04,T*.86,legs[1],3.5);
+ // Long split frock coat, with a red lining glimpsed in the staggered tails.
+ const sweep=s.wind,hem=s.hem;
+ for(let y=hem;y<=P+2;y++){
+  const t=clamp((P+2-y)/(P+2-hem),0,1),ox=-sweep*t*t,w=A*(1.05+t*(s.flare-1.05)),d=T*(1.16+.26*t);
+  for(let x=ceil(ox-w);x<=ox+w;x++){
+   const u=(x-ox)/w,dh=d*sqrt(max(0,1-u*u)),oz=-t*(.9+sweep*.53);
+   const back=ceil(oz-dh),fore=floor(oz+dh);
+   const edgeTail=hem+max(0,round((.5-abs(u+.2))*4))+(u>.4?round((u-.4)*4):0);
+   for(let z=back;z<=fore;z++){
+    const side=abs(u);
+    if(y<edgeTail||z>back+max(1,round(L*.62))&&side<.74)continue;
+    if(side<.80&&z>oz)continue;
+    if(z===back&&side<.83){
+     put(x,y,z,y===edgeTail?b[3]:abs(u)<.09?b[0]:b[sin(u*14+y*.19)>.6?2:1]);
+    }else if(z===fore&&side>.75){
+     put(x,y,z,side>.9?b[1]:t>.11&&t<.92?belt[4]:b[2]);
+    }else put(x,y,z,side>.86?edge(x,y,z,b,1):z>=back+1&&t>.14?r[0]:b[0]);
+   }
+  }
+ }
+ // Tunic, exposed lacing and lapels.
+ const shirt=P+4;
+ loft([[P-1,A*.96,T*.85,0,0],[shirt,A,T*.96,0,0],[S-3,C,T*1.09,0,0],
+  [S,C*.98,T*.98,0,-.35],[S+1,C*.72,T*.92,0,-.5],[S+2,C*.49,T*.81,0,-.7]],3.3,(x,y,z,u,v,fr,be,ox,w,nose)=>{
+   const t=clamp((y-shirt)/max(1,S-shirt),0,1),gap=2.3+t*C*.26,xx=x-(.5-t*.6);
+   if(abs(xx)<gap&&v>.28){
+    if(y>S-.43*(S-shirt)&&abs(xx)<max(1,(y-S+.5*(S-shirt))*.38))return k[1];
+    return abs(xx)>gap-.82?e[1]:(xx<0&&x!==0?e[3]:e[2]);
+   }
+   if(be&&y>shirt){
+    if(abs(x)<=.5)return b[0];
+    if(y===S-4-round((1-abs(u))*2))return belt[3];
+    if(abs(x)===round(.71*w)&&y<shirt+3)return belt[3];
+
+    return b[1];
+   }
+   if(fr&&abs(xx)<gap+1.1)return belt[4];
+   if(fr&&y>S-2&&abs(u)>.58)return b[3];
+   return edge(x,y,z,b,abs(u)>.8||v<-.6?1:2,1);
+ });
+ at(0,J-2,0,R*.39,4,D*.51,k[1]);
+ {
+  const run=S-shirt;
+  for(let j=0;j<2;j++){
+   const y=round(S-2-j*max(2,round(run*.18)));
+   for(const q of [-1,1])for(let n=-1;n<=1;n++)front(n,y+q*n,belt[1]);
+  }
+ }
+ for(const sign of [-1,1]){
+  const q=sign>0?1:0;
+  const top=S+2,out=C*.82;
+  line([[sign*3,top,-2],[sign*out,S+1,1],[sign*(C*.53),S-1,T*.93],[sign*3.2,shirt,T]],b[2],1.55);
+  line([[sign*3,top+.8,-1],[sign*out,S+1.8,1],[sign*(C*.53),S-.4,T+1],[sign*(C*.34),shirt+.7,T+.9]],q?belt[3]:belt[4],.55);
+  line([[sign*out,S,2],[sign*C*.78,S-2,T*.8],[sign*.55*C,S-1,T+1]],b[0]);
+
+ }
+ for(let y=shirt+1;y<S-1;y+=4){
+  const x=-round(C*.53);
+  stud(x,y,face(x,y),.8);
+ }
+ // Wrap, leather belt, buckle, cloth knot and loose ends.
+ const sashHeight=3,band=2;
+ loft([[P-1,A+.4,T+.1,0,0],[P,A+.5,T+.45,0,0],[P+sashHeight,A+.25,T+.36,0,0]],3.8,(x,y,z,u,v,fr)=>{
+  if(y<P+band-1)return y===P-1?belt[1]:belt[2];
+  const fold=round(y-P-x*.25+sin(x*.5)*.55);
+  if(v<-.6)return y===P+sashHeight?r[2]:r[1];
+  return r[abs(u)>.8||v<-.5?0:fold%3===0?1:fold%2===0?3:2];
+ });
+ const beltZ=ceil(T+.35),buck=1.5;
+ box(0,P-.35,beltZ,buck+.23,buck*.7,.74,g[3]);box(0,P-.35,beltZ+.75,buck-.7,buck*.7-.22,.55,belt[1]);put(-1,P,beltZ+1,g[4]);
+ at(A*.6,P+1,T,r.length*.33,1.52,1.17,r[2]);
+ for(let i=0;i<2;i++){
+  const z=T+.7-i;
+  line([[A*.54,P+1,z,1.3],[A*.6,P-2,z,1.26],[A*.61+(i?-1.3:.8),P-(i?3:5)*1.4,z-.4,(i?1:1.4)],[A*.62+(i?-2:0),P-(i?4:6)*1.4,z-1,.45]],r[i?1:2],1.2,[1,1,.75]);
+ }
+ // Sheathed sabre descends diagonally behind the boot. The guard rides in front of the belt.
+ const guard=[A+.75,P+.1,T-.85],tip=[A+5,max(2.3,P*.19),-T-2];
+ const point=t=>guard.map((n,j)=>mix(n,tip[j],t));
+ line([guard,tip],belt[0],1.22);
+ line([point(.08).map((v,i)=>v+(i===0?1:0)),point(.9).map((v,i)=>v+(i===0?1:0))],belt[3],.61);
+ line([point(.88),tip],g[2],1.08);
+ const sword=point(-.21),pom=point(-.32);
+ line([guard,pom],belt[1],.91);
+ line([[guard[0]-2,P+1,guard[2]+1],[guard[0]+2,P,guard[2]+1],[sword[0]+2,sword[1],sword[2]+1],pom],g[2],.83);
+ at(...pom,1.15,1.15,1.15,g[3]);put(pom[0],pom[1]+1,pom[2],g[4]);
+
+ // A real skull, with a narrowing jaw and a separate layered mass of hair.
+ use('head');
+ const ey=J+7,mh=J+3;
+ loft([[J,.38*R,.51*D,0,D*.2],[J+1,.64*R,.77*D,0,D*.13],[J+F*.26,.91*R,.96*D,0,D*.05],
+   [ey+1,R,D,0,0],[B,R*.95,D*.98,0,-.5],[J+F,.68*R,D*.74,0,-.8]],2.85,(x,y,z,u,v,fr,be)=>{
+    if(v<-.22||abs(u)>.95||y>B-1+u*2)return hair[1];
+    if(y===J||y===J+1&&abs(u)>.6)return hair[1];
+    if(abs(u)>.77||v<.25||y===J+1)return k[0];
+    if(abs(u)>.65||y>=B-2+floor(u*2)||x>0&&y<=J+2)return k[1];
+    return k[2];
+ });
+ // Wavy tresses wrap around both ears and reach the coat collar.
+ at(0,J+F*.46,-D*.48,R*1.115,F*.65,D*.82,hair[0],2.7);
+ for(let i=0;i<=2*s.locks;i++){
+  const t=i/(2*s.locks),ang=t*PI,sgn=cos(ang),df=sin(ang),x=R*sgn,z=-D*df;
+  const root=J+F*.84,l=J-2-(1+sin(2.8*i))*1.7;
+  const twist=sin(7.3*i)*.96,d=.18*R,mid=mix(l,root,.55);
+  const pts=[[x*.88,root,z*.91-1,d*1.55],[x,mid+F*.12,z*1.07-1,d*1.3],
+   [x*1.14+twist,mid-F*.1,z*1.18-1,d*1.43],[x*1.08+s.wind*.24,l+F*.27,z*1.32+twist,d*1.12],
+   [x*1.12+s.wind*.5+twist,l+F*.1,z*1.14-.5,d*.79],[x*1.16+s.wind*.69+1.2*twist,l,z*1.19,.55]];
+  line(pts,hair[i%3?1:0],1.5);
+  const streak=pts.slice(1,5).map(([xx,y,zz,bw])=>[xx+(bw-.26)*sgn,y,zz-(bw-.25)*df]);
+  line(streak,hair[i%2?2:3],.66);
+  if(i%3===1)put(...streak[1],hair[3]);
+ }
+ for(const side of [-1,1]){
+  const ear=R*.96*side;
+  at(ear,ey-1,D*.15,1.49,2.4,1.9,k[1]);
+  at(ear+side*.55,ey-1,D*.29,1.1,1.3,.68,k[0]);
+  put(ear+side,ey,D*.3,k[2]);
+  // A single glint of brass in the spray of hair.
+  if(side>0){put(ear+side,ey-3,D*.28,g[2]);put(ear+side,ey-3,D*.28+1,g[4]);}
+  const rx=R*side;
+  const tendril=[[rx*.72,B+1,D*.72,1.95],[rx*.87,ey+2,D*.65,1.8],[rx*.8,ey,D*.69,1.28],
+    [rx*.88,ey-2,D*.69,1.06],[rx*.77,ey-4,D*.72,.42]];
+  line(tendril,hair[1],1.2);
+  line(tendril.slice(0,3).map(([x,y,z])=>[x+.4*side,y,z+1]),hair[2],.6);
+  line([[rx*.86,ey-2,D*.49],[rx*.98,ey-4,D*.42],[rx*1.17,J-1,D*.4],[rx*1.07,J-2,D*.56]],hair[1],1.35);
+  line([[rx*1.09,ey+2,-2,1.3],[rx*1.38,ey-1,-1,1],[rx*1.34,ey-3,0,.59]],hair[2]);
+ }
+ // Face inks attach to the actual front surface before we add hat & arms.
+ const paint=(x,y,ink,thick=0)=>{const z=face(x,y);put(x,y,z,ink);if(thick)put(x,y,z+1,ink)};
+ for(const sign of [-1,1]){
+  const ex=sign*round(R*.39),Y=ey;
+  {
+   for(let j=-2;j<=2;j++){
+    const x=ex+j;
+    paint(x,Y-1,k[1]);paint(x,Y,e[4]);paint(x,Y+1,hair[1]);
+   }
+   paint(ex,Y,ink);paint(ex-1,Y,ink);paint(ex,Y-1,hair[1]);
+   paint(ex-1,Y-1,hair[2]);paint(ex+1,Y-1,e[2]);
+   paint(ex-2,Y-1,k[1]);paint(ex+sign*2,Y+1,ink);
+   paint(ex+sign*3,Y+1,hair[1]);paint(ex+sign*2,Y-2,k[1]);
+   for(let j=-2;j<=3;j++){
+    const y=Y+3+(sign>0&&j>=0&&j<=2?1:0)+(j===-2?-1:0),x=ex+j*sign;
+    if(abs(x)<R*.77)paint(x,y,hair[1],j>-2&&j<2);
+   }
+  }
+ }
+ // Angular nose, tilted smile, small swept moustache and a pointed chin.
+ const noseZ=face(0,mh+1);
+ line([[0,ey,noseZ,.8],[0,mh+1,noseZ+1,1.1]],k[1],1);
+ put(0,mh+1,noseZ+1,k[2]);put(-1,mh+1,noseZ+1,k[3]);
+ const span=4;
+ for(let x=-span;x<=span;x++){
+  const u=abs(x)/span,sm=mh-1+(x>=span-1?1:0);
+  if(abs(x)<=span-1)paint(x,sm,x>=0&&x<span-1?e[3]:k[0]);
+  const yy=mh+(abs(x)===span?1:0);
+  if(u>.75)paint(x,yy+1,k[1]);
+  paint(x,yy,abs(x)===span?hair[1]:ink,abs(x)>0&&u<.9);
+ }
+ for(let x=-round(R*.42);x<=R*.42;x++){
+  paint(x,J,hair[1]);
+  if(abs(x)<=2||abs(x)>R*.31)paint(x,J+1,hair[2]);
+
+ }
+ line([[-.39*R,J+.5,D*.67,1.16],[0,J-.5,D*.69,1.37],[R*.36,J+.55,D*.67,1.06]],hair[1]);
+
+ // A cocked tricorn. The underside, rising front fold, two curled horns,
+ // caved-in crown and swept back rim are distinct solid sections.
+ const ht=['#20171d','#392426','#543129','#754531','#9b603d','#bb7c48','#d49759'];
+ const rise=H-1-B,tilt=3.38;
+ function hat(x){
+  const u=x/W,au=abs(u),d=sqrt(max(0,1-pow(au,2.9)));
+  const rz=Z*d*(1-.24*au),fz=Z*d*(1-.22*au+.055*sin(5*u));
+  const front=floor(fz+Z*.07),rear=ceil(-rz-Z*.09);
+  const bottom=B+round(tilt*u+.86*pow(au,6)+.48*sin(u*4.3)+1.55*max(0,1-pow(au/.84,4)));
+  const roll=rise*(.072+.31*pow(max(0,min(1,(u+.5)*1.52)),1.7)+.28*pow(max(0,(u-.53)/.47),1.45)+.2*pow(max(0,-u),7));
+  const horn=u>.62?round((H-1-bottom)*min(1,(u-.62)*3.28)):0;
+  const top=min(H-1,bottom+max(horn,round(roll))),back=min(H-2,bottom+round(rise*(.28+.09*cos(5*u)+.19*au)));
+  return {u,au,front,rear,bottom,top,back};
+ }
+ for(let x=ceil(-W);x<=W;x++){
+  const {u,au,front:f,rear:n,bottom:y,top,back}=hat(x);
+  for(let z=n;z<=f;z++){
+   const q=(z-n)/(f-n),yb=y+round((.45-q)*1.5);
+   for(let i=-1;i<=0;i++)put(x,yb+i,z,i<0?ht[0]:ht[2]);
+   const frontBand=z>=f-1,backBand=z<=n+1;
+   if(au>.86){
+    const h=round(mix(back,top,q)-sin(q*PI)*rise*.18);
+    for(let j=yb;j<=h;j++)put(x,j,z,j===h?ht[4]:ht[2]);
+   }
+   if(frontBand){
+    for(let j=yb-1;j<=top;j++){
+     const f2=round(max(0,j-y)*.27);
+     let col=j===top?ht[5]:j===yb-1?ht[0]:j===yb?ht[1]:j===top-1?ht[2]:ht[3];
+     if(j===top&&x%5===0)col=ht[6];
+     put(x,j,z+f2,col);
+     if(f2>0)put(x,j,z+f2-1,ht[2]);
+    }
+   }
+   if(backBand){
+    for(let j=yb;j<=back;j++){
+     const fold=round(max(0,j-y)*.24);
+     put(x,j,z-fold,j===back?ht[4]:j===yb?ht[0]:ht[j===back-1?1:2]);
+    }
+   }
+  }
+ }
+ // Gutter along the top, with asymmetrical hand-stitched leather facets.
+ for(let x=ceil(-W*.76);x<=W*.78;x++)for(let z=ceil(-Z*.88);z<=Z*.89;z++){
+  const u=x/(W*.76),v=z/(Z*.89);
+  const dist=pow(abs(u),2.45)+pow(abs(v),2.18);
+  if(dist>1.03)continue;
+  const dent=max(0,1-pow((u-.05)/.49,2)-pow((v+.12)/.57,2));
+  const roof=min(H-2,B+round(rise*(.91-dist*.69-.095*dent)+u*tilt*.62+sin(5*u+2*v)*.64));
+  const base=B+round(tilt*x/W);
+  for(let y=base;y<=roof;y++){
+   const light=floor(y-base-.6*u*rise-.12*v*rise);
+   const idx=y===roof?(dent>.6?2:(abs(u+.52)<.12||v>.58?4:3)):light<2?1:light<5?2:3;
+   put(x,y,z,edge(x,y,z,ht,idx));
+  }
+ }
+ // Compass fastener and hat contact target are fixed to the actual rim.
+ const pinX=round(W*.48),pinY=hat(pinX).top-round(s.pin*.59),pinZ=face(pinX,pinY);
+ stud(pinX,pinY,pinZ,s.pin,true);
+ {
+  for(const dir of [-1,1]){
+   put(pinX+dir,pinY+dir,pinZ+1,g[1]);
+   put(pinX+dir,pinY-dir,pinZ+1,g[1]);
+  }
+  put(pinX,pinY,pinZ+2,g[4]);
+ }
+ const touchX=-round(.645*W),touchY=hat(touchX).top-1,touchZ=face(touchX,touchY)+1;
+ m.touch=[touchX,touchY,touchZ];
+ // Remove the two isolated tips left by rounding the moustache.
+ for(const side of [-1,1])put(side*7,39,6,null);
+ // The cuff and wrist follow separate arcs. The final contact is a texel on
+ // the actual brim and the coin's centre stays plumb above the thumb.
+ m.arms=u=>{
+  const m=volume(),{use,put,path:linePath,oval:at}=m;
+  const line=(pts,col,w=.6,sc)=>linePath(pts,w,col,sc);
+  for(const side of [-1,1]){
+   const left=side<0,sh=[side*(C-.32),S-1,-.45],cu=s.cuff;
+   use(left?'armL':'armR');
+   const arc=sin(PI*u);
+   const elbow=between([side*11.65,24.5,-1.15],left?[-16,25,1.25]:[13,20,-.4],u);
+   const wrist=between([side*12.9,18,0],left?[touchX-5,touchY-7,touchZ-1]:[15,22,7],u);
+   elbow[0]+=side*arc*1.25;
+   wrist[0]+=side*arc*(left?4.9:1.6);
+   wrist[2]+=arc*(left?7.1:3.9);
+   const mid=between(sh,elbow,.52);
+   line([[...sh,U*1.07],[...mid,U*1.13],[...elbow,U*1.06]],b[1],U);
+   line([loc(sh,.28*side,.35,U*.42),loc(mid,0,.12,U*.44),loc(elbow,0,.38,U*.28)],b[2],U*.78);
+   line([loc(sh,.43*U*side,U*.67,.15),loc(mid,U*.84*side,.02,.1)],b[3],.7);
+   for(let i=0;i<2;i++){
+    const crease=between(sh,elbow,.45+i*.29);
+    line([loc(crease,side*U*.86,0,U*.29),loc(crease,side*U*.2,-.48*U,U*.99),loc(crease,-.32*side*U,-.3*U,U*.7)],b[0],.7);
+   }
+   const fl=between(elbow,wrist,left?.58-.11*u:.58);
+   line([[...elbow,U*1.03],[...fl,cu*1.17],[...between(fl,wrist,.45),cu]],b[1],U);
+   const lower=[fl[0]+side*.6,fl[1]-cu*.79,fl[2]+.4];
+   line([[...lower,cu*.83],[...fl,cu*1.11],[...between(fl,wrist,.54),cu*1.09]],r[1],cu);
+   line([loc(lower,.51*side*cu,-.42*cu,.2),loc(fl,side*.86*cu,-.41*cu,.91),loc(fl,.65*cu*side,.52*cu,cu*.41)],r[2],.85);
+   line([[...between(fl,wrist,.43),cu*.92],[...between(fl,wrist,.86),cu*.83],[...wrist,cu*.67]],e[2],U);
+   line([loc(between(fl,wrist,.57),side*cu*.51,.03,cu*.55),loc(wrist,side*cu*.39,.1,cu*.58)],e[4],.79);
+   line([loc(between(fl,wrist,.56),-side*.71*cu,.24,.21),loc(wrist,-side*.46*cu,0,cu*.38)],e[1],.72);
+   if(u===0){
+    const lower=loc(wrist,-side*.11,-U*.93,.21);
+    line([wrist,lower],k[1],U*.64);
+    line([loc(wrist,side*.1,-.49,U*.4),loc(lower,-side*.17,-.15,U*.37)],k[2],U*.49);
+    line([loc(wrist,-side*U*.41,-.51,U*.33),loc(lower,-side*U*.51,.63,U*.44)],k[2],.75);
+    continue;
+   }
+   if(left){
+    const tip=loc(wrist,5*u*u,10.5*u-3.5,.3+.7*u+5*arc),palm=between(wrist,tip,.46);
+    palm[0]-=U*.58*u;palm[1]-=U*.38*(1-u);palm[2]+=.25;
+    line([[...wrist,U*.62],[...palm,U*.77]],k[1],U*.7);
+    line([loc(wrist,0,.3,U*.37),loc(palm,.1,.12,U*.38)],k[2],U*.52);
+    for(let i=0;i<2;i++){
+     const f=loc(tip,-(1-i),1-i,(i-1)*.28);
+     const kn=loc(palm,-.43*(1-i),i?-.12:1,.42);
+     const bend=loc(between(kn,f,.5),-.13,.47,.61);
+     line([kn,bend,f],k[i?2:3],.91);
+     put(...f,k[i?2:3]);
+    }
+    const hook=loc(palm,U*.76,-.25,U*.48);
+    line([loc(palm,0,.1,U*.45),hook,loc(hook,.55,-U*.5,-.18)],k[1],.93);
+    line([loc(palm,-.74,.08,U*.6),loc(hook,0,.41,0)],k[3],.59);
+   }else{
+    const palm=loc(wrist,-.34*U*u,U*(u*1.5-.85),U*(.14+.42*u+.42*arc));
+    line([wrist,palm],k[1],U*.73);
+    at(...palm,U*.83,U*.82,U*.68,k[2],2.6);
+    const tp=loc(palm,U*.63,U*(.43+.89*u*u),.38+1.12*arc).map(round),base=loc(palm,U*.34,U*.28,-.42);
+    line([base,loc(tp,-.74,-1,0),tp],k[2],.99);
+    put(...tp,k[3]);
+    for(let j=0;j<3;j++){
+     const n=loc(palm,-U*.72+.19*j,U*.58-j,U*.42);
+     const first=loc(n,U*.78,-.41,U*.11),end=loc(n,-.51,-.41,-.46);
+     line([first,n,end],j%2?k[1]:k[2],.79);
+     put(n[0],n[1],n[2]+.32,j===0?k[3]:k[2]);
+    }
+    if(u<1)continue;
+    // The mesh pivot is exactly the centre of the crown shown on the coin.
+    const [cx,ty,cz]=tp,cy=ty+6,cr=2.15;
+    m.coin={x:cx,y:cy+.5,z:cz,thumb:ty+.5,r:cr};
+    use('coin');
+    for(let x=-floor(cr);x<=cr;x++)for(let y=-floor(cr);y<=cr;y++){
+     const dist=hypot(x,y);
+     if(dist>cr+.15)continue;
+     const rim=dist>cr-.52;
+     const light=y-x*.66;
+     put(x+cx,y+cy,cz,rim?(light>1?g[4]:light>-.15?g[3]:g[1]):x*y===0?g[3]:g[2]);
+     put(x+cx,y+cy,cz-1,rim?(light>0?g[2]:g[1]):x===y?g[3]:g[2]);
+    }
+    put(cx,cy,cz,g[4]);
+   }
+  }
+  return m;
+ };
+ return m;
+}
+
+// Gibbs. A low, broad silhouette, salt-and-pepper waves, rolled shirt
+// sleeves, belted waistcoat and the surveyor's sextant from his portrait.
+function pilot(){
+ const m=sculpt(),{use,put,face,ink,belt,g,e,at,line,front,edge,loft,stud}=m;
+ const navy=['#15172a','#20253a','#2c364b','#42516b','#67748a'];
+ const skin=['#98452f','#c56c47','#ed975e','#ffbd7d','#ffd894'];
+ const sash=['#63202a','#92282a','#be4030','#e46640'];
+ const silver=['#292735','#47404a','#6e6363','#958681','#bba994','#e2d1b6','#fff3d7'];
+ const pants=['#241d27','#352832','#4c393d','#614542'];
+ for(const side of [-1,1]){
+  use(side<0?'legL':'legR');
+  const x=side*4.55,z=side*.62;
+  loft([[0,3.28,4.85,x+side*.55,z+1.5],[1,3.34,4.84,x+side*.55,z+1.5],
+   [3,3.1,4.47,x+side*.44,z+1.2],[5,2.74,2.9,x,z],[7,3.18,3.22,x,z],
+   [8,3.46,3.33,x,z],[9,3.32,3.4,x,z],[13,3.48,3.64,x*.9,z*.5],
+   [17,3.7,4.35,x*.84,0],[18,3.8,4.48,x*.82,0]],3.6,(i,y,j,u,v,f)=>{
+    if(!y)return ink;
+    if(y<9){
+     if(y===8||y===5)return belt[2];
+     if(y===7||y===1)return belt[0];
+     return belt[abs(u)<.57&&f?2:1];
+    }
+    return pants[abs(u)>.77||v<-.62?0:(f&&u*side>0&&u*side<.47?2:1)];
+  });
+  put(side*7,8,z+2,g[2]);put(side*7,7,z+2,g[1]);
+ }
+ use('body');
+ // Rounded shirt front, with the waistcoat open around the belly.
+ loft([[11,8.8,5.9,0,-.65],[16,9.02,6.34,0,-.28],[20,9.65,7.2,0,.15],
+  [24,10.24,7.7,0,.42],[28,10.5,7.35,0,.28],[31,10.33,6.43,0,.03],
+  [33,9.87,5.73,0,-.2],[35,7.8,4.7,0,-.5],[37,4.1,3.2,0,-.4]],2.65,(x,y,z,u,v,f,back)=>{
+   const gap=5.2+.15*(26-y)+.38*sin(.37*y);
+   if(y<16&&v>-.5&&abs(x)<6.4)return null;
+   if(y<16&&v>=-.5&&y<12+(x>0?.65:1.2)*(8-abs(x)))return null;
+   if(y<16&&v<-.5&&y<12&&abs(x)<2)return null;
+   if(v>.3&&abs(x)<gap){
+    if(y<18)return pants[1];
+    if(y>=28&&abs(x+.3)<(y-27)*.5)return skin[1];
+    const fold=(x-y*.64+21)%5;
+    return e[abs(x)>gap-1||fold<.42||y<22?1:fold<1.6||x>3?2:3];
+   }
+   if(back&&abs(x)===0)return navy[0];
+   if(y===12||f&&abs(x)<gap+1.05||back&&y===21)return navy[3];
+   if(abs(u)>.83||y<14)return navy[1];
+   return navy[abs(x)===8||v<-.6?2:1];
+ });
+ at(0,35,.1,4.6,4.6,3.7,skin[1]);
+ for(const side of [-1,1]){
+  const q=side;
+  // Broad linen collar folded out over the lapels.
+  line([[q*4,35,-1,2.1],[q*6,35,3.6,2.2],[q*8.1,32.15,4.7,.55]],e[1]);
+  line([[q*4,36,0,1.62],[q*6.3,35.3,4,2],[q*8.15,32.8,5.2,.32]],e[3]);
+  line([[q*5.9,34,4.2,1.5],[q*3.1,30,6.9,1.13],[q*.15,26.9,8.1,.53]],e[2]);
+  line([[q*5.5,34,5],[q*3.2,30.5,7.8],[q*.05,27,8.6]],e[4],.62);
+  line([[q*9,32,-3],[q*9.9,32,1],[q*8.2,31,4.7],[q*7.1,29,5.8]],navy[3],1.3);
+  line([[q*9.6,33,-3],[q*10.3,33,1],[q*8.2,32,4.9],[q*7,30,6.5]],belt[3],.57);
+  line([[q*5.5,31,6.25],[q*5,28,7.45],[q*6.5,21,7.5],[q*6.6,14.7,5.3]],navy[2],1.1);
+  line([[q*4.9,31,7],[q*4.5,28,7.9],[q*5.5,23,8.1]],navy[3],.51);
+ }
+ for(let y=22;y<=31;y+=3){
+  const x=-(y>25?6:7);
+  stud(x,y,face(x,y),.78);
+  front(-8,y+.01,belt[3]);front(-8,y+1,navy[3]);
+ }
+ // The back has a half-belt with a brass slider, the front a red tied sash.
+ line([[-8,23,-5],[0,22,-7.4],[8,23,-5]],navy[0],.93);
+ for(let x=-1;x<=1;x++)for(let y=21;y<=23;y++)put(x,y,-8,x||y!==22?g[1]:navy[2]);
+ put(-1,23,-8,g[3]);
+ for(let y=16;y<=21;y++){
+  for(let x=-9;x<=9;x++){
+   const z=face(x,y),shade=round(x*.21-y*.98+.38*sin(x*.5));
+   if(!z||abs(x)>7&&y>18)continue;
+   if(y>=18&&y<=20||y===21&&x>1)put(x,y,z+1,sash[abs(shade)%3===0?1:x<4?2:1]);
+   if(y<=17)put(x,y,z+1,belt[y===17?2:1]);
+  }
+ }
+ at(-6.3,19,8.3,2.2,1.86,1.48,sash[1],2.5);
+ line([[-7,18.9,8.9],[-7.8,15,8],[-7.35,11.6,7],[-8,9,6]],sash[1],1.42,[1,1,.7]);
+ line([[-5,18.9,9],[-4.8,15.3,8.7],[-5.5,11.4,7.55]],sash[2],1.28,[1,1,.65]);
+ line([[-7.2,19.8,9.5],[-6,20.2,10],[-5.2,19.4,9.8]],sash[3],.71);
+ for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)
+  put(i,16+j,8,abs(i)===2||j?g[j>0?3:2]:i===1?g[2]:belt[0]);
+ // A triangular brass sextant suspended on the right hip. Through-open
+ // windows, a graduated limb and the short horizontal sighting telescope.
+ const arc=[[3,14,9],[5,13,9],[7,13,9],[9,13,8],[11,14,7.5]];
+ line([[3,14,8.7],[7,21,8],[11,14,7.2]],g[0],1);
+ line([[3,14,9.2],[7,21,8.6],[11,14,8]],g[2],.71);
+ line([[7,21,8.2],[6,13,9]],g[1],.74);
+ line(arc,g[2],.89);line(arc.map(([x,y,z])=>[x,y+.35,z+.5]),g[3],.54);
+ for(const x of [4,6,8,10])put(x,13,round(10.5-x*.2),g[1]);
+ line([[7,21.2,8.9],[11,22,8.6]],g[1],1.07);
+ line([[7,22,9.5],[11,23,9]],g[3],.59);
+ at(11,22,9,.76,1.33,1.22,g[2]);put(11,22,10,g[0]);
+ stud(7,22,9,1.09);put(7,22,11,g[4]);
+
+ use('head');
+ // Soft cheeks and receding temples, eyes smiling up at the outside corners.
+ loft([[34,4.5,4,0,1],[36,7.34,6.55,0,1],[39,9.5,8.04,0,.7],
+  [43,10.25,8.52,0,.28],[47,10.05,8.53,0,-.1],[51,9.58,8.36,0,-.4],
+  [54,8,7,0,-.84],[56,5.7,5.86,0,-1]],2.8,(x,y,z,u,v,f)=>{
+   if(v<-.14||y>53-abs(x)*.42)return silver[1];
+   if(v<.31||abs(u)>.84)return skin[1];
+   if(y<40)return skin[0];
+   return skin[abs(u)>.73||y>50&&x<0?1:2];
+ });
+ // Sea-worn curls fan out at the ears and settle against the shoulders.
+ at(0,47,-4.47,11.22,10.6,6.73,silver[1],2.5);
+ for(let i=0;i<=14;i++){
+  const a=PI*i/14,x=cos(a),z=-sin(a),turn=i%2?1:-1,h=33+1.6*cos(i*2.4);
+  const lock=[[9*x,54,-3+6*z,2.4],[11*x,49,-2+8*z,2.9],
+   [11.8*x+turn*1.1,45,-2+8.9*z,2.73],[10.6*x,41,-2+9*z,2.8],
+   [11.9*x+turn,37.5,-2+9.4*z,2.48],[12.8*x+1.3,h+1.8,-2+9*z,1.59],
+   [11.25*x+1.3,h,-1+9.42*z,.58]];
+  line(lock,silver[1+(i%3?1:0)]);
+  line(lock.slice(1).map(([p,y,w,r])=>[p+x*(r-.29),y,w+z*(r-.3)]),silver[i%3?3:4],.87);
+  if(i%2)line(lock.slice(2,4).map(([p,y,w,r])=>[p+x*r,y,w+z*r]),silver[5],.57);
+ }
+ for(const q of [-1,1]){
+  at(q*10.15,42.5,2.1,1.72,2.73,1.65,skin[1]);
+  at(q*10.7,42.7,3.15,.8,1.57,.76,skin[0]);put(q*11,44,3,skin[3]);
+  // Swept-back arcs in the forelock leave the central forehead uncovered.
+  for(let i=4;i>=0;i--){
+   const shift=i*2.84,high=q<0?.87:0;
+   const wave=[[-.86*q,53.35+high,6.6-shift,1.47],[2.1*q,56.4+high,5.85-shift,2.4],
+    [5.8*q,56.9+high-.26*i,5.78-shift,2.36],[8.73*q,54.7-.45*i,5.7-shift,2.05],
+    [10.54*q,50-.6*i,4.2-shift,2.18],[12.54*q,48.6-.46*i,3.58-shift,1.43],
+    [13.56*q,49.33-.5*i,2.96-shift,.55]];
+   line(wave,silver[i%2?2:3]);
+   line(wave.slice(0,6).map(([x,y,z,r])=>[x+q*.18,y+r*.72,z+r*.59]),silver[i%3===1?3:4],.83);
+   if(i%2===0)line(wave.slice(1,4).map(([x,y,z,r])=>[x+q*.4,y+r*.89,z+r*.64]),silver[5],.62);
+   if(i===0)line(wave.slice(0,6).map(([x,y,z,r])=>[x+.17,y-.22,z+r*.91]),silver[4],.94);
+  }
+  line([[q*7,52,6.4,1.8],[q*8.77,48.1,5.74,2.07],[q*10,46.2,5.13,1.77],[q*12.47,45.5,4,.68]],silver[3]);
+  line([[q*7,53,7.4],[q*9.3,49,7.25],[q*10.3,47,6.5],[q*12.66,46,4.5]],silver[5],.78);
+  line([[q*9,47,5.2,1.6],[q*8.9,42,5.3,1.15],[q*7,39.5,7.4,1.75]],silver[4]);
+ }
+ // Two smaller strands at the hairline break up the dark roots.
+ for(const q of [-1,1]){
+  line([[q*1.52,53.2,7.4],[q*4.3,54.8,7.52],[q*7.27,53.44,6.75],[q*9.6,50.8,6.22]],silver[3],1.03);
+  line([[q*2.9,53.35,7.9],[q*5.7,54,7.95],[q*8.1,51,7.52]],silver[3],.78);
+  line([[q*3,54.2,8],[q*5.8,55,7.75],[q*8.44,53.71,6.92]],silver[5],.58);
+ }
+ // A short forked tuft at the part.
+ line([[0,54,7],[1,58,4.1],[4,60,-.14],[5,58,-3]],silver[4],1.25);
+ line([[0,55,7.4],[1,59,4.6],[4,61,0],[5,59,-1.6]],silver[5],.66);
+ line([[-1,53,7.1],[-3,57,4.3],[-6,58,.5],[-9,55,-2.24]],silver[2],1.28);
+ // The beard has an uneven lower line, cooler shadows and ivory tips.
+ at(0,37.1,5.17,8.36,4.77,4.5,silver[3],2.32);
+ for(let x=-8;x<=8;x++){
+  const t=abs(x)/8,z=9.57-3.7*t*t,y=32+round(4.8*t*t+.52*sin(x*2.45));
+  const end=38+round(3.67*t*t);
+  for(let j=y;j<=end;j++){
+   const v=(j-y)/(end-y),zz=z+sin(PI*v)*.87-(v<.18?.94:0);
+   put(x,j,zz-1,silver[3]);
+   put(x,j,zz,silver[j===y?3:cos(x*2.49+j*.58)>.47?5:4]);
+  }
+ }
+ for(const q of [-1,1]){
+  at(q*6.25,42.45,7.17,2.77,1.65,1.23,skin[2]);
+  line([[q*5,42,8.4],[q*6,42.32,8.4],[q*7,42.5,8.4]],'#db7853',.78);
+  put(q*7,43,8,skin[3]);
+  // Crescent eyes and raised cheeks. Fine crow's feet sit below the brows.
+  for(let j=2;j<=6;j++){
+   const x=q*j,h=45+Number(j>2&&j<6);
+   front(x,44,skin[2]);
+   front(x,h,j===2||j===6?skin[0]:ink,0);
+   if(j>2&&j<6)front(x,h-1,j===4?silver[1]:skin[1]);
+  }
+  front(q*6,44,'#df704b');front(q*7,44,skin[1]);front(q*8,45,skin[1]);
+  front(q*5,44,skin[3]);
+  line([[q*1.7,49.43,8.56,.86],[q*3.3,50.14,8.46,1.09],[q*5.57,49.4,8.16,1.21],[q*7.2,48,7.24,.63]],silver[3]);
+  line([[q*1.8,49.66,9.3],[q*3.5,50.37,9.32],[q*5.52,49.48,9.04],[q*7,48.12,8]],silver[5],.91);
+  put(q*3,51,9,silver[6]);
+ }
+ // Grinning mouth, upward-tapering white moustache and a sunburnt nose.
+ for(let x=-5;x<=5;x++){
+  const t=abs(x),y=37+Number(t>=3)+Number(t>=4)+Number(t===5),z=t>=4?10:11;
+  put(x,y-1,z,t>=4?silver[4]:'#d77952');
+  put(x,y,z,t>3?skin[0]:'#652a29');
+  if(t<4){
+   put(x,y+1,z,e[4]);put(x,y+2,z,e[4]);
+   put(x,y+3,z,t<3?'#8b5037':silver[4]);
+  }
+  if(t===4)put(x,40,z,e[3]);
+ }
+ for(const q of [-1,1]){
+  line([[0,41.45,10.1,1.08],[q*2,41.14,10.55,1.32],[q*4.55,41,9.92,1.05],[q*7,41.82,8.86,.41]],silver[4]);
+  line([[q*.65,41,11.4],[q*2.43,41.32,11.49],[q*4.4,41,10.85],[q*6,41.52,9.4]],silver[6],.64);
+ }
+ line([[0,46,8.67,.94],[0,43.27,9.61,1.26]],skin[1]);
+ at(0,42.87,10.72,2.26,1.71,1.82,'#d5704a');
+ at(-.32,43.27,11.44,1.62,1.21,1.29,skin[2]);put(-1,44,12,skin[3]);
+ put(1,42,12,skin[1]);
+
+ m.arms=u=>{
+  const a=volume(),{use,put,path:stroke}=a;
+  for(const q of [-1,1]){
+   use(q<0?'armL':'armR');
+   const t=q<0?u:0,arc=sin(PI*t);
+   const shoulder=[q*9.52,31,-.13],elbow=between([q*13,25,-.55],[-20.65,34.35,1.44],t);
+   const wrist=between([q*11.64,18.53,.14],[-15.4,45.6,-2.7],t);
+   elbow[0]-=arc*2;wrist[0]-=arc*8;wrist[2]+=arc*7.3;
+   // Loose, puffed linen over the upper arm. Two turned edges at the elbow.
+   const mid=between(shoulder,elbow,.49),cuff=between(shoulder,elbow,.87);
+   stroke([[...shoulder,3.29],[...mid,3.78],[...elbow,3.15]],3,e[2]);
+   stroke([loc(shoulder,q*.67,.8,1.73),loc(mid,q*.7,0,2.2),loc(elbow,q*.8,.4,1.6)],1.52,e[3]);
+   stroke([loc(shoulder,q*.23,1.7,2),loc(mid,q*.87,.56,3.3),loc(elbow,q*.44,1,2.4)],.71,e[1]);
+   stroke([[...cuff,3.76],[...elbow,3.61]],3,e[1]);
+   stroke([loc(cuff,q*2.8,.55,-1.2),loc(cuff,q*3,.25,1.58),loc(cuff,q*1,.36,3.3),loc(cuff,-q*1.46,.6,2.74)],1.08,e[4]);
+   stroke([loc(elbow,q*3,-.4,-.35),loc(elbow,q*2.5,-.35,2.3),loc(elbow,-q*.76,-.36,3.24)],.87,e[2]);
+   // Skin below the elbow, a thumb curled inward. During the rare
+   // sheepish scratch the hand reaches behind the ear, never through it.
+   stroke([[...elbow,2.76],[...between(elbow,wrist,.48),2.63],[...wrist,2]],2,skin[1]);
+   stroke([loc(elbow,q*.1,-.2,1.12),loc(wrist,q*.12,.25,1)],1.76,skin[2]);
+   const hand=loc(wrist,1.84*t,3.7*t-1.54,-3.7*t+.27);
+   stroke([wrist,hand],2.13,skin[1]);
+   stroke([loc(wrist,q*.18,0,.88),loc(hand,q*.27,0,1)],1.58,skin[2]);
+   stroke([loc(wrist,-q,.2,1.25),loc(hand,-q*1.45,.84,1.53)],.97,skin[3]);
+   put(hand[0]-q*.73,hand[1]+.3,hand[2]+2,skin[3]);
+  }
+  return a;
+ };
+ return m;
+}
+return {captain,pilot,keyOf,coords};
+})();
+
+;
+/* Only the two officers use these stacks. The deck, shore and diving
+   figures share immutable geometry, never a transform or an idle timer. */
+window.DeckOfficers=(()=>{
+'use strict';
+const T=THREE,{captain,pilot,coords,keyOf}=DeckOfficerShapes;
+const {sin,PI,max,min,round}=Math,unit=.35;
+const material=new T.MeshLambertMaterial({vertexColors:true});
+// Where a sleeve overlaps the shirt, give the outer cloth priority in
+// the depth buffer without moving the hands or changing the silhouette.
+const sleeves=material.clone();
+sleeves.polygonOffset=true;sleeves.polygonOffsetUnits=-2;
+const stride=[1,65536,256],cache=new Map(),inks=new Map();
+const owns=id=>id===6||id===7;
+const pivot=key=>key==='head'?12.25:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
+
+// Join equal, exposed texels on a plane. Keep all six sides of each moving
+// piece independent, including the sides hidden by a neighbouring piece.
+function shell(key,cells,origin){
+ const positions=[],normals=[],colors=[],indices=[];
+ const [ox,oy,oz]=origin||[0,pivot(key),0];
+ for(let a=0;a<3;a++)for(const sign of [-1,1]){
+  const u=(a+1)%3,v=(a+2)%3,du=stride[u],dv=stride[v],out=sign*stride[a];
+  const plane=new Map();
+  for(const [k,color] of cells){
+   if(!cells.has(k+out))plane.set(k,color);
+  }
+  for(const [start,ink] of plane){
+   let k=start,w=1,h=1;
+   while(plane.get(k-du)===ink)k-=du;
+   while(plane.get(k+w*du)===ink)w++;
+   rows:for(;;h++){
+    for(let i=0;i<w;i++)if(plane.get(k+dv*h+du*i)!==ink)break rows;
+   }
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++)plane.delete(k+dv*j+du*i);
+   const p=coords(k),base=positions.length/3;
+   p[1]+=.5;p[a]+=.5*sign;p[u]-=.5;p[v]-=.5;
+   if(!inks.has(ink))inks.set(ink,new T.Color(ink));
+   const color=inks.get(ink);
+   for(let i=0;i<4;i++){
+    const right=i===1||i===2,up=i>1,q=p.slice();
+    if(right)q[u]+=w;
+    if(up)q[v]+=h;
+    positions.push(q[0]*unit-ox,q[1]*unit-oy,q[2]*unit-oz);
+    normals.push(a===0?sign:0,a===1?sign:0,a===2?sign:0);
+    const at=k+out+(right?(w-1)*du:0)+(up?(h-1)*dv:0);
+    const x=right?du:-du,y=up?dv:-dv;
+    const shade=1-.13*(Number(cells.has(at+x))+Number(cells.has(at+y)))-.06*Number(cells.has(at+x+y));
+    colors.push(color.r*shade,color.g*shade,color.b*shade);
+   }
+   if(sign===1)indices.push(base,base+1,base+2,base,base+2,base+3);
+   else indices.push(base,base+2,base+1,base,base+3,base+2);
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ g.setAttribute('normal',new T.Int8BufferAttribute(normals,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ g.setIndex(indices);g.computeBoundingSphere();
+ return g;
+}
+
+const steps=12;
+function model(id){
+ if(cache.has(id))return cache.get(id);
+ const art=id===6?captain():pilot(),geometry={},frames=[];
+ const arms=index=>{
+  if(frames[index])return frames[index];
+  const frame=art.arms(index/steps),pair={};
+  for(const [name,cells] of frame.pieces){
+   if(name==='coin'){
+    const {x,y,z}=frame.coin;
+    pair.coin=shell(name,cells,[x*unit,y*unit,(z-.5)*unit]);
+    pair.axis=frame.coin;
+   }else if(id===7&&index&&name==='armR')pair.armR=frames[0].armR;
+   else pair[name]=shell(name,cells);
+  }
+  return frames[index]=pair;
+ };
+ for(const [key,cells] of art.pieces)geometry[key]=shell(key,cells);
+ Object.assign(geometry,arms(0));
+ art.pieces.clear();
+ const result={geometry,arms,rest:art.arms(0).pieces,helm:{}};
+ cache.set(id,result);
+ return result;
+}
+// Cut the actual rolled sleeves at the elbow. Both the joint solver
+// and the ship's wheel continue to use the same two grip targets.
+function wheelArm(parent,id,side){
+ const {rest,helm}=model(id);
+ const name=side<0?'armL':'armR';
+ if(!helm[name]){
+  const upper=new Map(),sleeve=new Map(),palm=new Map();
+  for(const [k,c] of rest.get(name)){
+   const [x,y,z]=coords(k),mid=id===6?11.65:13,hand=id===6?12.9:11.64;
+   const axis=y>24?mid+((id===6?8.48:9.52)-mid)*min(1,(y-24)/8):
+    hand+(mid-hand)*max(0,(y-17)/7);
+   const dx=x-side*round(axis),dz=z+(y>21?1:0);
+   if(y>=23)upper.set(keyOf(dx,31-y,dz),c);
+   if(y>=17&&y<=24)sleeve.set(keyOf(dx,23-y,dz),c);
+   if(y<=18)palm.set(keyOf(dx,y-17,dz),c);
+  }
+  helm[name]={
+   upper:shell('upper',upper).scale(1,1/(8*unit),1),
+   sleeve:shell('sleeve',sleeve).scale(1,1/(7*unit),1),
+   palm:shell('palm',palm).scale(1.14,1.1,1.14)
+  };
+ }
+ const arm={side};
+ for(const [part,g] of Object.entries(helm[name])){
+  const mesh=arm[part]=new T.Mesh(g,sleeves);
+  mesh.name='Helm · '+name+' · '+part;
+  parent.add(mesh);
+ }
+ return arm;
+}
+// Keep the original block painter API available to small scene builders.
+function blocks(id,add){
+ const art=id===6?captain():pilot();
+ for(const [piece,cells] of [...art.pieces,...art.arms(0).pieces]){
+  for(const [key,ink] of cells){
+   const [x,y,z]=coords(key);
+   add(piece==='head'?'body':piece,x*unit,z*unit,y*unit,unit,unit,unit,ink);
+  }
+ }
+}
+function rig(parent,id){
+ const {geometry,arms}=model(id),parts={},meshes={};
+ for(const [key,geo] of Object.entries(geometry)){
+  const part=parts[key]=StackShip.group(key==='head'?parts.body:parent);
+  part.name=key;part.position.y=pivot(key);
+  const side=key.endsWith('L')?-1:1;
+  if(key.startsWith('arm'))part.userData.hingeX=side*unit*(id===6?8.48:9.52);
+  if(key.startsWith('leg'))part.userData.hingeX=side*unit*(id===6?3.27:3.82);
+  const mesh=meshes[key]=new T.Mesh(geo,key.startsWith('arm')?sleeves:material);
+  mesh.name=(id===6?'Jack B':'Gibbs')+' · '+key;
+  part.add(mesh);
+ }
+ const officer={id,rest:0,cooldown:0,age:-1,count:0};
+ let coin=null,angle=0;
+ const smooth=t=>{const a=max(0,min(1,t));return a*a*(3-2*a)};
+ function display(clock,free){
+  const {age}=officer,active=age>=0&&free,jack=id===6;
+  const raised=active?smooth(age/.66)*smooth(((jack?2.32:2.74)-age)/.65):0;
+  const index=round(steps*raised);
+  if(index!==angle){
+   angle=index;
+   const pair=arms(index);
+   meshes.armL.geometry=pair.armL;meshes.armR.geometry=pair.armR;
+  }
+  // The breathing motion belongs to the chest. Keep the wrists and coin
+  // in the same frame as the brim when the hand comes up to greet.
+  const head=parts.head;
+  if(free){
+   const motion=(1-raised),sway=sin(clock*1.49+id);
+   head.rotation.set(.023*sway*motion, .053*sin(clock*.72+id)*motion,
+    jack?-.021*motion:.065+.09*raised+.017*sway);
+   if(active){
+    for(const arm of [parts.armL,parts.armR]){
+     arm.rotation.x*=motion;
+     arm.position.y+=parts.body.position.y*raised;
+    }
+    if(jack){
+     // A short wind-up and give on the catch. At release and throughout
+     // the flight the fingertip is back on the coin's vertical axis.
+     const dip=(t,width)=>max(0,1-Math.abs(age-t)/width);
+     parts.armR.rotation.x+=raised*(.14*dip(.60,.12)+.12*dip(1.65,.11));
+    }else{
+     head.rotation.y+=.12*raised;
+     parts.armL.rotation.x+=.08*raised*sin(age*13);
+     head.rotation.z+=.024*raised*sin(age*13);
+    }
+   }
+  }else head.rotation.set(0,0,0);
+  if(coin)coin.visible=false;
+  // Exactly one toss per flourish. Appear as the thumb flicks, flip along
+  // one parabola, disappear at the catch, then lower the now empty hand.
+  if(jack&&active&&age>=.72&&age<1.54){
+   const pair=arms(steps),{x,y,z,thumb}=pair.axis;
+   if(!coin){
+    coin=new T.Mesh(pair.coin,material);coin.name='Jack B · coin';
+    parts.body.add(coin);
+   }
+   const t=(age-.72)/.82;
+   coin.visible=true;
+   coin.position.set(x*unit,(thumb+1.5+(y-thumb-1.5)*4*t*(1-t))*unit,z*unit);
+   coin.rotation.x=4*PI*t;coin.rotation.z=.15*sin(PI*t);
+  }
+ }
+ officer.display=display;
+ return {parts,officer};
+}
+// A bridge watch lasts at most 12 seconds before the captain patrols.
+// Continuous quiet time gates the pose. The longer cooldown runs across
+// patrols and cannot be bypassed by moving, speaking or swapping duties.
+function tick(m,free,dt){
+ const idle=m.officer,jack=idle.id===6;
+ idle.cooldown=max(0,idle.cooldown-dt);
+ if(!free){idle.age=-1;idle.rest=0;return;}
+ if(dt<=0)return;
+ if(idle.age>=0){
+  idle.age+=dt;
+  if(idle.age>=(jack?2.32:2.74))idle.age=-1;
+ }else{
+  idle.rest+=dt;
+  if(!idle.cooldown&&idle.rest>=(jack?4.25:8.6)){
+   idle.age=0;idle.rest=0;idle.count++;
+   idle.cooldown=(jack?43:49)+(idle.count*11%19);
+  }
+ }
+}
+return {owns,rig,tick,wheelArm,blocks};
+})();
+
+;
 /* Local +Z is forward. All blocks share the same foot origin so that the
    renderer can pivot complete sleeves at 10 and trousers at 6. */
 window.crewModel = function crewModel(id, add) {
   'use strict';
+  if(DeckOfficers.owns(id))return DeckOfficers.blocks(id,add);
   const ink = '#19172b', boot = '#352337', leather = '#693625';
   const brass = '#ffbe39', sun = '#ffe587', linen = '#fff4d5', red = '#df3532';
   // Coat, shade, trim, hair, hair highlights, face, skin shadow.
@@ -18233,7 +19997,7 @@ window.crewModel = function crewModel(id, add) {
     add(leg,hip,.5,0,2.6,4.2,.7,ink);
     add(leg,hip,.5,.7,2.5,4.05,1.3,boot);
     add(leg,hip,0,2,2.45,3,.65,leather);
-    add(leg,hip,0,2.65,2.2,2.7,3.35,id===6||id===7?'#4c392c':'#253253');
+    add(leg,hip,0,2.65,2.2,2.7,3.35,'#253253');
     add(arm,x,0,5.1,2,2.35,1.8,skin);
     add(arm,x,0,6.9,2.3,3,.9,cuffs);
     add(arm,x,0,7.8,2.35,3.25,2.7,coat);
@@ -18340,39 +20104,6 @@ window.crewModel = function crewModel(id, add) {
     box(0,3.1,11.1,4.4,1.1,.85,lock);
     box(4.7,1,12.4,.6,1.5,1.5,brass);
     for (let i=0;i<4;i++) box(i*1.4-2,2.8,6.9+i*.8,1.6,.8,1.2,leather);
-  } else if (id===7) {
-    // Gibbs reference: bare grey hair, sideburns, navy waistcoat, ivory sleeves.
-    for(const side of [-1,1]){
-      box(side*2.3,2.55,6.6,2.3,.7,3.6,dark);
-      box(side*3.6,2.5,11.6,1.8,2.3,4.2,hair);
-      box(side*1.6,3.75,11.5,2.7,1,1.4,hair);
-    }
-    box(0,3.3,10.6,4,1.1,1.5,lock);
-    box(0,0,5.4,7.6,4.9,1.4,'#766044');
-    box(0,-1,19.1,7,6,1.6,hair);
-  } else if (id===6) {
-    // Jack reference: brown tricorn, red bandanna, beaded locks and twin beard.
-    box(0,-2.8,3,8.7,1.5,7,coat);
-    for(const side of [-1,1]){
-      box(side*3.5,1.4,3.2,1.5,3,5.7,coat);
-      box(side*3.8,-1.8,8.8,1.5,2,8.5,hair);
-      box(side*4.1,3.5,9.3,1.1,1.2,7.3,hair);
-      box(side*4.1,3.5,10,1.3,1.4,.8,brass);
-      box(side*4.1,3.5,13,1.3,1.4,.7,'#9e3430');
-      box(side*1.4,3.8,9.6,.8,1,2.2,hair);
-      box(side*1.4,3.8,9.5,1,1,.5,brass);
-      box(side*1.5,3.8,12.3,2.6,.5,.7,hair);
-    }
-    box(0,0,17.1,8.8,7.9,1.3,'#9e3430');
-    box(0,0,18.5,12.5,9.7,.9,dark);
-    box(0,-.6,19.3,8.3,7,2.3,coat);
-    box(0,3.7,19,7.2,1.2,2.6,coat);
-    for(const side of [-1,1]){box(side*5,-.5,19.2,2,6,1.7,coat);box(side*5.8,-1,20.7,1.8,3.8,1.1,coat);}
-    box(0,-4,19.4,4,2,2.2,coat);box(0,-4.7,21.2,2.2,1.5,1.1,coat);
-    box(0,0,5.9,7.6,4.8,1.2,'#9e3430');
-    box(2,2.8,3.7,1.6,.7,3,'#9e3430');
-    for(let i=0;i<5;i++)box(-2+i,2.8,6.7+i*.65,1.4,.6,1.1,leather);
-    box(-2.5,3,5.5,1.7,.7,1.7,brass);
   } else {
     box(0,-3.45,9,5.5,2.3,5,hair);
     box(0,-.45,18,10.6,9.45,1.3,dark);
@@ -18392,6 +20123,10 @@ window.crewModel = function crewModel(id, add) {
 // One articulated person factory for player, shore and enemy decks.
 window.DeckPerson=function(parent,id,model=crewModel){
   const root=StackShip.group(parent),parts={},vox={};
+  if(model===crewModel&&DeckOfficers.owns(id)){
+    const rig=DeckOfficers.rig(root,id);
+    return {root,...rig,shadow:DeckPersonShadow.create(root,rig.parts)};
+  }
   model(id,(part,...args)=>(vox[part]??=[]).push(args));
   for(const [key,cubes]of Object.entries(vox)){
     const pivot=key.startsWith('arm')?10:key.startsWith('leg')?6:0,g=parts[key]=StackShip.group(root);
@@ -20825,7 +22560,7 @@ function create(beam){
   // that compartment even when the next wave exposes the hole.
   function ingress(section,side,amount){
     if(state.sinking||water[section]==null||!(amount>0)||!Number.isFinite(amount))return 0;
-    const admitted=min(1-water[section],amount);
+    const admitted=min(1-water[section],amount*(1-(state.bayGuard?.[section]||0)));
     water[section]+=admitted;imbalance[section]+=admitted*side;
     state.total=water.reduce((v,n)=>v+n,0)/water.length;
     return admitted;
@@ -20854,8 +22589,14 @@ function create(beam){
     if(rate>0){
       const capacity=.19+.10*state.sink;
       const scale=1/sqrt(1+(rate/capacity)**2);
-      for(const m of inlets)m.flow*=scale;
       rate*=scale;
+      // The common multi-hole pressure limit comes first. Reinforcing
+      // one bay must not increase another bay's inflow at the same pose.
+      for(const m of inlets){
+        m.flow*=scale;
+        const guard=!m.rail&&state.bayGuard?.[m.section];
+        if(guard){rate-=m.flow*guard;m.flow*=1-guard;}
+      }
     }
     return rate;
   }
@@ -21130,8 +22871,19 @@ function rebuild(T,source,k,parts){
 function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   const T=root.THREE,state={fires:0,breaches:0,cracks:0,patched:0,repairCost:0,danger:0,speedFactor:1};
   const patches=new Map(),fires=[],chips=[],shots=[],blasts=[];
-  let elapsed=0,seed=957,serial=0;
-  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  let elapsed=0,seed=957,serial=0,guardSeed=null;
+  const advance=n=>(Math.imul(1664525,n)+1013904223)>>>0;
+  const rand=()=>((seed=advance(seed))/4294967296);
+  // Plank resistance has its own replayable stream. A ship with no
+  // reinforcement never takes an extra draw for either aiming or debris.
+  function guardState(){
+    if(guardSeed===null){
+      const replay=typeof URLSearchParams==='function'&&new URLSearchParams(root.location?.search).get('seed');
+      guardSeed=/^\d{1,10}$/.test(replay)?advance(Number(replay)):Math.floor(Math.random()*4294967296);
+    }
+    return guardSeed;
+  }
+  const guardRoll=()=>((guardSeed=advance(guardState()))/4294967296);
   const open=p=>p.grade===2&&!p.patched;
   const lit=f=>f.cool===null;
   Object.defineProperties(state,{
@@ -21249,7 +23001,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   function kindle(x,z,deck,section,contained=false){
     if(!Fire.canLight(fires,flood,Math.sign(z),deck,section))return false;
     if(fires.length>=Fire.limit*2)fires.splice(fires.findIndex(f=>!lit(f)),1);
-    fires.push({id:'fire-'+(++serial),x,z,deck,section,age:0,cool:null,contained});
+    fires.push({id:'fire-'+(++serial),x,z,deck,section,age:0,spread:0,burn:0,cool:null,contained});
     stats();
     return true;
   }
@@ -21298,7 +23050,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
       // A burn removes planks without simulating a cannon blast.
       Object.assign(m,{grade:2,patched:false,burned:true,flow:0});
       refresh(m);
-    });
+    },state);
     stats();paintFire();
   }
 
@@ -21431,7 +23183,11 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   function hit(side=1,module,grade=2){
     const p=resolve(side,module);
     if(!p)return;
-    const was=p.grade, next=min(2,(p.patched?0:was)+(grade===1?1:2));
+    // Sound boards, including patches, can resist one heavy impact.
+    // Cracked planks, fire and light hits do not draw resistance rolls.
+    const was=p.grade,base=p.patched?0:was;
+    const resisted=grade!==1&&!base&&state.hullGuard>0&&guardRoll()<state.hullGuard;
+    const next=min(2,base+(grade===1||resisted?1:2));
     const shotIndex=shots.findIndex(s=>s.p===p);
     if(shotIndex>=0)shots.splice(shotIndex,1);
     if(next>was||p.patched){
@@ -21470,8 +23226,19 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   for(const p of modules)if(p.grade)refresh(p);
   stats();
   return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,
-    snapshot:()=>({fires:fires.map(f=>({...f})),elapsed,seed,serial}),
-    restoreSnapshot(saved){fires.splice(0,fires.length,...saved.fires.map(f=>({...f})));({elapsed,seed,serial}=saved);Fire.douse(fires,flood);for(const p of modules)if(p.grade)refresh(p);stats();paintFire();}
+    snapshot(){
+      const saved={fires:fires.map(f=>({...f})),elapsed,seed,serial};
+      if(state.hullGuard>0||guardSeed!==null)saved.guardSeed=guardState();
+      return saved;
+    },
+    restoreSnapshot(saved){
+      fires.splice(0,fires.length,...saved.fires.map(f=>({...f})));
+      ({elapsed,seed,serial}=saved);
+      guardSeed=Number.isInteger(saved.guardSeed)&&saved.guardSeed>=0&&saved.guardSeed<=0xffffffff?saved.guardSeed:null;
+      Fire.douse(fires,flood);
+      for(const p of modules)if(p.grade)refresh(p);
+      stats();paintFire();
+    }
   };
 }
 root.DeckDamage={create,repairCourses};
@@ -21921,7 +23688,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       const skilled=c.role===preferred[j.kind];
       const seconds=j.kind==='rescue'?(skilled?4:6.5):Control.fireSeconds;
       if(j.kind==='patch'){
-        const done=control.patch(j.module,c,dt,pay,m=>damage.patch(m));
+        const done=control.patch(j.module,c,dt*(sim.roomWork?.('hold')??1),pay,m=>damage.patch(m));
         ui.progress=done??.99;
         if(done===null)ui.reason='修复材料不足';
       }else ui.progress=clamp(j.elapsed/seconds);
@@ -21973,7 +23740,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
           t.phase='treat';t.elapsed=0;
         }
       }else{
-        t.elapsed+=dt;
+        t.elapsed+=dt*(sim.roomWork?.('infirmary')??1);
         if(patient===dive.patient){
           if(!dive.dress(t,lead.name))continue;
           dive.clear();
@@ -22368,7 +24135,7 @@ window.DamageControl=function({damage,flooding,rescue,crew,nearSide,align,flash,
       const patient=heavy&&(shot.salvo?m.section===1:m.band===2||count%2===0)?rescue.impact(m):null;
       const fire=(shot.fire||heavy&&count%3===0&&m.band!==2)&&damage.ignite(m);
       if(!shot.salvo){
-        const status=g===1?'擦伤':m.depth>0?'击穿进水':'击穿';
+        const status=m.grade===1?(g===1?'擦伤':'加固船板挡下重击 · 出现裂纹'):m.depth>0?'击穿进水':'击穿';
         flash(name(m.side)+parts[m.section]+' · '+status+(fire?'起火':'')+
           (patient==null?'':' · '+crew[patient].name+'受伤'));
       }
@@ -22420,18 +24187,10 @@ const navy='#081d2d', metal='#a56c39', gold='#efc77a', mint='#71d5b7';
 const waterEdges=[110,187,265,343,421,499].map(X);
 const deckY=k=>59+k*38;
 const taskInk={rescue:'#78ffc1',pump:'#57daff',patch:'#ffca61',fire:'#ff9550'};
-const rows=[
-  {deck:-1,top:0,bottom:32,rooms:[[77,144,'舵楼']]},
-  {deck:0,top:33,bottom:69,rooms:[[80,140,'船长室',110],[140,219,'后甲板',180],[219,382,'主甲板',320],[382,544,'前甲板',464]]},
-  {deck:1,top:70,bottom:107,rooms:[
-    [98,178,'海图室'],[178,215,'后梯间'],[215,381,'寝舱 · 20铺'],[381,424,'前梯间'],[424,511,'医务舱',461]
-  ]},
-  {deck:2,top:108,bottom:146,rooms:[
-    [135,300,'货舱',254],[300,381,'厨房'],[381,475,'弹药库',443]
-  ]}
-];
-const rooms=rows.flatMap(({deck,top,bottom,rooms})=>rooms.map(([a,b,name,center=(a+b)/2])=>
-  ({deck,top,bottom,a,b,left:X(a),right:X(b),cx:X(center),name})));
+const rooms=root.DeckRefit.rooms.map(({deck,a,b,key,name,center=(a+b)/2})=>{
+  const top=[0,33,70,108][deck+1],bottom=[32,69,107,146][deck+1];
+  return {deck,top,bottom,a,b,left:X(a),right:X(b),cx:X(center),name:key==='berths'?name+' · 20铺':name};
+});
 const between=(x,r)=>x>=r.a && x<r.b;
 
 function create(canvas,onSelect,onView) {
@@ -22604,18 +24363,38 @@ function create(canvas,onSelect,onView) {
   }
 
   function person(p,selected,t,task){
-    const {x,y,c}=p, captain=c.id===6, color=captain?'#ff8c31':c.color;
+    const {x,y,c}=p, captain=c.id===6, color=c.color;
     const box=(a,b,w,h,ink)=>rect(face,x+a,y+b,w,h,ink);
     const stride=c.moving?Math.round(Math.sin(t*12+c.id)):0;
-    box(-5,-13,10,12,navy);box(-6,-7,12,5,navy);
-    box(-4,-12,8,6,'#ffce91');box(c.dir<0?-3:1,-10,2,2,navy);
-    box(-4,-7,8,5,color);box(-5,-6,10,3,color);
-    box(-1,-7,2,3,'#fff3bb');
-    box(-4+stride,-2,3,2,'#e6cf9c');box(1-stride,-2,3,2,'#e6cf9c');
-    box(-5,-14,10,3,color);box(-3,-15,6,1,color);
-    if(captain){
-      box(-6,-14,12,3,'#fc8531');box(-4,-16,8,3,'#fc8531');
-      box(-1,-16,2,3,'#fff2a5');box(-6,-12,12,1,'#ffe086');
+    if(captain||c.id===7){
+      // The tiny watch display keeps the 16px footprint and selection
+      // bracket. Read by hat or silver hair even with the panel folded.
+      const hair=captain?'#32202a':'#aca39a',coat=captain?'#72412b':'#273349';
+      box(-5,-13,10,11,navy);box(-6,-7,12,5,navy);
+      box(-5,-12,10,6,hair);box(-4,-12,8,5,'#f4a66d');
+      box(c.dir<0?-3:1,-10,2,1,navy);
+      box(-5,-6,10,4,coat);box(-1,-6,2,3,'#ffeab7');
+      box(-4,-3,8,1,'#c83c28');box(1,-3,1,1,'#ffe086');
+      for(const s of [-1,1]){
+        box(s<0?-4+stride:1-stride,-2,3,2,'#9f6744');
+        box(s<0?-6:4,-6,2,3,captain?'#a02b2b':'#f8dfb0');
+      }
+      if(captain){
+        box(-6,-14,12,3,coat);box(-3,-16,7,3,coat);
+        box(4,-16,2,4,coat);box(-6,-12,7,1,'#d79155');
+        box(3,-14,2,2,'#ffcf63');box(-3,-8,6,1,hair);
+      }else{
+        box(-5,-14,10,2,hair);box(-3,-15,6,2,'#eee2c7');
+        box(-4,-9,8,2,'#e5d3b8');box(-3,-7,6,1,hair);
+        box(-2,-9,4,1,'#8a492e');box(3,-4,2,2,'#f1bc51');
+      }
+    }else{
+      box(-5,-13,10,12,navy);box(-6,-7,12,5,navy);
+      box(-4,-12,8,6,'#ffce91');box(c.dir<0?-3:1,-10,2,2,navy);
+      box(-4,-7,8,5,color);box(-5,-6,10,3,color);
+      box(-1,-7,2,3,'#fff3bb');
+      box(-4+stride,-2,3,2,'#e6cf9c');box(1-stride,-2,3,2,'#e6cf9c');
+      box(-5,-14,10,3,color);box(-3,-15,6,1,color);
     }
     if(task?.injured)injured(face,x,y-8);
     if(task?.working || (task?.injured && task.progress>0)){
@@ -24435,7 +26214,8 @@ function create(sim,say=()=>{}){
     mate.moving=abs(gap)>.001;
     if(mate.moving){
       mate.dx=mate.dir=Math.sign(gap);
-      mate.x+=max(-dt*49,min(dt*49,gap));
+      const step=dt*49*(sim.roomPace?.(-1,mate.x)??1);
+      mate.x+=max(-step,min(step,gap));
     }else mate.dx=mate.dir=1;
     if(s.approaching&&distance()<.001&&!captain.moving&&mate.x<=103){
       s.approaching=false;s.engaged=true;s.owner=6;
@@ -24503,33 +26283,7 @@ function create(world,sailor,id=6){
   pose.visible=false;
   const axis=new T.Vector3(0,1,0),dir=new T.Vector3(),bend=new T.Vector3();
   const shoulder=new T.Vector3(),elbow=new T.Vector3(),hand=new T.Vector3();
-  const navy=id===6?'#173866':'#157e88',dark='#101f40',gold=id===6?'#ffbe39':'#efebd0',pale=id===6?'#ffe587':'#8fe8cf';
-
-  StackShip.batch(pose,p=>{
-    for(const s of [-1,1]){
-      p(s*4.6,0,9.1,2.4,3,1.8,navy);
-      p(s*4.65,0,10.2,3.5,4.2,1.18,gold);
-      p(s*4.65,0,11.38,3,3.55,.55,pale);
-      p(s*5.97,0,9.1,.8,3.65,1.7,'#db8827');
-    }
-  });
-  const arms=[-1,1].map(side=>{
-    const upper=StackShip.batch(pose,p=>{
-      p(0,0,-.1,2.45,2.6,1.24,navy);
-      p(0,0,.83,2.56,2.66,.18,dark);
-    });
-    const sleeve=StackShip.batch(pose,p=>{
-      p(0,0,-.1,2.27,2.42,1.03,navy);
-      p(0,0,.46,2.35,2.5,.15,gold);
-      p(0,0,.65,2.37,2.52,.08,pale);
-    });
-    const palm=StackShip.batch(pose,p=>{
-      p(0,0,-1.06,2.42,2,2.12,id===6?'#fac38b':'#cf875f');
-      p(-side*.7,.7,.45,1.27,1.44,1.12,'#ffdb9c');
-      p(0,1.04,-.86,2.12,.75,1.43,'#cf7a47');
-    });
-    return {side,upper,sleeve,palm};
-  });
+  const arms=[-1,1].map(side=>DeckOfficers.wheelArm(pose,id,side));
   function segment(part,start,end){
     dir.subVectors(end,start);
     part.position.copy(start);
@@ -24551,7 +26305,7 @@ function create(world,sailor,id=6){
     const lift=.12*sin(clock*2.1);
     pose.position.y=lift;
     for(const {side,upper,sleeve,palm} of arms){
-      shoulder.set(side*4.65,10.2,.18);
+      shoulder.set((side<0?parts.armL:parts.armR).userData.hingeX,10.9,.05);
       hand.set((smallWheel?root.position.z:captain.z)-shaft.position.z+side*7.15*cos(angle),
         shaft.position.y-(smallWheel?root.position.y:31)+side*7.15*sin(angle)-lift,
         shaft.position.x-(smallWheel?root.position.x:captain.x)-1.55);
@@ -24982,7 +26736,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     if(at&&!g.ammo){
       const seconds={solid:2.3,chain:2.8,fireball:3.1}[state.ammo];
-      job.progress=Math.min(1,job.progress+dt*(root.DeckRoster?.factor(c,1)||(c.role==='guard'?1.25:1))/seconds);
+      job.progress=Math.min(1,job.progress+dt*(root.DeckRoster?.factor(c,1)||(c.role==='guard'?1.25:1))*(sim.roomWork?.('magazine')??1)/seconds);
       if(job.progress===1){
         g.ammo=state.ammo;
         if(!formation.loaded){formation.loaded=true;onSpeak(i,'loaded')}
@@ -26482,9 +28236,10 @@ function create(brig=false,speak=()=>{},pay=()=>true){
     for(const p of list)Object.assign(p,{hp:100,work:0,progress:0,delay:0,paid:false});
   }
   reset();
-  function damage(id,amount){
+  function damage(id,amount,forced=false){
     const p=parts[id];
     if(!p||!(amount>0&&Number.isFinite(amount)))return false;
+    if(!forced&&id!=='rudder'&&ship.mastGuard>0)amount*=1-ship.mastGuard;
     p.hp=Math.max(0,p.hp-amount);
     p.delay=8;p.work=p.progress=0;p.paid=false;
     speak(7,id==='rudder'?'helmHit':'mastHit');
@@ -26516,9 +28271,10 @@ function create(brig=false,speak=()=>{},pay=()=>true){
     const job=jobs().find(j=>!j.part.delay);
     if(job)work(job.id,dt*.65);
   }
-  return {parts,damage,work,reset,jobs,repairBrig,get repaired(){return repaired},
+  const ship={parts,damage,work,reset,jobs,repairBrig,get repaired(){return repaired},
     get drive(){return list.reduce((v,p)=>v+p.weight*p.hp,0)/100},
     get steer(){return parts.rudder.hp/100}};
+  return ship;
 }
 const api={create,info};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckSystems=api;
@@ -27358,7 +29114,11 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         const lead=q.index===0;
         damage.hit(side,m,grade);
         if(lead&&q.burst%2===0)rescue.impact(m);
-        if(lead)event(shotSide({side})+'中弹 · '+(q.ammo==='fireball'?'甲板起火':m.grade===1?'船板受损':q.band===2?'水下破口':'船板击穿'));
+        if(lead){
+          const effect=q.ammo==='fireball'?'甲板起火':m.grade===1?
+            (grade===2?'加固船板挡下重击 · 出现裂纹':'船板受损'):q.band===2?'水下破口':'船板击穿';
+          event(shotSide({side})+'中弹 · '+effect);
+        }
       }
     }
     d.effects.push({north:point.north,east:point.east,y:hit?y:point.y,kind:hit?'burst':'splash',
@@ -30604,7 +32364,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     const id=b.dataset.break,part=systems.parts[id];
     b.onclick=()=>{
       if(d.result||duel.locked())return;
-      systems.damage(id,100);
+      systems.damage(id,100,true);
       flash(part.name+'损毁 · '+(rescue.state.enabled?'船员准备抢修':'自主救援已关闭'));
     };
     const entry=icons[id]=document.createElement('button');
@@ -30624,7 +32384,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       const i=rescue.state.tasks.findIndex(t=>t.kind==='refit'&&t.targetId===p.id);
       const t=rescue.state.tasks[i];
       const note=i<0?(rescue.state.enabled?'待修':'抢修暂停'):crew[i].name+' '+(t.working?percent(p.progress):'赶来中');
-      const msg=p.name+' '+(p.hp?p.hp+'%':'损毁')+' · '+note;
+      const msg=p.name+' '+(p.hp?ceil(p.hp)+'%':'损毁')+' · '+note;
       if(b.textContent!==msg)b.textContent=msg;
       b.style.setProperty('--fixed',percent(p.progress));
     }
@@ -37267,7 +39027,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   }
  }
  function stage(key){guide?.clear();briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.committed=false;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();prepareScene(key);}
- function model(id){const ship=DeckShips.byId(id);ships.state.current=id;Object.assign(s,{shipId:id,shipScale:ship.scale,shipSpeed:ship.speed,shipMasts:ship.masts,compactRig:id==='cutter2'});ports.minCrew=ship.min;ports.maxCrew=ship.crew;$('monitor-toggle').querySelector('span').textContent=ship.name;$('wreck').querySelector('strong').textContent=ship.name+' 已沉没';$('aboard').textContent=sim.crew.filter(p=>!p.ashore).length+' 人';document.title='Aye Aye Captain · '+ship.name;}
+ function model(id){const ship=DeckShips.byId(id);ships.state.current=id;Object.assign(s,{shipId:id,shipScale:ship.scale,shipSpeed:ship.speed,shipMasts:ship.masts,compactRig:id==='cutter2'});ports.minCrew=ship.min;ports.maxCrew=ship.crew;ports.applyRefit?.();$('monitor-toggle').querySelector('span').textContent=ship.name;$('wreck').querySelector('strong').textContent=ship.name+' 已沉没';$('aboard').textContent=sim.crew.filter(p=>!p.ashore).length+' 人';document.title='Aye Aye Captain · '+ship.name;}
  const actorNames={2:'米娅',6:'船长',7:'吉布斯',102:'伊芙',8:'砚青 · 老船员',100:'米拉 · 委托官'};
  const story={
   escapeCG:{lines:[[7,copy.escapeCG0],[6,copy.escapeCG1]]},
@@ -38235,6 +39995,7 @@ const Stall=root.DeckStall||(typeof require==='function'&&require('./deck-stall.
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
+const Refit=root.DeckRefit||(typeof require==='function'&&require('./deck-refit.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('./deck-expeditions.js'));
 // Trial links share the game, but never read or replace the player's ordinary records.
@@ -38298,7 +40059,7 @@ function valid(s){
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
   object(d.life?.stock)&&Provisions.validMess(d.life)&&Object.values(d.life.stock).every(n=>Number.isSafeInteger(n)&&n>=0)&&
   (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&DiveGear.valid(d.ports.diveGear)&&
-  Stall.valid(d.ports.stall)&&
+  Stall.valid(d.ports.stall)&&Refit.valid(d.ports)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
   Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&
@@ -38322,6 +40083,8 @@ function hydrate(target,source){
 // their actual boards, fires and water. Drop it only on the local copy.
 function normalize(s){
  if(!valid(s))throw Error('invalid departure state');
+ s.data.motion.shipId=s.data.ships.current;
+ Refit.normalize(s.data.ports,s.data.ships.current);
  Passage.relocate(s.data,Passage.byId(s.port));
  delete s.data.damage.health;delete s.data.damage.hp;
  // Previous saves carried the old hourly illness default in crew state.
@@ -40047,15 +41810,19 @@ const pitch='#221e29',ink='#171829',tar='#352333',iron='#37303a',rust='#754332',
 function swimmer(parent,id){
  const root=group(parent),rig=group(root),parts={},blocks={};
  root.name='Swimmer · '+id;rig.position.y=-10.5;
- crewModel(id,(part,x,z,y,w,d,h,c)=>{
-  const head=part==='body'&&(y>=11.3||id===6&&z>=3.5&&y>=9.3);
-  (blocks[head?'head':part]??=[]).push([x,z,y,w,d,h,c]);
- });
- for(const [key,vox]of Object.entries(blocks)){
-  const pivot=key==='head'?11.3:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
-  const m=parts[key]=group(rig);m.position.y=pivot;
-  m.name=key;
-  batch(m,p=>{for(const [x,z,y,...size]of vox)p(x,z,y-pivot,...size);});
+ if(DeckOfficers.owns(id)){
+  Object.assign(parts,DeckOfficers.rig(rig,id).parts);
+ }else{
+  crewModel(id,(part,x,z,y,w,d,h,c)=>{
+   const head=part==='body'&&y>=11.3;
+   (blocks[head?'head':part]??=[]).push([x,z,y,w,d,h,c]);
+  });
+  for(const [key,vox]of Object.entries(blocks)){
+   const pivot=key==='head'?11.3:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
+   const m=parts[key]=group(rig);m.position.y=pivot;
+   m.name=key;
+   batch(m,p=>{for(const [x,z,y,...size]of vox)p(x,z,y-pivot,...size);});
+  }
  }
  // Canvas collecting bag secured by a leather belt, knife in a brass sheath.
  batch(parts.body,p=>{
@@ -40063,12 +41830,6 @@ function swimmer(parent,id){
   p(-2,-3.4,7.1,3.7,1.1,.82,'#643722');p(-2,-3.9,6.6,.9,.5,.9,gold);
   p(2.8,1.65,3.85,1.1,1.5,3.3,'#4b2522');p(2.8,1.65,7,1.3,1.65,.52,brass);
  });
- const tails=[];
- if(id===6)for(const side of [-1,1]){
-  const flag=group(rig);flag.position.set(side*2,17.6,-3.7);
-  batch(flag,p=>{for(let i=0;i<9;i++)p(-.2*i,-.38*i,-i,side===1?1.7:1.2,.75,1.2,(i%4===0?'#a32f21':'#db3927'));});
-  tails.push(flag);
- }
  const hand=parts.armL,tool=group(hand);
  const sabre=group(hand);
  if(sabre)batch(sabre,p=>{
@@ -40138,7 +41899,7 @@ function swimmer(parent,id){
   for(const n of [-1,1]){
    const hand=n>0?'armR':'armL',foot=n>0?'legR':'legL';
    const arm=parts[hand],leg=parts[foot];
-   const x=blocks[hand][0][0],hip=blocks[foot][0][0];
+   const x=arm.userData.hingeX??blocks[hand][0][0],hip=leg.userData.hingeX??blocks[foot][0][0];
    arm.scale.y=1;
    if(adrift){
     const wave=sin(age*1.69+.8*n);
@@ -40152,7 +41913,6 @@ function swimmer(parent,id){
     hinge(leg,hip,6,(.24+n*.71*stroke)*free-.24*turn,n*(.19*free+.085*turn));
    }
   }
-  tails.forEach((a,i)=>a.rotation.set(.52+.12*sin(age*1.9+i),0,.08*sway));
  }
  function pose(p,t,slot=0,turn=0,rescueAge=null){
   const items=p.gear.items;
@@ -40193,7 +41953,6 @@ function swimmer(parent,id){
    leg.rotation.z=n*(.16+.05*reach);
    arm.position.set(0,10,0);leg.position.set(0,6,0);
   }
-  tails.forEach((a,i)=>{a.rotation.x=.45+.3*sin(phase*.6+i*1.4);a.rotation.z=.1+.13*kick;});
   pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
   tool.visible=!cut&&p.working&&!pick.visible&&!net.visible;
  }
@@ -43144,13 +44903,32 @@ function cameraFrame(dt,snap){
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 const pathMatrix=new T.Matrix4();
+// Idle time belongs to one person, never to a global modulo clock. Recheck
+// eligibility at draw time as orders, voices and menus can change between ticks.
+function offDuty(i){
+ const c=sim.crew[i],job=tasks[i],voice=talk.active,cheer=talk.cheerAge(i);
+ return !!c&&!c.dead&&!c.ashore&&!c.portAway&&!c.shipReserve&&allowed(c)&&
+  !c.moving&&!c.climbing&&!c.path?.length&&!job?.injured&&!job?.working&&
+  (job?.kind==='bridge'||job?.kind==='patrol')&&
+  steering.owner!==i&&!steering.approaching&&voice?.id!==i&&voice?.toId!==i&&
+  !(talk.busy&&talk.visible.some(e=>e.id===i||e.toId===i))&&
+  (cheer<0||cheer>=2.3)&&!living.jobs.has(i)&&!living.routine.jobs.has(i)&&
+  !living.routine.social.state.active?.captain&&!living.fishing.stats.active&&
+  ports.state.phase==='sailing'&&!motion.state.docked&&!motion.state.fteOcean&&!fte.active()&&!dive.active()&&!dive.preparing&&
+  !flood.sinking&&!combat.active&&!combat.result&&!giant.active()&&!kraken.active()&&
+  !orders.state.battle&&!orders.state.anchor&&!galley.holding()&&!encounterLesson.holding();
+}
 function peopleFrame(){
+  const modal=!!blockingDialog();
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
     DeckPoses.reset(m);m.parts.body.rotation.x=m.parts.body.rotation.z=0;m.root.rotation.x=0;
     m.root.visible=allowed(p)&&!flood.sunk;m.root.position.copy(feet(p));
-    if(!m.root.visible)continue;
+    if(!m.root.visible){
+      if(m.officer){DeckOfficers.tick(m,false,0);m.officer.display(clock,false);}
+      continue;
+    }
     m.shadow.floor=m.root.position.y;m.shadow.mesh.visible=!p.climbing;
     const t=clock*(p.ordered?12:8)+i*1.5;
     const swing=p.moving?sin(t)*(p.climbing?.91:.66):sin(clock*2+i)*.035;
@@ -43161,7 +44939,14 @@ function peopleFrame(){
     const job=tasks[i];
     m.root.rotation.z=job?.injured?1.32:0;
     if(job?.injured)m.root.position.y+=3;
-    if(!p.moving&&!job?.injured&&!job?.working&&(job?.kind==="patrol"||job?.kind==="bridge"&&i===6&&!steering.engaged&&!steering.approaching&&!combat.active&&!living.fishing.stats.active))DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    if(m.officer){
+      const free=m.root.visible&&!modal&&offDuty(i);
+      if(!free)DeckOfficers.tick(m,false,0);
+      m.officer.display(clock,free);
+      if(talk.active?.id===i&&!p.moving&&!job?.injured&&!job?.working&&steering.owner!==i&&
+        !steering.approaching&&!combat.active&&!living.fishing.stats.active&&job?.kind==='bridge')
+        DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    }else if(!p.moving&&!job?.injured&&!job?.working&&job?.kind==="patrol")DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
     if(job?.working&&!p.moving&&!job.injured){
       DeckPoses.emergency(m,i,p,job,clock,damage.state);
     }
@@ -43244,6 +45029,10 @@ function walk(dt){
   return 0;
 }
 function advance(step,readingDt=step){
+  advanceWorld(step,readingDt);
+  for(const i of [6,7])DeckOfficers.tick(sailors[i],offDuty(i),readingDt);
+}
+function advanceWorld(step,readingDt){
   if(dive.preparing)return;
   if(dive.active()){if(!dive.state.paused)clock+=step;dive.update(step);return;}
   // Keep the pilot, anchor crew and gangway walk in sync. Run two normal
@@ -43931,7 +45720,7 @@ kraken=DeckKraken.create({motion,modules,
  onHit(arm,q){DeckAudio.naval('splash',{...q.end,y:q.y});},
  onStrike(part,hit){
   damage.hit(part.side,part,2);
-  if(hit.kind==='pierce')hit.ingress=flooding.ingress(part.section,part.side,.52);
+  if(hit.kind==='pierce'&&part.grade===2)hit.ingress=flooding.ingress(part.section,part.side,.52);
   hit.casualty=rescue.impact(part,hit);
  },
  onSound:DeckAudio.kraken,
@@ -44166,7 +45955,7 @@ const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setIte
   for(const m of modules){
    m.y=DeckFlood.heights[m.band];m.radius=DeckFlood.radii[m.band];m.z=m.side*StackShip.slice(m.y).beam(m.x);
   }
-  motion.state.gear=systems.parts;damage.restoreSnapshot(d.damage);ports.minCrew=ships.current().min;ports.maxCrew=ships.current().crew;
+  motion.state.gear=systems.parts;damage.restoreSnapshot(d.damage);ports.applyRefit();ports.minCrew=ships.current().min;ports.maxCrew=ships.current().crew;
   helm.state.engaged=false;helm.state.approaching=false;helm.state.rudder=helm.state.rate=0;
   fte.restore(d.fte);shore.state.port=null;shore.update(0,fte.state.stage==='depart');view('ship');reset();
   $('monitor-toggle').querySelector('span').textContent=ships.current().name;

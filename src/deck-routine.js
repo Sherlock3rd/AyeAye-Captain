@@ -195,6 +195,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    }
   }
  }
+ const sleepRate=id=>sim.roomWork?.(id===6?'captain':'berths')??1;
  function record(c,j){
   state.daily.work[j.slot]={id:c.id,hour:life.hour};
   event(c.name+'完成'+j.name);
@@ -260,7 +261,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     // fatigue during a long berth, even when interrupted by an alarm.
     const asleep=jobs.get(n.id)?.pose==='sleep'&&jobs.get(n.id).started;
     if(n.id!==6&&n.id!==7)n.hunger=Math.min(100,n.hunger+5);
-    if(n.id!==7)n.fatigue=Math.max(0,Math.min(100,n.fatigue+(asleep?-20:6)));
+    if(n.id!==7)n.fatigue=Math.max(0,Math.min(100,n.fatigue+(asleep?-20*sleepRate(n.id):6)));
     n.immune=Math.max(0,n.immune-1);
     const p=state.illnessChance*(s.clean<40?2:1)*(state.policy==='care'&&state.policyDay===s.day?.45:1);
     if(n.id!==6&&n.id!==7&&!n.sick&&!n.immune&&random()<p)infect(n.id);
@@ -384,7 +385,11 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    }
    if(ready&&j.kind==='treat'&&s.stock.rum<state.treatmentCost){if(!j.waited){j.waited=true;speak(id,'treat',2,j.patient)}Object.assign(t,{kind:'treat',action:'等待治疗用酒',reason:'治疗用酒不足',working:false});continue}
    if(ready&&j.kind==='eat'&&!canServe(j.meal)){Object.assign(t,{kind:'eat',action:'等待补给',reason:'食物或淡水不足，等待补给',working:false});continue}
-   if(ready){j.elapsed+=dt*(['treat','cook','inventory','light','captainPatrol'].includes(j.kind)?root.DeckRoster?.factor(c,j.kind==='treat'?2:5)||1:1);if(!j.started){j.started=true;if(j.kind==='rest'&&Rest.target(j))socialSay(id,Rest.line(id,j,1));else speak(id,j.kind==='fishing'?'angling':j.kind,j.kind==='pet'||toolLabels[j.kind]?0:1,j.patient??null)}}
+   if(ready){
+    const skill=['treat','cook','inventory','light','captainPatrol'].includes(j.kind)?root.DeckRoster?.factor(c,j.kind==='treat'?2:5)||1:1;
+    const room=j.kind==='treat'?'infirmary':j.kind==='cook'?'galley':null;
+    j.elapsed+=dt*skill*(room&&sim.roomWork?sim.roomWork(room):1);
+    if(!j.started){j.started=true;if(j.kind==='rest'&&Rest.target(j))socialSay(id,Rest.line(id,j,1));else speak(id,j.kind==='fishing'?'angling':j.kind,j.kind==='pet'||toolLabels[j.kind]?0:1,j.patient??null)}}
    if(j.kind==='rest'&&Rest.target(j)&&j.elapsed>=15&&!j.returnLine){j.returnLine=true;socialSay(id,Rest.line(id,j,2));}
    const action=j.kind==='rest'?(j.pose==='sleep'?'睡觉':'休息'):j.relief?j.shift+'接岗':j.name||toolLabels[j.kind]||labels[j.kind];
    const reason=n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+(Rest.sample(j)?.phase||action):j.slot?'今日分工 · '+action:j.meal?'轮流用餐 · '+action:action;
@@ -406,7 +411,7 @@ event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
     if(j.kind==='fishing')life.crewCatch(j);else s.clean=Math.min(100,s.clean+3);
     cancel(id);
    }else if(j.kind==='eat'&&j.elapsed>=durations.eat){if(serve(c,j.meal))cancel(id)}
-   else if(j.kind==='rest'&&j.elapsed>=durations.rest&&(!j.offWatch||!sleeping(c,hour))){n.fatigue=Math.max(0,n.fatigue-70);event(c.name+'休息结束');cancel(id)}
+   else if(j.kind==='rest'&&j.elapsed>=durations.rest&&(!j.offWatch||!sleeping(c,hour))){n.fatigue=Math.max(0,n.fatigue-70*(j.pose==='sleep'?sleepRate(id):1));event(c.name+'休息结束');cancel(id)}
    else if(j.kind==='treat'){
     if(j.elapsed>=10){
      if(life.change('rum',-state.treatmentCost,'疾病治疗')){needs[j.patient].sick=false;needs[j.patient].immune=12;event(sim.crew[j.patient].name+'治疗完成，消耗酒 '+state.treatmentCost);cancel(j.patient);cancel(id)}
