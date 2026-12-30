@@ -34,7 +34,7 @@ function predict(s,dt){
 }
 const shotSide=p=>p.side<0?'左舷':'右舷';
 function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,crew,systems,seed,
-  onSpeak=()=>{},onEvent=()=>{},onLaunch=()=>{},onResolve=()=>{},muzzle}){
+  onSpeak=()=>{},onEvent=()=>{},onLaunch=()=>{},onResolve=()=>{},muzzle,batteries}){
   const s=motion.state,h=helm.state,w=wind.state,o=orders.state;
   const d={};
   let serial=0,warning=false,waiting=0,choice=null,random,rifleRoll,enemyParts;
@@ -156,7 +156,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     return d.course;
   }
   function canFire(g){
-    return !d.active||(!ended()&&d.phase==='sailing'&&!d.foe.flood.sinking&&d.reload<=0&&
+    return !d.active||(!ended()&&d.phase==='sailing'&&!d.foe.flood.sinking&&
+      (batteries?batteries[g.side]:d.reload)<=0&&
       g.side===d.side&&inRange(d,g.ammo||o.ammo));
   }
   function chance(g){
@@ -200,7 +201,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(!eligible.length)return false;
     d.bursts++;
     eligible.forEach((g,i)=>shoot(true,g,i,d.bursts));
-    d.reload=4.5;waiting=0;onLaunch(eligible);
+    d.reload=4.5;if(batteries)batteries[d.side]=d.reload;
+    waiting=0;onLaunch(eligible);
     event(shotSide(d)+'开火 · '+eligible.length+' 门');
     return true;
   }
@@ -287,17 +289,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         f.hull.hit(side,q.band,section,grade,p.x);
         if(grade===2&&!f.flood.sinking)EnemyCrew.splinters(f,p.x,side,q.band);
       }
-      if(k==='fireball')f.hull.ignite(side,section);
+      if(k==='fireball')f.hull.ignite(side,section,q.band);
     }else if(hit){
       const m=modules.find(m=>m.side===side&&m.section===section&&m.band===q.band);
       d.taken++;
+      if(m&&q.ammo==='fireball')damage.ignite(m);
       if(m&&part==='hull'){
         // The nearest structural panel takes the damage. Keep the burst
         // at the final projectile coordinate, even across a panel seam.
         const lead=q.index===0;
         damage.hit(side,m,grade);
         if(lead&&q.burst%2===0)rescue.impact(m);
-        if(q.ammo==='fireball')damage.ignite(m);
         if(lead)event(shotSide({side})+'中弹 · '+(q.ammo==='fireball'?'甲板起火':m.grade===1?'船板受损':q.band===2?'水下破口':'船板击穿'));
       }
     }
@@ -307,7 +309,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function fireControl(dt){
     const f=d.foe;
-    d.reload=max(0,d.reload-dt);
+    d.reload=batteries?batteries[d.side]:max(0,d.reload-dt);
     let arrived=0,strikes=0;
     const parts=new Set();
     for(let i=d.shots.length-1;i>=0;i--){
@@ -329,14 +331,18 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     }
     if(f.flood.sinking||flood.sunk||allDead()||locked())return;
     returnFire(dt);
+    // A fleet chooses one target per beam after all hulls have moved.
+    if(!batteries)freeFire(dt,d.auto);
+  }
+  function freeFire(dt,enabled){
     // Wait briefly for the rest of the broadside. A manual order, a change
     // of ammunition or taking cover always takes precedence over free fire.
-    if(!d.auto||o.phase!=='ready'||o.pending||o.queue.length||!o.stations.some(g=>g.ready&&canFire(g))){
+    if(!enabled||o.phase!=='ready'||o.pending||o.queue.length||!o.stations.some(g=>g.ready&&canFire(g))){
       waiting=0;return;
     }
     waiting+=dt;
     const available=o.stations.filter(g=>canFire(g)&&!g.blocked);
-    if(waiting>(d.bursts===0?3.65:1.65)||available.every(g=>g.ready))launch(orders.volley());
+    if(waiting>(d.bursts===0?3.65:1.65)||available.every(g=>g.ready))launch(orders.volley(d.side));
   }
   function throwLines(){
     d.phase='grapple';d.grapple=0;d.lockTime=0;
@@ -576,7 +582,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(d.escape>=3||d.range>157&&!f.squad?.engaged)finish(d.tactic==='evade'?'escape':'lost');
   }
   function setRange(m){if(Number.isFinite(m))d.hold=clamp(m,40,90)}
-  const api={state:d,start,reset,execute,plan,permit,launch,canFire,update,locked,standDown,setRange,chance};
+  const api={state:d,start,reset,execute,plan,permit,launch,canFire,freeFire,update,locked,standDown,setRange,chance};
   orders.connect(api);
   return api;
 }

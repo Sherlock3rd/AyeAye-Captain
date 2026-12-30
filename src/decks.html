@@ -68,6 +68,19 @@
 <canvas id="monitor-canvas" width="900" height="328" aria-label="各舱室人员与火情实时剖面，点击船员或舱室可定位"></canvas>
 </section>
 <section id="helm" class="panel">
+<button id="fleet-view" type="button" hidden aria-pressed="false" title="看全局">
+  <svg viewBox="0 0 26 26" aria-hidden="true">
+    <g class="fleet-wide">
+      <path d="M2 8V3h5m12 0h5v5M2 18v5h5m12 0h5v-5"/>
+      <path fill="currentColor" stroke="none" d="m8 5 2.8 5.7H5.2ZM3 12h10l-2 2H5Zm15-7 2.8 5.7h-5.6ZM13 12h10l-2 2h-6Zm0 2.2 2.8 5H10.2ZM8 20.5h10l-2 2h-6Z"/>
+    </g>
+    <g class="fleet-home">
+      <path d="m2 9 3.8 3.8L2 16.6M24 9l-3.8 3.8 3.8 3.8M13 4v13"/>
+      <path fill="currentColor" stroke="none" d="m11.4 6-4.7 9h4.7Zm3.2 1v8h4.8ZM5 18h16l-3.2 4H8.2Z"/>
+    </g>
+  </svg>
+  <span>看全局</span>
+</button>
 <button id="helm-toggle" aria-expanded="true" title="船长命令  H"><svg><use href="#i-hull"/></svg><span>船长命令</span><b id="knots">7.2</b> 节 <em id="hfold">−</em></button>
 <div id="helm-menu">
 <div id="heading-row"><svg viewBox="0 0 60 60" aria-hidden="true">

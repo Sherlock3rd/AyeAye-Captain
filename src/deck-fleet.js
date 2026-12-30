@@ -1,13 +1,66 @@
 /* Each enemy owns a complete encounter, ballistics, repair team and crew. */
 window.DeckFleet={create(options){
  const all=[],history=[];let active=0,line=[];
- const sharedOrders=options.orders;
- function make(){let encounter;encounter=DeckDuel.create({...options,orders:{...sharedOrders,connect(){},cancelQueue(){if(all[active]===encounter)sharedOrders.cancelQueue()},volley:()=>sharedOrders.volley()}});return encounter}
+ const sharedOrders=options.orders,o=sharedOrders.state;
+ // Cooldown belongs to the player's port/starboard guns, never to the
+ // targeted hull. Switching focus cannot reload a battery.
+ const batteries={'-1':0,1:0};
+ function clearGuns(){batteries[-1]=batteries[1]=0}
+ function available(d){
+  const q=d.state;
+  return q.active&&!q.result&&!q.foe.flood.sinking&&!d.locked();
+ }
+ function battery(){
+  let port=false,starboard=false;
+  for(const d of all){
+   const q=d.state;
+   if(!available(d)||q.phase!=='sailing'||q.off>62)continue;
+   if(q.side<0)port=true;else starboard=true;
+  }
+  return port&&starboard?'both':port?'port':starboard?'starboard':null;
+ }
+ function target(g){
+  if(!state.active||state.result||all[active].locked()||options.flood.sinking)return null;
+  let best=null;
+  for(const d of all){
+   if(!available(d)||!d.canFire(g))continue;
+   if(d===all[active])return d;
+   if(!best||d.state.range<best.state.range)best=d;
+  }
+  return best;
+ }
+ function launch(shots){
+  const salvos=new Map();
+  for(const g of shots){
+   const d=target(g);
+   if(!d)continue;
+   if(!salvos.has(d))salvos.set(d,[]);
+   salvos.get(d).push(g);
+  }
+  let fired=false;
+  for(const [d,group] of salvos)if(d.launch(group))fired=true;
+  return fired;
+ }
+ function fireControl(dt){
+  const auto=state.active&&state.auto&&!options.flood.sunk;
+  const left=auto&&target({side:-1}),right=auto&&target({side:1});
+  for(const d of all)if(d.state.active&&!d.state.result&&d.state.phase==='sailing'){
+   d.freeFire(dt,d===left||d===right);
+   d.state.reload=batteries[d.state.side];
+  }
+ }
+ function make(){let encounter;encounter=DeckDuel.create({...options,batteries,orders:{...sharedOrders,connect(){},cancelQueue(){if(all[active]===encounter)sharedOrders.cancelQueue()},volley:side=>sharedOrders.volley(side)}});return encounter}
  all.push(make());
  const state=new Proxy({}, {get:(_,key)=>all[active].state[key],set:(_,key,v)=>(all[active].state[key]=v,true),ownKeys:()=>Reflect.ownKeys(all[active].state),getOwnPropertyDescriptor:(_,key)=>Object.hasOwn(all[active].state,key)?{enumerable:true,configurable:true,value:all[active].state[key]}:undefined});
  const api={state,all,history,get active(){return active},
-  start(preset){for(const d of all)d.reset();active=0;return all[0].start(preset)},
-  reset(){for(const d of all)d.reset();active=0},
+  battery,launch,
+  canFire(g){return !state.active||!!target(g)},
+  permit(key,p){
+   if(key==='volley'&&state.active)return o.stations.some(g=>g.ready&&target(g));
+   return all[active].permit(key,p);
+  },
+  start(preset){api.reset();return all[0].start(preset)},
+  reset(){for(const d of all)d.reset();active=0;clearGuns()},
   continueVoyage(){
    for(const d of all)if(d.state.active&&d.state.result){
     Object.assign(d.state,{active:false,result:null,phase:'idle',melee:null,throttle:1,tactic:null,course:null});
@@ -15,6 +68,7 @@ window.DeckFleet={create(options){
    if(!all.some(d=>d.state.active)&&sharedOrders.state.battle)sharedOrders.issue('standDown',{afterBattle:true});
   },
   encounterAt(ship){
+   if(!all.some(d=>d.state.active))clearGuns();
    let d=all.find(d=>!d.state.active);
    if(!d){if(all.filter(d=>d.state.active).length>=3)return false;d=make();all.push(d)}
    const target=all[active].state,keep=target.active&&!target.result;
@@ -32,7 +86,9 @@ window.DeckFleet={create(options){
   spawn(){if(all.filter(d=>d.state.active).length>=3)return false;let d=all.find((d,i)=>i!==active&&!d.state.active);if(!d){d=make();all.push(d)}d.start('duel');const i=all.indexOf(d);const pos=DeckTactics.offset(options.motion.state,1000+i*400,(i%2?1:-1)*(1700+i*300));Object.assign(d.state.foe,pos);Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));options.onEvent?.('瞭望员警报：远处又有敌舰正在接近！');return true},
   select(i){if(!all[i]?.state.active||all[i].state.result||all[active].locked()||all[i].locked())return false;all[active].state.auto=false;all[active].state.tactic=null;sharedOrders.cancelQueue();active=i;return true},
   update(dt){
-   const selected=all[active].state,tactic=selected.tactic;
+   if(!(dt>0&&Number.isFinite(dt)))return;
+   for(const side of [-1,1])batteries[side]=Math.max(0,batteries[side]-dt);
+   const selected=all[active].state,tactic=selected.tactic,free=selected.auto;
    const squad=selected.foe?.squad;
    if(squad?.count>1){
     squad.target=selected.foe.ordinal;
@@ -40,7 +96,7 @@ window.DeckFleet={create(options){
     squad.engaged=!!order&&order!=='evade';
    }
    // The ship can break contact with the entire group. Only the selected
-   // duel ever issues helm commands, boards or fires the player's battery.
+   // duel issues helm commands or boards. Both batteries may fire.
    for(const d of all){
     const q=d.state;
     if(d===all[active]||!q.active||q.result||d.locked())continue;
@@ -66,7 +122,12 @@ window.DeckFleet={create(options){
    for(const d of all)if(d.state.active){
     d.update(dt);
     const q=d.state;
-    if(q===selected&&q.foe.squad&&q.foe.flood.sinking&&tactic)q.foe.nextOrder=tactic;
+    if(q===selected&&!q.result&&q.foe.flood.sinking){
+     // The sinking model stays in focus until it reaches the seabed.
+     // Keep the other beam fighting during those ten seconds.
+     if(tactic)q.foe.nextOrder=tactic;
+     if(!q.result&&all.some(other=>other!==d&&available(other)))q.auto=free;
+    }
     if(q.result&&!q.recorded){
      const record={seed:q.seed,result:q.result,worldId:q.worldId,elapsed:q.elapsed};
      const squad=q.foe.squad;
@@ -100,12 +161,17 @@ window.DeckFleet={create(options){
    }
    for(const d of afloat)Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));
    if(['sunk','captured','lost','escape'].includes(all[active].state.result)){
-    const next=all.findIndex(d=>d.state.active&&!d.state.result);
-    const order=tactic||selected.foe?.nextOrder;
-    if(next>=0&&api.select(next)&&['engage','hold','evade'].includes(order)&&all[active].state.tactic!==order)all[active].execute(order);
+    const next=all.findIndex(available),order=tactic||selected.foe?.nextOrder;
+    const remaining=next>=0?next:all.findIndex(d=>d.state.active&&!d.state.result);
+    if(remaining>=0&&api.select(remaining)){
+     if(order==='hold')api.setRange(selected.hold);
+     if(['engage','hold','evade'].includes(order)&&state.tactic!==order)api.execute(order);
+     state.auto=free;
+    }
    }
+   fireControl(dt);
   }
  };
- for(const key of ['execute','plan','permit','launch','canFire','locked','standDown','setRange','chance'])api[key]=(...args)=>all[active][key](...args);
+ for(const key of ['execute','plan','locked','standDown','setRange','chance'])api[key]=(...args)=>all[active][key](...args);
  sharedOrders.connect(api);return api;
 }};

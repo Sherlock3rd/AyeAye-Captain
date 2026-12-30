@@ -3,7 +3,8 @@
 (function(root){
 'use strict';
 const {sin,cos,abs,min,max,round,sqrt,PI}=Math;
-const WATER=-72,SPREAD=14,OUT=1.2,LIMIT=6,FLIGHT=.2;
+const Fire=root.DeckFire;
+const WATER=-72,OUT=1.2,FLIGHT=.2;
 const WIDTH=[23,16,11],HEIGHT=root.DeckFlood?.radii||[13,9,6];
 const clamp=x=>min(1,max(0,x));
 function defaultModules(){
@@ -128,11 +129,11 @@ function rebuild(T,source,k,parts){
     let a=x-w/2, b=x+w/2;
     for(const p of cuts){
       const interval=scar(p,y);if(!interval)continue;
-      const [lo,hi]=interval,edge=p.grade===1?2:5;
+      const [lo,hi]=interval,edge=p.grade===1?2:p.burned?8:5;
       if(b<=lo-edge||a>=hi+edge)continue;
       plank(a,min(b,lo-edge),y,h,z,d,orig);
-      plank(max(a,lo-edge),min(b,lo),y,h,z,d,'#462634');
-      plank(max(a,hi),min(b,hi+edge),y,h,z,d,'#331f23');
+      plank(max(a,lo-edge),min(b,lo),y,h,z,d,p.burned?'#211d20':'#462634');
+      plank(max(a,hi),min(b,hi+edge),y,h,z,d,p.burned?'#302321':'#331f23');
       if(p.grade===1){
         // Move just the outer face inwards; the inboard surface stays solid.
         const dent=min(2,d*.5);
@@ -145,7 +146,7 @@ function rebuild(T,source,k,parts){
         if(a<lo&&b>=lo&&bite>0){
           const face=z+side*(d/2-1);
           plank(lo,lo+bite,y,h,face,2.5,'#281b22');
-          plank(lo+bite-.75,lo+bite,y,.75,face,2.6,'#da7842');
+          plank(lo+bite-.75,lo+bite,y,.75,face,2.6,p.burned?'#744133':'#da7842');
         }
         if(a<=hi&&b>hi&&bite>0)plank(hi-bite*.7,hi,y,h,z+side*(d/2-1),2.4,'#271921');
       }
@@ -192,16 +193,16 @@ function rebuild(T,source,k,parts){
   return mesh;
 }
 
-function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
+function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
   const T=root.THREE,state={fires:0,breaches:0,cracks:0,patched:0,repairCost:0,danger:0,speedFactor:1};
   const patches=new Map(),fires=[],chips=[],shots=[],blasts=[];
-  let elapsed=0,spread=0,seed=957,serial=0;
+  let elapsed=0,seed=957,serial=0;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const open=p=>p.grade===2&&!p.patched;
   const lit=f=>f.cool===null;
   Object.defineProperties(state,{
     cutSides:{get:()=>[-1,1].map(side=>modules.filter(p=>p.side===side&&open(p)).map(p=>p.x))},
-    firePoints:{get:()=>fires.filter(lit).map(({id,x,z,deck,age})=>({id,x,z,deck,age}))}
+    firePoints:{get:()=>fires.filter(lit).map(({id,x,z,deck,section,age})=>({id,x,z,deck,section,age}))}
   });
   // A board can only be charged once. A temporary seal stops ingress
   // immediately and still needs replacement at the shipyard.
@@ -210,6 +211,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
     const cracks=modules.filter(p=>p.grade===1).length;
     const patched=modules.filter(p=>p.grade===2&&p.patched).length;
     Object.assign(state,{fires:burning,breaches,cracks,patched,
+      burned:modules.filter(p=>open(p)&&p.burned).length,
       repairCost:cracks*6+breaches*24+patched*12+burning*12,
       danger:breaches>=5||burning>=4?2:breaches>=2||burning||cracks>=5?1:0,
       speedFactor:clamp(1-breaches*.075-burning*.045-cracks*.009-patched*.012)
@@ -311,8 +313,8 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
     for(const fire of flames)fire.finish();
   }
   function kindle(x,z,deck,section,contained=false){
-    if(state.fires>=LIMIT||fires.some(f=>lit(f)&&f.deck===deck&&f.section===section&&f.z*z>0))return false;
-    if(fires.length>=LIMIT*2)fires.splice(fires.findIndex(f=>!lit(f)),1);
+    if(!Fire.canLight(fires,flood,Math.sign(z),deck,section))return false;
+    if(fires.length>=Fire.limit*2)fires.splice(fires.findIndex(f=>!lit(f)),1);
     fires.push({id:'fire-'+(++serial),x,z,deck,section,age:0,cool:null,contained});
     stats();
     return true;
@@ -345,28 +347,25 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
     let changed=false;
     for(const f of fires)if(lit(f)&&(id===undefined||f.id===id)){f.cool=0;changed=true}
     stats();
-    if(!state.fires)spread=0;
     return changed;
   }
   function advanceFire(dt){
-    // Integrate to spread boundaries even when a long tick crosses several.
-    while(dt>0){
-      const step=state.fires&&state.fires<LIMIT?min(dt,SPREAD-spread):dt;
-      for(let i=fires.length-1;i>=0;i--){
-        const f=fires[i];f.age+=step;
-        if(!lit(f)&&(f.cool+=step)>=OUT)fires.splice(i,1);
-      }
-      if(state.fires){
-        spread+=step;
-        if(spread>=SPREAD){
-          spread=0;
-          if(state.fires<LIMIT)spreadFire();
-        }
-      }
-      dt-=step;
-      if(!fires.length)break;
+    for(let i=fires.length-1;i>=0;i--){
+      const f=fires[i];
+      if(!lit(f)&&(f.cool+=dt)>=OUT)fires.splice(i,1);
     }
-    paintFire();
+    const site=(s,k,i)=>modules.find(m=>m.side===s&&m.band===k&&m.section===i);
+    Fire.advance(fires,dt,flood,(s,k,i)=>{
+      const m=site(s,k,i);
+      return !!m&&burnPart(m);
+    },(s,k,i)=>{
+      const m=site(s,k,i);
+      if(!m||open(m))return;
+      // A burn removes planks without simulating a cannon blast.
+      Object.assign(m,{grade:2,patched:false,burned:true,flow:0});
+      refresh(m);
+    });
+    stats();paintFire();
   }
 
   function resolve(side,module){
@@ -502,7 +501,7 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
     const shotIndex=shots.findIndex(s=>s.p===p);
     if(shotIndex>=0)shots.splice(shotIndex,1);
     if(next>was||p.patched){
-      p.grade=next;
+      p.grade=next;delete p.burned;
       p.patched=false;
       p.flow=0;
       refresh(p);
@@ -523,9 +522,8 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
       world.anchor.broken=false;
       world.anchor.visible=world.levels[0].hull[1].visible;
     }
-    for(const p of modules){p.grade=0;p.patched=false;p.flow=0}
+    for(const p of modules){p.grade=0;p.patched=false;p.flow=0;delete p.burned}
     fires.length=chips.length=shots.length=blasts.length=0;
-    spread=0;
     stats();paintFire();drift(0);impactFrame(0);
   }
   function update(dt){
@@ -538,8 +536,8 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER){
   for(const p of modules)if(p.grade)refresh(p);
   stats();
   return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,
-    snapshot:()=>({fires:fires.map(f=>({...f})),elapsed,spread,seed,serial}),
-    restoreSnapshot(saved){fires.splice(0,fires.length,...saved.fires.map(f=>({...f})));({elapsed,spread,seed,serial}=saved);for(const p of modules)if(p.grade)refresh(p);stats();paintFire();}
+    snapshot:()=>({fires:fires.map(f=>({...f})),elapsed,seed,serial}),
+    restoreSnapshot(saved){fires.splice(0,fires.length,...saved.fires.map(f=>({...f})));({elapsed,seed,serial}=saved);Fire.douse(fires,flood);for(const p of modules)if(p.grade)refresh(p);stats();paintFire();}
   };
 }
 root.DeckDamage={create,repairCourses};

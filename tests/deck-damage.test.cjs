@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const THREE=require('../vendor/three.min.js');
 const env=vm.createContext({THREE});
 env.window=env;
-for(const file of ['deck-routes','deck-guns','deck-interior','deck-rig','deck-stairs','deck-ornament','deck-stack','deck-damage','deck-tools']){
+for(const file of ['deck-routes','deck-guns','deck-interior','deck-rig','deck-stairs','deck-ornament','deck-stack','deck-fire','deck-damage','deck-tools']){
   const name=path.join(__dirname,'..','src',file+'.js');
   vm.runInContext(fs.readFileSync(name,'utf8'),env,{filename:name});
 }
@@ -310,25 +310,27 @@ test('Fire propagates between adjacent decks on simulation time; individual and 
   assert.ok(flames.count>0);
   ship.update(0);ship.update(NaN);
   assert.equal(ship.state.repairCost,12);
-  ship.update(13);
+  ship.update(7);
   assert.equal(ship.state.fires,1);
   ship.update(1);
   assert.equal(ship.state.fires,2);
-  assert.equal(ship.state.firePoints[0].age,14);
+  assert.equal(ship.state.firePoints[0].age,8);
   assert.equal(ship.state.firePoints[1].deck,1);
-  ship.update(14);
-  assert.equal(ship.state.fires,3);
-  assert.equal(ship.state.repairCost,36);
+  ship.update(8);
+  assert.equal(ship.state.fires,4);
+  assert.equal(ship.state.breaches,1);
+  assert.equal(ship.state.repairCost,4*12+24);
   assert.equal(ship.extinguish(first.id),true);
   assert.equal(ship.extinguish(first.id),false);
-  assert.equal(ship.state.fires,2);
+  assert.equal(ship.state.fires,3);
   ship.extinguish();
   assert.equal(ship.state.firePoints.length,0);
-  assert.equal(ship.state.repairCost,0);
+  assert.equal(ship.state.repairCost,24);
   ship.update(.3);
   assert.ok(flames.visible);
   ship.update(5);
-  assert.equal(ship.state.speedFactor,1);
+  assert.ok(ship.state.speedFactor<1);
+  ship.repair();assert.equal(ship.state.speedFactor,1);
   assert.equal(flames.visible,false);
   const low=site(2,4,-1);
   assert.ok(ship.ignite(low));

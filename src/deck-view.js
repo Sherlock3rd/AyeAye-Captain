@@ -40,7 +40,7 @@ const flooding=DeckFlood.create((x,y)=>StackShip.slice(y).beam(x));
 const {modules,state:flood}=flooding;
 const motion=DeckMotion.create(),wind=DeckWind.create(),talk=DeckTalk.create(DeckLines);
 const life=DeckLife.create();
-const damage=DeckDamage.create(scene,world,modules,(x,z)=>DeckWaves.surface(motion.state,x,z));
+const damage=DeckDamage.create(scene,world,modules,(x,z)=>DeckWaves.surface(motion.state,x,z),flood);
 const pivot=new T.Vector3(310,-50,0),inverseRoot=new T.Matrix4();
 const keys=new Set(),localRay=new T.Ray(),normal=new T.Vector3(0,0,1);
 const sectionPlane=new T.Plane(new T.Vector3(0,0,-1),25);
@@ -524,7 +524,7 @@ function cameraFrame(dt,snap){
   if(motion.state.fteStage==='approach'){
     framing={x:338,y:-10,z:-95,fit:min((w-28)/540,max(h*.6,h-170)/378),dx:0,dy:0};
   }
-  if(battle.fleet&&!follow&&!kraken.active()&&!motion.state.fteOcean)framing=fleetFraming(s,c,v,u);
+  if((battle.fleet||close)&&!follow&&!kraken.active()&&!motion.state.fteOcean)framing=fleetFraming(s,c,v,u);
   if(close&&framing){
     const deck=gunView?{x:310+combat.x,y:-31,z:combat.z+23,dx:w>720?-35:0,dy:0,
       fit:min(w/(w>720?303:204),max(120,h-192)/139)}:
@@ -729,7 +729,7 @@ function simulate(step){
        channel.separate(s);
        if(s.heading!==steering.heading){steering.heading=s.heading;steering.rate=s.turnRate=0;}
       }
-      current.update(s);damage.update(step);flooding.update(step,s);
+      current.update(s);flooding.update(step,s);damage.update(step);
       giant.state.flooding=flood.total;giant.state.flow=flood.rate;giant.state.patients=tasks.filter(t=>t.injured).length;
       if(flood.sinking){
        giant.overwhelm();giantCrew.reset();
@@ -756,8 +756,8 @@ function simulate(step){
       // crew continue to patch the exact boards struck by the tentacles.
       clock+=step;living.routine.advanceDescents(step);sim.update(step);wind.update(step,s,false);
       motion.update(step,systems.drive*damage.state.speedFactor*.16,wind.state);
-      channel.separate(s);current.update(s);damage.update(step);
-      flooding.update(step,s);kraken.state.flooding=flood.total;
+      channel.separate(s);current.update(s);flooding.update(step,s);
+      damage.update(step);kraken.state.flooding=flood.total;
       if(flood.sinking&&kraken.overwhelm())return;
       rescue.update(step,modules,flood,damage,wind);orders.update(step);
       return;
@@ -1084,19 +1084,28 @@ const bridge=DeckBridge({motion,wind,rescue,crew:sim.crew,portraits,flood,module
     select(id,true);if(!follow)setFollow();
   }
 });
+let previousBattleView=null;
 const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,flash,systems,rescue,life,crew:sim.crew,
   locate(id){select(id,true);if(!follow)setFollow()},
   clearInput(){keys.clear();command.clear()},
   focus(clash){
-    view('ship');panX=panY=0;zoom=1;
+    // This is a temporary cutaway. Do not overwrite the original orbit
+    // when the player pins the overview or boards during the reveal.
+    previousBattleView??={mode,selected,yaw,tilt,zoom,panX,panY,follow,inspectingGalley};
+    view('ship');
     yaw=clash||combat.melee?(combat.side<0?.07:PI+.07):combat.side<0?.48:PI+.48;
     if(!clash&&combat.foe?.kind==='skeleton'&&combat.side>0)yaw=PI-.48;
     tilt=clash||combat.melee?1.09:.72;
     fold('helm',true);
   },
-  closeCamera(){
-    view('ship');reset();
-    fold('helm',w<1000||h<680);
+  closeCamera(restoreView=true){
+    const saved=previousBattleView;previousBattleView=null;
+    if(restoreView&&saved){
+      cameraRevision++;
+      ({mode,selected,yaw,tilt,zoom,panX,panY,follow,inspectingGalley}=saved);
+      updateHud();
+    }
+    return mode;
   },
   restore(){
     duel.reset();
@@ -1627,7 +1636,7 @@ frame(0,true);requestAnimationFrame(loop);
 DeckLoading.ready().then(()=>{
   fte.begin();
   if(DeckSceneLab.scenario){
-    DeckSceneLab.start(DeckDemo,battle,voyage,damage);
+    DeckSceneLab.start(DeckDemo,battle,voyage,damage,duel);
     // Only direct rehearsal links start zoomed in. Set the initial
     // framing once and leave the player's camera controls untouched.
     if(gullShot&&DeckSceneLab.scenario==='fish'){

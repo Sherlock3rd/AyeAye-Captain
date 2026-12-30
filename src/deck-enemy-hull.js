@@ -3,6 +3,7 @@
    rotated into the player's ocean grid before sampling a passing wave. */
 (function(root){
 'use strict';
+const Fire=root.DeckFire||(typeof require==='function'&&require('./deck-fire.js'));
 const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
 const Waves=root.DeckWaves||(typeof require==='function'&&require('./deck-waves.js'));
 const Pose=root.DeckVesselPose||(typeof require==='function'&&require('./deck-vessel-pose.js'));
@@ -27,14 +28,15 @@ function create(f,s){
   return true;
  }
  const get=(side,band,section)=>modules.find(p=>p.side===side&&p.band===band&&p.section===section);
- function hit(side,band,section,grade,impactX=columns[section]){
+ function hit(side,band,section,grade,impactX=columns[section],burned=false){
   const p=get(side,band,section);
   if(!p||state.sinking)return;
-  f.flash=.44;
+  if(!burned)f.flash=.44;
   // Keep the opening fixed after penetration. A second round through
   // the same panel must not teleport an existing stream of water.
   if(p.patched||p.grade<2){
    const center=columns[section];
+   if(burned)p.burned=true;else delete p.burned;
    locate(p,max(center-17,min(center+17,impactX)));
    revision++;
   }
@@ -59,10 +61,11 @@ function create(f,s){
   const heavy=speed>3.5;
   return hit(side,heavy?2:1,sectionAt(x),heavy?2:1,x);
  }
- function ignite(side,section){
-  if(fires.length>=3||fires.some(p=>p.side===side&&p.section===section))return;
-  fires.push({side,section,x:columns[section],z:side*20,age:0});
+ function ignite(side,section,deck=0){
+  if(!Fire.canLight(fires,state,side,deck,section))return false;
+  fires.push({side,section,deck,x:columns[section],z:side*20,age:0});
   f.fire=fires.length;
+  return true;
  }
  function extinguish(fire){
   const i=fires.indexOf(fire);
@@ -71,19 +74,17 @@ function create(f,s){
  }
  function update(dt){
   for(const scar of scars)scar.age+=dt;
-  for(const fire of fires.slice()){
-   const before=fire.age;fire.age+=dt;
-   // Unchecked fire burns through planking from the deck down.
-   for(let band=0;band<3;band++){
-    const at=5+band*6;
-    if(before<at&&fire.age>=at)hit(fire.side,band,fire.section,2);
-   }
-   if(fire.age>=18)extinguish(fire);
-  }
   const sea=Pose(s,f,f.seaPose,dt);
   if(state.sinking||state.total||f.breaches||state.draft>.001){
    const center=T.local(s,f),a=(f.heading-s.heading)*T.rad,c=cos(a),r=sin(a);
    flooding.update(dt,sea,(_,x,z)=>Waves.surface(s,310+center.x+(x-310)*c-z*r,center.z+(x-310)*r+z*c));
+  }
+  if(fires.length){
+   Fire.advance(fires,dt,state,(s,k,i)=>ignite(s,i,k),(s,k,i)=>{
+    const p=get(s,k,i);
+    if(p.grade!==2||p.patched)hit(s,k,i,2,columns[i],true);
+   });
+   f.fire=fires.length;
   }
   f.pose=flooding.pose(sea);
   f.sink=state.sink;f.sunk=state.sunk;
@@ -93,8 +94,8 @@ function create(f,s){
  function wreck(){
   return {...(f.kind?{kind:f.kind}:{}),north:f.north,east:f.east,heading:f.heading,pose:{...f.pose},
    broken:['main','fore','rudder'].filter(id=>f.gear[id].hp===0),
-   modules:modules.filter(m=>m.grade).map(({x,y,z,side,band,grade,patched})=>
-    ({x,y,z,side,band,grade,patched}))};
+   modules:modules.filter(m=>m.grade).map(({x,y,z,side,band,grade,patched,burned})=>
+    ({x,y,z,side,band,grade,patched,...(burned?{burned}:{})}))};
  }
  return {hit,impact,patch,ignite,extinguish,update,flooding,wreck,spend,get revision(){return revision}};
 }

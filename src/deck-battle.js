@@ -8,7 +8,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   const labels=DeckOrders.labels;
   const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
   const fill=(id,v)=>$(id).style.width=max(0,min(100,v))+'%';
-  let speed=1,setup='duel',zoomed=false,tied=false,oldPhase='';
+  let speed=1,setup='duel',overview=false,revealUntil=0,started=false,tied=false,oldPhase='';
   let query='';
   function rate(value){
     speed=value;
@@ -60,10 +60,27 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       }
     }
   }
-  function setFocus(value){
-    zoomed=!value;
-    if(value)focus(duel.locked());else closeCamera();
+  // One shot for the entire arrival. Ship time survives a target switch.
+  function reveal(){
+    started=true;overview=false;
+    const f=d.foe,last=f.squad?.entries?.at(-1)?.at||0;
+    revealUntil=s.time+(f.kind==='skeleton'?DeckSkeleton.land+last+.35:2.8);
+    focus(false);
   }
+  function release(restore=true){
+    overview=false;revealUntil=0;
+    return closeCamera(restore);
+  }
+  function toggleView(){
+    if(!d.active||d.result||duel.locked()||s.fteOcean||flood.sinking)return;
+    if(overview)sync(release()||'ship');
+    else{
+      overview=true;
+      if(!revealUntil)focus(false);
+      revealUntil=0;sync('ship');
+    }
+  }
+  $('fleet-view').onclick=toggleView;
   function start(preset='duel',fresh=false,closeAction=false){
     if(s.fteActive)return flash('请先完成序航教学，再进行自由遭遇战。');
     if(fresh)restore();
@@ -77,18 +94,18 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       flash('瞭望员警报：左舷远处发现敌舰，正在接近！',true);
     }
     setup=preset;oldPhase='';clearInput();command.debug(false);
-    setFocus(true);
+    release();reveal();
     if(preset==='near')command.issue('board');
     if(preset==='far')command.issue('ram');
     draw('ship');
   }
   function resume(){
     if(!h.engaged)h.course=h.heading;
-    rate(1);command.debug(false);closeCamera();clearInput();
+    rate(1);command.debug(false);started=false;release();clearInput();
   }
   $('encounter').onclick=()=>{
     if(!d.active)return start();
-    if(!d.result&&!duel.locked())setFocus(!body.hasAttribute('data-fleet'));
+    if(revealUntil)sync(release()||'ship');else toggleView();
   };
   for(const b of document.querySelectorAll('[data-spawn]'))b.onclick=()=>start(b.dataset.spawn,true);
   $('reset-duel').onclick=()=>start(setup,true);
@@ -114,26 +131,36 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     return -1;
   }
   $('switch-foe').onclick=()=>{
-    const next=nextTarget(),tactic=d.tactic||d.foe?.nextOrder,hold=d.hold;
+    const next=nextTarget(),tactic=d.tactic||d.foe?.nextOrder,hold=d.hold,free=d.auto;
     if(next<0||!duel.select(next))return;
     if(tactic==='hold')duel.setRange(hold);
     if(['engage','hold','evade'].includes(tactic))duel.execute(tactic);
+    d.auto=free;
   };
   function sync(mode){
-    if(d.active&&d.worldId&&!d.result&&!body.hasAttribute('data-duel')&&!s.fteOcean){
-      setFocus(true);mode='ship';
+    if(!d.active||d.result||s.fteOcean||flood.sinking){
+      if(started){started=false;mode=release(!flood.sinking)||mode}
+    }else if(!started){
+      reveal();mode='ship';
+    }else if(mode!=='ship'&&(overview||revealUntil)){
+      // Inspecting a deck supersedes the entrance shot.
+      release(false);
+    }else if(revealUntil&&s.time>=revealUntil){
+      mode=release()||mode;
     }
     const clash=!d.result&&(duel.locked()||!!d.melee);
     if(clash!==tied){
       tied=clash;clearInput();
-      if(d.active&&!d.result)setFocus(true);
+      if(clash){revealUntil=0;focus(true);mode='ship'}
+      else if(overview)focus(false);
+      else mode=release()||mode;
     }
-    if(d.phase!==oldPhase&&d.result){setFocus(true);command.debug(false);clearInput()}
+    if(d.phase!==oldPhase&&d.result){command.debug(false);clearInput()}
     oldPhase=d.phase;
-    const fleet=d.active&&!zoomed&&mode==='ship';
+    const fleet=d.active&&!d.result&&!s.fteOcean&&!flood.sinking&&(overview||revealUntil>0||clash)&&mode==='ship';
     const debug=!$('debug').hidden;
     const defeat=d.result==='wreck'||d.result==='overrun';
-    const key=[fleet,d.active,h.engaged,clash,d.result,mode,debug].join(',');
+    const key=[fleet,overview,d.active,h.engaged,clash,d.result,mode,debug,s.fteOcean,flood.sinking].join(',');
     if(key!==query){
       query=key;
       body.toggleAttribute('data-fleet',fleet);
@@ -142,13 +169,18 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       body.toggleAttribute('data-clash',clash);
       body.toggleAttribute('data-end',defeat);
       const live=d.active&&!d.result&&!clash;
+      const camera=$('fleet-view'),label=overview?'回本船':'看全局';
+      camera.hidden=!live||!!s.fteOcean||!!flood.sinking;
+      camera.setAttribute('aria-pressed',String(overview));
+      camera.title=label;
+      camera.lastElementChild.textContent=label;
       $('battle').hidden=!live||!debug;
       $('battle-feed').hidden=!live;
       if(!live){expand(false);$('switch-foe').hidden=true}
       $('boarding').hidden=!clash||!!d.result;
       $('duel-result').hidden=!defeat;
       $('encounter').disabled=!!d.result||clash;
-      const button=!d.active?'遭遇战':clash?'接舷中':fleet?'近看本船':'双船视角';
+      const button=!d.active?'遭遇战':clash?'接舷中':fleet?'回本船':'看全局';
       $('encounter').lastElementChild.textContent=button;
       $('encounter').title=d.active?button:'遭遇赤隼号，进入双船对战';
       bridge.dock();
@@ -164,8 +196,8 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     if(d.tactic==='board')return d.range>23?'停火靠拢 · '+rangeLabel(23)+'内准备搭钩':
       abs(d.x)>DeckTactics.metre*14||d.off>=36?'错开船尾 · 等待并航':'稳住船速 · 等待搭钩';
     if(d.tactic==='ram')return d.ramRunup?'拉开距离 · 准备冲撞':d.ramTack?'迎风转舵 · 寻找撞击角度':'撞角冲锋 · '+s.speed.toFixed(1)+' 节';
-    if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard'))return '炮组在对侧 · 请切换作战舷';
-    if(d.auto)return (o.manualSide?'指定作战舷':'自动换舷')+' · 自由开火';
+    if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard')&&!o.stations.some(duel.canFire))return '炮组在对侧 · 请切换作战舷';
+    if(d.auto)return (o.side==='both'?'双舷迎敌':o.manualSide?'指定作战舷':'自动换舷')+' · 自由开火';
     return '等待船长下令齐射';
   }
   function draw(mode){
@@ -205,10 +237,13 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     const dry=life.state.stock.ammo<1&&!['ram','evade','board'].includes(d.tactic);
     const feed=$('battle-feed'),debug=!$('battle').hidden;
     const detail=dry?(bones?'炮弹耗尽 · 可撞击或避战':'炮弹耗尽 · 可撞击、接舷或避战'):debug&&d.notice>0?d.lastEvent:guidance;
-    const score='我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%';
+    const {fires,burned,breaches}=damage.state;
+    const score='我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
+    const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');
+    const instruction=!dry&&!debug&&risk?risk:detail;
     if(feed.firstElementChild.textContent!==score)feed.firstElementChild.textContent=score;
-    if(feed.lastElementChild.textContent!==detail)feed.lastElementChild.textContent=detail;
-    feed.classList.toggle('alert',dry);
+    if(feed.lastElementChild.textContent!==instruction)feed.lastElementChild.textContent=instruction;
+    feed.classList.toggle('alert',dry||!!fires);
   }
   function drawTarget(f,rising){
     const group=f.squad,bones=f.kind==='skeleton';

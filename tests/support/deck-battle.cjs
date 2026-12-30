@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const THREE=require('../../vendor/three.min.js');
 const env=vm.createContext({THREE});env.window=env;
-for(const key of ['routes','guns','interior','rig','stairs','ornament','stack','damage','salvo']){
+for(const key of ['routes','guns','interior','rig','stairs','ornament','stack','fire','damage','salvo']){
   const file=path.join(__dirname,'../../src/deck-'+key+'.js');
   vm.runInContext(fs.readFileSync(file,'utf8'),env,{filename:file});
 }
@@ -14,7 +14,7 @@ function battle(preset='duel',dt=.1,seed=171,createDuel=load('duel').create){
   const {modules,state:flood}=flooding;
   const motion=load('motion').create(),s=motion.state;
   const wind=load('wind').create();
-  const damage=env.DeckDamage.create(scene,world,modules,(x,z)=>load('waves').surface(s,x,z));
+  const damage=env.DeckDamage.create(scene,world,modules,(x,z)=>load('waves').surface(s,x,z),flood);
   const sim=load('routes').create(load('roster').fresh().crew,(k,x)=>{
     if(k===-1)return [x>119&&x<136?-6:-28,28];
     const radius=env.StackShip.slice(-32*k).beam(x)-10;
@@ -22,13 +22,14 @@ function battle(preset='duel',dt=.1,seed=171,createDuel=load('duel').create){
     if(k===1)return [178,215,300,381,424].some(n=>Math.abs(x-n)<8)?[-5,6]:[x<146||x>443?-8:-11,Math.min(radius,17)];
     return [x<184||x>402?-5:-9,Math.min(radius,15)];
   });
-  const log=[],onSpeak=(id,k)=>log.push([id,k,s.time]);
+  const log=[],spent=[],onSpeak=(id,k)=>log.push([id,k,s.time]);
   const helm=load('helm').create(sim,onSpeak),h=helm.state;
   sim.enlist(load('roster').reserve());
   const systems=load('systems').create(false,onSpeak);
   s.gear=systems.parts;
   const rescue=load('rescue').create(sim,systems);
-  const orders=load('orders').create({sim,motion,wind,flood,rescue,damage,modules,onSpeak,onVolley:q=>duel.launch(q)});
+  const orders=load('orders').create({sim,motion,wind,flood,rescue,damage,modules,onSpeak,onVolley:q=>duel.launch(q),
+    pay:(key,delta)=>{spent.push([key,delta,s.time]);return true}});
   const channel=load('channel').create(onSpeak);
   const duel=createDuel({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak,systems,crew:sim.crew,seed});
   const d=duel.state,o=orders.state;
@@ -60,7 +61,7 @@ function battle(preset='duel',dt=.1,seed=171,createDuel=load('duel').create){
       n(d.foe?.heading||0),n(d.foe?.speed||0),d.foe?.intent,n(flood.total*100),n((d.foe?.flood.total||0)*100),
       o.loaded,o.stationed,d.fired,d.hits,d.taken];
   }
-  return {duel,orders,sim,s,h,d,o,wind,helm,motion,flood,flooding,damage,modules,rescue,log,channel,systems,
+  return {duel,orders,sim,s,h,d,o,wind,helm,motion,flood,flooding,damage,modules,rescue,log,spent,channel,systems,
     step,run,until,status,issue:orders.issue};
 }
 module.exports={battle};

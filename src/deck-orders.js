@@ -142,11 +142,14 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       return {...g,id:previous?.id??(count>=8?null:g.crew),ammo,ready:false,blocked:false};
     });
   }
+  function autoSide(){
+    return duel.battery?.()||(duel.state.side<0?'port':'starboard');
+  }
   function dispatch(key){
     if(Object.hasOwn(maneuvers,key)){
       if(!duel?.execute(key))return;
       const automatic=['engage','hold','ram'].includes(key)&&!state.manualSide;
-      if(automatic)state.side=duel.state.side<0?'port':'starboard';
+      if(automatic)state.side=autoSide();
       if(automatic||['engage','hold','ram','board'].includes(key)&&
         (!state.battle||state.phase==='cover'&&['engage','board'].includes(key)))form('ready');
     }else if(Object.hasOwn(canvas,key)){
@@ -175,12 +178,12 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function gunBlocked(g){
     return g.deck===1&&modules.some(m=>m.side===g.side&&m.x===g.x&&m.band===0&&m.grade===2&&!m.patched);
   }
-  function volley(){
+  function volley(sideOnly){
     if(flood.sinking||state.phase!=='ready')return [];
     const shots=[];
     for(const g of state.stations){
       const {id,x,side,ammo,deck}=g;
-      if(duel&&!duel.canFire(g))continue;
+      if(sideOnly!=null&&side!==sideOnly||duel&&!duel.canFire(g))continue;
       if(!g.ready||ammo!==state.ammo||gunBlocked(g)||!idle(id)||hands[id].moving||
          work[id]?.path!==hands[id].path)continue;
       if(!pay('ammo',-1,'发射'+ammunition[ammo]))continue;
@@ -477,8 +480,8 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     speak();
     // Ordinary watch is entirely owned by the original patrol controller.
     if(duel?.state.active&&duel.state.auto&&!state.manualSide&&state.phase==='ready'&&
-       !duel.locked()&&!state.pending&&duel.state.off<55){
-      const battery=duel.state.side<0?'port':'starboard';
+       !duel.locked()&&!state.pending&&!state.queue.length){
+      const battery=duel.battery?.()||(duel.state.off<55?autoSide():state.side);
       if(state.side!==battery)form(battery);
     }
     const free=new Set();

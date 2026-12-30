@@ -98,6 +98,7 @@ function voice(f,p,stage,job){
  const pool=(undead?drowned:support)[key];
  return pool[(n+p.id)%pool.length];
 }
+const Fire=root.DeckFire||(typeof require==='function'&&require('./deck-fire.js'));
 const Control=root.DeckDamageControl||(typeof require==='function'&&require('./deck-damage-control.js'));
 // The standalone bundle installs DeckGuns after this module.
 const weapons=()=>root.DeckGuns||require('./deck-guns.js');
@@ -144,7 +145,8 @@ function detail(crew,f,control,systems,d){
  }
  const patient=crew.filter(p=>p.injured&&!p.dead)
   .sort((a,b)=>(b.medical||0)-(a.medical||0)||a.hp-b.hp)[0];
- if(patient&&f.medicine>0&&d.phase!=='boarding'){
+ const burningPatient=patient&&Fire.nearby(patient,f.fires||[]);
+ if(patient&&!burningPatient&&f.medicine>0&&d.phase!=='boarding'){
   // In a depleted crew a gunner can leave the battery to save a mate.
   if(!hands.length){
    const helper=crew.find(p=>!p.dead&&!p.injured);
@@ -152,13 +154,20 @@ function detail(crew,f,control,systems,d){
   }
   take('medic',patient,5);
  }
- const fires=(f.fires||[]).slice(0,2);
+ const fires=f.fires||[];
  const retained=m=>hands.some(p=>p.node==='patch'&&p.objective===m);
- const plan=f.flood?control.plan(f.modules||[],f.flood,f.planks,retained):[];
+ const blocking=new Set(burningPatient?[burningPatient]:[]);
+ const plan=f.flood?control.plan(f.modules||[],f.flood,f.planks,retained,m=>{
+  const fire=fires.find(p=>p.deck===m.band&&p.side===m.side&&p.section===m.section);
+  if(fire)blocking.add(fire);
+  return !!fire;
+ }):[];
+ const fireJobs=[...fires].sort((a,b)=>Number(blocking.has(b))-Number(blocking.has(a))||b.age-a.age).slice(0,2);
+ for(const p of fireJobs)if(blocking.has(p))take('fire',p,4);
  for(const job of plan){
   if(job.kind==='patch')take('patch',job.module,7);
   if(job.kind==='pump')take('pump',job.slot,job.slot?4:6);
-  if(job.kind==='fires')for(const fire of fires)take('fire',fire,4);
+  if(job.kind==='fires')for(const fire of fireJobs)if(!blocking.has(fire))take('fire',fire,4);
  }
  const repairs=systems.jobs?.()||Object.values(f.gear).filter(p=>p.hp<100).map(part=>({part}));
  for(const {part} of Control.refits(repairs,f.planks??Infinity))take('repair',part,7);
@@ -171,6 +180,14 @@ function update(crew,f,d,dt,systems){
  if(!(dt>0&&Number.isFinite(dt))||f.flood?.sinking||f.flood?.sunk)return;
  f.voiceClock=(f.voiceClock||0)+dt;if(f.speech)f.speech.ttl-=dt;
  if(!stations.has(f))stations.set(f,Control.create());
+ for(const p of crew){
+  if(p.dead||p.injured)continue;
+  const hot=p.node!=='fire'&&!(p.bandage>9)&&Fire.nearby(p,f.fires||[]);
+  p.burn=Fire.exposure(p.burn,dt,hot);
+  if(p.burn>=Fire.burnSeconds){
+   p.burn=0;hurt(f,p,35);p.burned=true;
+  }
+ }
  const control=stations.get(f),assignments=detail(crew,f,control,systems,d),guns=weapons();
  const side=f.facingSide||(d.side<0?1:-1);
  // Only the battery anticipates a turn. Riflemen and boarding parties
@@ -183,7 +200,7 @@ function update(crew,f,d,dt,systems){
   p.gunKick=Math.max(0,(p.gunKick||0)-dt);
   p.weaponReload=Math.max(0,(p.weaponReload||0)-dt);
   if(p.dead){p.moving=false;p.node='dead';p.action='战死';continue;}
-  if(p.injured){p.moving=false;p.node='wounded';p.action=f.medicine?'受伤待救':'缺少药品';continue;}
+  if(p.injured){p.moving=false;p.node='wounded';p.action=f.medicine?(p.burned?'烧伤待救':'受伤待救'):'缺少药品';continue;}
   const order=assignments.get(p),objective=order?.target;
   const node=order?.node||(d.phase==='boarding'?'boarding':'attack');
   const leak=objective,fire=objective,job=objective;
@@ -195,7 +212,7 @@ function update(crew,f,d,dt,systems){
   const goal=node==='medic'?{x:objective.x,z:objective.z+(objective.z>0?-9:9),deck:objective.deck}:
    node==='musket'?{x:objective?32:-66,z:side*28}:
    node==='patch'?{x:leak.x-310,z:leak.side*(leak.band===2?24:leak.band===1?17:10)}:node==='pump'?{x:objective?18:-18,z:3}:
-   node==='fire'?{x:fire?.x??0,z:(fire?.side??1)*(p.id===6?10:20)}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
+   node==='fire'?{deck:fire.deck,x:fire.x,z:(fire?.side??1)*(p.id===6?10:20)}:node==='repair'?{x:job.id==='main'?-41:72,z:8}:
    node==='boarding'?{x:-65+(p.id%4)*40,z:side*(p.id<4?30:17)}:
    gun?guns.enemyStation(gun):{x:[-77,-26,28,85][p.id-4],z:side*7};
   const deck=goal.deck??0,routeKey=[node,deck,goal.x,goal.z].join(':');
@@ -250,7 +267,7 @@ function update(crew,f,d,dt,systems){
     p.progress=objective.medical=Math.min(1,(objective.medical||0)+dt/6);
     if(p.progress===1){
      f.medicine--;f.treated++;
-     Object.assign(objective,{injured:false,medical:0,hp:100,bandage:14,action:'包扎完成',routeKey:null});
+     Object.assign(objective,{injured:false,burned:false,burn:0,medical:0,hp:100,bandage:14,action:'包扎完成',routeKey:null});
     }
    }
    if(node==='repair')p.progress=systems.work(job.id,Control.effort(p,0,dt),p.profession==='carpenter');

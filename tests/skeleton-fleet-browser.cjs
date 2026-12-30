@@ -70,6 +70,12 @@ fs.mkdirSync(out,{recursive:true});
   for(const [i,foe] of firstLine.ships.entries())assert.ok(Math.abs(foe.age+a.plans[i]-firstLine.ships[0].age)<.09);
   await noIntel();assert.ok(await page.locator('#switch-foe').isHidden());
   assert.equal(await page.locator('#switch-foe').count(),1);
+  // The reveal has finished. Pin the fleet before inspecting all three
+  // aim brackets, including ships outside the regular ship camera.
+  assert.equal(await page.locator('body[data-fleet]').count(),0);
+  await click('#fleet-view');await step(.05);
+  await page.evaluate(()=>{for(let i=0;i<10;i++)rehearseFrame(window.rehearseClock+=100)});
+  assert.equal(await page.locator('#fleet-view').getAttribute('aria-pressed'),'true');
   await tactics(true);await snap('commands');
   const aim=async()=>{
    const box=await page.locator('#order-aim').boundingBox();

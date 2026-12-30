@@ -41,11 +41,12 @@ function belt(boat,modules,revision,paint){
           const split=holes.length&&(opening(x-6,y+2,side)||opening(x+6,y+2,side)||
             opening(x,y-2,side)||opening(x,y+6,side));
           const i=abs(x+3*y)%4;
-          p(x,side*(edge-3),y,6,6,4,split?timber[i]:paint(y));
+          const charred=split&&holes.some(m=>m.burned&&m.side===side&&abs(m.x-310-x)<29&&abs(m.y-y)<21);
+          p(x,side*(edge-3),y,6,6,4,charred?'#261e1c':split?timber[i]:paint(y));
           if(split&&i!==1){
             // Torn fibres stick out past the paint, including along
             // the top lip of holes normally hidden by the waterline.
-            p(x+side,side*(edge+1),y+1,5+i*2,4+i,2,timber[(i+2)%4]);
+            p(x+side,side*(edge+1),y+1,5+i*2,4+i,2,charred?'#5b3425':timber[(i+2)%4]);
           }
         }
       }

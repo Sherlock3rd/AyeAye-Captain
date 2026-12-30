@@ -6,6 +6,7 @@ const clamp = x => Math.max(0, Math.min(1,x));
 const sectionAt = x => Math.max(0, Math.min(4, Math.round((x-148)/78)));
 const station = section => 148 + section*78;
 const levelFor = m => m.band === 0 ? 1 : 2;
+const Fire=root.DeckFire||(typeof require==='function'&&require('./deck-fire.js'));
 const Control=root.DeckDamageControl||(typeof require==='function'&&require('./deck-damage-control.js'));
 const availableHole=Control.open;
 const floorY = deck => 198+40*deck;
@@ -137,13 +138,13 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       return;
     }
     if (a.job && c.path!==a.path) override(c.id);
-    const fire=fires.find(f=>c.deck===f.deck && f.age>=4 && distance(c,f)<24);
+    const fire=Fire.nearby(c,fires);
     const section=sectionAt(c.x);
     const deep=c.deck===2 && water[section]>=.82;
-    a.burn=Math.max(0,a.burn+dt*(fire && a.job?.kind!=='fire'?1:-2));
+    a.burn=Fire.exposure(a.burn,dt,fire&&a.job?.kind!=='fire'&&a.grace<=now);
     a.soak=Math.max(0,a.soak+dt*(deep?1:-2));
     if (a.grace>now) return;
-    if (a.burn>=3.5) injure(a,'严重烧伤，等待包扎');
+    if (a.burn>=Fire.burnSeconds) injure(a,'严重烧伤，等待包扎');
     else if (a.soak>=9) injure(a,'落水失力，等待救援');
     else if (state.enabled && a.manual<=now && a.job?.kind!=='retreat' &&
       ((fire && a.burn>=.55) || (deep && a.soak>=1 && !a.job))) {
@@ -264,7 +265,8 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     // sending unprotected crew to that same spot. Keep the partial patch.
     const blocking=new Set(burningPatient?[burningPatient.id]:[]);
     const blocked=new Set(holes.filter(m=>{
-      const fire=fires.find(f=>f.deck===levelFor(m) && f.z*m.side>0 && Math.abs(f.x-m.x)<25);
+      const fire=fires.find(f=>f.z*m.side>0&&((f.deck===levelFor(m)&&Math.abs(f.x-m.x)<25)||
+        (f.deck===m.band&&f.section===m.section)));
       if (fire) blocking.add(fire.id);
       return !!fire;
     }));

@@ -8,7 +8,7 @@ const fract=v=>v-Math.floor(v);
 const seed=i=>fract(sin(i*71.713+37.71)*14503.74);
 // The lower compartment fills first. Leave a narrow air gap at the deckhead.
 function depth(k,v){
-  const fraction=k===2?v/.55:(v-.55)/.45;
+  const fraction=DeckFire.fill(k,v);
   return fraction>0?.45+26.5*clamp(fraction):0;
 }
 

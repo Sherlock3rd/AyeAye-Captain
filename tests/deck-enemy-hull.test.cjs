@@ -78,10 +78,13 @@ test('simultaneous waterline and upper breaches leave time for several volleys b
 test('unattended fire only admits water once it burns through a submerged panel',()=>{
  const s=Motion.create().state,f={...s};s.roughness=0;
  const hull=EnemyHull.create(f,s);hull.ignite(-1,3);
- hull.update(6);assert.equal(f.breaches,1);assert.equal(f.flood.total,0);
- for(let j=0;j<120;j++){s.time+=.1;hull.update(.1);}
- assert.equal(f.breaches,3);assert.ok(f.flood.total>0);
- assert.ok(f.scars.every(p=>p.z<0&&p.x===65));
+ hull.update(8);assert.equal(f.breaches,0);assert.equal(f.fire,2);
+ hull.update(4);assert.equal(f.breaches,1);assert.equal(f.flood.total,0);
+ for(let j=0;j<170;j++){s.time+=.1;hull.update(.1);}
+ assert.ok(f.breaches>=3);assert.ok(f.flood.total>0);
+ assert.ok(f.scars.every(p=>p.z<0));
+ assert.equal(f.modules.filter(m=>m.section===3&&m.burned).length,3);
+ assert.ok(!f.fires.some(p=>p.deck===2&&p.section===3));
 });
 test('a shot opens its own planks, repairs stop that stream, and the opposite side survives',()=>{
  const s=Motion.create().state,f={...s};s.roughness=0;

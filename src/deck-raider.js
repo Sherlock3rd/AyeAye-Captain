@@ -271,7 +271,7 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
       const x=a?.x??(-100+(i%4)*62),z=a?.z??(i<4?-22:22),node=a?.node;
       m.root.visible=!a?.dead;
       m.root.userData.enemyHand=i;
-      m.root.position.set(x,a?.deck===1?-51:floor(x),z);
+      m.root.position.set(x,a?.deck===2?-78:a?.deck===1?-51:floor(x),z);
       m.shadow.lift=!a?.deck&&x<-100?1.86:.68;m.shadow.slope.set(!a?.deck&&x>=-100&&x<-82?-26/18:0,0);
       m.shadow.bounds.set(-153-x,155-x,-beam(x)-z,beam(x)-z);
       m.sword.visible=tied&&!a?.injured;
@@ -460,7 +460,7 @@ function create(scene,world,sailors){
     const deck=(x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(boat.body.matrixWorld);
     const ours=(x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(world.root.matrixWorld);
     for(const a of d.foe.crew){
-      if(a.dead||a.deck===1||(!a.injured&&!(a.bandage>=13)))continue;
+      if(a.dead||a.deck>0||(!a.injured&&!(a.bandage>=13)))continue;
       const y=boat.floor(a.x)+(a.injured?25:35)+1.7*sin(time*4);
       const at=deck(a.x,a.z,y);
       const tint=a.injured?(a.medical>0?0x53ffba:0xff6254):0x83fdb8;
@@ -541,7 +541,7 @@ function create(scene,world,sailors){
       }
     }
     for(let i=0;i<(d.foe.crew?.length||6);i++){
-      const actor=d.foe.crew?.[i];if(actor?.dead||actor?.deck===1)continue;
+      const actor=d.foe.crew?.[i];if(actor?.dead||actor?.deck>0)continue;
       const row=i%2;
       const x=tied?[-68,-68,-8,-8,47,47][i%6]+(row?8:-6):actor?.x??-102+i*42;
       const retreat=d.melee?(100-d.melee.red)*.17:0;
@@ -620,11 +620,13 @@ function create(scene,world,sailors){
       if(!sink)skirmish(d,boat,t);
     }else for(const p of boat.people)p.root.visible=false;
     for(let j=0;j<f.fire;j++){
-      const v=b.set(f.fires[j].x,-17,f.fires[j].z).applyMatrix4(boat.body.matrixWorld);
+      const fire=f.fires[j],below=fire.deck>0;
+      const y=below?(fire.deck===1?-50:-77):boat.floor(fire.x)+1;
+      const v=b.set(fire.x,y,fire.z).applyMatrix4(boat.body.matrixWorld);
       for(let i=0;i<30;i++){
-        const u=(t*.76+i*.43)%1,w=(1-u)*15+4;
+        const u=(t*.76+i*.43)%1,w=((1-u)*15+4)*(below?.48:1);
         const c=u<.18?0xffeb6e:u<.34?0xff6215:u<.55?0x5c3c39:0x4b4144;
-        box(v.x+cos(i*4)*12-u*27,v.y+u*95,v.z+sin(i)*9,w,w*1.36,w,c,i,u,i+u);
+        box(v.x+cos(i*4)*12-u*(below?5:27),v.y+u*(below?22:95),v.z+sin(i)*9,w,w*1.36,w,c,i,u,i+u);
       }
     }
     clouds(d,s);ordnance.end();

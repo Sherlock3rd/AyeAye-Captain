@@ -82,7 +82,10 @@ function create(beam){
     delete state.foundering;
     water.fill(0);imbalance.fill(0);
     Object.assign(state,{total:0,rate:0,draft:0,list:0,trim:0,sinking:false,sink:0,sunk:false,capsize:0,critical:0});
-    for(const m of modules)Object.assign(m,{grade:0,patched:false,flow:0,wet:0,depth:0,waterY:waves.waterline});
+    for(const m of modules){
+      delete m.burned;
+      Object.assign(m,{grade:0,patched:false,flow:0,wet:0,depth:0,waterY:waves.waterline});
+    }
   }
   function sampleHull(inlets,sea,p,waterAt){
     let rate=0;

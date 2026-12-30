@@ -236,7 +236,7 @@ function mount({clear}){
 }
 // Only the isolated document runs this function. A backward route uses
 // a real outbound trail so all regular route locks and pilot checks apply.
-function start(d,battle,voyage,damage){
+function start(d,battle,voyage,damage,fleet){
  // A direct local preview uses the normal merchant, chest and contract
  // controls with one short trip's supplies missing. Never read a save here.
  if(scenario==='trade'){
@@ -381,8 +381,10 @@ function start(d,battle,voyage,damage){
   const close=scenario==='battle'&&query.get('drill')==='crew';
   const gunnery=scenario==='battle'&&query.get('drill')==='guns';
   const victory=scenario==='battle'&&query.get('drill')==='victory';
+  const crossfire=scenario==='battle'&&query.get('drill')==='crossfire';
+  const fire=scenario==='battle'&&query.get('drill')==='fire';
   const seabed=scenario==='battle'&&(victory||query.get('drill')==='seabed');
-  battle.start(seabed?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close||gunnery);
+  battle.start(seabed||fire?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close||gunnery||crossfire||fire);
   const foe=d.duel.foe;
   foe.planks=6+2*e.danger;
   if(scenario==='battle'){
@@ -390,7 +392,23 @@ function start(d,battle,voyage,damage){
    // encounters retain their patrol position, heading and damage.
    Object.assign(foe,DeckTactics.offset(s,close||gunnery?30:185,close?-300:gunnery?-505:-495),{heading:s.heading,course:s.heading});
    Object.assign(d.duel,DeckTactics.relative(s,foe));
-   if(gunnery){
+   if(fire){
+    // Stand down the automatic party only in this explicit fire drill.
+    // The player can bring them back through the usual rescue toggle.
+    if(d.rescue.enabled)document.getElementById('auto-rescue').click();
+    for(const [band,section] of [[0,1],[2,3]]){
+     damage.ignite(d.modules.find(m=>m.side===1&&m.band===band&&m.section===section));
+    }
+    foe.hull.ignite(1,1);
+   }else if(crossfire){
+    // Two ordinary captains, already alongside. Both ships use the live
+    // helm, damage, gun crews and fire control from here on.
+    const alongside=side=>({...DeckTactics.offset(s,-7*DeckTactics.metre,side*56*DeckTactics.metre),
+      heading:s.heading,course:s.heading,speed:s.speed});
+    Object.assign(foe,alongside(-1));
+    Object.assign(d.duel,DeckTactics.relative(s,foe));
+    fleet.encounterAt({...alongside(1),name:'海隼号',danger:e.danger});
+   }else if(gunnery){
     foe.observeCrew='guns';foe.reload=7;
    }else if(seabed){
     // Start late in the damage drill. The regular hull solver and
