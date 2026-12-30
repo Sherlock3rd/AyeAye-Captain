@@ -4,15 +4,16 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
 const game=process.env.GAME_URL||pathToFileURL(path.resolve(__dirname,'../decks.html'));
 
 async function check(browser,scenario,viewport){
- const rescue=scenario==='rescue',url=new URL(game),errors=[];
- url.searchParams.set('sandbox','1');url.searchParams.set('scene',scenario);url.searchParams.set('seed','35');
- const page=await browser.newPage({viewport,isMobile:rescue,hasTouch:rescue});
+ const rescue=scenario==='rescue',entry=scenario==='outfit',mobile=viewport.width<600,url=new URL(game),errors=[];
+ url.searchParams.set('sandbox','1');url.searchParams.set('scene',scenario);url.searchParams.set('seed',entry?'171':'35');
+ if(entry)url.searchParams.set('place','harvest-1');
+ const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile});
  page.setDefaultTimeout(90000);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',msg=>{if(msg.type()==='error'&&/WebGLProgram|Shader Error/.test(msg.text()))errors.push(msg.text().slice(0,400))});
  // Freeze the live loop, including while waiting for the first WebGL frame.
  // Explicit advances still run the normal simulation and draw the scene.
- await page.addInitScript(()=>{
+ if(!entry)await page.addInitScript(()=>{
   function hold(){
    if(!window.DeckDemo?.dive.active())return requestAnimationFrame(hold);
    if(!DeckDemo.paused)document.getElementById('pause').click();
@@ -27,7 +28,7 @@ async function check(browser,scenario,viewport){
   return {phase:v.phase,emergency:!!v.emergency,paused:d.paused,diveTime:v.clock,
    simulation:[s.time,s.weatherTime,d.life.seconds,s.distance,s.north,s.east],
    drops:rain.visible&&rain.material.uniforms.rain.value,clock:rain.material.uniforms.clock.value,
-   ocean:ocean.clock.value,band:ocean.bands.value[2],
+   ocean:ocean.clock.value,band:ocean.bands.value[2],seaTime:DeckWaves.time(s),
    heights:[[332,67],[277,78],[397,-65]].map(([x,z])=>DeckWaves.surface(s,x,z))};
  },seconds);
  const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-5,scenario+' expected '+y+', got '+x);
@@ -39,8 +40,47 @@ async function check(browser,scenario,viewport){
  };
  try{
   await page.goto(url.href,{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.DeckDemo?.paused&&DeckDemo.dive.active());
+  await page.waitForFunction(entry=>entry?window.DeckDemo?.dive.preparing:window.DeckDemo?.paused&&DeckDemo.dive.active(),entry);
   await page.locator('#game-loading').waitFor({state:'hidden'});
+  if(entry){
+   // The outfit dialog blocks simulation steps. Check its background on
+   // real animation frames before freezing the loop for precise sampling.
+   await page.evaluate(()=>{DeckDemo.sailing.rain=.8});
+   const ready=await sample(0);
+   await page.waitForFunction(t=>DeckWaves.time(DeckDemo.sailing)>t+.05,ready.seaTime);
+   await page.evaluate(()=>document.getElementById('pause').click());
+   const held=await sample(0);
+   assert.ok(held.paused&&held.clock>ready.clock,'weather must move during preparation');
+   assert.deepEqual(held.simulation,ready.simulation);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   assert.deepEqual(await sample(0),held,'paused preparation must stay still');
+   // Confirmation requires an unpaused voyage. Hold the first entry frame
+   // in the same task so a slow renderer cannot skip the waterline.
+   await page.evaluate(()=>{
+    const pause=document.getElementById('pause');
+    pause.click();document.getElementById('dive-confirm').click();pause.click();
+   });
+   const frames=[await sample(0)];
+   assert.equal(frames[0].phase,'enter');
+   near(frames[0].clock,held.clock);
+   for(const dt of [.34,.43,.17,.39,.54]){
+    const frame=await sample(dt);
+    assert.equal(frame.phase,'enter');
+    moving(frames.at(-1),frame,dt);
+    assert.deepEqual(frame.simulation,ready.simulation);
+    frames.push(frame);
+   }
+   const swim=await sample(.21);
+   assert.equal(swim.phase,'swim');
+   const duration=await page.evaluate(()=>DeckDive.transition);
+   near(swim.seaTime-held.seaTime,duration);
+   near((await sample(.5)).seaTime,swim.seaTime);
+   await page.locator('#dive-return').click();
+   const back=await sample(0);
+   assert.equal(back.phase,'return');near(back.clock,swim.seaTime);
+   assert.deepEqual(back.simulation,ready.simulation);
+   console.log(JSON.stringify({scenario,viewport,ready,held,frames,swim,back}));
+  }
   const start=await page.evaluate(()=>{
    const d=DeckDemo,v=d.dive.state;
    // Leave the scripted skeleton attack and oxygen loss intact.
@@ -74,6 +114,8 @@ async function check(browser,scenario,viewport){
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  try{
+  await check(browser,'outfit',{width:1440,height:900});
+  await check(browser,'outfit',{width:390,height:844});
   await check(browser,'ladder',{width:1440,height:900});
   await check(browser,'rescue',{width:390,height:844});
  }finally{await browser.close();}

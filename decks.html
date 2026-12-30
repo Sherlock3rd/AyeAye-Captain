@@ -50690,10 +50690,13 @@ function advanceWorld(step,readingDt){
   if((salvage.ticket||salvage.arrival)&&!salvage.safe())salvage.cancel('作业中断，未取走的货物仍留在原处。');
   if(dive.preparing)return;
   if(dive.active()){
-    const {phase,clock:before,paused}=dive.state;
+    const {phase,clock:before,clockPhase,paused}=dive.state;
     if(!paused)clock+=step;
     dive.update(step);
-    if(phase==='return'||phase==='climb')motion.updateSea(dive.state.clock-before);
+    const elapsed=dive.state.clock-before;
+    // A step can cross the waterline into swim. Only count the visible transition.
+    if(phase==='enter')motion.updateSea(min(elapsed,DeckDive.transition-clockPhase));
+    else if(phase==='return'||phase==='climb')motion.updateSea(elapsed);
     return;
   }
   // Keep the pilot, anchor crew and gangway walk in sync. Run two normal
@@ -50849,7 +50852,11 @@ function frame(dt,snap=false){
   panKeys(dt);blendDeck();
   cutter.restore();
   fte?.update(0);
-  if(dive.preparing&&!paused)clock+=dt;
+  // The outfit dialog stops the voyage but the deck is still in view.
+  if(dive.preparing&&!paused&&!DeckLoading.opening){
+    clock+=dt;
+    motion.updateSea(dt);
+  }
   const step=paused||DeckLoading.opening||blockingDialog()?0:dt*(dive.active()||giant.active()||kraken.active()||fte.active()?1:battle.speed);
   const s=motion.state;
   // Service conversations pause decisions, not the harbor's water surface.
