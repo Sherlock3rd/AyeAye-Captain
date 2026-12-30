@@ -35,6 +35,7 @@ function blendDeck(){
 }
 const world=StackShip.create(scene),tracks=DeckWake(scene),sea=deckWater(scene,tracks);
 const dolphins=DeckDolphins.create(scene);
+const seabirds=DeckSeabirds.create(scene);
 const flooding=DeckFlood.create((x,y)=>StackShip.slice(y).beam(x));
 const {modules,state:flood}=flooding;
 const motion=DeckMotion.create(),wind=DeckWind.create(),talk=DeckTalk.create(DeckLines);
@@ -933,6 +934,15 @@ function frame(dt,snap=false){
   diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
   drawWrecks(duel.history,s,mode,camera);
+  const freeWater=mode==='ship'&&!follow&&!s.fteOcean&&!fte.cinematic&&!cardCamera&&
+    !dive.active()&&!dive.preparing&&!combat.active&&!kraken.active()&&!giant.active()&&
+    !flood.sinking&&!living.fishing.shot&&!encounterLesson.holding()&&
+    (!ports.state.docked||shoreView.shot==='free');
+  const birdMarker=ports.state.docked?$('shore-captain-marker'):pin;
+  seabirds.draw(s,freeWater,sitesView.entries,islandsView.entries,camera,w,h,speechView.shown,birdMarker);
+  shipGulls.draw(s,freeWater&&!fte.active()&&!galley.active()&&!flood.sunk&&
+    !orders.state.battle&&!duel.all.some(d=>d.state.active&&!d.state.result),
+    camera,w,h,speechView.shown,birdMarker);
   renderer.render(scene,camera);renderedMode=mode;dive.draw(diveLadder.line(dive.state,project));
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
@@ -1323,6 +1333,10 @@ const divePreview=!practice&&encounterURL.has('sandbox')&&encounterURL.has('dive
 const battlePreview=!practice&&!divePreview&&encounterURL.has('sandbox')&&encounterURL.has('encounter');
 const fishPreview=!practice&&!divePreview&&!battlePreview&&encounterURL.has('sandbox')&&encounterURL.has('fishery');
 const preview=DeckSceneLab.preview;
+const gullShot=preview&&['fish','route'].includes(DeckSceneLab.scenario)?encounterURL.get('gulls'):null;
+const shipGulls=seabirds.aboard=DeckShipGulls.create(world.rig,sim.crew,sailors,tasks,{
+ seed:drillSeed||Date.now(),rehearsal:gullShot
+});
 const sceneLab=DeckSceneLab.mount({clear(){keys.clear();command.clear();pointers.clear();pinch=null;touchLock=false;}});
 function krakenAvailable(){
  return !fte.active()&&!galley.active()&&!kraken.active()&&!ports.state.docked&&ports.state.phase==='sailing'&&
@@ -1584,7 +1598,7 @@ else if(!DeckSceneLab.scenario){
  if(practice||giantPractice)practiceStart();else previewPassage();
 }
 if(!fte.atSea())DeckLoading.ship(ships.current().id,ships.current().name);
-window.DeckDemo={giant,giantView,giantCrew,dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={seabirds,giant,giantView,giantCrew,dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},cargo:life.cargo,journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
@@ -1612,7 +1626,15 @@ function loop(now){
 frame(0,true);requestAnimationFrame(loop);
 DeckLoading.ready().then(()=>{
   fte.begin();
-  if(DeckSceneLab.scenario)DeckSceneLab.start(DeckDemo,battle,voyage,damage);
+  if(DeckSceneLab.scenario){
+    DeckSceneLab.start(DeckDemo,battle,voyage,damage);
+    // Only direct rehearsal links start zoomed in. Set the initial
+    // framing once and leave the player's camera controls untouched.
+    if(gullShot&&DeckSceneLab.scenario==='fish'){
+      const frame=DeckShipGulls.framing(gullShot);
+      if(frame)[panX,panY,zoom]=frame;
+    }
+  }
   else if(!preview&&encounterURL.has('sandbox')&&encounterURL.has('lab')){
     command.debug(true);sceneLab.show();
     sceneLab.play(encounterURL.get('play'),encounterURL.get('place')||'');

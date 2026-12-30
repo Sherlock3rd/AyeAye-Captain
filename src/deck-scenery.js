@@ -110,36 +110,6 @@ function bridge(a,A,B,sag){
  }
 }
 
-function gulls(g,origin,seed){
- const positions=[],colors=[];
- // Two hinged wings with dark tips, shared by one small flock.
- for(const sign of [-1,1]){
-  const wing=[[0,0,0],[sign*8,0,-2],[sign*7,0,3],[0,0,0],[sign*7,0,3],[0,0,4],
-   [sign*8,0,-2],[sign*15,0,2],[sign*7,0,3]];
-  for(const [j,p]of wing.entries()){
-   positions.push(...p);colors.push(...(j<6?[.98,.93,.79]:[.19,.24,.26]));
-  }
- }
- const geometry=new T.BufferGeometry();
- geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
- geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- const mesh=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),8);
- mesh.frustumCulled=false;mesh.name='Circling gulls';g.add(mesh);
- const [x,y,z]=origin,o=new T.Object3D();
- g.userData.fly=t=>{
-  for(let j=0;j<8;j++){
-   const a=t*(.52+.095*random(j+seed))+.71*j+seed,r=59+random(j*33+seed)*77;
-   o.position.set(x+sin(a)*r,y+136+46*random(j+seed)+9*sin(t*1.5+j),z+r*cos(a)*.72);
-   o.rotation.set(.12,a-.5*PI,.11*sin(a));o.scale.setScalar(.68+.46*random(j+4));o.updateMatrix();mesh.setMatrixAt(j,o.matrix);
-  }
-  const attr=geometry.attributes.position,k=.36+.45*sin(6.3*t);
-  for(let i=0;i<attr.count;i++){
-   const x=abs(positions[i*3]);attr.setY(i,k*Math.min(9,x)-(x>10?2.3:0));
-  }
-  attr.needsUpdate=mesh.instanceMatrix.needsUpdate=true;
- };
- g.userData.fly(0);
-}
 // Individual silhouettes are visible from the shipping lanes. The structures
 // belong to the scenery and never create a second landing or quest location.
 function landmark(a,island,ground,seed,rand){
@@ -238,7 +208,7 @@ function landmark(a,island,ground,seed,rand){
    if(redRock)rock(a,x+12,z+19,y-19,R*.91,h*.62,j+seed,false);
   }
  }
- if(feature==='gull'||feature==='return')gulls(a.g,shore(1.94,.61),seed);
+ if(feature==='gull'||feature==='return')DeckSeabirds.roost(a.g,shore(1.94,.61),seed);
  if(feature==='shell'){
   const [x,,z]=shore(1.94,.78);
   for(let j=0;j<8;j++){
@@ -349,6 +319,7 @@ function habitat(parent,island,layout){
  if(island.feature==='red-rock')a.rockPalette=['#c65832','#aa482e','#d27249','#a14d35'];
  const rand=k=>random(k+seed*79.3),port=!!island.port;
  const radius=island.r;
+ if(port)DeckSeabirds.roost(a.g,[0,0,layout.quayZ+76],seed,true);
  const points=[];
  const lush=['firs','palms','green','return'].includes(island.feature);
  const density=port?540:kind==='cay'?63:lush?198:108;

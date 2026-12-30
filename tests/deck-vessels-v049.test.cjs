@@ -7,7 +7,7 @@ function fixture(){
   DeckChannel:require('../src/deck-channel.js'),DeckTactics:require('../src/deck-tactics.js'),
   DeckWaves:require('../src/deck-waves.js')});
  env.window=env;
- for(const f of ['deck-stack','deck-waterline','deck-wake','deck-current','deck-scenery','deck-islands-view'])
+ for(const f of ['deck-stack','deck-waterline','deck-wake','deck-current','deck-seabirds','deck-scenery','deck-islands-view'])
   vm.runInContext(fs.readFileSync('src/'+f+'.js','utf8'),env,{filename:f});
  const scene=new THREE.Scene(),wake=env.DeckWake(scene);
  const world={root:new THREE.Group(),cutter:{tips:[new THREE.Vector3(),new THREE.Vector3()]}};

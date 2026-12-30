@@ -21,7 +21,7 @@ const src=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
   await p.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
   await click('#shore-recall');await step(5);await click('#harbor-badge');await require('./chart-lesson.cjs')(p,undefined,undefined,'fishing');await click('[data-route=fishing]');
   await step(52);assert.equal(await p.evaluate(()=>DeckDemo.galley.phase),'done');
-  for(let i=0;i<32&&!await p.locator('#fte-briefing[data-fish=anchor]').isVisible();i++)await step(22);
+  await require('./sail-to-fishery.cjs')(p,step,32*22);
   await click('#fte-briefing-next');await step(4);
   if(!await p.locator('[data-order="anchor"]').isVisible())await click('#helm-toggle');
   await click('[data-order="anchor"]');
@@ -35,6 +35,7 @@ const src=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
     center:at(new THREE.Vector3(x,y+9,z)),spot:at(new THREE.Vector3(c.x,-25,102)),captain:[x,y,z]};
   });
   await click('#captain-fish');await step(.12);await settled();
+  assert.equal(await p.evaluate(()=>DeckDemo.seabirds.fish.visible),false,'keep the captain close-up clear');
   const start=await check();console.log('start',start);assert.ok(start.walk&&!start.cast);
   let checks=0;
   for(const [width,height]of [[1280,720],[390,844],[844,390],[320,568],[568,320],[768,1024],[1024,768],[1280,720]]){

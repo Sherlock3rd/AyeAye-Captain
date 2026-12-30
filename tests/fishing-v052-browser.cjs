@@ -30,7 +30,7 @@ async function run(b,width,crewOnly){
   await action('#shore-recall');await wait(()=>DeckDemo.ports.state.phase==='awaiting',40,2);
   await target('#harbor-badge');await require('./chart-lesson.cjs')(p,undefined,undefined,'fishing');await target('[data-route="fishing"]');
   await require('./galley-flow.cjs')(p,tick,shot);
-  await wait(()=>!!document.querySelector('#fte-briefing[data-fish=anchor][open]'),750,24);
+  await require('./sail-to-fishery.cjs')(p,tick,750);
   assert.equal(await p.evaluate(()=>DeckDemo.navigation.contacts),0);
   const shoal=await p.evaluate(()=>{
    const g=DeckDemo.sitesView.entries.get('fish0'),sea=DeckDemo.sailing,seen=new Set();

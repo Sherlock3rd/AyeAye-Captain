@@ -216,6 +216,20 @@ window.DeckMarine=(()=>{
     prev=p;
    }
   }
+  // A small feathered spot, projected on the same wave triangles as the
+  // fish. No history buffer: the shade goes away as the bird climbs.
+  function birdShade(height,x,z,yaw,h,strength,fold){
+   const a=.26*strength*smooth(1-h/76),c=cos(yaw),s=sin(yaw);
+   if(a<.01)return;
+   const dark=colour(0x093444),mid=[x,height(x,z)+.81,z];
+   let prev;
+   for(let j=0;j<=12;j++){
+    const u=cos(j*TAU/12)*(6+h*.05),v=sin(j*TAU/12)*(17-9*fold+h*.04);
+    const X=x+c*u+s*v,Z=z+c*v-s*u,edge=[X,height(X,Z)+.81,Z];
+    if(prev){vert(mid,dark,a);vert(prev,dark,0);vert(edge,dark,0);}
+    prev=edge;
+   }
+  }
   function splash(height,x,z,yaw,k,size,entry,id){
    if(k<0||k>=1)return;
    const c=cos(yaw),s=sin(yaw),r=(6+21*Math.sqrt(k))*size,foam=colour(0xe3f9e4),teal=colour(0x7fc6bd);
@@ -248,7 +262,7 @@ window.DeckMarine=(()=>{
    finish(spray);marks.visible=cursor>0;g.setDrawRange(0,cursor);
    pos.needsUpdate=ink.needsUpdate=true;
   }
-  return {start,shade,splash,end};
+  return {start,shade,birdShade,splash,end};
  }
  function pod(parent,count){
   const bodies=instances(parent,'Dolphin bodies',dolphinShape(false),skin,count);
@@ -669,5 +683,5 @@ window.DeckMarine=(()=>{
    coords.needsUpdate=rgba.needsUpdate=true;
   };
  }
- return {pod,leaps,shark,shrimp,shoals,jellyfish,garden};
+ return {pod,leaps,shark,shrimp,shoals,jellyfish,garden,traces};
 })();

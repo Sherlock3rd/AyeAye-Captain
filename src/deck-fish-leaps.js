@@ -26,6 +26,7 @@ function sample(id,time){
   angle:atan2(4*arc*(1-2*t),span),beat:sin(age*22+id*3.2)*.54,size,jump,dunk};
 }
 function create(site){return root.DeckMarine.leaps(site,marks.length,sample);}
-const api={sample,period,count:marks.length,create};
+const landing=id=>marks[id][2]+marks[id][5];
+const api={sample,period,landing,count:marks.length,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckFishLeaps=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -47,6 +47,17 @@ window.deckRig = function(parent,group,batch){
     braces.push({offset:lines.length/3,x,dx:a[0]-x,z:a[1]+10});
     line(a,b,x);
   }
+  // Supply the very same spar coordinates to the visitors on deck. Resolve
+  // from the moving stock so bracing, heel and ship scale need no duplicate rig.
+  parent.userData.yardarms=plan.map(([x,y,w])=>{
+    const pivot=pivots.get(x);
+    return {id:pivot.id,height:y,width:w,
+      intact:()=>pivot.fall.visible&&abs(pivot.fall.rotation.z)<.035,
+      point(side,inset,out){
+        const [a,b,c]=at(x,y,side*(w*.52-inset));
+        return parent.worldToLocal(pivot.stock.localToWorld(out.set(a,c+1.75,b)));
+      }};
+  });
   for(const [x,y,w] of plan)batch(pivots.get(x).stock,p=>{
     p.line(at(x,y,-w*.52),at(x,y,w*.52),3.4,tar);
     for(const s of [-1,1]){

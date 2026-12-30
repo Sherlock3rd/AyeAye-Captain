@@ -171,7 +171,7 @@
    const n=island.north-s.north,e=island.east-s.east;
    g.visible=!s.fteOcean&&mode==='ship'&&Math.hypot(n,e)<9500;
    if(g.visible){
-    plants?.userData.fly?.(s.time);
+    plants?.userData.fly?.(s);
     const cascade=plants?.userData.cascade;
     if(cascade){cascade.clock.value=s.time;cascade.light.value=.24+.76*(s.daylight??1);}
    }

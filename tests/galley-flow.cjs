@@ -45,6 +45,13 @@ module.exports=async function galleyFlow(page,tick,shot){
  assert.ok(progress,'firefighting progress follows a working sailor');
  assert.equal(await phase(),'return');
  assert.equal(await page.evaluate(()=>DeckDemo.damage.fires),0);
+ // The first morning vote can open while the last bucket lands. Fold
+ // it via its own control so the ship layer is available again. Do not
+ // choose a policy or advance the decision timer during this check.
+ if(await page.locator('#morning-close').isVisible()){
+  await page.locator('#morning-close').click();
+  await tick(0);
+ }
  await page.locator('#layers [data-view="ship"].fte-target').click();
  assert.equal(await phase(),'done');
  assert.equal(await page.evaluate(()=>DeckDemo.mode),'ship');
