@@ -14,21 +14,29 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
   await p.evaluate(()=>{
    const d=DeckDemo;probe.freeze();d.life.scale=0;d.life.seconds=7*3600;
    d.routine.meeting.phase='done';d.routine.illnessChance=d.routine.fallChance=0;
-   d.voyage.chance=0;d.social.state.enabled=false;d.shore.recall();d.advance(100);
+   d.voyage.chance=0;d.social.state.enabled=false;
+   d.advance(15);d.shore.go('board');d.advance(35);
+   if(!d.ports.expeditions.accept('wreck-1'))throw Error('missing wreck commission');
+   d.portView.panel.close();d.shore.recall();d.advance(100);
   });
-  await p.locator('#map-open').click();await p.locator('[data-route="wreck"]').click();
+  await p.locator('#map-open').click();await p.locator('[data-route="wreck-1"]').click();
   const setup=await p.evaluate(()=>{
-   const d=DeckDemo;d.advance(100);d.view('0');
+   const d=DeckDemo;
+   for(let i=0;i<120&&d.ports.state.phase!=='sailing';i++)d.advance(.5);
+   if(d.ports.state.phase!=='sailing')throw Error('ship has not left port');
+   d.advance(5);d.view('0');
    d.routine.needs.forEach(n=>{n.hunger=n.fatigue=0});d.life.stock.raw=0;
    const contact=[];
-   probe.orders.issue('anchor');d.advance(.75);if(!d.sailing.anchored)throw Error('drop');probe.orders.issue('weigh');const slots=new Set();let maxCrew=0;for(let i=0;i<160&&d.sailing.anchored;i++){d.advance(.125);maxCrew=Math.max(maxCrew,d.orders.anchorCrew);
+   probe.orders.issue('anchor');
+   for(let i=0;i<30&&!d.sailing.anchored;i++)d.advance(.25);
+   if(!d.sailing.anchored)throw Error('drop');probe.orders.issue('weigh');const slots=new Set();let maxCrew=0;for(let i=0;i<160&&d.sailing.anchored;i++){d.advance(.125);maxCrew=Math.max(maxCrew,d.orders.anchorCrew);
     for(const [id,j] of d.rescue.tasks.entries())if(j.kind==='anchor'&&j.working){
      slots.add(j.anchorSlot);const m=probe.sailors[id],cap=probe.world.capstan;
      const palms=[-1,1].map(side=>cap.worldToLocal(m.root.localToWorld(DeckPoses.hand(m,id,side))));
      contact.push(...palms.map(v=>[v.x,v.y,v.z]));
     }
    }
-   if(d.sailing.anchored)throw Error('haul');probe.orders.issue('anchor');d.life.seconds=10.5*3600;
+   if(d.sailing.anchored)throw Error('haul');probe.orders.issue('anchor');d.life.seconds=10.5*3600;d.life.hold.autoFish=true;
    for(let i=0;i<75;i++){d.advance(.5);
     if(d.living.some(([id,j])=>j.kind==='deck'&&j.elapsed>1)&&d.living.some(([id,j])=>j.kind==='flag'&&j.elapsed>1)&&d.living.some(([id,j])=>j.kind==='clothes'&&j.elapsed>2.5))break}
    return {contact,maxCrew,slots:[...slots],jobs:d.living.map(([id,j])=>[id,j.kind,j.elapsed,j.target])};
@@ -46,8 +54,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
      if(!brush.visible)continue;
      const v=new T.Matrix4();brush.getMatrixAt(0,v);
      const base=local(brush,new T.Vector3(0,-.5,0).applyMatrix4(v));
-     const palm=local(m.parts.armR,new T.Vector3(DeckPoses.spread(id),-4,0));
-     const grip=local(g,new T.Vector3(DeckPoses.spread(id),0,0));
+     const palm=local(m.root,DeckPoses.hand(m,id));
+     const grip=local(g,new T.Vector3(4.5,0,0));
      samples.push({id,kind:j.kind,feet:m.root.rotation.x,err:Math.abs(base.y-(j.kind==='deck'?0:.29)),hand:palm.distanceTo(grip),stroke:brush.position.z});
     }
    }

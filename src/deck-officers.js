@@ -1,4 +1,4 @@
-/* Only the two officers use these stacks. The deck, shore and diving
+/* The officers and the new crew use these stacks. Deck, shore and diving
    figures share immutable geometry, never a transform or an idle timer. */
 window.DeckOfficers=(()=>{
 'use strict';
@@ -10,7 +10,8 @@ const material=new T.MeshLambertMaterial({vertexColors:true});
 const sleeves=material.clone();
 sleeves.polygonOffset=true;sleeves.polygonOffsetUnits=-2;
 const stride=[1,65536,256],cache=new Map(),inks=new Map();
-const owns=id=>id===6||id===7;
+const owns=id=>id===6||id===7||DeckCrewShapes.has(id);
+const shapeFor=id=>id===6?captain():id===7?pilot():DeckCrewShapes.shape(id);
 const pivot=key=>key==='head'?12.25:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
 
 // Join equal, exposed texels on a plane. Keep all six sides of each moving
@@ -62,6 +63,11 @@ function shell(key,cells,origin){
 // Each moving panel has its own suspension point, in cells relative to
 // the soles. A coat swings from its back seam, a sash from its knot.
 function mounts(id){
+ if(DeckCrewShapes.has(id)){
+  if(id===12)return {skirt:[0,19*unit,0]};
+  if([1,2,8].includes(id))return {apron:[0,17*unit,0]};
+  return [3,4,5,9,10,11,13,15].includes(id)?{coat:[0,17*unit,-6*unit]}:{};
+ }
  const a=id===6?{tails:[0,17,-7],tie:[4,18,7.7],sheath:[7.55,17,6]}:
   {tails:[0,16,-7],tie:[-6,19,10],sextant:[7,21,11]};
  for(const p of Object.values(a))for(let i=0;i<3;i++)p[i]*=unit;
@@ -83,7 +89,7 @@ function soles(cells){
 const steps=12;
 function model(id){
  if(cache.has(id))return cache.get(id);
- const art=id===6?captain():pilot(),geometry={},frames=[];
+ const art=shapeFor(id),geometry={},frames=[];
  const arms=index=>{
   if(frames[index])return frames[index];
   const frame=art.arms(index/steps),pair={};
@@ -104,7 +110,22 @@ function model(id){
  }
  Object.assign(geometry,arms(0));
  art.pieces.clear();
- const result={geometry,arms,mount,boot,rest:art.arms(0).pieces,helm:{}};
+ // Build the portrait pose once, only when it is used. Its forearms and
+ // fingers follow the prop, independently of the normal walking geometry.
+ let pose;
+ function signature(){
+  if(pose)return pose;
+  const frame=art.signature(),items={};
+  for(const [key,cells] of frame.pieces){
+   const head=key.startsWith('cat');
+   const at=(key==='catTail'?frame.tailOrigin:frame.anchors?.[key])?.map(k=>k*unit);
+   items[key]=shell(head?'head':key,cells,at);
+  }
+  pose={items,animate:frame.animate,tailOrigin:frame.tailOrigin,anchors:frame.anchors};
+  return pose;
+ }
+ const result={geometry,arms,mount,boot,rest:art.arms(0).pieces,helm:{},
+  signature:art.signature?signature:null};
  cache.set(id,result);
  return result;
 }
@@ -140,7 +161,7 @@ function wheelArm(parent,id,side){
 }
 // Keep the original block painter API available to small scene builders.
 function blocks(id,add){
- const art=id===6?captain():pilot();
+ const art=shapeFor(id);
  for(const [piece,cells] of [...art.pieces,...art.arms(0).pieces]){
   for(const [key,ink] of cells){
    const [x,y,z]=coords(key);
@@ -149,24 +170,85 @@ function blocks(id,add){
  }
 }
 function rig(parent,id){
- const {geometry,arms,mount,boot}=model(id),parts={},meshes={};
+ const fit=DeckCrewShapes.has(id)?DeckCrewShapes.profile(id):null;
+ const {geometry,arms,mount,boot,signature}=model(id),parts={},meshes={};
  for(const [key,geo] of Object.entries(geometry)){
   const part=parts[key]=StackShip.group(key==='head'||mount[key]?parts.body:parent);
   part.name=key;
   if(mount[key])part.position.fromArray(mount[key]);else part.position.y=pivot(key);
   const side=key.endsWith('L')?-1:1;
-  if(key.startsWith('arm'))part.userData.hingeX=side*unit*(id===6?8.48:9.52);
-  if(key.startsWith('leg'))part.userData.hingeX=side*unit*(id===6?3.32:3.82);
+  if(key.startsWith('arm'))part.userData.hingeX=side*unit*(fit?fit.hinge:id===6?8.48:9.52);
+  if(key.startsWith('leg'))part.userData.hingeX=side*unit*(fit?fit.hip:id===6?3.32:3.82);
   const mesh=meshes[key]=new T.Mesh(geo,key.startsWith('arm')?sleeves:material);
-  mesh.name=(id===6?'Jack B':'Gibbs')+' · '+key;
+  mesh.name=(fit?fit.label:id===6?'Jack B':'Gibbs')+' · '+key;
   part.add(mesh);
  }
  const officer={id,seat:0,rest:0,cooldown:0,age:-1,count:0};
  let coin=null,angle=0;
+ if(signature){
+  const kit={};
+  // Hands can be interrupted by a job, injury or walking. Measure a
+  // flourish from this quiet spell, never from the ship's world clock.
+  // A new line of dialogue cannot skip or rewind a page turn.
+  let watching=false,start=null,delay=0;
+  officer.watch=(clock,talking)=>{
+   watching=true;
+   const span=DeckCrewActs.duration(id);
+   if(start===null||clock<start||clock-start>=delay+span+8){
+    start=clock;delay=talking?0:(id*1.37)%2.31;
+   }
+   if(talking&&clock-start<delay)delay=clock-start;
+   const elapsed=clock-start-delay;
+   if(elapsed>=0&&elapsed<span)officer.pose(elapsed);
+  };
+  officer.endPose=()=>{
+   if(!watching)start=null;
+   watching=false;
+   if(!officer.posing)return;
+   for(const key of ['armL','armR']){
+    meshes[key].geometry=geometry[key];parts[key].rotation.set(0,0,0);
+   }
+   for(const item of Object.values(kit))item.visible=false;
+   parts.body.rotation.y=parts.body.rotation.z=0;
+   officer.carry=false;officer.posing=false;
+  };
+  officer.pose=clock=>{
+   const {items,animate,tailOrigin,anchors}=signature();
+   officer.carry=true;officer.posing=true;
+   for(const [key,geo] of Object.entries(items)){
+    if(key==='armL'||key==='armR'){meshes[key].geometry=geo;continue}
+    if(!kit[key]){
+     const item=kit[key]=new T.Mesh(geo,material);
+     item.name=fit.label+' · '+key;
+     const head=key.startsWith('cat');
+     (head?parts.head:parts.body).add(item);
+     if(key==='catTail'){
+      item.position.fromArray(tailOrigin).multiplyScalar(unit);
+      item.position.y-=pivot('head');
+     }else if(anchors?.[key]){
+      item.position.fromArray(anchors[key]).multiplyScalar(unit);
+      if(head)item.position.y-=pivot('head');
+     }
+    }
+    kit[key].visible=true;
+   }
+   for(const k of ['armL','armR'])parts[k].rotation.set(0,0,0);
+   animate(parts,kit,clock);
+   return true;
+  };
+ }
  const smooth=t=>{const a=max(0,min(1,t));return a*a*(3-2*a)};
  function display(clock,free){
   officer.seat=0;
   meshes.armL.position.set(0,0,0);meshes.armR.position.set(0,0,0);
+  if(fit){
+   const breathe=sin(clock*1.6+id),look=sin(clock*.81+id);
+   const nod=id===0?.13+.052*breathe:id===8?.09:id===9||id===10?-.09:0;
+   const tilt=id===12?.096:id===14?.046:id===13?-.057:0;
+   if(free)parts.head.rotation.set(nod+.025*breathe,.068*look,tilt+.021*look);
+   else parts.head.rotation.set(0,0,0);
+   return;
+  }
   const {age}=officer,active=age>=0&&free,jack=id===6;
   const raised=active?smooth(age/.66)*smooth(((jack?2.32:2.74)-age)/.65):0;
   const index=round(steps*raised);
@@ -233,16 +315,49 @@ function rig(parent,id){
   const sweep=smooth((abs(a)-.06)/.52),lift=smooth((-a-1.24)/1.36);
   // Give the belt equipment room on the forward stroke, and keep a
   // cheering fist outside the hair even when an old pose rolls inward.
-  const gap=(water?.19:side>0?.17:.13)*sweep+(water?.74:.50)*lift;
-  arm.rotation.z=side*max(gap,arm.rotation.z*side);
-  anchor(arm,baseY(id===6),true);
+  const gap=(water?.19:fit?.15:side>0?.17:.13)*sweep+(water?.74:.50)*lift;
+  if(!officer.carry)arm.rotation.z=side*max(gap,arm.rotation.z*side);
+  anchor(arm,fit?fit.S*unit:baseY(id===6),true);
  }
  function hand(side){
   const part=side<0?parts.armL:parts.armR;
   sleeve(side);
-  const palm=new T.Vector3(side*unit*(id===6?13.33:13.24),unit*(id===6?16.85:17.86)-10,.14);
+  const palm=new T.Vector3(side*unit*(fit?fit.wrist:id===6?13.33:13.24),
+   unit*(fit?fit.palm:id===6?16.85:17.86)-10,fit?unit*.5:.14);
   return palm.add(part.children[0].position).multiply(part.scale).applyQuaternion(part.quaternion).add(part.position);
  }
+ // Aim a sleeve about the same moving shoulder used by finish(). Keep
+ // the palm on the key or fret across the different arm lengths.
+ if(fit){
+  const delta=new T.Vector3();
+  officer.reach=(side,target)=>{
+   const part=side>0?parts.armR:parts.armL;
+   const hinge=part.userData.hingeX,dx=side*unit*fit.wrist-hinge,dz=.5*unit;
+   delta.set(hinge,fit.S*unit,0).applyQuaternion(parts.body.quaternion).add(parts.body.position);
+   delta.subVectors(target,delta);
+   const length=Math.sqrt(max(0,delta.lengthSq()-dx*dx-dz*dz));
+   part.scale.y=max(.8,min(1.22,length/(unit*(fit.S-fit.palm))));
+   const dy=part.scale.y*unit*(fit.S-fit.palm),radius=Math.hypot(dx,dy);
+   const roll=Math.asin(max(-1,min(1,delta.x/radius)))-Math.atan2(dx,dy);
+   const pitch=-Math.atan2(dy*cos(roll)-dx*sin(roll),dz)-Math.atan2(delta.y,delta.z);
+   part.rotation.set(pitch,0,roll);
+  };
+ }
+ // Roll both wrists onto the same capstan bar before raising the arms.
+ // Compute the sailor's distance to the bar from their own palm and
+ // shoulder, preserving the reach of the short and broad silhouettes.
+ officer.capstan=()=>{
+  officer.carry=true;
+  const shoulder=fit?fit.S*unit:baseY(id===6),hinge=parts.armR.userData.hingeX;
+  const wrist=unit*(fit?fit.wrist:id===6?13.33:13.24);
+  const dx=wrist-hinge,dy=shoulder-unit*(fit?fit.palm:id===6?16.85:17.86);
+  const dz=fit?.5*unit:.14,drop=shoulder-8;
+  const roll=Math.asin((min(wrist,4.5)-hinge)/Math.hypot(dx,dy))-Math.atan2(dx,dy);
+  const down=dy*cos(roll)-dx*sin(roll);
+  const pitch=Math.acos(drop/Math.hypot(down,dz))-Math.atan2(dz,down);
+  parts.armR.rotation.set(-pitch,0,roll);parts.armL.rotation.set(-pitch,0,-roll);
+  return Math.sqrt(down*down+dz*dz-drop*drop);
+ };
  // Each leg has a slightly different toe and heel length. Keep one boot
  // planted, giving the other a small amount of clearance on the return.
  function stride(leg,foot,limit,slope){
@@ -308,6 +423,23 @@ function rig(parent,id){
  function drape(water,stairs){
   const lean=parts.body.rotation.x;
   const left=parts.legL.rotation.x-lean,right=parts.legR.rotation.x-lean;
+  if(fit){
+   const stride=min(1,max(abs(left),abs(right)));
+   if(parts.skirt){
+    parts.skirt.scale.z=1+stride*.19;
+    parts.skirt.rotation.z=(left-right)*.052;
+    parts.skirt.rotation.x=water?.16:0;
+   }
+   if(parts.coat){
+    parts.coat.rotation.x=min(.88,max(0,left,right)*(water?1.25:1.02));
+    parts.coat.scale.y=stairs?.81:1;
+   }
+   if(parts.apron){
+    parts.apron.rotation.x=-min(.39,max(0,-left,-right)*.68);
+    parts.apron.position.y=mount.apron[1]+sin(parts.apron.rotation.x)*fit.D*unit;
+   }
+   return;
+  }
   const back=max(0,left,right);
   const descending=stairs?.down>0,rising=stairs?.down<0;
   const seat=officer.seat;
@@ -354,6 +486,7 @@ function rig(parent,id){
 // patrols and cannot be bypassed by moving, speaking or swapping duties.
 function tick(m,free,dt){
  const idle=m.officer,jack=idle.id===6;
+ if(DeckCrewShapes.has(idle.id))return;
  idle.cooldown=max(0,idle.cooldown-dt);
  if(!free){idle.age=-1;idle.rest=0;return;}
  if(dt<=0)return;
@@ -393,7 +526,7 @@ function wheelStep(point,c){
 const pilotRun=3.42,pilotCross=32.6;
 const pilotOffset=c=>clamp01((118-c.x)/22);
 function cutterPoint(point,c,stage){
- if(!owns(c.id))return;
+ if(c.id!==6&&c.id!==7)return;
  if(c.id===7&&c.deck===-1){
   // Keep both boots on the planks between the aft bench and rope coil.
   const off=pilotOffset(c);

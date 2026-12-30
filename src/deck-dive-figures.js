@@ -8,6 +8,7 @@ const pitch='#221e29',ink='#171829',tar='#352333',iron='#37303a',rust='#754332',
 function swimmer(parent,id){
  const root=group(parent),rig=group(root),parts={},blocks={};
  root.name='Swimmer · '+id;rig.position.y=-10.5;
+ const fit=DeckCrewShapes.has(id)?DeckCrewShapes.profile(id):null;
  const actor=DeckOfficers.owns(id)?DeckOfficers.rig(rig,id):null;
  if(actor){
   Object.assign(parts,actor.parts);
@@ -89,8 +90,9 @@ function swimmer(parent,id){
   // Equipment shares the joints, but is not part of the moving mesh.
   for(const item of [tool,pick,net,sabre]){
    item.position.copy(hand.children[0].position);
-   item.position.x-=item===pick||item===net?.63:.31;
-   item.position.y+=id===6?.68:1.01;
+   const long=item===pick||item===net;
+   item.position.x+=fit?(long?4:4.35)-fit.wrist*.35:long?-.63:-.31;
+   item.position.y+=fit?fit.palm*.35-5.24:id===6?.68:1.01;
    item.position.z-=.53;
   }
   flippers.position.copy(parts.legL.children[0].position);

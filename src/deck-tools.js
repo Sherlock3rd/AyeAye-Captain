@@ -84,6 +84,13 @@ function hammer(gear,puppet,clock,index,plank,crew,mat){
   armR.rotation.x=-1.44-1.13*windup;
   armL.rotation.x=-.74-.17*windup;
   body.position.y=-1.2+1.64*windup;
+  if(puppet.officer){
+    // Align the handle's local grip with the palm after shoulder anchoring.
+    puppet.officer.carry=true;
+    const grip=gear.mallet.position.copy(puppet.officer.hand(1));
+    grip.sub(armR.position).applyQuaternion(armR.quaternion.clone().invert()).divide(armR.scale);
+    grip.x-=4.4;grip.y+=4;
+  }
   gear.mallet.visible=gear.slats.visible=true;
   const chips=gear.chips;
   chips.visible=phase<.55;

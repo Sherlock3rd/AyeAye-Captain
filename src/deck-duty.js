@@ -116,11 +116,13 @@ function create(world,sailors){
       if(!haul&&!['load','battle','standDown'].includes(job.kind))continue;
       if(!job.working&&job.kind!=='battle')continue;
       if(haul&&job.working){const a=(1-f)*5*PI-(job.anchorSlot||0)*PI/2;const dir=-1;
-        const reach=Math.sqrt(12);
+        m.parts.armL.rotation.x=m.parts.armR.rotation.x=-Math.PI/3;
+        m.parts.body.position.y=0;
+        const reach=m.officer?.capstan?.()??Math.sqrt(12);
         m.root.position.x=DeckOrders.anchorCenter.x+Math.sin(a)*10-dir*Math.cos(a)*reach;
         m.root.position.z=DeckOrders.anchorCenter.z+Math.cos(a)*10+dir*Math.sin(a)*reach;
         m.root.rotation.y=a+dir*Math.PI/2;
-        m.parts.armL.rotation.x=m.parts.armR.rotation.x=-Math.PI/3;m.parts.body.position.y=0;m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
+        m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
       const z=haul?33:job.side*(StackShip.slice(job.deck?-16:0).beam(job.gunX)-13);
       m.root.rotation.y=atan2((haul?476:job.gunX)-c.x,z-c.z);
       if(job.kind==='battle')continue;
@@ -132,7 +134,10 @@ function create(world,sailors){
       body.position.y=-.48*(1+cos(angle*2));
       armL.rotation.x=armR.rotation.x=-angle;
       tool.visible=true;
-      tool.position.set(0,10-4*cos(angle),4*sin(angle));
+      if(m.officer){
+        m.officer.carry=true;
+        tool.position.copy(m.officer.hand(-1)).lerp(m.officer.hand(1),.5);
+      }else tool.position.set(0,10-4*cos(angle),4*sin(angle));
       if(kind==='rod')tool.rotation.x=.25*cos(angle);
     }
   }

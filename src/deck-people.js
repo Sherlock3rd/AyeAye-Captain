@@ -1,8 +1,8 @@
 /* Local +Z is forward. All blocks share the same foot origin so that the
    renderer can pivot complete sleeves at 10 and trousers at 6. */
-window.crewModel = function crewModel(id, add) {
+window.crewModel = function crewModel(id, add, legacy) {
   'use strict';
-  if(DeckOfficers.owns(id))return DeckOfficers.blocks(id,add);
+  if(!legacy&&DeckOfficers.owns(id))return DeckOfficers.blocks(id,add);
   const ink = '#19172b', boot = '#352337', leather = '#693625';
   const brass = '#ffbe39', sun = '#ffe587', linen = '#fff4d5', red = '#df3532';
   // Coat, shade, trim, hair, hair highlights, face, skin shadow.
@@ -175,3 +175,5 @@ window.DeckPerson=function(parent,id,model=crewModel){
   }
   return {root,parts,shadow:DeckPersonShadow.create(root,parts)};
 };
+// Pirate crew reuse the original stock paint, never the named player sculpts.
+DeckPerson.raider=(id,add)=>crewModel(id,add,true);

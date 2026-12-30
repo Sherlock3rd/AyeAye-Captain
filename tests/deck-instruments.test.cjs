@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),THREE=require('../vendor/three.min.js');
 const ctx=vm.createContext({THREE});ctx.window=ctx;
-for(const key of ['stack','interior','rig','ornament','guns','routes','stairs','person-shadow','officer-shapes','officers','people','poses','instruments']){
+for(const key of ['stack','interior','rig','ornament','guns','routes','stairs','person-shadow','officer-shapes','crew-art','crew-acts','crew-shapes','officers','people','poses','instruments','tools','orders','duty']){
  const file=require.resolve('../src/deck-'+key+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
 }
@@ -13,9 +13,9 @@ function setUp(){
  const get=name=>world.root.getObjectByName(name);
  function play(id,kind,t){
   const m=sailors[id],s=DeckInstruments.stations[kind];
-  DeckPoses.reset(m);
+  DeckPoses.reset(m);m.officer.display(t,false);
   m.root.position.set(s.x,0,s.z);
-  draw(id,kind,true,t);
+  draw(id,kind,true,t);m.officer.finish();
   return m;
  }
  return {world,sailors,get,draw,play};
@@ -87,13 +87,20 @@ test('A walking player leaves the rack untouched. Transfer and cancellation rest
 test('The keyboard follows both wrists and releases all keys, including after a direct instrument change',()=>{
  const {get,play}=setUp();
  const keys=get('Piano keys'),rest=keys.instanceMatrix.array.slice();
- const seen=new Set();
- for(let i=0;i<60;i++){
-  play(0,'piano',i/30);
-  const a=keys.instanceMatrix.array;
-  for(let k=0;k<keys.count;k++)if(a[16*k+13]<rest[16*k+13])seen.add(k);
+ for(let id=0;id<16;id++){
+  if(id===6||id===7)continue;
+  const seen=new Set();
+  for(let i=0;i<60;i++){
+   const m=play(id,'piano',i/30);
+   const a=keys.instanceMatrix.array;
+   for(let k=0;k<keys.count;k++)if(a[16*k+13]<rest[16*k+13]){
+    const palm=DeckPoses.hand(m,id,k<12?-1:1);
+    assert.ok(Math.abs((k-12)*.848-palm.x)<.45&&palm.z>=4.46&&palm.z<=8.06&&palm.y<11.55,'key contact '+id);
+    seen.add(k);
+   }
+  }
+  assert.ok(Math.min(...seen)<12&&Math.max(...seen)>12&&seen.size>2,'two-handed playing '+id);
  }
- assert.ok(Math.min(...seen)<12&&Math.max(...seen)>12&&seen.size>2);
  play(0,'guitar',2);
  assert.deepEqual(keys.instanceMatrix.array,rest);
 });
@@ -103,10 +110,13 @@ test('Every ordinary sailor bows and strums at the correct anchors without movin
  const bow=get('Bow'),violin=get('Violin'),guitar=get('Guitar');
  const mast=new THREE.Box3(new THREE.Vector3(159,6,-14),new THREE.Vector3(167,13,-6));
  for(const [id,m] of sailors.entries()){
-  if(m.officer)continue;
+  if(id===6||id===7)continue;
   const elbows=[];
   for(let t=0;t<2;t+=.12){
    play(id,'violin',t);
+   const finger=new THREE.Vector3(-4.95+.25*Math.sin(t*9.4),.12,.75)
+    .applyQuaternion(violin.quaternion).add(violin.position);
+   assert.ok(finger.distanceTo(DeckPoses.hand(m,id,-1))<.1,'violin fingerboard '+id);
    const hand=DeckPoses.hand(m,id);
    assert.ok(hand.distanceTo(bow.position)<1e-5);
    assert.ok(bounds(bow,mast).max.z<-9&&bounds(violin,mast).max.z<-9);
@@ -114,6 +124,9 @@ test('Every ordinary sailor bows and strums at the correct anchors without movin
    const alongBow=bridge.sub(hand).applyQuaternion(bow.quaternion.clone().invert());
    assert.ok(Math.hypot(alongBow.y,alongBow.z)<1e-5&&alongBow.x<0&&alongBow.x>-11.7);
    play(id,'guitar',t);
+   const fret=new THREE.Vector3(-6.1+.42*Math.sin(t*3.7),0,.87)
+    .multiply(guitar.scale).applyQuaternion(guitar.quaternion).add(guitar.position);
+   assert.ok(fret.distanceTo(DeckPoses.hand(m,id,-1))<.1,'guitar fretboard '+id);
    const handR=DeckPoses.hand(m,id);
    const palm=get('Strumming arm').children.at(-1);
    assert.ok(handR.distanceTo(palm.position)<1e-5);
@@ -123,5 +136,36 @@ test('Every ordinary sailor bows and strums at the correct anchors without movin
   }
   assert.ok(Math.min(...elbows)<-.9&&Math.max(...elbows)>.9);
   draw(null,null,false,2);
+ }
+});
+
+test('Every repair hammer, loading tray and ramrod follows the new wrists after a personal gesture',()=>{
+ const {world,sailors}=setUp();
+ const tools=ctx.DeckTools.create(world,sailors),duty=ctx.DeckDuty.create(world,sailors);
+ const crew=sailors.map((_,id)=>({id,x:292,z:1,moving:false})),tasks=sailors.map(()=>({}));
+ const wind={yards:[]};
+ for(const [id,m] of sailors.entries()){
+  if(id===6||id===7)continue;
+  m.officer.pose(1);
+  for(let step=0;step<=10;step++){
+   const t=step/10;
+   DeckPoses.reset(m);m.officer.display(t,false);
+   assert.equal(m.officer.posing,false);
+   tasks[id]={kind:'refit',working:true,targetId:'rudder',x:320};
+   tools.draw(t,crew,tasks,[],wind,'ship');m.officer.finish();
+   const arm=m.parts.armR,mallet=arm.children.find(c=>c.isInstancedMesh);
+   assert.ok(mallet.visible);
+   arm.updateMatrix();
+   const grip=new THREE.Vector3(4.4,-4,0).add(mallet.position).applyMatrix4(arm.matrix);
+   assert.ok(grip.distanceTo(m.officer.hand(1))<1e-5,'hammer '+id);
+   DeckPoses.reset(m);m.officer.display(t,false);
+   tasks[id]={kind:'load',working:true,deck:0,side:1,gunX:305,targetId:'solid',progress:t};
+   tools.draw(t,crew,tasks,[],wind,'ship');duty.draw(t,crew,tasks);m.officer.finish();
+   assert.equal(mallet.visible,false);
+   const prop=m.root.getObjectByName(t>.55?'Duty rod':'Duty solid');
+   const center=m.officer.hand(-1).lerp(m.officer.hand(1),.5);
+   assert.ok(prop.visible&&prop.position.distanceTo(center)<1e-5,'loading '+id);
+  }
+  tasks[id]={};
  }
 });

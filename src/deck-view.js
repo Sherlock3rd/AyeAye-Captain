@@ -639,6 +639,8 @@ function offDuty(i){
 }
 function peopleFrame(){
   const modal=!!blockingDialog();
+  const quietWatch=!combat.active&&!combat.result&&!orders.state.battle&&!kraken.active()&&
+   !giant.active()&&!flood.sinking&&!dive.active()&&!dive.preparing;
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
@@ -659,14 +661,24 @@ function peopleFrame(){
     const job=tasks[i];
     m.root.rotation.z=job?.injured?1.32:0;
     if(job?.injured)m.root.position.y+=3;
-    if(m.officer){
+    if(i===6||i===7){
       const free=m.root.visible&&!modal&&offDuty(i);
       if(!free)DeckOfficers.tick(m,false,0);
       m.officer.display(clock,free);
       if(talk.active?.id===i&&!p.moving&&!job?.injured&&!job?.working&&steering.owner!==i&&
         !steering.approaching&&!combat.active&&!living.fishing.stats.active&&job?.kind==='bridge')
         DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
-    }else if(!p.moving&&!job?.injured&&!job?.working&&job?.kind==="patrol")DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    }else{
+      const free=!p.moving&&!job?.injured&&!job?.working;
+      if(m.officer)m.officer.display(clock,free);
+      // A route preview inherits a stationary harbor hold. Explicit player
+      // orders, work, music and emergency gestures still own their hands.
+      const standing=job?.kind==='manual'&&p.autonomousOrder==null&&!p.path.length;
+      const cheer=talk.cheerAge(i);
+      if(free&&quietWatch&&(job?.kind==='patrol'||standing)&&(cheer<0||cheer>=2.3)&&
+         !p.recital&&!p.captainOrder&&!p.climbing&&!p.aerialReturn&&!p.lookoutDuty&&!p.petInteraction&&
+         !living.jobs.has(i)&&!living.routine.jobs.has(i))DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    }
     if(i===7&&motion.state.shipId==='cutter2')m.root.rotation.y=DeckOfficers.cutterPilotYaw(p,m.root.rotation.y);
     if(job?.working&&!p.moving&&!job.injured){
       DeckPoses.emergency(m,i,p,job,clock,damage.state);

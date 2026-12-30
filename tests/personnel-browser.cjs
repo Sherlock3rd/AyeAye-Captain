@@ -40,9 +40,9 @@ for(const [k,v]of Object.entries({sandbox:1,seed:327,scene:'trade',place:'tavern
   await tap('#crew-card-'+target);assert.equal(await l('#crew-profile h3').innerText(),name);
   await tap('#crew-back');assert.equal(await l('#crew-search').inputValue(),name);
   await l('#crew-search').fill('');await l('#crew-sort').selectOption('aim');
-  const best=await ev(()=>Math.max(...DeckDemo.sim.crew.map(c=>DeckRoster.stats(c)[1])));
-  const first=Number(await l('#crew-results [data-person]').first().getAttribute('data-person'));
-  assert.equal(await page.evaluate(id=>DeckRoster.stats(DeckDemo.sim.crew.find(c=>c.id===id))[1],first),best);
+  const ranking=await l('#crew-results [data-person]').evaluateAll(nodes=>nodes.map(node=>
+   DeckRoster.stats(DeckDemo.sim.crew.find(c=>c.id===Number(node.dataset.person)))[1]));
+  assert.equal(ranking.length,16);assert.deepEqual(ranking,[...ranking].sort((a,b)=>b-a));
   assert.equal(await l(forbidden).count(),0);assert.deepEqual(await roster(),before);assert.deepEqual(errors,[]);
   console.log(JSON.stringify({ok:true,crew:before.length,debt,balance:900-debt,sizes:5,errors}));
  }finally{await browser.close()}

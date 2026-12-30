@@ -6,8 +6,9 @@ window.DeckPoses=(()=>{
  const spread=id=>width(id);
  function reset(m){
   for(const leg of [m.parts.legL,m.parts.legR]){leg.scale.y=1;leg.position.y=6}
-  for(const arm of [m.parts.armL,m.parts.armR]){arm.position.set(0,10,0);arm.rotation.z=0}
+  for(const arm of [m.parts.armL,m.parts.armR]){arm.position.set(0,10,0);arm.scale.y=1;arm.rotation.z=0}
   m.parts.body.position.z=0;
+  if(m.officer){m.officer.endPose?.();m.officer.carry=false}
   if(m.keepsake)m.keepsake.visible=false;if(m.emergency)m.emergency.root.visible=false;
  }
  function bend(m,a=0,rise=1){
@@ -34,34 +35,19 @@ window.DeckPoses=(()=>{
   [.27,.46,.85,.83,8], [.12,1.66,.4,1.5,9], [.05,.48,1.67,.69,10], [.09,.26,2.23,1.1,11],
   [.18,1.45,1.28,1.73,12], [.03,1.65,.27,.93,13], [.13,.78,1.93,1.67,14], [.08,2.05,.43,.64,15]
  ];
- // Personal keepsakes only appear during a free gesture. Always use the
- // transformed wrist as the attachment, never the character's origin.
+ // The two original sailors and the captain's dialogue cues retain their
+ // small watch props. The portrait sculpts supply their own bent-arm poses.
  function keepsake(m,id){
   const kit=m.keepsake??=StackShip.batch(m.root,p=>{
    const gold='#ffbe45',paper='#ffedad',iron='#4d5869',oak='#9c5930';
-   if([5,6,13].includes(id)){
+   if(id===5||id===6){
     p(0,0,-.4,5,3.6,.8,id===6?'#a3352b':'#795434');
     p(0,.1,.4,4.6,3.1,.25,paper);p(0,.1,.65,.26,3.1,.1,oak);
     for(const z of [-.7,0,.7])p(1.2,z,.68,1.6,.22,.12,iron);
-   }else if([0,15].includes(id)){
+   }else{
     p(0,0,0,3.4,3.4,.8,gold);p(0,0,.81,2.7,2.7,.2,paper);
     p(0,.65,1,.5,1.3,.3,'#be2928');p(0,-.65,1,.5,1.3,.3,iron);
-   }else if(id===12){
-    p(0,0,0,3,.6,.6,gold);
-    for(const x of [-1,0,1]){p(x,0,-2.7,.4,.5,3,gold);p(x+.2,0,-2.6,.8,.5,.5,iron)}
-   }else if(id===9){
-    for(let n=0;n<4;n++)p(0,0,n*.6-1.3,3.2,3.2,.5,n%2?'#ffe4a1':'#cf873b');
-   }else if(id===8){
-    p(0,0,-.5,3.4,5,.9,oak);p(0,0,.4,2.3,1.3,1.6,iron);
-   }else if(id===1||id===2){
-    p(0,0,-1,.8,.8,5,oak);p(0,0,3,id===1?4:2.5,2,1.6,id===1?iron:gold);
-   }else if(id===3){
-    p(0,0,0,2.7,2.7,2.3,paper);p(0,0,2.3,2.8,.7,.2,'#c32d2d');p(0,0,2.3,.7,2.8,.2,'#c32d2d');
-   }else if([4,10].includes(id)){
-    p(0,0,-.7,2.9,2.9,2.6,iron);p(0,0,1.9,1.9,1.9,.6,'#818c96');
-   }else if(id===14){
-    p(0,0,0,4,1.5,1.8,'#79cdd0');p(-2.2,0,-.4,1,1.5,2.5,'#4c8c9e');
-   }else p(0,0,0,1.8,4,1.8,gold);
+   }
   });
   kit.visible=true;kit.position.copy(hand(m,id));kit.name='Watch item '+id;
  }
@@ -96,12 +82,13 @@ window.DeckPoses=(()=>{
   const [lean,l,r,rate]=manner[id],u=clock*rate+id,beat=sin(u*3);
   const talking=active?.id===id,other=talking&&active.toId!=null?crew[active.toId]:null;
   if(other&&other.deck===c.deck)m.root.rotation.y=atan2(other.x-c.x,other.z-c.z);
+  if(m.officer?.watch)return m.officer.watch(clock,talking);
   if(!talking&&u%9>2.25)return;
   bend(m,lean+.035*beat);
-  m.parts.armL.rotation.x=-l+(id===5||id===12?.21*beat:0);
-  m.parts.armR.rotation.x=-r-(id===12?.28*Math.max(0,sin(7*u)):id===14?.46*beat:.15*beat);
-  if(![7,11].includes(id))keepsake(m,id);
-  if(!other&&[0,11,15].includes(id))m.root.rotation.y+=sin(u)*.5;
+  m.parts.armL.rotation.x=-l+(id===5?.21*beat:0);
+  m.parts.armR.rotation.x=-r-.15*beat;
+  if(id!==7)keepsake(m,id);
+  if(!other&&id===15)m.root.rotation.y+=sin(u)*.5;
  }
  function workKit(m){
   const root=StackShip.group(m.root);root.visible=false;
@@ -139,8 +126,11 @@ window.DeckPoses=(()=>{
    m.parts.armL.rotation.x=m.parts.armR.rotation.x=-.84-lift*1.50;
    if(lift===1)m.parts.armL.rotation.x+=.09*stroke;
   }
-  const h=hand(m,id).lerp(hand(m,id,-1),.5);
+  const right=hand(m,id),left=hand(m,id,-1);
+  const h=right.clone().lerp(left,.5);
   grip.position.copy(h);
+  grip.scale.x=right.distanceTo(left)/9;
+  grip.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),right.sub(left).normalize());
   if(washing)bar(shaft,h,brush.position.clone().add(new THREE.Vector3(0,2,0)));
   else if(fish){
    const tip=new THREE.Vector3(0,22+sin(t*.29)*2,55);

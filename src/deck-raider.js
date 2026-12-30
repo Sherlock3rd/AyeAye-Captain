@@ -244,7 +244,7 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
   if(role==='wreck')for(const lamp of lights)lamp.visible=false;
   const floor=x=>x<-100?8:x<-82?-18+26*(-82-x)/18:-18;
   const people=Array.from({length:role==='wreck'?0:8},(_,i)=>{
-    const m=bones?DeckPerson(body,i,style.sailor):DeckPerson(body,[4,1,13,2,8,11,14,5][i]);
+    const m=bones?DeckPerson(body,i,style.sailor):DeckPerson(body,[4,1,13,2,8,11,14,5][i],DeckPerson.raider);
     if(bones)m.root.name='Skeleton mariner '+i;
     m.sword=group(m.parts.armR);
     batch(m.sword,p=>{p(0,3,-5,2,10,2,'#705135');p(0,11,-5,2,12,1,'#d2d5c6');});

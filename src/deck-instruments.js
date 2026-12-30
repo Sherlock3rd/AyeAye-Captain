@@ -110,15 +110,16 @@ window.DeckInstruments=(()=>{
    p(0,0,.2,2.22,2.24,.18,gold);
   });
   const palm=batch(rig,p=>p(0,0,-.96,1.9,1.85,1.92,ivory));
-  let sleeve,visible;
+  let sleeve,visible,fit;
   function take(m){
    sleeve=m.parts.armR;
    visible=sleeve.visible;sleeve.visible=false;
    m.root.add(rig);
-   // DeckPerson builds each ordinary sleeve from hand, cuff, coat, trim.
+   fit=DeckCrewShapes.profile(m.officer.id);
+   const palette=[fit.skin[3],fit.sleeve[4],fit.sleeve[3],fit.coat[4]];
    for(const [mesh,inks] of [[upper,[2,3]],[lower,[2,1]],[palm,[0]]]){
     inks.forEach((k,i)=>{
-     sleeve.children[0].getColorAt(k,color);mesh.setColorAt(i,color);
+     mesh.setColorAt(i,color.set(palette[k]));
     });
     mesh.instanceColor.needsUpdate=true;
    }
@@ -128,15 +129,16 @@ window.DeckInstruments=(()=>{
    sleeve.visible=visible;sleeve=null;rig.removeFromParent();
   }
   const shoulder=new THREE.Vector3(),elbow=new THREE.Vector3();
-  function draw(id,guitar,beat){
-   const hand=palm.position,width=DeckPoses.spread(id);
+  function draw(m,guitar,beat){
+   const hand=palm.position;
    hand.set(.88,beat*1.16,2.83).applyQuaternion(guitar.quaternion).add(guitar.position);
    palm.quaternion.copy(guitar.quaternion);
-   shoulder.set(width,10,.38);elbow.set(6.75,9.19+.38*beat,6.55);
+   shoulder.set(sleeve.userData.hingeX,fit.S*.35,0).applyQuaternion(m.parts.body.quaternion).add(m.parts.body.position);
+   elbow.set(6.75,shoulder.y-1.1+.38*beat,6.55);
    DeckPoses.bar(upper,shoulder,elbow);DeckPoses.bar(lower,elbow,hand);
    // Keep the standard hand anchor for the animated deck shadow.
    sleeve.rotation.set(0,0,0);
-   sleeve.position.set(hand.x-width,hand.y+4,hand.z);
+   sleeve.position.set(hand.x-fit.wrist*.35,hand.y+10-fit.palm*.35,hand.z-.175);
   }
   return {take,release,draw};
  }
@@ -199,7 +201,7 @@ window.DeckInstruments=(()=>{
   const aim=new THREE.Vector3(),axis=new THREE.Vector3(1,0,0);
   function draw(id,instrument,playing,time){
    const m=playing&&id!=null&&sailors[id];
-   const active=m&&!m.officer&&Object.hasOwn(stations,instrument)?m:null;
+   const active=m&&DeckCrewShapes.has(id)&&Object.hasOwn(stations,instrument)?m:null;
    if(active!==holder||(active&&kind!==instrument)){
     strum.release();stow();press(0,-1);press(1,-1);
     holder=active;kind=active?instrument:null;
@@ -207,7 +209,8 @@ window.DeckInstruments=(()=>{
     if(kind==='guitar'){holder.root.add(guitar);strum.take(holder)}
    }
    if(!active)return;
-   const {armR,armL,body}=m.parts;
+   const {armR,body}=m.parts;
+   m.officer.carry=true;
    const sway=sin(time*2.8),beat=sin(time*9.4);
    // Turn the scroll just clear of the mizzen step when bowing.
    m.root.rotation.y=kind==='piano'?0:kind==='violin'?1.2:PI/2;
@@ -216,32 +219,35 @@ window.DeckInstruments=(()=>{
    if(kind==='piano'){
     DeckPoses.bend(m,.012*sway);
     for(let i=0;i<2;i++){
-     const arm=i?armR:armL;
-     arm.position.z+=.91;
-     arm.position.x=.56*sin(time*(i?3.5:2.7)+i);
-     arm.rotation.set(-2.15-.088*(i?beat:cos(time*8.6)),0,0);
-     const hand=DeckPoses.hand(m,id,i?1:-1);
-     press(i,hand.y<12.2?12+Math.round(hand.x/.848):-1);
+     const side=i?1:-1,tap=i?beat:cos(time*8.6);
+     const dx=side*(Math.abs(armR.userData.hingeX)+1.45)+.85*sin(time*(i?3.5:2.7)+i);
+     const key=12+Math.round(dx/.848);
+     m.officer.reach(side,aim.set(dx,11.64-.46*tap,5.52));
+     const hand=DeckPoses.hand(m,id,side);
+     press(i,hand.y<11.54?key:-1);
     }
    }else if(kind==='violin'){
     const stroke=sin(time*5.7);
     DeckPoses.bend(m,.042);
-    violin.position.set(-1.65,10.56,7.39);
+    const height=DeckCrewShapes.profile(id).S*.35;
+    violin.position.set(-1.65,height-.38,7.39+.29*(height-11.2));
     violin.rotation.set(-1.05,-.48,-.06,'YXZ');
-    armL.position.z+=.98;
-    armL.rotation.set(-1.53,0,-.24+.05*beat);
-    armR.position.z+=1.01;
-    armR.rotation.set(-1.44,0,-.2+.19*stroke);
+    aim.set(-4.95+.25*beat,.12,.75).applyQuaternion(violin.quaternion).add(violin.position);
+    m.officer.reach(-1,aim);
+    m.officer.reach(1,aim.set(4.5+1.45*stroke,height-.52+.4*stroke,5.56-.28*stroke));
     bow.position.copy(DeckPoses.hand(m,id));
     aim.set(.23,0,1.34).applyQuaternion(violin.quaternion).add(violin.position);
     bow.quaternion.setFromUnitVectors(axis,aim.sub(bow.position).normalize().negate());
    }else{
     DeckPoses.bend(m,.035);
     guitar.position.set(.56,6.49,4.51);
-    guitar.rotation.set(.02,.17,-.24+.018*sway);
-    armL.position.z+=1.53;
-    armL.rotation.set(-1.16,0,-.18+.065*sin(time*3.7));
-    strum.draw(id,guitar,beat);
+    // Turn the neck inwards for a shorter reach, without moving the soundboard into the chest.
+    const fit=DeckCrewShapes.profile(id);
+    const yaw=Math.min(.17,.17+((fit.S-fit.palm)*.35-6.45)*.15);
+    guitar.rotation.set(.02,yaw,-.24+.018*sway);
+    aim.set(-6.1+.42*sin(time*3.7),0,.87).multiply(guitar.scale).applyQuaternion(guitar.quaternion).add(guitar.position);
+    m.officer.reach(-1,aim);
+    strum.draw(m,guitar,beat);
    }
   }
   return {draw};

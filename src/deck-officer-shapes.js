@@ -748,5 +748,5 @@ function pilot(){
  };
  return m;
 }
-return {captain,pilot,keyOf,coords};
+return {captain,pilot,keyOf,coords,sculpt,volume};
 })();

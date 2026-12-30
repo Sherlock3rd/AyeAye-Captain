@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),THREE=require('../vendor/three.min.js');
 const ctx=vm.createContext({THREE});ctx.window=ctx;
-for(const key of ['stack','person-shadow','officer-shapes','officers','people','poses','wheel','dive-figures','waterline','physics','cutter']){
+for(const key of ['stack','person-shadow','officer-shapes','crew-art','crew-acts','crew-shapes','officers','people','poses','wheel','dive-figures','waterline','physics','cutter']){
  const file=require.resolve('../src/deck-'+key+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
 }
@@ -15,15 +15,10 @@ function frame(m,free,dt){
  m.officer.display(0,free);
 }
 
-test('Only the captain and pilot change, including on shore and in the water',()=>{
+test('All sixteen crew share geometry on deck, ashore and in the water',()=>{
  const scene=new THREE.Group();
  for(let id=0;id<16;id++){
   const ship=DeckPerson(scene,id);
-  if(id!==6&&id!==7){
-   assert.equal(ship.officer,undefined);
-   assert.ok(ship.parts.armL.children[0].isInstancedMesh);
-   continue;
-  }
   const land=DeckPerson(scene,id),diver=DeckDiveFigures.swimmer(scene,id);
   assert.notEqual(ship.officer,land.officer);
   for(const key of ['head','body','armL','armR','legL','legR']){
@@ -289,4 +284,154 @@ test('Opening cutter rigging clears the pilot and the captain all the way onto t
   boat.sit(jack,i/30,2.5+i/40);
   check(jack,'seating '+i);
  }
+});
+
+test('Portrait crew carry their own tools and go straight back to work with clear hands',()=>{
+ const group=new THREE.Group();
+ for(const id of [0,1,2,3,4,5,8,9,10,11,12,13,14,15]){
+  const m=actor(id),other=actor(id);
+  const before=m.parts.armL.children[0].geometry;
+  const enemy=DeckPerson(group,id,DeckPerson.raider);
+  assert.ok(!enemy.officer&&enemy.parts.body.children[0].isInstancedMesh);
+  frame(m,true,30);
+  assert.equal(m.officer.age,-1);
+  DeckPoses.gesture(m,id,1.3,{id},{},[]);
+  m.officer.finish();
+  assert.ok(m.officer.posing);
+  assert.notEqual(before,m.parts.armL.children[0].geometry);
+  assert.equal(before,other.parts.armL.children[0].geometry);
+  assert.ok(!m.keepsake?.visible);
+  for(const p of [m.parts.armR,m.parts.armL,m.parts.body,m.parts.head]){
+   const b=new THREE.Box3().setFromObject(p);
+   assert.ok([b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].every(Number.isFinite));
+  }
+  frame(m,false,1);
+  assert.equal(before,m.parts.armL.children[0].geometry);
+  assert.equal(m.officer.posing,false);
+  for(const key of ['cat','catTail','tools','segment','bite','leaf2','book','logbook','quill','rifle','plane','foreL','foreR']){
+   const gear=m.root.getObjectByName(ctx.DeckCrewShapes.profile(id).label+' · '+key);
+   if(gear)assert.equal(gear.visible,false);
+  }
+  for(const side of [-1,1]){
+   const h=DeckPoses.hand(m,id,side);
+   assert.ok(side*h.x>2.6&&side*h.x<6.5&&h.y>4&&h.y<8);
+  }
+ }
+});
+
+test('The kitten follows the cap, the orange segment reaches the mouth, and neither is a work prop',()=>{
+ function action(m,id,t){
+  frame(m,true,0);
+  m.officer.pose(t);
+  m.officer.finish();
+  m.root.updateMatrixWorld(true);
+ }
+ const girl=actor(14);action(girl,14,1.17);
+ const cat=girl.root.getObjectByName('Sixin · cat'),tail=girl.root.getObjectByName('Sixin · catTail');
+ assert.equal(cat.parent,girl.parts.head);assert.equal(tail.parent,girl.parts.head);
+ const bounds=new THREE.Box3().setFromObject(cat);
+ assert.ok(bounds.min.y>16&&bounds.max.y>21);
+ const swing=tail.rotation.z;action(girl,14,2.79);
+ assert.notEqual(tail.rotation.z,swing);
+ const fruit=actor(12);
+ action(fruit,12,.06);
+ const segment=fruit.root.getObjectByName('Juzi · segment');
+ const h=new THREE.Box3().setFromObject(segment).getCenter(new THREE.Vector3()).y;
+ assert.ok(segment.visible);
+ action(fruit,12,1.34);
+ const tip=new THREE.Box3().setFromObject(segment).getCenter(new THREE.Vector3());
+ const mouth=fruit.parts.head.localToWorld(new THREE.Vector3(0,37*.35-12.25,10.5*.35));
+ assert.ok(tip.y>h+3&&tip.distanceTo(mouth)<1.45);
+ action(fruit,12,1.75);assert.equal(segment.visible,false);
+ action(fruit,12,3.92);assert.equal(segment.visible,true);
+ assert.equal(fruit.parts.ribbon,undefined);
+});
+
+test('The capstan bar meets both palms for every build, including small and broad crew',()=>{
+ for(let id=0;id<16;id++){
+  const m=actor(id);frame(m,false,0);
+  const z=m.officer.capstan();
+  m.officer.finish();
+  assert.ok(Number.isFinite(z)&&z>0);
+  for(const side of [-1,1]){
+   const hand=DeckPoses.hand(m,id,side);
+   assert.ok(Math.abs(hand.z-z)<1e-6&&Math.abs(hand.y-8)<1e-6,id+' misses the bar');
+   assert.ok(side*hand.x>0&&side*hand.x<=5);
+  }
+ }
+});
+
+function watchFrame(m,id,t){
+ frame(m,true,0);m.officer.pose(t);m.officer.finish();m.root.updateMatrixWorld(true);
+ const label=ctx.DeckCrewShapes.profile(id).label;
+ return key=>m.root.getObjectByName(label+' · '+key);
+}
+const cell=(x,y,z)=>new THREE.Vector3(x*.35,y*.35,z*.35);
+test('The curled leaf crosses the spine with the fingers, then lies flat before the next line',()=>{
+ const m=actor(4);
+ for(const t of [0,1.35,1.77,2.05,2.3,2.85,3.54,4.61]){
+  const get=watchFrame(m,4,t),outer=get('leaf4');
+  for(let i=0;i<4;i++){
+   const end=get('leaf'+i).localToWorld(cell(2,0,0)),start=get('leaf'+(i+1)).localToWorld(cell(0,0,0));
+   assert.ok(end.distanceTo(start)<1e-6,'paper gap at '+t);
+  }
+  const corner=outer.localToWorld(cell(2,0,10.96));
+  if(t<1.4)assert.ok(corner.x>3);
+  if(t>=1.35&&t<=2.3){
+   const palm=get('foreR').localToWorld(cell(-5.68,.8,9.12));
+   assert.ok(palm.distanceTo(corner)<.68,'fingers separated at '+t);
+  }
+  if(t===2.3)assert.ok(corner.y>11);
+  if(t>3.5)assert.ok(corner.x< -3&&corner.y<9.5);
+ }
+});
+
+test('Hands stay on the ladle, mallet, medicine, pen, plane, rope, spyglass and rifle through the arc',()=>{
+ const cases=[
+  [1,'L',[-.13,8.84,3.93],'tools'],[2,'R',[-1.22,7.69,7.34],'tools'],
+  [3,'R',[-.74,5.51,6.83],'tools'],[5,'L',[8.07,2.77,7.7],'quill',[8.07,2.77,7.7]],
+  [8,'L',[6.13,-4.06,8.69],'plane'],[9,'L',[3.3,7.2,6.38],'tools'],
+  [11,'R',[-6.33,13.98,8.76],'tools',[2.38,-1.28,3.43]],[13,'L',[9.64,-5.15,11.99],'cord0'],
+  [15,'L',[7.36,-3.02,8.21],'rifle',[-6.84,-4.18,-.85]],
+  [15,'R',[-6.31,4.92,8.68],'rifle',[8.17,5.35,-.47]]
+ ];
+ for(const [id,side,palm,tool,hold=[0,0,0]] of cases){
+  const m=actor(id);let first,travel=0;
+  for(let i=0;i<=48;i++){
+   const get=watchFrame(m,id,i/10);
+   const hand=get('fore'+side).localToWorld(cell(...palm)),grip=get(tool).localToWorld(cell(...hold));
+   assert.ok(grip.distanceTo(hand)<1e-5,id+' '+tool+' at '+i);
+   first??=hand;travel=Math.max(travel,hand.distanceTo(first));
+   if(id===11&&i>=13&&i<=35){
+    const eye=m.parts.head.localToWorld(cell(4.81,10.94,11.74));
+    assert.ok(eye.distanceTo(get(tool).localToWorld(cell(0,0,0)))<1e-5);
+   }
+  }
+  assert.ok(travel>.64,id+' did not move the prop');
+ }
+});
+
+test('Dialogue preserves the action phase, interruptions stow all gear, and a new watch starts fresh',()=>{
+ const m=actor(4);
+ const advance=(t,talking)=>{
+  frame(m,true,0);
+  DeckPoses.gesture(m,4,t,talking?{id:4}:null,{},[]);
+  m.officer.finish();
+  return m.root.getObjectByName('Kent · leaf4');
+ };
+ const leaf=advance(123.7,true);
+ const flat=leaf.rotation.z;
+ advance(125.88,false);
+ assert.ok(leaf.rotation.z>flat+1);
+ const lifting=leaf.rotation.z;
+ advance(125.89,true);
+ assert.ok(leaf.rotation.z>lifting&&leaf.rotation.z-lifting<.08);
+ frame(m,false,.1);
+ assert.equal(leaf.visible,false);
+ assert.equal(m.parts.armR.rotation.y,0);
+ advance(320.6,true);
+ assert.equal(leaf.rotation.z,flat);
+ advance(326.1,false);
+ assert.equal(m.officer.posing,false);
+ assert.equal(leaf.visible,false);
 });
