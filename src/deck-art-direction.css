@@ -455,10 +455,10 @@ body.captain-hud #port-panel #port-content .port-card[data-level="low"] p{color:
 body.captain-hud #port-panel #port-content .port-card[data-level="empty"] p{color:var(--fleet-warn)}
 body.captain-hud #port-panel #port-content .port-card :is(small,b){color:var(--fleet-glint)}
 body.captain-hud #port-panel #port-content .port-card :is(.short,.warning){color:var(--fleet-warn)}
-body.captain-hud #behavior-body .behavior-row{
+body.captain-hud #behavior-body :is(.behavior-row,.enemy-decision){
   border-color:var(--fleet-seam);background:var(--fleet-pool);color:var(--fleet-text);
 }
-body.captain-hud #behavior-body .behavior-row h4{color:var(--fleet-glint)}
+body.captain-hud #behavior-body :is(.behavior-row,.enemy-decision) h4{color:var(--fleet-glint)}
 
 /* Daily log. The events sit on ruled paper; links remain enamel buttons
    on the underlying dark wood. */

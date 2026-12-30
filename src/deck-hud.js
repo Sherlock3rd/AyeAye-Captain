@@ -187,9 +187,10 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  },true);
  const behaviorPanel=make('dialog','behavior-panel','');workspace(behaviorPanel,'行为树调试','当前执行节点 / 触发原因 / 工作进度');
  behaviorOpen.setAttribute('aria-controls','behavior-panel');behaviorOpen.setAttribute('aria-haspopup','dialog');
- const behaviorBody=make('div','behavior-body','<p>显示实际任务状态。窗口打开时航行暂停，关闭后继续运行。</p><h3>本船船员</h3>',behaviorPanel);
+ const behaviorBody=make('div','behavior-body','<p>显示实际任务状态。窗口打开时航行暂停，关闭后继续运行。</p>',behaviorPanel);
+ make('h3','enemy-behavior-title','敌舰与船员',behaviorBody);behaviorBody.append($('enemy-jobs'));
+ make('h3','own-behavior-title','本船船员',behaviorBody);
  behaviorBody.append($('routine-crew'));$('routine-crew').hidden=false;
- make('h3','enemy-behavior-title','敌船船员',behaviorBody);behaviorBody.append($('enemy-jobs'));
  behaviorOpen.onclick=()=>{clearInput();renderBehavior();behaviorPanel.showModal()};
  function renderBehavior(){
   const root=$('routine-crew');root.replaceChildren();
@@ -199,9 +200,28 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
    const reason=make('p','behavior-reason-'+c.id,'',row);reason.textContent='原因：'+(t.reason||'保持岗位');
    const state=make('p','behavior-state-'+c.id,'',row);state.textContent=(c.moving?'移动中':t.working?'执行中':'等待 / 值守')+' · 进度 '+Math.round(Math.max(0,Math.min(1,t.progress||0))*100)+'%';
   }
-  $('enemy-jobs').replaceChildren();
-  for(const d of duel.all)if(!$('debug').hidden&&d.state.active&&d.state.foe){const title=document.createElement('h4');title.textContent=d.state.foe.name||'敌船';$('enemy-jobs').append(title);for(const c of d.state.foe.crew){const p=document.createElement('p');p.textContent='敌员'+(c.id+1)+'：'+(c.action||'值守');$('enemy-jobs').append(p)}}
-  if(!$('enemy-jobs').childElementCount)$('enemy-jobs').textContent='当前没有可查看的敌船';
+  const enemies=$('enemy-jobs');enemies.replaceChildren();
+  if($('debug').hidden)return;
+  for(const [i,d] of duel.all.entries()){
+   const {active,foe:f,phase,result}=d.state;
+   if(!active||!f)continue;
+   const row=make('section','enemy-decision-'+i,'',enemies);row.className='enemy-decision';
+   const title=make('h4','enemy-name-'+i,'',row);
+   title.textContent=(f.name||'敌船')+' '+(f.ordinal||i+1)+' · '+(f.station?.role||'单舰')+' · '+f.speed.toFixed(1)+' 节';
+   const paused=result?'战斗结束':f.flood.sinking?'船体下沉':f.abandoned?'无人操舵':
+    phase==='rising'?'正在出水':d.locked()?'接舷中':null;
+   const helm=make('p','enemy-helm-'+i,'',row),guns=make('p','enemy-fire-'+i,'',row);
+   helm.textContent='操舵 → '+(paused||f.maneuver?.node||f.intent)+' · '+(paused?'暂停机动':f.maneuver?.reason||'等待接敌');
+   const side=f.gunSide===-1?'左舷':f.gunSide===1?'右舷':'';
+   guns.textContent=paused?'炮组 → 停火 · '+paused:side+'炮组 → '+(f.fireNode||'备战')+' · '+(f.fireReason||'前往炮位');
+   const team=make('p','enemy-crew-'+i,'',row);team.className='enemy-posts';
+   for(const c of f.crew){
+    const post=document.createElement('span');
+    post.textContent='敌员'+(c.id+1)+'：'+(c.action||'值守');
+    team.append(post);
+   }
+  }
+  if(!enemies.childElementCount)enemies.textContent='当前没有可查看的敌船';
  }
 
  let last=0;

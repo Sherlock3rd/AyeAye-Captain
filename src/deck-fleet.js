@@ -1,6 +1,6 @@
 /* Each enemy owns a complete encounter, ballistics, repair team and crew. */
 window.DeckFleet={create(options){
- const all=[],history=[];let active=0;
+ const all=[],history=[];let active=0,line=[];
  const sharedOrders=options.orders;
  function make(){let encounter;encounter=DeckDuel.create({...options,orders:{...sharedOrders,connect(){},cancelQueue(){if(all[active]===encounter)sharedOrders.cancelQueue()},volley:()=>sharedOrders.volley()}});return encounter}
  all.push(make());
@@ -51,7 +51,17 @@ window.DeckFleet={create(options){
      q.tactic=null;q.escape=0;q.escapeCourse=null;
     }
    }
-   const traffic=[options.motion.state,...all.filter(d=>d.state.active&&!d.state.result&&d.state.phase!=='rising').map(d=>d.state.foe)];
+   const sailing=all.filter(d=>d.state.active&&!d.state.result&&d.state.phase!=='rising');
+   const ships=sailing.filter(d=>d.state.phase==='sailing'&&!d.state.foe.abandoned&&!d.state.foe.flood.sinking).map(d=>d.state.foe);
+   if(ships.length!==line.length||ships.some((f,i)=>line[i]!==f)){
+    for(const f of line)f.station=null;
+    line=ships;
+    if(line.length>1){
+     const slots=DeckTactics.stations(options.motion.state,line);
+     line.forEach((f,i)=>{f.station=slots[i]});
+    }
+   }
+   const traffic=[options.motion.state,...sailing.map(d=>d.state.foe)];
    for(const f of traffic.slice(1))Object.defineProperty(f,'traffic',{value:traffic,writable:true,configurable:true,enumerable:false});
    for(const d of all)if(d.state.active){
     d.update(dt);

@@ -8,7 +8,7 @@ for(const key of ['routes','guns','interior','rig','stairs','ornament','stack','
   vm.runInContext(fs.readFileSync(file,'utf8'),env,{filename:file});
 }
 const load=k=>require('../../src/deck-'+k+'.js');
-function battle(preset='duel',dt=.1,seed=171){
+function battle(preset='duel',dt=.1,seed=171,createDuel=load('duel').create){
   const scene=new THREE.Scene(),world=env.StackShip.create(scene);
   const flooding=load('flood').create((x,y)=>env.StackShip.slice(y).beam(x));
   const {modules,state:flood}=flooding;
@@ -30,7 +30,7 @@ function battle(preset='duel',dt=.1,seed=171){
   const rescue=load('rescue').create(sim,systems);
   const orders=load('orders').create({sim,motion,wind,flood,rescue,damage,modules,onSpeak,onVolley:q=>duel.launch(q)});
   const channel=load('channel').create(onSpeak);
-  const duel=load('duel').create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak,systems,crew:sim.crew,seed});
+  const duel=createDuel({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak,systems,crew:sim.crew,seed});
   const d=duel.state,o=orders.state;
   if(preset)duel.start(preset);
   function step(input=0){

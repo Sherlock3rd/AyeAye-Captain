@@ -172,6 +172,10 @@ function update(crew,f,d,dt,systems){
  f.voiceClock=(f.voiceClock||0)+dt;if(f.speech)f.speech.ttl-=dt;
  if(!stations.has(f))stations.set(f,Control.create());
  const control=stations.get(f),assignments=detail(crew,f,control,systems,d),guns=weapons();
+ const side=f.facingSide||(d.side<0?1:-1);
+ // Only the battery anticipates a turn. Riflemen and boarding parties
+ // stay at the rail currently facing the target.
+ f.gunSide=f.plannedSide||side;
  for(const p of crew){
   p.flinch=Math.max(0,(p.flinch||0)-dt);
   p.bandage=Math.max(0,(p.bandage||0)-dt);
@@ -185,8 +189,7 @@ function update(crew,f,d,dt,systems){
   const leak=objective,fire=objective,job=objective;
   if(p.node!==node||p.objective!==objective)p.work=p.aimTime=0;
   p.objective=objective;
-  const side=f.facingSide||(d.side<0?1:-1);
-  const gun=node==='attack'&&guns.enemyGun(p.id,side);
+  const gun=node==='attack'&&guns.enemyGun(p.id,f.gunSide);
   if(p.gunKey!==gun?.key)p.gunKick=p.work=0;
   p.gunKey=gun?.key;
   const goal=node==='medic'?{x:objective.x,z:objective.z+(objective.z>0?-9:9),deck:objective.deck}:
@@ -231,6 +234,8 @@ function update(crew,f,d,dt,systems){
   }
   p.action=p.moving?'前往'+({medic:'伤员身边',musket:'迎敌舷',patch:'破口',pump:'舱泵',fire:'火点',repair:'损坏桅座',boarding:'接舷点',attack:'炮位'})[node]:({medic:'包扎伤员',musket:p.weaponReload?'装填火枪':'举枪瞄准',patch:'堵漏',pump:'排水',fire:'扑火',repair:'拉索维修',boarding:'攻击玩家船员',attack:f.reload<3?'瞄准玩家':'装填炮弹'})[node];
   if(node==='attack'&&!gun)p.action=p.moving?'前往弹药箱':'准备弹药';
+  if(gun&&f.gunSide!==side)p.action=p.moving?'转舷前往炮位':'候舷待射';
+  else if(gun&&!p.moving&&f.fireNode==='轮射待命')p.action='轮射待命';
   if(p.gunKick)p.action='点火开炮';
   const stage=node==='attack'?(p.moving?'approach':gun&&f.reload<3?'aim':'load'):node+(p.moving?'-walk':'');
   if(stage!==p.voiceStage){p.voiceStage=stage;p.spoken=false}

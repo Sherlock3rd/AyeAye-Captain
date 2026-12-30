@@ -69,7 +69,9 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const pos=entry||(rising?Skeleton.lane(s):offset(s,metre*(close?2:far?73:19),metre*(close?-14:far?87:-55)));
     const f={north:pos.north,east:pos.east,name,heading:pos.heading??s.heading,course:pos.heading??s.heading,
       rate:0,speed:pos.speed??min(s.speed,10.5)*(close?.9:.83),
-      sink:0,sunk:false,rig:100,intent:practice?'练习靶船':'列舷',reload:close?11:13,
+      // A patrol can start preparing shot during the visible intercept.
+      // The gunners still have to reach their posts and warn before firing.
+      sink:0,sunk:false,rig:100,intent:practice?'练习靶船':'列舷',reload:close?11:13-min(6,entry?.pursuit||0),
       bursts:0,warning:false,flash:0,gear:enemyParts.parts,rudder:100,crew:EnemyCrew.create(),
       medicine:4,treated:0,rifleShots:0,rifleHits:0};
     f.hull=EnemyHull.create(f,s);
@@ -202,30 +204,49 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     event(shotSide(d)+'开火 · '+eligible.length+' 门');
     return true;
   }
+  function gunsAtPosts(f,side){
+    return Guns.battery(side<0?'port':'starboard')
+      .filter(g=>Guns.enemyReady(g,f.crew[g.gunner])&&f.crew[g.gunner].work>=.2);
+  }
+  function covering(f,p){
+    if(p===f||!p.station||p.flood.sinking||p.abandoned||p.brokeOff)return false;
+    if(p.warning||s.time-p.lastVolley<(f.squad&&f.bursts?7.5:1.85))return true;
+    // A ready ship which missed the last pass gets the next clear shot.
+    // Do not wait on a dismounted battery or a ship outside the arc.
+    if(p.bursts>=f.bursts||p.reload>2.8)return false;
+    const view=relative(p,s);
+    return firing(view)&&gunsAtPosts(p,view.side).length>0;
+  }
   function returnFire(dt){
     const f=d.foe,view=relative(f,s);
-    if(d.practice||f.brokeOff||f.abandoned){warning=f.warning=false;return}
+    function order(node,reason){f.fireNode=node;f.fireReason=reason}
+    if(d.practice||f.brokeOff||f.abandoned){
+      warning=f.warning=false;
+      return order('停火',d.practice?'练习靶船':f.brokeOff?'已放弃追击':'无可用船员');
+    }
     f.reload=max(0,f.reload-dt);
     if(!firing(view)){
       if(warning){f.reload=max(f.reload,2.6);f.warning=warning=false}
-      return;
+      return view.range>guns.solid.range?order('待射','目标尚在射程外'):order('转舷就位','等待炮口转入射界');
     }
-    if(f.reload<=2.8&&!warning){
-      // Brigs in a pack signal their broadsides in turn. Every ship
-      // still needs the right firing arc, live crew and loaded guns.
-      if(f.squad?.count>1){
-        if(s.time<f.squad.signalAt)return;
-        f.squad.signalAt=s.time+10;
-      }
+    if(f.reload>2.8)return order('装填','本轮尚未备妥');
+    // Only a crew actually at the breeches can reserve the fleet's next
+    // volley. A casualty or a change of beam releases it immediately.
+    const ready=gunsAtPosts(f,view.side);
+    if(f.station&&!ready.length){
+      warning=f.warning=false;
+      return order('等待炮手','当舷无人就位，友舰可接火');
+    }
+    if(!warning){
+      if(f.station&&f.traffic.some(p=>covering(f,p)))
+        return order('轮射待命','错开火力，友舰先射');
       f.warning=warning=true;f.reload=max(f.reload,2.45);
       onSpeak(7,'incoming');
     }
-    if(f.reload>0)return;
-    // Give the gunner a short beat to face and settle on the breech.
-    const ready=Guns.battery(view.side<0?'port':'starboard')
-      .filter(g=>Guns.enemyReady(g,f.crew[g.gunner])&&f.crew[g.gunner].work>=.2);
-    if(!ready.length)return;
-    f.bursts++;
+    if(!ready.length)return order('等待炮手','炮手尚未到达当舷炮位');
+    if(f.reload>0)return order('瞄准','射界已打开，等待点火');
+    f.bursts++;f.lastVolley=s.time;
+    order('齐射',ready.length+' 门炮已点火');
     const ammo=f.bursts%3===2?'fireball':f.bursts%3===0?'chain':'solid';
     for(const g of ready){
       const i=g.post,hand=f.crew[g.gunner];
@@ -494,7 +515,13 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       d.phase='sailing';event('骷髅船列舷，击沉才能获胜');
       return;
     }
-    f.facingSide=relative(f,s).side;
+    const view=relative(f,s);
+    f.facingSide=view.side;
+    // While the bow or stern is crossing the target, send gunners to the
+    // coming beam. The actual shot still checks today's bearing and seat.
+    const next=delta(f.heading+view.angle,f.course);
+    f.plannedSide=d.phase==='sailing'&&!f.brokeOff&&!f.abandoned&&!f.flood.sinking&&
+      view.off>arc&&abs(abs(next)-90)<=arc?Math.sign(next):null;
     if(!f.flood.sinking&&!f.abandoned)EnemyCrew.update(f.crew,f,d,dt,enemyParts);
     if(f.flood.sinking){
       // No manoeuvre, grappling or escape during the submergence.

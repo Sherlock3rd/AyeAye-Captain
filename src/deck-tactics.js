@@ -39,6 +39,9 @@ function bestCourse(wind,goal,heading){
 function sailCourse(wind,goal,heading){
   return abs(delta(wind,goal))>=55?goal:bestCourse(wind,goal,heading);
 }
+function sailSpeed(s,w,heading){
+  return enemyMax*weather(s,w)*polarSpeed(w.world-heading);
+}
 // Match the target's velocity along the rail before closing across the
 // wind. Maximising our speed into the wind alone can leave us sailing
 // parallel, just beyond hook range, with no lateral closing speed.
@@ -153,8 +156,38 @@ function runningCourse(d,s,w,mark){
   }
   return chosen;
 }
+// Keep a broadside on the moving target. Steering straight to a station
+// on her far side can leave both bows pointed at one another for a long
+// time. Stay inside the real gun arc with some margin for the turn.
+function gunCourse(p,other,wind,desired,range,station,previous){
+  const axis=bearing(other.north-p.north,other.east-p.east);
+  const across=boat=>boat.speed*sin((boat.heading-axis)*rad);
+  const drift=(across(other)-across(p))*knot/(max(12,range)*metre*rad);
+  const aim=axis+clamp(drift*1.8,-14,14);
+  const toward=other.speed*cos((other.heading-axis)*rad);
+  const closing=clamp((range-station)*.24+toward,-7,8);
+  const turning=clamp((p.rate??p.turnRate??0)*1.1,-16,16);
+  const facing=delta(axis,p.heading+turning);
+  const headwind=delta(wind,p.heading);
+  let best=-Infinity,course=desired;
+  for(const side of [-1,1])for(let angle=60;angle<=120;angle+=4){
+    const h=norm(aim+side*angle),drive=polarSpeed(wind-h);
+    if(drive<.32)continue;
+    const turn=abs(delta(h,p.heading+turning));
+    const change=abs(delta(h,previous??p.heading));
+    const swap=side*facing>0&&abs(facing)>14&&abs(facing)<166;
+    const tack=abs(headwind)>5&&delta(h,p.heading)/headwind>1;
+    // On an upwind approach it may be faster to open the opposite
+    // battery. Once on the beam, favour the hands already in position.
+    const score=drive*4-abs(closing-cos(angle*rad)*drive*enemyMax)*.32-
+      turn*.041-change*.036-abs(delta(h,desired))*.017-max(0,.39-drive)*14-(swap?7:0)-(tack?8:0);
+    if(score>best){best=score;course=h}
+  }
+  return course;
+}
 function guidance(d,s,w,h,propulsion,mark){
   d.throttle=1;
+  const previous=d.course;
   d.course=null;
   if(!d.active||h.engaged||h.owner!==7||s.anchored||s.targetSail===0||d.result)return;
   const f=d.foe,goal=d.tactic;
@@ -208,97 +241,217 @@ function guidance(d,s,w,h,propulsion,mark){
       requested=max(.45,(f.speed-alongside.x*.019)/cos(angle*rad));
     }
   }
-  if(goal==='engage'&&d.range<80&&d.off>36&&f.intent==='脱离'){
-    const aim=bearing(f.north-s.north,f.east-s.east);
-    d.course=sailCourse(w.world,norm(aim-d.side*61),s.heading);
+  if(goal==='engage'&&!d.practice&&d.range<119&&!f.flood.sinking){
+    const bearingOnCourse=delta(s.heading+d.angle,d.course)*d.side;
+    if(d.off>28||abs(bearingOnCourse-90)>32)
+      d.course=gunCourse(s,f,w.world,d.course,d.range,range,previous);
+    // Opposite velocity vectors can cancel in the station calculation.
+    // Retain steerage for the pass, without overriding the sail order.
+    requested=max(requested,top*(d.range>70?.8:.52));
   }
   // Spill wind for station keeping, never grant extra speed. A signal
   // to stop, manual steering, an anchor or damaged sails always wins.
   const full=top*polarSpeed(w.world-d.course);
   if(full>.05)d.throttle=min(1,requested/full);
 }
-function avoidTraffic(f,desired,traffic=[]){
- let danger=null,best=Infinity;
- for(const other of traffic){if(other===f)continue;const n=other.north-f.north,e=other.east-f.east;
-  const vn=(other.speed*cos(other.heading*rad)-f.speed*cos(f.heading*rad))*knot,ve=(other.speed*sin(other.heading*rad)-f.speed*sin(f.heading*rad))*knot;
-  const speed2=vn*vn+ve*ve,t=clamp(-(n*vn+e*ve)/max(1,speed2),0,16),gap=hypot(n+vn*t,e+ve*t),q=local(f,other);
-  if(q.x> -240&&hypot(n,e)<1300&&gap<420&&t<best){danger=other;best=t;}
+// Forecast the turn already in progress as well as the intended course.
+// Using only the present velocity misses converging ships midway through
+// a turn, and can brake two parallel batteries long after they have passed.
+function projected(p,course,canvas){
+  const path=[];
+  let n=p.north,e=p.east,h=p.heading,rate=p.rate??p.turnRate??0,speed=p.speed;
+  for(let i=1;i<=8;i++){
+    const next=clamp(delta(course,h)*.81-rate*.48,-12,12);
+    rate+=(next-rate)*.68;
+    h+=rate;
+    const c=cos(h*rad),t=sin(h*rad);
+    speed+=(p.speed*canvas-speed)*.38;
+    n+=knot*speed*c;e+=knot*speed*t;
+    path.push({n,e,c,t});
+  }
+  return path;
+}
+// Distance between the projected keel segments on their own axes. Ships
+// can sail much closer abeam than when their bows cross at right angles.
+function keelGap(a,b,length){
+  const n=b.n-a.n,e=b.e-a.e;
+  const across=abs(a.c*b.t-a.t*b.c),along=abs(a.c*b.c+a.t*b.t);
+  return max(abs(n*a.t-e*a.c)-length*across,abs(n*b.t-e*b.c)-121*across,
+    abs(n*a.c+e*a.t)-121-length*along,abs(n*b.c+e*b.t)-length-121*along);
+}
+function passClear(f,desired,traffic){
+  const contacts=[];
+  f.avoidingShip=false;
+  for(const p of traffic){
+    if(p===f||hypot(p.north-f.north,p.east-f.east)>500+(p.speed+f.speed)*knot*8)continue;
+    const allies=p.station&&f.station;
+    const standOn=allies&&f.station.priority<p.station.priority;
+    const course=p.crew?p.course??p.heading:p.heading+(p.turnRate||0)*2;
+    const turning=abs(p.rate||0)+abs(f.rate||0)>5;
+    const horizon=standOn?(turning?4:2):8;
+    const margin=standOn?108:allies?182:160;
+    contacts.push({path:projected(p,course,1),length:p.crew?121:181,allies,horizon,margin});
+  }
+  if(!contacts.length)return {course:desired,canvas:1};
+  let best=-Infinity,pass,conflict;
+  function trial(course,canvas){
+    const path=projected(f,course,canvas);
+    let deficit=0;
+    for(const p of contacts)for(let i=0;i<p.horizon;i++){
+      // One ship holds course for her partner. Both may act immediately
+      // if the crossing is too close for a one-sided correction.
+      const short=p.margin-keelGap(path[i],p.path[i],p.length);
+      if(short>deficit){
+        deficit=short;
+        if(course===desired&&canvas===1)conflict=p;
+      }
+    }
+    const score=-deficit-abs(delta(course,desired))*.41-abs(delta(course,f.course??f.heading))*.12-(1-canvas)*25;
+    if(score>best){best=score;pass={course,canvas}}
+    return !deficit;
+  }
+  if(trial(desired,1))return pass;
+  trial(desired,.5);
+  for(const turn of [0,32,-32,66,-66])trial(norm(f.heading+turn),1);
+  for(const turn of [0,32,-32,66,-66])trial(norm(f.heading+turn),.48);
+  f.avoidingShip=pass.course!==desired||pass.canvas<1;
+  pass.reason=conflict.allies?'与友舰交叉，错开航线':'避免撞上目标船';
+  return pass;
+}
+function avoidTraffic(f,desired,traffic=[],combat=false){
+ if(combat)return passClear(f,desired,traffic);
+ for(const other of traffic){
+  if(other===f)continue;
+  const n=other.north-f.north,e=other.east-f.east;
+  const vn=(other.speed*cos(other.heading*rad)-f.speed*cos(f.heading*rad))*knot;
+  const ve=(other.speed*sin(other.heading*rad)-f.speed*sin(f.heading*rad))*knot;
+  const time=-(n*vn+e*ve)/max(1,vn*vn+ve*ve);
+  if(time<=0||time>=16||hypot(n,e)>=1300)continue;
+  if(local(f,other).x> -240&&hypot(n+vn*time,e+ve*time)<420){
+   if(f.passingCourse==null)f.passingCourse=norm(f.heading+38);
+   f.avoidingShip=true;return {course:f.passingCourse,canvas:.36};
+  }
  }
- if(danger){if(f.passingCourse==null)f.passingCourse=norm(f.heading+38);f.avoidingShip=true;return {course:f.passingCourse,canvas:.36};}
  f.passingCourse=null;f.avoidingShip=false;return {course:desired,canvas:1};
 }
-// Approach in parallel while the captain is fighting the group. The
-// engaged brig draws level, her consorts cross-fire from wider stations.
-// Use helm and canvas orders only, retaining wind, collision and damage.
+// Assign the two beams and a quarter by the shortest total approach.
+// A player changing targets must not send all three ships across the bow.
+function stations(s,ships){
+  const points=ships.map(f=>local(s,f));
+  let best=Infinity,slots;
+  for(const sign of [-1,1])for(const fore of [-1,1]){
+    const line=[{x:0,z:sign*44,role:'列舷',priority:0},{x:fore*18,z:-sign*54,role:'夹击',priority:1},
+      {x:-fore*41,z:sign*60,role:fore>0?'封尾':'截艏',priority:2}];
+    for(let a=0;a<ships.length;a++)for(let b=0;b<ships.length;b++){
+      if(a===b)continue;
+      const order=[line[a],line[b],line[3-a-b]];
+      const cost=points.reduce((sum,p,i)=>sum+hypot(p.x-order[i].x*metre,p.z-order[i].z*metre),0);
+      if(cost<best){best=cost;slots=order}
+    }
+  }
+  return slots;
+}
 function broadsideStation(f,s,w){
-  const group=f.squad,lane=group.entries[f.ordinal-1];
-  const front=group.target===f.ordinal;
-  const pair=group.entries.some(q=>q!==lane&&q.beam===lane.beam);
-  const heading=group.heading;
-  const station=offset({...s,heading},front?0:lane.fore*(pair?50:23)*metre,lane.beam*(front?42:65)*metre);
-  const cruise=clamp(s.speed,1.5,3.8);
-  const n=cruise*cos(heading*rad)+(station.north-f.north)*.014;
-  const e=cruise*sin(heading*rad)+(station.east-f.east)*.014;
+  const lane=f.station;
+  const station=offset(s,lane.x*metre,lane.z*metre);
+  const n=s.speed*cos(s.heading*rad)+(station.north-f.north)*.018;
+  const e=s.speed*sin(s.heading*rad)+(station.east-f.east)*.018;
   const course=bearing(n,e);
   const full=enemyMax*weather(s,w)*polarSpeed(w.world-course);
-  return {course,canvas:clamp(hypot(n,e)/max(1,full),.12,1)};
+  return {course,canvas:clamp(hypot(n,e)/max(1,full),.63,1)};
+}
+// First applicable order wins. Safety and disengagement take precedence
+// over a formation, which supplies the preferred approach to a gun pass.
+function maneuver(d,s,w,view,toUs){
+  const f=d.foe,dist=view.range;
+  const order=(node,reason,heading,canvas,attack=false,intent=node)=>({node,reason,heading,canvas,attack,intent});
+  if(d.practice)return order('练习靶船','保持靶船航线',d.line,.64);
+  if(f.brokeOff)return order('返航','尾追已失去射界',norm(toUs+155),.59);
+  if((f.flood.total>.38||f.fire>=3)&&d.tactic!=='evade')
+    return order('脱离',f.flood.total>.38?'进水严重':'火势失控',bestCourse(w.world,toUs+180,f.heading),1);
+  const attack=!['board','ram','evade'].includes(d.tactic);
+  const pursuit=dist>(d.tactic==='hold'?max(82,d.hold+6):82)||d.tactic==='evade'&&d.elapsed-d.changed>9;
+  const target=offset(s,s.speed*knot*clamp(dist/8,2,8),0);
+  const approach=sailCourse(w.world,bearing(target.north-f.north,target.east-f.east),f.heading);
+  if(!attack){
+    if(pursuit)return order('拦截','预判目标航向',approach,1);
+    if(d.tactic==='board')return order('迎击','防备接舷',d.line,clamp(.34+(dist-23)*.008,.34,.58));
+    if(d.tactic==='ram')return order('迎击','避开撞角',d.line,dist<18&&view.x>0?.4:.72);
+    return order('列舷','保持追击射界',d.line,.86);
+  }
+  const opening=s.speed*cos((s.heading-toUs)*rad)-f.speed*cos((f.heading-toUs)*rad);
+  if(dist>106||dist>83&&opening>2&&view.off>35)
+    return order('拦截',dist>106?'目标在射程外':'距离拉大，提前截击',approach,1,true);
+  let pass;
+  if(f.station){
+    const lane=broadsideStation(f,s,w);
+    pass=order(f.station.role,'分占不同炮位',lane.course,lane.canvas,true);
+  }else if(pursuit){
+    pass=order('拦截','预判目标航向',approach,1,true);
+  }else{
+    const canvas=dist<18&&view.x>0?.4:.86;
+    pass=order('列舷','保持炮击航线',d.line,canvas,true);
+    if(d.tactic==='engage'&&view.off<35&&f.flood.total<.15&&
+       f.crew?.some(p=>!p.injured&&!p.dead&&p.id>=4&&['attack','musket'].includes(p.node))){
+      if(dist>34&&dist<65&&f.bursts&&f.reload>6)
+        pass=order('接近放枪','趁装填靠近目标',norm(toUs-view.side*70),canvas,true);
+      else if(dist<=35)pass=order('火枪压制','已进入近战距离',d.line,canvas,true);
+    }
+  }
+  // A waiting wing has to keep the beam clear before her first turn to
+  // fire. Avoidance, damage and the actual firing checks still win.
+  const waiting=f.station&&!f.bursts&&f.reload<=3.5;
+  if((f.warning||waiting)&&view.off<=42){
+    const lead=clamp(f.reload+.8,1,3.4);
+    const from=offset(f,f.speed*knot*lead,0),to=offset(s,s.speed*knot*lead,0);
+    const beam=bearing(to.north-from.north,to.east-from.east)-view.side*90;
+    const course=norm(f.heading+clamp(delta(beam,f.heading),-45,45));
+    return order('稳住射界',f.warning?'炮手已开始瞄准':'保持首轮炮击机会',course,pass.canvas,true,pass.intent);
+  }
+  const off=abs(delta(toUs,pass.heading)*view.side-90);
+  const slow=polarSpeed(w.world-pass.heading)<.32;
+  if(view.off>26||off>31||slow){
+    const range=f.station?hypot(f.station.x,f.station.z):48;
+    const heading=gunCourse(f,s,w.world,pass.heading,dist,range,f.course);
+    d.line=heading;
+    return order('调整射界',slow?'避开顶风航向':view.off>42?'目标在舷炮射界外':'跟随目标转向',
+      heading,pass.canvas,true,pass.intent);
+  }
+  return pass;
 }
 function advanceFoe(dt,d,s,w,channel){
-  const f=d.foe,view=relative(f,s),dist=view.range;
-  const toUs=bearing(s.north-f.north,s.east-f.east);
-  // In the line of battle the brig shortens sail to keep her ports on
-  // target. She gives chase outside gun range, or runs if badly hurt.
-  let heading=d.line,canvas=.86;
-  const running=(f.flood.total>.38||f.fire>=3)&&d.tactic!=='evade';
-  // A stern chase cannot continue indefinitely at almost identical speeds.
-  // After the pursuer loses its firing solution it breaks off to patrol.
-  const opening=d.tactic==='evade'&&!s.anchored&&s.speed>2&&dist>26&&
+  const f=d.foe,view=relative(f,s),toUs=norm(f.heading+view.angle);
+  const opening=d.tactic==='evade'&&!s.anchored&&s.speed>2&&view.range>26&&
     abs(delta(s.heading,toUs))<52&&view.off>42;
   f.sternChase=opening?(f.sternChase||0)+dt:0;
   if(d.tactic!=='evade')f.brokeOff=false;
   if(f.sternChase>13)f.brokeOff=true;
-  if(f.brokeOff){
-    f.intent='返航';heading=norm(toUs+155);canvas=.59;
-  }else if(f.squad?.engaged&&(!d.tactic||d.tactic==='engage')){
-    const lane=broadsideStation(f,s,w);
-    heading=lane.course;canvas=lane.canvas;
-    f.intent=dist>88?'拦截':d.tactic?'列舷':'夹击';
-  }else if(running){
-    f.intent='脱离';heading=bestCourse(w.world,toUs+180,f.heading);canvas=1;
-  }else if((dist>(d.tactic==='hold'?max(82,d.hold+6):82)||d.tactic==='evade'&&d.elapsed-d.changed>9)&&!d.practice){
-    f.intent='拦截';const lead=clamp(dist/8,2,8),target=offset(s,s.speed*knot*lead,0);heading=sailCourse(w.world,bearing(target.north-f.north,target.east-f.east),f.heading);canvas=1;
-  }else{
-    f.intent='列舷';
-    if(view.off>40&&dist>28&&d.elapsed>8&&d.tactic!=='board'&&d.tactic!=='evade'){
-      const a=norm(toUs-90),b=norm(toUs+90);
-      d.line=abs(delta(a,f.heading))<=abs(delta(b,f.heading))?a:b;
-      heading=d.line;
-    }
-    // Counter a boarding run by turning the broadside on the attacker.
-    // Shorten sail in the last cable so she cannot simply ram through us.
-    if(d.tactic==='board'){
-      f.intent='迎击';canvas=clamp(.34+(dist-23)*.008,.34,.58);
-    }else if(d.tactic==='ram'){canvas=.72;f.intent='迎击';}
-    // Close obliquely during the reload, keeping the battery in arc.
-    // Re-form the gun line once the small arms can reach across.
-    if(d.tactic==='engage'&&!d.practice&&view.off<35&&f.flood.total<.15&&
-       f.crew?.some(p=>!p.injured&&!p.dead&&p.id>=4&&['attack','musket'].includes(p.node))){
-      if(dist>34&&dist<65&&f.bursts&&f.reload>6){
-        f.intent='接近放枪';heading=norm(toUs-view.side*70);
-      }else if(dist<=35)f.intent='火枪压制';
-    }
-    if(dist<18&&view.x>0)canvas=min(canvas,.4);
+  const order=maneuver(d,s,w,view,toUs),attack=order.attack;
+  const ships=(f.traffic||[s]).filter(p=>p!==s||!['board','ram'].includes(d.tactic));
+  // Check the actual wind-feasible course. Replacing the course after
+  // clearance can steer straight back into the hull we just avoided.
+  const desired=attack&&!f.warning&&polarSpeed(w.world-order.heading)<=.31?sailCourse(w.world,order.heading,f.heading):order.heading;
+  const traffic=avoidTraffic(f,desired,ships,attack);
+  const heading=traffic.course,canvas=min(order.canvas,traffic.canvas);
+  const course=attack?heading:sailCourse(w.world,heading,f.heading);
+  f.course=channel?channel.foe(f,course,w):course;
+  f.intent=order.intent;
+  if(f.course!==course){
+    order.node='绕礁';order.reason='航路前方有礁石';
+  }else if(f.avoidingShip){
+    f.intent=order.node=traffic.canvas<1?'减帆避让':heading===f.heading?'保持航向避让':
+      delta(heading,f.heading)>0?'右舷避让':'左舷避让';
+    order.reason=traffic.reason||'两船航线即将交叉';
   }
-  if(d.practice){heading=d.line;canvas=.64;f.intent='练习靶船'}
-  const traffic=avoidTraffic(f,heading,(f.traffic||[s]).filter(p=>p!==s||!['board','ram'].includes(d.tactic)));
-  {heading=traffic.course;canvas=min(canvas,traffic.canvas);if(f.avoidingShip)f.intent='右舷避让';}
-  f.course=sailCourse(w.world,heading,f.heading);
-  if(channel)f.course=channel.foe(f,f.course,w);
-  const response=4.2*min(1,f.speed/3)*(f.rudder??100)/100;
+  f.maneuver={node:order.node,reason:order.reason};
+  // Like the player helm, a raised sail can pay the bow off in irons.
+  // This gives turning moment only. Forward motion still needs wind.
+  const way=min(1,max(f.speed/4,(attack?.83:.42*canvas)*f.rig/100));
+  const response=(attack?12:4.2)*way*(f.rudder??100)/100;
   const rate=clamp(delta(f.course,f.heading)*.81-f.rate*.48,-response,response);
   f.rate+=(rate-f.rate)*(1-exp(-dt/.86));
   f.heading=norm(f.heading+f.rate*dt);
-  const target=enemyMax*weather(s,w)*polarSpeed(w.world-f.heading)*canvas*
+  const target=sailSpeed(s,w,f.heading)*canvas*
     (f.rig/100)*(1-f.flood.total);
   f.speed+=(target-f.speed)*(1-exp(-dt/2.1));
   Object.assign(f,offset(f,knot*f.speed*dt,0));
@@ -336,6 +489,6 @@ function separate(p,f,l=181,beam=103){
 }
 const rangeLabel=metres=>Motion.formatMiles(metres*metre);
 const api={rangeLabel,norm,clamp,rad,knot,metre,ownMax,enemyMax,bearing,offset,local,relative,
-  guidance,advanceFoe,separate,ramContact,weather,bestCourse,avoidTraffic};
+  guidance,advanceFoe,separate,ramContact,weather,bestCourse,avoidTraffic,stations,sailCourse,sailSpeed};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTactics=api;
 })(typeof window==='undefined'?globalThis:window);
