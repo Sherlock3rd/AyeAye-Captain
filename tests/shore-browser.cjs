@@ -17,7 +17,7 @@ try{
  async function go(id){await page.locator('#shore-go-'+id).click();assert.ok(!await page.locator('#port-panel').isVisible());await tick(35);assert.ok(await page.locator('#port-panel').isVisible());assert.ok(await page.evaluate(k=>DeckDemo.shore.canUse(k),id));await press(id==='board'?'#port-choice-expeditions':'#port-choice-service');}
  async function close(){await page.locator('#port-close').click();}
  await page.screenshot({path:'artifacts/v025-harbor.png'});
- await go('market');const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,water:DeckDemo.life.stock.water}));await press('[data-good=water]');await press('#trade-auto');await press('[data-trade=buy]');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-128);assert.equal(await page.evaluate(()=>DeckDemo.life.stock.water),before.water+64);assert.ok(!await page.locator('#port-tabs').isVisible());await close();report.checks.push('船长实际沿路抵达集市，买卖守恒，无跨地点服务标签');
+ await go('market');await require('./stall-visit.cjs')(page,'sailor',false);const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,water:DeckDemo.life.stock.water}));await press('[data-good=water]');await press('#trade-auto');await press('#cart-confirm');assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-128);assert.equal(await page.evaluate(()=>DeckDemo.life.stock.water),before.water+64);assert.ok(!await page.locator('#port-tabs').isVisible());await close();report.checks.push('船长实际沿路抵达集市，买卖守恒，无跨地点服务标签');
  await go('crew');await page.evaluate(()=>{DeckDemo.ports.state.gold=0;DeckDemo.life.day++;DeckDemo.ports.update();DeckDemo.portView.render()});const debt=await page.evaluate(()=>DeckDemo.ports.debt());assert.ok(debt>0);assert.equal(await page.evaluate(()=>DeckDemo.ports.personnel(8,false)),false);await page.evaluate(()=>{DeckDemo.ports.state.gold=1000;DeckDemo.portView.render()});await page.locator('#pay-wages').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.debt()),0);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),1000-debt);await page.evaluate(()=>DeckDemo.ports.update());assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),1000-debt);await page.locator('#candidate-8').click();await page.locator('#personnel-8').click();await page.locator('#personnel-confirm').click();assert.ok(await page.evaluate(()=>DeckDemo.sim.crew[8].ashore));await page.locator('#personnel-8').click();await page.locator('#personnel-confirm').click();assert.ok(!await page.evaluate(()=>DeckDemo.sim.crew[8].ashore));await page.screenshot({path:'artifacts/v025-payroll.png'});await close();report.checks.push('工资自动计提、欠薪不透支、补发幂等、欠薪禁止解雇、重新雇佣');
  await go('board');
  await press('[data-branch="a>island-4"]');
@@ -46,7 +46,8 @@ try{
  // Keep this leg focused on the pilot. harbors-gameplay covers pursuit.
  await page.evaluate(()=>{
   const d=DeckDemo,r=d.journal.passage;r.state.leg.spawned=r.active().enemies;
-  d.advance(300);if(!d.ports.dock())throw Error('Iron Bay refused docking');
+  r.state.leg.kraken=false;r.state.leg.giant=false;d.voyage.skeletonWait=600;
+  d.advance(300);if(!d.ports.dock())throw Error('Iron Bay refused docking: '+d.ports.state.message+' · '+d.ports.state.phase);
   d.advance(420);
  });
  await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});

@@ -18,7 +18,7 @@ const total=crew.reduce((n,c)=>n+Object.values(c.lines).flat().length,0);
 module.exports={crew,labels,total};
 if(require.main===module){
 const lines=['# nemesis 对白语料附录','','[离线试玩](../decks.html) · [海战手册](duel.md)','',
-  '船上 16 人，每人 1,000 句。合计 '+total+' 句，其中有 1,320 句认岛对白，涵盖海图上的 18 座外岛。','',
+  '船上 16 人，每人 1,000 句。合计 '+total+' 句，其中有 1,320 句认岛对白，涵盖 18 座有专属对白的地标岛。','',
   '基础语料含 192 句按人物编写的巡视、领命、灭火、濒危、堵漏和闲聊台词。两人当面搭话的完整来回另见文末，含通用开场和熟人之间的对话。','',
   '| 船员 | 岗位 | 瞄准 | 性格 | 经历与习惯 |','| --- | --- | --- | --- | --- |'];
 for(const c of crew)lines.push('| '+[c.name,c.role,c.aim,c.trait,c.persona].join(' | ')+' |');

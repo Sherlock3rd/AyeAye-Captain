@@ -13,12 +13,12 @@ function fixture(ids=[],random=()=>.1){
  const aim=p=>{assert.equal(r.restriction(p),'',p.name);assert.equal(r.commit(p),true);motion.state.anchored=false;};
  return {motion,ports,missions,r,life,move,aim,events,voyage,journal};
 }
-test('20 real islands, 29 connected links and a reachable eastern landfall from every branch',()=>{
- assert.equal(A.nodes.length,20);assert.equal(A.links.length,29);
- assert.equal(new Set(A.nodes.map(n=>n.id)).size,20);
- assert.equal(A.stages.length,9);
- assert.ok(A.nodes.every(p=>p.stage===0||A.links.some(e=>e.to===p)));
- assert.ok(A.nodes.every(p=>p.stage===8||A.links.some(e=>e.from===p)));
+test('28 real islands, 35 fairways, two open seas and a reachable eastern landfall from every branch',()=>{
+ assert.equal(A.nodes.length,28);assert.equal(A.links.length,35);assert.equal(A.crossings.length,2);
+ assert.equal(new Set(A.nodes.map(n=>n.id)).size,28);
+ assert.equal(A.stages.length,17);
+ assert.ok(A.nodes.every(p=>p.stage===0||A.connections.some(e=>e.to===p)));
+ assert.ok(A.nodes.every(p=>p.stage===16||A.connections.some(e=>e.from===p)));
  assert.ok(A.currents.length>4);
  for(const n of A.nodes){
   const {x,y}=W.project(n);assert.ok(W.dist(n,A.world(x,y))<1e-7);
@@ -120,7 +120,15 @@ test('short runs and long sweeps have reversible curved tracks with clearance pa
   for(const rock of W.shoals)assert.ok(track.nearest(rock).gap>rock.r+350,e.id+' '+rock.id);
   for(const c of A.currents)assert.ok(track.nearest(c).gap>c.r+290,e.id+' '+c.id);
  }
- assert.ok(after>1.25*before);assert.ok(bends>=8);
+ // Compare only like-for-like island pairs. New transfer legs are
+ // provisioned from their original chord before the chart was extended.
+ const previous=new Map(A.sites.map(p=>A.previousRoute(p.id,4)).filter(Boolean).map(e=>[e.id,e]));
+ assert.equal(previous.size,29);
+ const oldDistance=[...previous.values()].reduce((sum,{from,to})=>sum+W.dist(W.former.get(from.id),W.former.get(to.id)),0);
+ assert.ok(after>before&&after>oldDistance*1.25);assert.ok(bends>=8);
+ const earlier=A.links.filter(e=>!e.from.gateway&&!e.to.gateway);
+ assert.equal(earlier.length,21);
+ for(const e of earlier)assert.ok(e.distance>e.rationBasis);
  assert.ok(shallow>=4&&wide>=6);
  const miles=A.links.map(e=>e.distance);
  assert.ok(Math.max(...miles)>1.9*Math.min(...miles));
@@ -135,7 +143,7 @@ test('currents hold a manual helm and combat inside a branch, only outer boundar
  const direct=A.links[0],south=A.links[1];
  assert.match(r.restriction(A.world(400,A.extent.top+20)),/无风/);
  assert.match(r.restriction(A.world(A.extent.right+20,3)),/无风/);
- assert.match(r.restriction(A.stages[5][1]),/相连/);
+ assert.match(r.restriction(A.stages[8][1]),/相连/);
  aim(direct.to);move(A.point(direct.from,direct.to,.4),12);
  assert.match(r.restriction(south.to),/海流/);
  ports.inBattle=()=>true;move(south.to,15);
@@ -234,11 +242,11 @@ test('optional dive stops keep their destination and the same encounter roll',()
  for(const p of stops){aim(p);move(p);assert.equal(r.siteHere().id,p.id);assert.equal(r.state.leg.serial,1);assert.equal(r.goal(),route.to);}
  assert.equal(draws,0);assert.equal(r.state.leg.kraken,false);
  aim(route.to);move(route.to);
- while(r.state.stage<4){
+ while(r.state.stage<8){
   const p=r.next().find(n=>n.stage>r.state.stage);
   aim(p);move(p);assert.equal(draws,0);
  }
- const next=r.available().find(e=>e.to.stage===5);
+ const next=r.available().find(e=>e.to.stage===9);
  aim(next.to);move(A.point(next.from,next.to,.32),7);aim(next.to);
  assert.equal(draws,1);assert.ok(r.state.leg.kraken);
  r.state.leg.krakenSeen=true;aim(next.to);assert.ok(r.state.leg.krakenSeen);assert.equal(draws,1);
@@ -246,11 +254,11 @@ test('optional dive stops keep their destination and the same encounter roll',()
 test('danger and finite ambush budgets rise eastwards and do not grow while waiting',()=>{
  const {r,voyage,aim,move,ports}=fixture();
  const counts=[];
- while(r.current().stage<8){
+ while(r.current().stage<16){
   const from=r.current(),to=r.next().find(n=>n.stage>from.stage);
   aim(to);
   const e=r.active(),serial=r.state.leg.serial;
-  assert.equal(e.danger,to.stage);
+  assert.equal(e.danger,[0,1,2,3,4,4,4,4,4,5,6,7,7,7,7,7,8][to.stage]);
   for(let i=0;i<19;i++){
    move(A.point(from,to,(i+1)*.05),14);
    for(const ship of voyage.state.ships)ship.status='resolved';
@@ -262,10 +270,10 @@ test('danger and finite ambush budgets rise eastwards and do not grow while wait
  const spare=fixture();spare.voyage.state.chance=1;
  spare.move(W.lane(1950,-500),9);spare.voyage.update(600);
  assert.ok(!spare.voyage.state.ships.some(q=>!q.guard));
- assert.deepEqual(counts,[1,1,3,2,3,3,4,4]); // the third crossing is the fixed fleet
+ assert.deepEqual(counts,[1,1,3,2,2,2,2,2,3,3,4,4,2,4,4,4]); // the third crossing is the fixed fleet
 });
 test('each sentry slot can deploy from either end of every channel without spawning inside land or a harbor',()=>{
- for(const e of A.links)for(const back of [false,true]){
+ for(const e of A.connections)for(const back of [false,true]){
   const {move,aim,r,voyage}=fixture();
   const [a,b]=back?[e.to,e.from]:[e.from,e.to];
   r.state.path=back?[b.id,a.id]:[a.id];r.state.stage=a.stage;

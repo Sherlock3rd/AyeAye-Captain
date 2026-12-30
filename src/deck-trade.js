@@ -6,16 +6,19 @@ const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js')
 const G=root.DeckGoods||(typeof require==='function'&&require('./deck-goods.js'));
 const goods=Object.fromEntries(G.list.map(g=>[g.id,g.base]));
 const refillTargets=(root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'))).full;
+const Stall=root.DeckStall||(typeof require==='function'&&require('./deck-stall.js'));
 const profiles={
  a:['food','daily',.30],b:['daily','food',.45],
  green:['care','drink'],bell:['lux','care'],wreck:['illicit','daily'],gull:['food','lux'],
  moon:['drink','illicit'],palms:['food','care'],'black-tower':['illicit','lux'],watch:['daily','drink'],
  tails:['daily','lux'],shell:['lux','drink'],fangs:['illicit','food'],turtle:['care','daily'],
  'red-rock':['daily','care'],firs:['care','illicit'],anchor:['food','daily'],crown:['lux','illicit'],
- pipes:['drink','food'],return:['lux','care']
+ pipes:['drink','food'],return:['lux','care'],
+ confluence:['daily','care'],whitesail:['food','drink'],dawntide:['drink','daily'],channel:['care','food'],
+ fourwinds:['daily','lux'],cloudgate:['food','daily'],dusk:['care','drink'],stormgate:['daily','illicit']
 };
-const boats=W.roadsteads;
-const places=W.waypoints;
+const boats=[...W.roadsteads,...W.islets];
+const places=W.anchorages;
 const byId=Object.fromEntries(places.map(p=>[p.id,p]));
 // Only goods on this island's counter are for sale. A merchant also buys
 // imports for the town without adding those imports to their own counter.
@@ -39,7 +42,27 @@ const assortments={
  'pipes':'water rum food stout ale cider mead coffee watermelon cheese',
  'crown':'water food ammo ruby crown jade mirror tapestry silk brandy',
  'black-tower':'water food timber bait scroll chart seal flag lamp token',
- 'return':'water food flour violin perfume watch jade porcelain rose sparkling'
+ 'return':'water food flour violin perfume watch jade porcelain rose sparkling',
+ confluence:'water food rope boots nails canvas timber bait soap lantern',
+ whitesail:'water food bait saltfish pepper shrimp coconut orange loaf timber',
+ dawntide:'water food timber rum ale mead coffee bait pearl barley',
+ channel:'water food kit salve tonic mint bandage ginger timber bait',
+ fourwinds:'water food ammo timber bucket canvas nails flag rope boots',
+ cloudgate:'water food bait corn seeds onion salt tomato potato rice',
+ dusk:'water food timber kit herb bandage honey tea mask syrup',
+ stormgate:'water food ammo timber canvas bucket lampOil nails rope flag',
+ cedar:'water food timber mint mortar herb tea bait rope paper',
+ whale:'water food bait saltfish kelp salt shrimp rope kit tonic',
+ crescent:'water food grapes coconut ginger mead plum ale sake silk',
+ coral:'water food bait pearl ring comb shrimp mask ivory porcelain',
+ vine:'water food coconut cocoa cinnamon honey seeds orange herb rum',
+ ember:'water food timber ammo lantern pot bucket nails tools lampOil',
+ star:'water food rum cider cheese watermelon ale coffee chart ink',
+ twins:'water food timber honey mortar mint herb tea needle canvas',
+ amethyst:'water food ruby ring silk brandy jade mirror perfume bell',
+ thunder:'water food ammo timber carrot barley potato tomato onion seeds',
+ kite:'water food salve tonic kit mask bandage splint lavender honey',
+ surf:'water food timber bait rope flag candle canvas lampOil tea'
 };
 const MAX_KINDS=10;
 const Grid=root.DeckStowage||(typeof require==='function'&&require('./deck-stowage.js'));
@@ -125,7 +148,7 @@ const number=Object.fromEntries(places.map((p,i)=>[p.id,i]));
 function conditions(id,day=1){
  if(!Object.hasOwn(byId,id))return null;
  const p=byId[id],seed=number[id];
- const [local,demand,rate=0]=profiles[p.feature||id];
+ const [local,demand,rate=0]=profiles[p.market||p.feature||id];
  const offset=(day-1)%6;
  const surplus=groups[(groups.indexOf(local)+offset)%6];
  const scarce=groups[(groups.indexOf(demand)+offset)%6];
@@ -265,16 +288,25 @@ function create({state:s,life,current,access,log,bad,random}){
   }
   return {ready:true,error:'',income,quantity:lines.length,...trial};
  }
+ // The caller has just revalidated the entire order. Both market paths
+ // use the same physical move, stock adjustment and single cash posting.
+ function settle(lines,q,selling){
+  const p=current(),stock=s.markets[p.id];
+  const ok=selling?cargo.dispatch(lines,p.name+'卖出'):cargo.receive(lines,p.name+'购入',q.prices);
+  if(!ok)return bad(cargo.reason);
+  for(const [id,n] of Object.entries(q.changes))if(offers(p.id,id))stock[id]-=n;
+  s.gold+=selling?q.income:-q.cost;
+  return true;
+ }
  function sellCart(lines){
   const q=saleQuote(lines);
   if(!q.ready)return bad(q.error+'，整单未成交。');
-  const p=current(),stock=s.markets[p.id];
-  if(!cargo.dispatch(lines,p.name+'卖出'))return bad(cargo.reason);
-  for(const [id,n] of Object.entries(q.changes))if(offers(p.id,id))stock[id]-=n;
-  s.gold+=q.income;
+  const p=current();
+  if(!settle(lines,q,true))return false;
   return log(p.name+' · 卖出 '+Object.keys(q.changes).length+' 种货物，共 '+q.quantity+' 件，收入 '+q.income+' 金币。');
  }
- function cartQuote(lines){
+ function cartQuote(lines){return planPurchase(lines,true);}
+ function planPurchase(lines,checkFunds,afterSale){
   const p=current(),prices={},changes={};
   const reject=error=>({ready:false,error});
   if(!p||!access())return reject('请前往港口集市，或在外岛商艇附近停稳下锚');
@@ -294,19 +326,17 @@ function create({state:s,life,current,access,log,bad,random}){
    if(n!==Math.min(cap,remaining)&&!(line.left===n&&n===remaining%cap))return reject(g.name+'的余量已变，请按整件选购');
    prices[id]=now;changes[id]=(changes[id]||0)+n;
    cost+=n*now;quantity++;
-   if(!Number.isSafeInteger(cost)||cost>s.gold)return reject('金币不足');
+   if(!Number.isSafeInteger(cost)||checkFunds&&cost>s.gold)return reject('金币不足');
   }
-  const trial=cargo.packOrder(lines);
-  if(!trial)return reject(cargo.reason);
+  const trial=cargo.packOrder(lines,afterSale);
+  if(!trial)return checkFunds?reject(cargo.reason):{ready:false,error:cargo.reason,capacityError:true,cost,quantity,prices,changes};
   return {ready:true,error:'',cost,quantity,prices,...trial};
  }
  function buyCart(lines){
   const q=cartQuote(lines);
   if(!q.ready)return bad(q.error+'，整单未成交。');
-  const p=current(),stock=s.markets[p.id];
-  if(!cargo.receive(lines,p.name+'购入',q.prices))return bad(cargo.reason);
-  for(const [id,n] of Object.entries(q.changes))stock[id]-=n;
-  s.gold-=q.cost;
+  const p=current();
+  if(!settle(lines,q,false))return false;
   return log(p.name+' · 购入 '+Object.keys(q.changes).length+' 种货物，共 '+q.quantity+' 件，支出 '+q.cost+' 金币。'+
    (Object.keys(q.changes).some(id=>G.get(id).illegal)?'私货已放入明仓，请在进港前藏好。':''));
  }
@@ -347,7 +377,16 @@ function create({state:s,life,current,access,log,bad,random}){
   s.customs={port:p.id,day:today(),checked,hidden,exposed,seized,text,visit:(s.customs?.visit||0)+1};
   log(text);
  }
- return {market:current,canTrade:access,refreshMarkets:refresh,tradeLimit:limit,tradeError:order,
+ function settleTable(outgoing,incoming,order){
+  const p=current(),stock=s.markets[p.id];
+  if(!cargo.tradeTable(outgoing,incoming,p.name+'摆摊',order.prices))return bad(cargo.reason);
+  for(const [id,n]of Object.entries(order.changes))if(offers(p.id,id))stock[id]-=n;
+  s.gold=order.balance;
+  return true;
+ }
+ const stall=Stall.create({state:s,life,current,access,catalogue,offerItem,quoteSale:saleQuote,
+  quoteBuy:(lines,bins)=>planPurchase(lines,false,bins),settleTable,log,bad});
+ return {market:current,canTrade:access,stall,refreshMarkets:refresh,tradeLimit:limit,tradeError:order,
   price:quote,offerItem,trade,cartQuote,buyCart,saleItem,saleQuote,sellCart,refillQuote,refill,refillTargets,inspect};
 }
 const api={create,price,conditions,MAX_KINDS,counter,counterSpot,counterBatch,catalogue,offers,boats,places,byId,goods,refillTargets,replenish,sameRefill};

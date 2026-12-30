@@ -94,22 +94,24 @@ const surveys=[
  ['火珊瑚的红石','红鳍鱼汛'],['霜齿采珠图','沙底鱼群'],['琥珀双珠','雾中渔簿'],
  ['海星虾篓','海鲂浅滩'],['雨笛红石','鸣沙鱼群'],['天鹅珠床图','远洋鱼汛'],
  ['翡翠礁珠样','斑纹渔获'],['黑玉虾笼','暗礁鱼道'],['彩笛双石','风笛湾鱼群'],
- ['白羽采珠图','晴空渔簿'],['天光双珠','归鸟岛鱼汛']
+ ['白羽采珠图','晴空渔簿'],['天光双珠','拉夫坦路鱼汛']
 ];
 const catalogue=new Map();
-for(const e of A.links){
+for(const e of A.connections){
  for(const p of e.sites){
   if(!labels[p.kind])continue;
   // A relocated site keeps the same client, relics and evidence requirements.
   const i=p.survey??0;
-  const catchCount=2+Math.floor((e.danger-1)/3);
+  // An old signature still promises the same number of fish and gold.
+  const tier=A.previousRoute(p.id,4).danger;
+  const catchCount=2+Math.floor((tier-1)/3);
   const [diver,...samples]=fields[i%fields.length];
   const [client,title,task,targets,icon,count]=p.kind==='wreck'?wrecks[i]:
    p.kind==='ruin'?ruins[i].slice(1):p.kind==='harvest'?[diver,surveys[i][0],...samples]:
    ['鱼市行会',surveys[i][1],'下锚后钓获 '+catchCount+' 尾鱼，船长和船员都可计入',[],'raw',catchCount];
   const objective=p.kind==='ruin'?mechanisms[i%mechanisms.length]+'，'+task:task;
   const need=count||targets.length;
-  const reward={fish:60,harvest:100,wreck:135,ruin:155}[p.kind]+25*e.danger+25*(need-1);
+  const reward={fish:60,harvest:100,wreck:135,ruin:155}[p.kind]+25*tier+25*(need-1);
   const landmark=p.kind==='ruin'?ruins[i][0]:null;
   catalogue.set(p.id,{id:p.id,site:p,route:e,label:labels[p.kind],client,title,objective,targets,icon,need,reward,landmark});
  }
@@ -119,7 +121,8 @@ catalogue.set(A.zone.id,{id:A.zone.id,site:A.zone,route:A.haunted,label:labels.s
  targets:[],icon:'ammo',need:A.zone.count,reward:260,landmark:null});
 const get=id=>catalogue.get(id);
 function signedRoute(id,row,previous=false){
- return previous||row.prior?A.previousRoute(id):get(id).route;
+ if(row.prior)return A.previousRoute(id,row.signedChart);
+ return previous?A.previousRoute(id,previous):get(id).route;
 }
 function valid(book,previous=false){
  if(book===undefined)return true; // Older departures predate the survey ledger.
@@ -127,6 +130,7 @@ function valid(book,previous=false){
  return Object.entries(book).every(([id,row])=>{
   const q=get(id);
   if(!q||!row||row.prior!==undefined&&row.prior!==true)return false;
+  if(row.signedChart!==undefined&&(previous||!row.prior||row.signedChart!==4))return false;
   const route=signedRoute(id,row,previous);
   return [route.from.id,route.to.id].includes(row.from)&&
    Number.isInteger(row.caught)&&row.caught>=0&&row.caught<=q.need&&Number.isSafeInteger(row.serial)&&row.serial>=0&&

@@ -162,6 +162,7 @@ const pets=DeckPets.create(),petView=DeckPets.view(world,pets);
 const combat=duel.state;
 const journal=DeckJournal.create({life,motion,helm,orders,channel,voyage,duel,flood,notify:flash,harborMode:true});
 const ports=DeckPorts.create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,systems,damage,flooding,notify:flash,onPersonnel(c){living.routine.social.finish("人员变更");living.routine.cancel(c.id);living.jobs.delete(c.id);talk.cancel();}}),islandsView=DeckIslandsView(scene,motion);
+channel.boundary=journal.passage.boundary;
 const fx=DeckFloodFX.create(scene,world);
 const visibleDeck=c=>max(0,c.deck);
 const monitor=DeckMonitor.create($('monitor-canvas'),id=>select(id,true),k=>view(k));
@@ -509,6 +510,28 @@ function cameraFrame(dt,snap){
   if(compactHull&&boat&&!follow){
     framing={x:310,y:8,z:0,fit:Math.max(.25,Math.min(spaceX/304,spaceY/251)),dx:0,dy:7};
   }
+  // A small anchorage has no quay cutaway. At rest, show the captain
+  // both the ship and the shore that owns the trading boat. Project the
+  // shoreline using the actual heading, camera tilt and available screen.
+  // Zooming in returns the focus to the crew without overriding gestures.
+  const mooring=boat&&!follow&&motion.state.anchored&&journal.passage?.siteHere();
+  if(mooring?.islet&&zoom<1.65){
+    const island=DeckWorld.islands.find(q=>q.id===mooring.id),a=motion.state.heading*PI/180;
+    const n=island.north-motion.state.north,e=island.east-motion.state.east;
+    const x=n*cos(a)+e*sin(a),z=e*cos(a)-n*sin(a),r=island.r;
+    const across=x*c-z*s,up=-(x*s+z*c)*v;
+    const hull=compactHull?134:300;
+    const x0=min(-hull,across-r*.43),x1=max(hull,across+r*.43);
+    const y0=min(-135,up-r*.36),y1=max(compactHull?132:256,up+r*.44);
+    const fitX=max(210,w-(reserve?right+left+28:56))/(x1-x0);
+    const fitY=max(174,h-(small?144:221))/(y1-y0);
+    const back=clamp((1.65-zoom)/.65,0,1);
+    const centre=(x0+x1)*.5*back,height=(y0+y1)*.5*back;
+    const framingFit=framing?.fit||fit;
+    framing={x:310+centre*c-height*s*v,y:height*u+(1-back)*46,z:-centre*s-height*c*v,
+      fit:framingFit+back*(min(framingFit,fitX,fitY)-framingFit),
+      dx:reserve?(right-left)*.5:0,dy:small?2:24};
+  }
   if(motion.state.fteOcean){
     const beat=motion.state.fteStage,quiet=['rail','chat'].includes(beat),chase=!quiet&&!['intro','helm','handover'].includes(beat),portrait=w<700;
     framing={x:chase?150:305,y:chase?-8:3,z:chase?45:22,
@@ -689,18 +712,18 @@ function walk(dt){
   }else sim.steer(0,0,0);
   return 0;
 }
-function advance(step){
+function advance(step,readingDt=step){
   if(dive.preparing)return;
   if(dive.active()){if(!dive.state.paused)clock+=step;dive.update(step);return;}
   // Keep the pilot, anchor crew and gangway walk in sync. Run two normal
   // physics steps on departure so collision checks retain their resolution.
   const stage=motion.state.fteStage;
-  if(stage==='approach'||stage==='landing')return simulate(step*.5);
+  if(stage==='approach'||stage==='landing')return simulate(step*.5,readingDt);
   const fast=stage==='depart'&&['weighing','departing'].includes(ports.state.phase);
-  simulate(step);
-  if(fast&&['weighing','departing'].includes(ports.state.phase))simulate(step);
+  simulate(step,readingDt);
+  if(fast&&['weighing','departing'].includes(ports.state.phase))simulate(step,0);
 }
-function simulate(step){
+function simulate(step,readingDt){
   const s=motion.state;
 
   if(step>0){
@@ -710,7 +733,7 @@ function simulate(step){
       clock+=step;const turn=fte.helmInput(walk(step),step);sim.update(step);
       helm.update(step,turn,s,false,null);s.heading=steering.heading;s.turnRate=steering.rate;
       wind.update(step,s,false);ships.update(step);orders.update(step);motion.update(step,1,wind.state);current.update(s);dolphins.tick(step,s);
-      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);fte.update(step);return;
+      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,true,readingDt);fte.update(step);return;
     }
     fte?.update(step);
     if(!giant.active()&&s.giantWeather)DeckGiant.weather(s,step);
@@ -766,10 +789,11 @@ function simulate(step){
     const landing=journal.passage.state.saveAt;
     if(landing&&s.anchored&&!orders.state.anchor&&!preview&&!ports.inBattle()){
       delete journal.passage.state.saveAt;
-      if(!journal.passage.state.leg&&landing===journal.passage.current().id)checkpoint.save(landing);
+      const r=journal.passage,site=r.siteHere();
+      if((!r.state.leg&&landing===r.current().id)||(site?.islet&&landing===site.id))checkpoint.save(landing);
     }
     if(motion.state.docked){
-      clock+=step;living.routine.advanceDescents(step);shore.update(step);sim.update(step);helm.update(step,0,s,false,null);
+      clock+=step;living.routine.advanceDescents(step);shore.update(step,false,readingDt);sim.update(step);helm.update(step,0,s,false,null);
       s.environment=DeckWorld.environment(s.north,s.east,s.time);
       wind.update(step,s,false);motion.update(step,0,wind.state);
       const timeScale=life.state.scale;
@@ -777,9 +801,9 @@ function simulate(step){
       if(living.routine.state.meeting.phase==='gathering')living.routine.state.meeting.phase='done';
       rescue.update(step,modules,flood,damage,null);life.update(step,sim.crew.filter(c=>!c.ashore).length);ports.update();
       pets.update(step,{danger:false,crew:sim.crew.filter(c=>!c.ashore),tasks,interact:living.routine.requestPet,speak:talk.speak});
-      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood);return;
+      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,true,readingDt);return;
     }
-    shore.update(step);const goingDown=flood.sinking;
+    shore.update(step,false,readingDt);const goingDown=flood.sinking;
     clock+=step;
     const turn=goingDown||duel.locked()?0:walk(step);
     if(!goingDown)control.update(step);
@@ -811,7 +835,7 @@ function simulate(step){
       if(hit&&hit.speed>.7){
         const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];
         if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);
-        flash('触礁警报：船壳受损，立即检查进水！',true);
+        flash(hit.rock?.startsWith('light-')?'撞上灯塔基座，检查船壳与进水！':'触礁警报：船壳受损，立即检查进水！',true);
       }
     }
     current.update(s);
@@ -831,7 +855,7 @@ function simulate(step){
     journal.update();ports.update();galley.tick(step);fishMission.tick(step);dive.tick();
     if(ports.state.phase==='sailing')dolphins.tick(step,s);
     if(!flood.sinking)talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,
-      !orders.state.battle&&!duel.all.some(q=>q.state.active&&!q.state.result)&&ports.state.phase==='sailing');
+      !orders.state.battle&&!duel.all.some(q=>q.state.active&&!q.state.result)&&ports.state.phase==='sailing',readingDt);
   }
 }
 // Management overlays leave the ship and its clock running. Story and
@@ -850,7 +874,7 @@ function frame(dt,snap=false){
   // Service conversations pause decisions, not the harbor's water surface.
   if(step===0&&!paused&&s.docked&&dt>0)motion.update(dt,0,wind.state);
   const ticks=Math.ceil(step/(combat.active||kraken.active()||giant.active()?1/30:.13));
-  for(let i=0;i<ticks;i++)advance(step/ticks);
+  for(let i=0;i<ticks;i++)advance(step/ticks,dt/ticks);
   if(dive.state.phase==='swim'){dive.draw();return;}
   krakenView.sea();
   battle.sync(mode);
@@ -928,7 +952,8 @@ function frame(dt,snap=false){
   krakenView.cameraFrame(w,h);
   giantView.cameraFrame(w,h);
   const cameraOwner=giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
-  cameraDirector.commit(cameraOwner+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
+  const islandShot=s.anchored&&mode==='ship'&&!follow&&journal.passage?.siteHere()?.islet;
+  cameraDirector.commit(cameraOwner+':'+Boolean(islandShot)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
   camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
   giantView.controls(w,h);
   diveLadder.align(dive.state,camera,w,h,project);
@@ -1121,7 +1146,20 @@ const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,fla
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView,focusCards,clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 const portView=DeckPortsView({ports,life,motion,journal,sim,rescue,showCargo:hud.showCargo,clearInput(){keys.clear();command.clear()}});
-const shore=DeckShore.create({ports,sim,rescue,onCommand:DeckAudio.command,onEnter(){living.routine.social.finish('靠泊上岸');for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}helm.release(false);keys.clear();command.clear();view('ship');},onTalk:r=>shoreView.showTalk(r),onArrive:key=>portView.atLocation(key),onExit(){portView.panel.close();for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}view('ship');}});
+const shore=DeckShore.create({ports,sim,rescue,onCommand:DeckAudio.command,canSpeak:()=>!talk.busy,
+ onEnter(){
+  living.routine.social.finish('靠泊上岸');
+  for(const c of sim.crew){living.routine.cancel(c.id);living.jobs.delete(c.id);c.path=[];c.moving=false;c.ordered=true;}
+  helm.release(false);keys.clear();command.clear();view('ship');
+ },
+ onTalk:r=>shoreView.showTalk(r),onArrive:key=>portView.atLocation(key),
+ onExit(){
+  talk.clearBubbles(DeckTalk.timing.gap);
+  portView.panel.close();
+  for(const c of sim.crew){if(!c.ashore){c.ordered=false;c.portAway=false;}}
+  view('ship');
+ }
+});
 const ships=DeckShips.create({ports,sim,rescue,motion,orders,wind,notify:flash,onChange(ship){
  // Changing hulls is a berth transfer, not a swept arc through the quay.
  channel.rebase();
@@ -1178,11 +1216,12 @@ function drawOrderAim(){
 }
 function drawSpeech(){
  scene.updateMatrixWorld(true);
- const entries=talk.visible.flatMap(e=>{
+ const lines=shore.busy&&!talk.busy?[]:talk.visible;
+ const entries=lines.flatMap(e=>{
   if((e.kind==='incoming'||e.kind==='sighted'&&combat.active)&&$('debug').hidden)return [];
   // A moving bubble can cover Gibbs as he returns to the wheel. Use the
   // existing FTE subtitle for this line, then resume anchored dialogue.
-  if(motion.state.fteStage==='rail'&&e.kind==='passage')return [];
+  if(e.kind==='passage'&&(motion.state.fteStage==='rail'||$('fte-caption').dataset.serial===String(e.serial)))return [];
   if(duel.all.some(q=>q.state.active&&q.state.phase==='rising')&&!e.command&&!DeckTalk.urgency(e.kind))return [];
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
@@ -1196,6 +1235,7 @@ function drawSpeech(){
   entries.push({...head,key:'enemy-'+i+'-'+p.id,kind:e.stage,name:'敌舰 · '+p.role,text:e.text,enemy:true,urgent,priority:urgent?100:4,serial:100000+i});
  });
  speechView.draw(entries,crewShot()>0||flood.sinking||!!combat.result||document.querySelector('dialog[open]')!==null);
+ talk.shown(speechView.shown.map(e=>e.id));
 }
 $('ignite').onclick=()=>{
   if(flood.sinking)return;
@@ -1408,7 +1448,12 @@ function giantCourse(dt,k){
   const a=r.current(),b=r.goal(),t=r.progress();
   if(t>.70||DeckWorld.dist(s,b)<2240)k.backtrack=true;
   if(t<.26&&DeckWorld.dist(s,a)>1600)k.backtrack=false;
-  const point=DeckPassage.point(a,b,k.backtrack?Math.max(.11,t-.19):Math.min(.92,t+.19));
+  const sea=r.active()?.sea;
+  // With no fairway in an open sea, chase toward open water at the
+  // rim and otherwise keep the captain's chosen bearing.
+  const point=sea?(DeckWorld.seaRadius(sea,s)>.72?DeckWorld.lane(sea.x,sea.y):
+   journal.state.target||DeckTactics.offset(s,1600,0)):
+   DeckPassage.point(a,b,k.backtrack?Math.max(.11,t-.19):Math.min(.92,t+.19));
   const direct=DeckJournal.bearing(s,point);
   const windFrom=wind.state.world??wind.state.bearing;
   const tack=Math.abs(((windFrom-direct+540)%360)-180)<55?DeckTactics.bestCourse(windFrom,direct,s.heading):direct;
@@ -1596,7 +1641,8 @@ const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setIte
   $('monitor-toggle').querySelector('span').textContent=ships.current().name;
   $('wreck').querySelector('strong').textContent=ships.current().name+' 已沉没';
   document.title='Aye Aye Captain / 是的，船长 · '+ships.current().name;
-  flash('已回到'+journal.passage.current().name+'，恢复上次停泊的存档。');
+  const here=journal.passage.siteHere();
+  flash('已回到'+(here?.islet?here:journal.passage.current()).name+'，恢复上次停泊的存档。');
  }});
 ports.beforeLeave=()=>preview||checkpoint.save(ports.state.docked);
 let recovering=false;
@@ -1636,6 +1682,7 @@ frame(0,true);requestAnimationFrame(loop);
 DeckLoading.ready().then(()=>{
   fte.begin();
   if(DeckSceneLab.scenario){
+    if(DeckSceneLab.scenario==='strait'&&encounterURL.get('night')==='1')zoom=.68;
     DeckSceneLab.start(DeckDemo,battle,voyage,damage,duel);
     // Only direct rehearsal links start zoomed in. Set the initial
     // framing once and leave the player's camera controls untouched.

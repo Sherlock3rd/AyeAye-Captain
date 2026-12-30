@@ -174,6 +174,8 @@ async function play(browser,touch=false){
   }
   await click('[data-do=quotes]:visible >> nth=0');await fits('#cargo-prices','#quote-scroll');await click('#cargo-prices .hold-x');
   await click('#hold-market');await tick(35);await click('#port-choice-service');
+  const visit=(id,buyer)=>require('./stall-visit.cjs')(p,id,buyer,touch);
+  await visit('sailor',false);
   await fits('#port-panel','#market-browse','#market-shelf','#market-item');
   const checkCounter=async()=>{
    const report=await value(()=>{
@@ -181,44 +183,53 @@ async function play(browser,touch=false){
     const stock=DeckDemo.ports.state.markets[DeckDemo.ports.market().id];
     const grid=document.querySelector('#trade-grid').getBoundingClientRect();
     const cells=[...document.querySelectorAll('#market-shelf [data-good]')];
-    return {count:keys.length,unique:new Set(cells.map(b=>b.dataset.good)).size,ratio:grid.width/grid.height,
-     valid:keys.every(key=>Object.hasOwn(stock,key))&&keys.length===cells.length&&cells.every(b=>{
+    const lots=DeckDemo.ports.stall.status().lots;
+    return {count:lots.length,unique:new Set(cells.map(b=>b.dataset.lot)).size,ratio:grid.width/grid.height,
+     valid:keys.every(key=>Object.hasOwn(stock,key))&&lots.length===cells.length&&cells.every((b,i)=>{
       const g=DeckGoods.get(b.dataset.good);
       const rect=b.querySelector('.offer-shape').getBoundingClientRect();
-      return keys.includes(g.id)&&b.querySelector('.offer-size').innerText===g.w+'×'+g.h+' 格'&&
+      return keys.includes(g.id)&&lots[i].id===g.id&&lots[i].lot===b.dataset.lot&&b.title.includes(g.w+'×'+g.h+' 格')&&
        rect.width>0&&Math.abs(rect.width/rect.height-g.w/g.h)<.01&&rect.width<=b.clientWidth+1&&
        rect.width<=grid.width*g.w/25*1.45+1&&rect.height<=grid.height*g.h/16*1.45+1;
      })};
    });
-   assert.ok(report.valid&&report.count>0&&report.count<=10&&report.count===report.unique&&Math.abs(report.ratio-25/16)<.01,JSON.stringify(report));
+   assert.ok(report.valid&&report.count>=2&&report.count<=10&&report.count===report.unique&&Math.abs(report.ratio-25/16)<.01,JSON.stringify(report));
   };
   await checkCounter();await shot('counter');
   await click('[data-crate=galley]');assert.equal(await p.locator('[data-ship-good=raw]').count(),0);
   await click('#trade-galley');assert.ok(await p.locator('#bin-grid[data-bin=galley]').isVisible());
-  await click('#hold-market');await click('[data-good=raw]');await click('[data-side=sell]');
+  await click('#hold-market');await visit('sailor',true);await click('#sell-list');
   check(await p.locator('#ship-stacks [data-ship-good=raw]').count()===1&&/9尾/.test(await p.locator('#ship-stacks').innerText()),'shop cannot sell the chef’s reserved fish');
-  check(true,'all ten local offers display true dimensions and preserve shape proportions');
-  await click('#counter-margin');await click('[data-good=pepper]');
-  for(let i=0;i<6;i++)await click('#trade-auto');await shot('market');
+  check(true,'seller lots preserve their actual quantities and physical proportions');
+  await visit('guild',false);await click('[data-good=pepper]');await click('#trade-auto');
+  await shot('market');
   await click('#store-quotes');await click('#quote-sort');await shot('prices');
-  assert.equal(await p.locator('#quote-scroll tbody tr').count(),20);
+  const markets=await value(()=>DeckTrade.places.map(p=>p.id).sort());
+  assert.equal(markets.length,37);
+  assert.deepEqual(await p.locator('#quote-scroll tbody tr').evaluateAll(rows=>rows.map(r=>r.dataset.place).sort()),markets);
   const deltas=await p.locator('#quote-scroll tbody tr td:last-child').allTextContents();
-  assert.ok(deltas.every((v,i)=>!i||Number(v)<=Number(deltas[i-1])));
-  assert.equal(await p.locator('#quote-scroll [data-place=b] td').nth(2).innerText(),'只收');
+  const quoted=deltas.filter(t=>t!=='—');
+  assert.equal(quoted.length,markets.length-1);assert.ok(quoted.every((v,i)=>!i||Number(v)<=Number(quoted[i-1])));
+  assert.equal(await p.locator('#quote-scroll [data-place=a] td').nth(3).innerText(),'不收');
+  assert.equal(await p.locator('#quote-scroll [data-place=b] td').nth(2).innerText(),'—');
   assert.equal(await p.locator('#quote-origin option[value=b]').count(),0);
   assert.ok(await p.locator('#quote-origin option[value=a]').count());
-  await click('#cargo-prices .hold-x');assert.equal(await p.locator('.cart-line').count(),6);
+  await click('#cargo-prices .hold-x');assert.equal(await p.locator('.cart-line').count(),1);
   const predicted=async direction=>{
-   const label=await p.locator('#trade-packing b').innerText();
-   assert.ok(label.includes(direction),label);
+   const label=await p.locator('#trade-packing').innerText();
+   assert.ok(label.includes('成交后主仓')&&await p.locator('#cart-confirm').isEnabled(),label);
    return Number(label.match(/(\d+)\s*\//)[1]);
   };
   const packed=await predicted('买入后');
   const gold=await value(()=>DeckDemo.ports.state.gold);
-  await click('[data-trade=buy]');assert.equal(await value(()=>DeckDemo.ports.state.gold),gold-108);
-  assert.equal(await value(()=>DeckDemo.cargo.count('pepper')),6);
+  await click('#cart-confirm');assert.equal(await value(()=>DeckDemo.ports.state.gold),gold-18);
+  assert.equal(await value(()=>DeckDemo.cargo.count('pepper')),1);
   assert.equal(await value(()=>DeckCargo.used(DeckDemo.cargo.bin('main'))),packed);
-  await click('[data-good=flag]');
+  // This seller brought just one pepper. Load five from a previous trip
+  // separately for the six-piece roadstead sale and checkpoint below.
+  await value(()=>{if(!DeckDemo.cargo.exchange({pepper:5},'前次航程样品'))throw Error(DeckDemo.cargo.reason);});
+  await visit('underworld',false);await click('[data-good=flag]');
+  const usedBeforeFlag=await value(()=>DeckCargo.used(DeckDemo.cargo.bin('main')));
   const board=p.locator('#trade-grid');
   const point=async(x,y)=>{
    const b=await board.boundingBox();
@@ -229,59 +240,64 @@ async function play(browser,touch=false){
    if(touch)await board.tap({position});else await board.click({position});
   };
   const unspent=await value(()=>DeckDemo.ports.state.gold);
-  await place(24,15);assert.ok(await p.locator('[data-trade=buy]').isDisabled());
+  await place(24,15);assert.ok(await p.locator('#cart-confirm').isDisabled());
   assert.equal(await value(()=>DeckDemo.ports.state.gold),unspent);
-  if(touch)await place(16,10);
-  else await p.locator('[data-good=flag]').dragTo(board,{sourcePosition:{x:4,y:4},targetPosition:await point(17,10)});
+  await click('#trade-auto');
+  const piece=p.locator('#trade-counter [data-purchase="0"]');
+  if(touch){await piece.tap();await place(16,10);}
+  else await piece.dragTo(board,{sourcePosition:{x:4,y:4},targetPosition:await point(16,10)});
   const orientation=()=>value(()=>{const el=document.querySelector('#trade-shadows [data-preview-at="266"]');return el?['--x','--y','--w','--h'].map(k=>Number(el.style.getPropertyValue(k))):[];});
   assert.deepEqual(await orientation(),[16,10,4,2]);await click('#trade-turn');
   assert.deepEqual(await orientation(),[16,10,2,4]);await shot('placing');
   assert.equal(await value(()=>DeckDemo.ports.state.gold),unspent);
-  await click('#trade-auto');await click('#trade-auto');
   const illicit=await predicted('买入后');
-  assert.equal(illicit,packed+24);await click('[data-trade=buy]');
+  assert.equal(illicit,usedBeforeFlag+8);await click('#cart-confirm');
   assert.equal(await value(()=>DeckCargo.used(DeckDemo.cargo.bin('main'))),illicit);
   assert.deepEqual(await value(()=>DeckDemo.cargo.location('main:266')),{id:'flag',rot:true});
-  check(await value(()=>DeckDemo.ports.state.gold)===unspent-246,'edge rejection, free preview and rotated purchase exactly where placed');
+  check(await value(()=>DeckDemo.ports.state.gold)===unspent-82,'edge rejection, free preview and rotated purchase exactly where placed');
+  // The inspection fixture needs two more flags, independent of this seller.
+  await value(()=>{if(!DeckDemo.cargo.exchange({flag:2},'前次航程样品'))throw Error(DeckDemo.cargo.reason);DeckDemo.portView.render(true);});
   assert.deepEqual(await value(()=>DeckDemo.cargo.risk()),{hidden:1,exposed:3});
   await click('#store-hold');assert.equal(await p.locator('#cargo-selected h3').innerText(),'禁色船旗');await shot('smuggling');
   await click('[data-do=arm]');await click('[data-do=discard]');await click('#hold-market');
   await p.waitForFunction(()=>document.querySelector('#store-hold').innerText.includes('! 2'));
   assert.deepEqual(await value(()=>DeckDemo.cargo.risk()),{hidden:1,exposed:2});
-  await click('#sell-list');await p.locator('#market-search').fill('黑胡椒');
+  await visit('sailor',false);await click('#sell-list');await p.locator('#market-search').fill('黑胡椒');
   assert.equal(await p.locator('#ship-stacks [data-ship-good]').count(),6);
-  assert.equal(await p.locator('#market-shelf [data-good]').count(),10);
+  assert.ok(await p.locator('#market-shelf').isVisible());
   await p.locator('#market-search').fill('啤酒');
   assert.equal(await p.locator('[data-ship-good=ale]').count(),4);await click('[data-ship-good=ale] >> nth=0');
-  assert.ok(await p.locator('[data-side=buy]').isDisabled());
+  assert.equal(await p.locator('#trade-counter [data-purchase]').count(),0);
   const afterSell=await predicted('卖出后');
-  assert.equal(await p.locator('#trade-qty').count(),0);await click('[data-trade=sell]');
+  assert.equal(await p.locator('#trade-qty').count(),0);await click('#cart-confirm');
   check(await value(()=>DeckCargo.used(DeckDemo.cargo.bin('main')))===afterSell,'buy and sell forecasts match the final grid');
   check(await value(()=>DeckDemo.cargo.count('ale')===3),'buy, discard one large item, return to store, search, sell a single item and inspect prices');
-  await checkCounter();assert.equal(await p.locator('[data-good=ale]').count(),0);
+  await visit('noble',true);assert.equal(await p.locator('[data-good=ale]').count(),0);
   await click('[data-crate=cask]');const countWater=await value(()=>DeckDemo.life.stock.water);
   await click('#ship-stacks [data-ship-good=water] >> nth=0');await click('#trade-auto');
-  await click('[data-trade=sell]');
-  assert.equal(await value(()=>DeckDemo.life.stock.water),0);assert.ok(countWater>0);
-  await click('[data-good=water]');await click('#trade-auto');await click('[data-trade=buy]');
-  check(await value(()=>DeckDemo.life.stock.water)===64,'open a crate, sell an entire water item then replenish with one full item');
+  await click('#trade-inventory-close');
   if(!touch){
    const from=await value(()=>DeckDemo.cargo.bin('main').findIndex(a=>a?.id==='rum'));
    const total=await value(()=>DeckDemo.life.stock.rum);
-   await p.locator('[data-at="'+from+'"]').dragTo(p.locator('#market-shelf'));
-   assert.ok(await p.locator('[data-trade=sell]').isVisible());
+   await p.locator('[data-at="'+from+'"]').dragTo(p.locator('#trade-counter'));
    assert.equal(await value(()=>DeckDemo.life.stock.rum),total);
-   await click('[data-trade=sell]');
-   check(await value(()=>DeckDemo.life.stock.rum)===0,'drag ship cargo to the counter and confirm the sale');
+   assert.equal(await p.locator('#trade-counter [data-sale]').count(),2);
   }
+  await click('#cart-confirm');
+  if(!touch)check(await value(()=>DeckDemo.life.stock.rum)===0,'drag ship cargo to the same buyer and confirm the sale');
+  assert.equal(await value(()=>DeckDemo.life.stock.water),0);assert.ok(countWater>0);
+  await visit('wanderer',false);await checkCounter();
+  await click('[data-good=water] >> nth=0');await click('#trade-auto');await click('#cart-confirm');
+  check(await value(()=>DeckDemo.life.stock.water)===64,'open a crate, sell an entire water item then replenish with one full item');
+  await visit('noble',false);
   const funds=await value(()=>{
    const d=DeckDemo,c=d.cargo,s=d.life.stock;
    if(!c.exchange({food:5-s.food,water:11-s.water,ammo:-20},'试航补给'))throw Error(c.reason);
    d.portView.render(true);return d.ports.state.gold;
   });
   assert.match(await p.locator('#store-range').innerText(),/粮水不足/);
-  assert.equal(await p.locator('[data-good=food]').getAttribute('data-level'),'low');
-  await click('[data-good=water]');await click('#trade-auto');
+  assert.equal(await p.locator('[data-good=food]').first().getAttribute('data-level'),'low');
+  await click('[data-good=water] >> nth=0');await click('#trade-auto');
   assert.match(await p.locator('#trade-balance').innerText(),/粮水不足/);await click('#cart-clear');
   await click('#store-range');await fits('#provision-bill','#provision-bill table');
   assert.match(await p.locator('[data-supply=essentials]').innerText(),/166/);
@@ -300,7 +316,7 @@ async function play(browser,touch=false){
   if(touch){
    for(const [width,height] of [[320,568],[844,390],[568,320],[390,844]]){
     await view(width,height);await fits('#port-panel','#market-browse','#market-shelf','#market-item','#trade-grid');
-    await checkCounter();await fits('.counter-rail','#store-range');
+    await checkCounter();await fits('.store-mast','#store-range');
     await click('#store-range');await fits('#provision-bill','#provision-bill table');await click('#bill-close');
     await click('#store-hold');await fits('#life-panel','#hold-grid','#hold-open','#cargo-detail','#cargo-endurance');
     await click('#hold-craft');await fits('#craft-view','#craft-list');await shot('fit-'+width);
@@ -308,6 +324,9 @@ async function play(browser,touch=false){
    }
    // Isolated squares cannot hold a 4×2 flag even though the
    // total number of empty cells exceeds its area. Confirm no payment.
+   // Replenish the finite guest list on the next fair, then test storage.
+   await value(()=>{DeckDemo.life.day+=3;DeckDemo.ports.refreshMarkets();DeckDemo.portView.render(true);});
+   await visit('underworld',false);
    const exact=await value(()=>{
     const d=DeckDemo,c=d.cargo;
     if(!c.exchange({ring:c.room('ring')},'铺满主仓'))throw Error(c.reason);
@@ -319,15 +338,15 @@ async function play(browser,touch=false){
     return {gold:d.ports.state.gold,used:DeckCargo.used(c.bin('main'))};
    });
    assert.ok(exact.used<390&&exact.used>=300);
-   await click('[data-good=flag]');
-   assert.equal(await p.locator('[data-good=flag]').getAttribute('data-fit'),'false');
-   assert.match(await p.locator('[data-good=flag]').innerText(),/放不下/);
+   await click('[data-good=flag] >> nth=0');
+   assert.equal(await p.locator('[data-good=flag]').first().getAttribute('data-fit'),'false');
+   assert.match(await p.locator('[data-good=flag]').first().getAttribute('title'),/放不下/);
    assert.match(await p.locator('#trade-packing').innerText(),/连续仓格/);
-   assert.ok(await p.locator('[data-trade=buy]').isDisabled());await shot('fragmented');
+   assert.ok(await p.locator('#cart-confirm').isDisabled());await shot('fragmented');
    assert.equal(await value(()=>DeckDemo.ports.state.gold),exact.gold);
    await click('#store-hold');await click('[data-do=compact]');await click('#hold-market');
-   await p.locator('[data-good=flag][data-fit=true]').waitFor({state:'visible'});
-   await click('#trade-auto');check(await p.locator('[data-trade=buy]').isEnabled(),'fragmented free space blocks checkout until cargo is compacted');
+   await p.locator('[data-good=flag][data-fit=true]').first().waitFor({state:'visible'});
+   await click('#trade-auto');check(await p.locator('#cart-confirm').isEnabled(),'fragmented free space blocks checkout until cargo is compacted');
    await click('#port-service-back');assert.ok(await p.locator('#port-conversation').isVisible());
    await click('#port-choice-leave');return;
   }
@@ -343,6 +362,7 @@ async function play(browser,touch=false){
   const state=await value(()=>({hold:DeckDemo.life.hold,markets:DeckDemo.ports.state.markets,stock:DeckDemo.life.stock}));
   assert.deepEqual(state.hold,saved.data.life.hold);assert.deepEqual(state.stock,saved.data.life.stock);
   assert.deepEqual(state.markets,saved.data.ports.markets);
+  assert.deepEqual(await value(()=>DeckDemo.ports.state.stall),saved.data.ports.stall);
   check(state.hold.jobs.garden.left===4345,'departure restores exact layout, ongoing job, market quantities and zero bait');
   await p.evaluate(()=>{
    const d=DeckDemo;d.life.scale=0;d.routine.meeting.phase='done';d.shore.recall();d.advance(95);
@@ -362,15 +382,19 @@ async function play(browser,touch=false){
    return {id:d.journal.passage.current().id,anchored:d.sailing.anchored,trade:d.ports.canTrade(),check:d.ports.state.customs};
   });
   assert.equal(result.id,island);assert.ok(result.anchored&&result.trade);assert.equal(!!result.check,false);
-  await shot('merchant-boat');await click('#harbor-badge');await checkCounter();await shot('island-shop');
+  await shot('merchant-boat');await click('#harbor-badge');await visit('sailor',false);await checkCounter();await shot('island-shop');
   assert.equal(await p.locator('#market-shelf [data-good=pepper]').count(),0);
   const before=await value(()=>DeckDemo.ports.state.gold);
-  await click('#sell-list');
+  await visit('sailor',true);await click('#sell-list');
   for(let i=0;i<6;i++)await click('[data-ship-good=pepper] >> nth=0');
   assert.equal(await p.locator('#trade-counter [data-sale]').count(),6);
   assert.equal(await value(()=>DeckDemo.ports.state.gold),before);
-  await click('[data-trade=sell]');
-  assert.equal(await value(()=>DeckDemo.ports.state.gold),before+150);
+  const bid=await value(()=>{
+   const d=DeckDemo,g=d.ports.stall.status().active;
+   return 6*DeckStall.bid(g,{id:'pepper',n:1,unit:d.ports.price('pepper',true)}).value;
+  });
+  await click('#cart-confirm');
+  assert.equal(await value(()=>DeckDemo.ports.state.gold),before+bid);
   check(await value(()=>DeckDemo.cargo.count('pepper')===0),'real sailing and settlement at Green Ridge roadstead');
   await click('#port-close');
   await p.evaluate(()=>{DeckDemo.view('0');DeckDemo.advance(3);});

@@ -132,7 +132,8 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function current(){
   if(state.docked)return port();
   if(state.phase!=='sailing'||motion.state.fteActive)return null;
-  return Trade.boats.find(p=>W.dist(p,motion.state)<=p.r)||null;
+  const r=journal.passage,e=r?.active();
+  return Trade.boats.find(p=>(!r||(!e?!p.islet:p===e.from||p===e.to||e.islands?.includes(p)))&&W.dist(p,motion.state)<=p.r)||null;
  }
  function access(){
   if(state.docked)return state.phase==='moored'&&safe()&&service('market');

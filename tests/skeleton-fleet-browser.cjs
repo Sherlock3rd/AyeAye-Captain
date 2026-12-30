@@ -24,6 +24,16 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(await page.locator('#tactical-more #switch-foe').isVisible(),open);
   await noIntel();
  }
+ const checkApproach=async direction=>{
+  const entry=await page.evaluate(()=>{
+   const {sailing:p,journal:{passage:r}}=DeckDemo;
+   const aim=DeckJournal.bearing(p,r.ahead(r.goal()));
+   return {origin:r.current().id,heading:p.heading,aim,off:Math.abs((p.heading-aim+540)%360-180)};
+  });
+  report[direction]=entry;
+  // The first rendered frame can already advance the helm slightly.
+  assert.ok(entry.off<1,JSON.stringify(entry));
+ };
  const read=()=>page.evaluate(()=>{
   const d=DeckDemo,r=d.journal.passage,j=d.ports.expeditions,zone=DeckPassage.zone;
   const raid=r.state.leg?.raid;
@@ -39,7 +49,7 @@ fs.mkdirSync(out,{recursive:true});
   };
  });
  try{
-  await open('shoal');
+  await open('shoal');await checkApproach('outbound');
   const a=report.open=await read();assert.equal(a.count,1);assert.ok(a.signed&&!a.ready);
   const [first,next,last]=a.plans;
   assert.equal(first,0);assert.ok(next>1&&last>next+1&&last+5.04<10);
@@ -185,7 +195,7 @@ fs.mkdirSync(out,{recursive:true});
   console.log('Signed mission, navigation from anchor, escape and opposite-port payout passed.');
 
   await page.setViewportSize({width:390,height:844});
-  await open('shoal',{origin:'island-2',seed:'7'});await to(6.1);
+  await open('shoal',{origin:'island-2',seed:'7'});await checkApproach('inbound');await to(6.1);
   const phone=report.phone=await read();
   assert.equal(phone.from,'island-2');assert.equal(phone.ships.length,3);
   assert.notDeepEqual(phone.plans,firstLine.plans);await snap('phone');

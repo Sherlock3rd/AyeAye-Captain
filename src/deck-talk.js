@@ -1,7 +1,10 @@
-/* Speech follows the live action transition. Keep all simultaneous reports
-   in the log, but allow just one bubble over the scene at any moment. */
+/* Reports, gestures and replies follow simulation time. Once a bubble is
+   actually drawn it owns its reading time, even at accelerated game speed. */
 (function(root){
 'use strict';
+// 260 ms pop, at least three seconds at rest, then 200 ms to close.
+// Scripted beats leave a little room for rounding at frame boundaries.
+const timing=Object.freeze({duration:3.5,gap:1.2,get beat(){return this.duration+this.gap}});
 const labels={patrol:'巡视',chat:'闲聊',manual:'领命',wind:'风向变化',trim:'调帆',storm:'恶劣海况',
   leak:'赶去堵漏',patch:'封堵',sealed:'补好破口',pump:'泵水',fire:'灭火',rescue:'救护',injured:'受伤',retreat:'撤离'};
 Object.assign(labels,root.DeckVoiceLabels);
@@ -16,6 +19,8 @@ function create(library){
   let scripted=false;
   const lines=library.map(catalogue),coast=root.DeckLandfalls?.create();
   const bags=new Map(),log=[],previous=[],pending=new Map(),live=new Map();
+  const reading=new Map();
+  let clock=0,available=0;
   let active=null,now=0,nextIdle=1.8,nextWeather=12,serial=0,turn=0,windChange=0,weather=0,nextWind=0;
   let hazard=0,impacts=0,nextHit=0,nextHazard=0,reporterIndex=0;
   const forecast=['calm','swell','storm','cross','squall','giant'];
@@ -26,6 +31,7 @@ function create(library){
   function stopCheer(){
     chorus=null;
     for(const [id,e] of live)if(e.kind==='victory')live.delete(id);
+    for(const [id,e] of reading)if(e.kind==='victory')reading.delete(id);
   }
   function celebrate(crew){
     stopCheer();
@@ -60,8 +66,28 @@ function create(library){
   const daily=new Set([...Object.keys(root.DeckRoutine?.labels||{}),'deck','flag','clothes','angling']);
   const priority=e=>urgency(e.kind)+(e.command?20:rank[e.kind]??(e.kind.startsWith('coast-')?0:daily.has(e.kind)?2:6));
   function present(entry){
-    const old=live.get(entry.id);
-    if(!old||old.until<=now||priority(entry)>=priority(old))live.set(entry.id,{...entry,start:now,until:now+Math.min(7,Math.max(3,entry.text.length*.18))});
+    const current=reading.get(entry.id),old=live.get(entry.id);
+    if(current?.text===entry.text&&current.kind===entry.kind){
+      if(old?.kind===entry.kind)live.delete(entry.id);
+      return;
+    }
+    const duration=entry.kind==='passage'?timing.duration:Math.min(7,Math.max(timing.duration,entry.text.length*.18+.5));
+    // Keep just the most relevant waiting offer per speaker. A burst of
+    // reports must not turn into a long backlog of obsolete instructions.
+    if(!old||priority(entry)>=priority(old))live.set(entry.id,{...entry,start:clock,duration,
+      until:Math.max(clock+duration,available+.4)});
+  }
+  function shown(ids){
+    if(reading.size||clock<available)return;
+    for(const id of ids){
+      const e=live.get(id);if(!e)continue;
+      live.delete(id);
+      reading.set(id,{...e,start:clock,until:clock+e.duration});
+      available=Math.max(available,clock+e.duration+timing.gap);
+    }
+    // The other proposals from this frame lost the depth/priority test.
+    // Never bring them back as delayed replies to a different conversation.
+    if(reading.size)live.clear();
   }
   function choose(id,kind,lines=options(id,kind)){
     const key=id+'/'+kind;
@@ -98,9 +124,15 @@ function create(library){
     }else if(!pending.has(id)||priority(pending.get(id))<=priority(entry))pending.set(id,entry);
   }
   function speak(id,kind,text=null,target=null){say(id,kind,id===6&&!daily.has(kind),text,target)}
-  function update(dt,crew,tasks,modules,sea,wind,damage,flood,watchQuiet=true){
+  function update(dt,crew,tasks,modules,sea,wind,damage,flood,watchQuiet=true,readingDt=dt){
     if(!(dt>0))return;
-    now+=dt;
+    now+=dt;clock+=readingDt;
+    for(const [id,e] of reading){
+      if(clock>=e.until||!aboard(crew[id])){
+        reading.delete(id);
+        if(!reading.size)available=clock+timing.gap;
+      }
+    }
     cheerLines(crew);
     const idle=[];
     for(let i=0;i<tasks.length;i++){
@@ -155,8 +187,8 @@ function create(library){
     }
     weather=sea.sea;
     const stale=e=>daily.has(e.kind)&&tasks[e.id]?.kind!==(e.kind==='angling'?'fishing':e.kind);
-    for(const [id,e] of live)if(now>=e.until||stale(e)||!crew[id]||crew[id].dead||crew[id].ashore||
-      (now-e.start>1.2&&(['patch','fire','trim','pump','rescue'].includes(e.kind)&&!tasks[id]?.working||e.kind==='leak'&&tasks[id]?.working)))live.delete(id);
+    for(const [id,e] of live)if(clock>=e.until||stale(e)||!aboard(crew[id])||
+      (now-e.time>1.2&&(['patch','fire','trim','pump','rescue'].includes(e.kind)&&!tasks[id]?.working||e.kind==='leak'&&tasks[id]?.working)))live.delete(id);
     if(active&&stale(active))active=null;
     for(const [id,e] of pending)if(stale(e))pending.delete(id);
     if(active&&(now>=active.until||now-active.start>1.2&&
@@ -216,18 +248,22 @@ function create(library){
       nextIdle=Math.max(nextIdle,now+6);
     }
   }
-  function cancel(){chorus=null;active=null;live.clear();pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
+  function clearBubbles(wait=0){live.clear();reading.clear();available=clock+wait}
+  function cancel(){chorus=null;active=null;clearBubbles();pending.clear();replies.length=0;previous.length=0;nextIdle=now+4;hazard=impacts=nextHit=nextHazard=0}
   // Queue an answer from `id` to `to` once the current line has finished.
   function respond(id,to,text=null,kind='reply',delay=1,ttl=6){if(scripted&&!text)return;if(library[id]&&id!==to)replies.push({at:now+delay,id,to,text,kind,ttl})}
-  return {setScripted(value){scripted=value;cancel()},update,cancel,speak,respond,celebrate,stopCheer,cheerAge,log,
+  return {setScripted(value){scripted=value;cancel()},update,cancel,speak,respond,celebrate,stopCheer,cheerAge,log,shown,clearBubbles,
+    get busy(){return reading.size>0||clock<available},
     get active(){return active},
     get visible(){
+      if(reading.size)return [...reading.values()].map(e=>({...e,age:clock-e.start,remaining:e.until-clock}));
+      if(clock<available)return [];
       const lines=[...live.values()];
-      const shown=chorus?lines.filter(e=>e.kind==='victory'||e.command||urgency(e.kind)):lines;
-      return shown.sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial);
+      const offers=chorus?lines.filter(e=>e.kind==='victory'||e.command||urgency(e.kind)):lines;
+      return offers.sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial);
     }};
 }
 function urgency(kind){return ['critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
-const api={create,labels,urgency,catalogue};
+const api={create,labels,urgency,catalogue,timing};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTalk=api;
 })(typeof window==='undefined'?globalThis:window);

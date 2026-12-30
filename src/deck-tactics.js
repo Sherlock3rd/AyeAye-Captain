@@ -217,7 +217,9 @@ function guidance(d,s,w,h,propulsion,mark){
   const range={engage:42,board:12,hold:d.hold}[goal];
   const alongside=local(f,s);
   const closing=goal==='board';
-  if(closing&&abs(alongside.z)>metre*11)d.flank=alongside.z>0?-1:1;
+  // Turning off a bank can put us on the other beam. Do not steer
+  // through the brig to recover the old station when the bank clears.
+  if((closing||f.avoidingEdge)&&abs(alongside.z)>metre*11)d.flank=alongside.z>0?-1:1;
   const rendezvous=offset(f,0,-d.flank*metre*range);
   const dn=rendezvous.north-s.north,de=rendezvous.east-s.east;
   const turn=closing?.022:.014;
@@ -436,7 +438,10 @@ function advanceFoe(dt,d,s,w,channel){
   const course=attack?heading:sailCourse(w.world,heading,f.heading);
   f.course=channel?channel.foe(f,course,w):course;
   f.intent=order.intent;
-  if(f.course!==course){
+  if(f.avoidingEdge&&!channel?.state?.enemyAvoiding){
+    f.intent=order.node='避开水域边缘';
+    order.reason='前方水域不足，提前转回开阔水面';
+  }else if(f.course!==course){
     order.node='绕礁';order.reason='航路前方有礁石';
   }else if(f.avoidingShip){
     f.intent=order.node=traffic.canvas<1?'减帆避让':heading===f.heading?'保持航向避让':
@@ -444,9 +449,10 @@ function advanceFoe(dt,d,s,w,channel){
     order.reason=traffic.reason||'两船航线即将交叉';
   }
   f.maneuver={node:order.node,reason:order.reason};
-  // Like the player helm, a raised sail can pay the bow off in irons.
-  // This gives turning moment only. Forward motion still needs wind.
-  const way=min(1,max(f.speed/4,(attack?.83:.42*canvas)*f.rig/100));
+  // Only a ship paying off at the bank needs the extra low-speed
+  // steerage. It still needs canvas, a working rudder and wind to move.
+  const lee=f.avoidingEdge?max(f.speed/3,.8*f.rig/100*(1-f.flood.total)):0;
+  const way=min(1,max(f.speed/4,(attack?.83:.42*canvas)*f.rig/100,lee));
   const response=(attack?12:4.2)*way*(f.rudder??100)/100;
   const rate=clamp(delta(f.course,f.heading)*.81-f.rate*.48,-response,response);
   f.rate+=(rate-f.rate)*(1-exp(-dt/.86));
@@ -455,6 +461,7 @@ function advanceFoe(dt,d,s,w,channel){
     (f.rig/100)*(1-f.flood.total);
   f.speed+=(target-f.speed)*(1-exp(-dt/2.1));
   Object.assign(f,offset(f,knot*f.speed*dt,0));
+  channel?.boundary?.constrain(f,dt,true);
 }
 // Closest points on two finite keel segments. The hulls stay separated
 // even across the bow, where a centre-to-centre circle gives a false hit.

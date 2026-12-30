@@ -63,14 +63,15 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   ship.squad.launched++;
   return true;
  }
- function breach(count,leg,zone){
+ function breach(count,leg,zone,haunt){
   const s=motion.state,nearby=ships.filter(q=>q.status==='patrol'&&q.behavior!=='waiting');
   const entries=Skeleton.formation(s,count,random,(p,end)=>
    clearLeg(s,p)&&clearLeg(p,end)&&nearby.every(q=>World.dist(p,q)>700&&World.dist(end,q)>700));
   if(!entries)return false;
-  const squad={site:zone?.id,count,launched:0,sunk:0,started:state.time,heading:s.heading,entries};
+  const squad={site:zone?.id??haunt?.id,count,launched:0,sunk:0,started:state.time,heading:s.heading,entries};
   const group=zone?ships.filter(q=>q.status==='patrol'&&q.site===zone.id&&q.passage===leg.serial):
-   entries.map(p=>sentry(p,s,{name:Skeleton.name,kind:'skeleton',danger:leg?.danger||1}));
+   entries.map(p=>sentry(p,s,{name:Skeleton.name,kind:'skeleton',danger:leg?.danger||1,
+    ...(haunt?{site:haunt.id,passage:leg.serial}:{})}));
   if(group.length!==count||group.some(q=>!q))return false;
   group.forEach((ship,i)=>Object.assign(ship,entries[i],{squad,ordinal:i+1}));
   if(!surface(group[0])){
@@ -82,7 +83,7 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
  }
  // Only time actually spent sailing advances the watch. Its remaining
  // duration and a deferred two-ship roll live in the departure checkpoint.
- function watch(dt,leg,zone){
+ function watch(dt,leg,zone,haunt){
   const s=motion.state;
   if(!(dt>0)||s.anchored||s.docked||s.vortex||s.fteActive||s.shipId==='cutter2'||
      World.inHarbor(s)||duel.all.some(d=>d.state.active))return;
@@ -91,6 +92,15 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
    return;
   }
   if(!(s.speed>.3)||state.reserveHunt||state.reserveFishing)return;
+  if(haunt){
+   // These are optional open-water encounters, independent of the fixed
+   // three-ship commission. Only spend a crossing's mark after surfacing.
+   if(!leg?.locked||leg.seen.includes(haunt.id)||World.dist(s,haunt)>haunt.r||
+      ships.filter(q=>q.status!=='resolved').length>=3||!breach(1,leg,null,haunt))return;
+   leg.seen.push(haunt.id);
+   state.skeletonWait=Math.max(state.skeletonWait||0,Skeleton.interval(random));
+   return haunt;
+  }
   state.skeletonWait??=Skeleton.interval(random);
   state.skeletonWait=Math.max(0,state.skeletonWait-dt);
   if(state.skeletonWait>0)return;
@@ -163,11 +173,15 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
    }
    const {desired,rate,cruise,pursue}=course(ship,s,dt);
    const lane=Traffic.avoidTraffic(ship,desired,[s,...ships.filter(q=>q!==ship&&q.status!=='resolved')],pursue);
+   const away=api.boundary?.steer(ship,lane.course,s.wind,pursue&&s.wind?'enemy':'patrol');
+   ship.avoidingEdge=away!=null;
+   if(ship.avoidingEdge){lane.course=away;ship.intent='避开水域边缘';}
    const turn=((lane.course-ship.heading+540)%360)-180;
    ship.heading=Traffic.norm(ship.heading+Traffic.clamp(turn,-dt*rate,dt*rate));
    const speed=pursue&&s.wind?Math.min(cruise,Traffic.sailSpeed(s,s.wind,ship.heading)):cruise;
    ship.speed+=(speed*lane.canvas-ship.speed)*(1-Math.exp(-dt/2));
    const nextPosition=Traffic.offset(ship,ship.speed*Traffic.knot*dt,0);
+   if(api.boundary)api.boundary.constrain(Object.assign(nextPosition,{speed:ship.speed,heading:ship.heading}),dt,true);
    if(clearLeg(ship,nextPosition))Object.assign(ship,nextPosition);else {ship.speed=0;ship.intent='避让等待';}
    ship.pursuit=pursue?(ship.pursuit||0)+dt:0;
    const distance=Math.hypot(ship.north-s.north,ship.east-s.east);
@@ -178,7 +192,8 @@ function create({motion,duel,onEvent=()=>{},onSight=()=>{},onCollision=()=>{},ra
   }
   while(ships.length>12&&ships[0].status==='resolved')ships.shift();
  }
- return {state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn,guard,ambush,reserve,watch};
+ const api={state,update,regions:root.DeckWorld?.regions||regions,regionAt,spawn,guard,ambush,reserve,watch};
+ return api;
 }
 function view(scene,model,motion){
  const T=root.THREE,boats=new Map();

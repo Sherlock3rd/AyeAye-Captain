@@ -6,11 +6,15 @@
  function path(g,a,b,width=30,color='#c9ad77'){const dx=b.x-a.x,dz=b.z-a.z,m=box(g,(a.x+b.x)/2,3,(a.z+b.z)/2,width,2,Math.hypot(dx,dz),color);m.rotation.y=Math.atan2(dx,dz);}
  function terrain(g,island){
   const port=island.port,seed=DeckWorld.landSeed(island),kind=DeckWorld.terrain(island);
-  const warm=['lagoon','grove','cay','crescent'].includes(kind)&&island.feature!=='firs',segments=port?128:76,n=port?34:20;
+  const warm=['lagoon','grove','cay','crescent'].includes(kind)&&!['firs','cedar'].includes(island.feature),segments=port?128:76,n=port?34:20;
   const rings=[...Array.from({length:n},(_,i)=>i/n),1,1.04,1.11],pos=[],col=[],indices=[];
   const sand=new T.Color(warm?'#ffe1a4':'#e9c69b'),grass=new T.Color(warm?'#84aa48':'#508059');
   const pine=new T.Color(warm?'#337246':'#31594b'),stone=new T.Color(warm?'#bf9369':'#74787e');
-  if(island.feature==='red-rock')stone.set('#bf6135');
+  if(island.feature==='red-rock'||island.feature==='ember')stone.set('#bf6135');
+  if(island.feature==='whale')stone.set('#e2dfcb');
+  if(island.feature==='amethyst')stone.set('#846596');
+  if(island.feature==='coral')sand.set('#ffbd9e');
+  if(island.feature==='vine'){grass.set('#66a24c');pine.set('#207647');}
   if(island.feature==='green')grass.set('#6eaa42');
   for(let j=0;j<rings.length;j++)for(let i=0;i<=segments;i++){
    const a=i/segments*Math.PI*2,k=rings[j],r=island.r*DeckWorld.coast(island,a);
@@ -33,27 +37,11 @@
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(indices);geo.computeVertexNormals();
   const land=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));land.name='continuous-shoreline';land.userData.collider={type:'terrain',island};g.add(land);
  }
- // A low, moving shaft of light over the entrance, visible only after dusk.
  function beacon(parent,x,y,z,length,offset){
-  const pivot=new T.Group();parent.add(pivot);pivot.name='Harbour light';pivot.position.set(x,y,z);
-  const geo=new T.CylinderGeometry(5,length*.081,length,28,1,true);
-  geo.translate(0,-length/2,0);geo.rotateX(-Math.PI*.5+.123);
-  const material=new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,
-   uniforms:{brightness:{value:0}},side:T.DoubleSide,
-   vertexShader:`varying float intensity;
-    void main(){
-     vec3 eyeNormal=normalize(normalMatrix*normal);
-     intensity=pow(uv.y,1.65)*smoothstep(.02,.97,abs(eyeNormal.z));
-     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }`,
-   fragmentShader:`uniform float brightness; varying float intensity;
-    void main(){gl_FragColor=vec4(1.,.84,.55,brightness*intensity*.19);}`
-  });
-  const beam=new T.Mesh(geo,material);
-  pivot.add(beam);beacons.push({pivot,material,offset});
+  beacons.push(DeckIslandsView.beacon(parent,x,y,z,length,offset));
  }
  // Reuse a single falloff map for every quayside lamp and halo.
- const pixels=new Uint8Array(64*64*4);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,r=Math.hypot(x-31.5,y-31.5)/32;pixels[i]=255;pixels[i+1]=191;pixels[i+2]=100;pixels[i+3]=Math.round(Math.max(0,1-r)**2*211);}const texture=new T.DataTexture(pixels,64,64,T.RGBAFormat);texture.needsUpdate=true;texture.magFilter=T.LinearFilter;
+ const texture=DeckIslandsView.lightFalloff();
  function lantern(g,x,y,z,r=65,light=false){
   const material=new T.MeshLambertMaterial({color:'#ffe1a0',emissive:'#ffb74e',emissiveIntensity:0});
   const bulb=new T.Mesh(new T.BoxGeometry(7,10,7),material);bulb.position.set(x,y,z);g.add(bulb);
@@ -87,7 +75,7 @@
   if(id==='board'){table(0,-2,44,16);box(inside,-7,16,-8,15,1,12,'#f0dba5');box(inside,13,18,-9,7,5,8,'#476e76');stool(-22,13);shelf(-25,-25);box(inside,26,20,-29,18,28,2,'#a7845d');for(let k=0;k<3;k++)box(inside,21+k*5,22,-27,4,8,1,'#efdaa5');}
   if(id==='market'){table(0,-4,52,18);for(let k=-2;k<=2;k++){box(inside,k*10,18,-4,9,5,12,'#bf985f');mesh(inside,new T.SphereGeometry(3,6,4),k%2?'#c96845':'#bfc969',k*10,22,-4);}shelf(-24,-25);shelf(20,-25);for(const x of [-24,24])box(inside,x,8,20,18,16,15,'#a37d4d');}
   if(id==='yard'){table(10,-3,63,20);box(inside,8,17,-7,36,3,6,'#d3b27e');box(inside,-12,19,-7,5,5,12,'#4e5e5c');shelf(-32,-26);for(let k=0;k<4;k++)box(inside,-44,6,-18+k*12,9,10,10,'#ab8658');box(inside,38,15,20,13,30,12,'#50616a');}
-  if(id==='story'){roof.clear();mesh(roof,new T.CylinderGeometry(19,28,69,10),'#e2d9b5',0,79,0);mesh(roof,new T.CylinderGeometry(21,21,21,8),'#ffe6a1',0,121,0);mesh(roof,new T.ConeGeometry(33,22,8),p.roof,0,143,0);table(0,-5,26,16);box(inside,0,16,-5,20,1,12,'#ead5a2');lantern(roof,0,123,0,90,true);if(p.id==='a')beacon(roof,0,123,0,1230,0);lantern(inside,-16,26,-20,35,false);}
+  if(id==='story'){roof.clear();mesh(roof,new T.CylinderGeometry(19,28,69,10),'#e2d9b5',0,79,0);mesh(roof,new T.CylinderGeometry(21,21,21,8),'#ffe6a1',0,121,0);mesh(roof,new T.ConeGeometry(33,22,8),p.roof,0,143,0);table(0,-5,26,16);box(inside,0,16,-5,20,1,12,'#ead5a2');lantern(roof,0,123,0,90,true);beacon(roof,0,123,0,1230,p.id==='a'?0:-.32);lantern(inside,-16,26,-20,35,false);}
   DeckScenery.facade(entry,tile);
   entry.canopy=new T.Group();g.add(entry.canopy);
   const width=w+14;
@@ -144,13 +132,7 @@
  function draw(mode,occupied=[]){
   const s=motion.state,night=Math.max(0,Math.min(1,(.62-(s.daylight??1))/.48)),a=s.heading*Math.PI/180;
   DeckScenery.night(night);
-  for(const {pivot,material,offset}of beacons){
-   pivot.visible=night>.012;
-   if(pivot.visible){
-    pivot.rotation.y=offset+Math.sin(s.time*.36+offset)*.99;
-    material.uniforms.brightness.value=night;
-   }
-  }
+  for(const light of beacons)light.draw(s);
   for(const l of lamps){
    l.bulb.material.emissiveIntensity=night*1.9;l.pool.visible=l.halo.visible=night>0;
    l.pool.material.opacity=night*.79;l.halo.material.opacity=night;
@@ -179,4 +161,53 @@
   }
  }
  return {draw,entries,buildings,lamps,beacons,reveal,resetRoofs};
+};
+
+// The same moving lens lights harbour entrances and offshore gates. Project
+// a soft cone into the scene so the hull, land and water can occlude it.
+window.DeckIslandsView.lightFalloff=function(){
+ const T=THREE;
+ if(DeckIslandsView.texture)return DeckIslandsView.texture;
+ const pixels=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const i=(y*64+x)*4,r=Math.hypot(x-31.5,y-31.5)/32;
+  pixels[i]=255;pixels[i+1]=191;pixels[i+2]=100;pixels[i+3]=Math.round(Math.max(0,1-r)**2*211);
+ }
+ const texture=new T.DataTexture(pixels,64,64,T.RGBAFormat);texture.needsUpdate=true;texture.magFilter=T.LinearFilter;
+ return DeckIslandsView.texture=texture;
+};
+window.DeckIslandsView.beacon=function(parent,x,y,z,length,offset,side=0){
+ const T=THREE,pivot=new T.Group();
+ parent.add(pivot);pivot.name=side?'Channel light':'Harbour light';pivot.position.set(x,y,z);
+ const geo=new T.CylinderGeometry(7,.086*length,length,32,1,true);
+ geo.translate(0,-length/2,0);geo.rotateX(-Math.PI*.5+Math.asin((side?134:172)/length));
+ const material=new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+  uniforms:{brightness:{value:0}},
+  vertexShader:`varying vec2 beam;
+   void main(){
+    beam=vec2(uv.y,(normalMatrix*normal).z);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`uniform float brightness; varying vec2 beam;
+   void main(){
+    float soft=smoothstep(.02,.79,beam.y);
+    float density=soft*(.74+.26*soft)*pow(clamp(beam.x,0.,1.),1.12);
+    gl_FragColor=vec4(1.,.84,.48,brightness*density);
+   }`
+ });
+ const beam=new T.Mesh(geo,material);beam.raycast=()=>{};pivot.add(beam);
+ // Offshore lenses have no building lantern or pooled lighting.
+ let halo;
+ if(side){
+  const map=DeckIslandsView.lightFalloff();
+  halo=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  halo.scale.setScalar(148);halo.raycast=()=>{};pivot.add(halo);
+ }
+ function draw(s){
+  const night=Math.min(1,Math.max(0,1-(s.daylight??1)));
+  pivot.rotation.y=offset+Math.sin(s.time*(side ? .57 : .36)+offset)*(side ? 1.31 : .99);
+  material.uniforms.brightness.value=(side ? .46 : .24)+.29*night;
+  if(halo)halo.material.opacity=.45+.55*night;
+ }
+ return {pivot,material,draw};
 };

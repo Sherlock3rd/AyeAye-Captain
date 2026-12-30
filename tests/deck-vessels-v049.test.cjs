@@ -72,7 +72,7 @@ test('small sail telltales stay short in a breeze, lengthen in a gale and vanish
  s.gear.main.hp=1;assert.ok(draw().streaks>0);assert.equal(draw({sail:0}).streaks,0);
 });
 test('both ports and the six offshore terrain types have closed coastlines inside the navigable envelope',()=>{
- assert.equal(W.islands.length,20);
+ assert.equal(W.islands.length,37);
  assert.equal(new Set(W.islands.filter(i=>!i.port).map(W.terrain)).size,6);
  for(const island of W.islands){
   for(let j=0;j<128;j++){
@@ -129,7 +129,8 @@ test('only occupied berths display ramps and each meets its own deck before and 
 test('every outlying island has a distinct profile and animated landmarks advance with game time',()=>{
  const {motion,scene,env,s}=fixture();const view=env.DeckIslandsView(scene,motion);
  const outlying=view.entries.filter(e=>!e.island.port);
- assert.equal(new Set(outlying.map(e=>e.island.feature)).size,18);
+ assert.equal(outlying.length,35);
+ assert.equal(new Set(outlying.map(e=>e.island.feature)).size,outlying.length);
  s.fteOcean=false;const visit=q=>{s.north=q.north;s.east=q.east;view.draw('ship')};visit(W.ports[1]);
  const fall=scene.getObjectByName('Iron Bay · cascades'),gulls=scene.getObjectByName('Circling gulls');
  const mark=gulls.instanceMatrix.version;
@@ -142,18 +143,19 @@ test('every outlying island has a distinct profile and animated landmarks advanc
   if(obj.isInstancedMesh)assert.ok(obj.instanceMatrix.array.every(Number.isFinite),entry.island.name+' '+obj.name);
  });
 });
-test('night beacons sweep with simulation time, switch off at dawn and do not duplicate on a return visit',()=>{
+test('both harbour towers and the signal pier sweep in daylight, brighten after dusk and reuse their lenses',()=>{
  const {motion,scene,env,s}=fixture();const view=env.DeckIslandsView(scene,motion);
- assert.equal(view.beacons.length,2);
- view.draw('ship');assert.ok(view.beacons.every(b=>!b.pivot.visible));
+ assert.equal(view.beacons.length,3);
+ view.draw('ship');assert.ok(view.beacons.every(b=>b.pivot.visible&&b.material.uniforms.brightness.value>0));
+ const daylight=view.beacons.map(b=>b.material.uniforms.brightness.value);
  s.daylight=.08;view.draw('ship');const y=view.beacons[0].pivot.rotation.y;
- assert.ok(view.beacons.every(b=>b.pivot.visible&&b.material.uniforms.brightness.value>0));
+ assert.ok(view.beacons.every((b,i)=>b.pivot.visible&&b.material.uniforms.brightness.value>daylight[i]));
  s.time+=2;view.draw('ship');assert.notEqual(view.beacons[0].pivot.rotation.y,y);
- s.daylight=.9;view.draw('ship');assert.ok(view.beacons.every(b=>!b.pivot.visible));
- assert.equal(view.buildings.length,10);assert.equal(view.beacons.length,2);
+ s.daylight=1;view.draw('ship');assert.deepEqual(view.beacons.map(b=>b.material.uniforms.brightness.value),daylight);
+ assert.equal(view.buildings.length,10);assert.equal(view.beacons.length,3);
 });
 
-test('All 18 outer islands clear every connected lane and the outer reef chains',()=>{
+test('All 38 outer islands clear every connected lane and the outer reef chains',()=>{
  const w=require('../src/deck-world.js'),a=require('../src/deck-passage.js');
  const chartHeight=a.extent.top-a.extent.bottom;
  for(const q of w.islands.filter(i=>!i.port)){

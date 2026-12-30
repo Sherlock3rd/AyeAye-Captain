@@ -22,7 +22,10 @@ fs.mkdirSync(out,{recursive:true});
   const arrival=await page.evaluate(id=>{
    const d=DeckDemo,j=d.journal,r=j.passage,p=DeckPassage.siteById(id)||DeckPassage.byId(id);
    if(j.state.target?.id!==id||DeckWorld.dist(j.state.target,p)>.001)return {wrong:j.state.target};
-   r.state.leg.spawned=r.active().enemies;
+   // This test collects a wreck and reloads the island receipt. The
+   // roaming skeleton timer is independent of the scheduled patrols.
+   d.voyage.skeletonWait=3600;
+   Object.assign(r.state.leg,{spawned:r.active().enemies,giant:false,kraken:false});
    for(let i=0;i<60&&j.state.target;i++)d.advance(5);
    d.advance(12);
    return {id:r.siteHere()?.id||r.current().id,contacts:d.navigation.contacts};

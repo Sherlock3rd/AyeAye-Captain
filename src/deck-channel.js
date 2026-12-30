@@ -10,7 +10,7 @@ const cell=2870;
 function create(onSpeak=()=>{}){
   let extra=null,next=0;
   const cache=new Map();
-  const state={reefs:[],avoiding:false,distance:null,hazard:null,side:0,contact:false,
+  const state={reefs:[],avoiding:false,avoidingEdge:false,distance:null,hazard:null,side:0,contact:false,
     passed:0,contacts:0,nearest:Infinity,enemyAvoiding:false,reason:''};
   const fixed=[
     {north:1920,east:26,r:52,id:'shelf'},
@@ -32,7 +32,7 @@ function create(onSpeak=()=>{}){
     cache.set(key,list);return list;
   }
   function reefs(p){
-    const world=root.DeckWorld;const list=world?world.obstacles():[...fixed,...field(p)];
+    const world=root.DeckWorld;const list=world?world.obstacles(p):[...fixed,...field(p)];
     if(extra)list.push(extra);
     return list;
   }
@@ -40,7 +40,7 @@ function create(onSpeak=()=>{}){
   function clear(a){a.rock=null;a.course=null;a.side=0;a.contact=false;a.sweep=false;a.previous=null}
   function reset(){
     clear(own);extra=null;
-    Object.assign(state,{avoiding:false,contact:false,side:0,enemyAvoiding:false,hazard:null,
+    Object.assign(state,{avoiding:false,avoidingEdge:false,contact:false,side:0,enemyAvoiding:false,hazard:null,
       distance:null,reason:'',nearest:Infinity,passed:0,contacts:0});
   }
   function ahead(s){
@@ -116,39 +116,70 @@ function create(onSpeak=()=>{}){
       state.hazard=a.rock||best;
       state.side=a.rock?a.side:0;
       state.distance=state.hazard?hypot(p.north-state.hazard.north,p.east-state.hazard.east)/T.metre:null;
-      state.reason=state.avoiding?'自动绕礁 · '+(a.side<0?'左转':'右转'):state.hazard?'前方有礁石':'';
+      const lamp=state.hazard?.kind==='lighthouse';
+      state.reason=state.avoiding?(lamp?'绕开灯塔':'自动绕礁')+' · '+(a.side<0?'左转':'右转'):state.hazard?(lamp?'前方有灯塔':'前方有礁石'):'';
     }else state.enemyAvoiding=!!a.rock;
+    // A lee turn around a tower can lead straight into the wind.
+    // Hold the chosen side until the sweep clears, even after the bank
+    // gives the helm back to the lookout.
+    if(brig&&a.rock&&(p.avoidingEdge||a.sweep)){
+      const wind=(w.source??w.world)+(w.veer||0);
+      if(abs(W.delta(a.course,wind))<45)return norm(wind+55*a.side);
+    }
     return a.rock?a.course:base;
   }
   function guide(s,h,w,desired,locked=false){
     const auto=h.owner===7&&!h.engaged&&!locked&&!s.anchored&&s.targetSail>0;
     const previous=own.rock;
     const base=desired??(own.rock?own.resume:h.course);
-    const heading=steer(s,base,w,own,auto);
-    return auto&&(previous||own.rock||desired!=null)?heading:desired;
+    const turn=auto?api.boundary?.steer(s,base,w,'helm'):null;
+    state.avoidingEdge=turn!=null;
+    const heading=steer(s,turn??base,w,own,auto);
+    return auto&&(previous||own.rock||state.avoidingEdge||desired!=null)?heading:desired;
   }
-  function foe(p,desired,w){return steer(p,desired,w,enemyFor(p),true,true)}
+  function foe(p,desired,w){
+    const turn=api.boundary?.steer(p,desired,w,'enemy');
+    p.avoidingEdge=turn!=null;
+    if(p.avoidingEdge)p.intent='避开水域边缘';
+    return steer(p,turn??desired,w,enemyFor(p),true,true);
+  }
   function separate(p,brig=false){
-    const a=brig?enemyFor(p):own,l=brig?121:181,hull=brig?43:60;
+    const a=brig?enemyFor(p):own;
     let collision=false,impact=null;
     const geometry=root.DeckHarborGeometry,previous=a.previous;
+    const lightHull=geometry?.lightHull?.(p,brig);
     if(geometry&&previous&&hypot(p.north-previous.north,p.east-previous.east)<1000){
       const turn=W.delta(p.heading,previous.heading),steps=Math.max(1,Math.ceil(hypot(p.north-previous.north,p.east-previous.east)/4),Math.ceil(abs(turn)/2));
       let last=previous;
       for(let i=1;i<=steps;i++){
         const q={north:previous.north+(p.north-previous.north)*i/steps,east:previous.east+(p.east-previous.east)*i/steps,heading:previous.heading+turn*i/steps};
-        if(geometry.shipHits(q).length){
-          impact={speed:p.speed,side:1,x:310,rock:geometry.shipHits(q)[0]};Object.assign(p,last,{speed:0});collision=true;
+        const hit=geometry.shipHits(q,0,lightHull)[0];
+        if(hit?.startsWith('light-')){
+          // Clip a long sweep at first contact. On ordinary physics steps
+          // keep the wheel moving and slide around the circular foundation
+          // below, rather than locking the ship in its previous heading.
+          if(steps>8)Object.assign(p,q);
+          break;
+        }
+        if(hit){
+          impact={speed:p.speed,side:1,x:310,rock:hit};Object.assign(p,last,{speed:0});collision=true;
           if(!brig&&!a.contact){state.contacts++;onSpeak(7,'shoal');}break;
         }last=q;
       }
     }
     for(const rock of reefs(p)){
+      const lamp=rock.kind==='lighthouse'&&!!lightHull;
+      const l=lamp?lightHull[0]:brig?121:181,hull=lamp?lightHull[1]:brig?43:60;
       const q=local(p,rock),rx=q.x-clamp(q.x,-l,l),distance=hypot(rx,q.z);
       const r=hull+rock.r;
-      if(distance>=r)continue;
-      const factor=r/max(.01,distance)-1;
-      const step=offset(p,-rx*factor,distance>0?-q.z*factor:-r);
+      if(distance>=r){
+        // The separation sliver must not re-arm damage on a zero-length
+        // simulation step while the bow still rests against the stones.
+        if(lamp&&a.contact&&distance<r+.1)collision=true;
+        continue;
+      }
+      const factor=distance>0?(r+.001)/distance-1:0;
+      const step=distance>0?offset(p,-rx*factor,-q.z*factor):offset(p,0,-r-.001);
       if(!brig){
         const n=step.north-p.north,e=step.east-p.east;
         p.waveX+=n*cos(p.windTurn)+e*sin(p.windTurn);
@@ -167,7 +198,8 @@ function create(onSpeak=()=>{}){
     if(!brig)state.contact=collision;
     return impact;
   }
-  return {state,reset,rebase(){clear(own);state.avoiding=state.contact=false;state.hazard=null;},ahead,guide,foe,separate,reefs};
+  const api={state,reset,rebase(){clear(own);state.avoiding=state.avoidingEdge=state.contact=false;state.hazard=null;},ahead,guide,foe,separate,reefs};
+  return api;
 }
 const api={create,random};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckChannel=api;

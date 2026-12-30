@@ -22,10 +22,8 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  const labelIcons={board:'hudBoard',market:'hudMarket',crew:'hudTavern',yard:'hudYard',story:'hudBeacon'};
  const leaders=document.createElementNS('http://www.w3.org/2000/svg','svg');leaders.setAttribute('class','shore-label-leaders');labels.append(leaders);
  const signs=Object.entries(labelIcons).map(([id,art])=>{const b=document.createElement('button');b.id='shore-go-'+id;b.className='shore-building-label';b.dataset.place=id;b.innerHTML=DeckCargoArt.icon(art)+'<span>'+shore.locations[id].name+'</span>';b.onclick=()=>{clearInput();shore.go(id)};labels.append(b);const line=document.createElementNS('http://www.w3.org/2000/svg','line');leaders.append(line);return {id,b,line};});
- const speechNodes=Array.from({length:2},()=>{
-  const e=document.createElement('div');e.className='shore-speech';
-  e.append(document.createElement('strong'),document.createElement('span'));bubbles.append(e);return e;
- });
+ const recallCaption=$('shore-recall-line');
+ let speechNode=null,speechSerial=null,clearAfter=0;
  const chat=make('dialog','shore-dialogue');chat.setAttribute('aria-labelledby','shore-talk-title');
  const marker=new T.Mesh(new T.RingGeometry(7.5,10,32),new T.MeshBasicMaterial({color:'#ffda74',side:T.DoubleSide,depthTest:false,depthWrite:false}));
  marker.rotation.x=-Math.PI/2;marker.renderOrder=30;
@@ -200,10 +198,18 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   if(!edge)occupied.push({x:x-12,y,w:24,h:Math.max(18,28*pixelsPerUnit)});
  }
  function drawOverlays(){
-  for(const e of speechNodes)e.hidden=true;
   const pointing=shot==='board';
-  if(shot!=='free'&&!pointing||!ports.state.docked||!town()||!shore.state.actors[6])return;
-  const captain=shore.state.actors[6],clock=shore.state.clock;
+  const active=ports.state.docked&&town()&&shore.state.actors[6];
+  const speech=active&&shot==='free'?shore.state.speech:null,now=shore.state.readingTime;
+  if(speechSerial!==speech?.serial){
+   speechNode?.remove();speechNode=null;speechSerial=speech?.serial;clearAfter=0;
+   recallCaption.hidden=!speech?.recall;
+   recallCaption.textContent=speech?.recall?(sim.crew[speech.id]?.name||'船长')+'：'+speech.text:'';
+  }
+  // Reserve the caption's actual height before testing heads near the bar.
+  if(speech?.recall)DeckSpeech.animate(recallCaption,speech.serial,now-speech.start,speech.until-now);
+  if(shot!=='free'&&!pointing||!active)return;
+  const captain=shore.state.actors[6];
   const w=stage.clientWidth,h=stage.clientHeight,project=(x,z,y)=>{const p=point(x,z,y).project(camera);return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1}};
   const recalling=shore.state.recalling;
   captainTag.hidden=recalling||pointing||!!document.querySelector('dialog[open]');
@@ -267,33 +273,36 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   // Follow the same body transform as the deck. Never shift a reply to a
   // different character to make it fit between two clickable signs.
   const remaining=shore.state.actors.filter(a=>sim.crew[a.id].portAway).length;
-  const lines=shore.state.recallSpeech.filter(q=>q.start<=clock&&q.until>clock),line=lines.at(-1);
-  $('shore-recall-line').hidden=!line;$('shore-recall-line').textContent=line?(sim.crew[line.id]?.name||'船长')+'：'+line.text:'';
-  const limit=Math.min(speechNodes.length,Number($('speech-limit')?.value)||speechNodes.length);
-  let shown=0;
-  function reply(a,m,text){
-   if(shown>=limit||!a||!m?.root.visible||!m.parts.body.visible||!text)return;
-   if(a.node.endsWith('Inside')&&!islandsView.buildings.some(b=>b.id===a.node.slice(0,-6)&&b.port===ports.state.docked&&b.open))return;
+  function reply(){
+   const i=shore.state.residents.findIndex(a=>a.id===speech.id);
+   const a=i<0?shore.state.actors[speech.id]:shore.state.residents[i],m=i<0?puppets[speech.id]:locals[i];
+   if(bubbles.hidden||!a||!m?.root.visible||!m.parts.body.visible||document.querySelector('dialog[open],.management-panel:not([hidden])'))return false;
+   if(a.node.endsWith('Inside')&&!islandsView.buildings.some(b=>b.id===a.node.slice(0,-6)&&b.port===ports.state.docked&&b.open))return false;
    const p=m.parts.body.localToWorld(new T.Vector3(0,24,0)).project(camera);
-   if(Math.abs(p.z)>=1||Math.abs(p.x)>=1||Math.abs(p.y)>=1)return;
-   const x=(p.x+1)*w/2,y=(1-p.y)*h/2,e=speechNodes[shown];
-   e.hidden=false;e.style.left=x+'px';e.style.top=(y-7)+'px';
-   e.dataset.speaker=String(a.id);e.classList.toggle('urgent',recalling&&shore.state.urgent);
-   const name=a.name||sim.crew[a.id]?.name||'船员';
-   if(e.firstElementChild.textContent!==name)e.firstElementChild.textContent=name;
-   if(e.lastElementChild.textContent!==text)e.lastElementChild.textContent=text;
-   const r=DeckSpeech.measure(e,x,back),box={x:r.x,y:r.y,w:r.width,h:r.height+7};
-   if(r.left<6||r.right>w-6||r.top<topEdge||y>bottomEdge||occupied.some(b=>overlap(box,b))){e.hidden=true;return;}
-   occupied.push(box);shown++;
+   if(Math.abs(p.z)>=1||Math.abs(p.x)>=1||Math.abs(p.y)>=1)return false;
+   if(!speechNode){
+    const e=speechNode=document.createElement('div');e.className='shore-speech';
+    e.dataset.speaker=String(a.id);e.classList.toggle('urgent',speech.urgent);
+    e.append(document.createElement('strong'),document.createElement('span'));
+    e.firstElementChild.textContent=a.name||sim.crew[a.id]?.name||'船员';
+    e.lastElementChild.textContent=speech.text;bubbles.append(e);
+   }
+   const x=(p.x+1)*w/2,y=(1-p.y)*h/2;
+   if(speechNode.hidden)speechNode.hidden=false;
+   const r=DeckSpeech.place(speechNode,x,y,back),box={x:r.x,y:r.y,w:r.width,h:r.height+7};
+   return r.left>=6&&r.right<=w-6&&r.top>=topEdge&&y<=bottomEdge&&!occupied.some(b=>overlap(box,b));
   }
-  if(!bubbles.hidden&&!document.querySelector('dialog[open],.management-panel:not([hidden])')){
-   if(recalling){
-    for(const q of lines.slice().reverse())if(sim.crew[q.id]?.portAway)reply(shore.state.actors[q.id],puppets[q.id],q.text);
-   }else for(const c of shore.state.conversations.slice().reverse()){
-    if(clock-c.start<3)reply(shore.state.actors[c.a],puppets[c.a],c.lines[0]);
+  if(speech){
+   // Hide at once. Reappear only after a stable stretch clear of moving
+   // signs, even when the user pans while the simulation is paused.
+   const ending=(speech.shown||speech.recall)&&speech.until-now<.5&&(!speechNode||speechNode.hidden);
+   const visible=!ending&&reply(),time=performance.now();
+   if(!visible)clearAfter=time+140;
+   if(speechNode){
+    if(!visible||time<clearAfter)speechNode.hidden=true;
     else{
-     const i=shore.state.residents.findIndex(a=>a.id===c.b);
-     reply(shore.state.residents[i],locals[i],c.lines[1]);
+     shore.shown();
+     DeckSpeech.animate(speechNode,speech.serial,now-speech.start,speech.until-now);
     }
    }
   }

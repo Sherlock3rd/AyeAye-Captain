@@ -381,16 +381,22 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   const line=talk.visible.find(q=>q.kind==='passage');
   caption.hidden=!line||!!document.querySelector('dialog[open],.crew-bubble[data-kind=passage]:not([hidden])');
   if(caption.hidden)return;
+  // Once a sail or a HUD element forces a subtitle, finish this line here.
+  // A moving occluder must not shuttle the same words between two anchors.
+  caption.dataset.serial=String(line.serial);
+  DeckSpeech.animate(caption,line.serial,line.age,line.remaining);
   if(caption.lastChild.textContent!==line.text){
    caption.firstChild.textContent=actorNames[line.id];caption.lastChild.textContent=line.text;
   }
  }
- const say=(id,text)=>{talk.cancel();talk.speak(id,'passage',text);};
+ const say=(id,text)=>{talk.cancel();talk.speak(id,'passage',text);talk.shown([id]);};
+ const {beat}=DeckTalk.timing,windAt=.9;
  const chat=[
   [0,7,copy.chat0],
-  [3,6,copy.chat1],
-  [6.5,7,copy.chat2]
+  [beat,6,copy.chat1],
+  [2*beat,7,copy.chat2]
  ];
+ const chatEnd=chat.length*beat-windAt;
  function handover(){
   if(state.stage!=='handover'||!helm.state.engaged||briefing.open)return false;
   // Leave on the input frame. The joke plays during the walk to the rail.
@@ -431,7 +437,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   // and the cross-swell build during the last exchange before the squall.
   if(['intro','helm','handover','rail','chat'].includes(state.stage)){
    const opening=state.stage==='intro'?Math.min(1,t/5):1,run=state.manual/10;
-   const chop=state.stage==='chat'?Math.min(1,t/10):0;
+   const chop=state.stage==='chat'?Math.min(1,t/chatEnd):0;
    Object.assign(s.environment,{jade:.74*opening*(1-run),silver:.74*run*(1-chop),
     roughness:.12*run+.34*chop*chop,cross:.43*chop,wind:14+4*chop});
   }
@@ -442,15 +448,15 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
    if(state.manual>=10-1e-7){state.manual=10;stage('handover');}
   }else if(state.stage==='rail'&&!c.moving&&!c.path.length){
    state.seating+=dt;
-   if(state.seating>=.75){stage('chat');state.line=0;say(...chat[0].slice(1));}
+   if(state.seating>=.75&&t>=beat){stage('chat');state.line=0;say(...chat[0].slice(1));}
   }else if(state.stage==='chat'){
    if(chat[state.line+1]?.[0]<=t)say(...chat[++state.line].slice(1));
-   if(t>=10){
+   if(t>=chatEnd){
     stage('weather');motion.setSea(5);s.environment={roughness:1,rain:.8,cross:.5,wind:24,source:225};
    }
   }else if(state.stage==='weather'){
-   if(t>=.9&&!state.squall){state.squall=true;say(7,copy.wind);}
-   if(t>=4.5){stage('cruise');enemy.status='patrol';voyage.state.ships.push(enemy);say(7,copy.black);}
+   if(t>=windAt&&!state.squall){state.squall=true;say(7,copy.wind);}
+   if(t>=windAt+beat){stage('cruise');enemy.status='patrol';voyage.state.ships.push(enemy);say(7,copy.black);}
   }else if(state.stage==='cruise'&&t>=7.5)stage('sail');
   else if(state.stage==='sail'&&state.committed&&ready)stage('pull');
   else if(state.stage==='battle'&&state.committed&&ready){

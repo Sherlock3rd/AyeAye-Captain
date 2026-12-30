@@ -51,12 +51,14 @@ window.DeckExpeditionsView=function({ports,journal,clearInput,refreshPort,showCo
   if(settle)note.textContent=count?'可在这里交付 '+count+' 份委托。'+(due.length?'调查带回的物品归船队所有。':''):'';
   else{
    const need=DeckProvisions.required(ports.diners(),live.route.rationBasis),range=ports.endurance();
-   note.textContent=origin.name+' → '+live.to.name+'　·　危险 '+live.route.danger+'/8　·　沿途 '+(live.offers.length-(live.route.zone?1:0))+' 处'+(live.route.zone?'，另有海域探索':'')+'，按航程排列';
+   note.textContent=live.route.sea?
+    live.route.sea.name+' · 自由航行 · '+live.offers.length+' 处调查可任选顺序，到'+live.to.name+'交付':
+    origin.name+' → '+live.to.name+'　·　危险 '+live.route.danger+'/8　·　沿途 '+(live.offers.length-(live.route.zone?1:0))+' 处'+(live.route.zone?'，另有海域探索':'')+'，按航程排列';
    if(ports.diners()){
     const missing=['food','water'].filter(k=>range.free[k]<need[k]).map(k=>(k==='food'?'熟食':'淡水')+' '+(need[k]-range.free[k]));
     const info=node(note,'span',missing.length?'short':'',missing.length?'缺 '+missing.join(' / '):
      (need.long?'长途':'预计')+'用粮 '+need.food+' / 水 '+need.water);
-    info.title='整条航道预计消耗，停靠中途点不会重复配给。'+range.detail;
+    info.title=(live.route.sea?'横渡海域预计消耗，自选水面不会重复配给。':'整条航道预计消耗，停靠中途点不会重复配给。')+range.detail;
    }
   }
   const offers=settle?due:live.offers;

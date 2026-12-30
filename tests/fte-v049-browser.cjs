@@ -49,15 +49,22 @@ await tick(1.25);assert.equal(await stage(),'rail');
 assert.equal(await page.evaluate(()=>DeckDemo.steering.owner),7);await shot('joke');
 await tick(1.2);assert.ok(await page.evaluate(()=>DeckDemo.fte.state.seating>0));
 for(let i=0;i<14&&await stage()==='rail';i++)await tick(.5);assert.equal(await stage(),'chat');
+const dialogue=()=>page.evaluate(()=>document.querySelector('.crew-bubble[data-kind=passage]:not([hidden]),#fte-caption:not([hidden])')?.textContent);
+const chatTime=async seconds=>tick(seconds-await page.evaluate(()=>DeckDemo.fte.state.elapsed));
 for(let i=0;i<3;i++){
- await tick(i?3.2:1);assert.equal(await stage(),'chat');
- const line=await page.evaluate(()=>{const n=document.querySelector('.crew-bubble[data-kind=passage]:not([hidden]),#fte-caption:not([hidden])');return n?.textContent});
+ await chatTime(i*4.7+.6);assert.equal(await stage(),'chat');
+ const line=await dialogue();
  assert.match(line||'',[/晨潮港/,/这条小船/,/也想开那条大的/][i]);await shot('chat-'+i);
+ if(i<2){
+  await chatTime(i*4.7+3.1);assert.equal(await dialogue(),line);
+  await chatTime(i*4.7+4.1);assert.equal(await dialogue(),undefined,'leave the space between lines clear');
+ }
 }
 assert.ok(await page.evaluate(()=>DeckDemo.crewVisuals[6].position[2]>20&&!DeckDemo.voyage.ships.length));
-await tick(3);assert.equal(await stage(),'weather');await tick(1.5);
+for(let i=0;i<12&&await stage()==='chat';i++)await tick(.4);
+assert.equal(await stage(),'weather');await tick(1.5);
 assert.ok(await page.evaluate(()=>DeckDemo.sailing.rain>.25&&!DeckDemo.voyage.ships.length));await shot('weather');
-for(let i=0;i<10&&await stage()==='weather';i++)await tick(.4);assert.equal(await stage(),'cruise');
+for(let i=0;i<12&&await stage()==='weather';i++)await tick(.4);assert.equal(await stage(),'cruise');
 const speeds=[];for(const t of [.1,2,2,2]){await tick(t);speeds.push(await page.evaluate(()=>DeckDemo.fte.state.entry.closing));}
 assert.ok(speeds.every((v,i)=>!i||v<speeds[i-1]));await tick(1.6);
 assert.equal(await stage(),'sail');assert.equal(await page.evaluate(()=>DeckDemo.fte.state.entry.closing),0);

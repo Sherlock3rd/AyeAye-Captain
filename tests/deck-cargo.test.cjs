@@ -229,13 +229,13 @@ test('a full hold blocks purchases, collection and barter without charging or de
  assert.ok(p.trade('rum',64));verify(life);
 });
 
-test('20 limited counters offer the whole collection, with no same-day round-trip profits',()=>{
- assert.equal(Trade.boats.length,18);assert.equal(Trade.places.length,20);
- assert.deepEqual(Trade.places,World.waypoints);
+test('37 limited counters offer the whole collection, with no same-day round-trip profits',()=>{
+ assert.equal(Trade.boats.length,35);assert.equal(Trade.places.length,37);
+ assert.deepEqual(Trade.places,World.anchorages);
  assert.equal(Trade.MAX_KINDS,10);
  const sales=Trade.places.map(p=>Trade.catalogue(p.id));
  assert.deepEqual(new Set(sales.flat()),new Set(Goods.list.map(g=>g.id)));
- assert.equal(new Set(sales.map(s=>[...s].sort().join(','))).size,20);
+ assert.equal(new Set(sales.map(s=>[...s].sort().join(','))).size,Trade.places.length);
  for(const keys of sales){
   assert.ok(keys.length>0&&keys.length<=10);
   assert.equal(new Set(keys).size,keys.length);

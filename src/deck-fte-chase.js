@@ -6,7 +6,14 @@ window.DeckFTEChase=function({scene,camera}){
  const state={active:false,phase:'approach',elapsed:0,shots:[],history:[],range:0,startRange:0,startSpeed:0,peakSpeed:0};
  let serial=0;
  const node=(name,test,act)=>({name,test,act});
- function say(text){state.speech=text;state.speechUntil=state.elapsed+2.5;}
+ function say(text){
+  // Preserve the pursuit decisions and all three shots. Only start a
+  // visible order when the remaining chase can fit the complete line.
+  state.speech=text;
+  const {duration,beat}=DeckTalk.timing;
+  if(state.elapsed<state.speechStart+beat||state.elapsed+duration>10)return;
+  state.call=text;state.speechStart=state.elapsed;state.speechUntil=state.elapsed+duration;
+ }
  const firingTimes=[2.2,5.2,8.2];
  // Lead the cutter's wake, keeping the three authored misses off the hull.
  function prepare(s,e,index,weight){
@@ -42,6 +49,7 @@ window.DeckFTEChase=function({scene,camera}){
  function start(s,e){
   Object.assign(state,{active:true,elapsed:0,startRange:Math.hypot(s.north-e.north,s.east-e.east),startSpeed:s.speed,peakSpeed:s.speed,phase:''});
   serial=0;state.history=[];state.shots=[];e.speed=3.3;
+  state.speechStart=state.speechUntil=-Infinity;state.call='';
   e.crew??=[];
   for(const g of DeckGuns.row(0,1)){
    e.crew[g.gunner]??={id:g.gunner,hp:100,node:'attack',voiceStage:'load',...DeckGuns.enemyStation(g)};
@@ -92,8 +100,15 @@ window.DeckFTEChase=function({scene,camera}){
    fit,dx:reserved*.44,dy:offset+Math.min(17,h*.027)};
  }
  function draw(s,e,atSea){
-  fx.visible=atSea;const show=atSea&&e&&state.active&&state.speechUntil>=state.elapsed;
-  bubble.hidden=!show;if(show){const p=local(e,s);p.y=190;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';if(bubble.lastElementChild.textContent!==state.speech)bubble.lastElementChild.textContent=state.speech;}
+  fx.visible=atSea;const show=atSea&&e&&state.active&&state.speechUntil>state.elapsed;
+  bubble.hidden=!show;
+  if(show){
+   const p=local(e,s);p.y=190;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;
+   bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';
+   bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';
+   if(bubble.lastElementChild.textContent!==state.call)bubble.lastElementChild.textContent=state.call;
+   DeckSpeech.animate(bubble,state.speechStart,state.elapsed-state.speechStart,state.speechUntil-state.elapsed);
+  }
   fx.begin();
   if(atSea)for(const p of state.shots){
    if(!p.impact)fx.flight(s,p);

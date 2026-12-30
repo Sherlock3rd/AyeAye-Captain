@@ -16,15 +16,15 @@ const errors=[],results=[];
  await p.addInitScript(()=>localStorage.removeItem('ayeaye-departure-v1'));
  await p.addInitScript({content:'window.performDiveAction = '+require('./dive-actions.cjs').toString()});
  try{
-  for(const [i,e] of A.links.entries())for(const back of [false,true]){
+  for(const [i,e] of A.connections.entries())for(const back of [false,true]){
    if(process.argv.length>2&&!process.argv.slice(2).includes(String(i)))continue;
    await p.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
    await p.waitForFunction(()=>window.DeckDemo);
    await p.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
    const result=await p.evaluate(({i,back})=>{
-    const d=DeckDemo,r=d.journal.passage,j=d.journal,jobs=d.ports.expeditions,A=DeckPassage,e=A.links[i];
+    const d=DeckDemo,r=d.journal.passage,j=d.journal,jobs=d.ports.expeditions,A=DeckPassage,e=A.connections[i];
     const from=back?e.to:e.from,to=back?e.from:e.to,ps=d.ports.state,s=d.sailing;
-    const trail=p=>{const e=A.links.find(e=>e.to===p);return e?[...trail(e.from),p.id]:[p.id];};
+    const trail=p=>{const e=A.connections.find(e=>e.to===p);return e?[...trail(e.from),p.id]:[p.id];};
     const path=back?[...trail(to),from.id]:trail(from);
     Object.assign(r.state,{path,stage:from.stage,visits:Object.fromEntries(path.map(id=>[id,true]))});
     Object.assign(ps,{docked:from.boat?null:from.id,phase:from.boat?'sailing':'moored',berth:null});
@@ -38,12 +38,14 @@ const errors=[],results=[];
     else{for(const c of d.sim.crew)c.portAway=false;d.advance(.2);}
     // This suite visits all stationary survey sites. The moving
     // fleet, its map and its commission run in skeleton-fleet-browser.
-    const route=jobs.local().find(q=>q.route===e),stops=[],report={i,back,from:from.id,to:to.id,stops};
+    const route=jobs.local().find(q=>q.route===e),stops=[],report={i,back,from:from.id,to:to.id,sea:e.sea?.id,stops};
     route.offers=route.offers.filter(q=>q.site.kind!=='shoal');
     if(route.offers.length!==e.sites.filter(p=>A.divable(p)||p.kind==='fish').length)throw Error('Missing survey site on '+e.id);
-    d.voyage.skeletonWait=600;
+    // An open-water survey zigzags across the basin. It has no channel
+    // or five-minute fairway budget. Test every stop with the same helm.
+    d.voyage.skeletonWait=e.sea?7200:600;
     const fail=(why,id)=>({...report,why,id,status:j.state.status,phase:ps.phase,target:j.state.target?.id,notice:ps.message,anchor:s.anchored,
-      sail:s.sail,speed:s.speed,coords:[Math.round(s.north),Math.round(s.east)],edge:r.state.edge,contact:d.navigation.contacts});
+      sail:s.sail,speed:s.speed,coords:[Math.round(s.north),Math.round(s.east)],edge:r.state.edge,contact:d.navigation.contacts,giant:d.giant?.state.phase,duel:d.duel.active,orders:d.orders.pending});
     for(const q of route.offers)if(!jobs.accept(q.id))return fail('commission unavailable',q.id);
     if(!from.boat){document.querySelector('#port-panel').close();d.shore.recall();d.advance(110);}
     const update=j.update;
@@ -57,7 +59,8 @@ const errors=[],results=[];
      const p=q.site,t=s.time;
      if(!j.select(p))return fail('could not navigate',q.id);
      r.state.leg.spawned=e.enemies;r.state.leg.kraken=false;
-     for(let k=0;k<45&&j.state.target;k++)d.advance(5);
+     r.state.leg.giant=false; // The shark now has its own independent encounter roll.
+     for(let k=0;k<(e.sea?180:45)&&j.state.target;k++)d.advance(5);
      if(j.state.target||r.siteHere()?.id!==q.id)return fail('missed arrival',q.id);
      if(p.kind==='fish'){
       d.advance(9);if(!s.anchored||s.fishWatch!==q.id)return fail('no fishing watch',q.id);
@@ -103,7 +106,7 @@ const errors=[],results=[];
      stops.push({id:q.id,time:Math.round(s.time-t),d:Math.round(DeckWorld.dist(p,s))});
     }
     if(!j.select(to))return fail('cannot leave site',to.id);
-    for(let k=0;k<55&&j.state.target;k++)d.advance(4);
+    for(let k=0;k<(e.sea?180:55)&&j.state.target;k++)d.advance(4);
     if(j.state.target)return fail('missed island',to.id);
     report.underway=+underway.toFixed(1);
     if(!to.boat){
@@ -117,13 +120,14 @@ const errors=[],results=[];
     if(report.paid!==route.offers.reduce((total,q)=>total+q.reward,0))return fail('wrong reward',to.id);
     return report;
    },{i,back});
-   results.push(result);console.log(i,back?'west':'east',result.stops.map(s=>s.id+'@'+s.d).join(' '),result.why||'ok');
+   results.push(result);console.log(i,back?'west':'east',result.stops.map(s=>s.id+'@'+s.d).join(' '),result.why||result.underway+'s');
+   fs.writeFileSync('artifacts/v053-stop-progress.json',JSON.stringify({results,errors},null,2));
    if(result.why){console.error(result);await p.screenshot({path:'artifacts/v053-stop-error-'+i+'-'+back+'.png'});}
   }
   const bad=results.filter(s=>s.why);
   assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
-  assert.ok(results.every(r=>r.underway>0&&r.underway<=300),'under way for at most five minutes between islands');
-  if(process.argv.length===2)assert.equal(results.length,58);
+  assert.ok(results.every(r=>r.underway>0&&r.underway<=(r.sea?1800:300)),'under way for at most five minutes per fairway or thirty for all four open-water surveys');
+  if(process.argv.length===2)assert.equal(results.length,2*A.connections.length);
   console.log(results.reduce((n,r)=>n+r.stops.length,0),'arrivals, no missed stops or collisions');
   console.log(results.length,'island payments verified, longest sailing time',Math.max(...results.map(r=>r.underway)));
  }finally{

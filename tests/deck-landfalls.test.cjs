@@ -6,7 +6,7 @@ for(const id of ['fairway','world','roster','sea-talk','signals','adventure','ro
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/deck-'+id+'.js'),'utf8'),ctx,{filename:id});
 }
 const {DeckLandfalls,DeckTalk,DeckWorld,DeckLines,DeckSignals}=ctx;
-const islands=DeckWorld.islands.filter(i=>!i.port);
+const islands=DeckWorld.islands.filter(i=>!i.port&&!i.gateway&&!i.islet);
 const passage=require('../src/deck-passage.js');
 // Approach from the water in the navigable belt. Coming from a fixed compass
 // direction can put the ship on the wrong side of another island.

@@ -66,7 +66,7 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
   await lab();const anchor=await status();
   assert.equal(anchor[4],777);assert.ok(anchor[5].jobs['ruin-0']);assert.ok(anchor[9]);
   assert.deepEqual(await page.locator('#lab-list [data-scene]').evaluateAll(bs=>bs.map(b=>b.dataset.scene)),cards);
-  assert.equal(await page.locator('#lab-from option').count(),20);
+  assert.equal(await page.locator('#lab-from option').count(),28);
   const routes=await page.evaluate(()=>{
    const f=document.querySelector('#lab-from'),l=document.querySelector('#lab-to'),links=new Set();
    for(const opt of f.options){
@@ -85,7 +85,7 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
    }
    return links.size;
   });
-  assert.equal(routes,58);
+  assert.equal(routes,74);
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
    await page.setViewportSize({width,height});await page.waitForTimeout(125);
    await page.locator('#lab-from').selectOption('a');
@@ -316,7 +316,7 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
   await Promise.all([page.waitForURL(u=>!u.search),tap('#scene-exit')]);await load();
   assert.equal(await page.evaluate(()=>localStorage.getItem('ayeaye-departure-v1')),keep);
   assert.equal(await page.evaluate(()=>DeckSceneLab.preview),false);
-  assert.deepEqual(errors,[]);console.log(tested.length,'isolated scenes, replay, prologue, direct return and 58 route directions verified.');
+  assert.deepEqual(errors,[]);console.log(tested.length,'isolated scenes, replay, prologue, direct return and 74 sailing directions verified.');
  }catch(e){console.error('finished',tested,'errors',errors);await shot('error').catch(()=>{});throw e;}
  finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

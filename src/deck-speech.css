@@ -1,4 +1,12 @@
 #crew-speech{position:fixed;inset:0;pointer-events:none;z-index:8}
+.crew-bubble,.shore-speech,#fte-enemy-speech,#fte-caption,#shore-recall-line{transform-origin:50% 100%}
+/* Keep a short region notice on one line above the speaker on 320px
+   portrait displays. Leave the side buttons, alerts and combat HUD clear. */
+@media(max-width:360px) and (orientation:portrait){
+ body.captain-hud:not(.in-harbor):not([data-duel]) #notice:not(.alarm){
+  width:max-content;max-width:calc(100vw - 124px);padding:5px 6px;font-size:12px;line-height:1.4;
+ }
+}
 .crew-bubble{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:min(240px,66vw);padding:8px 11px;background:#fff1d3;color:#202734;border:2px solid #233746;border-radius:11px;box-shadow:0 3px 0 #14253670;font:600 13px/1.5 system-ui;text-align:left}
 .crew-bubble[hidden]{display:none}
 .crew-bubble strong{display:block;font-size:11px;color:#304958;margin-bottom:3px;border-left:3px solid var(--speaker);padding-left:5px}

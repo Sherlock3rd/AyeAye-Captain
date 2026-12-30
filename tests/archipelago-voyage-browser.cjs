@@ -1,5 +1,5 @@
 /* Sail through a real late-game encounter and on to the easternmost island.
- * Earlier legs test navigation only. On the 5th leg force the rare roll,
+ * Earlier legs test navigation only. On the first level-5 fairway force the rare roll,
  * keeping the normal eligibility window, lookout and cannons running. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -20,17 +20,21 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    d.advance(15);d.shore.recall();d.advance(90);
   });
   let gotMulti=false;
-  for(const [i,key] of ['green','gull','moon','turtle','anchor','pipes','black-tower','return'].entries()){
+  const trip=['green','gull','moon','confluence','whitesail','dawntide','channel',
+   'turtle','anchor','pipes','fourwinds','cloudgate','dusk','stormgate','black-tower','return'];
+  for(const [i,key] of trip.entries()){
    const leg=await page.evaluate(({i,key})=>{
     const d=DeckDemo,r=d.journal.passage,n=DeckPassage.nodes.find(p=>p.feature===key);
     if(!d.journal.select(n))throw Error('could not leave '+r.current().name+' '+r.restriction(n));
     const l=r.state.leg;
-    if(i<4)l.spawned=r.active().enemies;
-    if(i<4&&l.kraken)throw Error('early kraken');
-    l.kraken=i===4;
+    // Two independent encounter timers now run alongside the sentries.
+    d.voyage.skeletonWait=3600;
+    if(i<8)l.spawned=r.active().enemies;
+    if(i<8&&l.kraken)throw Error('early kraken');
+    l.kraken=i===8;
     l.giant=false; // Fixed Kraken/traffic fixture. See giant-voyage.cjs for early shark passages.
     window.trial={leg:l,visited:0,seen:false,start:d.sailing.time,maxFoes:0,wave:0};
-    return {id:l.id,to:n.id,serial:l.serial,expected:r.active().enemies,danger:l.danger};
+    return {id:l.id,to:n.id,serial:l.serial,expected:r.active().enemies,basin:!!r.active().sea,danger:l.danger};
    },{i,key});
    let result,captured=false;
    for(let j=0;j<16;j++){
@@ -44,7 +48,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
       if(active&&!v.seen){v.visited++;v.spot=r.progress();}
       v.seen=active;
       if(active){
-       if(foes.length||i!==4||!leg.krakenSeen)throw Error('overlapping encounters');
+       if(foes.length||i!==8||!leg.krakenSeen)throw Error('overlapping encounters');
        if(k.phase==='lost')throw Error('lost to kraken');
        if(k.phase==='fight'&&!captured){event='kraken';break;}
        if(k.phase==='fight'&&k.selected==null){
@@ -57,7 +61,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
        if(foes.length>1&&!multi){event='fleet';break;}
        if(!d.duel.tactic&&!d.orders.pending)document.querySelector('[data-order=evade]').click();
       }
-      d.advance(active ? .2 : i<4 ? 6 : 2);
+      d.advance(active ? .2 : i<8 ? 6 : 2);
      }
      return {event,visited:v.visited,spot:v.spot,seen:leg.krakenSeen,result:v.visited?k.result:null,
       danger:leg.danger,place:r.current().id,alive:!d.flood.sinking,progress:r.progress(),time:d.sailing.time-v.start,
@@ -76,12 +80,12 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    }
    log.push({...leg,...result});console.log(key,JSON.stringify(result));
    assert.equal(result.place,leg.to);assert.ok(result.alive);
-   assert.equal(result.visited,i===4?1:0);assert.equal(result.seen,i===4);
-   if(i===4){assert.equal(result.result,'escaped');assert.ok(result.spot>=.37&&result.spot<=.81);}
-   if(i>=4){assert.equal(result.spawned,leg.expected);assert.ok(result.maxFoes>0);}
+   assert.equal(result.visited,i===8?1:0);assert.equal(result.seen,i===8);
+   if(i===8){assert.equal(result.result,'escaped');assert.ok(result.spot>=.37&&result.spot<=.81);}
+   if(i>=8){assert.equal(result.spawned,leg.expected);if(!leg.basin)assert.ok(result.maxFoes>0);}
    await page.evaluate(()=>DeckDemo.advance(20));
   }
-  assert.equal(await page.evaluate(()=>DeckDemo.journal.passage.state.stage),8);
+  assert.equal(await page.evaluate(()=>DeckDemo.journal.passage.state.stage),trip.length);
   assert.ok(!await page.locator('#maneuvers').isVisible());assert.deepEqual(errors,[]);
   await page.locator('#map-open').click();await shot('arrival');
  }catch(err){await shot('failure');throw err}finally{

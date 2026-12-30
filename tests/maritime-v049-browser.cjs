@@ -107,7 +107,7 @@ fs.mkdirSync('artifacts',{recursive:true});
     });
     report.ports.push({width,...result});
     assert.equal(result.port,id);assert.equal(result.buildings,5);assert.equal(result.signs.length,5);
-    assert.equal(result.ports,2);assert.equal(result.islands,await p.evaluate(()=>DeckWorld.islands.length));assert.equal(result.activeLights,0);
+    assert.equal(result.ports,2);assert.equal(result.islands,await p.evaluate(()=>DeckWorld.islands.length));assert.equal(result.activeLights,3);
     assert.equal(result.ramps.length,1);assert.ok(result.terrain>3000);
     for(const [i,b]of result.signs.entries()){
      assert.ok(b.x>=0&&b.x+b.w<=width&&b.y>=95&&b.y+b.h<height-100);

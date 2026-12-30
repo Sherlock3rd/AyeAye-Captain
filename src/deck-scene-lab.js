@@ -47,9 +47,9 @@ const cards=new Map(sections.flatMap(s=>s[1]).map(a=>[a[0],a]));
 const bookmark=scenario==='shoal'||query.get('play')==='shoal'?A.zone:A.siteById(query.get('place'));
 const markedRoute=bookmark&&cards.has(bookmark.kind)?A.sourceOf(bookmark.id):null;
 const other=(e,p)=>p===e.to?e.from:e.to;
-const adjacent=p=>A.links.filter(e=>e.from===p||e.to===p).sort((a,b)=>other(b,p).stage-other(a,p).stage);
+const adjacent=p=>A.connections.filter(e=>e.from===p||e.to===p).sort((a,b)=>other(b,p).stage-other(a,p).stage);
 function trail(p){
- const incoming=A.links.find(e=>e.to===p);
+ const incoming=A.connections.find(e=>e.to===p);
  return incoming?[...trail(incoming.from),p.id]:[p.id];
 }
 // Prefer the actual bookmarked mark, even when two fisheries or wrecks
@@ -66,7 +66,7 @@ function exercise(e,from,key,id){
  if(!type&&!['office','delivery','chart'].includes(key))return {e,from};
  const chosen=e.sites.find(p=>p.id===id&&(!type||p.kind===kind));
  if(chosen||!type)return {e,from,site:chosen};
- for(const leg of [e,...adjacent(from),...A.links]){
+ for(const leg of [e,...adjacent(from),...A.connections]){
   const options=leg.sites.filter(p=>p.kind===kind);
   const start=leg.to===from?leg.to:leg.from;
   const site=options.sort((a,b)=>A.along(a,start,other(leg,start))-A.along(b,start,other(leg,start)))[0];
@@ -75,7 +75,7 @@ function exercise(e,from,key,id){
  return {e,from};
 }
 function plan(){
- const requested=A.byId(query.get('origin'));
+ const origin=query.get('origin'),requested=A.nodes.find(n=>n.id===origin);
  const start=markedRoute?(requested===markedRoute.to?requested:markedRoute.from):requested||A.nodes[0];
  const routes=adjacent(start);
  const leg=markedRoute||routes.find(q=>q.id===query.get('leg'))||routes[0];
@@ -124,7 +124,7 @@ function mount({clear}){
   const text=search.value.trim();
   hits.replaceChildren();$('lab-results').hidden=!text;list.hidden=!!text;
   if(!text)return;
-  const ordered=[A.link(to.value),...A.links.filter(e=>e.id!==to.value)];
+  const ordered=[A.link(to.value),...A.connections.filter(e=>e.id!==to.value)];
   for(const e of ordered){
    const start=from.value===e.to.id?e.to:e.from,end=other(e,start);
    for(const p of e.zone?[...e.sites,e.zone]:e.sites){
@@ -162,7 +162,7 @@ function mount({clear}){
  const change=()=>{
   const origin=A.byId(from.value),e=A.link(to.value);
   if(!origin||!e)return;
-  $('lab-distance').textContent='危险 '+e.danger+'/8 · '+DeckMotion.formatMiles(e.distance);
+  $('lab-distance').textContent=(e.sea?e.sea.name+' · ':'')+'危险 '+e.danger+'/8 · '+DeckMotion.formatMiles(e.distance);
   for(const kind of ['wreck','ruin','harvest','fish','strait']){
    const hint=list.querySelector('[data-scene="'+kind+'"] small');
    const trial=exercise(e,origin,kind);
@@ -176,7 +176,7 @@ function mount({clear}){
   const origin=A.byId(from.value);to.replaceChildren();
   for(const e of adjacent(origin)){
    const dest=other(e,origin);
-   to.add(new Option((dest.stage<origin.stage?'返航 · ':'')+dest.name,e.id));
+   to.add(new Option((dest.stage<origin.stage?'返航 · ':'')+dest.name+(e.sea?' · 自由航行':''),e.id));
   }
   change();
  };
@@ -243,11 +243,11 @@ function start(d,battle,voyage,damage,fleet){
   const place=query.get('place'),scale=d.life.scale;
   d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);
   Object.assign(d.life.stock,{food:22,water:28,ammo:144});
-  if(place==='sell'){
+  if(['sell','stall','buyer','exchange','debt'].includes(place)){
    // A few loose wares make both the counter and a partial sale easy to try.
    d.cargo.receive([{id:'pepper',n:1,placement:{to:'main:206'}},
     {id:'flag',n:1,placement:{to:'main:211'}},
-    {id:'food',n:16,placement:{to:'main:218'}}],'试航货样');
+    {id:'food',n:['stall','exchange'].includes(place)?50:16,placement:{to:'main:218'}}],'试航货样');
   }
   if(place==='merge'){
    // Two whole, partly used provisions for testing overflow in the shop.
@@ -257,7 +257,24 @@ function start(d,battle,voyage,damage,fleet){
   }
   d.shore.go(place==='board'?'board':'market');d.advance(38);
   d.life.scale=scale;
-  if(['counter','sell','merge'].includes(place))$('port-choice-service').click();
+  if(['stall','buyer','seller','renown','empty','counter','sell','merge','wanderer','debt','exchange'].includes(place)){
+   const fair=d.ports.stall;
+   if(['stall','exchange'].includes(place))d.ports.state.markets.a.water=40;
+   if(place==='debt'){
+    fair.status();
+    const ledger=d.ports.state.stall;
+    ledger.points.sailor=DeckStall.bottom;ledger.turnout={sailor:2};delete ledger.queues.a;
+   }
+   const lineup=fair.status().list;
+   const carries=!['buyer','wanderer'].includes(place);
+   const faction=place==='sell'?'underworld':place==='wanderer'?'wanderer':'sailor';
+   const first=lineup.find(g=>g.carries===carries&&g.group===faction);
+   if(first)fair.select(first.key);
+   if(place==='empty')d.ports.state.stall.queues.a.open.length=0;
+   if(place==='renown')Object.assign(d.ports.state.stall.points,{sailor:28,guild:50,noble:8,underworld:-16,wanderer:80});
+   $('port-choice-service').click();
+   if(place==='renown')$('stall-renown').click();
+  }
   return;
  }
  if(!cards.has(scenario))return;
@@ -269,7 +286,8 @@ function start(d,battle,voyage,damage,fleet){
  const port=scenario==='delivery'?to:from;
  if(port===to){if(e.from===from)path.push(to.id);else path.pop();}
  Object.assign(r.state,{path,stage:port.stage,visits:Object.fromEntries(path.map(id=>[id,true]))});
- d.life.seconds=11*3600;d.routine.meeting.phase='done';d.routine.meeting.day=d.life.day;
+ const night=scenario==='strait'&&query.get('night')==='1';
+ d.life.seconds=(night?21:11)*3600;d.routine.meeting.phase='done';d.routine.meeting.day=d.life.day;
  d.routine.fallChance=d.routine.illnessChance=0;d.social.state.enabled=false;
  d.voyage.ships.length=0;
  const moored=office&&!port.boat;
@@ -308,14 +326,42 @@ function start(d,battle,voyage,damage,fleet){
   return;
  }
  if(chart){
-  s.anchored=!!port.boat;s.harborHold=!s.anchored;sign(site||e.sites.find(p=>p.kind==='ruin')||e.sites.find(A.divable)||e.sites[0]);
-  d.advance(.05);$('map-open').click();return;
+  s.anchored=!!port.boat;s.harborHold=!s.anchored;
+  if(query.get('free')!=='1')sign(site||e.sites.find(p=>p.kind==='ruin')||e.sites.find(A.divable)||e.sites[0]);
+  const haunt=e.sea?.hazards.find(h=>h.id===query.get('haunt'));
+  if(haunt){
+   // Rehearse the real approach, without injecting an encounter or a
+   // sighting. The lookout, two patrols and trigger still use world space.
+   const aim=bearing(from,to);
+   const start=DeckTactics.offset({...haunt,heading:aim},-haunt.r-430,0);
+   Object.assign(s,start,{heading:aim,sail:1,targetSail:1,speed:11,anchored:false,harborHold:false});
+   Object.assign(d.steering,{heading:aim,course:aim});
+   d.fte.state.encounterDone=true;
+   d.voyage.region=DeckWorld.environment(s.north,s.east,s.time).region;
+   if(d.journal.select(r.waterTarget(haunt))){
+    Object.assign(r.state.leg,{kraken:false,giant:false});
+    r.update(.01);return;
+   }
+  }
+  const islet=e.islands?.find(p=>p.id===query.get('anchorage'));
+  if(islet){
+   r.commit(islet);
+   Object.assign(r.state.leg,{spawned:e.enemies,kraken:false,giant:false});
+   const h=DeckJournal.bearing(from,islet);
+   Object.assign(s,{north:islet.north,east:islet.east,heading:h});
+   Object.assign(d.steering,{heading:h,course:h});
+   r.update();d.advance(1);
+   if(query.get('view')==='ship')return;
+  }
+  d.advance(.05);$('map-open').click();
+  if(query.get('overview')==='1')$('chart-overview').click();
+  return;
  }
  const diving=A.divable(site),stop=diving||site?.kind==='fish';
- const t=stop?0:scenario==='strait'?A.along(site,from,to)-.067:
+ const t=stop?0:scenario==='strait'?A.along(site,from,to)-(night?.007:.067):
   scenario==='shoal'?A.along(site,from,to)-.06:scenario==='route'?.145:.43;
  const place=stop?DeckTactics.offset({...site,heading},site.kind==='fish'?-100:-175,0):A.point(from,to,t);
- const sail=stop?0:1;
+ const sail=stop?0:night?.5:1;
  Object.assign(s,place,{sail,targetSail:sail,anchored:stop,speed:12*sail,harborHold:false});
  if(stop)sign(site);
  r.commit(stop?site:to);
@@ -369,6 +415,10 @@ function start(d,battle,voyage,damage,fleet){
  }else if(scenario==='encounter'){
   voyage.ambush(leg,A.point(from,to,.49,-400),from);
  }else if(scenario==='shoal'){
+  // Match the pilot at this bend, in either direction, before the
+  // first ship rises. The bearing between the two ports cuts the bend.
+  const course=bearing(s,r.ahead(to));
+  s.heading=d.steering.heading=d.steering.course=course;
   sign(site);
   d.fte.state.encounterDone=true;
   d.voyage.region=DeckWorld.environment(s.north,s.east,s.time).region;
@@ -391,6 +441,30 @@ function start(d,battle,voyage,damage,fleet){
    // Put the damaged starboard side in view for this rehearsal. Actual
    // encounters retain their patrol position, heading and damage.
    Object.assign(foe,DeckTactics.offset(s,close||gunnery?30:185,close?-300:gunnery?-505:-495),{heading:s.heading,course:s.heading});
+   // Start the approach inside the bank, with an outward component.
+   // After these initial positions both ships use the normal combat helm.
+   if(query.get('drill')==='boundary'&&e.track&&r.boundary){
+    const t=.52,axis=A.point(from,to,t),tangent=bearing(axis,A.point(from,to,t+.01));
+    let candidate;
+    for(let side=1;side<=2;side++){
+     const sign=side===1?-1:1;
+     for(let off=A.radius-260;off>2100;off-=100){
+      const p=A.point(from,to,t,sign*off),wall=r.boundary.sample(p);
+      if(wall.kind!=='channel'||wall.clearance<250||wall.clearance>440)continue;
+      const h=DeckTactics.norm(tangent+sign*30);
+      const own=DeckTactics.offset({...p,heading:tangent},-230,-sign*600);
+      if(r.boundary.sample(own).clearance<660||
+         DeckWorld.obstacles().some(q=>Math.min(DeckWorld.dist(q,p),DeckWorld.dist(q,own))<q.r+610))continue;
+      candidate={p,h,own};break;
+     }
+     if(candidate)break;
+    }
+    if(candidate){
+     Object.assign(s,candidate.own,{heading:tangent,speed:8});
+     Object.assign(d.steering,{heading:tangent,course:tangent});
+     Object.assign(foe,candidate.p,{heading:candidate.h,course:candidate.h,speed:9});
+    }
+   }
    Object.assign(d.duel,DeckTactics.relative(s,foe));
    if(fire){
     // Stand down the automatic party only in this explicit fire drill.

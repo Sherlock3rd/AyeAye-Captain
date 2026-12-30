@@ -16,7 +16,7 @@ fs.mkdirSync(dir,{recursive:true});
   assert.ok(await page.locator('#port-close').isHidden());
  };
  const choices=async expected=>assert.deepEqual(await page.locator('#port-choices button').allTextContents(),expected);
- const market=['看看货物','完全补给','离开'],office=['这趟有哪些航道委托？','离开'];
+ const market=['摆摊','完全补给','离开'],office=['这趟有哪些航道委托？','离开'];
  const snap=async name=>{
   for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[1440,900]]){
    await page.setViewportSize({width,height});await page.waitForTimeout(110);
@@ -41,6 +41,7 @@ fs.mkdirSync(dir,{recursive:true});
   await tap('#survey-close');await choices(office);await tap('#port-choice-leave');
   assert.ok(await page.locator('#port-panel').isHidden());
   await go('market');await choices(market);await snap('market');
+  assert.match(await page.locator('#port-npc-line').innerText(),/10 位客人.*5 位也带了货.*5 位只收货.*3 天/);
   await run(()=>{const d=DeckDemo;d.ports.state.gold=1500;for(const key in d.ports.refillTargets)d.life.stock[key]=0;});
   const blank=await state();await tap('#port-choice-refill');await choices(['确认补给','暂不补给']);
   assert.equal(await state(),blank);

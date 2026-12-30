@@ -6,58 +6,17 @@ body.captain-hud dialog#port-panel[data-market][open]{
 }
 #port-panel[data-market] .management-header{display:contents}
 #port-panel[data-market] :is(.management-header>div,#port-overview,#port-tabs){display:none!important}
-#port-panel[data-market] #port-close{position:absolute;right:14px;top:12px;z-index:5}
-#port-panel[data-market] #port-service-back{position:absolute;right:13px;top:59px;z-index:2;margin:0;background:#182731ed!important}
 #port-panel[data-market] #port-content{display:block;grid-column:1/-1;min-width:0;margin:0;scroll-margin-top:0;outline:none}
 #port-panel[data-market] #port-actions{flex-wrap:nowrap;grid-column:2;align-self:center;margin:0!important;min-height:0!important;padding:5px 12px 6px 0!important;justify-content:flex-end;background:none}
 #port-panel[data-market] #port-actions button{padding:3px 11px;font-size:12px;min-height:30px}
 #port-panel[data-market] #port-feedback{min-height:32px;align-self:center;margin:0 12px;padding:6px 1px;color:var(--sea);font-size:13px;line-height:1.35}
 #trade-desk{line-height:1.4;letter-spacing:0;container-type:inline-size}
-#trade-desk .store-mast{display:flex;position:relative;isolation:isolate;overflow:hidden;justify-content:space-between;gap:10px;min-height:clamp(102px,12.6vh,130px);padding:10px 134px 10px 22px;border-bottom:2px solid #9e713c;align-items:center}
 #store-art,#store-art:after,#store-art>img{position:absolute;inset:0;width:100%;height:100%}
 #store-art{z-index:-1;background:#4a3027}
 #store-art>img{object-fit:cover;object-position:center 49%;filter:saturate(.84) brightness(.87)}
-#store-art:after{content:"";background:linear-gradient(90deg,#14141ced 0%,#2e1919bd 20%,transparent 43%,#0e122036 63%,#0e161d9e 82%,#0b1520e0),linear-gradient(transparent 82%,#18152094)}
-#store-art .store-seller{position:absolute;left:49%;transform:translateX(-50%);top:0;height:247%;width:auto;background-color:transparent;filter:drop-shadow(-2px 1px 2px #281819a1)}
-#trade-desk .store-title h2{margin:1px 0 6px;font-size:27px;letter-spacing:1px;text-shadow:1px 2px #4b271b,0 2px 7px #161520;color:var(--vellum)}
-#store-day{font-size:12px;color:#ffcf83;letter-spacing:1px;text-shadow:1px 1px #13161e}
-#store-news{display:flex;gap:7px}
-
-#store-news span{background:#162f29e8;border:1px solid #568370;color:#acf1c9;padding:3px 8px;border-radius:2px;font-size:12px;white-space:nowrap}
-#store-news span+span{background:#432d20ed;border-color:#ae7652;color:#ffc28e}
-#trade-desk .store-wallet{display:grid;justify-items:end;gap:6px}
-#trade-desk #store-quotes{background:#281e19dc!important;border-color:#b58b52!important;min-height:32px;padding:4px 12px;color:#ffdaa4!important}
 #trade-desk h3{color:var(--vellum);font-size:17px;letter-spacing:1px;text-shadow:0 1px 2px #100d12}
-#market-browse{
- --pitch:min(2.15vw,clamp(17px,2.75dvh,27px));isolation:isolate;position:relative;min-width:0;container-type:inline-size;
- padding:4px 11px 10px;border-bottom:1px solid #c18a50;
- background:linear-gradient(90deg,#21161555,transparent 45%,#23161455),repeating-linear-gradient(178deg,#ffffff04 0 2px,#00000009 2px 4px,transparent 4px 10px),linear-gradient(#563926,#412b21 72%,#533826 94%,#765133 96%,#36251c 97%,#2a1d17)
-}
-.counter-rail,.ship-rail{display:flex;align-items:center;gap:10px;padding-bottom:5px}
-#trade-desk .counter-rail h3{font-size:16px}
-#counter-count{font-size:13px;color:#e8c998;font-weight:400}
-#counter-tip{font-size:12px;color:#d8bfa0}
-#trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{padding:3px 9px;min-height:28px;line-height:1.2;font-size:12px;white-space:nowrap}
-#trade-desk .counter-rail button{background:#34251ee3!important;border-color:#967249!important}
-#trade-desk #counter-margin{margin-left:auto;color:#afedd0!important}
-#trade-desk #counter-margin[aria-pressed=true]{border-color:#91d392!important;background:#264735!important}
-#trade-desk #port-refill{color:#ffdb95!important}
-#market-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:3px}
-#market-shelf button.store-cell{
- --edge:#856342;min-width:0;position:relative;cursor:grab;display:flex;flex-direction:column;
- background:radial-gradient(ellipse at 50% 35%,#533d2f 0%,#302321 68%)!important;
- border:1px solid var(--edge)!important;border-radius:2px!important;
- box-shadow:inset 0 0 0 2px #22191b,inset 0 -18px 26px #1d111750,0 2px #251816;white-space:nowrap;
- padding:2px 1px 4px;gap:0;letter-spacing:0;line-height:1.25
-}
-#market-shelf .store-cell[data-illegal=true]{--edge:#a45b56}
-#market-shelf .store-cell[aria-pressed=true]{--edge:#ffdb87;background:radial-gradient(#7a5431,#48311e)!important;box-shadow:inset 0 0 0 2px #c68f49,inset 0 0 16px #cf984c60}
-#market-shelf .store-cell[data-stock="0"] .offer-well{opacity:.48;filter:grayscale(.6)}
-#market-shelf .offer-top{display:flex;align-items:center;justify-content:space-between;width:100%;height:18px;padding:1px 5px 0;font-size:12px;color:#e0cab2}
-#market-shelf .offer-top small{font:12px Consolas,monospace}
-#market-shelf .offer-top i{font:11px 'Microsoft YaHei',sans-serif;color:#a2e4b3}
-#market-shelf .offer-top .alert{color:#ffa183}
-#market-shelf .offer-well{display:grid;place-items:center;height:calc(2.1 * var(--pitch) + 2px);width:100%;margin:0 0 2px;container-type:inline-size}
+.ship-rail{display:flex;align-items:center;gap:10px;padding-bottom:5px}
+#trade-desk :is(.ship-rail,#trade-guide) button{padding:3px 9px;min-height:28px;line-height:1.2;font-size:12px;white-space:nowrap}
 #trade-grid [data-stack],#trade-bin [data-stack],#market-shelf .offer-well,#trade-counter [data-sale],
 #trade-desk [data-purchase],#ship-stacks [data-stack] img{touch-action:none;user-select:none;-webkit-touch-callout:none}
 #market-shelf .offer-shape{
@@ -74,12 +33,10 @@ body.captain-hud dialog#port-panel[data-market][open]{
 #market-shelf .offer-shape img{width:calc(min(var(--w),var(--h)) * var(--tile) * .99);filter:drop-shadow(1px 2px #080711ce)}
 #market-shelf .store-cell[data-illegal=true] .offer-shape{--stroke:#e68773cc;background-color:#7c3541}
 #market-shelf .store-cell[aria-pressed=true] .offer-shape{--stroke:#ffe1a6d9}
-#market-shelf .store-cell strong{font-weight:600;color:#f8e6c7;font-size:14px}
-#market-shelf .offer-size{margin-top:1px;font-size:12px;color:#d3dcd5}
 #market-shelf .price-tag{display:flex;align-items:center;gap:3px;font:bold 15px Consolas,monospace;color:#ffcf74}
 #market-shelf .price-tag img{width:18px}
-#trade-desk[data-drag=sell] #trade-counter,#trade-desk[data-drag=buy] #trade-board{outline:2px solid #9ae9bd;outline-offset:1px}
-#trade-desk[data-drag=sell] #counter-info{color:#99f2bc}
+#trade-desk[data-drag] #trade-counter,#trade-desk[data-drag=purchase] #trade-board{outline:2px solid #9ae9bd;outline-offset:1px}
+#trade-desk[data-drag=owned] #counter-info{color:#99f2bc}
 #market-body{display:contents}
 #market-body .market-frame{min-width:0;padding:10px;background:linear-gradient(140deg,#21343c,#182631);border:1px solid #705d45;box-shadow:inset 0 0 0 2px #0d1a23,0 2px #0d1520;border-radius:2px}
 #ship-cargo{display:flex;flex-direction:column;justify-content:flex-start;gap:5px;min-width:0;container-type:inline-size}
@@ -126,7 +83,6 @@ body.captain-hud dialog#port-panel[data-market][open]{
 #counter-head{display:flex;align-items:center;gap:10px;min-height:28px}
 #counter-head h3{color:#ffdda3}
 #counter-info{font-size:13px;color:#e3c08b}
-#counter-focus{margin-left:auto;font-size:12px;min-height:25px;padding:2px 6px}
 #trade-counter{
  position:relative;flex:none;aspect-ratio:var(--hold-cols) / var(--tray-rows);
  background:linear-gradient(90deg,#e4be892b 1px,transparent 1px),linear-gradient(#e4be892b 1px,transparent 1px),
@@ -135,7 +91,7 @@ body.captain-hud dialog#port-panel[data-market][open]{
  outline:1px solid #b58a54;box-shadow:0 0 0 3px #181819,inset 0 0 18px #180f0b99;margin-bottom:6px
 }
 #trade-counter.empty:after{
- content:'拖入多件船货，点「出售」一起结算';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ content:'把船货或客货拖到这里';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
  white-space:nowrap;font-size:13px;line-height:1.7;color:#eed6ae;background:#30221dcf;padding:3px 13px;
  border:1px solid #95745380;pointer-events:none;letter-spacing:.5px
 }
@@ -152,7 +108,7 @@ body.captain-hud dialog#port-panel[data-market][open]{
 #trade-bin [data-stack],#trade-bin [data-purchase],#ship-stacks [data-stack]{cursor:grab}
 @container(max-width:460px){
  #counter-head h3{font-size:14px}
- #counter-info,#counter-focus{font-size:11px}
+ #counter-info{font-size:11px}
  #trade-counter.empty:after{font-size:11px}
  #trade-counter .sale-piece b{font-size:9px}
 }
@@ -199,40 +155,6 @@ body.captain-hud dialog#port-panel[data-market][open]{
 #trade-cart button{font-size:12px;min-width:30px;min-height:29px;padding:2px 6px}
 #trade-cart [data-remove]{font-size:17px}
 #trade-cart .cart-heading{margin-bottom:4px}
-#trade-cart:not([hidden])~:is(.trade-routes,#trade-basis){display:none}
-@media(min-width:820px) and (min-height:540px){
- #market-item:has(#trade-cart:not([hidden])) .trade-description{display:none}
- #market-item:has(#trade-cart:not([hidden])) #trade-packing:not(.blocked) small{display:none}
-}
-
-#market-item{display:flex;flex-direction:column;gap:7px;justify-content:space-between}
-.trade-name{display:flex;align-items:center;gap:10px}
-.trade-name .cargo-pixel{width:56px;background:radial-gradient(#3d3936,#111d25);border:1px solid #83694c;box-shadow:inset 0 0 0 2px #142029;padding:3px}
-#market-item .trade-name small{color:#b5c9bf;font-size:12px}
-#market-item .trade-name h3{font-size:22px}
-.trade-size{margin-left:auto;display:grid;gap:2px;text-align:right}
-.trade-size b{font:bold 18px Consolas,'Microsoft YaHei',monospace;color:#f4ca89}
-#market-item p{font-size:13px;color:#c6d4cf;line-height:1.5}
-.trade-rates{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#market-item .trade-rates button{padding:2px 5px;gap:5px;color:#cbd8ce!important;font-size:12px;background:#122028!important}
-#market-item .item-price{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:#ffdf9b}
-#market-item .item-price.sale{color:#9eebc1}
-.trade-rates b{font:bold 20px Consolas,monospace}
-#trade-packing{font-size:13px;color:#c4ddd4;padding:6px 9px;background:#0f1f29;box-shadow:inset 3px 0 #69bd9a}
-#trade-packing div{display:flex;justify-content:space-between;align-items:center}
-#trade-packing b{color:#ffe4ad}
-#trade-packing span{color:var(--sea);font-size:12px}
-#trade-packing small{font-size:12px}
-#trade-packing.blocked{box-shadow:inset 3px 0 #d37653;color:#ffb59b}
-#market-item .trade-actions button{width:100%;min-height:38px;padding:4px;font-size:15px}
-#trade-balance{text-align:center;color:#e6d0a6;font-size:13px}
-.trade-routes{border-top:1px solid var(--line);padding-top:6px}
-.trade-routes>div{display:flex;align-items:center;gap:8px;font-size:13px;min-height:19px}
-.trade-routes b{color:#ffde9e}
-.trade-routes div>span,.trade-routes div:first-child b{margin-right:auto}
-.trade-routes em{font:14px Consolas,monospace;width:56px;text-align:right}
-#market-item .trade-routes small{font-size:12px;color:var(--muted)}
-#market-item #trade-basis{color:var(--muted);font-size:12px}
 :is(#market-item,#cargo-prices) .profit{color:var(--sea)}
 :is(#market-item,#cargo-prices) .loss{color:#ef9e86}
 body.captain-hud dialog#cargo-prices[open]{width:min(690px,calc(100vw - 16px))!important;padding:14px!important}
@@ -255,145 +177,7 @@ body.captain-hud dialog#cargo-prices[open]{width:min(690px,calc(100vw - 16px))!i
 #quote-scroll td small{padding:1px 5px;border:1px solid #906b47;color:var(--vellum);border-radius:2px}
 #quote-scroll td span{color:#9bd6be}
 #quote-scroll td em{font-style:normal;color:#ffc985}
-/* Docking and trading can appear at the same time as an arrival notice. */
-@media(min-width:820px){
- #trade-desk{display:grid;gap:8px;grid-template-columns:minmax(0,min(58.2%,max(430px,calc(125dvh - 334px)))) minmax(350px,1fr);grid-template-rows:auto auto 1fr}
- #trade-desk .store-mast{grid-area:1 / 1 / 2 / -1;min-height:clamp(78px,10.5dvh,107px);padding-block:6px}
- #market-body #ship-cargo{grid-column:1;grid-row:2/4;margin-left:9px}
- #market-browse{grid-column:2;grid-row:2;border:1px solid #8d653b;margin-right:9px;padding:6px 8px 9px}
- #market-body #market-item{grid-column:2;grid-row:3;margin-right:9px}
- #trade-desk #counter-count,#trade-desk #counter-tip,#trade-desk #store-range:before{display:none}
- #trade-desk .counter-rail{gap:5px}
- #trade-desk .counter-rail h3{font-size:15px;white-space:nowrap}
- #trade-desk .counter-rail button,#trade-desk #store-range{font-size:12px;padding-inline:6px}
- #market-shelf .store-cell strong{font-size:13px}
- #market-shelf .offer-top{height:16px;padding-inline:3px}
- #market-shelf .offer-top :is(i,small){font-size:11px}
- #market-shelf .offer-size{margin-top:0;font-size:11px}
- #market-item .trade-name img{width:44px}
- #market-item .trade-name h3{font-size:20px}
- #market-item{gap:5px}
-}
-@container(max-width:415px){
- #trade-desk .counter-rail{gap:3px}
- #trade-desk .counter-rail h3{font-size:13px;letter-spacing:0}
- #trade-desk .counter-rail button,#trade-desk #store-range{font-size:11px;padding-inline:4px}
- #market-shelf .store-cell strong{font-size:11px}
- #market-shelf .offer-top :is(i,small){font-size:10px}
- #market-shelf .price-tag{font-size:12px}
-}
-@media(min-width:1001px){
- body.captain-hud:not(.in-harbor):has(#harbor-badge:not([hidden])):has(#navigation-target:not([hidden])) #notice:not(.alarm){top:169px}
-}
-body.captain-hud #gold-resource #hold-hud{flex-shrink:0}
-body.fishing-mode #harbor-badge{visibility:hidden}
-@media(max-width:365px){
- body.captain-hud #gold-resource [data-resource]{padding:0 2px}
- body.captain-hud #gold-resource #hold-hud{font-size:10px}
-}
-
-@media(min-width:820px) and (max-height:830px){
- body.captain-hud dialog#port-panel[data-market][open]{max-height:calc(100dvh - 8px);width:min(1250px,calc(100vw - 20px),max(960px,142dvh))!important}
- #trade-desk .store-mast{min-height:80px;padding-block:4px}
- #trade-desk .store-title h2{font-size:22px;margin:0 0 2px}
- #store-news span{padding:2px 8px;font-size:11px}
- #port-panel[data-market] #port-close{top:6px;min-height:30px;height:32px}
- #port-panel[data-market] #port-service-back{top:44px;font-size:12px;min-height:28px}
- #trade-desk .store-wallet{gap:3px}
- #trade-desk .hold-purse{padding:1px 8px}
- #market-browse{padding:3px 8px 8px}
- .counter-rail{padding-bottom:3px}
- #market-shelf .offer-top{height:15px}
- #market-shelf .store-cell strong{font-size:13px}
- #market-shelf .offer-size{font-size:11px;margin-top:0}
- #market-shelf .price-tag{font-size:13px}
- #market-shelf .offer-well{margin-bottom:1px}
- #trade-desk{gap:6px}
- #market-body .market-frame{padding:7px}
- #market-item{gap:4px}
- #market-item .trade-name img{width:43px}
- #market-item .trade-name h3{font-size:19px}
- #market-item p,#trade-balance{font-size:12px}
- #market-item .trade-actions button{min-height:34px}
- #trade-packing{padding:4px 8px}
- #trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{min-height:26px}
- #ship-cargo{gap:3px}
- #trade-guide{margin-top:1px}
- #port-panel[data-market] #port-actions{padding:3px 10px 4px 0!important}
-}
-@media(max-width:990px){
- #market-shelf .store-cell strong{font-size:12px}
- #market-shelf .offer-top{padding:0 3px}
- #market-shelf .offer-top :is(i,small){font-size:10px}
- #trade-grid .trade-stack.crate span{font-size:10px}
- #trade-grid .trade-stack.crate b{font-size:9px}
- #trade-grid .trade-stack:not(.crate) b{display:none}
- #trade-desk .ship-rail h3{font-size:15px}
- #trade-space{font-size:12px}
- #trade-guide{font-size:11px}
- #market-item .trade-name h3{font-size:18px}
- #trade-desk .trade-name small{font-size:11px}
-}
-
 @media(max-width:819px){
- body.captain-hud dialog#port-panel[data-market][open]{width:calc(100vw - 8px)!important;max-height:calc(100dvh - 8px);display:block}
- #port-panel[data-market] #port-close{right:6px;top:5px;min-height:29px;width:30px;padding:3px;font-size:19px}
- #port-panel[data-market] #port-service-back{right:6px;top:39px;min-height:28px;font-size:10px;padding:2px 0!important;width:63px;min-width:0;white-space:nowrap}
- #trade-desk .store-mast{min-height:74px;padding:5px 74px 5px 9px;gap:3px}
- #store-art .store-seller{left:51%;height:212%;top:0}
- #store-day{letter-spacing:0;font-size:10px}
- #trade-desk .store-title h2{font-size:17px;letter-spacing:0;margin:1px 0 3px}
- #store-news{gap:3px}
- #store-news span{font-size:10px;padding:1px 3px}
- #trade-desk .store-wallet{gap:4px}
- #trade-desk .hold-purse{padding:2px 6px;gap:3px}
- #trade-desk .hold-purse b{font-size:15px}
- #trade-desk .hold-purse img{width:20px}
- #trade-desk #store-quotes{min-height:27px;font-size:11px;padding-inline:6px}
- #trade-desk #market-body{display:grid;grid-template-columns:100%;margin:6px;gap:6px}
- #market-body .market-frame{padding:8px}
- #trade-desk #ship-cargo{gap:4px}
- #trade-space{font-size:12px}
- #trade-desk .ship-rail{gap:5px;padding-bottom:3px}
- #trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{min-height:28px;font-size:11px;padding:3px 6px}
- #market-browse{--pitch:clamp(12px,3.8vw,22px);padding:4px 6px 7px}
- #market-shelf{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
- #counter-tip{display:none}
- #trade-desk .counter-rail h3{font-size:14px;letter-spacing:0}
- #counter-count{font-size:11px}
- .counter-rail{gap:5px;padding-bottom:4px}
- #market-shelf .offer-well{margin-bottom:1px}
- #market-shelf .offer-top{height:14px}
- #market-shelf .store-cell strong{font-size:12px}
- #market-shelf .offer-size{font-size:11px}
- #market-shelf .price-tag{font-size:13px}
- #market-shelf .price-tag img{width:14px}
- #market-shelf button.store-cell{padding:2px 0 3px}
- #trade-desk #trade-guide{margin-top:2px;font-size:11px}
- #trade-guide span{line-height:1.3}
- #port-panel[data-market] #port-feedback{position:sticky;bottom:0;z-index:6;margin:0;padding:6px 9px;min-height:30px;font-size:12px;background:#101e28f5}
- #port-panel[data-market] #port-actions{justify-content:space-evenly;gap:4px;padding:5px!important}
- #market-item{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 6px}
- #market-item>*{grid-column:1/-1}
- #market-item .trade-name{grid-row:1}
- #market-item .trade-name img{width:38px}
- #market-item .trade-name h3{font-size:17px}
- #market-item p{font-size:12px}
- #market-item .trade-rates{grid-row:2}
- #market-item .trade-rates button{min-height:30px}
- #market-item .trade-rates b{font-size:16px}
- #market-item #trade-packing{grid-row:3;padding-block:4px}
- #market-item .trade-actions{grid-row:4}
- #market-item .trade-actions button{min-height:34px;scroll-margin-bottom:50px;font-size:12px;letter-spacing:0;line-height:1.25;padding:2px}
- #market-item #trade-balance{grid-row:5;font-size:12px}
- #market-item .trade-description{grid-row:6}
- #market-item .trade-routes{grid-row:7}
- #market-item #trade-basis{grid-row:8}
- #market-item:has(#trade-cart:not([hidden])) #trade-cart{grid-row:5}
- #market-item:has(#trade-cart:not([hidden])) .trade-actions{grid-row:3}
- #market-item:has(#trade-cart:not([hidden])) #trade-balance{grid-row:4}
- #market-item:has(#trade-cart:not([hidden])) #trade-packing{grid-row:6}
- #market-item:has(#trade-cart:not([hidden])) .trade-description{grid-row:7}
  #trade-inventory:has(#trade-bin) #ship-stacks>button{top:-33px;font-size:10px;right:36px}
  #trade-inventory:has(#trade-bin) .ship-rail h3{font-size:12px;letter-spacing:0}
  #trade-inventory{padding:6px}
@@ -407,47 +191,10 @@ body.fishing-mode #harbor-badge{visibility:hidden}
  #quote-scroll td small{font-size:10px;padding:0 2px}
  #cargo-prices p{font-size:12px}
 }
-
-@media(max-width:510px){
- #store-art .store-seller{height:193%;left:52%}
- #trade-grid .trade-stack.crate b{display:none}
- #trade-grid .trade-stack.crate span{font-size:9px;letter-spacing:-.6px;padding:0;bottom:0;line-height:11px;background:#16181ad6}
- #trade-grid .crate .cargo-pixel{height:calc(100% - 7px);margin-top:-7px}
- #trade-shadows b{font-size:9px}
- #trade-desk #store-hold .cargo-pixel{display:none}
- .trade-name{gap:6px}
- #trade-desk .trade-name small{font-size:11px}
- #market-item .trade-size b{font-size:16px}
- #trade-desk .ship-rail h3{font-size:14px;letter-spacing:0}
- #trade-desk #trade-space{font-size:11px;letter-spacing:-.3px}
- #market-shelf .offer-top{padding:0 2px}
- #market-shelf .offer-size{margin:0}
-}
-@media(max-width:365px){
- #store-art .store-seller{height:170%;left:50%}
- #trade-desk .store-mast{padding-left:5px;padding-right:69px}
- #trade-desk .store-title h2{font-size:15px}
- #store-news span{padding-inline:2px;font-size:9px}
- #trade-desk .hold-purse{padding:2px 3px}
- #trade-desk .hold-purse b{font-size:13px}
- #trade-desk .hold-purse img{width:16px}
- #market-item .trade-actions button{font-size:11px}
- #trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{padding-inline:4px}
- #market-shelf .store-cell strong{font-size:11px;letter-spacing:-.3px}
- #market-shelf .offer-top :is(i,small){font-size:9px}
- #ship-stacks{grid-template-columns:repeat(2,minmax(0,1fr))}
- #ship-stacks button{font-size:11px}
- #ship-stacks small{font-size:10px}
- #ship-stacks .cargo-pixel{width:23px}
- #quote-scroll td small{display:none}
- #trade-grid .trade-stack.crate span{font-size:8px}
-}
-
 #trade-desk #store-range{margin-left:auto;color:#b6efcb!important;white-space:nowrap;font-size:13px;background:#152824d6!important;border-color:#527765!important}
 #trade-desk #store-range::before{content:"补给清单 · ";color:#e8cb9c;font-weight:400}
 #trade-desk #store-range::after{content:"›";color:inherit;font:bold 17px/1 Georgia,serif}
 #trade-desk #store-range.short{color:#ffab86!important;background:#412c25!important;border-color:#b57859!important}
-#trade-desk #counter-margin{margin-left:0}
 body.captain-hud dialog#provision-bill.cargo-window[open]{max-width:515px;width:calc(100vw - 16px)!important;margin:auto;max-height:calc(100dvh - 20px)}
 #provision-bill .bill-top{display:flex;align-items:center;gap:12px;padding:13px 19px;border-bottom:1px solid var(--brass);background:linear-gradient(135deg,#503929,#29292a)}
 #provision-bill .bill-top small{color:#d5b884;font-size:12px}
@@ -469,12 +216,7 @@ body.captain-hud dialog#provision-bill.cargo-window[open]{max-width:515px;width:
 #provision-bill .bill-options>div{flex:1}
 #provision-bill .bill-options button{width:100%;font-size:15px;min-height:39px}
 #provision-bill .bill-options small{display:block;font-size:12px;color:#c7d8c8;margin-top:5px}
-@media(max-width:900px){
- #trade-desk #store-range{font-size:12px}
- #trade-desk #store-range::before{content:none}
-}
 @media(max-width:470px){
- #trade-desk #store-range{font-size:11px;word-spacing:-1px;padding-inline:4px;gap:2px}
  #provision-bill .bill-body,#provision-bill .bill-top{padding:9px 10px}
  #provision-bill :is(.bill-range,table){font-size:13px}
  #provision-bill :is(th,td){padding:4px 2px}
@@ -483,15 +225,7 @@ body.captain-hud dialog#provision-bill.cargo-window[open]{max-width:515px;width:
  #provision-bill .bill-options{gap:6px}
  #provision-bill .bill-options button{font-size:13px;padding-inline:3px}
 }
-@media(max-width:400px){
- #counter-count{display:none}
- #trade-desk .counter-rail h3{font-size:12px}
- #trade-desk .counter-rail{gap:3px}
- #trade-desk #store-range{font-size:10px;word-spacing:-2px}
-}
 @media(max-width:345px){
- #trade-desk .counter-rail h3{display:none}
- #trade-desk #store-range{margin:0 auto 0 0}
  #provision-bill table{font-size:12px}
 }
 #trade-dock[hidden]{display:none}
@@ -501,53 +235,6 @@ body.captain-hud dialog#provision-bill.cargo-window[open]{max-width:515px;width:
 }
 #trade-dock button{width:100%;min-height:38px;padding:4px 8px;font-size:15px}
 #port-panel[data-market]:has(#trade-dock:not([hidden])) #port-feedback{position:static}
-@media(min-width:820px) and (max-height:830px){
- #market-item:has(#trade-cart:not([hidden])) .trade-rates{display:none}
- #trade-desk #market-shelf .offer-top{height:14px}
- #market-shelf button.store-cell{padding-block:1px 2px}
- #market-shelf .price-tag{font-size:13px;line-height:16px}
- #market-shelf .price-tag img{width:14px;height:14px}
- #market-item .trade-description{font-size:11px}
- #market-browse{--pitch:clamp(16px,2.5dvh,21px)}
-}
-@media(min-width:820px) and (max-height:735px){
- #market-item #trade-basis{display:none}
- #trade-desk #market-item .trade-description{display:none}
- #trade-desk .trade-routes>div{min-height:16px;font-size:12px}
- #market-item .trade-rates button{min-height:28px}
- #market-item #trade-cart .cart-line{min-height:36px}
- #market-item #trade-cart #cart-lines{max-height:112px}
- #trade-desk .counter-rail button,#trade-desk #store-range{min-height:24px}
-}
-@media (min-width:820px) and (max-height:650px){
- #trade-desk{grid-template-rows:auto auto 1fr auto}
- #trade-desk #ship-cargo{align-self:start}
- #trade-desk #market-item{align-self:start}
- #trade-desk #market-item .trade-routes{display:none}
-}
-@media (max-width:819px){
- #trade-dock{bottom:0}
- #trade-desk #trade-dock button{min-height:40px}
- #trade-desk .trade-name h3{line-height:1.2}
- #trade-counter.empty:after{padding:2px 6px}
-}
-@media (max-width:819px) and (orientation:landscape) and (min-width:530px){
- #trade-desk{display:grid;gap:5px;grid-template-columns:minmax(0,1fr) max(49%,285px);grid-template-rows:auto auto 1fr auto}
- #trade-desk #market-body{display:contents}
- #trade-desk .store-mast{grid-column:1/-1}
- #trade-desk #ship-cargo{grid-column:1;grid-row:2/4;align-self:start;margin-left:4px;gap:3px;padding:5px}
- #trade-desk #market-browse{grid-area:2/2;--pitch:clamp(11px,2vw,15px);padding-inline:4px;margin-right:4px}
- #trade-desk #market-item{grid-area:3/2;margin-right:4px}
- #trade-desk #trade-space{font-size:10px}
- #trade-desk #counter-count,#trade-desk #counter-tip,#trade-desk #store-range:before,#trade-desk #store-hold img{display:none}
- #trade-desk #store-range,#trade-desk :is(.counter-rail,.ship-rail,#trade-guide) button{font-size:10px;min-height:25px;padding-inline:3px}
- #trade-desk :is(.counter-rail,.ship-rail,#counter-head){gap:3px}
- #trade-desk :is(.counter-rail,.ship-rail) h3{font-size:12px;letter-spacing:0}
- #trade-desk #trade-grid .trade-stack.crate b{display:none}
- #trade-desk #trade-grid .trade-stack.crate span{font-size:8px;line-height:10px;padding:0}
- #trade-desk #trade-grid .crate .cargo-pixel{height:calc(100% - 7px);margin-top:-6px}
- #market-shelf .price-tag img{width:12px}
-}
 #trade-grid,#trade-bin{user-select:none}
 #trade-grid .trade-stack:is(.marking,.marked),#trade-bin .crate-piece:is(.marking,.marked){
  outline:2px solid #fff3c7!important;outline-offset:-2px;box-shadow:inset 0 0 9px #ffe69b88
@@ -556,5 +243,5 @@ body.captain-hud dialog#provision-bill.cargo-window[open]{max-width:515px;width:
 #port-panel .item-in-hand:not([data-count=""]):after{
  content:attr(data-count);position:absolute;right:0;bottom:0;font:bold 12px/1 Consolas,monospace;color:#fff2b9;background:#0b2328;padding:2px 3px
 }
-#trade-desk[data-drag=sell] .marked{opacity:.29}
+#trade-desk[data-drag=owned] .marked{opacity:.29}
 #trade-counter .sale-piece.batch-preview{pointer-events:none;background:#35765bcc!important;border:2px solid #9df6bf!important}

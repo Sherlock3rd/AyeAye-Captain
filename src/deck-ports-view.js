@@ -78,13 +78,14 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
  const surveys=DeckExpeditionsView({ports,journal,clearInput,showContracts,refreshPort(){if(panel.open)render();}});
  function draw(){
   updateBadge();surveys.draw();
+  if(panel.open&&panel.hasAttribute('data-market'))marketView.tick();
  }
  function updateBadge(){
   open.hidden=true;
   const phase=ports.state.phase,working=['approaching','berthing','anchoring','weighing'].includes(phase);
   const boat=phase==='sailing'&&ports.market();
   if(boat?.boat&&ports.canTrade()){
-   badge.hidden=false;badge.disabled=false;badge.textContent='与'+boat.name+'商艇交易';badge.title='打开货架，买卖货物与补给';return;
+   badge.hidden=false;badge.disabled=false;badge.textContent='与'+boat.name+'商艇交易';badge.title='摆摊接待顾客，或完全补给';return;
   }
   badge.hidden=!!ports.state.docked||(!working&&phase!=='awaiting'&&!ports.canDock());badge.disabled=working;
   badge.textContent=({approaching:'自动停靠 · 收帆接管中',berthing:'自动停靠 · 靠齐泊位',anchoring:'正在抛锚 · 落定后下船',weighing:'绞盘收锚中',awaiting:'船锚已收妥 · 选择航行地点'})[phase]||'停靠 · '+ports.nearest().name;

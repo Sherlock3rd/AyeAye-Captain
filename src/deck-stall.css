@@ -1,0 +1,475 @@
+/* Sailcloth, brass and ink from the port palette. The trading surface is
+   always the same physical scale as the hold directly below it. */
+body.captain-hud dialog#port-panel[data-market][open]{
+ width:min(1430px,calc(100vw - 18px),max(1120px,calc(87dvh + 490px)))!important;
+ max-width:calc(100vw - 10px);padding:0!important;overflow:auto;overscroll-behavior:contain
+}
+#port-panel[data-market] :is(#port-close,#port-service-back){
+ position:absolute;right:10px;top:10px;z-index:4;margin:0;min-height:32px;padding:4px 10px;
+ font-size:13px;white-space:nowrap;width:auto;letter-spacing:.5px
+}
+#port-panel[data-market] #port-service-back{right:70px}
+#port-panel[data-market] #port-feedback.short{color:#f4a48b}
+#trade-desk{
+ --paper:#f4e6c9;--gold:#e9bf79;--cool:#a3d6cc;--edge:#947657;--deck:#152a2d;
+ --wood:linear-gradient(90deg,#271b18a8,transparent 28%,transparent 73%,#301f18ac),
+   repeating-linear-gradient(1deg,transparent 0 5px,#ffe5ae08 6px,#180f0a17 7px,transparent 9px),
+   linear-gradient(#6f4730,#42291d 62%,#583723);
+ --bay:clamp(433px,calc(84dvh - 151px),728px);
+ display:grid;grid-template-columns:minmax(255px,1.14fr) minmax(412px,min(52%,var(--bay))) minmax(187px,.87fr);
+ grid-template-rows:auto auto;gap:7px;padding:0 7px 1px;align-items:stretch;color:var(--paper);
+ background:linear-gradient(120deg,#1c343780,transparent 70%),#191f21;isolation:isolate;
+ font-variant-numeric:tabular-nums
+}
+#trade-desk :is(button,[role=button]):focus-visible,#stall-book button:focus-visible{outline:2px solid #f6d088;outline-offset:-2px}
+#trade-desk :is(h2,h3,p),#stall-book :is(h2,h3,p){margin:0}
+#trade-desk .store-mast{
+ grid-area:1/1/2/-1;display:flex;align-items:center;gap:7px;padding:6px 133px 6px 17px;
+ min-height:51px;margin-inline:-7px;background:var(--fleet-waves),var(--fleet-hull);
+ border-bottom:1px solid var(--edge);box-shadow:0 2px 0 #080c0c91
+}
+#trade-desk .store-title{display:flex;gap:14px;align-items:center;flex:1;white-space:nowrap}
+#trade-desk .store-title h2{font-size:21px;line-height:1.3;letter-spacing:1px}
+#trade-desk .store-title small{font-size:12px;line-height:1.4;color:#cbccb8;white-space:pre-wrap}
+#trade-desk .store-wallet .hold-purse{justify-content:center;gap:4px;padding:1px 8px;min-width:72px;border:0;background:transparent}
+#trade-desk .store-wallet b{font-size:19px;line-height:1.2;color:#ffdb8f}
+#trade-desk .store-wallet img{width:25px}
+#trade-desk .store-mast button{white-space:nowrap;min-height:32px;line-height:1.2;font-size:13px;padding:3px 10px}
+#trade-desk #store-range{margin:0;display:inline-flex;align-items:center;font-size:12px}
+#trade-desk #store-range:before{content:none}
+#trade-desk #port-refill{color:#ffda8e!important;border-color:#b08b5e!important;background:#382f23!important}
+#trade-desk #stall-renown{background:#183a38!important;color:#c0eee2!important}
+#trade-desk #ship-cargo{grid-area:2/2;padding:0 9px 5px;gap:0;align-self:start;overflow:hidden}
+#trade-desk #market-item{grid-area:2/1;min-height:0}
+#trade-desk #stall-queue{grid-area:2/3}
+#stall-guests{display:none!important}
+#stall-window{
+ isolation:isolate;height:clamp(137px,calc(23dvh - 24px),256px);position:relative;overflow:hidden;
+ margin-inline:-9px;background:#312319;border-bottom:2px solid #ba8e55
+}
+#stall-window #store-art>img{object-fit:cover;object-position:50% 39%;filter:brightness(.88)}
+#stall-window #store-art:after{
+ content:"";background:linear-gradient(0deg,#25180c87,transparent 45%),linear-gradient(90deg,#0c16176b,transparent 50%,#0e171729);
+ box-shadow:inset 0 0 24px #160d09a3
+}
+#stall-scene{position:absolute;inset:0;display:grid;align-items:center;justify-items:center}
+#stall-scene :is(.stall-captain,.stall-figure){
+ position:absolute;top:2%;height:125%;width:auto;max-width:29%;pointer-events:none;aspect-ratio:2/3;background-color:transparent;
+ background-repeat:no-repeat;background-size:contain;background-position:center top;border-radius:0;
+ filter:drop-shadow(0 4px 5px #190f0999)
+}
+#stall-scene .stall-captain{left:.35%}
+#stall-scene .stall-figure{right:.35%}
+#stall-scene .stall-figure[data-portrait="0"]{transform:scaleX(-1)}
+#stall-scene .stall-figure img{display:block;width:100%;height:100%;object-fit:contain;object-position:center top;pointer-events:none}
+#stall-scene .stall-talk{
+ position:relative;width:41%;max-width:260px;display:grid;gap:7px;text-align:center;
+ padding:11px clamp(8px,2cqw,17px);color:#fff4dd;background:linear-gradient(#192528dc,#132226ed);
+ border-block:1px solid #bc9b67;box-shadow:0 3px 10px #160d0973;text-wrap:pretty;font-size:14px;line-height:1.6
+}
+#stall-scene .stall-talk div{display:grid;gap:1px}
+#stall-scene .stall-talk span{font-size:12px;letter-spacing:2px;color:var(--gold)}
+#stall-scene .stall-talk b,#trade-desk h3,#stall-book h2,#stall-book h3{font-family:var(--fleet-title)}
+#stall-scene .stall-talk b{font-size:20px;line-height:1.3;color:#fff0ce}
+#stall-scene .stall-talk p{font-size:inherit;line-height:inherit;color:inherit}
+#stall-scene .stall-empty{text-align:center;display:grid;gap:6px;padding:12px 22px;background:#162024e3;color:#ece3d0}
+#stall-scene .stall-empty h3{color:var(--gold);font-size:21px}
+#trade-desk #counter-head{
+ min-height:33px;margin-inline:-9px;padding:2px 8px 2px 10px;background:var(--wood);
+ box-shadow:inset 0 -3px #1c100f;border-bottom:1px solid #806244
+}
+#trade-desk #counter-head h3{color:#ffdeb0;font-size:15px;white-space:nowrap}
+#trade-desk #counter-info{color:#ffe1a5;margin-right:auto;font-size:13px}
+#trade-desk #counter-info em{color:#9fdec5;font-size:.94em;font-style:normal;white-space:nowrap}
+#trade-desk #counter-info em.loss{color:#ffaf87}
+#trade-desk #counter-info span{white-space:nowrap}
+#trade-desk #stall-decline{font-size:12px;min-height:24px;padding:2px 10px;background:#291f19bf!important;border-color:#91724e!important}
+#trade-desk #trade-counter{margin:1px 0 0;box-shadow:0 0 0 9px #37261d,inset 0 0 12px #3e281f;isolation:isolate}
+#trade-desk #trade-counter.empty:after{content:'把船货或顾客带来的货物拖到这里';letter-spacing:1px}
+#trade-desk #trade-grid .trade-stack[data-wanted=true]:not(.inspecting,.marked,.marking){
+ outline:1px solid #93cdb6;outline-offset:-1px;background:linear-gradient(#294d48,#1a3533)!important
+}
+body.captain-hud #trade-desk #market-browse{
+ background:var(--wood)!important;position:relative;border:0;--pitch:15px;flex:none;min-width:0;padding:0;display:block
+}
+#market-shelf{display:grid;grid-template-columns:repeat(var(--shelf-cols),minmax(0,1fr));gap:3px;grid-auto-rows:clamp(62px,8.4dvh,78px);align-items:stretch}
+#market-shelf>p{grid-column:1/-1;place-self:center;font-size:13px;color:#ffddb4}
+#trade-desk #market-shelf button.store-cell{
+ display:grid;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;text-align:center;min-width:0;min-height:0;
+ gap:1px;font-size:12px;font-weight:500;letter-spacing:0;padding:3px 1px;color:var(--paper);line-height:1.2;
+ border-radius:1px;overflow:hidden;cursor:grab;touch-action:none;user-select:none
+}
+#market-shelf .offer-well{display:grid;align-self:stretch;justify-self:stretch;place-items:center;container-type:size;min-height:0;min-width:0}
+#market-shelf .offer-caption{white-space:nowrap;font-size:11px}
+#trade-desk #market-shelf .price-tag{font-size:13px}
+#trade-desk #market-shelf [data-staged=true]{opacity:.67;cursor:pointer}
+#trade-desk #market-shelf [data-staged=true] .price-tag{color:#c5f5d8}
+#trade-desk #ship-cargo>.ship-rail{position:relative;margin:0 -9px 1px;padding:4px 8px;min-height:35px;box-shadow:inset 0 2px #9d795b}
+#trade-desk .ship-rail h3{font-size:15px}
+#trade-desk #trade-guide{margin:2px 0 0;min-height:31px;line-height:1.3}
+#trade-desk #trade-guide button:disabled{opacity:.68}
+#trade-desk #store-hold{display:flex;align-items:center;gap:5px}
+#trade-desk #trade-grid .trade-stack.narrow:not(.crate) b{display:block;font-size:10px}
+#trade-desk #trade-grid .trade-stack.crate span{font-size:11px}
+
+/* The queue is a ledger, not a second shop. Reordering never consumes a turn. */
+#trade-desk #stall-queue{
+ display:flex;flex-direction:column;gap:5px;padding:10px;min-height:0;position:relative;overflow:hidden
+}
+.queue-head,.order-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #705e48;padding-bottom:7px}
+.queue-head span,.order-head small{color:var(--gold);font-size:13px}
+#stall-queue #stall-count{font:bold 22px Georgia,serif;margin-right:3px}
+#stall-split{font-size:14px;color:var(--cool);letter-spacing:1px}
+#stall-queue .stall-time{font-size:12px;color:#e2d3b6}
+.stall-line{
+ display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ scrollbar-color:#9f8558 #1d2a2a;min-height:0;text-align:left;gap:0
+}
+#stall-line{flex:1;height:0;margin-inline:-5px}
+body.captain-hud :is(#stall-queue,#stall-book) .stall-line button{
+ display:flex;gap:8px;align-items:center;text-align:left;margin:0;flex:1 0 45px;justify-content:flex-start;
+ font-size:14px;letter-spacing:.3px;font-weight:500;line-height:1.3;padding:3px 6px;max-height:70px;
+ min-height:0;border:none!important;border-bottom:1px solid #72644b85!important;
+ border-radius:0!important;color:#f2e9d7!important;background:transparent!important;box-shadow:none!important
+}
+body.captain-hud :is(#stall-queue,#stall-book) .stall-line button:hover{background:#37504a88!important}
+body.captain-hud :is(#stall-queue,#stall-book) .stall-line button[aria-pressed=true]{
+ background:linear-gradient(90deg,#77613c88,#4c45328c)!important;box-shadow:inset 3px 0 #dbb36e!important;color:#ffe1a5!important
+}
+.stall-line button>span:not(.guest-token){display:grid;gap:3px;flex:1}
+.stall-line b{font-size:14px;font-weight:600}
+.stall-line small{font-size:11px;color:#c4c8b9}
+.stall-line .guest-token{
+ width:clamp(35px,5.35dvh,54px);aspect-ratio:1;height:auto;
+ display:grid;overflow:hidden;align-self:center;flex:none;pointer-events:none
+}
+.stall-line .guest-token img{width:100%;height:auto;image-rendering:auto;pointer-events:none}
+.stall-line em{white-space:nowrap;font-style:normal;font-size:12px}
+.stall-line .wants{color:#a4e1cb}
+.stall-line .brings{color:#f1c485}
+#store-news{display:flex;gap:2px;justify-content:space-between;font-size:11px;padding-top:4px}
+#store-news span:first-child{color:#a1d5bd}
+#store-news span:last-child{color:#f2b99b}
+/* Handwritten goods at the top, negotiated price and crew balance below. */
+#trade-desk #market-item{
+ position:relative;padding:clamp(10px,1.15vw,20px);display:flex;gap:clamp(6px,1.1dvh,13px);
+ flex-direction:column;min-width:0;overflow:hidden;background:linear-gradient(140deg,#342e28,#23211e)!important;
+ border-color:#947457
+}
+#trade-desk .order-head{padding-bottom:9px}
+#trade-desk .order-head h3{font-size:19px}
+#trade-desk #trade-cart,#trade-desk .order-note{
+ margin:0;padding:6px 10px;flex:1 1 0;min-height:83px;
+ display:flex;flex-direction:column;justify-content:flex-start;
+ border:1px solid #be9d66;border-radius:1px;box-shadow:inset 0 0 22px #99612b42,0 2px 3px #17100a70;
+ color:#36291e;background:repeating-linear-gradient(176deg,#814c2207 0 1px,transparent 2px 6px),linear-gradient(125deg,#e4c99c,#f4e4c4 55%,#e8ce9e);
+ font-size:13px;line-height:1.7
+}
+#trade-desk .order-note{justify-content:center;gap:6px;padding:12px 16px}
+#trade-desk .order-note p{color:#3b2a19;font-size:14px}
+#trade-desk .order-note .item-advice{font-size:12px;color:#67472e;border-top:1px dashed #92623970;padding-top:6px}
+#trade-desk #trade-cart .cart-heading{margin:0;border-bottom:1px dashed #7952278a}
+#trade-desk #trade-cart .cart-heading strong,#trade-desk #trade-cart .cart-line b{color:#443021;font-size:13px}
+#trade-desk #trade-cart .cart-line{border-bottom:1px solid #927b4c77;gap:4px;color:#38261a;line-height:1.4;font-size:13px;flex-wrap:nowrap;text-shadow:none}
+#trade-desk #trade-cart .cart-line span{flex:1}
+#trade-desk #trade-cart .cart-line small{color:#64452d;line-height:1.35;font-size:11px}
+#trade-desk #trade-cart button{
+ background:transparent!important;color:#602e19!important;border:1px solid #96663996!important;box-shadow:none!important;
+ text-shadow:none;min-height:25px;min-width:25px;padding:2px 6px
+}
+#trade-desk #trade-cart button:hover{background:#dbb37b!important}
+#trade-desk #cart-lines{max-height:none;overflow:auto;scrollbar-color:#90704a #dac094;scrollbar-width:thin}
+#trade-desk .trade-name{display:flex;align-items:center;gap:8px}
+#trade-desk .trade-name img{width:38px}
+#trade-desk .trade-name small{display:block;color:#654528}
+#trade-desk .order-reckon{display:grid;gap:4px;color:#ddcfb6;font-size:13px}
+.order-reckon>div{display:flex;justify-content:space-between;gap:5px;align-items:center;padding-inline:4px}
+.order-reckon b{font-weight:500;color:#f7e4c1}
+.order-reckon .order-total{padding-top:4px;border-top:1px solid #7e6648;color:#ffe4ae;font-weight:600;font-size:16px}
+.order-total img{margin-left:auto;width:26px}
+.order-total b{font:bold clamp(24px,3.35dvh,34px) Georgia,serif;color:#ffdb8f}
+.stall-terms{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#trade-desk .stall-terms button{
+ min-height:0;padding:6px 1px;display:grid;place-items:center;gap:2px;font-size:14px;line-height:1.25;
+ box-shadow:none;background:#1f2220!important;color:#f6e7c7!important;border:1px solid #826344!important;border-radius:2px;letter-spacing:0
+}
+#trade-desk .stall-terms button[aria-pressed=true]{background:#25483e!important;border-color:#aec4a3!important;box-shadow:inset 0 0 0 2px #203630}
+#trade-desk .stall-terms button:hover:enabled{border-color:#f2ce89!important}
+#trade-desk .stall-terms button:disabled{opacity:.76}
+.stall-terms b{font-size:18px;color:#ffdf9a}
+.stall-terms small{font-size:11px;color:#ade3c9;white-space:nowrap}
+.stall-terms .over small,.stall-terms [data-term=press] small{color:#ffad89}
+#trade-desk #stall-rep{
+ width:100%;min-height:0;display:grid;grid-template-columns:1fr;justify-items:stretch;text-align:left;padding:6px 8px;gap:6px;line-height:1.25;
+ background:#152624!important;box-shadow:none;border:1px solid #796644!important;color:var(--paper)!important;
+ font-size:13px;font-weight:500;letter-spacing:0
+}
+#stall-rep em{float:right;color:#ffdd95;font-style:normal}
+#stall-rep small{font-size:12px;color:#b7daca}
+.renown-track{display:block;position:relative;width:100%;height:5px;background:#525247;box-shadow:0 1px 2px #080c0c77}
+.renown-track i,.renown-track b{position:absolute;top:0;left:0;height:100%;background:#f4c879}
+.renown-track b{background:#86c8ac}
+#trade-desk #trade-packing{padding:2px 0;text-align:center;font-size:12px;background:none!important;color:#cbbfa9;border:none;line-height:1.4}
+#trade-desk #trade-packing.blocked{color:#ffaf8f;background:#4c2b21!important;padding:5px}
+#trade-desk #trade-balance{color:#c6d2bd;font-size:12px;text-align:center;line-height:1.25}
+#trade-desk .trade-actions button{width:100%;min-height:42px;font-size:17px;letter-spacing:1px;padding:6px}
+#trade-desk .trade-actions button:disabled{opacity:.65}
+#trade-desk .closed-book{display:grid;justify-items:center;text-align:center;gap:13px;margin:auto;font-size:14px;line-height:1.7}
+#trade-desk .closed-book img{width:62px}
+
+/* Reputation, customer changes and the compact queue share one native modal. */
+body.captain-hud dialog#stall-book[open]{
+ display:block;width:min(775px,calc(100vw - 20px))!important;max-width:calc(100vw - 14px);
+ padding:0;max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain
+}
+#stall-book::backdrop{background:#090f14aa;backdrop-filter:blur(2px)}
+#stall-book>.book-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--fleet-hull);border-bottom:1px solid #987543}
+#stall-book>.book-head h2{font-size:21px;color:#ffecbf}
+#stall-book>.book-head button{font-size:20px;min-height:31px;min-width:32px;padding:0 4px}
+#renown-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:14px}
+#stall-book #renown-list button{
+ min-width:0;display:grid;gap:7px;place-items:center;border:1px solid #716751!important;padding:12px 9px 9px;line-height:1.25;
+ background:#172b30!important;font-weight:500;color:#b8ceb9!important;font-size:13px;letter-spacing:0
+}
+#stall-book #renown-list button[aria-pressed=true]{border-color:#e4bd78!important;background:linear-gradient(#374a43,#253732)!important;box-shadow:inset 0 -3px #e4bd78}
+#renown-list strong{color:#f5e1bc;font-size:16px}
+#renown-list img{width:54px}
+#renown-list small{font-size:12px;color:#ead5b2}
+#renown-levels{margin:0 14px 14px;background:linear-gradient(#18292e,#1b2e30);border:1px solid #665944;padding:13px 17px}
+#renown-levels h3{font-size:19px;color:#f3dfb6}
+#renown-levels h3 span{float:right;font:13px/1.7 sans-serif;color:#d5be94}
+#renown-levels ol{list-style:none;margin:10px 0;padding:0}
+#renown-levels li{display:grid;align-items:center;grid-template-columns:29px 48px 1fr auto;gap:7px;padding:10px 6px;border-top:1px solid #776e5959;color:#b6b8b0;font-size:15px}
+#renown-levels li b{display:grid;place-items:center;border:1px solid #887354;border-radius:50%;width:25px;height:25px;font:bold 15px/1 Georgia,serif;color:#c7aa78}
+#renown-levels li.earned{color:#f9e6bf}
+#renown-levels li.earned small{color:#a3dbb7}
+#renown-levels li.current{background:#365e4a52}
+#renown-levels li.current b{background:#dcb774;color:#271b10}
+#renown-levels p,.queue-copy,.stall-question p{line-height:1.7;font-size:13px;color:#ccc6b5}
+body.captain-hud dialog#stall-book:is([data-kind=confirm],[data-kind=queue]){width:min(410px,calc(100vw - 16px))!important}
+.stall-question,.queue-copy,#stall-book .stall-line{padding:14px}
+.stall-question p{font-size:15px}
+.stall-question>div{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+#stall-book .stall-line{padding-top:0;max-height:none;overflow:visible}
+#stall-book .stall-line button{min-height:55px!important}
+@media(max-width:1100px),(max-height:780px){
+ #trade-desk .store-title{display:grid;gap:1px}
+ #trade-desk .store-title h2{font-size:18px}
+ #trade-desk .store-title small{font-size:11px}
+ #trade-desk .store-mast{gap:4px;padding-left:9px}
+ #trade-desk .store-mast button,#trade-desk #store-range{font-size:12px;padding-inline:7px}
+ #trade-desk #market-item{padding:10px;gap:6px}
+ #trade-desk #stall-queue{padding:7px}
+ #trade-desk #stall-line{margin-inline:-3px}
+ #trade-desk .order-note{padding:9px}
+ #trade-desk .order-note p{font-size:13px}
+ #trade-desk #trade-guide span{font-size:11px}
+ #trade-desk #trade-grid .trade-stack.crate span{font-size:10px}
+ #trade-desk .order-reckon{gap:2px}
+ #trade-desk #stall-line button{gap:5px;padding-inline:4px}
+ #trade-desk #stall-line button b{font-size:13px}
+ #stall-scene .stall-talk{font-size:13px;padding:8px;line-height:1.5}
+ #stall-scene .stall-talk b{font-size:18px}
+ #trade-desk #trade-balance,#trade-desk #trade-packing{font-size:12px}
+}
+@media(max-width:951px){
+ #trade-desk{grid-template-columns:minmax(258px,1fr) minmax(401px,min(63%,var(--bay)))}
+ #trade-desk #stall-queue{display:none}
+ #trade-desk #stall-guests{
+  display:flex!important;justify-content:space-between;align-items:center;gap:8px;min-height:31px;
+  background:#183538!important;border:0!important;font-size:13px;padding:4px 9px;
+  margin-inline:-9px;color:#ffe2b0!important;letter-spacing:0
+ }
+ #stall-guests small{font-size:12px;color:#aedcca}
+ #stall-guests .stall-time{margin-left:auto;font-weight:400}
+ #trade-desk #store-range{font-size:0;gap:0;min-width:40px}
+ #trade-desk #store-range::after{content:"余粮";font-size:12px;font-family:inherit}
+ #trade-desk #store-range.short::after{content:"缺粮水"}
+ #trade-desk .store-wallet .hold-purse{min-width:0;padding-inline:3px}
+}
+@media(max-width:819px){
+ body.captain-hud dialog#port-panel[data-market][open]{grid-template-columns:minmax(0,1fr);max-height:calc(100dvh - 6px);width:calc(100vw - 6px)!important}
+ #port-panel[data-market] #port-feedback{margin:0 8px;min-height:22px;font-size:12px}
+ #port-panel[data-market] #port-actions{grid-column:1;gap:5px;padding:3px 6px 6px!important;justify-content:center;flex-wrap:wrap}
+ #port-panel[data-market] #port-actions button{font-size:11px;padding:3px 6px}
+ #trade-desk .store-title small{display:none}
+ #trade-desk .store-mast{flex-wrap:wrap;padding-right:112px;min-height:44px}
+ #trade-desk .store-mast button{font-size:11px;padding-inline:4px;min-height:29px}
+ #port-panel[data-market] :is(#port-close,#port-service-back){top:7px;right:6px;padding-inline:6px;min-height:29px;font-size:12px}
+ #port-panel[data-market] #port-service-back{right:52px}
+ #trade-desk #trade-dock{padding:5px;grid-row:3}
+}
+@media(max-width:710px){
+ #trade-desk{grid-template-columns:minmax(0,1fr);padding-inline:4px;gap:5px}
+ #trade-desk .store-mast{margin-inline:-4px;padding:5px 6px;display:grid;grid-template-columns:auto auto auto auto auto;gap:4px}
+ #trade-desk .store-title{grid-area:1/1/2/3;min-height:30px}
+ #trade-desk .store-title h2{font-size:16px}
+ #trade-desk .store-wallet{grid-area:1/3/2/6;justify-self:end;margin-right:96px}
+ #trade-desk .store-wallet b{font-size:16px}
+ #trade-desk .store-wallet img{width:20px}
+ #trade-desk #ship-cargo{grid-area:2/1;padding:0 6px 3px}
+ #trade-desk #market-item{grid-area:3/1;gap:7px;padding:9px}
+ #trade-desk #trade-dock{grid-row:4}
+ #trade-desk #stall-guests{min-height:30px;font-size:12px;gap:5px;margin-inline:-6px}
+ #trade-desk #stall-guests small{font-size:11px}
+ #stall-window{height:clamp(130px,35cqw,190px)}
+ #stall-scene .stall-captain{left:0}
+ #stall-scene .stall-figure{right:0}
+ #stall-scene .stall-talk{width:43%;font-size:12px;gap:4px;line-height:1.4;padding:6px}
+ #stall-scene .stall-talk b{font-size:17px}
+ #stall-scene .stall-talk span{font-size:11px;letter-spacing:1px}
+ #trade-desk #counter-head{gap:4px;min-height:30px;padding-inline:10px}
+ #trade-desk #counter-head h3{font-size:13px;letter-spacing:0}
+ #trade-desk #counter-info{font-size:11px}
+ #trade-desk #stall-decline{font-size:11px;padding-inline:5px}
+ #trade-desk #ship-cargo>.ship-rail{gap:5px;min-height:32px;padding:3px 9px}
+ #trade-desk .ship-rail h3{font-size:13px;white-space:nowrap;letter-spacing:0}
+ #trade-desk #trade-space{font-size:11px;letter-spacing:-.35px}
+ #trade-desk :is(.ship-rail,#trade-guide) button{font-size:11px;padding-inline:4px}
+ #trade-desk #store-hold img{display:none}
+ #trade-desk #trade-grid .trade-stack.crate b{display:none}
+ #trade-desk #trade-grid .trade-stack.crate span{font-size:9px;bottom:0;padding:0;line-height:10px;background:#0e1519a3}
+ #trade-desk #trade-grid .crate .cargo-pixel{height:calc(100% - 9px);margin-top:-9px}
+ #trade-desk #trade-grid .trade-stack.narrow:not(.crate) b{font-size:9px}
+ #trade-desk #trade-counter.empty:after{font-size:11px;padding:2px 6px}
+ #trade-desk #market-shelf .offer-caption{font-size:10px;white-space:normal}
+ #market-shelf{grid-auto-rows:68px}
+ #trade-desk #market-shelf .offer-caption{max-width:100%}
+ #trade-desk #market-shelf .price-tag{font-size:12px}
+ #trade-desk #trade-cart{min-height:auto;flex:0 0 auto}
+ #trade-desk #cart-lines{max-height:128px}
+ #trade-desk .order-note{flex:0 0 auto;min-height:0;gap:2px}
+ #trade-desk #market-item:not(:has(#trade-cart[hidden])) .stall-terms{order:-1}
+ #trade-desk .order-reckon{gap:1px}
+ #trade-desk .order-reckon>div{font-size:12px}
+ #trade-desk #trade-guide{gap:4px}
+ #trade-desk #trade-guide span{font-size:11px}
+ #stall-book #renown-list{gap:3px;padding:7px}
+ #stall-book #renown-list button{padding:7px 4px;gap:5px;font-size:11px;word-break:keep-all}
+ #renown-list strong{font-size:14px}
+ #renown-list img{width:34px}
+ #renown-list small{font-size:10px}
+ #renown-levels{margin:0 7px 7px;padding:9px}
+ #renown-levels li{grid-template-columns:24px 30px 1fr auto;gap:3px;padding:8px 0;font-size:12px}
+ #renown-levels li b{width:20px;height:20px;font-size:13px}
+ #renown-levels p{font-size:12px}
+}
+@media(max-width:365px){
+ #trade-desk .store-mast{gap:3px}
+ #trade-desk .store-title h2{font-size:14px}
+ #trade-desk .store-wallet{margin-right:88px}
+ #trade-desk .store-mast button{font-size:10px;padding-inline:2px}
+ #trade-desk #store-range{min-width:0}
+ #trade-desk #store-range::after{font-size:10px}
+ #trade-desk #stall-guests,#trade-desk #stall-guests small{font-size:10px;gap:3px}
+ #stall-window{height:115px}
+ #stall-scene .stall-talk{font-size:11px;line-height:1.35;padding:5px}
+ #stall-scene .stall-talk b{font-size:15px}
+ #trade-desk #counter-head h3{font-size:12px}
+ #trade-desk #trade-grid .trade-stack.crate span{font-size:8px;letter-spacing:-.5px}
+ #trade-desk #trade-space{font-size:10px}
+ #trade-desk #trade-guide span{font-size:10px}
+}
+
+#trade-desk .pick-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#492813}
+#trade-desk .pick-head small{font-size:11px;color:#64452d}
+#trade-desk .order-picks{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-color:#896b45 #c4a777;scrollbar-width:thin}
+#trade-desk .order-picks button{
+ width:100%;display:flex;align-items:center;justify-content:flex-start;gap:7px;
+ font-size:13px;letter-spacing:0;text-align:left;padding:5px 3px;color:#422817!important;
+ background:none!important;border:none!important;border-top:1px solid #90653555!important;
+ border-radius:0;box-shadow:none!important;text-shadow:none;line-height:1.3;min-height:43px
+}
+#trade-desk .order-picks button:hover{background:#9e622021!important}
+#trade-desk .order-picks img{width:30px}
+#trade-desk .order-picks span{margin-right:auto;font-weight:600}
+#trade-desk .order-picks small{display:block;font-size:11px;color:#705130;font-weight:400}
+#trade-desk .order-picks b{font-size:17px;color:#6f3b1d}
+#trade-desk .order-picks strong{white-space:nowrap}
+#trade-desk .order-note:has(.order-picks){justify-content:flex-start;gap:5px;padding:9px 12px}
+#trade-desk .order-note:has(.order-picks) .item-advice{margin-top:auto}
+#trade-desk #market-shelf .offer-shape{--tile:min(16px,calc(96cqw / var(--w)),calc(96cqh / var(--h)))}
+#trade-desk #market-shelf .offer-shape img{
+ position:absolute;inset:0;width:100%;height:100%;max-height:100%;max-width:100%;aspect-ratio:auto;
+ min-width:0;min-height:0;object-fit:contain;pointer-events:none
+}
+#trade-desk #market-shelf [data-fit=false]:not([data-staged=true]){border-style:dashed!important;border-color:#db7855!important}
+#trade-desk #market-shelf [data-level=low] .offer-caption,#trade-desk #market-shelf [data-level=empty] .offer-caption{color:#ffb087}
+@media(max-height:740px){
+ #trade-desk .order-note:has(.order-picks) .item-advice{display:none}
+ #trade-desk .order-picks button{padding:3px;min-height:38px}
+ #trade-desk .store-mast{min-height:44px;padding-block:3px}
+ #trade-desk #trade-guide{min-height:29px}
+}
+@media(max-width:710px){
+ #trade-desk .order-picks{max-height:118px;flex-basis:auto}
+ #trade-desk #market-item .order-note{min-height:0}
+ #trade-desk .store-mast{padding-block:4px 6px}
+ #stall-window :is(.stall-captain,.stall-figure){height:124%;max-width:28%}
+}
+
+#trade-guide span.received{color:#ffdb88;font-weight:bold}
+
+/* Independent sources. The visitor's goods stay visible as the slip fills. */
+#trade-desk [hidden]{display:none!important}
+#trade-desk .shelf-heading{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 5px 5px}
+#trade-desk .shelf-heading h3{font-size:16px;color:#ffdd9b}
+.shelf-heading small{font-size:12px;color:#ffe4c3}
+#market-shelf .offer-well{position:relative}
+#market-shelf .offer-well b{position:absolute;right:0;bottom:0;font:bold 10px/1.2 monospace;color:#ffedb5;background:#191610c2;padding:0 1px}
+#trade-desk #market-shelf .price-tag{font-size:12px}
+#trade-desk #market-shelf .store-cell[aria-pressed=true]{outline:2px solid #ffd170;outline-offset:-2px}
+#trade-desk #trade-counter .sale-piece[data-side=ship]{background:radial-gradient(#427567,#1a3535)!important;border-color:#86c6ae!important}
+#trade-desk #trade-counter .sale-piece[data-skipped=true]{background:#282322dd!important;border:1px dashed #e09a80!important}
+#trade-counter [data-skipped=true] img{opacity:.34;filter:grayscale(.6)}
+#trade-counter .sale-piece em{font-size:10px;letter-spacing:0;font-style:normal;color:#ffcfad;z-index:1;white-space:nowrap;pointer-events:none}
+#trade-desk #trade-counter .sale-piece[aria-pressed=true]{border-width:2px!important;outline:1px solid #ffdc8f;outline-offset:-2px}
+#trade-desk #trade-counter.choosing{outline-color:#ffd082}
+#trade-desk[data-guest=buyer] #trade-counter.empty:after{content:'把要卖的船货拖到这里'}
+#trade-desk[data-drag] #trade-counter.empty:after{display:none}
+#trade-desk #trade-bin [data-wanted=true]{border-color:#8ebfaa!important}
+#trade-desk #trade-cart [data-side=ship] b{color:#205244}
+#trade-desk #trade-cart [data-skipped=true] small{color:#963e20}
+#trade-desk #trade-cart [data-skipped=true] img{filter:grayscale(.65)}
+#trade-desk #trade-cart .cart-line span{min-width:0}
+#trade-desk #trade-cart .cart-line small{white-space:normal}
+#trade-desk .order-picks button{letter-spacing:0}
+#trade-desk #cart-lines{position:relative}
+#trade-desk #trade-cart .cart-line.focused{background:#ab652315}
+#trade-desk #trade-dock #cart-confirm[data-rep]::after{content:attr(data-rep);margin-left:10px;padding-left:10px;border-left:1px solid #ffdfad80;letter-spacing:0;font-size:12px;color:#ffe9b8}
+#trade-desk .stall-terms button{padding-inline:1px}
+.stall-terms b{font-size:16px}
+.renown-track.losing b{background:#e77d5b}
+.renown-track.losing i{z-index:1;background:#85c6ab}
+.renown-track.debt b{background:#cc775c}
+#renown-levels details{padding:8px 0;cursor:pointer;font-size:13px;color:#f1ad8e}
+#renown-levels details p{padding:4px;line-height:1.5}
+#renown-levels details .current{background:#61392e;color:#ffcea8}
+#renown-levels details b{color:#fcc1a3;margin-right:8px}
+@media(min-width:711px) and (max-height:810px){
+ #trade-desk #market-item{padding:8px;gap:5px}
+ #trade-desk #market-shelf{grid-auto-rows:59px}
+ #trade-desk #market-shelf .offer-caption{font-size:10px}
+ #trade-desk .order-head{padding-bottom:2px}
+ #trade-desk .order-head h3,#trade-desk .shelf-heading h3{font-size:15px}
+ #trade-desk .stall-terms button{padding-block:2px;min-height:53px}
+ #trade-desk #stall-rep{gap:3px;padding-block:4px}
+ #trade-desk .trade-actions button{min-height:36px;padding-block:3px}
+ #trade-desk .order-reckon{gap:1px}
+ #trade-desk .order-reckon>div{line-height:1.4}
+ #trade-desk #market-item .order-note{padding:4px 8px}
+}
+@media(max-width:710px){
+ #trade-desk #ship-cargo #market-browse{margin-inline:-6px;padding:0 6px 4px}
+ #trade-desk .shelf-heading{padding:2px 3px}
+ #trade-desk .shelf-heading h3{font-size:14px}
+ #trade-desk #counter-info{letter-spacing:-.35px;line-height:1.3;display:flex;flex-wrap:wrap;gap:1px 6px}
+ #trade-desk #counter-info .separator{display:none}
+ #trade-desk #stall-decline{white-space:nowrap}
+ #trade-desk .stall-terms button{padding:3px 1px;grid-template-columns:auto auto;justify-content:center;gap:1px 4px;font-size:12px}
+ #trade-desk .stall-terms span{grid-column:1/-1}
+ #trade-desk .stall-terms b{font-size:13px}
+ #trade-desk .stall-terms small{font-size:10px;letter-spacing:0}
+ #trade-desk #trade-dock .trade-actions button{font-size:15px;letter-spacing:0}
+ #trade-desk #trade-dock #cart-confirm[data-rep]::after{margin-left:7px;padding-left:7px}
+}

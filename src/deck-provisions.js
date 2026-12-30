@@ -33,8 +33,8 @@ function validMess(s){
   Number.isFinite(m.until)&&m.until>=0&&m.until<=s.day*86400+s.seconds+watchTime;
 }
 function create(s,cargo){
- // The active leg is owned by the chart. An unfinished leg cannot be a
- // checkpoint. Only the leftover packs at an anchorage have to persist.
+ // The chart owns the current leg and its issued packs. A stop at an
+ // island within an open sea persists the same leg and its ration steps.
  let readLeg=()=>null;
  const connect=get=>{readLeg=get;};
  const clock=()=>s.day*86400+s.seconds;

@@ -22,7 +22,7 @@ fs.mkdirSync(out,{recursive:true});
   const inside=b.left>=r.left-.5&&b.right<=r.right+.5&&b.top>=r.top-.5&&b.bottom<=r.bottom+.5;
   return {mode:d.dataset.view,open:d.open,width:c.width,height:c.height,scroll:[w.scrollLeft,w.scrollTop],
    x:r.left+w.clientLeft,y:r.top+w.clientTop,w:w.clientWidth,h:w.clientHeight,
-   inside,turned:m.classList.contains('turned'),sheet:[b.x,b.y,b.width,b.height],scale:m.offsetWidth/2040,
+   inside,turned:m.classList.contains('turned'),sheet:[b.x,b.y,b.width,b.height],scale:m.offsetWidth/3750,
    target:DeckDemo.journal.state.target?.id||null,buttons:$('passage-choices').inert,
    overflow:d.scrollWidth-d.clientWidth>1||d.scrollHeight-d.clientHeight>1,
    text:$('chart-leg').textContent,hover:$('chart-target').textContent};
@@ -36,7 +36,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.ok(v.inside,'sheet clipped '+JSON.stringify(v));assert.equal(v.turned,v.h>v.w);
   closeTo(v.width,width);closeTo(v.height,height);
   assert.ok(Math.abs(v.sheet[2]-v.w)<2||Math.abs(v.sheet[3]-v.h)<2);
-  assert.match(v.text,/20 座岛.*29 条航道/);await noTravel();
+  assert.equal(v.text,'37 座岛 · 35 条航道 · 2 片海域');await noTravel();
   return v;
  };
  const resize=async(width,height)=>{await page.setViewportSize({width,height});await settle()};
@@ -61,7 +61,7 @@ fs.mkdirSync(out,{recursive:true});
   const at=[v.x+v.w*.55,v.y+v.h*.4];
   const anchor=v=>at.map((a,i)=>(a-v.sheet[i])/v.scale);
   await page.mouse.move(...at);await page.mouse.wheel(0,-105);
-  await page.waitForFunction(scale=>document.querySelector('#map-main').offsetWidth>2040*scale+10,v.scale);
+  await page.waitForFunction(width=>document.querySelector('#map-main').offsetWidth>width+10,v.sheet[2]);
   const z=await rect();assert.ok(z.scale>v.scale);
   anchor(v).forEach((x,i)=>closeTo(anchor(z)[i],x,1));
   await $('#chart-in').click();assert.ok((await rect()).scale>z.scale);
@@ -87,7 +87,7 @@ fs.mkdirSync(out,{recursive:true});
    await page.touchscreen.tap(all.sheet[0]+all.sheet[2]*u,all.sheet[1]+all.sheet[3]*k);await settle();
    const detail=await rect();
    assert.equal(detail.mode,'leg');await noTravel();
-   closeTo((detail.scroll[0]+detail.w/2)/detail.scale,2040*a,6);
+   closeTo((detail.scroll[0]+detail.w/2)/detail.scale,3750*a,6);
    const top=Math.max(0,Math.min(detail.scale*1080-detail.h,1080*b*detail.scale-detail.h/2));
    closeTo(detail.scroll[1],top,5);
    await locate.tap();await settle();nearView(await rect(),local);
@@ -135,20 +135,40 @@ fs.mkdirSync(out,{recursive:true});
   for(const [w,h] of [[568,320],[844,390]]){
    await page.setViewportSize({width:w,height:h});
    const scene=new URL(url.href);
-   scene.searchParams.set('origin','island-1');scene.searchParams.set('leg','island-1>island-0');
+   const branch=await page.evaluate(()=>{
+    const A=DeckPassage;
+    const rise=e=>Math.abs(A.project(e.from).y-A.project(e.to).y);
+    const steep=A.links.filter(e=>e.from.boat&&e.to.boat).sort((a,b)=>rise(b)-rise(a))[0];
+    return {origin:steep.from.id,goal:steep.to.id,id:steep.id};
+   });
+   scene.searchParams.set('origin',branch.origin);scene.searchParams.set('leg',branch.id);
    await page.goto(scene.href,{waitUntil:'domcontentloaded',timeout:120000});
    await panel.waitFor({timeout:90000});await $('#game-loading').waitFor({state:'hidden',timeout:90000});
-   await page.evaluate(()=>{
-    const d=DeckDemo,j=d.journal,r=j.passage,e=DeckPassage.link('island-1>island-0');
+   await page.evaluate(id=>{
+    const d=DeckDemo,j=d.journal,r=j.passage,e=DeckPassage.link(id);
     document.querySelector('#chart-panel').close();
     r.state.leg={id:e.id,to:e.to.id,back:false,locked:true,serial:1,seen:[],spawned:e.enemies,danger:e.danger};
     j.state.target={...e.to};document.querySelector('#map-open').click();
-   });
+   },branch.id);
    await settle();
-   const v=await rect(),b=await $('[data-route="island-0"]').boundingBox();
+   const v=await rect(),b=await $('[data-route="'+branch.goal+'"]').boundingBox();
    assert.ok(b.width>=48&&b.y>=v.y-.5&&b.y+b.height<=v.y+v.h+.5,JSON.stringify({v,b}));
   }
   check('The steep branch keeps the entire destination button on screen in landscape.');
+  const finish=new URL(url.href);
+  finish.searchParams.set('origin','island-14');finish.searchParams.set('leg','island-14>island-17');
+  await page.goto(finish.href,{waitUntil:'domcontentloaded',timeout:120000});
+  await panel.waitFor({timeout:90000});await $('#game-loading').waitFor({state:'hidden',timeout:90000});
+  const last=$('[data-route="island-17"]');
+  assert.equal(await last.getAttribute('aria-label'),'拉夫坦路-传说中的大秘宝');
+  for(const [w,h] of [[568,320],[320,568]]){
+   await resize(w,h);await last.focus();await settle();
+   const v=await rect();assert.match(v.hover,/拉夫坦路-传说中的大秘宝.*危险航段/);
+   assert.equal(v.overflow,false);await shot('last-island-'+w);
+  }
+  await last.tap();await panel.waitFor({state:'hidden',timeout:6000});
+  assert.equal((await rect()).target,'island-17');
+  check('The final island keeps its complete name, danger notice and touch target.');
   assert.deepEqual(errors,[]);
   check('Rotation, reopen, finger jitter, route selection and an active course through overview pass.');
  }catch(e){await shot('failure').catch(()=>{});throw e}

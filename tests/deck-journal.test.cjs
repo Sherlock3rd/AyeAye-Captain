@@ -32,3 +32,20 @@ test('major warnings and results are recorded once per event',()=>{
 test('headwind course is sailable and anchor selection queues crew-operated weighing',()=>{
  const f=fixture();f.motion.state.anchored=true;f.j.select({north:-1600,east:-1600});assert.deepEqual(f.queued,['weigh','sail100']);f.motion.state.anchored=false;f.motion.state.wind={world:225};assert.equal(Math.abs(((f.j.course()-225+540)%360)-180),58);
 });
+test('a long open reach holds each tack for the crew, with shorter turns beside land and during squalls',()=>{
+ for(const mode of ['open','approach','headland','squall','channel']){
+  const {j,motion}=fixture(),s=motion.state;
+  const target={north:mode==='approach'?1500:9200,east:0};
+  assert.ok(j.select(target));
+  const mark=mode==='headland'?{north:800,east:0}:null;
+  j.passage={active:()=>({sea:mode==='channel'?null:{}}),ahead:()=>mark};
+  Object.assign(s,{sea:mode==='squall'?4:1,wind:{world:358}});
+  const long=mode==='open',angle=long||mode==='squall'?62:58;
+  assert.equal(j.course(),angle-2);
+  // The bearing has just crossed the wind. Don't turn again while the
+  // yards are still settling, but don't stay on that tack indefinitely.
+  s.wind.world=2;s.time=26;
+  assert.equal(j.course(),long?2+angle:362-angle,mode);
+  s.time=62;assert.equal(j.course(),362-angle,mode);
+ }
+});

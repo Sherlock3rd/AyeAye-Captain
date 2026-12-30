@@ -122,17 +122,23 @@ function move(id,from,to,radius=7){
  const d=Math.hypot(to.x-from.x,to.z-from.z),n=Math.max(1,Math.ceil(d/3));let p={x:from.x,z:from.z};
  for(let k=1;k<=n;k++){const next={x:from.x+(to.x-from.x)*k/n,z:from.z+(to.z-from.z)*k/n};if(!walkable(id,next,radius))break;p=next;}return p;
 }
+// A small cutter can pass closer to a foundation than the flagship.
+// Half keel and beam include the overhang of each hull above the water.
+const hulls={nemesis:[181,60],brig8:[135,51],cutter2:[75,37],raider:[126,43]};
+const lightHull=(p,foe=false)=>foe?hulls.raider:hulls[p.shipId]||hulls.nemesis;
 // Capsule against the exact dock rectangles; islands/reefs use their safe envelopes.
-function shipHits(p,margin=0){
+function shipHits(p,margin=0,lights=lightHull(p)){
  const a=(p.heading||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),hits=[];
- for(const rock of W.obstacles()){
-  const n=rock.north-p.north,e=rock.east-p.east,x=n*c+e*s,z=e*c-n*s;
-  if(Math.hypot(x-clamp(x,-181,181),z)<rock.r+60+margin)hits.push(rock.id);
+ for(const rock of W.obstacles(p)){
+  const n=rock.north-p.north,e=rock.east-p.east,limit=rock.r+241+margin;
+  if(Math.abs(n)>limit||Math.abs(e)>limit)continue;
+  const x=n*c+e*s,z=e*c-n*s,[l,r]=rock.kind==='lighthouse'?lights:hulls.nemesis;
+  if(Math.hypot(x-clamp(x,-l,l),z)<rock.r+r+margin)hits.push(rock.id);
  }
  for(const port of W.ports){if(W.dist(p,port)>1600)continue;for(const box of layout(port.id).surfaces.filter(s=>!s.gangway)){
   // Dense longitudinal capsule samples conservatively cover the hull centreline.
   for(let x=-181;x<=181;x+=9.05){const q=local(port,{north:p.north+x*c,east:p.east+x*s});if(rectDistance(q,box)<61+margin){hits.push(port.id+'/'+box.id);break;}}
  }}return hits;
 }
-const api={locations,layout,berths,local,world,rectDistance,walkable,move,shipHits};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHarborGeometry=api;
+const api={locations,layout,berths,local,world,rectDistance,walkable,move,shipHits,lightHull};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHarborGeometry=api;
 })(typeof window==='undefined'?globalThis:window);

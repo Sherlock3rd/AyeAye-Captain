@@ -66,7 +66,10 @@ const errors=[],ids=['fish-1','wreck-1','ruin-1','harvest-1'];
    const voyage=await page.evaluate(id=>{
     const d=DeckDemo,r=d.journal.passage;
     if(d.journal.state.target?.id!==id)return d.ports.state.message||'target was not set';
-    r.state.leg.spawned=r.active().enemies;
+    // The signed fishing and dive sequence has no combat pilot. The
+    // separate fleet and open-water tests sail with real encounters.
+    Object.assign(r.state.leg,{spawned:r.active().enemies,giant:false,kraken:false});
+    d.voyage.skeletonWait=3600;
     for(let n=0;n<50&&d.journal.state.target;n++)d.advance(4);
     return d.journal.state.target?.id;
    },id);

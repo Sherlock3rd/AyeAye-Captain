@@ -476,6 +476,26 @@ function create(s){
   }
   return {bins,changes,used:used(bins.main)};
  }
+ // Both sides leave their original inventories only after a complete table
+ // can be packed. An incoming piece may use a berth freed by the same deal.
+ function tradeTable(outgoing,incoming,why,prices={}){
+  if(!outgoing.length&&!incoming.length)return fail('交易桌没有可成交的货物');
+  const sold=outgoing.length?packSale(outgoing):{bins:s.hold.bins,changes:{}};
+  if(!sold)return false;
+  const bought=incoming.length?packOrder(incoming,sold.bins):{bins:sold.bins,changes:{}};
+  if(!bought)return false;
+  const occupied=mapsOf(bought.bins);
+  if(!occupied)return fail('物品不能重叠或超出仓格边缘');
+  // Retain the cost of unsold contents, including same-good exchanges.
+  for(const [id,n] of Object.entries(bought.changes)){
+   const kept=count(id)+(sold.changes[id]||0);
+   s.hold.basis[id]=(basis(id)*kept+(prices[id]||0)*n)/(kept+n);
+  }
+  for(const changes of [sold.changes,bought.changes]){
+   for(const [id,n] of Object.entries(changes))record(id,n,why+(n>0?'购入':'售出'));
+  }
+  return commit(bought.bins,occupied);
+ }
  function dispatch(lines,why){
   const trial=packSale(lines);
   return !!trial&&apply(trial.bins,trial.changes,why,{});
@@ -689,7 +709,7 @@ function create(s){
   }
   return fail('该商品不能直接使用');
  }
- return {count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,exchange,forecast,packOrder,receive,packSale,dispatch,
+ return {count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,exchange,forecast,packOrder,receive,tradeTable,packSale,dispatch,
   owner:(i,key='main')=>(maps[key]?.[i]||0)-1,can:(changes,placement)=>!!plan(changes,placement),
   restore,start,advance,collect,risk,confiscate,kitchen,finishMeal,makeBait,use,
   get hold(){return s.hold},get revision(){return revision},get reason(){return reason}};

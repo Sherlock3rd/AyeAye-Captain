@@ -12,6 +12,45 @@ function watch(random=()=>.5){
  v.state.managed=true;
  return {v,s,duel,calls};
 }
+test('each mapped haunt launches one skeleton during a crossing and a charted detour remains safe',()=>{
+ for(const e of A.crossings){
+  const {v,s,calls,duel}=watch(),leg={id:e.id,serial:7,locked:true,danger:e.danger,seen:[],spawned:e.enemies};
+  const direct=A.seaCourse(e.sea,e.from,e.to);
+  v.state.skeletonWait=6000;
+  assert.equal(e.sea.hazards.length,2);
+  for(const [i,h] of e.sea.hazards.entries()){
+   const inside=W.lane(h.x,h.y),outside=W.lane(h.x+h.r+1,h.y);
+   assert.ok(W.dist(h,inside)<.001);
+   assert.ok(direct.nearest(h).gap>h.r+900);
+   assert.ok(W.seaBoundary(e.sea,h).clearance>h.r+1300);
+   for(const p of [...W.obstacles(),...e.islands,...e.sites])assert.ok(W.dist(h,p)>h.r+p.r+1400);
+   Object.assign(s,outside);
+   v.watch(.1,leg,null,h);assert.equal(calls.length,i);
+   Object.assign(s,inside,{anchored:true});
+   v.watch(.1,leg,null,h);s.anchored=false;
+   duel.all=[{state:{active:true}}];v.watch(.1,leg,null,h);duel.all=[];
+   assert.equal(calls.length,i);assert.equal(leg.seen.includes(h.id),false);
+   assert.equal(v.watch(.1,leg,null,h),h);
+   const ship=calls[i];
+   assert.equal(ship.kind,'skeleton');assert.equal(ship.site,h.id);
+   assert.equal(ship.passage,leg.serial);assert.equal(ship.squad.count,1);
+   assert.equal(leg.raid,undefined);assert.equal(leg.spawned,e.enemies);
+   duel.history.push({worldId:ship.id,result:'escape'});v.update(.1);
+   v.watch(1,leg,null,h);assert.equal(calls.length,i+1);
+   assert.deepEqual(leg.seen,e.sea.hazards.slice(0,i+1).map(q=>q.id));
+  }
+ }
+});
+test('a deferred breach does not consume the haunt or interfere with the daily watch',()=>{
+ const e=A.crossings[0],h=e.sea.hazards[0],{v,s,duel,calls}=watch();
+ const leg={id:e.id,locked:true,seen:[],serial:3,danger:e.danger};
+ Object.assign(s,W.lane(h.x,h.y));v.state.skeletonWait=10;
+ const ok=duel.encounterAt;duel.encounterAt=()=>false;
+ v.watch(1,leg,null,h);
+ assert.deepEqual(leg.seen,[]);assert.equal(v.state.skeletonWait,10);
+ duel.encounterAt=ok;v.watch(1,leg,null,h);
+ assert.equal(calls.length,1);assert.ok(v.state.skeletonWait>=180);
+});
 test('daily watch runs for 180–600 seconds and one roll out of five summons a pair',()=>{
  assert.equal(K.interval(()=>0),180);assert.equal(K.interval(()=>1),600);
  assert.equal(K.dailySize(()=>.199999),2);assert.equal(K.dailySize(()=>.20),1);

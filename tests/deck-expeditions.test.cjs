@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const A=require('../src/deck-passage.js'),E=require('../src/deck-expeditions.js'),D=require('../src/deck-dive.js');
 function trail(p){
- const e=A.links.find(e=>e.to===p);
+ const e=A.connections.find(e=>e.to===p);
  return e?[...trail(e.from),p.id]:[p.id];
 }
 function setup(e=A.links[0],back=false){
@@ -42,7 +42,7 @@ test('the bell patrol must be sunk in one passage and repeat visits cannot colle
 test('Each passage offers one named commission per stop in both directions, paid only at the opposite island',()=>{
  assert.equal(E.catalogue.size,117);
  assert.equal(new Set([...E.catalogue.values()].map(q=>q.title)).size,E.catalogue.size);
- for(const e of A.links)for(const back of [false,true]){
+ for(const e of A.connections)for(const back of [false,true]){
   const {j,r,to,from,ports,land,fish}=setup(e,back),route=j.local().find(q=>q.route===e);
   const stops=e.sites.filter(p=>A.divable(p)||p.kind==='fish');
   if(e===A.haunted)stops.push(A.zone);
@@ -235,23 +235,31 @@ test('Only valid commission ids, adjacent origins, bounded counts and receipts s
   assert.equal(E.valid(book),false,JSON.stringify(book));
  }
 });
-test('relocated sites honour old signatures in both directions without copying treasure or paying twice',()=>{
- const moved=[...E.catalogue.values()].filter(q=>q.route!==A.previousRoute(q.id));
- assert.equal(moved.length,21);
- for(const q of moved)for(const back of [false,true]){
-  const old=A.previousRoute(q.id),{r,j,from,to,land}=setup(old,back);
-  assert.equal(q.route.danger,old.danger);
-  const item={from:from.id,caught:q.site.kind==='fish'?q.need:0,serial:2,paid:0};
-  r.state.jobs[q.id]=item;r.state.salvage[q.id]=q.targets.slice();
-  r.state.geography=3;
-  assert.ok(E.valid(r.state.jobs,true));
-  A.relocate({passage:r.state},from);
-  assert.ok(E.valid(r.state.jobs));assert.ok(item.prior);
-  assert.ok(j.ready(q.id));assert.equal(j.target(q.id),to);land();
-  assert.equal(j.claim(q.id),true);assert.equal(j.claim(q.id),false);
-  A.relocate({passage:r.state},to);
-  assert.equal(j.claim(q.id),false);assert.equal(item.paid,5);
-  const fresh=setup(q.route,back);
-  assert.ok(fresh.j.accept(q.id));assert.equal(fresh.j.target(q.id),fresh.to);
+test('edition 3 and 4 signatures retain both delivery directions even across a new sea',()=>{
+ for(const edition of [3,4]){
+  const moved=[...E.catalogue.values()].filter(q=>q.route!==A.previousRoute(q.id,edition));
+  assert.equal(moved.length,edition===3?47:37);
+  for(const q of moved)for(const back of [false,true]){
+   const old=A.previousRoute(q.id,edition),{r,j,from,to,ports,motion}=setup(old,back);
+   const item={from:from.id,caught:q.site.kind==='fish'?q.need:0,serial:2,paid:0};
+   r.state.jobs[q.id]=item;r.state.salvage[q.id]=q.targets.slice();
+   r.state.geography=edition;
+   assert.ok(E.valid(r.state.jobs,edition),q.id);
+   A.relocate({passage:r.state},from);
+   assert.ok(E.valid(r.state.jobs));assert.ok(item.prior);
+   assert.ok(j.ready(q.id));assert.equal(j.target(q.id),to);
+   // Reaching the original client still requires a valid trail. A retired
+   // direct link must not be reintroduced just to cash a signature.
+   if(!A.between(from,to))assert.equal(r.commit(to),false);
+   assert.equal(j.claim(q.id),false);
+   r.state.path=trail(to);r.state.stage=to.stage;
+   motion.state.north=to.north;motion.state.east=to.east;
+   ports.state.docked=to.boat?null:to.id;
+   assert.equal(j.claim(q.id),true);assert.equal(j.claim(q.id),false);
+   A.relocate({passage:r.state},to);
+   assert.equal(j.claim(q.id),false);assert.equal(item.paid,5);
+   const fresh=setup(q.route,back);
+   assert.ok(fresh.j.accept(q.id));assert.equal(fresh.j.target(q.id),fresh.to);
+  }
  }
 });

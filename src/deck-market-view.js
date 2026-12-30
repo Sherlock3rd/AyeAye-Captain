@@ -4,17 +4,19 @@ window.DeckMarketView=(()=>{
  const $=id=>document.getElementById(id),G=DeckGoods,T=DeckTrade,C=DeckCargo,{icon}=DeckCargoArt;
  const ordered=[...G.supplies.map(G.get),...G.list.filter(g=>!G.supplies.includes(g.id))];
  const amount=n=>n>0?'+'+n:String(n);
- const value=n=>Number.isInteger(n)?n:n.toFixed(1);
  const size=g=>g.w+'×'+g.h;
- const group=(m,g)=>g.store||g.id==='bait'?'':m.surplus===g.group?'过剩':m.scarce===g.group?'紧缺':'';
  const cellStyle=(i,g,cols=C.COLS)=>'--x:'+i%cols+';--y:'+Math.floor(i/cols)+';--w:'+g.w+';--h:'+g.h;
  function neighbours(id){
   const chart=window.DeckDemo?.journal.passage;
-  if(chart?.current()?.id===id)return chart.next();
-  return DeckPassage.links.filter(l=>l.to.id===id||l.from.id===id).map(l=>l.from.id===id?l.to:l.from);
+  const sea=DeckPassage.crossings.find(c=>c.from.id===id||c.to.id===id||c.islands.some(p=>p.id===id));
+  const choices=chart?.current()?.id===id?chart.next():
+   DeckPassage.connections.filter(l=>l.to.id===id||l.from.id===id).map(l=>l.from.id===id?l.to:l.from);
+  if(!sea)return choices;
+  return [...new Set([...choices,sea.from,...sea.islands,sea.to])].filter(p=>p.id!==id);
  }
- function quotes(key,ports,life){
+ function quotes(key,ports,life,guest=null){
   ports.refreshMarkets();
+  if(!guest&&document.querySelector('#port-panel[data-market][open]')&&ports.canTrade())guest=ports.stall.status().active;
   const origin=ports.market()||DeckDemo.journal.passage.current(),day=life.state.day;
   let panel=$('cargo-prices');
   if(!panel){panel=document.createElement('dialog');panel.id='cargo-prices';document.body.append(panel);}
@@ -26,7 +28,7 @@ window.DeckMarketView=(()=>{
     <button id="quote-sort">按差价排序</button></div>
    <p id="quote-compare"></p>
    <div id="quote-scroll"><table><thead><tr><th>岛屿</th><th>过剩 / 紧缺</th><th>买价</th><th>卖价</th><th>差价</th></tr></thead><tbody></tbody></table></div>
-   <p>「只收」的商人能收购你带来的货物。差价按今日进货价和各地收价估算，未扣除工资与消耗。</p>`;
+   <p>各岛价格为市场参考价。${guest?guest.name+'不收的货物在本地不列卖价和差价。':'实际收购价看顾客的兴趣和声望。'}</p>`;
   const item=$('quote-item'),source=$('quote-origin'),sort=$('quote-sort');
   item.value=G.get(key)?key:'food';
   let ranked=false;
@@ -43,17 +45,18 @@ window.DeckMarketView=(()=>{
    const left=ports.state.markets[from][id];
    const prices=T.places.map(q=>{
     const m=T.conditions(q.id,day),buy=T.price(q.id,id,day),sell=T.price(q.id,id,day,true);
-    return {q,m,buy,sell,margin:sell-base,near:linked.some(n=>n.id===q.id)};
+    const local=guest&&q.id===origin.id?DeckStall.bid(guest,{id,unit:sell,n:1})?.value??null:sell;
+    return {q,m,buy,sell:local,margin:local==null?null:local-base,near:linked.some(n=>n.id===q.id)};
    });
-   prices.sort((a,b)=>ranked?b.margin-a.margin:Number(b.near)-Number(a.near)||a.q.stage-b.q.stage);
+   prices.sort((a,b)=>ranked?(b.margin??-Infinity)-(a.margin??-Infinity):Number(b.near)-Number(a.near)||a.q.stage-b.q.stage);
    $('quote-compare').innerHTML=icon(id)+'<span>'+g.name+' · '+size(g)+' 格　'+T.byId[from].name+
     (left?' 买入 <b>'+base+'</b> 金币/'+g.unit+' · 余 '+left+g.unit:' 已售罄 · 差价仅供参考')+'</span>';
    sort.textContent=ranked?'邻岛优先':'按差价排序';
    panel.querySelector('tbody').innerHTML=prices.map(({q,m,buy,sell,margin,near})=>{
-    const label=buy===null?'只收':ports.state.markets[q.id][id]?buy:'售罄';
+    const label=buy===null?'—':ports.state.markets[q.id][id]?buy:'售罄';
     return '<tr data-place="'+q.id+'" class="'+(from===q.id?'source':near?'near':'')+'"><td>'+q.name+(near?' <small>邻岛</small>':'')+'</td>'+
-     '<td><span>'+G.groups[m.surplus]+'</span> / <em>'+G.groups[m.scarce]+'</em></td><td>'+label+'</td><td>'+sell+'</td>'+
-     '<td class="'+(margin>0?'profit':margin<0?'loss':'')+'">'+amount(margin)+'</td></tr>';
+     '<td><span>'+G.groups[m.surplus]+'</span> / <em>'+G.groups[m.scarce]+'</em></td><td>'+label+'</td><td>'+(sell??'不收')+'</td>'+
+     '<td class="'+(margin>0?'profit':margin<0?'loss':'')+'">'+(margin==null?'—':amount(margin))+'</td></tr>';
    }).join('');
    $('quote-scroll').scrollTop=0;
   }
@@ -62,38 +65,42 @@ window.DeckMarketView=(()=>{
   panel.querySelector('.hold-x').onclick=()=>panel.close();choose();panel.showModal();
  }
  function create({ports,life,panel,content,showCargo}){
-  const c=life.cargo,s=ports.state;
+  const c=life.cargo,s=ports.state,backLabel=$('port-service-back').textContent;
   const view=document.createElement('div');view.id='trade-desk';
   view.innerHTML=`
    <section class="store-mast">
-    <div id="store-art">${DeckCharacterArt.html(101,'store-seller','集市商贩')}</div>
-    <div class="store-title"><small id="store-day"></small><h2></h2><div id="store-news"></div></div>
-    <div class="store-wallet"><div class="hold-purse">${icon('gold')}<b></b></div><div class="kit-actions"><button id="store-diving" aria-haspopup="dialog">潜水装备</button><button id="store-quotes">各岛行情</button></div></div>
-   </section>
-   <section id="market-browse" aria-label="商人货架">
-    <div class="counter-rail">
-     <h3>商人货架 <b id="counter-count"></b></h3>
-     <span id="counter-tip">拖到货舱待购</span>
-     <button id="store-range" aria-haspopup="dialog" aria-controls="provision-bill"></button>
-     <button id="counter-margin" aria-pressed="false" title="标出今日带到邻岛能赚取差价的商品">有差价</button>
-     <button id="port-refill" aria-haspopup="dialog" aria-controls="provision-bill"></button>
-    </div>
-    <div id="market-shelf" aria-label="本地在售商品"></div>
+    <div class="store-title"><h2></h2><small id="store-day"></small></div>
+    <div class="store-wallet"><div class="hold-purse">${icon('gold')}<b></b></div></div>
+    <button id="store-range" aria-haspopup="dialog" aria-controls="provision-bill"></button>
+    <button id="port-refill" aria-haspopup="dialog" aria-controls="provision-bill"></button>
+    <button id="store-diving" aria-haspopup="dialog">潜水装备</button>
+    <button id="store-quotes">各岛行情</button>
+    <button id="stall-renown" aria-haspopup="dialog">声望簿</button>
    </section>
    <div id="market-body">
+    <aside id="stall-queue" class="market-frame" aria-label="候客名单">
+     <div class="queue-head"><h3>摊前来客</h3><span><b id="stall-count"></b> 位</span></div>
+     <div id="stall-split"></div>
+     <p class="stall-time"></p>
+     <div id="stall-line" class="stall-line"></div>
+     <div id="store-news"></div>
+    </aside>
     <section class="market-frame" id="ship-cargo">
-     <div id="counter-head">
-      <h3>商人柜台</h3><span id="counter-info"></span>
-      <button id="counter-focus" hidden>查看待售</button>
-     </div>
-     <div id="trade-counter" role="group" aria-label="商人柜台，拖入船货待售"></div>
+     <button id="stall-guests" aria-haspopup="dialog"><b></b><small></small><span class="stall-time"></span> ›</button>
+     <div id="stall-window"><div id="store-art"></div><div id="stall-scene"></div></div>
+     <div id="counter-head"><h3></h3><span id="counter-info"></span><button id="stall-decline">婉拒</button></div>
+     <div id="trade-counter" role="group" aria-label="交易桌，拖入船货或来客的货物"></div>
+     <section id="market-browse" aria-label="来客带来的货物">
+      <div class="shelf-heading"><h3>顾客带货</h3><small></small></div>
+      <div id="market-shelf"></div>
+     </section>
      <div class="ship-rail">
       <h3>本船货舱</h3><span id="trade-space"></span>
-      <button id="sell-list" aria-controls="trade-inventory" aria-expanded="false">卖船货</button>
+      <button id="sell-list" aria-controls="trade-inventory" aria-expanded="false">挑船货</button>
       <button id="store-hold" title="打开仓库整理货物">${icon('main')}<span>理货</span><em hidden></em></button>
      </div>
      <div id="trade-board">
-      <div id="trade-grid" role="group" aria-label="船舱 ${C.ROWS} 行 ${C.COLS} 列。拖入商品试放，拖出船货待售，点箱子查看内部"></div>
+      <div id="trade-grid" role="group" aria-label="船舱 ${C.ROWS} 行 ${C.COLS} 列。拖出船货上桌，点箱子查看内部"></div>
       <div id="trade-shadows"></div>
       <div id="trade-hover" hidden></div>
       <section id="trade-inventory" hidden>
@@ -102,7 +109,7 @@ window.DeckMarketView=(()=>{
        <div id="ship-stacks"></div>
       </section>
      </div>
-     <div id="trade-guide"><span></span><button id="trade-auto">放入待购</button><button id="trade-turn" title="旋转 · 拖动中可用滚轮或 Q / E / R">旋转</button></div>
+     <div id="trade-guide"><span></span><button id="trade-auto">放上桌</button><button id="trade-turn" title="旋转 · 拖动中可用滚轮或 Q / E / R">旋转</button></div>
     </section>
     <section class="market-frame" id="market-item" aria-label="交易单"></section>
    </div><div id="trade-dock" hidden></div>`;
@@ -117,48 +124,63 @@ window.DeckMarketView=(()=>{
   const compact=matchMedia('(max-width:819px),(max-height:650px)');
   compact.addEventListener('change',()=>{if(view.isConnected)placeAction();});
   function placeAction(){
-   const active=selling?sale:trial,bar=q('.trade-actions');
-   dock.hidden=!active||!compact.matches;
+   const bar=q('.trade-actions');
+   dock.hidden=!trial||!compact.matches;
    if(!bar)return;
    if(dock.hidden)q('#trade-balance').before(bar);
    else dock.replaceChildren(bar);
   }
+  const browse=q('#market-browse'),narrow=matchMedia('(max-width:710px)');
+  function placeShelf(){
+   if(narrow.matches)q('#counter-head').before(browse);
+   else detail.prepend(browse);
+  }
+  narrow.addEventListener('change',placeShelf);
   const D=DeckItemDrag;
   view.style.setProperty('--hold-cols',C.COLS);view.style.setProperty('--hold-rows',C.ROWS);
   view.style.setProperty('--tray-rows',T.counter.h);
-  let origin='',id='food',selling=false,placement=null,turn=false,ranked=false,bin='';
-  let cart=[],sales=[],trial=null,sale=null,last=-1,chosen=false,blocked='';
+  let origin='',id='food',placement=null,turn=false,bin='';
+  const stall=ports.stall;
+  const guests=DeckStallView.create({view,ports,choose,hasOrder:()=>!!(cart.length||sales.length)});
+  let visitors=null,guest=null,lot='',term='fair',minute=-1,lastBought='';
+  const matches=k=>!!guest?.needs.includes(G.get(k)?.group);
+  const quoteItem=from=>DeckStall.bid(guest,ports.saleItem(from));
+  // Both sets occupy one grid. A matched bid is decided by the current customer.
+  const order=()=>[...sales,...cart];
+  const priceOrder=rows=>stall.quote(guest?.key,rows,term);
+  const staged=row=>cart.some(l=>l.lot===row.lot);
+  const pending=()=>cart.filter(l=>l.placement);
+  const due=q=>!q?.quantity?'':q.net>0?'收 '+q.net+' 金':q.net<0?'付 '+(-q.net)+' 金':'抵清';
+  let cart=[],sales=[],trial=null,reservedBins=null,last=-1,chosen=false,aiming=false,blocked='';
   let marked=[];
   function mark(addrs=[]){
    marked=addrs;
    for(const e of view.querySelectorAll('[data-stack]'))e.classList.toggle('marked',marked.includes(e.dataset.stack));
   }
   const saleIndex=from=>sales.findIndex(l=>l.from===from);
-  const purchaseAt=to=>cart.findIndex(l=>l.placement.to===to);
-  const sum=rows=>rows.reduce((v,l)=>v+l.unit*l.n,0);
-  const currentSale=()=>selling&&placement?saleIndex(placement.from):-1;
+  const purchaseAt=to=>cart.findIndex(l=>l.placement?.to===to);
+  const currentSale=()=>placement?saleIndex(placement.from):-1;
   const onTray=addr=>saleIndex(addr)>=0;
   const stockOnly=from=>G.units(c.location(from))===G.units(projected(from.split(':')[0])[Number(from.split(':')[1])]);
   function focusBuy(index=-1){
    if(marked.length)mark();
    const row=cart[index];
-   selling=chosen=false;last=index;placement=null;blocked='';
-   turn=!!row?.placement.rot;
-   if(row)id=row.id;else if(!T.offers(origin,id))id=T.catalogue(origin)[0];
+   chosen=false;aiming=false;last=index;placement=null;blocked='';lot='';
+   turn=row?.placement?.rot??!!row?.rot;
+   if(row)id=row.id;else if(!offer(id))id=visitors?.lots?.find(l=>!staged(l))?.id||'food';
   }
   function focusSale(row){
    if(marked.length)mark();
-   selling=true;chosen=false;turn=false;last=-1;blocked='';
+   chosen=false;aiming=false;turn=false;last=-1;blocked='';lot='';
    id=row.id;placement={from:row.from,value:row.n};
   }
   function focusRemaining(preferSale){
    if(sales.length&&(preferSale||!cart.length))focusSale(sales.at(-1));
    else focusBuy(cart.length-1);
   }
-  const offer=k=>ports.offerItem(k,pending(k));
-  const line=(loc=null)=>{const next=offer(id);return next&&{...next,placement:loc};};
-  const projected=key=>trial?.ready?trial.bins[key]:c.bin(key);
-  const pending=k=>trial?.changes?.[k]||0;
+  const offer=(k,want='')=>visitors?.lots.find(row=>row.id===k&&!staged(row)&&(!want||row.lot===want));
+  const line=()=>offer(id,lot);
+  const projected=key=>reservedBins?.[key]||c.bin(key);
   const canTrade=()=>ports.market()?.id===origin&&ports.canTrade();
   const divingShop=DeckDiveGearView.shop({ports,refresh:render,canTrade});
   const station=()=>s.markets[origin];
@@ -168,43 +190,66 @@ window.DeckMarketView=(()=>{
   function feedback(text,error=false){
    const e=$('port-feedback');e.textContent=text;e.classList.toggle('short',error);
   }
+  function clearOrder(){
+   marked=[];cart=[];sales=[];trial=reservedBins=null;last=-1;chosen=aiming=false;blocked='';
+   placement=null;turn=false;lot='';term='fair';closeDrawer();gesture.stop();
+  }
   function reset(){
-   divingShop.close();if(bill.open)bill.close();
-   origin='';id='food';placement=null;selling=ranked=turn=false;
-   marked=[];cart=[];sales=[];trial=sale=null;last=-1;chosen=false;blocked='';
-   closeDrawer();gesture.stop();
+   divingShop.close();if(bill.open)bill.close();guests.close();
+   origin='';guest=visitors=null;lastBought='';id='food';minute=-1;
+   clearOrder();
+  }
+  function choose(key,decline){
+   if(!canTrade())return;
+   if(!(decline?stall.decline(key):stall.select(key))){render();feedback('来客已经更替，请重新接待。',true);return;}
+   clearOrder();render();
+   feedback(decline?s.message:'接待'+guest.name+'。其余客人会留在队伍里。');
+  }
+  function tick(){
+   const m=life.state.day*1440+Math.floor(life.state.seconds/60);
+   if(m===minute||!visitors)return;
+   minute=m;const t=stall.now(),changed=t.cycle!==visitors.cycle;
+   if(changed||visitors.day!==life.state.day){
+    guests.close();clearOrder();render();
+    feedback(changed?'新一批来客已经到了。':'新一天的报价已更新，请重新选货。');
+   }else guests.timer(t);
   }
   function render(){
    const p=ports.market();
    if(!p||!ports.canTrade()||origin&&p.id!==origin){content.textContent='已离开交易地点。';return;}
-   const first=!origin;
-   if(first){
-    origin=p.id;id=T.catalogue(origin)[0];
-    feedback('拖商品到货舱待购，拖船货到柜台待售。选好后点「购买」或「出售」。');
+   const first=!origin;origin=p.id;ports.refreshMarkets();
+   visitors={...stall.status(),day:life.state.day};
+   const next=visitors.active;
+   if(first||guest?.key!==next?.key){
+    clearOrder();guest=next;
+    id=visitors.lots[0]?.id||'food';
+    feedback(guest?'把船货或顾客带来的货物拖上交易桌，确认成交后才交换。':'本批来客已接待完毕。');
    }
-   ports.refreshMarkets();
-   trial=cart.length?ports.cartQuote(cart):null;
-   sale=sales.length?ports.saleQuote(sales):null;
+   guest=next;
+   trial=cart.length||sales.length?priceOrder(order()):null;
+   reservedBins=cart.some(l=>l.placement)?c.packOrder(pending())?.bins:null;
+   guests.render(visitors);
    if(view.parentNode!==content)content.replaceChildren(view);
    panel.setAttribute('data-market',p.boat?'boat':'shop');
-   $('port-close').textContent='×';$('port-close').setAttribute('aria-label','关闭集市');
+   $('port-close').textContent='收摊';$('port-close').setAttribute('aria-label','收摊离开');
+   $('port-service-back').textContent='返回';
    const m=T.conditions(origin,life.state.day);
-   q('.store-title h2').textContent=p.name+(p.boat?' · 海上商艇':' · 港口集市');
+   q('.store-title h2').textContent=p.name+' · 摆摊';
    q('#store-day').textContent='第 '+life.state.day+' 日   /   '+(m.rate?'海关抽检 '+Math.round(m.rate*100)+'%':'外岛锚地');
    q('#store-news').innerHTML='<span>↓ 过剩 · '+G.groups[m.surplus]+'</span><span>↑ 紧缺 · '+G.groups[m.scarce]+'</span>';
    q('.store-wallet b').textContent=s.gold;
    const risk=c.risk().exposed,alert=q('#store-hold em');
    alert.hidden=!risk;alert.textContent=risk?'! '+risk:'';
-   const occupied=C.used(projected('main'));
+   const occupied=C.used(c.bin('main'));
    q('#trade-space').textContent=occupied+' / '+C.MAIN+' 格 · 空余 '+(C.MAIN-occupied);
    const offer=ports.refillQuote(),refill=q('#port-refill');
    const stores=q('#store-range'),range=ports.endurance();
    stores.textContent=range.label;stores.title='查看补给清单 · '+range.detail;
    stores.setAttribute('aria-label','查看补给清单，'+range.label);
    stores.classList.toggle('short',range.low);
-   refill.textContent=offer.cost?'补给 · '+offer.cost+' 金币':'本摊已补齐';refill.disabled=!offer.ready;
+   refill.textContent=offer.cost?'完全补给 · '+offer.cost+' 金':'本摊已补齐';refill.disabled=!offer.cost;
    refill.title=offer.error||offer.items.filter(i=>i.quantity).map(i=>G.get(i.key).name+' +'+i.quantity).join(' / ')+'。补后'+ports.endurance(offer.changes).label;
-   if(selling&&currentSale()<0&&(!placement?.from||c.location(placement.from)?.id!==id||G.units(c.location(placement.from))!==placement.value)){
+   if(placement?.from&&currentSale()<0&&(c.location(placement.from)?.id!==id||G.units(c.location(placement.from))!==placement.value)){
     focusRemaining(false);
    }
    drawOffers();drawGrid();if(!drawer.hidden)drawDrawer();
@@ -216,17 +261,24 @@ window.DeckMarketView=(()=>{
   const floor=label=>'<button class="trade-floor" type="button" tabindex="-1" aria-label="'+label+'"></button>';
   const onFloor=(node,surface)=>node===surface||node.parentNode===surface&&node.classList.contains('trade-floor');
   function drawCounter(){
-   const filled=sales.length>0;
-   tray.classList.toggle('empty',!filled);
-   const selected=marked.map(ports.saleItem).filter(Boolean);
-   q('#counter-info').textContent=selected.length?'已选 '+selected.length+' 件 · 收价 '+sum(selected)+' 金币':
-    filled?sales.length+' 件待售 · 共 '+sum(sales)+' 金币':matchMedia('(max-width:819px) and (pointer:coarse)').matches?'从下方拖入船货':'从空格拖框，可多选船货';
-   q('#counter-focus').hidden=!filled||selling;
-   tray.innerHTML=floor('选择柜台空位')+sales.map((l,i)=>{
-    const label=stockText(l.id,l.n)+' · '+l.n*l.unit+' 金币 · 拖回船舱取回';
-    return '<button class="sale-piece" data-sale="'+i+'" style="'+cellStyle(l.at,C.span(l),T.counter.w)+'"'+
-     ' aria-pressed="'+(i===currentSale())+'" title="'+label+'" aria-label="'+label+'">'+icon(l.id)+
-     (G.get(l.id).capacity?'<b>'+l.n+'</b>':'')+'</button>';
+   const rows=order();
+   tray.classList.toggle('empty',!rows.length);tray.hidden=!guest;
+   browse.hidden=!guest;q('#counter-head').hidden=!guest;q('#sell-list').hidden=!guest;
+   if(!guest){tray.replaceChildren();return;}
+   q('#counter-head h3').textContent='交易桌';
+   const wanted=guest.needs.map(k=>{
+    const rate=guest.rep.perks.premium+(k===guest.favorite?guest.premium:0);
+    return G.groups[k]+(rate?'<em class="'+(rate<0?'loss':'')+'"> '+amount(rate)+'%</em>':'');
+   }).join('、');
+   q('#counter-info').innerHTML='<span>收 '+wanted+'</span><span class="separator"> · </span><span>预算 '+guest.budget+' 金</span>';
+   q('#counter-info').title=guest.name+'偏爱'+G.groups[guest.favorite]+'，报价 +'+guest.premium+'%';
+   tray.innerHTML=floor('选择交易桌空位')+rows.map((l,i)=>{
+    const ship=!!l.from,idx=ship?i:i-sales.length,price=trial?.details?.[i]?.value;
+    const label=(ship?'船货':'客货')+' · '+stockText(l.id,l.n)+' · '+(ship&&!matches(l.id)?'不收，留在船上':price==null?'请重新选货':price+' 金')+' · 拖回原处撤回';
+    return `<button class="sale-piece" data-${ship?'sale':'purchase'}="${idx}" data-side="${ship?'ship':'guest'}"
+     data-skipped="${ship&&!matches(l.id)}" style="${cellStyle(l.at,C.span(l),T.counter.w)}"
+     aria-pressed="${ship?idx===currentSale():idx===last}" title="${label}" aria-label="${label}">${icon(l.id)}
+     ${ship&&!matches(l.id)?'<em>不收</em>':G.get(l.id).capacity?'<b>'+l.n+'</b>':''}</button>`;
    }).join('');
   }
   function returnSlot(from,style){
@@ -234,54 +286,43 @@ window.DeckMarketView=(()=>{
    return '<button type="button" class="sale-origin" data-restore-sale="'+i+'" style="'+style+'" title="'+label+'" aria-label="'+label+'">↩</button>';
   }
   function drawOffers(){
-   const m=T.conditions(origin,life.state.day),next=neighbours(origin);
-   const offers=T.catalogue(origin).map(k=>{
-    const g=G.get(k),pack=offer(k),stock=pack?.left||0,price=pack?.cost||0;
-    const delta=(Math.max(...next.map(p=>T.price(p.id,k,life.state.day,true)))-ports.price(k))*(pack?.n||1);
-    const room=stock>0&&c.fitsOffer(k,pack.n,trial);
-    return {g,k,stock,price,delta,room,pack};
-   });
-   if(ranked)offers.sort((a,b)=>b.delta-a.delta);
-   q('#counter-count').textContent=offers.length+' 种';
-   const control=q('#counter-margin');
-   control.setAttribute('aria-pressed',String(ranked));
-   control.textContent=ranked?'原顺序':'有差价 '+offers.filter(o=>o.stock&&o.delta>0).length;
-   q('#counter-tip').textContent=ranked?'绿字为邻岛最高单件差价':'拖商品到下方货舱待购';
-   const range=ports.endurance();
-   shelf.innerHTML=offers.map(({g,k,stock,price,delta,room,pack})=>{
-    const scarce=(k==='food'||k==='water')&&range.free[k]<range.normal[k];
-    const level=scarce?c.count(k)?'low':'empty':'ok';
-    const status=!stock?'售罄':!room?'放不下':scarce?(k==='food'?'缺粮':'缺水'):ranked&&delta>0?amount(delta):g.illegal?'禁运':group(m,g);
-    const inside=g.capacity&&stock?G.contents(g,pack.n):'';
-    const label=g.name+'，'+G.tags[g.tag]+'，占 '+size(g)+' 格'+(inside?'，余量 '+inside:'')+
-     (stock?'，本件 '+price+' 金币，库存 '+stock+g.unit:'，已售罄');
-    return `<button class="store-cell" data-good="${k}" data-tag="${g.tag}" data-level="${level}" data-fit="${!!room}" data-stock="${stock}" data-illegal="${g.illegal}"
-      aria-pressed="${chosen&&!selling&&id===k}" draggable="false" aria-label="${label}" title="${label}">
-      <span class="offer-top"><i class="${!stock||!room||scarce||status==='禁运'?'alert':''}">${status}</i><small>${stock?(inside?pack.n+'/'+g.capacity:'余 '+stock):''}</small></span>
-      <span class="offer-well"><span class="offer-shape" style="--w:${g.w};--h:${g.h}">${icon(k)}</span></span>
-      <strong>${g.name}</strong><span class="offer-size">${size(g)} 格</span>
-      <span class="price-tag">${icon('gold')}${price||'—'}</span></button>`;
+   const lots=visitors.lots,range=ports.endurance();
+   browse.querySelector('small').textContent=!guest?'':lots.length?lots.length+' 件 · 拖到交易桌':'只收货，未带货';
+   shelf.hidden=!lots.length;
+   shelf.style.setProperty('--shelf-cols',Math.min(5,lots.length)||1);
+   shelf.innerHTML=lots.map(row=>{
+    const g=G.get(row.id),inCart=staged(row);
+    const low=(g.id==='food'||g.id==='water')&&range.free[g.id]<range.normal[g.id];
+    const level=low?(c.count(g.id)?'low':'empty'):'ok';
+    const fits=inCart?!!trial?.packed:c.fitsOffer(g.id,row.n,trial);
+    const label=stockText(g.id,row.n)+' · '+G.tags[g.tag]+' · '+size(g)+' 格 · '+row.price+' 金'+(inCart?' · 已上桌，点此取回':fits?' · 拖到交易桌':' · 暂时放不下，可先卖货腾出仓格');
+    return `<button class="store-cell" data-good="${row.id}" data-lot="${row.lot}" data-illegal="${g.illegal}"
+     data-staged="${inCart}" data-fit="${fits}" data-level="${level}" aria-pressed="${chosen&&lot===row.lot}" draggable="false" title="${label}" aria-label="${label}">
+     <span class="offer-well"><span class="offer-shape" style="--w:${g.w};--h:${g.h}">${icon(g.id)}</span>
+      ${g.capacity?'<b>'+row.n+'</b>':''}</span>
+     <span class="offer-caption">${g.name}</span>
+     <span class="price-tag">${inCart?'已上桌':row.price+' 金'}</span></button>`;
    }).join('');
   }
   function drawGrid(){
    grid.innerHTML=floor('选择货舱空位')+c.bin('main').map((a,i)=>{
     if(!a)return '';
     const g=a.box?C.boxes[a.box]:G.get(a.id),n=a.box?C.used(projected(a.box))+'/'+g.size:a.value;
-    const label=g.name+' · '+G.tags[g.tag]+(a.box?' · '+n+' 格，打开箱子':(n?' · '+G.contents(g,n):'')+'，拖到柜台待售');
+    const label=g.name+' · '+G.tags[g.tag]+(a.box?' · '+n+' 格，打开箱子':(n?' · '+G.contents(g,n):'')+bidLabel(address('main',i)));
     const span=C.span(a);
     if(onTray(address('main',i)))return returnSlot(address('main',i),cellStyle(i,span));
     return `<button type="button" class="trade-stack ${a.box?'crate':g.illegal?'illegal':''} ${Math.min(span.w,span.h)<2?'narrow':''}"
-      style="${cellStyle(i,span)}" data-tag="${g.tag}" data-at="${i}" ${a.box?'data-crate="'+a.box+'"':'data-stack="main:'+i+'"'} title="${label}" aria-label="${label}">
+      style="${cellStyle(i,span)}" data-wanted="${!a.box&&matches(a.id)}" data-tag="${g.tag}" data-at="${i}" ${a.box?'data-crate="'+a.box+'"':'data-stack="main:'+i+'"'} title="${label}" aria-label="${label}">
       ${icon(a.box||a.id)}${a.box?'<span>'+g.name+'</span>':''}${n?'<b>'+n+'</b>':''}</button>`;
    }).join('');
   }
   function closeDrawer(){
-   if(marked.length){focusRemaining(selling);refreshSelection();}
+   if(marked.length){focusRemaining(true);refreshSelection();}
    bin='';search.value='';drawer.hidden=true;
-   q('#sell-list').textContent='卖船货';q('#sell-list').setAttribute('aria-expanded','false');
+   q('#sell-list').textContent='挑船货';q('#sell-list').setAttribute('aria-expanded','false');
   }
   function openDrawer(key=''){
-   if(marked.length){mark();focusRemaining(selling);refreshSelection();}
+   if(marked.length){mark();focusRemaining(true);refreshSelection();}
    bin=key;search.value='';drawer.hidden=false;
    q('#sell-list').textContent='看仓格';q('#sell-list').setAttribute('aria-expanded','true');
    drawDrawer();q('#ship-stacks').scrollTop=0;
@@ -290,7 +331,7 @@ window.DeckMarketView=(()=>{
    const term=search.value.trim().toLowerCase(),stacks=[];
    const container=q('#ship-stacks'),box=C.boxes[bin];
    search.hidden=!!box;container.classList.toggle('opened-crate',!!box);
-   q('#trade-inventory h3').textContent=box?box.name+' · '+C.used(projected(bin))+'/'+box.size+' 格':'本船货单';
+   q('#trade-inventory h3').textContent=box?box.name+' · '+C.used(projected(bin))+'/'+box.size+' 格':'符合需求的船货';
    if(box){
     const cells=projected(bin),map=C.layout(cells,bin);
     container.innerHTML='<div id="trade-bin" class="crate-grid" data-bin="'+bin+'" style="--cols:'+box.w+';--rows:'+box.h+'">'+cells.map((a,i)=>{
@@ -299,79 +340,103 @@ window.DeckMarketView=(()=>{
      const sell=owned&&bin!=='galley';
      const from=address(bin,i);
      if(onTray(from))return returnSlot(from,cellStyle(i,rect,box.w));
-     const purchase=extra&&trial?.ready?purchaseAt(from):-1;
+     const purchase=extra&&reservedBins?purchaseAt(from):-1;
      const attrs=purchase>=0?' data-purchase="'+purchase+'"':sell?' data-ship-good="'+a.id+'" data-stack="'+from+'"':'';
-     const label=a?stockText(a.id,G.units(a))+' · '+size(rect)+' 格'+(extra?' · 待购':''):'空格，第 '+(Math.floor(i/box.w)+1)+' 行第 '+(i%box.w+1)+' 列';
+     const label=a?stockText(a.id,G.units(a))+' · '+size(rect)+' 格'+(extra?' · 指定收货位':sell?bidLabel(from):''):'空格，第 '+(Math.floor(i/box.w)+1)+' 行第 '+(i%box.w+1)+' 列';
      return '<button class="crate-piece'+(extra?' pending':'')+'" data-cell="'+i+'" style="'+cellStyle(i,rect,box.w)+'"'+attrs+
-      ' data-tag="'+(g?.tag||'')+'" title="'+label+'" aria-label="'+label+'">'+(a?icon(a.id)+(a.value?'<b>'+a.value+'</b>':''):'')+'</button>';
+      ' data-wanted="'+(!!sell&&matches(a.id))+'" data-tag="'+(g?.tag||'')+'" title="'+label+'" aria-label="'+label+'">'+(a?icon(a.id)+(a.value?'<b>'+a.value+'</b>':''):'')+'</button>';
     }).join('')+'</div><button id="'+(bin==='galley'?'trade-galley':'trade-organize')+'">'+(bin==='galley'?'厨师长留用 · 查看':'整理箱内货物')+' ›</button>';
     return;
    }
    for(const [key,items] of Object.entries(c.hold.bins)){
     if(key==='galley')continue;
-    items.forEach((a,i)=>{if(a?.id&&!onTray(address(key,i)))stacks.push({id:a.id,n:G.units(a),from:address(key,i)});});
+    items.forEach((a,i)=>{if(a?.id&&matches(a.id)&&!onTray(address(key,i)))stacks.push({id:a.id,n:G.units(a),from:address(key,i)});});
    }
    const rows=stacks.filter(a=>{
     const g=G.get(a.id);
     return [g.name,G.groups[g.group],G.tags[g.tag],g.id,DeckLife.names[g.id]].some(s=>s?.toLowerCase().includes(term));
    });
    q('#ship-stacks').innerHTML=rows.map(a=>{
-    const g=G.get(a.id),sell=ports.price(g.id,true);
-    return `<button data-ship-good="${g.id}" data-stack="${a.from||''}" aria-label="放上柜台待售${stockText(g.id,a.n)}，收 ${sell*a.n} 金币">
-     ${icon(g.id)}<span><strong>${stockText(g.id,a.n)}</strong><small>${locationText({to:a.from})} · ${sell*a.n} 金</small></span></button>`;
+    const g=G.get(a.id),sell=quoteItem(a.from).value;
+    return `<button data-ship-good="${g.id}" data-stack="${a.from}" aria-label="上桌 ${stockText(g.id,a.n)}，收 ${sell} 金">
+     ${icon(g.id)}<span><strong>${stockText(g.id,a.n)}</strong><small>${locationText({to:a.from})} · ${sell} 金</small></span></button>`;
    }).join('')||'<p>'+(term?'没有匹配的船货。':'这里没有可以卖出的货物。')+'</p>';
   }
-  function select(k){
+  function select(k,which){
    if(!G.get(k))return;
    if(!bin)closeDrawer();
-   focusBuy();chosen=true;id=k;
-   feedback('点空格指定位置，或点「放入待购」自动装载。');
+   focusBuy();chosen=true;id=k;lot=which;
+   feedback('点交易桌空格指定位置，或点「放上桌」。');
    refreshSelection();
   }
   function inspectOwned(from){
    const item=ports.saleItem(from);
    if(!item)return;
    focusSale(item);chosen=true;
-   feedback('将'+stockText(id,item.n)+'拖上柜台待售，或点空格移动。');
+   feedback(stockText(id,item.n)+bidLabel(from)+'。可点仓格整理，或点桌面摆货。');
    refreshSelection();
   }
   function refreshSelection(){
-   for(const b of shelf.children)b.setAttribute('aria-pressed',String(chosen&&!selling&&b.dataset.good===id));
-   for(const b of view.querySelectorAll('[data-stack]'))b.classList.toggle('inspecting',selling&&b.dataset.stack===placement?.from);
+   for(const b of shelf.children)b.setAttribute('aria-pressed',String(chosen&&!placement&&b.dataset.lot===lot));
+   for(const b of view.querySelectorAll('[data-stack]'))b.classList.toggle('inspecting',!!placement&&b.dataset.stack===placement.from);
    drawCounter();showOrder();
   }
+  function bidLabel(from){
+   if(!guest)return '';
+   const bid=quoteItem(from);
+   return !bid?' · 不收':' · 收 '+bid.value+' 金'+(bid.percent?'（含客人报价调整 '+amount(bid.percent)+'%）':'');
+  }
+  function recommendations(){
+   const rows=[];
+   for(const [key,bin] of Object.entries(c.hold.bins)){
+    if(key==='galley')continue;
+    for(const [i,a] of bin.entries())if(a?.id&&matches(a.id)){
+     const row=ports.saleItem(address(key,i));
+     if(row)rows.push(row);
+    }
+   }
+   if(!rows.length)return '<p>这位客人没看中船上的货。</p>';
+   return `<div class="pick-head"><b>对方想买 · ${rows.length} 件</b><small>点选上桌</small></div><div class="order-picks">${rows.map(row=>{
+    const source=locationText({to:row.from}),bid=DeckStall.bid(guest,row);
+    return `<button data-pick-from="${row.from}" title="${source+bidLabel(row.from)}">
+     ${icon(row.id)}<span>${stockText(row.id,row.n)}<small>${source}</small></span><strong>${bid.value} 金</strong><b>＋</b></button>`;
+   }).join('')}</div>`;
+  }
   function showOrder(){
-   const g=G.get(id),buy=ports.price(id),sell=ports.price(id,true),held=c.available(id),reserved=c.reserved(id);
-   const note=reserved?'另有 '+reserved+g.unit+'在烹饪材料箱中，取回后才可出售。':g.illegal?'私货先装明仓，进港前请在「理货」中藏入暗格。':g.note;
-   const avg=c.basis(id);
-   const related=neighbours(origin).map(p=>({...p,price:T.price(p.id,id,life.state.day,true)})).sort((a,b)=>b.price-a.price);
-   const pack=offer(id),selected=selling?placement.value:pack?.n||cart[last]?.n;
-   const label=selling?(currentSale()>=0?'待售 · ':'')+locationText({to:placement.from}):cart[last]?(pack?'下一件 · 每'+g.unit+' '+buy+' 金':'已全部放入待购'):!pack?'本摊售罄':G.groups[g.group]+' · '+(g.capacity?'每'+g.unit+' '+buy+' 金':'柜台现货');
-   const inside=g.capacity&&selected?G.contents(g,selected):'';
-   dock.replaceChildren();
-   detail.innerHTML=`
-    <div class="trade-name">
-     ${icon(id)}<div><small>${label}</small><h3>${g.name}</h3></div>
-     <div class="trade-size"><b></b><small>${G.tags[g.tag]}${inside?' · 余量 '+inside:''}</small></div>
-    </div>
-    <p class="trade-description ${g.illegal?'short':''}">${note}</p>
-    <div class="trade-rates">
-     ${selling?'<button data-side="buy" '+(!pack?'disabled':'')+'>'+(buy===null?'本地只收':!pack?'已售罄':'返回选购')+'</button>':
-       '<span class="item-price">'+(selected?'本件 <b>'+buy*selected+'</b> 金币':'已售罄')+'</span>'}
-     ${selling?'<span class="item-price sale">本件收 <b>'+sell*selected+'</b> 金币</span>':'<button data-side="sell" '+(held?'':'disabled')+'>选船货待售</button>'}
-    </div>
-    <div id="trade-packing" role="status"><div><b></b><span></span></div><small></small></div>
+   dock.replaceChildren();dock.hidden=true;
+   q('#trade-guide').hidden=!guest;
+   browse.remove();
+   if(!guest){
+    detail.innerHTML=`<div class="closed-book">${icon('paper')}<h3>本批生意已结束</h3>
+     <p>每 3 个航海日更换来客，第 ${visitors.nextDay} 日零时开新市。</p>
+     <p>本摊补给、各岛行情和声望簿仍可使用。</p></div>`;
+    placeShelf();shadows();return;
+   }
+   const g=G.get(id),rows=order(),pack=cart[last]||line();
+   const n=placement?.value||pack?.n||1;
+   const tag=placement?bidLabel(placement.from):pack?' · 付 '+pack.price+' 金':'';
+   const focus=placement||chosen?`<div class="trade-name" title="${g.note}">
+    ${icon(g.id)}<div><strong>${stockText(id,n)}</strong>
+     <small>${G.tags[g.tag]} · ${size(g)} 格${tag}</small></div></div>`:'';
+   const valid=trial?.quantity||0,skip=trial?.skipped||0;
+   const total=valid?(trial.net>0?'本单收款':trial.net<0?'本单付款':'双方抵清'):'待结算';
+   const adj=trial?.percent?((trial.percent<0?'让利':'争价')+' · '+trial.volume+' × '+Math.abs(trial.percent)+'%'):'双方货值合计';
+   detail.innerHTML=`<div class="order-head"><h3>交易清单</h3><small>${skip?skip+' 件不收 · ':''}${valid?'可成交 '+valid+' 件':'等待选货'}</small></div>
     <div id="trade-cart" hidden></div>
-    <div class="trade-actions"><button data-trade="${selling?'sell':'buy'}" class="${selling?'hold-primary':'hold-gold'}"></button></div>
-    <div id="trade-balance"></div>
-    <div class="trade-routes">
-     <div><b>邻岛收价 / ${g.unit}</b><small>${selling?'与本地收价相比':'比本地进价'}</small></div>
-     ${related.map(p=>{const delta=p.price-(selling?sell:buy);return '<div><span>'+p.name+'</span><b>'+p.price+'</b><em class="'+(delta>0?'profit':'loss')+'">'+amount(delta)+'</em></div>';}).join('')}
-    </div>
-    <p id="trade-basis">${held?'可卖 '+held+g.unit+' · 均价 '+value(avg)+' · 本地卖出每'+g.unit+' '+amount(+(sell-avg).toFixed(1))+' 金':'邻岛差价以今天的报价估算，每日换价。'}</p>`;
-   drawCart();refreshOrder();placeAction();
+    <div class="order-note" ${rows.length?'hidden':''}>${rows.length?'':focus||recommendations()}
+     <p class="item-advice">${focus?'点交易桌空位上桌，或拖动摆放。':'可单买、单卖或互换，只结算差额。'}</p></div>
+    <div class="order-reckon"><div><span>船货 · 卖出</span><b>${trial?.give?'+'+trial.give+' 金':'—'}</b></div>
+     <div><span>客货 · 买入</span><b>${trial?.take?'−'+trial.take+' 金':'—'}</b></div>
+     <div><span>${adj}</span><b>${valid?(trial.percent?amount(trial.delta):trial.volume)+' 金':'—'}</b></div>
+     <div class="order-total"><span>${total}</span>${icon('gold')}<b>${valid?Math.abs(trial.net):'—'}</b></div></div>
+    ${guests.terms(trial)}
+    <div id="trade-packing" role="status"></div>
+    <div class="trade-actions"><button id="cart-confirm" data-trade="confirm" class="hold-gold"></button></div>
+    <div id="trade-balance"></div>`;
+   placeShelf();guests.respond(trial);drawCart();refreshOrder();placeAction();
   }
   function shadows(){
+   if(!reservedBins){ghost.replaceChildren();return;}
    const main=c.bin('main'),after=projected('main'),out=[];
    for(let i=0;i<C.MAIN;i++){
     const a=main[i],b=after[i];if(!b)continue;
@@ -382,11 +447,11 @@ window.DeckMarketView=(()=>{
      diff=Number(next.some((x,j)=>x?.id!==here[j]?.id||x?.value!==here[j]?.value));
     }
     if(!diff)continue;
-    const label=b.box?C.boxes[b.box].name+'内有待购货物':stockText(b.id,cart[idx]?.n||diff)+' · 待购，可拖回货架';
+    const label=b.box?C.boxes[b.box].name+'内有指定收货位':stockText(b.id,cart[idx]?.n||diff)+' · 收货预览';
     const attrs=b.box?'class="trade-shadow in box-preview" tabindex="-1" aria-hidden="true"':'class="trade-shadow in" data-purchase="'+idx+'"';
     out.push('<button type="button" data-preview-at="'+i+'" '+attrs+' title="'+label+'" aria-label="'+label+
      '" style="'+cellStyle(i,C.span(b))+'">'+(!a?icon(b.id):'')+
-     (b.box?'<b>待购</b>':b.value?'<b>'+b.value+'</b>':'')+'</button>');
+     (b.box?'<b>收货</b>':b.value?'<b>'+b.value+'</b>':'')+'</button>');
    }
    ghost.innerHTML=out.join('');
   }
@@ -398,54 +463,62 @@ window.DeckMarketView=(()=>{
    return name+' '+(Math.floor(Number(i)/cols)+1)+' 行 '+(Number(i)%cols+1)+' 列';
   }
   function drawCart(){
-   const rows=selling?sales:cart,other=selling?cart:sales,el=q('#trade-cart');
-   el.hidden=!rows.length&&!other.length;
-   if(el.hidden)return;
-   el.innerHTML='<div class="cart-heading"><strong>'+(selling?'待售':'待购')+' · '+rows.length+' 件</strong><b>'+sum(rows)+' 金币</b>'+
-    (other.length?'<button id="cart-resume">'+(selling?'待购':'待售')+' '+other.length+'</button>':'')+
-    (rows.length?'<button id="cart-clear">清空</button>':'')+'</div>'+
-    '<div id="cart-lines">'+rows.map((l,i)=>'<div class="cart-line" data-line="'+i+'">'+
-      icon(l.id)+'<span>'+stockText(l.id,l.n)+'<small>'+locationText(selling?{to:l.from}:l.placement)+'</small></span><b>'+l.unit*l.n+' 金</b>'+
-      '<button data-remove="'+i+'" aria-label="'+(selling?'取回':'移除')+'第 '+(i+1)+' 件'+G.get(l.id).name+'">×</button></div>').join('')+'</div>';
-   const lines=q('#cart-lines');lines.scrollTop=lines.scrollHeight;
+   const rows=order(),el=q('#trade-cart');
+   el.hidden=!rows.length;if(el.hidden)return;
+   el.innerHTML='<div class="cart-heading"><strong>成交前可撤回</strong><button id="cart-clear">清空</button></div>'+
+    '<div id="cart-lines">'+rows.map((l,i)=>{
+     const ship=!!l.from,price=trial?.details?.[i]?.value,skip=ship&&!matches(l.id);
+     const sub=skip?'不收 · 留在原位':ship?'卖出 · '+locationText({to:l.from}):'买入 · '+locationText(l.placement);
+     return `<div class="cart-line" data-line="${i}" data-side="${ship?'ship':'guest'}" data-skipped="${skip}">
+      ${icon(l.id)}<span>${stockText(l.id,l.n)}<small>${sub}</small></span><b>${price==null?'':(ship?'+':'−')+price+' 金'}</b>
+      <button data-remove="${i}" aria-label="撤回第 ${i+1} 件${G.get(l.id).name}">×</button></div>`;
+    }).join('')+'</div>';
+   const lines=q('#cart-lines'),active=currentSale()>=0?currentSale():last>=0?sales.length+last:rows.length-1;
+   const row=lines.children[active];
+   if(row){
+    row.classList.add('focused');
+    lines.scrollTop=Math.max(0,row.offsetTop+row.offsetHeight-lines.clientHeight);
+   }
+   if(lines.scrollHeight>lines.clientHeight+1)el.querySelector('.cart-heading strong').textContent=rows.length+' 件 · 上下滚动查看';
   }
   function refreshOrder(){
    shadows();
-   const g=G.get(id),action=q('[data-trade]'),packing=q('#trade-packing'),bill=selling?sale:trial;
-   const item=selling?null:line(),next=item?ports.cartQuote([...cart,item]):null;
-   const sellingIndex=currentSale(),onCounter=sellingIndex>=0;
-   const warning=bill?.error||blocked||(!selling&&!cart.length&&chosen&&(next?.error||(!item?'这件商品已售罄':'')))||'';
-   const used=C.used(c.bin('main')),space=bill?.used??used,delta=space-used;
+   if(!guest)return;
+   const g=G.get(id),action=q('[data-trade]'),packing=q('#trade-packing'),bill=trial;
+   const sellingIndex=currentSale(),onCounter=sellingIndex>=0||last>=0;
+   const warning=blocked||bill?.error||(chosen&&!placement&&line()&&!c.fitsOffer(id,line().n,bill)?
+    '暂时没有连续仓格，可先卖出船货腾位置':'');
+   const used=C.used(c.bin('main')),space=bill?.used??used;
    packing.classList.toggle('blocked',!!warning);
-   packing.querySelector('b').textContent=bill?.error?'无法结算':(bill?(selling?'卖出后':'买入后'):'主仓')+' '+space+' / '+C.MAIN+' 格';
-   packing.querySelector('span').textContent=delta?(delta>0?'占用 +':'腾出 ')+Math.abs(delta)+' 格':'空余 '+(C.MAIN-used)+' 格';
-   packing.querySelector('small').textContent=warning||(selling?'只出售已摆上柜台的船货':cart.length?'仅结算待购清单中的货物':'拖至空格或点「放入待购」，可选多件');
-   const total=selling?sale?.income:trial?.cost;
-   action.id=selling?'cart-sell':'cart-buy';
+   packing.textContent=warning||(bill?.skipped?bill.skipped+' 件不收，成交后留在船上':bill?'成交后主仓 '+space+' / '+C.MAIN+' 格':'双方货值相加后计算让利或争价');
    action.disabled=!bill?.ready;
-   action.textContent=(selling?'出售':'购买')+(total?' · '+total+' 金币':'');
+   action.textContent='确认成交'+(bill?.quantity?' · '+due(bill):'');
+   if(bill?.quantity){
+    const rep=guest.faction+'声望 '+(bill.gain?amount(bill.gain):'已满');
+    action.dataset.rep=rep;action.setAttribute('aria-label',action.textContent+'，'+rep);
+   }
    const balance=q('#trade-balance'),changes=bill?.changes;
    const after=changes?.food||changes?.water?ports.endurance(changes):null;
-   balance.classList.toggle('short',!!warning||!!after?.low);
-   balance.textContent=bill?.error||blocked||(!bill?(selling?'先把船货放上柜台，点出售后收款':'先放入货舱，点购买后扣款'):
-    (selling?'卖后余额 ':'买后余额 ')+(s.gold+(selling?total:-total))+' 金币'+(after?' · '+after.label:''));
+   balance.classList.toggle('short',!!after?.low);
+   balance.textContent=bill?.ready?'成交后余额 '+bill.balance+' 金'+(after?' · '+after.label:''):'整单确认后才收付金币';
    balance.title=after?.detail||'';
    const label=q('#trade-guide span'),auto=q('#trade-auto'),rotate=q('#trade-turn');
-   label.textContent=selling?(onCounter?'继续拖入船货，或拖回货舱取回':g.capacity?'点同类补给合并，点空格移动':'点柜台待售，点空格移动'):
-    !chosen?(last>=0?'拖回货架可撤销，拖到空格可移位':'将商品拖入货舱，船货拖上柜台'):
-     !item?'这件商品已全部放入待购':stockText(id,item.n)+' · '+size(activeSize())+' 格 · 点空格放入';
-   auto.textContent=selling?(onCounter?'取回此件':'放上柜台'):(last>=0?'再放一件':'放入待购');
-   auto.disabled=selling?!placement:!(chosen||last>=0)||!next?.ready;
-   auto.title=selling?(onCounter?'从柜台取回这一件':'放上柜台，点出售后收款'):next?.error||'自动选择空位，最后点购买';
-   const shape=selling?C.span(onCounter?sales[sellingIndex]:c.location(placement.from))||g:activeSize();
-   q('.trade-size b').textContent=size(shape)+' · '+g.w*g.h+' 格';
-   rotate.hidden=(!chosen&&!onCounter&&last<0)||g.w===g.h;
+   label.classList.remove('received');
+   label.textContent=onCounter?(placement?(matches(id)?'拖回船舱取回，或在桌上移位':'这件不收，不计价，成交后留在船上'):aiming?'点仓格指定收货位':cart[last]?.placement?'已指定收货位，可旋转或重新拖动':'拖回带货区撤回，拖到仓格指定收货位'):
+    placement?stockText(id,placement.value)+bidLabel(placement.from):
+    chosen?stockText(id,line()?.n)+' · '+size(activeSize())+' 格 · 点桌面放入':
+    guest.carries?'把顾客的货和船货拖上交易桌':'把船货拖上交易桌';
+   auto.textContent=onCounter?'撤回此件':'放上桌';
+   auto.disabled=!onCounter&&!chosen;
+   auto.title=onCounter?'让这件货物回到原处':'放上交易桌，最后一键成交';
+   rotate.hidden=(!chosen&&!onCounter)||g.w===g.h;
    if(marked.length){
-    label.textContent='已框选 '+marked.length+' 件 · 拖到商人柜台';
-    auto.textContent='放上柜台';auto.disabled=false;rotate.hidden=true;
+    const count=marked.filter(from=>quoteItem(from)).length;
+    label.textContent='已选 '+marked.length+' 件 · 对方收 '+count+' 件';
+    auto.textContent='放上桌';auto.disabled=false;rotate.hidden=true;
    }
-   rotate.setAttribute('aria-pressed',String(selling?!!sales[sellingIndex]?.rot:turn));
-   grid.classList.toggle('buying',!selling&&chosen);
+   rotate.setAttribute('aria-pressed',String(placement?!!sales[sellingIndex]?.rot:turn));
+   tray.classList.toggle('choosing',chosen);
   }
   function reject(message){
    blocked=message;feedback(message,true);refreshOrder();
@@ -457,48 +530,53 @@ window.DeckMarketView=(()=>{
    if(onTray(to)&&from!==to||!stockOnly(from)){reject('这件货物已有交易安排，请先从清单取回。');return;}
    const g=G.get(src.id),merging=g.capacity&&dest?.id===src.id&&src!==dest;
    if(dest&&dest!==src&&dest.id===src.id&&!g.capacity){reject('每件'+g.name+'需单独占格，请放到空格。');return;}
-   const ok=box?c.transfer(from,undefined,to,cart):c.move(from,to,undefined,rotate,cart);
+   const ok=box?c.transfer(from,undefined,to,pending()):c.move(from,to,undefined,rotate,pending());
    if(!ok){reject(c.reason);return;}
    if(takeBack>=0)sales.splice(takeBack,1);
    const rest=c.location(from)?.value;
    let note=from===to?g.name+'已旋转':g.name+'已移至'+locationText({to});
    if(merging||box&&rest)note=g.name+'已合并'+(merging?'至 '+G.contents(g,c.location(to).value):'')+(rest?'，原位剩 '+rest+g.unit:'');
    if(from===to&&takeBack<0){focusSale(ports.saleItem(from));chosen=true;}
-   else focusRemaining(selling);
+   else focusRemaining(true);
    render();feedback(note);
   }
-  function buyPlan(row,loc,index=-1){
-   if(!row)return {error:'柜台已经没有这件商品了'};
-   if(loc&&onTray(loc.to))return {error:'此处已为待售物品留位，请另选空格'};
-   const order=cart.slice(),i=index<0?cart.length:index;
-   order[i]={...row,placement:loc};
-   const quote=ports.cartQuote(order);
-   if(!quote.ready)return {error:quote.error};
-   order[i].placement=quote.placements[i];
-   return {order,i,quote};
+  function reservePlan(row,loc,index){
+   if(index==null||!cart[index])return {error:'先把顾客的货拖到交易桌'};
+   if(onTray(loc.to))return {error:'此处已为桌上物品留位，请另选空格'};
+   const rows=cart.slice();
+   rows[index]={...row,placement:loc};
+   const planned=rows.filter(l=>l.placement),trial=c.packOrder(planned);
+   if(!trial)return {error:c.reason};
+   rows[index].placement=trial.placements[planned.indexOf(rows[index])];
+   const quote=priceOrder([...sales,...rows]);
+   if(!quote.packed)return {error:quote.error};
+   return {rows};
   }
-  function putPurchase(row,loc,index=-1){
-   const plan=buyPlan(row,loc,index);
+  function reservePurchase(row,loc,index){
+   const plan=reservePlan(row,loc,index);
    if(plan.error){reject(plan.error);return;}
-   cart=plan.order;focusBuy(plan.i);
-   render();feedback(stockText(row.id,row.n)+(index<0?' 已放入待购':' 已移位')+'，共 '+plan.quote.cost+' 金币。点「购买」后才扣款。');
+   cart=plan.rows;focusBuy(index);render();
+   feedback('成交后将把'+G.get(row.id).name+'放入'+locationText(cart[index].placement)+'。');
   }
-  function salePlan(row,cell,at=null,index=-1){
-   if(!row||!stockOnly(row.from))return {error:'货物正在待购清单中，请先完成或撤销购买'};
-   if(index<0&&onTray(row.from))return {error:'这件货物已在柜台上'};
-   const place=T.counterSpot(sales,cell,at,index);
-   if(!place)return {error:'柜台这里放不下，请换个空位或旋转'};
-   const order=sales.slice(),i=index<0?sales.length:index;
-   order[i]={...row,...place};
-   const quote=ports.saleQuote(order);
-   if(!quote.ready)return {error:quote.error};
-   return {order,i,quote};
+  function stagePlan(row,cell,at=null,index=-1){
+   if(!guest||!row)return {error:'这件货物已经不在原处'};
+   const ship=!!row.from;
+   if(ship&&!stockOnly(row.from))return {error:'这件货已有收货安排，请先撤回对应的客货'};
+   if(index<0&&(ship?onTray(row.from):staged(row)))return {error:'这件货物已在桌上'};
+   const pos=index<0?-1:ship?index:sales.length+index;
+   const place=T.counterSpot(order(),cell,at,pos);
+   if(!place)return {error:'这里放不下，请换个空位或旋转'};
+   return {placed:{...row,...place}};
   }
-  function putSale(row,cell,at=null,index=-1){
-   const plan=salePlan(row,cell,at,index);
+  function putItem(row,cell,at=null,index=-1){
+   const plan=stagePlan(row,cell,at,index);
    if(plan.error){reject(plan.error);return;}
-   sales=plan.order;focusSale(sales[plan.i]);
-   render();feedback('柜台上有 '+sales.length+' 件船货，点「出售」一起收取 '+plan.quote.income+' 金币。');
+   const rows=row.from?sales:cart,i=index<0?rows.length:index;
+   rows[i]=plan.placed;
+   if(row.from)focusSale(rows[i]);else focusBuy(i);
+   render();
+   if(row.from&&!matches(row.id)){feedback('这件货对方不收，不计价，成交时会留在船上。');return;}
+   feedback(trial.error||('交易桌上有 '+trial.quantity+' 件可成交，本单'+due(trial)+'。'),!trial.ready);
   }
   // A marquee only includes owned, unsold goods. Crates, pending purchases
   // and ingredients reserved for the chef never join a sale.
@@ -519,43 +597,44 @@ window.DeckMarketView=(()=>{
   }
   function finishMarquee(addrs){
    const row=ports.saleItem(addrs[0]);
-   if(!row){focusRemaining(selling);refreshSelection();return;}
+   if(!row){focusRemaining(true);refreshSelection();return;}
    focusSale(row);mark(addrs);refreshSelection();
-   feedback('已选 '+addrs.length+' 件，拖到柜台或点「放上柜台」。点空格取消选择。');
+   feedback('已选 '+addrs.length+' 件，拖到交易桌或点「放上桌」。点空格取消选择。');
   }
   function groupPlan(group,at,turns){
    if(group.some(row=>!row||!stockOnly(row.from)))return {error:'船货已变化，请重新框选'};
-   const order=T.counterBatch(sales,group,at,turns);
-   if(!order)return {error:'柜台放不下全部所选物品，已保留原位'};
-   const quote=ports.saleQuote(order);
-   return quote.ready?{order,quote}:{error:quote.error};
+   const rows=order(),all=T.counterBatch(rows,group,at,turns);
+   if(!all)return {error:'桌上放不下全部所选物品，已保留原位'};
+   return {added:all.slice(rows.length)};
   }
   function putGroup(group,at=null,turns=0){
    const plan=groupPlan(group,at,turns);
    if(plan.error){reject(plan.error);return;}
-   sales=plan.order;focusSale(sales.at(-1));render();
-   feedback('已摆上 '+group.length+' 件，点「出售」共收取 '+plan.quote.income+' 金币。');
+   sales.push(...plan.added);focusSale(sales.at(-1));render();
+   feedback(trial.error||('已摆上 '+group.length+' 件，'+trial.quantity+' 件可成交，本单'+due(trial)+'。'),!trial.ready);
   }
-  function removeLine(sell,i){
-   const rows=sell?sales:cart;
-   if(i===undefined)rows.length=0;else rows.splice(i,1);
-   focusRemaining(sell);render();
-   feedback(sell?(rows.length?'已从柜台取回这一件。':'待售已清空，货物已全部放回。'):(rows.length?'已退回这一件。':'待购已清空，没有扣款。'));
+  function removeLine(ship,i){
+   if(i===undefined){sales=[];cart=[];}else (ship?sales:cart).splice(i,1);
+   if(!sales.length&&!cart.length)term='fair';
+   focusRemaining(ship);render();
+   feedback(i===undefined?'交易桌已清空，所有物品留在原处。':'已撤回该件货物。');
   }
   function rotate(){
    const g=G.get(id);
    if(g.w===g.h)return;
-   if(selling){
+   if(placement){
     const index=currentSale(),row=sales[index];
-    if(row)putSale(row,DeckStowage.turn(row),row.at,index);
+    if(row)putItem(row,DeckStowage.turn(row),row.at,index);
     else if(chosen)moveOwned(placement.from,placement.from,true);
     return;
    }
    const item=cart[last];
    if(item){
-    putPurchase(item,{...item.placement,rot:!item.placement.rot},last);return;
+    if(item.placement)reservePurchase(item,{...item.placement,rot:!item.placement.rot},last);
+    else putItem(item,DeckStowage.turn(item),item.at,last);
+    return;
    }
-   if(chosen){turn=!turn;blocked='';showOrder();feedback('已旋转，点空格放入。');}
+   if(chosen){turn=!turn;blocked='';showOrder();feedback('已旋转，点交易桌空格放入。');}
   }
   let invoice=null;
   function showBill(confirmAll=false,changed=false){
@@ -602,20 +681,36 @@ window.DeckMarketView=(()=>{
   };
   function checkout(refill){
    if(!canTrade()){feedback('交易地点已变化，本次未成交。',true);return;}
-   if(!refill&&!(selling?sales:cart).length)return;
-   const ok=refill?ports.refill(refill):selling?ports.sellCart(sales):ports.buyCart(cart);
-   if(ok){
-    if(!refill){if(selling)sales=[];else cart=[];}
-    focusRemaining(selling);closeDrawer();
-   }
+   if(!refill&&!trial?.ready)return;
+   const receipt=trial;
+   const ok=refill?ports.refill(refill):stall.deal(guest?.key,order(),term,receipt);
+   if(ok){lastBought=refill?'':cart.at(-1)?.id;clearOrder();}
    render();feedback(s.message,!ok);
+   if(ok&&!refill){
+    const {guest:g,after,gain,skipped}=receipt;
+    const msg=due(receipt)+' · '+g.faction+'声望 '+(gain?amount(gain):'已满')+
+     (after.title!==g.rep.title?' · '+(gain>0?'升至':'降至')+after.title:'')+(skipped?' · '+skipped+' 件留船':'');
+    const el=q('#trade-guide span');
+    if(guest){el.textContent=msg;el.classList.add('received');}
+    else q('.stall-empty p:last-child').textContent=msg;
+   }
   }
   view.addEventListener('click',e=>{
    const btn=e.target.closest('button'),d=btn?.dataset||{};
    if(btn&&(btn.disabled||!btn.isConnected))return;
+   if(btn&&guests.handle(btn))return;
+   if(d.pickFrom){
+    putItem(ports.saleItem(d.pickFrom),c.location(d.pickFrom));return;
+   }
+   if(d.term){
+    term=d.term;blocked='';render();
+    feedback(trial.error||(due(trial)+' · '+guest.faction+'声望 '+amount(trial.gain)+'。确认后整单成交。'),!!trial.error);return;
+   }
    if(d.good){
-    if(e.ctrlKey){putPurchase(offer(d.good),null);return;}
-    select(d.good);return;
+    const i=cart.findIndex(l=>l.lot===d.lot);
+    if(i>=0){removeLine(false,i);return;}
+    if(e.ctrlKey){putItem(offer(d.good,d.lot),{id:d.good});return;}
+    select(d.good,d.lot);return;
    }
    if(d.sale!==undefined){
     const i=Number(d.sale);if(e.ctrlKey){removeLine(true,i);return;}
@@ -624,78 +719,72 @@ window.DeckMarketView=(()=>{
    if(d.restoreSale!==undefined){removeLine(true,Number(d.restoreSale));return;}
    if(d.purchase!==undefined){
     const i=Number(d.purchase);if(e.ctrlKey){removeLine(false,i);return;}
-    focusBuy(i);refreshSelection();return;
+    focusBuy(i);aiming=true;refreshSelection();return;
    }
    if(onFloor(e.target,tray)){
     if(marked.length){putGroup(marked.map(ports.saleItem),D.square(tray,T.counter,e)?.hit);return;}
-    if(selling&&chosen){
-     const from=placement.from;
-     putSale(ports.saleItem(from),c.location(from),D.square(tray,T.counter,e)?.hit);
-    }else if(sales.length){focusSale(sales.at(-1));refreshSelection();}
+    const at=D.square(tray,T.counter,e)?.hit;
+    if(chosen&&placement)putItem(ports.saleItem(placement.from),c.location(placement.from),at);
+    else if(chosen)putItem(line(),{id,rot:turn},at);
+    else if(currentSale()>=0)putItem(sales[currentSale()],sales[currentSale()],at,currentSale());
+    else if(last>=0)putItem(cart[last],cart[last],at,last);
     return;
    }
    if(marked.length&&(onFloor(e.target,grid)||d.cell!==undefined&&!d.stack)){
-    focusRemaining(selling);refreshSelection();feedback('已取消框选。');return;
+    focusRemaining(true);refreshSelection();feedback('已取消框选。');return;
    }
    if(onFloor(e.target,grid)){
-    if(!chosen)return;
+    if(!chosen&&!aiming)return;
     const at=D.square(grid,DeckStowage.grid(),e)?.hit;
     if(at==null)return;
     const to=address('main',at);
-    if(selling)moveOwned(placement.from,to);else putPurchase(line(),{to,rot:turn});
+    if(aiming)reservePurchase(cart[last],{to,rot:turn},last);
+    else if(placement)moveOwned(placement.from,to);
+    else reject('先把顾客的货放到交易桌');
     return;
    }
    if(!btn)return;
    if(btn.id==='cart-clear'||d.remove!==undefined){
-    removeLine(selling,d.remove===undefined?undefined:Number(d.remove));return;
-   }
-   if(btn.id==='cart-resume'||btn.id==='counter-focus'){
-    if(selling)focusBuy(cart.length-1);else focusSale(sales.at(-1));
-    refreshSelection();return;
+    const i=Number(d.remove),ship=i<sales.length;
+    removeLine(ship,d.remove===undefined?undefined:ship?i:i-sales.length);return;
    }
    if(d.crate){openDrawer(d.crate);return;}
    if(d.stack||d.cell!==undefined){
     const to=d.stack||address(bin,d.cell),a=c.location(to);
-    if(d.stack&&(e.ctrlKey||!drawer.hidden&&!bin)){
-     putSale(ports.saleItem(to),a);return;
+    if(aiming&&bin&&(!a||a.id===id&&G.get(id).capacity)){
+     reservePurchase(cart[last],{to,rot:turn},last);return;
     }
-    if(chosen&&selling&&(!a||a.id===id&&a.value&&a.value<G.get(id).capacity&&placement.from!==to)){
+    if(guest&&d.stack&&(e.ctrlKey||!drawer.hidden&&!bin)){
+     putItem(ports.saleItem(to),a);return;
+    }
+    if(chosen&&placement&&(!a||a.id===id&&a.value&&a.value<G.get(id).capacity&&placement.from!==to)){
      moveOwned(placement.from,to);return;
     }
-    if(chosen&&!selling&&(!a||a.id===id&&G.get(id).capacity)){
-     putPurchase(line(),{to,rot:turn});return;
-    }
     if(d.stack)inspectOwned(d.stack);return;
-   }
-   if(d.side){
-    if(d.side==='sell'&&!selling){
-     openDrawer();search.value=G.get(id).name;drawDrawer();feedback('点货单中的一件，或拖上柜台待售。');
-    }else if(d.side==='buy'&&selling){closeDrawer();select(id);}
-    return;
    }
    if(d.trade){checkout(false);return;}
    if(btn.id==='trade-auto'){
     if(marked.length)putGroup(marked.map(ports.saleItem));
-    else if(!selling)putPurchase(line(),null);
     else if(currentSale()>=0)removeLine(true,currentSale());
-    else putSale(ports.saleItem(placement.from),c.location(placement.from));
+    else if(last>=0)removeLine(false,last);
+    else if(placement)putItem(ports.saleItem(placement.from),c.location(placement.from));
+    else if(chosen)putItem(line(),{id,rot:turn});
     return;
    }
    if(btn.id==='trade-turn'){rotate();return;}
-   if(btn.id==='counter-margin'){ranked=!ranked;drawOffers();return;}
    if(btn.id==='store-diving'){divingShop.open();return;}
-   if(btn.id==='store-quotes'){quotes(id,ports,life);return;}
+   if(btn.id==='store-quotes'){quotes(id,ports,life,guest);return;}
    if(btn.id==='trade-galley'||btn.id==='trade-organize'){showCargo(bin);return;}
-   if(btn.id==='store-hold'){showCargo(bin||(c.count(id)?id:''));return;}
+   if(btn.id==='store-hold'){showCargo(bin||(!chosen&&lastBought?lastBought:c.count(id)?id:''));return;}
    if(btn.id==='store-range'){showBill();return;}
    if(btn.id==='port-refill'){showBill(true);return;}
    if(btn.id==='sell-list'){if(drawer.hidden||bin)openDrawer();else closeDrawer();return;}
    if(btn.id==='trade-inventory-close')closeDrawer();
   });
-  // The shelf, pending goods, the hold and the merchant's tray are four
-  // distinct sources. Moving a staged line always reuses the same invoice.
+  // Neither inventory changes on drag. Only the common table can stage
+  // a line. A staged purchase may also be assigned a receiving slot.
   function source(e){
-   if(e.pointerType==='mouse'&&view.isConnected&&canTrade()){
+   if(guest&&e.pointerType==='mouse'&&view.isConnected&&canTrade()){
     if(onFloor(e.target,grid))return marquee(grid);
     if(bin&&e.target.closest('#trade-bin [data-cell][data-tag=""]'))return marquee(q('#trade-bin'));
    }
@@ -703,12 +792,11 @@ window.DeckMarketView=(()=>{
    if(!handle||!view.contains(handle)||!canTrade())return;
    const {stack:from,good,sale:forSale,purchase}=handle.dataset;
    if(good){
-    if(e.pointerType==='touch'&&!e.target.closest('.offer-well'))return;
-    const row=offer(good);
-    if(row)return {kind:'offer',handle,picture:handle.querySelector('.offer-shape'),row,cell:{id:good,rot:chosen&&!selling&&id===good&&turn}};
+    const row=offer(good,handle.dataset.lot);
+    if(row)return {kind:'offer',handle,picture:handle.querySelector('.offer-shape'),row,cell:{id:good,rot:chosen&&lot===row.lot&&turn}};
    }else if(purchase!==undefined){
     const index=Number(purchase),row=cart[index];
-    if(row)return {kind:'purchase',handle,index,row,cell:{id:row.id,rot:row.placement.rot}};
+    if(row)return {kind:'purchase',handle,index,row,cell:{id:row.id,rot:row.rot}};
    }else if(forSale!==undefined){
     const index=Number(forSale),row=sales[index];
     if(row)return {kind:'sale',handle,index,from:row.from,row,cell:{id:row.id,rot:row.rot}};
@@ -726,14 +814,14 @@ window.DeckMarketView=(()=>{
    const cells=projected(key),owner=C.layout(cells,key)[hit.hit]-1;
    const occupied=owner>=0&&cells[owner],over=address(key,owner);
    const owned=!!d.from,returning=d.kind==='sale',cell=D.shape(d);
-   const same=owned?d.from===over:d.kind==='purchase'&&d.row.placement.to===over;
+   const same=owned?d.from===over:d.kind==='purchase'&&d.row.placement?.to===over;
    const useTarget=occupied&&(!same||returning);
    const at=useTarget?owner:hit.at,to=occupied?.box||address(key,at);
    const rect=useTarget&&(occupied.box||occupied.id===cell.id&&occupied.value)?C.span(occupied):C.span(cell);
    const area=hit.area(at<0?hit.hit:at,rect);
    if(at<0)return {area,error:'超出仓格边缘，货物保留在原位'};
    if(!owned){
-    const loc={to,rot:!!cell.rot},plan=buyPlan(d.row,loc,d.index);
+    const loc={to,rot:!!cell.rot},plan=reservePlan(d.row,loc,d.index);
     return {area,loc,valid:!plan.error,error:plan.error};
    }
    if(returning&&same)return {area,valid:true,restore:true};
@@ -745,26 +833,25 @@ window.DeckMarketView=(()=>{
     return {area,error:'这格已有交易安排，请先从清单取回'};
    if(occupied&&occupied.id===cell.id&&!same&&!occupied.value)
     return {area,error:'普通货物需要独立的仓格'};
-   const valid=occupied?.box?c.previewTransfer(d.from,to,cart):c.preview(d.from,to,undefined,flip,cart);
+   const valid=occupied?.box?c.previewTransfer(d.from,to,pending()):c.preview(d.from,to,undefined,flip,pending());
    return {area,to,flip,valid};
   }
   function locate(d,node){
    if(!canTrade())return;
    if(d.group)tray.querySelectorAll('.batch-preview').forEach(b=>b.remove());
-   if(node.closest('#market-browse,#trade-counter,#counter-head')){
-    if(d.kind==='purchase')return {valid:true,restore:true};
-    if(!d.from)return;
+   if(d.kind==='purchase'&&node.closest('#market-browse'))return {valid:true,restore:true};
+   if(guest&&node.closest('#trade-counter,#counter-head')){
     const hit=D.square(tray,T.counter,d,d),cell=D.shape(d);
-    const at=hit?(d.kind==='owned'?hit.edge:hit.at):null;
+    const at=hit?hit.edge:null;
     if(d.group){
      const plan=groupPlan(d.group,at,d.turns);
      if(plan.error)return {error:plan.error};
-     tray.insertAdjacentHTML('beforeend',plan.order.slice(sales.length).map(row=>
+     tray.insertAdjacentHTML('beforeend',plan.added.map(row=>
       '<span class="sale-piece batch-preview" style="'+cellStyle(row.at,C.span(row))+'">'+icon(row.id)+'</span>').join(''));
      return {at,stage:true,valid:true,painted:true};
     }
-    const plan=salePlan(d.row,cell,at,d.index);
-    const placed=plan.order?.[plan.i],target=placed?.at??(at<0?hit.hit:at);
+    const plan=stagePlan(d.row,cell,at,d.index);
+    const placed=plan.placed,target=placed?.at??(at<0?hit.hit:at);
     const area=target==null?null:D.areaOf(tray.getBoundingClientRect(),T.counter,target,C.span(placed||cell));
     return {stage:true,valid:!plan.error,error:plan.error,at,area};
    }
@@ -776,32 +863,32 @@ window.DeckMarketView=(()=>{
   const gesture=D.attach(panel,{source,locate,preview:hover,
    start(d){
     if(d.select){mark();return;}
-    view.dataset.drag=d.from?'sell':'buy';
-    chosen=false;grid.classList.remove('buying');
+    view.dataset.drag=d.kind;
+    chosen=aiming=false;tray.classList.remove('choosing');
     if(!d.from&&!bin)closeDrawer();
    },
    end(d,released){
     view.removeAttribute('data-drag');
     if(d.select)view.querySelectorAll('.marking').forEach(b=>b.classList.remove('marking'));
     if(d.group)tray.querySelectorAll('.batch-preview').forEach(b=>b.remove());
-    if(!released&&origin&&view.isConnected&&panel.open){focusRemaining(selling);refreshSelection();}
+    if(!released&&origin&&view.isConnected&&panel.open){focusRemaining(!!d.from);refreshSelection();}
    },
    drop(d,spot){
     if(d.select){finishMarquee(spot.selected);return;}
-    if(!spot){focusRemaining(selling);refreshSelection();return;}
-    if(spot.error){focusRemaining(selling);reject(spot.error);refreshSelection();return;}
+    if(!spot){focusRemaining(!!d.from);refreshSelection();return;}
+    if(spot.error){focusRemaining(!!d.from);reject(spot.error);refreshSelection();return;}
     if(spot.restore){removeLine(d.kind==='sale',d.index);return;}
     if(spot.stage){
      if(d.group)putGroup(d.group,spot.at,d.turns);
-     else putSale(d.row,D.shape(d),spot.at,d.index);
+     else putItem(d.row,D.shape(d),spot.at,d.index);
      return;
     }
     if(d.from)moveOwned(d.from,spot.to,spot.flip,d.kind==='sale'?d.index:-1);
-    else putPurchase(d.row,spot.loc,d.index);
+    else reservePurchase(d.row,spot.loc,d.index);
    }
   });
   panel.addEventListener('cancel',e=>{
-   if(marked.length){e.preventDefault();e.stopImmediatePropagation();focusRemaining(selling);refreshSelection();feedback('已取消框选。');}
+   if(marked.length){e.preventDefault();e.stopImmediatePropagation();focusRemaining(true);refreshSelection();feedback('已取消框选。');}
   },true);
   view.addEventListener('keydown',e=>{
    if(e.target.matches('input,select')||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
@@ -811,16 +898,17 @@ window.DeckMarketView=(()=>{
   search.oninput=drawDrawer;
   $('life-panel').addEventListener('close',()=>{
    if(panel.open&&panel.hasAttribute('data-market')){
-    if(selling&&currentSale()<0)focusRemaining(false);
+    if(placement&&currentSale()<0)focusRemaining(false);
     render();
    }
   });
   function exit(){
    panel.removeAttribute('data-market');
+   $('port-service-back').textContent=backLabel;
    $('port-close').textContent='返回港口 ×';$('port-close').setAttribute('aria-label','关闭港口');
    $('port-feedback').classList.remove('short');reset();
   }
-  return {render,exit,reset};
+  return {render,exit,reset,tick};
  }
  return {create,quotes};
 })();

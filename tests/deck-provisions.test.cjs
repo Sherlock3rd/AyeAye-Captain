@@ -40,9 +40,11 @@ test('the standard load covers three ordinary or two long legs across the actual
  assert.equal(ports.refillQuote().cost,0);assert.equal(ports.refillQuote().ready,false);
  assert.equal(ports.endurance().regular,3);assert.equal(ports.endurance().long,2);
  const lengths=new Set();
- for(const e of A.links){
+ for(const e of A.connections){
   const b=P.required(14,e.rationBasis);
-  assert.equal(e.rationBasis,World.dist(World.former.get(e.from.id),World.former.get(e.to.id)));
+  const legacy=!e.from.gateway&&!e.to.gateway;
+  const survey=legacy?World.former:World.previewStops;
+  assert.equal(e.rationBasis,World.dist(survey.get(e.from.id),survey.get(e.to.id)));
   const original=chart.state.path;
   chart.state.path=[e.from.id];
   const offer=ports.provisionRoutes().find(o=>o.id===e.to.id);

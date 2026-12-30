@@ -1,6 +1,6 @@
 # 船舱、制作与集市
 
-[本地试玩](../decks.html?sandbox=1) · [集市对话](../decks.html?sandbox=1&scene=trade&place=market) · [多件出售](../decks.html?sandbox=1&scene=trade&place=sell) · [多件购买](../decks.html?sandbox=1&scene=trade&place=counter) · [合并演示](../decks.html?sandbox=1&scene=trade&place=merge) · [规则与配方](cargo-trade-design.md)
+[本地试玩](../decks.html?sandbox=1) · [集市对话](../decks.html?sandbox=1&scene=trade&place=market) · [摆摊](../decks.html?sandbox=1&scene=trade&place=stall) · [声望簿](../decks.html?sandbox=1&scene=trade&place=renown) · [多件出售](../decks.html?sandbox=1&scene=trade&place=sell) · [多件购买](../decks.html?sandbox=1&scene=trade&place=counter) · [合并演示](../decks.html?sandbox=1&scene=trade&place=merge) · [规则与配方](cargo-trade-design.md)
 
 ## 先看这趟够不够用
 
@@ -26,19 +26,29 @@
 
 ![甘蓝、啤酒和船旗同时生产](screenshots/cargo-work.png)
 
-## 拖上柜台，一起卖出
+## 摆摊与议价
 
-[打开出售演示](../decks.html?sandbox=1&scene=trade&place=sell)。把主仓中间的黑胡椒、禁色船旗和熟食逐件拖上商人柜台。也可以按住主仓空格拉框，选中三件后拖其中一件。点「出售」前仍有 900 金币，随时可拖回货舱或点原位箭头取回。
+在集市选「摆摊」。名单上标「带货」的顾客同时买卖，身边有 2～10 件商品。标「只收货」的顾客当天没带货。每 3 个航海日换一批，成交或确认婉拒后客人离开。可以点姓名换人，未成交的物品会放回原处。
+
+[打开摆摊](../decks.html?sandbox=1&scene=trade&place=stall)。从左上「顾客带货」第 4 格拖出 40 份淡水，再从自己船舱里拖出 50 份熟食，都放在人物下方的交易桌。原价收 20 金。按双方总货值 180 金让利 10%，收 2 金，水手声望 +8。争价收 38 金，水手声望 −4。再把禁色船旗拖上桌，阿洛不收这件，三种金额都不变，船旗留在原位。
+
+![阿洛的需求、预算和三种报价](screenshots/cargo-stall.png)
+
+「声望簿」记录水手、商会、贵族、黑市和流浪者的进度与等级加成。同一客群在各地共享声望。用[流浪者试玩](../decks.html?sandbox=1&scene=trade&place=wanderer)接待老麦穗，双方总货值不超过 100 金的单子会多得 2 点。反复争价会降级甚至跌入负声望。进入[修复关系试玩](../decks.html?sandbox=1&scene=trade&place=debt)，向稀少的来客让利试试。
+
+## 同一单卖出多件
+
+[打开出售演示](../decks.html?sandbox=1&scene=trade&place=sell)。夜莺收食物和违禁品。把主仓中间的黑胡椒、禁色船旗和熟食逐件拖上交易桌。也可以按住主仓空格拉框，选中三件后拖其中一件。成交前仍有 900 金币，随时可以撤回。
 
 ![从主仓空格开始框选三件货](screenshots/cargo-selected.png)
 
-黑胡椒收 15 金币，禁色船旗收 63 金币，熟食还剩 16 份，收 32 金币。核对清单后点「出售」，合计收 110 金币，余额 1010 金币。买、卖各有一张清单，结算其中一张会保留另一张。
+黑胡椒收 15 金，禁色船旗按夜莺偏好加价 9%，从 63 金涨到 69 金。熟食还剩 16 份，收 32 金。选「原价」，点「确认成交」，合计收 116 金，余额 1016 金。
 
 ![柜台三件货与待售清单](screenshots/cargo-sale.png)
 
 ## 下单前看差价和仓位
 
-每处商人最多卖 10 种商品。拖到目标格松手，绿色预览就固定在落点。也可以点选商品，再点主仓或箱内的格子。黑胡椒 1 件、禁色船旗 1 面和淡水 1 件（64 份）合计 228 金币。船旗属于大型，每面单独占 4×2 格，图中已转成 2×4 格。点「购买」统一结算，或点每件旁边的 × 移除。
+从顾客带货区将实物拖上交易桌。可再从桌面拖入指定仓格，绿色预览表示会放在这里。也可点桌上的物品，再点仓格。图中黑胡椒 1 件、禁色船旗 1 面和淡水 1 件（64 份）合计 228 金。船旗为大型，原本占 4×2 格，图中收货位旋转为 2×4 格。点「确认成交」才交换。
 
 ![晨潮港柜台的三笔待购和主仓落点](screenshots/cargo-market.png)
 
@@ -58,7 +68,7 @@
 
 ## 选择补给方式
 
-在集市选「完全补给」。图中缺熟食 10 份、淡水 12 份和炮弹 16 发，费用分别为 40、24、32 金币。点「确认补给」才扣除 96 金币。只想买粮水，可以进「看看货物」后点续航数字查看清单。
+在集市选「完全补给」。图中缺熟食 10 份、淡水 12 份和炮弹 16 发，费用分别为 40、24、32 金币。点「确认补给」才扣除 96 金币。只想买粮水，可以进「摆摊」后点续航提示查看清单。
 
 ![补给清单的分项费用](screenshots/cargo-bill.png)
 
@@ -70,15 +80,15 @@
 
 ## 手机操作
 
-可以拖动货物图标，也可先点船货，再点柜台空位或「放上柜台」。有待结算的货物时，购买或出售按钮固定在小屏底部。
+手机上，顾客带货区紧挨着交易桌上方。可以拖动图标，也可先点一件货，再点桌面空位或「放上桌」。有清单时「确认成交」固定在小屏底部。
 
-| 在主仓找货和移动 | 选货后试放与购买 |
+| 在主仓找货和移动 | 顾客带货、交易桌和船舱 |
 | --- | --- |
 | ![手机仓库](screenshots/cargo-touch.png) | ![手机柜台](screenshots/cargo-market-touch.png) |
 
 ## 美术来源
 
-[船舱内景](../assets/illustrations/cargo-hold.png)由内置 image_gen 工具生成。构图保留中间舷窗与两侧木箱、酒桶，配合不同宽度下的仓库抬头。集市沿用项目现有的港口背景与商贩立绘。货物图标使用 `src/deck-cargo-art.js` 的 32 像素网格。
+[船舱内景](../assets/illustrations/cargo-hold.png)由内置 image_gen 工具生成。构图保留中间舷窗与两侧木箱、酒桶，配合不同宽度下的仓库抬头。摊位沿用港口背景与船长杰克的原画。主美 1.1 为十位来客统一定稿，阿洛沿用码头工的原画，在右侧单独镜像。其余九张立绘按原版画风补齐，均为透明 WebP。货物图标使用 `src/deck-cargo-art.js` 的 32 像素网格。
 
 ## 内景生成提示词
 

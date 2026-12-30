@@ -6,7 +6,7 @@
   await p.setContent('<select id="speech-limit"><option value="auto">auto</option><option value="1">1</option><option value="5">5</option></select><output id="speech-count"></output>');
   await p.addScriptTag({path:path.resolve(__dirname,'../vendor/three.min.js')});
   await p.addScriptTag({path:path.resolve(__dirname,'../src/deck-speech.js')});await p.addStyleTag({path:path.resolve(__dirname,'../src/deck-speech.css')});
-  const checks=await p.evaluate(()=>{
+  const checks=await p.evaluate(async()=>{
    const T=THREE,scene=new T.Scene(),camera=new T.OrthographicCamera(-100,100,80,-80,.1,500);camera.position.set(0,0,100);camera.lookAt(0,0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
    const root=new T.Group(),owner=new T.Group();scene.add(root);root.add(owner);
    const wall=new T.Mesh(new T.BoxGeometry(30,30,5),new T.MeshBasicMaterial());wall.position.set(-40,0,20);root.add(wall);scene.updateMatrixWorld(true);
@@ -28,6 +28,41 @@
    result.wrap=!!wrap&&wrap.box.x>=back.getBoundingClientRect().right+6&&Math.abs(wrap.box.x+wrap.box.width/2-wrap.head.x)<1&&Math.abs(wrap.box.y+wrap.box.height+7-wrap.head.y)<1;
    ui.draw([{...long,head:new T.Vector3(-87,0,0)}]);result.noRoom=ui.shown.length===0;
    back.remove();ui.draw([long]);result.restore=!!ui.shown[0]&&ui.shown[0].box.width>wrap?.box.width;
+   const dock=document.createElement('div');dock.id='view-dock';
+   dock.style.cssText='position:fixed;right:10px;top:280px;width:40px;height:110px';document.body.append(dock);
+   const toBow={...entry('bow',65,true),text:'第二句，等上一句收起。'};
+   ui.draw([toBow]);const full=ui.shown[0];
+   toBow.head.x=79;ui.draw([toBow]);const narrow=ui.shown[0];
+   result.rightWrap=!!narrow&&narrow.box.width<full.box.width&&narrow.box.height>full.box.height&&
+    narrow.box.x+narrow.box.width+6<=dock.getBoundingClientRect().left&&
+    Math.abs(narrow.box.x+narrow.box.width/2-narrow.head.x)<1;
+   dock.remove();ui.draw([toBow]);result.rightRestore=ui.shown[0]?.box.width===full.box.width;
+   wall.material.clippingPlanes=null;
+   const walking={...entry('walk',-40),serial:42},draw=()=>ui.draw([walking]);
+   draw();
+   const node=document.querySelector('[data-speaker=walk]'),span=node.lastChild.firstChild;
+   const pop=node.getAnimations()[0],width=ui.shown[0].box.width;
+   pop.pause();pop.currentTime=90;
+   const hidden=new MutationObserver(()=>{});hidden.observe(node,{attributeFilter:['hidden']});
+   for(let i=0;i<20;i++){walking.head.x+=.05;draw()}
+   result.stable=!hidden.takeRecords().length&&node.lastChild.firstChild===span&&
+    node.getAnimations()[0]===pop&&ui.shown[0].box.width===width;
+   result.pop=pop.effect.getKeyframes().some(f=>f.transform.includes('1.055'));
+   pop.finish();
+   result.noFlash=true;
+   for(let i=0;i<5;i++){
+    wall.visible=true;draw();result.noFlash&&=node.hidden;
+    wall.visible=false;draw();result.noFlash&&=node.hidden&&!ui.shown.length;
+   }
+   await new Promise(resolve=>setTimeout(resolve,155));draw();
+   result.resumed=!node.hidden&&!node.getAnimations().length&&node.lastChild.firstChild===span;
+   walking.remaining=.09;draw();
+   result.close=Number(getComputedStyle(node).opacity)<1&&node.getBoundingClientRect().width<width&&
+    ui.shown[0].box.width===width&&Math.abs(node.getBoundingClientRect().bottom+7-ui.shown[0].head.y)<1;
+   wall.visible=true;draw();wall.visible=false;walking.head.x+=9;draw();
+   result.noLastFrameFlash=node.hidden;
+   walking.remaining=3.5;walking.serial++;walking.text='下一句';draw();
+   result.next=node.textContent.includes('下一句')&&node.getAnimations().length===1&&!node.style.opacity;
    return result;
   });assert.ok(Object.values(checks).every(Boolean),JSON.stringify(checks));report.checks.push(checks);
   // The tutorial starts on a cutter and pins its own camera. Exercise free
@@ -75,6 +110,16 @@
   let shown=await p.evaluate(()=>DeckDemo.speechVisible);assert.ok(shown.length<=3);assert.equal(await p.locator('#speech').isVisible(),false);
   await p.screenshot({path:'artifacts/speech-desktop.png'});
   const who=Number(shown[0].key.split('-')[1]);
+  const held=await p.evaluate(id=>{
+   const d=DeckDemo,key='crew-'+id;
+   const n=()=>document.querySelector('.crew-bubble[data-speaker="'+key+'"]:not([hidden])');
+   d.clearSpeech();d.say(id,'manual','抓住绳子！');d.advance(0);
+   const first=n();
+   d.say(id,'manual','下一道命令');d.advance(0);
+   return !!first&&first===n()&&first.lastElementChild.textContent==='抓住绳子！'&&d.log[0].text==='下一道命令';
+  },who);
+  assert.ok(held,'a second event goes in the log without overwriting a drawn bubble');
+  report.checks.push({held});
   await p.evaluate(who=>{DeckDemo.clearSpeech();DeckDemo.say(who,'critical');DeckDemo.say(6,'manual');document.getElementById('speech-limit').value='1'},who);
   await p.waitForFunction(()=>DeckDemo.speechVisible.length===1&&DeckDemo.speechVisible[0].urgent);assert.equal(await p.locator('.crew-bubble.urgent:visible').count(),1);
   await p.screenshot({path:'artifacts/speech-emergency.png'});
@@ -116,7 +161,10 @@
   await p.locator('#debug-toggle').click();await p.locator('#speech-limit').selectOption('5');await p.waitForFunction(()=>document.getElementById('speech-count').textContent.endsWith('/ 5'));await p.locator('#debug-close').click();
   await p.evaluate(()=>{DeckDemo.clearSpeech();DeckDemo.say(6,'manual');DeckDemo.advance(10)});assert.ok(!(await p.evaluate(()=>DeckDemo.speechVisible)).some(e=>e.kind==='manual'));
   await p.locator('#debug-toggle').click();await p.locator('[data-spawn="near"]').click();
-  if(!await p.evaluate(()=>DeckDemo.paused))await p.keyboard.press('Space');
+  // The spawn button can still own keyboard focus. Space would activate
+  // that button instead of freezing the encounter for the visibility probe.
+  await p.evaluate(()=>{if(!DeckDemo.paused)document.getElementById('pause').click()});
+  assert.ok(await p.evaluate(()=>DeckDemo.paused));
   await p.evaluate(()=>{const d=DeckDemo;d.clearSpeech();d.duel.foe.speech={id:3,stage:'fire',ttl:5,text:'水往火根泼！'};d.say(6,'manual');document.getElementById('speech-limit').value='1';d.advance(0)});
   assert.ok(!(await p.evaluate(()=>DeckDemo.speechVisible)).some(e=>e.key.startsWith('enemy-')));
   await p.keyboard.press('b');
@@ -146,6 +194,27 @@
   await p.evaluate(id=>DeckDemo.duel.foe.crew[id].dead=true,speaker);
   await p.waitForFunction(id=>!DeckDemo.speechVisible.some(e=>e.key==='enemy-0-'+id),speaker);
   report.checks.push('concealed gunners silent, visible enemy shares the cap in debug, dead enemy hidden');
+  // Practice has a left return button as well as the normal layer controls.
+  // Crossing a region used to make this short toast wrap over the speaker.
+  url.searchParams.set('scene','route');url.searchParams.set('origin','a');
+  await p.setViewportSize({width:320,height:568});await p.goto(url.href);
+  await p.waitForFunction(()=>window.DeckDemo);await p.locator('#game-loading').waitFor({state:'hidden'});
+  await p.evaluate(()=>{
+   const d=DeckDemo;if(!d.paused)document.getElementById('pause').click();
+   d.view('0');d.advance(1);
+  });
+  await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
+  const region=await p.evaluate(()=>{
+   const d=DeckDemo,toast=document.getElementById('notice');
+   d.clearSpeech();d.say(10,'manual','第一句，先听我说完。');d.advance(0);
+   const before=d.speechVisible[0];
+   toast.className='show';toast.textContent='进入双礁潮口 · 海况随海域渐变';d.advance(0);
+   const after=d.speechVisible[0],r=toast.getBoundingClientRect();
+   return {before:before?.key,after:after?.key,space:after?.box.y-r.bottom,
+    right:document.getElementById('view-dock').getBoundingClientRect().left-r.right};
+  });
+  assert.ok(region.before==='crew-10'&&region.after===region.before&&region.space>=6&&region.right>=6,JSON.stringify(region));
+  report.checks.push({region});
   assert.deepEqual(errors,[]);report.ok=true;
  }catch(e){report.failure=e.stack;await p.screenshot({path:'artifacts/speech-failure.png'});throw e}
  finally{report.errors=errors;fs.writeFileSync('artifacts/speech-report'+(process.env.DEMO_URL?'-online':'')+'.json',JSON.stringify(report,null,2));await browser.close()}

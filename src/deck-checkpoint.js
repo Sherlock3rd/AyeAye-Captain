@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const First=root.DeckDiveFirst||(typeof require==='function'&&require('./deck-dive-first.js'));
+const Stall=root.DeckStall||(typeof require==='function'&&require('./deck-stall.js'));
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
@@ -28,6 +29,20 @@ function resetAccount(storage){
   return '重置失败，未更改存档。请检查浏览器的本地存储权限。';
  }
 }
+// An optional island is a safe anchorage inside the current sea. Keep
+// the entrance on the main trail and preserve the paid ration steps.
+function validIsletStop(p,place,trail){
+ const e=Passage.sourceOf(place.id),leg=p.leg;
+ if(p.geography!==Passage.geography||p.stop!==place.id||!p.visits?.[place.id]||
+    !e?.islands?.includes(place)||!leg?.locked||leg.id!==e.id||leg.returning||
+    leg.serial!==p.serial||!Number.isSafeInteger(leg.serial)||leg.serial<=0||
+    !Array.isArray(leg.seen)||!Number.isInteger(leg.spawned)||leg.spawned<0||leg.spawned>e.enemies)return false;
+ const origin=leg.back?e.to:e.from,destination=leg.back?e.from:e.to;
+ if(trail.at(-1)!==origin.id||leg.to!==destination.id||leg.back&&trail.at(-2)!==destination.id)return false;
+ const bill=leg.stores;
+ return !!bill&&['step','food','water','paidFood','paidWater','meals'].every(k=>Number.isSafeInteger(bill[k])&&bill[k]>=0)&&
+  bill.step<=4&&bill.paidFood<=bill.food&&bill.paidWater<=bill.water;
+}
 function valid(s){
  if(!s||s.version!==1||!s.data)return false;
  const d=s.data;
@@ -40,8 +55,10 @@ function valid(s){
   if(finds!==undefined&&(!Array.isArray(finds)||finds.length>First.loot.length||
      new Set(finds).size!==finds.length||!finds.every(First.valid)))return false;
   if(d.ports?.missions?.some?.(m=>m?.firstSalvage)&&!object(d.passage.salvage))return false;
-  if(!Expeditions.valid(d.passage.jobs,d.passage.geography!==Passage.geography)||path[0]!=='a'||path.at(-1)!==s.port||d.passage.leg||d.passage.stage!==place.stage||
-     !path.every((id,i)=>!i||Passage.link(path[i-1]+'>'+id)))return false;
+  const edition=d.passage.geography===Passage.geography?false:(d.passage.geography??3);
+  const trail=Passage.restoredPath(d.passage);
+  if(!Expeditions.valid(d.passage.jobs,edition)||!trail)return false;
+  if(place.islet?!validIsletStop(d.passage,place,trail):trail.at(-1)!==s.port||d.passage.leg)return false;
  }else if(place.boat||d.passage.stage>4)return false;
  const stopped=place.boat?d.ports?.docked===null&&d.ports.phase==='sailing'&&
    !d.motion?.docked&&(Math.hypot(d.motion?.north-place.north,d.motion?.east-place.east)<place.r||!!Passage.previousStop(d,place)):
@@ -52,6 +69,7 @@ function valid(s){
   d.motion.anchored===true&&object(d.flood)&&!d.flood.sinking&&Array.isArray(d.flood.water)&&d.flood.water.length===5&&Array.isArray(d.modules)&&d.modules.length===30&&
   object(d.life?.stock)&&Provisions.validMess(d.life)&&Object.values(d.life.stock).every(n=>Number.isSafeInteger(n)&&n>=0)&&
   (d.life.hold===undefined?!!Cargo.legacyStock(d.life.stock):Cargo.valid(d.life.hold,d.life.stock))&&Number.isFinite(d.ports.gold)&&DiveGear.valid(d.ports.diveGear)&&
+  Stall.valid(d.ports.stall)&&
   ['journal','passage','voyage','fte','rescue','systems','wind','steering','routine','damage'].every(k=>object(d[k]))&&
   Array.isArray(d.damage.fires)&&Array.isArray(d.fleetHistory)&&
   Array.isArray(d.voyage.ships)&&Array.isArray(d.rescue.tasks)&&
@@ -93,7 +111,10 @@ function create({storage,capture,apply,notify=()=>{}}){
    }
    if(legacy){
     error='旧货舱按单件摆放后空间不足，未载入。原存档已保留。';notify(error);
-   }else latest=normalize(loaded);
+   }else{
+    Passage.updatePreviewMooring(loaded);
+    latest=normalize(loaded);
+   }
   }
  }
  catch(e){error='出航存档无法读取，未载入损坏记录。';notify(error);}

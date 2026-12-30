@@ -48,6 +48,13 @@ async function run(browser){
    await press('#store-diving');await press('#dive-shop-back');
    console.log('bought and sold at',origin,'gold debit',54);
   }
+  const verifyKit=async()=>{
+   const ids=await $('#dive-outfit [data-slot] img.dive-art').evaluateAll(async images=>{
+    await Promise.all(images.map(img=>img.decode()));
+    return images.map(img=>img.naturalWidth>0&&img.dataset.ink);
+   });
+   assert.deepEqual(ids,['tank','valve','knife','fins','pick','net']);
+  };
   await go('scene=outfit&origin=a');
   for(const [w,h]of [[320,568],[390,844],[844,390],[1184,740]]){await layout(w,h,'#dive-outfit');await shot('outfit-'+w);}
   const initial=await $('#dive-mate').inputValue();
@@ -57,7 +64,7 @@ async function run(browser){
   for(const id of ['tank','valve','knife'])await press('[data-equip='+id+']');
   await press('[data-diver=crew][data-slot="0"]');
   for(const id of ['fins','pick','net'])await press('[data-equip='+id+']');
-  assert.equal(await $('#dive-outfit [data-slot] svg').count(),6);
+  await verifyKit();
   await shot('equipped');await press('#dive-confirm');await step(2.15);
   const attrs=await p.evaluate(()=>{const s=DeckDemo.dive.state;return [s.crew.id,s.airMax,s.rate,s.captain.gear.items,s.crew.gear.items];});
   assert.deepEqual(attrs,[Number(alt),71,.88,['tank','valve','knife'],['fins','pick','net']]);
@@ -67,7 +74,7 @@ async function run(browser){
   // explains a relief, and cancelling never replaces the stored choice.
   await step(.25);await press('#dive-launch');await $('#dive-outfit').waitFor();
   const previous=await p.evaluate(()=>{const d=DeckDemo,m=d.ports.diveGear.locker().mate;return [m,d.sim.crew[m].name,!!d.sim.crew[m].lookoutDuty];});
-  assert.equal(previous[0],Number(alt));assert.equal(await $('#dive-outfit [data-slot] svg').count(),6);
+  assert.equal(previous[0],Number(alt));await verifyKit();
   if(await $('#dive-mate option[value="'+alt+'"]').count()){
    assert.equal(await $('#dive-mate').inputValue(),alt);assert.ok(!await $('#dive-relief').count());
   }else{

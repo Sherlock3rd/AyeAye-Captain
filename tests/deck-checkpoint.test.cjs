@@ -151,10 +151,17 @@ test('departure restores real diving equipment and rejects overcommitted tools',
 
 test('a saved anchorage moves with its island exactly once and keeps the survey ledger',()=>{
  const W=require('../src/deck-world.js'),A=require('../src/deck-passage.js');
- const history=n=>n.id==='a'?['a']:[...history(A.links.find(e=>e.to===n).from),n.id];
- for(const geography of [undefined,3])for(const n of W.roadsteads){
-  const old=(geography===3?W.previous:W.former).get(n.id),data=fixture(),path=history(n),salvage={'ruin-0':[1,4]};
-  Object.assign(data.passage,{chart:2,geography,stage:n.stage,path,salvage,jobs:{}});
+ // The first valid trail to every old island, before either basin existed.
+ const prev={4:'a',13:'b',7:'b',8:4,2:13,1:7,6:8,0:2,5:6,10:0,11:0,12:5,3:10,9:11,15:12,14:3,16:9,17:14};
+ const history=id=>{
+  if(id==='a')return ['a'];
+  const from=id==='b'?'a':prev[id.slice(7)];
+  return [...history(typeof from==='number'?'island-'+from:from),id];
+ };
+ for(const geography of [undefined,3,4])for(const n of W.roadsteads.filter(p=>!p.gateway)){
+  const old=(geography===4?W.archived:geography===3?W.previous:W.former).get(n.id);
+  const data=fixture(),path=history(n.id),salvage={'ruin-0':[1,4]};
+  Object.assign(data.passage,{chart:2,geography,stage:path.length-1,path,salvage,jobs:{}});
   Object.assign(data.ports,{docked:null,phase:'sailing'});
   Object.assign(data.motion,{north:old.north+37,east:old.east-56});
   const raw={version:1,port:n.id,data};
@@ -162,14 +169,91 @@ test('a saved anchorage moves with its island exactly once and keeps the survey 
   const load=()=>C.create({storage:{getItem:()=>stored,setItem:(k,v)=>{stored=v}},capture:()=>restored,apply:d=>{restored=d}});
   const first=load();assert.equal(first.restore(),true,n.name);
   assert.ok(W.dist(restored.motion,{north:n.north+37,east:n.east-56})<.001,n.name);
-  assert.deepEqual(restored.passage.path,path);assert.deepEqual(restored.passage.salvage,salvage);
+  const expanded=restored.passage.path;
+  assert.equal(expanded.length,n.stage+1);assert.equal(restored.passage.stage,n.stage);
+  assert.deepEqual(expanded.filter(id=>!A.byId(id).gateway),path);
+  assert.ok(expanded.every((id,i)=>!i||A.link(expanded[i-1]+'>'+id)));
+  assert.deepEqual(restored.passage.salvage,salvage);
   assert.equal(restored.passage.geography,A.initial().geography);
   const here={...restored.motion};
   assert.ok(first.save(n.id));assert.ok(load().restore());assert.deepEqual(restored.motion,here);
+  assert.deepEqual(restored.passage.path,expanded);
   data.passage.geography=A.initial().geography;
   if(W.dist(n,data.motion)>=n.r)assert.equal(C.valid(raw),false,'current saves cannot use previous locations');
   delete data.passage.geography;
   Object.assign(data.motion,{north:old.north+99999,east:old.east-99999});
   assert.equal(C.valid(raw),false,'unknown locations cannot be moved');
+ }
+});
+test('prior preview anchorages retain their sea, supplies and danger marks on a local upgrade',()=>{
+ const A=require('../src/deck-passage.js'),W=require('../src/deck-world.js'),Life=require('../src/deck-life.js');
+ const trail=p=>{const e=A.connections.find(q=>q.to===p);return e?[...trail(e.from),p.id]:[p.id];};
+ for(const [id,old] of W.previewMoorings){
+  const n=A.byId(old.to),e=A.sourceOf(n.id),path=trail(e.from),data=fixture();
+  Object.assign(data.motion,{north:old.north+23,east:old.east-41,docked:false});
+  Object.assign(data.ports,{docked:null,phase:'sailing'});
+  data.life=Life.create().state;
+  const leg={id:e.id,serial:4,to:e.to.id,back:false,locked:true,seen:[e.sea.hazards[0].id],spawned:2,
+   stores:{food:12,water:14,paidFood:6,paidWater:7,meals:2,step:2,long:true}};
+  data.passage={...A.initial(),geography:5,path,stage:path.length-1,stop:id,visits:{[id]:true},leg,serial:4};
+  const raw={version:1,port:id,data};
+  let restored;
+  const load=()=>C.create({storage:{getItem:()=>JSON.stringify(raw)},apply:d=>restored=d});
+  const c=load();assert.ok(c.restore(),id);assert.equal(c.info.port,n.id);
+  assert.ok(W.dist(restored.motion,{north:n.north+23,east:n.east-41})<.001);
+  assert.equal(restored.passage.stop,n.id);assert.deepEqual(restored.passage.leg,leg);
+  assert.deepEqual(restored.passage.path,path);
+  data.passage.leg.id=A.crossings.find(q=>q!==e).id;assert.equal(load().available,false);
+  data.passage.leg.id=e.id;data.motion.north+=45000;assert.equal(load().available,false);
+ }
+});
+test('only a moored island inside the saved sea may retain a crossing and its partially issued provisions',()=>{
+ const A=require('../src/deck-passage.js'),Life=require('../src/deck-life.js');
+ const trail=p=>{const e=A.connections.find(q=>q.to===p);return e?[...trail(e.from),p.id]:[p.id];};
+ for(const e of A.crossings)for(const back of [false,true])for(const p of e.islands){
+  const start=back?e.to:e.from,target=back?e.from:e.to,data=fixture(),path=trail(start);
+  const leg={id:e.id,serial:3,to:target.id,back,locked:true,danger:e.danger,seen:[],spawned:2,
+   stores:{food:12,water:14,paidFood:6,paidWater:7,meals:2,step:2,long:true}};
+  data.life=Life.create().state;
+  data.passage={...A.initial(),path,stage:path.length-1,stop:p.id,visits:{[p.id]:true},leg,serial:3};
+  Object.assign(data.ports,{docked:null,phase:'sailing'});
+  Object.assign(data.motion,{north:p.north,east:p.east,docked:false});
+  let raw,restored;
+  const opts={capture:()=>data,storage:{setItem(k,s){raw=s;},getItem(){return raw;}},apply:d=>restored=d};
+  const c=C.create(opts);
+  assert.ok(c.save(p.id),p.name);assert.ok(C.create(opts).restore());
+  assert.deepEqual(restored.passage.leg,leg);assert.deepEqual(restored.passage.path,path);
+  assert.equal(restored.passage.stop,p.id);
+  const prev=raw;
+  for(const invalid of [{to:start.id},{back:!back},{id:A.connections[0].id},{locked:false},{serial:4},{stores:{...leg.stores,step:5}}]){
+   data.passage.leg={...leg,...invalid};assert.equal(c.save(p.id),false);assert.equal(raw,prev);
+  }
+  data.passage.leg=leg;data.passage.stop='';assert.equal(c.save(p.id),false);
+  data.passage.stop=p.id;data.motion.north+=2000;assert.equal(c.save(p.id),false);
+ }
+});
+test('the wider map preserves the anchorage and trail from the nine-islet preview',()=>{
+ const A=require('../src/deck-passage.js'),W=require('../src/deck-world.js'),Life=require('../src/deck-life.js');
+ const trail=p=>{const e=A.connections.find(q=>q.to===p);return e?[...trail(e.from),p.id]:[p.id];};
+ assert.equal(W.previewStops.size,35);
+ for(const [id,old] of W.previewStops){
+  const place=A.byId(id),sea=place.islet&&A.sourceOf(id);
+  const path=trail(sea?sea.to:place),data=fixture();
+  Object.assign(data.motion,{north:old.north-81,east:old.east+106,docked:false});
+  Object.assign(data.ports,{docked:null,phase:'sailing'});data.life=Life.create().state;
+  const p=data.passage={...A.initial(),geography:5,path,stage:path.length-1,visits:{[id]:true}};
+  if(sea){
+   p.stop=id;p.serial=4;
+   p.leg={id:sea.id,serial:4,to:sea.from.id,back:true,locked:true,seen:[sea.sea.hazards[1].id],spawned:2,
+    stores:{food:12,water:14,paidFood:6,paidWater:7,meals:2,step:2,long:true}};
+  }
+  const saved=JSON.stringify({version:1,port:id,data});
+  let updated;
+  const load=C.create({storage:{getItem:()=>saved},apply:d=>updated=d});
+  assert.ok(load.restore(),id);
+  assert.ok(W.dist(updated.motion,{north:place.north-81,east:place.east+106})<.001,id);
+  assert.deepEqual(updated.passage.path,path);
+  assert.equal(updated.passage.geography,A.geography);
+  assert.deepEqual(updated.passage.leg,p.leg);
  }
 });

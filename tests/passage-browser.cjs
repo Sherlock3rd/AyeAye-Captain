@@ -15,7 +15,10 @@ const routes=[
  ['b','wreck','shell','turtle','firs','fangs','crown','return'],
  ['b','wreck','palms','tails','firs','fangs','crown','return'],
  ['b','a']
-];
+].map(stops=>stops.length<3?stops:[
+ ...stops.slice(0,3),'confluence','whitesail','dawntide','channel',
+ ...stops.slice(3,6),'fourwinds','cloudgate','dusk','stormgate',...stops.slice(6)
+]);
 const report={runs:[],errors:[]};
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
@@ -25,7 +28,7 @@ const report={runs:[],errors:[]};
  for(const [index,ids] of routes.entries()){
   if(p)await p.close();
   p=await b.newPage({viewport:{width:1440,height:900}});
-  p.setDefaultTimeout(20000);
+  p.setDefaultTimeout(75000);
   p.on('pageerror',e=>{report.errors.push(e.message);console.error(e.message)});
   await p.goto(url.href,{waitUntil:'domcontentloaded',timeout:150000});
   await p.waitForFunction(()=>window.DeckDemo);await p.locator('#game-loading').waitFor({state:'hidden'});
@@ -46,7 +49,7 @@ const report={runs:[],errors:[]};
     assert.equal(await p.locator('#map-side,#map-encounters,#weather-auto,#passage-release,#chart-cancel').count(),0);
     assert.equal(await p.locator('#passage-choices [data-route=gate]').count(),0);
     for(const kind of ['wreck','ruin','harvest'])
-      assert.equal(await p.locator('#passage-choices [data-route^="'+kind+'-"]').count(),2);
+      assert.equal(await p.locator('#passage-choices [data-route^="'+kind+'-"]').count(),0,'unsigned dives stay off the map');
     for(const [width,height]of [[320,568],[390,844],[844,390],[1440,900]]){
      await p.setViewportSize({width,height});await p.waitForTimeout(200);
      const rect=await p.locator('#chart-panel').boundingBox();
@@ -67,10 +70,11 @@ const report={runs:[],errors:[]};
    const result=await p.evaluate(({id,evade})=>{
     const d=DeckDemo,j=d.journal,r=j.passage,s=d.sailing,ps=d.ports.state,t=s.time,leg=r.state.leg;
     if(!leg||j.state.target?.id!==id)return {error:'wrong target',id,target:j.state.target,ps:ps.phase};
-    leg.kraken=false;window.arrivedAt=null;
+    const basin=!!r.active().sea;
+    leg.kraken=false;leg.giant=false;window.arrivedAt=null;
     let foes=0;
     if(evade){
-     for(let n=0;n<76&&!d.flood.sinking&&r.state.leg&&window.arrivedAt==null;n++){
+     for(let n=0;n<(basin?355:76)&&!d.flood.sinking&&r.state.leg&&window.arrivedAt==null;n++){
       if(d.duel.active&&!d.duel.result&&!d.duel.tactic&&!d.orders.pending)document.querySelector('[data-order=evade]').click();
       d.advance(4);foes=Math.max(foes,d.fleet.filter(q=>q.active&&!q.result).length);
      }
@@ -78,9 +82,12 @@ const report={runs:[],errors:[]};
     }else{
      // This run measures the helm alone. The evasion run above and
      // skeleton-fleet-browser cover the two independent encounter clocks.
-     d.voyage.skeletonWait=600;
+     d.voyage.skeletonWait=basin?1800:600;
      leg.spawned=DeckPassage.link(leg.id).enemies;
-     d.advance(300);
+     if(basin){
+      for(let i=0;i<140&&window.arrivedAt==null;i++)d.advance(10);
+      d.advance(18);
+     }else d.advance(300);
     }
     const run={foes,spawned:leg.spawned,id:leg.id,back:leg.back,from:leg.back?DeckPassage.link(leg.id).to.id:r.state.path.at(-2),goal:id,seconds:window.arrivedAt==null?null:+(window.arrivedAt-t).toFixed(1),
      status:j.state.status,contacts:d.navigation.contacts,distance:Math.round(DeckWorld.dist(s,DeckPassage.byId(id))),speed:+s.speed.toFixed(2),seen:leg.seen};
@@ -93,8 +100,9 @@ const report={runs:[],errors:[]};
    },{id:node.id,evade});
    log.push(result);console.log(index,node.name,result.seconds,result.contacts);
    assert.equal(result.error,undefined,JSON.stringify(result));
-   if(evade)assert.ok(result.foes>0&&result.spawned===A.link(result.id).enemies,JSON.stringify(result));
-   assert.ok(result.seconds!=null&&result.seconds<=300,JSON.stringify(result));
+   const surveyed=A.link(result.id);
+   if(evade)assert.ok((surveyed.sea||result.foes>0)&&result.spawned===surveyed.enemies,JSON.stringify(result));
+   assert.ok(result.seconds!=null&&result.seconds<=(surveyed.sea?1400:300),JSON.stringify(result));
    assert.equal(result.contacts,0,JSON.stringify(result));assert.equal(result.place,node.id,JSON.stringify(result));
    assert.equal(result.anchored,true);
    if(node.boat){
@@ -116,13 +124,13 @@ const report={runs:[],errors:[]};
    await p.waitForFunction(()=>DeckDemo.sailing.speed<.2,null,{timeout:5000});
    console.log('Anchored arrival on reload',landing);
    const restore=await p.evaluate(()=>[DeckDemo.journal.passage.state.stage,DeckDemo.journal.passage.current().feature,DeckDemo.sailing.anchored,DeckDemo.ports.canTrade()]);
-   assert.deepEqual(restore,[8,'return',true,true]);await shot('landfall');
+   assert.deepEqual(restore,[A.stages.length-1,'return',true,true]);await shot('landfall');
   }
  }
  const measured=report.runs.flat();
- assert.equal(new Set(measured.map(e=>e.id)).size,A.links.length);
- if(process.env.SAIL_BACK)assert.equal(new Set(measured.filter(e=>e.back).map(e=>e.id)).size,A.links.length);
- console.log({edges:A.links.length,runs:measured.length,slowest:Math.max(...measured.map(e=>e.seconds))});
+ assert.equal(new Set(measured.map(e=>e.id)).size,A.connections.length);
+ if(process.env.SAIL_BACK)assert.equal(new Set(measured.filter(e=>e.back).map(e=>e.id)).size,A.connections.length);
+ console.log({fairways:A.links.length,seas:A.crossings.length,runs:measured.length,slowest:Math.max(...measured.map(e=>e.seconds))});
  assert.deepEqual(report.errors,[]);
  }catch(err){await shot('passage-failure');throw err;}
  finally{fs.writeFileSync(prefix+'passage.json',JSON.stringify(report,null,2));await b.close()}

@@ -115,9 +115,7 @@ window.DeckSitesView=function(scene,motion,journal){
   buoy(g,73,33);
   for(const i of [0,2,4,5])debris(g,i);
  }
- function lamps(g,span=390){
-  for(const side of [-1,1]){
-   const b=group(g,0,0,side*span);
+ function lamp(b,side){
    for(let i=0;i<8;i++){
     const a=i*.785,r=37+i%2*15;
     mesh(b,new T.DodecahedronGeometry(20+i%4*5),i%2?'#61747a':'#495d62',r*Math.cos(a),-5,r*Math.sin(a));
@@ -136,7 +134,7 @@ window.DeckSitesView=function(scene,motion,journal){
     p(0,0,154,3,3,24,deep);p(12,0,161,24,2,14,side<0?red:'#259b80');p(10,0,161,4,3,14,linen);
    });
    box(b,0,125,0,22,18,22,glow);
-  }
+   b.light=DeckIslandsView.beacon(b,0,125,0,1050,side<0?0:Math.PI,side);
  }
  function eddy(g){
   const stroke=new T.MeshBasicMaterial({color:'#afe4d7',opacity:.56,transparent:true,depthWrite:false,side:T.DoubleSide});
@@ -151,8 +149,7 @@ window.DeckSitesView=function(scene,motion,journal){
  }
  function instantiate(kind,index){
   const g=group(scene);g.name='航道 · '+kind;
-  if(kind==='strait')lamps(g);
-  else if(kind==='shoal')lamps(g,1520);
+  if(kind==='light-port'||kind==='light-starboard')lamp(g,kind==='light-port'?-1:1);
   else if(kind==='current')eddy(g);
   else if(kind==='fish'){
    g.leaps=DeckFishLeaps.create(g);
@@ -186,6 +183,9 @@ window.DeckSitesView=function(scene,motion,journal){
    const n=count[kind]||0;count[kind]=n+1;
    const g=entries.get(kind+n)||instantiate(kind,n),q=DeckTactics.local(s,p);
    g.visible=true;g.position.set(310+q.x,-72,q.z);g.rotation.y=s.heading*Math.PI/180-bearing;
+   if(g.light){
+    g.userData.collider=p;g.light.draw(s);return;
+   }
    if(g.leaps)g.leaps.draw(s);
    if(kind==='current'){g.rotation.y+=s.time*.37;g.scale.set(p.r/765,1,p.r/765);}
    else{
@@ -200,11 +200,14 @@ window.DeckSitesView=function(scene,motion,journal){
    const from=journal.passage.current(),to=journal.passage.goal();
    const a=Math.atan2(to.east-from.east,to.north-from.north);
    for(const p of journal.passage.stops(e)){
-    if(p.kind==='hunt'||W.dist(p,s)>4200)continue;
-    // Keep the two beacons outside the marked water and all three lanes.
-    show(surfacePoint(p,a),e.zone&&p.kind==='strait'?'shoal':p.kind,a);
+    if(p.kind==='hunt'||p.kind==='strait'||W.dist(p,s)>4200)continue;
+    show(surfacePoint(p,a),p.kind,a);
    }
   }
+  // Foundations are physical even when the captain has cancelled a course
+  // or reached a neighbouring channel. Do not turn the lamps on the return.
+  for(const p of A.lighthouses)if(W.dist(p,s)<4200)
+   show(p,p.side<0?'light-port':'light-starboard',p.bearing);
   for(const c of A.currents)if(W.dist(c,s)<4200)show(c,'current',0);
  }
  // A low, side-on camera needs a visible horizon. Place the distant

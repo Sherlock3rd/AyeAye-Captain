@@ -1,17 +1,64 @@
 /* Speech shares the actor's rendered transform and the camera's depth test. */
 window.DeckSpeech=(()=>{
  'use strict';
- // A standalone practice scene has a fixed return button on the left.
- // Only wrap a line that crosses it. Never move the speaker's anchor.
- function measure(node,x,back){
-  if(node.style.maxWidth)node.style.removeProperty('max-width');
-  const box=node.getBoundingClientRect();
-  if(!back||box.left>=back.right+6||box.top>=back.bottom+6||box.bottom<=back.top-6)return box;
-  const available=2*Math.floor(x-back.right-8);
-  if(available<110)return box;
+ const motions=new WeakMap();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ function animate(node,serial,age=0,remaining=Infinity){
+  let state=motions.get(node);
+  if(!state||state.serial!==serial){
+   state?.animation?.cancel();
+   motions.set(node,state={serial});
+   node.style.removeProperty('opacity');node.style.removeProperty('transform');
+   if(!reduced.matches&&age<.26){
+    const frame=(scale,opacity,offset)=>({transform:base(node)+' scale('+scale+')',opacity,offset});
+    state.animation=node.animate([frame(.66,.22,0),frame(1.055,1,.52),frame(.982,1,.8),frame(1,1,1)],
+     {duration:260,easing:'ease-out'});
+    state.animation.currentTime=Math.max(0,age*1000);
+   }
+  }
+  if(remaining<.2&&!reduced.matches){
+   const t=1-Math.max(0,remaining)/.2;
+   node.style.transform=base(node)+' scale('+(1-.28*t*t)+')';
+   node.style.opacity=String(1-t*t);
+  }
+ }
+ function base(node){
+  if(node.id==='fte-caption')return 'translateX(-50%)';
+  if(node.id==='fte-enemy-speech')return 'translate(-50%,-110%)';
+  if(node.id==='shore-recall-line')return '';
+  return 'translate(-50%,-100%)';
+ }
+ // Measure layout, never the animated rectangle. Otherwise the spring can
+ // repeatedly cross the clipping threshold or change the line wrapping.
+ function place(node,x,y,back,dock){
+  const bottom=y-7;
+  node.style.left=x+'px';node.style.top=bottom+'px';
+  const box=()=>{
+   const width=node.offsetWidth,height=node.offsetHeight,left=x-width/2,top=bottom-height;
+   return {x:left,y:top,left,top,width,height,right:left+width,bottom};
+  };
+  const previous=parseFloat(node.style.maxWidth);
+  if(previous)node.style.removeProperty('max-width');
+  const full=box();
+  // Keep the same anchor as a walking speaker approaches either side
+  // toolbar. Leave a wider release margin so swaying doesn't toggle wrap.
+  const near=r=>r?.width&&full.top<r.bottom+6&&bottom>r.top-6;
+  const margin=previous?14:6;
+  let available=Infinity;
+  if(near(back)&&full.left<back.right+margin){
+   available=2*Math.floor(x-back.right-8);
+   if(available<110)return full;
+  }
+  if(near(dock)&&full.right>dock.left-margin){
+   const room=2*Math.floor(dock.left-x-7);
+   if(room<86)return full;
+   // Change width in steps, not by a pixel every few frames.
+   available=Math.min(available,86+24*Math.floor((room-86)/24));
+  }
+  if(!Number.isFinite(available))return full;
   node.style.boxSizing='border-box';
-  node.style.maxWidth=available+'px';
-  return node.getBoundingClientRect();
+  node.style.maxWidth=(previous<=available&&available-previous<12?previous:available)+'px';
+  return box();
  }
  function create({camera,obstacles,framing=()=>null}){
   const T=THREE,ray=new T.Raycaster(),nodes=new Map(),layer=document.createElement('div');
@@ -72,12 +119,21 @@ window.DeckSpeech=(()=>{
    reset();
   }
   function draw(entries,blocked=false){
-   shown=[];for(const n of nodes.values())n.hidden=true;
+   shown=[];
+   const used=new Set();
    const limit=setting.value==='auto'?(innerWidth<600?2:3):Number(setting.value);
-   if(blocked){counter.textContent='0 / '+limit;return}
+   function finish(){
+    for(const [key,state] of nodes)if(!used.has(key)){
+     if(!state.node.hidden)state.node.hidden=true;
+     if(!state.checking)state.clearSince=null;
+    }
+    counter.textContent=shown.length+' / '+limit;
+   }
+   for(const state of nodes.values())state.checking=false;
+   if(blocked)return finish();
    const frame=framing();
    route(frame?.cruise?silhouette(frame):null);
-   if(!entries.length){counter.textContent='0 / '+limit;return}
+   if(!entries.length)return finish();
    meshes=[];
    for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
     if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -87,6 +143,7 @@ window.DeckSpeech=(()=>{
    const panels=[...document.querySelectorAll('#notice.show,#layers,#helm-toggle,#audio-toggle,#debug-toggle,#ship-interactions button:not([hidden]),dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#monitor:not(.folded),#gold-resource,#navigation-bar,#navigation-target:not([hidden]),#galley-guide:not([hidden]),#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
     .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
    const back=document.getElementById('scene-exit')?.getBoundingClientRect();
+   const dock=document.getElementById('view-dock')?.getBoundingClientRect();
    if(back?.width)panels.push(back);
    for(const e of entries.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||b.priority-a.priority||a.serial-b.serial)){
     if(shown.length>=limit)break;
@@ -94,24 +151,43 @@ window.DeckSpeech=(()=>{
     const p=project(e.head);
     if(p.z < -1||p.z>1||p.x<10||p.x>innerWidth-10||p.y<12||p.y>innerHeight-16)continue;
     if(!e.samples.some(s=>clear(s,e.owner)))continue;
-    let n=nodes.get(e.key);
-    if(!n){n=document.createElement('div');n.className='crew-bubble';n.innerHTML='<strong></strong><span></span>';layer.append(n);nodes.set(e.key,n)}
-    n.classList.toggle('urgent',e.urgent);n.classList.toggle('enemy',!!e.enemy);
-    n.dataset.speaker=e.key;n.dataset.kind=e.kind;n.dataset.priority=e.priority;
-    n.firstElementChild.textContent=(e.urgent?'紧急 · ':'')+e.name;
-    n.lastElementChild.textContent=e.text;n.style.setProperty('--speaker',e.color||'#f4b6a0');
-    n.style.left=p.x+'px';n.style.top=(p.y-7)+'px';n.hidden=false;
+    let state=nodes.get(e.key);
+    if(!state){
+     const node=document.createElement('div');node.className='crew-bubble';node.innerHTML='<strong></strong><span></span>';
+     node.dataset.speaker=e.key;layer.append(node);nodes.set(e.key,state={node});
+    }
+    const n=state.node,serial=e.enemy?e.kind+'/'+e.text:e.serial;
+    if(state.serial!==serial){
+     state.serial=serial;state.last=null;state.clearSince=null;
+     n.classList.toggle('urgent',!!e.urgent);n.classList.toggle('enemy',!!e.enemy);
+     n.dataset.kind=e.kind;n.dataset.priority=e.priority;
+     n.firstElementChild.textContent=(e.urgent?'紧急 · ':'')+e.name;
+     n.lastElementChild.textContent=e.text;n.style.setProperty('--speaker',e.color||'#f4b6a0');
+     n.style.removeProperty('max-width');
+    }
+    const returning=n.hidden&&state.last;
+    if(returning&&e.remaining<.5)continue;
+    if(n.hidden)n.hidden=false;
     // Keep the tail anchored. If the rectangle will not fit, omit it rather
     // than inventing an off-screen radio or shifting it onto another actor.
-    const box=measure(n,p.x,back);
+    const box=place(n,p.x,p.y,back,dock);
     if(box.left<8||box.right>innerWidth-8||box.top<8||box.bottom>innerHeight-8||
       occupied.some(r=>overlaps(box,r))||panels.some(r=>overlaps(box,r))||
-      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom))n.hidden=true;
-    else {occupied.push(box);shown.push({key:e.key,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}})}
+      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom))continue;
+    // Hide at once behind geometry. Near the same edge, require a short
+    // stretch of clear frames before restoring this line without another pop.
+    if(returning&&state.backWidth===back?.width&&Math.hypot(p.x-returning.x,p.y-returning.y)<32){
+     state.checking=true;state.clearSince??=performance.now();
+     if(performance.now()-state.clearSince<110)continue;
+    }
+    state.last=p;state.backWidth=back?.width;state.clearSince=null;
+    animate(n,serial,e.age,e.remaining);
+    used.add(e.key);occupied.push(box);
+    shown.push({key:e.key,id:e.id,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}});
    }
-   counter.textContent=shown.length+' / '+limit;
+   finish();
   }
   return {draw,get shown(){return shown}};
  }
- return {create,measure};
+ return {create,place,animate};
 })();

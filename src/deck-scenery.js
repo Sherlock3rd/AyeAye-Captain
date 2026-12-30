@@ -145,6 +145,23 @@ function landmark(a,island,ground,seed,rand){
   }
   bridge(a,summit(-1),summit(1),r*.066);
  }
+ // Paired signal arches identify the two shores from deck level. The
+ // banner colours match the local sea, even on the westward voyage.
+ if(['whitesail','dawntide','cloudgate','dusk'].includes(feature)){
+  const [x,y,z]=highest(),tint=feature==='whitesail'||feature==='dawntide'?'#1c9c9f':'#73578d';
+  const stone='#dac499',cap='#fff0bf';
+  for(const side of [-1,1]){
+   const u=x+side*42,bottom=ground(u,z)-14;
+   a.post(u,bottom,z,21,y+18-bottom,'#77665c','drum');
+   a.box(u,y+43,z,26,56,27,stone);
+   for(const v of [19,62,70])a.box(u,y+v,z,32,6,34,v===62?tint:cap);
+   pennant(u,y+72,z,74,tint);
+  }
+  for(let i=0;i<15;i++){
+   const t=(i+.5)*PI/15;
+   a.box(x+42*cos(t),y+71+42*sin(t),z,9.5,i===7?27:18,26,i===7?gold:stone,0,t-PI*.5);
+  }
+ }
  if(feature==='watch'||feature==='black-tower'){
   const [x,y,z]=highest(),black=feature==='black-tower',stone=black?'#353542':'#ead7a9';
   const radius=black?31:23,h=black?99:66;
@@ -207,6 +224,50 @@ function landmark(a,island,ground,seed,rand){
    a.place('rock',x,y+h*.24,z,R,h*.76,R*.88,redRock?(j%2?'#bf4e2c':'#d96b36'):'#897f71',j,.11*(j-2));
    if(redRock)rock(a,x+12,z+19,y-19,R*.91,h*.62,j+seed,false);
   }
+ }
+ // Place a skiff and striped stall on the beach facing each anchorage.
+ // Keep the props inside the existing collision envelope of the island.
+ if(island.islet){
+  const anchor=DeckWorld.islets.find(p=>p.id===island.id);
+  const bearing=Math.atan2(anchor.east-island.east,anchor.north-island.north);
+  let angle=bearing,score=Infinity;
+  for(let i=-9;i<=9;i++){
+   const t=bearing+i*.05,w=r*DeckWorld.coast(island,t),low=w-36;
+   const slope=abs(ground(low*cos(t),low*sin(t))-ground((low-12)*cos(t),(low-12)*sin(t)));
+   const rank=abs(i)*.32+slope+Math.max(0,w+40-r);
+   if(rank<score){angle=t;score=rank;}
+  }
+  const ink=island.seaId==='azure'?'#167c85':'#904c72';
+  const edge=r*DeckWorld.coast(island,angle),base=Math.min(r-32,edge+9);
+  const x=cos(angle),z=sin(angle),P=(d,t=0)=>[d*x-t*z,d*z+t*x];
+  const [sx,sz]=P(base);
+  mooredSkiff(a,sx,sz,2,-angle-PI/2,ink,1.14);
+  const [tx,tz]=P(edge-61),y=ground(tx,tz)+13;
+  a.box(tx,y,tz,56,5,80,oak,-angle);
+  for(const side of [-1,1])for(const end of [-1,1]){
+   const [u,v]=P(edge-61+side*22,end*33),floor=Math.min(ground(u,v),y)-9;
+   a.post(u,floor,v,3,y-floor+33,timber);
+  }
+  for(let j=-3;j<=3;j++){
+   const [u,v]=P(edge-61,j*12);
+   a.box(u,y+35,v,66,5,12.2,j%2?ink:'#ffebb0',-angle);
+  }
+  const [px,pz]=P(edge-80,30);
+  pennant(px,y+36,pz,53,ink);
+  for(let j=-1;j<=1;j++){
+   const [u,v]=P(edge-49,19*j);
+   a.box(u,y+9,v,14,14,16,['#bd7843','#875433','#e6a34c'][j+1],-angle);
+  }
+  if(feature==='amethyst'||feature==='ember'||feature==='thunder'){
+   const [cx,,cz]=highest();
+   const palette=feature==='amethyst'?['#6e597f','#b89ad7','#8064a9']:feature==='ember'?['#99442f','#dc7a3a','#85362a']:['#44475a','#626776','#848497'];
+   for(let j=0;j<9;j++){
+    const t=j*2.4,d=rand(j+481)*r*.16,u=cx+d*cos(t),v=cz+d*sin(t);
+    const h=r*(.06+rand(j+308)*.14);
+    a.place('stone',u,ground(u,v)+h*.25,v,19+h*.1,h,24,palette[j%3],t,.21*sin(t));
+   }
+  }
+  if(feature==='whale'||feature==='surf')DeckSeabirds.roost(a.g,shore(angle+.64,.62),seed);
  }
  if(feature==='gull'||feature==='return')DeckSeabirds.roost(a.g,shore(1.94,.61),seed);
  if(feature==='shell'){
@@ -314,14 +375,16 @@ function escarpment(a){
  }
 }
 function habitat(parent,island,layout){
- const kind=DeckWorld.terrain(island),seed=DeckWorld.landSeed(island),warm=['grove','cay','crescent','lagoon'].includes(kind)&&island.feature!=='firs';
+ const kind=DeckWorld.terrain(island),seed=DeckWorld.landSeed(island),warm=['grove','cay','crescent','lagoon'].includes(kind)&&!['firs','cedar'].includes(island.feature);
  const a=assembly(parent,'grounded-vegetation'),ground=(x,z)=>DeckWorld.ground(island,x,z);
- if(island.feature==='red-rock')a.rockPalette=['#c65832','#aa482e','#d27249','#a14d35'];
+ if(island.feature==='whale')a.rockPalette=['#e0d2bf','#eae6cd','#c4c9c5','#f6ecd4'];
+ if(island.feature==='amethyst')a.rockPalette=['#7c618d','#a487ac','#ae93c8','#877297'];
+ if(island.feature==='red-rock'||island.feature==='ember')a.rockPalette=['#c65832','#aa482e','#d27249','#a14d35'];
  const rand=k=>random(k+seed*79.3),port=!!island.port;
  const radius=island.r;
  if(port)DeckSeabirds.roost(a.g,[0,0,layout.quayZ+76],seed,true);
  const points=[];
- const lush=['firs','palms','green','return'].includes(island.feature);
+ const lush=['firs','palms','green','return','cedar','vine','twins'].includes(island.feature);
  const density=port?540:kind==='cay'?63:lush?198:108;
  for(let i=0;i<density;i++){
   const b=rand(i*7)*tau,k=sqrt(rand(i*7+1))*.923,r=radius*DeckWorld.coast(island,b)*k;

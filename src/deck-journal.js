@@ -119,17 +119,22 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
     orders.planned().sail===0)return heading;
   if(Number.isFinite(wind)){
    const delta=((direct-wind+540)%360)-180;
-   // Square sails cannot make headway directly into the wind. Hold a tack
-   // long enough for the riggers to brace the yards, then re-evaluate.
-   if(Math.abs(delta)<48){
+   // Allow the crew time to finish a turn and brace the yards before
+   // tacking again on a long, unobstructed reach. Keep the short tack
+   // on a surveyed channel, around a headland or close to the berth.
+   const open=aim===state.target&&api.passage?.active?.()?.sea;
+   const room=open?distance(motion.state,aim):0;
+   const reach=room>2000;
+   if(Math.abs(delta)<(reach?52:48)){
     if(!tack||motion.state.time>=tackUntil){
      // At rest after an overrun, favour the shorter turn onto the first
      // tack when either side makes progress into a nearly direct headwind.
      const initial=correcting&&!tack&&Math.abs(delta)<20&&Number.isFinite(heading);
      const side=initial?((heading-wind+540)%360)-180:delta;
-     tack=side<0?-1:1;tackUntil=motion.state.time+24;
+     tack=side<0?-1:1;
+     tackUntil=motion.state.time+(room>3300&&motion.state.sea!==4?60:24);
     }
-    state.status='迎风折线航行';return (wind+tack*58+360)%360;
+    state.status='迎风折线航行';return (wind+tack*(reach?62:58)+360)%360;
    }
   }
   tack=0;return direct;
