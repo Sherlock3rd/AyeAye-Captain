@@ -6489,7 +6489,11 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
 
   state.recallSpeech=[{id:6,text:urgent?'快！全员跑步回船，别落下人！':'回船啦！还有谁没跟老朋友道别？'}];
   for(const a of pending){
-   if(!urgent)reroute(a,'ship');a.kind='return';a.action=urgent?'加急召回 · 跑步登船':'召回 · 沿栈桥返船';a.wait=0;
+
+   if(a.node==='ship'&&a.path[0]==='gangway'){a.path=['ship'];a.destination='ship';}
+   else if(a.node==='gangway'&&a.path[0]==='dock'){a.path=['gangway','ship'];a.destination='ship';}
+   else if(!urgent)reroute(a,'ship');
+   a.kind='return';a.action=urgent?'加急召回 · 跑步登船':'召回 · 沿栈桥返船';a.wait=0;
    if(a.id!==6)state.recallSpeech.push({id:a.id,text:ashore[a.id][urgent?1:0]});
   }
   recallLine();
@@ -6527,22 +6531,39 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   }
   return true;
  }
+
+
+ function returnStep(a,step){
+  const at=nodes.gangway;
+  const distance=b=>(b.path[0]==='ship'?-1:1)*Math.hypot(b.x-at.x,b.z-at.z);
+  const here=distance(a);
+  for(const b of state.actors){
+   if(b===a||!sim.crew[b.id].portAway||b.kind!=='return'||
+      (b.path[0]!=='ship'&&b.path[0]!=='gangway'))continue;
+   const gap=here-distance(b);
+   if(gap>0||gap===0&&b.id<a.id)step=Math.min(step,Math.max(0,gap-20));
+  }
+  return step;
+ }
  function walk(a,dt){
   if(!a.path.length){a.moving=false;return;}
+  if(a.boardAt!=null&&state.clock<a.boardAt){a.moving=false;return;}
   const key=a.path[0],p=nodes[key],inside=key.endsWith('Inside');
   const lane=key==='ship'||key==='gangway'||inside||a.node.endsWith('Inside')||a.id===6?0:a.lane;
   const tx=p.x+lane+(inside&&a.id!==6?(a.id%3-1)*2:0);
   const tz=p.z+(key==='square'?a.lane:inside&&a.id!==6?a.id%3*3:0);
   const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
   const returning=state.recalling&&a.kind==='return'&&root.DeckDemo?.fte?.state.stage==='depart';
-  const speed=(returning?190:a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1);
-  const step=Math.min(d,dt*speed);a.moving=d>.01;let moved=0;
+  const speed=(a.boardAt!=null?64:returning?190:a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1);
+  let step=Math.min(d,dt*speed);
+  if(state.recalling&&a.kind==='return'&&(key==='gangway'||key==='ship'))step=returnStep(a,step);
+  a.moving=d>.01;let moved=0;
   if(d>.01){
    const aim=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(aim-a.heading),Math.cos(aim-a.heading));a.heading+=turn*(1-Math.exp(-dt*8));
    const next=G.move(state.port,a,{x:a.x+dx/d*step,z:a.z+dz/d*step});moved=Math.hypot(next.x-a.x,next.z-a.z);
    a.x=next.x;a.z=next.z;a.stride+=moved*.15;a.moving=moved>.001;
   }
-  if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length)arrive(a,key);}
+  if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length){delete a.boardAt;arrive(a,key);}}
  }
 
  const receptionSeconds=5;
@@ -6559,9 +6580,9 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   }
   state.service='dock';
   for(const [i,a]of party().entries()){
-   const row=i%3,col=Math.floor(i/3),lane=quay+17-row*11;
+   const row=i%3,col=Math.floor(i/3),lane=quay+18-row*16;
    const start=assembled?{x:a.x,z:a.z}:plazaSlot(i);delete a.muster;
-   const turn={x:start.x-10,z:lane},end={x:x+40+col*19+row*4,z:lane+Math.sin(i*3.51)*2};
+   const turn={x:start.x-10,z:lane},end={x:x+40+col*18+row*4,z:lane+Math.sin(i*3.51)*.5};
    Object.assign(a,start,{node:'dockPlaza',path:[],welcome:true,moving:true,heading:0,wait:10,
     welcomeStart:start,welcomeBend:turn,welcomeSpot:end,action:'走向船长',stride:i*1.7});
   }
@@ -6594,11 +6615,17 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   state.welcome=null;
   for(const id of [6,7])sim.crew[id].portAway=true;
 
-  assign(state.actors[7],'ship');
+
+  const line=[state.actors[7]];
   for(const a of [...state.residents,...state.actors])if(a.welcome){
    a.welcome=false;a.veteran=false;delete a.stroll;
    if(a.id>=100)assign(a,'crew');
-   else{sim.crew[a.id].portAway=true;assign(a,'ship');}
+   else{sim.crew[a.id].portAway=true;line.push(a);}
+  }
+  for(const [i,a] of line.entries()){
+   assign(a,'ship');
+   a.boardAt=state.clock+i*.42;
+   a.moving=i===0;
   }
  }
  function update(dt,readyToSail=false,readingDt=dt){
@@ -6734,6 +6761,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  $('shore-warehouse').onclick=()=>$('warehouse-open').click();
  $('shore-recall').onclick=()=>{clearInput();shore.recall()};centerButton.onclick=()=>{manualCamera=true;reset()};
  function poseActor(m,a){const l=DeckHarborGeometry.layout(ports.state.docked);
+  if(m.officer)DeckPoses.reset(m);
   const drop=DeckWaterline.gangwayDrop(window.DeckDemo?.sailing.shipId),start=l.nodes.gangway.z;
   const height=5-drop*clamp((a.z-start)/(l.shipZ-start),0,1);m.root.visible=true;m.root.position.copy(point(a.x,a.z,height));
   const sh=m.shadow;sh.lift=.92;sh.slope.set(0,0);sh.bounds.set(-38,38,-38,38);
@@ -6745,9 +6773,15 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const carrying=window.DeckDemo?.fte?.state.stage==='transfer'&&!!m.luggage;
   if(m.luggage){
    m.luggage.visible=carrying;
-   if(carrying)m.luggage.position.set(0,5.6+.38*Math.abs(Math.sin(a.stride)),6.3);
+   if(carrying)m.luggage.position.set(0,5.35+.09*Math.abs(Math.sin(a.stride)),a.id===6?7.1:7.55);
   }
-  const running=!!a.muster||shore.state.urgent&&a.id<100&&a.kind==='return',swing=a.moving?Math.sin(a.stride)*(running?.85:.42):0;for(const [part,dir]of [['legL',1],['legR',-1],['armL',-1],['armR',1]])m.parts[part].rotation.x=swing*dir;if(carrying){m.parts.armL.rotation.x=-1.1;m.parts.armR.rotation.x=-1.1;}m.parts.body.rotation.x=running&&a.moving?.20:0;if(!a.moving&&a.node.endsWith('Inside')){const key=a.home||a.node.replace(/Inside$/,''),beat=Math.sin(shore.state.clock*2.4+a.id);if(key==='crew'){m.parts.armR.rotation.x=-1.2+beat*.3;m.parts.armL.rotation.x=-.45;}else if(key==='board'||key==='story'){m.parts.armL.rotation.x=-1;m.parts.armR.rotation.x=-1.1+beat*.1;m.parts.body.rotation.x=.08;}else if(key==='yard'){m.parts.armR.rotation.x=-.85+Math.sin(shore.state.clock*4+a.id)*.5;m.parts.armL.rotation.x=-.5;}else{m.parts.armR.rotation.x=-.55+beat*.25;m.parts.body.rotation.x=.08+beat*.05;}}m.parts.body.position.y=a.moving?Math.abs(Math.sin(a.stride))*.32:Math.sin(shore.state.clock*1.7+a.id)*.10;}
+  const running=!!a.muster||shore.state.urgent&&a.id<100&&a.kind==='return',swing=a.moving?Math.sin(a.stride)*(running?.85:.42):0;for(const [part,dir]of [['legL',1],['legR',-1],['armL',-1],['armR',1]])m.parts[part].rotation.x=swing*dir;if(carrying){m.parts.armL.rotation.x=-1.09;m.parts.armR.rotation.x=-1.09;}m.parts.body.rotation.x=running&&a.moving?.20:0;if(!a.moving&&a.node.endsWith('Inside')){const key=a.home||a.node.replace(/Inside$/,''),beat=Math.sin(shore.state.clock*2.4+a.id);if(key==='crew'){m.parts.armR.rotation.x=-1.2+beat*.3;m.parts.armL.rotation.x=-.45;}else if(key==='board'||key==='story'){m.parts.armL.rotation.x=-1;m.parts.armR.rotation.x=-1.1+beat*.1;m.parts.body.rotation.x=.08;}else if(key==='yard'){m.parts.armR.rotation.x=-.85+Math.sin(shore.state.clock*4+a.id)*.5;m.parts.armL.rotation.x=-.5;}else{m.parts.armR.rotation.x=-.55+beat*.25;m.parts.body.rotation.x=.08+beat*.05;}}m.parts.body.position.y=a.moving?Math.abs(Math.sin(a.stride))*.32:Math.sin(shore.state.clock*1.7+a.id)*.10;
+  if(m.officer){
+   const grade=a.z>start&&a.z<=l.shipZ?drop/(l.shipZ-start):0;
+   const slope=grade?{x:grade*Math.sin(a.heading),z:-grade*Math.cos(a.heading)}:null;
+   m.officer.finish({walking:a.moving,slope});
+  }
+ }
 
 
 
@@ -11340,14 +11374,16 @@ window.deckRig = function(parent,group,batch){
       for(let j=14;j<h-12;j+=16)p(x,-10,j,7,7,2.3,tar);
       for(let s of [-1,1]){
 
-        const up=h*.6;
-        for(let dx=-18;dx<=18;dx+=9){
-          line([x,-10,up],[x+dx,s*51,5]);
-          p(x+dx,s*51,5,4,4,5,tar);p(x+dx,s*51,8,3,5,2,gold);
+
+        const up=h*.6,span=x===286?12:18,shift=x===286?-4:0;
+        for(let dx=-span;dx<=span;dx+=span/2){
+          const foot=x+shift+dx;
+          line([x,-10,up],[foot,s*51,5]);
+          p(foot,s*51,5,4,4,5,tar);p(foot,s*51,8,3,5,2,gold);
         }
         for(let f=.15;f<1;f+=.063){
           const z=-10+f*(s*51+10),y=up*(1-f)+5*f;
-          line([x-18*f,z,y],[x+18*f,z,y]);
+          line([x+(shift-span)*f,z,y],[x+(shift+span)*f,z,y]);
         }
         line([x,-10,h-6],[x-42,s*41,10]);
       }
@@ -11709,11 +11745,12 @@ window.deckOrnament=function deckOrnament(p){
 
 
     for(const mast of [163,286,429]){
-      const edge=beam(mast);
-      p(mast,side*(edge+3),-.5,39,13,2.5,oak);
-      p(mast,side*(edge+9),-.5,39,2,2,bronze);
+
+      const edge=beam(mast),main=mast===286,center=main?282:mast,width=main?30:39;
+      p(center,side*(edge+3),-.5,width,13,2.5,oak);
+      p(center,side*(edge+9),-.5,width,2,2,bronze);
       for(let n=-2;n<=2;n++){
-        const x=mast+n*8,z=side*(edge+6);
+        const x=center+n*(main?6:8),z=side*(edge+6);
         p(x,z,-7,2,2,9,black);
         p(x,side*(edge+3),-8,3,7,2,tar);
         p(x,z,1,5,4,5,black);
@@ -12120,16 +12157,20 @@ function barrel(p,x,z,y=0){
   for(let a of [2,8])p(x,z,y+a,11.5,11,2,iron);
   p(x,z,y+12,8,8,1,'#f2b266');p(x,z,y+12.8,6,1,.4,oak);
 }
-function fittings(p){
+function fittings(p,gates){
   const {beam}=slice(0);
   for(let s of [-1,1]){
+
+
+    const gate=(...part)=>gates.get(s).push(part);
     for(let x=80;x<=538;x+=6){
       const b=s*(beam(x)-2);
       const h=8+max(0,round((159-x)/7),round((x-440)/6));
-      p(x,b,0,6,4,h-2,teal);p(x,b,h-2,6,5,2,timber);p(x,b,h,6,5,1.5,'#f2b258');
+      const rail=x>=302&&x<=320?gate:p;
+      rail(x,b,0,6,4,h-2,teal);rail(x,b,h-2,6,5,2,timber);rail(x,b,h,6,5,1.5,'#f2b258');
       if((x-80)%18===0){
-        p(x,b,0,4,6,h+2,'#6b3525');p(x,b,h+2,4,6,2,brass);
-        p(x,b,h+4,4.5,6.3,.65,'#ffdc88');
+        rail(x,b,0,4,6,h+2,'#6b3525');rail(x,b,h+2,4,6,2,brass);
+        rail(x,b,h+4,4.5,6.3,.65,'#ffdc88');
       }
     }
     for(const {x} of DeckGuns.row(0,s)){
@@ -12142,7 +12183,7 @@ function fittings(p){
       }
       p(x,z-s*5,12,4,3,2,brass);
     }
-    for(let x of [158,300,478,518])lantern(p,x,s*(beam(x)-2),x<470?11:x<500?18:24);
+    for(let x of [158,300,478,518])lantern(x===300?gate:p,x,s*(beam(x)-2),x<470?11:x<500?18:24);
     for(let x of [199,213,372,385,398])barrel(p,x,s*(beam(x)-12));
 
     for(let x of [90,134]){
@@ -12273,6 +12314,7 @@ function liner(p,k){
 }
 function create(scene){
   const root=group(scene),levels=[], contents=[[],[],[]];
+  const gates=new Map([[-1,[]],[1,[]]]);
   deckFurnish((k,...args)=>contents[k].push(args));
   for(let k=0;k<3;k++){
     const base=group(root);base.position.y=-32*k;
@@ -12291,7 +12333,7 @@ function create(scene){
       };
       emit.line=p.line;
       if(k){liner(emit,k);contents[k].forEach(a=>emit(...a))}
-      else {fittings(emit);contents[k].forEach(a=>emit(...a))}
+      else {fittings(emit,gates);contents[k].forEach(a=>emit(...a))}
       deckHatch(p,k);
     });
     const walls=Object.entries(wallParts).filter(([,parts])=>parts.length).map(([side,parts])=>{
@@ -12302,9 +12344,23 @@ function create(scene){
     const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
     levels.push({base,floor,cargo,hull,stairs,walls});
   }
+  const rails=[];
+  for(const [side,parts] of gates){
+    const mesh=batch(levels[0].cargo,p=>parts.forEach(a=>p(...a)));
+    mesh.name='Gangway rail '+(side<0?'port':'starboard');
+    rails.push({side,mesh});
+  }
   const rig=group(levels[0].base),trimRig=deckRig(rig,group,batch);
   let shadeDeck;
   function trim(state){
+
+
+    const port=state.docked&&window.DeckWorld?.ports.find(p=>DeckWorld.dist(state,p)<=DeckWorld.harborRadius);
+    const open=port?Math.sign((port.islandEast-port.east)*cos(state.heading*PI/180)):0;
+    for(const {side,mesh} of rails){
+      mesh.visible=side!==open;
+      mesh.material=levels[0].cargo.material; // Share the active section cut.
+    }
     trimRig(state);
 
     (shadeDeck??=deckLight(levels[0].floor,rig))(state);
@@ -12736,10 +12792,50 @@ const between=(p,q,t)=>p.map((n,i)=>mix(n,q[i],t));
 const loc=(p,dx,dy,dz)=>[p[0]+dx,p[1]+dy,p[2]+dz];
 
 
+
+function buildDepth(cells,curve){
+ const shaped=new Map();
+ for(const [k,color] of cells){
+  const [x,y,z]=coords(k),sign=z<0?-1:1;
+  const depth=curve(x,y,sign);
+  const shift=t=>round(depth*Math.min(1,t));
+  const near=z?shift((abs(z)-1)/4):0,far=shift(abs(z)/4);
+  for(let i=near;i<=far;i++)shaped.set(keyOf(x,y,z+i*sign),color);
+ }
+ return shaped;
+}
+function padArm(arm){
+ for(const [part,cells] of arm.pieces){
+  if(part==='coin')continue;
+  const fill=new Map(cells);
+
+
+  for(const [k,ink] of cells){
+   const [x,y,z]=coords(k);
+   if(y>=20&&y<34&&abs(x)<16&&z<1&&!cells.has(k-256))fill.set(k-256,ink);
+   if(y>=21&&y<34&&abs(x)<15&&z>0&&z<5&&!cells.has(k+256))fill.set(k+256,ink);
+  }
+  arm.pieces.set(part,fill);
+ }
+ return arm;
+}
+
+
+
+function openHem(m,short=false){
+ const hem=m.pieces.get('tails');
+ for(const k of hem.keys()){
+  const [x,y,z]=coords(k),edge=abs(x);
+  const inner=short?-7:-6;
+  if((edge<=7&&z>inner)||(edge===8&&z>inner+(y<16?1:2)))hem.delete(k);
+ }
+}
+
+
 function captain(){
  const m=sculpt(),{put,box,use,face,ink,belt,legs,g,e,at,line,front,edge,loft,stud}=m;
  const s={H:64,jaw:36,face:18,head:9.6,depth:7.8,brim:49,hat:19,hd:12.4,
-  hip:17,shoulder:33,chest:8.8,waist:6.8,thick:4.8,boot:8,leg:2.7,stride:4.3,
+  hip:17,shoulder:33,chest:9.1,waist:7.1,thick:6.85,boot:8,leg:2.82,stride:4.37,
   hem:6,flare:1.6,cuff:3.4,pin:2.25,locks:7,wind:4,arm:2.8,
   skin:['#a44d35','#d78156','#f6aa72','#ffd298'],coat:['#281d24','#452a26','#653c2c','#945637'],sash:['#681923','#9e2625','#cd3e2f','#ef6943']};
  const {H,jaw:J,face:F,head:R,depth:D,brim:B,hat:W,hd:Z,hip:P,shoulder:S,chest:C,waist:A,thick:T,leg:L,boot:K,stride:X,arm:U,sash:r,coat:b,skin:k}=s;
@@ -12749,12 +12845,12 @@ function captain(){
   const hip=side*X*.76,stand=side*X,foot=side;
   use(side<0?'legL':'legR');
   const lift=1;
-  loft([[0,L+.3,L*1.44,stand+.35*side,foot+L*.45],
-   [lift,L+.4,L*1.58,stand+.35*side,foot+L*.49],
-   [K*.43,L*.93,L*1.34,stand,foot+L*.29],[K*.61,L*.82,L*.93,stand,foot],
-   [K-1,L*1.05,L*1.06,stand,foot],[K,L*1.22,L*1.15,stand,foot],
-   [K+1,L*1.1,L*1.02,stand,foot],[P*.76,L*1.04,L*1.14,stand*.88,foot*.55],
-   [P+1,L*1.12,L*1.17,hip,0]],3.7,(x,y,z,u,v,fr,be)=>{
+  loft([[0,L+.3,L*1.68,stand+.35*side,foot+L*.45],
+   [lift,L+.4,L*1.71,stand+.35*side,foot+L*.49],
+   [K*.43,L*.93,L*1.48,stand,foot+L*.29],[K*.61,L*.82,L*1.12,stand,foot],
+   [K-1,L*1.05,L*1.21,stand,foot],[K,L*1.22,L*1.33,stand,foot],
+   [K+1,L*1.1,L*1.2,stand,foot],[P*.76,L*1.04,L*1.31,stand*.88,foot*.55],
+   [P+1,L*1.12,L*1.46,hip,0]],3.7,(x,y,z,u,v,fr,be)=>{
     if(y===0)return ink;
     if(y<=K+1){
      if(y===K-1||y===K)return abs(u)>.76?belt[1]:belt[3];
@@ -12765,19 +12861,20 @@ function captain(){
     }
     return edge(x,y,z,legs,abs(u)>.79||v<-.51?0:fr&&u<.15?2:1,1);
   });
-  const bz=foot+L*1.08;
+  const bz=foot+L*1.23;
   put(stand+side*(L-.9),K,bz,g[2]);put(stand+side*(L-.9),K-1,bz,g[1]);
   {
-   line([[stand-1,round(K*.36),foot+L*1.45],[stand+1,round(K*.36),foot+L*1.45]],belt[3]);
+   line([[stand-1,round(K*.36),foot+L*1.62],[stand+1,round(K*.36),foot+L*1.45]],belt[3]);
    line([[stand+L*side,K+2,foot],[hip+L*side,P,0]],belt[1]);
   }
  }
  use('body');
  at(0,P,0,A*.96,L*1.04,T*.86,legs[1],3.5);
 
+ use('tails');
  const sweep=s.wind,hem=s.hem;
  for(let y=hem;y<=P+2;y++){
-  const t=clamp((P+2-y)/(P+2-hem),0,1),ox=-sweep*t*t,w=A*(1.05+t*(s.flare-1.05)),d=T*(1.16+.26*t);
+  const t=clamp((P+2-y)/(P+2-hem),0,1),ox=-sweep*t*t,w=A*(1.05+t*(s.flare-1.05)),d=T*(1.12+.19*t);
   for(let x=ceil(ox-w);x<=ox+w;x++){
    const u=(x-ox)/w,dh=d*sqrt(max(0,1-u*u)),oz=-t*(.9+sweep*.53);
    const back=ceil(oz-dh),fore=floor(oz+dh);
@@ -12785,7 +12882,7 @@ function captain(){
    for(let z=back;z<=fore;z++){
     const side=abs(u);
     if(y<edgeTail||z>back+max(1,round(L*.62))&&side<.74)continue;
-    if(side<.80&&z>oz)continue;
+    if(z>oz+(side>.84?1:-1))continue;
     if(z===back&&side<.83){
      put(x,y,z,y===edgeTail?b[3]:abs(u)<.09?b[0]:b[sin(u*14+y*.19)>.6?2:1]);
     }else if(z===fore&&side>.75){
@@ -12794,9 +12891,11 @@ function captain(){
    }
   }
  }
+ openHem(m);
+ use('body');
 
  const shirt=P+4;
- loft([[P-1,A*.96,T*.85,0,0],[shirt,A,T*.96,0,0],[S-3,C,T*1.09,0,0],
+ loft([[P-1,A*.96,T*.85,0,0],[shirt,A,T*.96,0,0],[S-3,C,T*1.13,0,0],
   [S,C*.98,T*.98,0,-.35],[S+1,C*.72,T*.92,0,-.5],[S+2,C*.49,T*.81,0,-.7]],3.3,(x,y,z,u,v,fr,be,ox,w,nose)=>{
    const t=clamp((y-shirt)/max(1,S-shirt),0,1),gap=2.3+t*C*.26,xx=x-(.5-t*.6);
    if(abs(xx)<gap&&v>.28){
@@ -12814,7 +12913,7 @@ function captain(){
    if(fr&&y>S-2&&abs(u)>.58)return b[3];
    return edge(x,y,z,b,abs(u)>.8||v<-.6?1:2,1);
  });
- at(0,J-2,0,R*.39,4,D*.51,k[1]);
+ at(0,J-2,0,R*.42,4,D*.61,k[1]);
  {
   const run=S-shirt;
   for(let j=0;j<2;j++){
@@ -12846,16 +12945,18 @@ function captain(){
  box(0,P-.35,beltZ,buck+.23,buck*.7,.74,g[3]);box(0,P-.35,beltZ+.75,buck-.7,buck*.7-.22,.55,belt[1]);put(-1,P,beltZ+1,g[4]);
  at(A*.6,P+1,T,r.length*.33,1.52,1.17,r[2]);
  for(let i=0;i<2;i++){
-  const z=T+.7-i;
+  use('tie');
+  const z=T+1.25-i*.6;
   line([[A*.54,P+1,z,1.3],[A*.6,P-2,z,1.26],[A*.61+(i?-1.3:.8),P-(i?3:5)*1.4,z-.4,(i?1:1.4)],[A*.62+(i?-2:0),P-(i?4:6)*1.4,z-1,.45]],r[i?1:2],1.2,[1,1,.75]);
  }
 
- const guard=[A+.75,P+.1,T-.85],tip=[A+5,max(2.3,P*.19),-T-2];
+ use('sheath');
+ const guard=[A+.45,P+.1,T-.85],tip=[A+4.1,max(2.3,P*.19),-T-2];
  const point=t=>guard.map((n,j)=>mix(n,tip[j],t));
  line([guard,tip],belt[0],1.22);
  line([point(.08).map((v,i)=>v+(i===0?1:0)),point(.9).map((v,i)=>v+(i===0?1:0))],belt[3],.61);
  line([point(.88),tip],g[2],1.08);
- const sword=point(-.21),pom=point(-.32);
+ const sword=point(-.16),pom=point(-.24);
  line([guard,pom],belt[1],.91);
  line([[guard[0]-2,P+1,guard[2]+1],[guard[0]+2,P,guard[2]+1],[sword[0]+2,sword[1],sword[2]+1],pom],g[2],.83);
  at(...pom,1.15,1.15,1.15,g[3]);put(pom[0],pom[1]+1,pom[2],g[4]);
@@ -13007,17 +13108,18 @@ function captain(){
  m.touch=[touchX,touchY,touchZ];
 
  for(const side of [-1,1])put(side*7,39,6,null);
+ m.pieces.set('head',buildDepth(m.pieces.get('head'),(x,y,side)=>side>0?0:y>=48?1:2));
 
 
  m.arms=u=>{
   const m=volume(),{use,put,path:linePath,oval:at}=m;
   const line=(pts,col,w=.6,sc)=>linePath(pts,w,col,sc);
   for(const side of [-1,1]){
-   const left=side<0,sh=[side*(C-.32),S-1,-.45],cu=s.cuff;
+   const left=side<0,sh=[side*(C-.62),S-1,-.45],cu=s.cuff;
    use(left?'armL':'armR');
    const arc=sin(PI*u);
-   const elbow=between([side*11.65,24.5,-1.15],left?[-16,25,1.25]:[13,20,-.4],u);
-   const wrist=between([side*12.9,18,0],left?[touchX-5,touchY-7,touchZ-1]:[15,22,7],u);
+   const elbow=between([side*12.08,24.5,-.85],left?[-16,25,1.25]:[13,20,-.4],u);
+   const wrist=between([side*13.38,18,0],left?[touchX-5,touchY-7,touchZ-1]:[15,22,7],u);
    elbow[0]+=side*arc*1.25;
    wrist[0]+=side*arc*(left?4.9:1.6);
    wrist[2]+=arc*(left?7.1:3.9);
@@ -13088,7 +13190,7 @@ function captain(){
     put(cx,cy,cz,g[4]);
    }
   }
-  return m;
+  return padArm(m);
  };
  return m;
 }
@@ -13105,10 +13207,10 @@ function pilot(){
  for(const side of [-1,1]){
   use(side<0?'legL':'legR');
   const x=side*4.55,z=side*.62;
-  loft([[0,3.28,4.85,x+side*.55,z+1.5],[1,3.34,4.84,x+side*.55,z+1.5],
-   [3,3.1,4.47,x+side*.44,z+1.2],[5,2.74,2.9,x,z],[7,3.18,3.22,x,z],
-   [8,3.46,3.33,x,z],[9,3.32,3.4,x,z],[13,3.48,3.64,x*.9,z*.5],
-   [17,3.7,4.35,x*.84,0],[18,3.8,4.48,x*.82,0]],3.6,(i,y,j,u,v,f)=>{
+  loft([[0,3.28,5.45,x+side*.55,z+1.5],[1,3.34,5.46,x+side*.55,z+1.5],
+   [3,3.1,4.86,x+side*.44,z+1.2],[5,2.74,3.3,x,z],[7,3.18,3.8,x,z],
+   [8,3.46,3.93,x,z],[9,3.32,3.88,x,z],[13,3.48,4.08,x*.9,z*.5],
+   [17,3.7,4.81,x*.84,0],[18,3.8,4.95,x*.82,0]],3.6,(i,y,j,u,v,f)=>{
     if(!y)return ink;
     if(y<9){
      if(y===8||y===5)return belt[2];
@@ -13170,13 +13272,16 @@ function pilot(){
   }
  }
  at(-6.3,19,8.3,2.2,1.86,1.48,sash[1],2.5);
+ use('tie');
  line([[-7,18.9,8.9],[-7.8,15,8],[-7.35,11.6,7],[-8,9,6]],sash[1],1.42,[1,1,.7]);
  line([[-5,18.9,9],[-4.8,15.3,8.7],[-5.5,11.4,7.55]],sash[2],1.28,[1,1,.65]);
  line([[-7.2,19.8,9.5],[-6,20.2,10],[-5.2,19.4,9.8]],sash[3],.71);
+ use('body');
  for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)
   put(i,16+j,8,abs(i)===2||j?g[j>0?3:2]:i===1?g[2]:belt[0]);
 
 
+ use('sextant');
  const arc=[[3,14,9],[5,13,9],[7,13,9],[9,13,8],[11,14,7.5]];
  line([[3,14,8.7],[7,21,8],[11,14,7.2]],g[0],1);
  line([[3,14,9.2],[7,21,8.6],[11,14,8]],g[2],.71);
@@ -13189,6 +13294,19 @@ function pilot(){
  stud(7,22,9,1.09);put(7,22,11,g[4]);
 
  use('head');
+
+
+ const chest=m.pieces.get('body'),hem=new Map();
+ for(const [k,c] of chest){
+  const [x,y,z]=coords(k);
+  if(y<16&&z<6){hem.set(k,c);chest.delete(k);}
+ }
+ m.pieces.set('tails',hem);
+ for(const name of ['body','tails','tie','sextant']){
+  const plump=(x,y,side)=>y>=35?1:side<0?2:y<30?2:1;
+  m.pieces.set(name,buildDepth(m.pieces.get(name),plump));
+ }
+ openHem(m,true);
 
  loft([[34,4.5,4,0,1],[36,7.34,6.55,0,1],[39,9.5,8.04,0,.7],
   [43,10.25,8.52,0,.28],[47,10.05,8.53,0,-.1],[51,9.58,8.36,0,-.4],
@@ -13292,8 +13410,8 @@ function pilot(){
   for(const q of [-1,1]){
    use(q<0?'armL':'armR');
    const t=q<0?u:0,arc=sin(PI*t);
-   const shoulder=[q*9.52,31,-.13],elbow=between([q*13,25,-.55],[-20.65,34.35,1.44],t);
-   const wrist=between([q*11.64,18.53,.14],[-15.4,45.6,-2.7],t);
+   const shoulder=[q*9.52,31,-.13],elbow=between([q*13.58,25,-.65],[-21.34,34.35,1.44],t);
+   const wrist=between([q*13.32,18.53,.14],[-19.18,45.34,-2.37],t);
    elbow[0]-=arc*2;wrist[0]-=arc*8;wrist[2]+=arc*7.3;
 
    const mid=between(shoulder,elbow,.49),cuff=between(shoulder,elbow,.87);
@@ -13307,13 +13425,13 @@ function pilot(){
 
    stroke([[...elbow,2.76],[...between(elbow,wrist,.48),2.63],[...wrist,2]],2,skin[1]);
    stroke([loc(elbow,q*.1,-.2,1.12),loc(wrist,q*.12,.25,1)],1.76,skin[2]);
-   const hand=loc(wrist,1.84*t,3.7*t-1.54,-3.7*t+.27);
+   const hand=loc(wrist,1.16*t,3.7*t-1.54,-3.7*t+.27);
    stroke([wrist,hand],2.13,skin[1]);
    stroke([loc(wrist,q*.18,0,.88),loc(hand,q*.27,0,1)],1.58,skin[2]);
    stroke([loc(wrist,-q,.2,1.25),loc(hand,-q*1.45,.84,1.53)],.97,skin[3]);
    put(hand[0]-q*.73,hand[1]+.3,hand[2]+2,skin[3]);
   }
-  return a;
+  return padArm(a);
  };
  return m;
 }
@@ -13326,7 +13444,7 @@ return {captain,pilot,keyOf,coords};
 window.DeckOfficers=(()=>{
 'use strict';
 const T=THREE,{captain,pilot,coords,keyOf}=DeckOfficerShapes;
-const {sin,PI,max,min,round}=Math,unit=.35;
+const {sin,cos,abs,PI,max,min,round}=Math,unit=.35;
 const material=new T.MeshLambertMaterial({vertexColors:true});
 
 
@@ -13382,6 +13500,27 @@ function shell(key,cells,origin){
  return g;
 }
 
+
+
+function mounts(id){
+ const a=id===6?{tails:[0,17,-7],tie:[4,18,7.7],sheath:[7.55,17,6]}:
+  {tails:[0,16,-7],tie:[-6,19,10],sextant:[7,21,11]};
+ for(const p of Object.values(a))for(let i=0;i<3;i++)p[i]*=unit;
+ return a;
+}
+function soles(cells){
+ let front=0,back=0;
+ const upper=new Map(),shoe=new Map(),outline=[];
+ for(const [k,c] of cells){
+  const [x,y,z]=coords(k);
+  if(y>=6)upper.set(k,c);
+  if(y<=7)shoe.set(k,c);
+  if(y!==0)continue;
+  front=max(front,z+.5);back=min(back,z-.5);
+  outline.push(x*unit,z*unit);
+ }
+ return {front:front*unit,back:back*unit,outline,upper:shell('leg',upper),shoe:shell('boot',shoe)};
+}
 const steps=12;
 function model(id){
  if(cache.has(id))return cache.get(id);
@@ -13399,10 +13538,14 @@ function model(id){
   }
   return frames[index]=pair;
  };
- for(const [key,cells] of art.pieces)geometry[key]=shell(key,cells);
+ const mount=mounts(id),boot={};
+ for(const [key,cells] of art.pieces){
+  geometry[key]=shell(key,cells,mount[key]);
+  if(key.startsWith('leg'))boot[key]=soles(cells);
+ }
  Object.assign(geometry,arms(0));
  art.pieces.clear();
- const result={geometry,arms,rest:art.arms(0).pieces,helm:{}};
+ const result={geometry,arms,mount,boot,rest:art.arms(0).pieces,helm:{}};
  cache.set(id,result);
  return result;
 }
@@ -13414,7 +13557,7 @@ function wheelArm(parent,id,side){
  if(!helm[name]){
   const upper=new Map(),sleeve=new Map(),palm=new Map();
   for(const [k,c] of rest.get(name)){
-   const [x,y,z]=coords(k),mid=id===6?11.65:13,hand=id===6?12.9:11.64;
+   const [x,y,z]=coords(k),mid=id===6?12.08:13.58,hand=id===6?13.38:13.32;
    const axis=y>24?mid+((id===6?8.48:9.52)-mid)*min(1,(y-24)/8):
     hand+(mid-hand)*max(0,(y-17)/7);
    const dx=x-side*round(axis),dz=z+(y>21?1:0);
@@ -13425,7 +13568,7 @@ function wheelArm(parent,id,side){
   helm[name]={
    upper:shell('upper',upper).scale(1,1/(8*unit),1),
    sleeve:shell('sleeve',sleeve).scale(1,1/(7*unit),1),
-   palm:shell('palm',palm).scale(1.14,1.1,1.14)
+   palm:shell('palm',palm).scale(1,.94,id===6?.88:1.19).translate(0,.25,-.54)
   };
  }
  const arm={side};
@@ -13442,26 +13585,29 @@ function blocks(id,add){
  for(const [piece,cells] of [...art.pieces,...art.arms(0).pieces]){
   for(const [key,ink] of cells){
    const [x,y,z]=coords(key);
-   add(piece==='head'?'body':piece,x*unit,z*unit,y*unit,unit,unit,unit,ink);
+   add(/^(arm|leg)/.test(piece)?piece:'body',x*unit,z*unit,y*unit,unit,unit,unit,ink);
   }
  }
 }
 function rig(parent,id){
- const {geometry,arms}=model(id),parts={},meshes={};
+ const {geometry,arms,mount,boot}=model(id),parts={},meshes={};
  for(const [key,geo] of Object.entries(geometry)){
-  const part=parts[key]=StackShip.group(key==='head'?parts.body:parent);
-  part.name=key;part.position.y=pivot(key);
+  const part=parts[key]=StackShip.group(key==='head'||mount[key]?parts.body:parent);
+  part.name=key;
+  if(mount[key])part.position.fromArray(mount[key]);else part.position.y=pivot(key);
   const side=key.endsWith('L')?-1:1;
   if(key.startsWith('arm'))part.userData.hingeX=side*unit*(id===6?8.48:9.52);
-  if(key.startsWith('leg'))part.userData.hingeX=side*unit*(id===6?3.27:3.82);
+  if(key.startsWith('leg'))part.userData.hingeX=side*unit*(id===6?3.32:3.82);
   const mesh=meshes[key]=new T.Mesh(geo,key.startsWith('arm')?sleeves:material);
   mesh.name=(id===6?'Jack B':'Gibbs')+' · '+key;
   part.add(mesh);
  }
- const officer={id,rest:0,cooldown:0,age:-1,count:0};
+ const officer={id,seat:0,rest:0,cooldown:0,age:-1,count:0};
  let coin=null,angle=0;
  const smooth=t=>{const a=max(0,min(1,t));return a*a*(3-2*a)};
  function display(clock,free){
+  officer.seat=0;
+  meshes.armL.position.set(0,0,0);meshes.armR.position.set(0,0,0);
   const {age}=officer,active=age>=0&&free,jack=id===6;
   const raised=active?smooth(age/.66)*smooth(((jack?2.32:2.74)-age)/.65):0;
   const index=round(steps*raised);
@@ -13476,7 +13622,7 @@ function rig(parent,id){
   if(free){
    const motion=(1-raised),sway=sin(clock*1.49+id);
    head.rotation.set(.023*sway*motion, .053*sin(clock*.72+id)*motion,
-    jack?-.021*motion:.065+.09*raised+.017*sway);
+    jack?-.021*motion:.065+.024*raised+.017*sway);
    if(active){
     for(const arm of [parts.armL,parts.armR]){
      arm.rotation.x*=motion;
@@ -13505,10 +13651,142 @@ function rig(parent,id){
    }
    const t=(age-.72)/.82;
    coin.visible=true;
-   coin.position.set(x*unit,(thumb+1.5+(y-thumb-1.5)*4*t*(1-t))*unit,z*unit);
+   coin.position.set(x*unit,(thumb+2.98+(y-thumb-2.98)*4*t*(1-t))*unit,z*unit);
    coin.rotation.x=4*PI*t;coin.rotation.z=.15*sin(PI*t);
   }
  }
+
+
+ const v=new T.Vector3(),inv=new T.Quaternion();
+ const baseY=jack=>jack?11.35:11.025;
+ function anchor(part,localY,followChest){
+  const mesh=part.children[0],x=part.userData.hingeX;
+  v.set(x,localY,0);
+  if(followChest)v.applyQuaternion(parts.body.quaternion).add(parts.body.position);
+  mesh.position.copy(v).sub(part.position).applyQuaternion(inv.copy(part.quaternion).invert()).divide(part.scale);
+  mesh.position.x-=x;
+  mesh.position.y-=localY-(followChest?10:6);
+ }
+ function sleeve(side,water=false){
+  const arm=side<0?parts.armL:parts.armR;
+  if(angle||!arm.visible)return;
+  const a=arm.rotation.x;
+  const sweep=smooth((abs(a)-.06)/.52),lift=smooth((-a-1.24)/1.36);
+
+
+  const gap=(water?.19:side>0?.17:.13)*sweep+(water?.74:.50)*lift;
+  arm.rotation.z=side*max(gap,arm.rotation.z*side);
+  anchor(arm,baseY(id===6),true);
+ }
+ function hand(side){
+  const part=side<0?parts.armL:parts.armR;
+  sleeve(side);
+  const palm=new T.Vector3(side*unit*(id===6?13.33:13.24),unit*(id===6?16.85:17.86)-10,.14);
+  return palm.add(part.children[0].position).multiply(part.scale).applyQuaternion(part.quaternion).add(part.position);
+ }
+
+
+ function stride(leg,foot,limit,slope){
+  const a=leg.rotation.x=max(-limit,min(limit,leg.rotation.x*.86));
+  const dx=slope?.x||0,dz=slope?.z||0;
+  const along=sin(a)+dz*cos(a);
+  let support=along*(along>0?foot.front:foot.back);
+
+  if(dx){
+   const edge=foot.outline;
+   support=-Infinity;
+   for(let i=0;i<edge.length;i+=2)support=max(support,dx*edge[i]+along*edge[i+1]);
+   support+=(abs(dx)+abs(along))*unit*.5;
+  }
+  const lift=a<0?.29*sin(min(1,-a/limit)*PI):0;
+  leg.position.y=6+parts.body.position.y;
+  leg.scale.y=(leg.position.y-support-lift)/(6*(cos(a)-dz*sin(a)));
+ }
+
+
+
+ const boots={};
+ function step(key,flight){
+  const leg=parts[key],foot=boot[key];
+  if(!boots[key]){
+   const shoe=boots[key]=new T.Mesh(foot.shoe,material);
+   shoe.name=meshes[key].name+' boot';parent.add(shoe);
+  }
+  const shoe=boots[key],{progress,run,rise,down,count}=flight;
+  const k=Math.floor(progress),t=progress-k;
+  const swinging=(k%2===0)===(key==='legL');
+  const index=swinging?k-1+2*smooth(t/.76):k;
+  const floor=i=>i<0?.4:i>=count?0:-(i+.5)*rise+.36;
+  let y=progress*rise+floor(k);
+  if(swinging){
+   y+=(floor(k-1)-floor(k))*(1-smooth((t-.38)/.34))+
+      (floor(k+1)-floor(k))*smooth((t-.76)/.24)+.26*sin(PI*t);
+  }
+  const edge=down>0?-foot.back:foot.front;
+  const z=down*((index-progress)*run+.33+edge*.9);
+  shoe.visible=true;shoe.position.set(0,y,z);shoe.scale.z=.9;
+  meshes[key].geometry=foot.upper;
+  leg.position.y=6+parts.body.position.y;
+  const height=max(.52,leg.position.y-y-2.28);
+  leg.position.z=parts.body.position.z;
+  const reach=z-leg.position.z;
+  leg.rotation.x=-Math.atan2(reach,height);
+  leg.scale.y=Math.hypot(height,reach)/3.72;
+ }
+ function ascend(flight){
+  if(flight){
+   parts.body.position.y=1.08+.17*sin(flight.progress*PI)**2;
+   parts.body.position.z=flight.down*1.9;
+   const reach=.28*flight.down*cos(flight.progress*PI);
+   parts.armL.rotation.x=reach;parts.armR.rotation.x=-reach;
+   step('legL',flight);step('legR',flight);
+  }else if(boots.legL?.visible){
+   for(const key of ['legL','legR']){
+    meshes[key].geometry=geometry[key];boots[key].visible=false;parts[key].position.z=0;
+   }
+  }
+ }
+ function drape(water,stairs){
+  const lean=parts.body.rotation.x;
+  const left=parts.legL.rotation.x-lean,right=parts.legR.rotation.x-lean;
+  const back=max(0,left,right);
+  const descending=stairs?.down>0,rising=stairs?.down<0;
+  const seat=officer.seat;
+  const sway=descending?-.14:seat*.6+min(1.05,back*(water?1.36:1.18)+(water?.07:0));
+  parts.tails.scale.y=descending?.67:1-seat*.16;
+  parts.tails.rotation.x=sway;
+
+  parts.tails.position.z=mount.tails[2]-min(id===6?.48:.16,(1-cos(sway))*1.25);
+  const front=side=>min(1.57,max(0,-side)*1.35);
+  const forward=id===6?right:left;
+  parts.tie.rotation.x=rising?-.14:-front(forward);
+  parts.tie.rotation.z=rising?(id===6?.28:-.36):0;
+  parts.tie.position.y=mount.tie[1]+.43*seat+smooth((-forward-.52)/.54)*(id===6?.57:.32);
+  if(parts.sextant)parts.sextant.rotation.x=rising?-.15:-front(right)*.79;
+  if(parts.sheath){
+   parts.sheath.rotation.x=descending?.96:seat*1.01+max(-.08,min(.46,right*.47));
+   parts.sheath.rotation.z=.095+(water?.27:.07)*min(1,abs(right));
+   parts.sheath.rotation.y=seat*.6;
+
+   parts.sheath.position.x=mount.sheath[0]+.3*(seat+smooth((-right-.48)/.48));
+   parts.sheath.position.y=mount.sheath[1]+.2*seat;
+  }
+ }
+ function finish({walking=false,climbing=false,water=false,rescue=false,stairs=null,slope=null}={}){
+  ascend(stairs);
+  if(officer.seat)parts.body.position.y*=1-officer.seat;
+  if((walking||slope)&&!stairs){
+   parts.body.position.y*=.28;
+   const limit=climbing?.69:.59;
+   stride(parts.legL,boot.legL,limit,slope);stride(parts.legR,boot.legR,limit,slope);
+  }
+  if(!rescue){
+   sleeve(-1,water);sleeve(1,water);
+   if(water)for(const leg of [parts.legL,parts.legR])anchor(leg,6,false);
+  }
+  drape(water,stairs);
+ }
+ officer.hand=hand;officer.finish=finish;
  officer.display=display;
  return {parts,officer};
 }
@@ -13531,7 +13809,73 @@ function tick(m,free,dt){
   }
  }
 }
-return {owns,rig,tick,wheelArm,blocks};
+
+
+function flight(c,spread=0){
+ const to=c.path?.[0];
+ if(!c.climbing||!to||to.y===c.y)return null;
+ const helm=min(c.y,to.y)<198,count=helm?12:10;
+ const top=helm?159.25:198+40*Math.floor((min(c.y,to.y)-198)/40);
+ const progress=(c.y-top)*count/(helm?38.75:40);
+ const rise=helm?31/count:(32+min(spread,5))/count;
+ return {progress,run:helm?32/count:26/count,rise,down:to.y>c.y?1:-1,count};
+}
+
+
+const clamp01=x=>max(0,min(1,x));
+function wheelStep(point,c){
+ if(c.id!==6||c.deck!==-1||c.x>119)return;
+ const t=clamp01((c.z+22)/21);
+ point.x-=2.55*sin(PI*Math.sqrt(t))*clamp01((c.x-108)/10);
+}
+
+
+
+const pilotRun=3.42,pilotCross=32.6;
+const pilotOffset=c=>clamp01((118-c.x)/22);
+function cutterPoint(point,c,stage){
+ if(!owns(c.id))return;
+ if(c.id===7&&c.deck===-1){
+
+  const off=pilotOffset(c);
+  point.x=236.3-pilotRun*off-sin(PI*off);
+  point.z+=pilotCross*off;
+  return;
+ }
+ if(stage==='rail'&&c.id===6&&c.x>=118&&c.x<179){
+
+  const turn=clamp01((c.x-118)/17),along=clamp01((c.x-135)/44);
+  point.x=236.3-2.3*sin(PI*Math.sqrt(turn))+along*(240+61*.397-236.3);
+  point.z=-12.1+18*turn-2.6*along**3;
+ }else{
+  const aft=clamp01((259-point.x)/19);
+  const helm=clamp01((-point.z+3)/9);
+  point.x-=3.7*aft*helm;
+  wheelStep(point,c);
+
+
+  point.x+=6.87*clamp01((c.z-6)/21)*clamp01(1-abs(c.x-210)/31);
+  point.z+=6.85*clamp01((21-abs(point.x-303))/10)*clamp01(1-abs(point.z)/9);
+ }
+
+ for(const [x,z] of [[265,11],[359,3]]){
+  point.y+=.92*clamp01((21-abs(point.x-x))/3)*clamp01((18-abs(point.z-z))/3);
+ }
+}
+
+
+function cutterPilotYaw(c,normal){
+ if(c.deck!==-1)return normal;
+ if(!c.moving)return c.x<118?PI-Math.atan2(pilotRun,pilotCross):normal;
+
+ const yaw=Math.atan2(pilotRun+PI*cos(PI*pilotOffset(c)),pilotCross);
+ return c.dx>0?PI-yaw:-yaw;
+}
+function railYaw(c){
+ const out=clamp01((c.x-118)/4),around=clamp01((c.x-132)/7);
+ return (1-out+around)*PI/2-.12*around-.66*clamp01((c.x-171)/13);
+}
+return {owns,rig,tick,wheelArm,blocks,cutterPoint,cutterPilotYaw,wheelStep,railYaw,flight};
 })();
 
 ;
@@ -13733,6 +14077,7 @@ window.DeckPoses=(()=>{
   for(const arm of [armL,armR])arm.position.set(0,4.7*rise+5.3*cos(a),5.3*sin(a));
  }
  function hand(m,id,side=1){
+  if(m.officer)return m.officer.hand(side);
   const p=side>0?m.parts.armR:m.parts.armL;
   return new THREE.Vector3(side*width(id),-4,0).applyQuaternion(p.quaternion).add(p.position);
  }
@@ -19672,14 +20017,15 @@ function makeHaul(puppet){
 function haul(gear,puppet,clock,station,crew){
   const dx=station.x-crew.x,dz=station.z-crew.z;
   const pull=.5-.5*cos(clock*8.8);
-  const angle=1.62-1.13*pull;
+  const angle=puppet.officer?1.51-.52*pull:1.62-1.13*pull;
   const {body,armL,armR}=puppet.parts;
   puppet.root.rotation.y=atan2(dx,dz);
   armL.rotation.x=armR.rotation.x=-angle;
-  body.position.y=-pull*1.46;
+  body.position.y=-pull*(puppet.officer?.64:1.46);
 
 
-  const height=10-4*cos(angle),reach=4*sin(angle);
+  const hands=puppet.officer&&puppet.officer.hand(-1).lerp(puppet.officer.hand(1),.5);
+  const height=hands?.y??10-4*cos(angle),reach=hands?.z??4*sin(angle);
   const rise=7-height,run=hypot(dx,dz)-reach;
   const {grip,line}=gear;
   grip.visible=line.visible=true;
@@ -19859,7 +20205,7 @@ function create(world,sailor,id=6){
   const pose=StackShip.group(root);
   pose.visible=false;
   const axis=new T.Vector3(0,1,0),dir=new T.Vector3(),bend=new T.Vector3();
-  const shoulder=new T.Vector3(),elbow=new T.Vector3(),hand=new T.Vector3();
+  const shoulder=new T.Vector3(),elbow=new T.Vector3(),hand=new T.Vector3(),wrist=new T.Vector3();
   const arms=[-1,1].map(side=>DeckOfficers.wheelArm(pose,id,side));
   function segment(part,start,end){
     dir.subVectors(end,start);
@@ -19879,13 +20225,16 @@ function create(world,sailor,id=6){
 
 
     root.rotation.y=PI/2;
+
+
+    const grip=smallWheel?angle/2.4:angle,radius=smallWheel?6.7:7.15;
     const lift=.12*sin(clock*2.1);
     pose.position.y=lift;
     for(const {side,upper,sleeve,palm} of arms){
       shoulder.set((side<0?parts.armL:parts.armR).userData.hingeX,10.9,.05);
-      hand.set((smallWheel?root.position.z:captain.z)-shaft.position.z+side*7.15*cos(angle),
-        shaft.position.y-(smallWheel?root.position.y:31)+side*7.15*sin(angle)-lift,
-        shaft.position.x-(smallWheel?root.position.x:captain.x)-1.55);
+      hand.set((smallWheel?root.position.z:captain.z)-shaft.position.z+side*radius*cos(grip),
+        shaft.position.y-(smallWheel?root.position.y:31)+side*radius*sin(grip)-lift,
+        shaft.position.x-(smallWheel?root.position.x:captain.x)-(smallWheel?1.34:1.55));
 
 
       dir.subVectors(hand,shoulder);
@@ -19897,9 +20246,10 @@ function create(world,sailor,id=6){
       elbow.copy(shoulder).addScaledVector(dir,reach)
         .addScaledVector(bend,sqrt(max(0,4.42**2-reach**2)));
       segment(upper,shoulder,elbow);
-      segment(sleeve,elbow,hand);
+      wrist.copy(hand).lerp(elbow,min(.38,.94/max(.01,elbow.distanceTo(hand))));
+      segment(sleeve,elbow,wrist);
       palm.position.copy(hand);
-      palm.rotation.z=angle;
+      palm.rotation.z=grip;
     }
   }
   return {draw};
@@ -33468,16 +33818,17 @@ function model(){
  spar(panel,true);spar(boom,false);
 
 
+
  const stays=[],ropeTo=(a,b)=>stays.push(a,b);
  for(const sign of [-1,1]){
-  const z=sign*31;
-  for(const x of [-19,12])ropeTo([mastX,58,mastZ],[mastX+x,deck+7,z]);
-  ropeTo([mastX,95,mastZ],[228,deck+8,sign*24]);
+  const pin=x=>[x,deck+sheer(x)+9.3,sign*(half(x)-2)];
+  const high=[mastX,58,mastZ],aft=pin(293),fore=pin(317);
+  ropeTo(high,aft);ropeTo(high,fore);
+  ropeTo([mastX,95,mastZ],pin(249));
   ropeTo([mastX,93,mastZ],[392,deck+11,sign*15]);
   for(let i=1;i<=9;i++){
-   const t=i/16,y=deck+9+t*92;
-   const a=mastZ*t+z*(1-t);
-   ropeTo([mastX-19*(1-t),y,a],[mastX+12*(1-t),y,a]);
+   const rung=foot=>foot.map((v,k)=>v+(high[k]-v)*i/16);
+   ropeTo(rung(aft),rung(fore));
   }
  }
  ropeTo([mastX,99,mastZ],[431,-14,0]);
@@ -33533,13 +33884,15 @@ function create(world,sailors){
   const {root:r,parts:p}=m,k=f*f*(3-2*f);
 
 
-  r.position.z+=(half(r.position.x)-1.6-r.position.z)*k;
-  r.position.y+=k*2.3+Math.sin(f*PI)*2.5;
-  r.rotation.y=-k*.6;
+  const officer=m.officer;
+  if(officer)officer.seat=k;
+  r.position.z+=(half(r.position.x)-(officer?.95:1.6)-r.position.z)*k;
+  r.position.y+=k*(officer?deck+4.02-r.position.y:2.3)+Math.sin(f*PI)*(officer?3.74:2.5);
+  r.rotation.y=-k*(officer?.3:.6);
   p.legL.rotation.x=k*(-1.28+Math.sin(time*2)*.13);
   p.legR.rotation.x=k*(-1.08-Math.sin(time*2)*.15);
-  p.armL.rotation.x=k*.36;p.armR.rotation.x=k*.28;
-  p.armL.rotation.z=-k*.47;p.armR.rotation.z=k*.47;
+  p.armL.rotation.x=k*.36;p.armR.rotation.x=k*(officer?-.39:.28);
+  p.armL.rotation.z=-k*(officer?.24:.47);p.armR.rotation.z=-p.armL.rotation.z;
   p.body.rotation.x=-k*.10;
  }
  function deckHit(p){
@@ -35387,8 +35740,9 @@ const pitch='#221e29',ink='#171829',tar='#352333',iron='#37303a',rust='#754332',
 function swimmer(parent,id){
  const root=group(parent),rig=group(root),parts={},blocks={};
  root.name='Swimmer · '+id;rig.position.y=-10.5;
- if(DeckOfficers.owns(id)){
-  Object.assign(parts,DeckOfficers.rig(rig,id).parts);
+ const actor=DeckOfficers.owns(id)?DeckOfficers.rig(rig,id):null;
+ if(actor){
+  Object.assign(parts,actor.parts);
  }else{
   crewModel(id,(part,x,z,y,w,d,h,c)=>{
    const head=part==='body'&&y>=11.3;
@@ -35402,7 +35756,7 @@ function swimmer(parent,id){
   }
  }
 
- batch(parts.body,p=>{
+ const belt=batch(parts.body,p=>{
   p(-2,-2.6,4.4,3.9,2.25,3.8,'#794022');p(-2,-3.6,5,3.5,.68,2.8,'#c99658');
   p(-2,-3.4,7.1,3.7,1.1,.82,'#643722');p(-2,-3.9,6.6,.9,.5,.9,gold);
   p(2.8,1.65,3.85,1.1,1.5,3.3,'#4b2522');p(2.8,1.65,7,1.3,1.65,.52,brass);
@@ -35453,6 +35807,29 @@ function swimmer(parent,id){
  });
 
 
+ if(actor){
+  tanks.scale.set(.93,.64,.84);
+  tanks.position.set(0,3.72,id===6?-1.18:-1.64);
+  valve.scale.set(.85,.79,.92);
+  valve.position.set(0,.68,id===6?.1:.53);
+  belt.position.set(-.42,.13,-.96);
+ }
+ function settle(rescue){
+  if(!actor)return;
+  if(rescue)for(const part of [parts.armL,parts.armR,parts.legL,parts.legR])part.children[0].position.set(0,0,0);
+  actor.officer.finish({water:true,rescue});
+
+  for(const item of [tool,pick,net,sabre]){
+   item.position.copy(hand.children[0].position);
+   item.position.x-=item===pick||item===net?.63:.31;
+   item.position.y+=id===6?.68:1.01;
+   item.position.z-=.53;
+  }
+  flippers.position.copy(parts.legL.children[0].position);
+  right.position.copy(parts.legR.children[0].position);
+ }
+
+
  function hinge(part,x,y,angle,roll){
   part.rotation.set(angle,0,roll);
   part.position.set(-x,0,0).applyQuaternion(part.quaternion);
@@ -35471,7 +35848,7 @@ function swimmer(parent,id){
 
    root.rotation.set(0,0,(-.76+.075*stroke)*free);
    rig.rotation.set(-.08*free,(.92+.09*stroke)*free+(PI+.22)*turn,0);
-   parts.head.rotation.set(-.26*free,0,.49*free);
+   parts.head.rotation.set(-.26*free,0,(actor?.2:.49)*free);
   }
   for(const n of [-1,1]){
    const hand=n>0?'armR':'armL',foot=n>0?'legR':'legL';
@@ -35481,13 +35858,16 @@ function swimmer(parent,id){
    if(adrift){
     const wave=sin(age*1.69+.8*n);
     hinge(arm,x,10,(.32+.14*n+.1*wave)*free+(n<0?-.3:.16)*turn,
-     (-1.25-.37*n+.14*wave)*free);
+     (actor?n*(.64+.12*wave):-1.25-.37*n+.14*wave)*free);
     hinge(leg,hip,6,(.23*n+.07*sway)*free+(n<0?.18:-.14)*turn,
      (-.46-.14*n+.055*wave)*free);
    }else{
-    hinge(arm,x,10,(n>0?-2.06+.08*stroke:-1.46+.93*stroke)*free-2.18*turn,
-     n*((.29+.09*stroke)*free+.23*turn));
-    hinge(leg,hip,6,(.24+n*.71*stroke)*free-.24*turn,n*(.19*free+.085*turn));
+    const reach=(n>0?-2.06+.08*stroke:-1.46+.93*stroke)*free-2.18*turn;
+    const spread=(.29+.09*stroke)*free+.23*turn;
+    hinge(arm,x,10,reach,n*(actor?max(spread,.42+max(0,-reach-1.48)*.67):spread));
+
+    const kick=actor?.09+n*.59*stroke:.24+n*.71*stroke;
+    hinge(leg,hip,6,kick*free-.24*turn,n*((actor?.09:.19)*free+.085*turn));
    }
   }
  }
@@ -35499,6 +35879,7 @@ function swimmer(parent,id){
    if(sabre)sabre.visible=false;
    tool.visible=pick.visible=net.visible=false;
    rescuePose(p.adrift,rescueAge,turn);
+   settle(true);
    return;
   }
   const phase=t*(p.dash>0?16:p.working?7:5.2)+slot*2.1;
@@ -35514,7 +35895,7 @@ function swimmer(parent,id){
   if(sabre)sabre.visible=!!cut;
   rig.rotation.y=dir*(.56+.22*moving+.056*reach)*(1-turn)+(dir*PI+(slot ? .22 : -.44))*turn;
   rig.rotation.x=-.09+.065*kick;
-  parts.head.rotation.z=dir*(.42+.22*moving)*(1-turn);
+  parts.head.rotation.z=dir*(actor?.20+.055*moving:.42+.22*moving)*(1-turn);
   parts.head.rotation.x=-.20+.055*reach;
   for(const n of [-1,1]){
    const arm=n>0?parts.armR:parts.armL,leg=n>0?parts.legR:parts.legL;
@@ -35526,10 +35907,13 @@ function swimmer(parent,id){
    if(cut&&n<0){
     arm.rotation.x=-1.49+.93*sweep;arm.rotation.z=-.27;arm.scale.y=1.21;
    }else if(recoil)arm.rotation.x+=recoil*1.05;
+   if(actor)arm.rotation.x=max(-2.28,arm.rotation.x);
    leg.rotation.x=n*(.19+.45*moving)*kick+(p.working?.55:.15);
-   leg.rotation.z=n*(.16+.05*reach);
+   if(actor)leg.rotation.x=min(.68,leg.rotation.x);
+   leg.rotation.z=n*(actor?.09+.02*reach:.16+.05*reach);
    arm.position.set(0,10,0);leg.position.set(0,6,0);
   }
+  settle(false);
   pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
   tool.visible=!cut&&p.working&&!pick.visible&&!net.visible;
  }
@@ -38078,14 +38462,12 @@ let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
 const feet=p=>{
   const v=new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
-  if(motion.state.shipId!=='cutter2')return v;
-  cutter.point(v);
-  if(p.id===7&&p.deck===-1){
-    const offWheel=clamp((118-p.x)/22,0,1);
-
-    if(motion.state.fteOcean){v.x-=10*offWheel;v.z+=4*offWheel;}
-    else v.z+=23*offWheel;
+  if(motion.state.shipId!=='cutter2'){
+    DeckOfficers.wheelStep(v,p);
+    return v;
   }
+  cutter.point(v);
+  DeckOfficers.cutterPoint(v,p,motion.state.fteStage);
   return v;
 };
 const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
@@ -38508,8 +38890,9 @@ function peopleFrame(){
     }
     m.shadow.floor=m.root.position.y;m.shadow.mesh.visible=!p.climbing;
     const t=clock*(p.ordered?12:8)+i*1.5;
-    const swing=p.moving?sin(t)*(p.climbing?.91:.66):sin(clock*2+i)*.035;
+    const swing=p.moving?sin(t)*(p.climbing?.91:.66):m.officer?0:sin(clock*2+i)*.035;
     m.root.rotation.y=p.moving||p===captain&&p.dx!=null?Math.atan2(p.dx,p.dz):p.dir*.52;
+    if(p===captain&&motion.state.fteStage==='rail'&&p.moving)m.root.rotation.y=DeckOfficers.railYaw(p);
     m.parts.body.position.y=p.moving?abs(sin(t))*.72:sin(clock*2+i)*.16;
     m.parts.legL.rotation.x=m.parts.armR.rotation.x=swing;
     m.parts.legR.rotation.x=m.parts.armL.rotation.x=-swing;
@@ -38524,6 +38907,7 @@ function peopleFrame(){
         !steering.approaching&&!combat.active&&!living.fishing.stats.active&&job?.kind==='bridge')
         DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
     }else if(!p.moving&&!job?.injured&&!job?.working&&job?.kind==="patrol")DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    if(i===7&&motion.state.shipId==='cutter2')m.root.rotation.y=DeckOfficers.cutterPilotYaw(p,m.root.rotation.y);
     if(job?.working&&!p.moving&&!job.injured){
       DeckPoses.emergency(m,i,p,job,clock,damage.state);
     }
@@ -38837,6 +39221,11 @@ function frame(dt,snap=false){
   lightPort(s,ports.state.docked,islandsView.buildings);
   for(const [i,m]of sailors.entries()){
    if(!m.root.visible)continue;
+   if(m.officer){
+    const c=sim.crew[i];
+    const walking=c.moving&&!tasks[i]?.injured&&!dive.active();
+    m.officer.finish({walking,climbing:c.climbing,stairs:walking&&c.climbing&&s.shipId!=='cutter2'?DeckOfficers.flight(c,spread):null});
+   }
    const sh=m.shadow,{x,y,z}=m.root.position,small=s.shipId==='cutter2';
    sh.lift=small?.68:.46;sh.slope.set(0,0);
    const width=small?cutter.beam(x):StackShip.slice(-32*visibleDeck(sim.crew[i])).beam(x);
