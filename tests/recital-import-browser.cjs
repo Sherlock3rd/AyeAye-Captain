@@ -32,11 +32,11 @@ function silence(seconds){
    await p.waitForFunction(t=>DeckDemo.music.state.title===t&&DeckDemo.music.player.progress()>0&&DeckDemo.music.player.levels[0]>0,title);
   };
   await open(process.env.RECITAL_GAME||'decks.html');
-  assert.equal(await sheet.locator('option').count(),3);
+  assert.equal(await sheet.locator('option').count(),4);
   const reminder=p.locator('#music-panel summary span');
-  assert.ok(await reminder.isVisible());
+  assert.ok(await reminder.isHidden());
   assert.match(await sheet.locator('[value=lawrence]').innerText(),/劳伦斯先生/);
-  assert.match(await reminder.innerText(),/The Crave.*需导入音频/);
+  assert.equal(await sheet.locator('[value=the-crave]').textContent(),'The Crave · 1分47秒');
   await p.locator('#music-panel').screenshot({path:'artifacts/recital-import-menu.png'});
   await p.locator('#music-panel summary').tap();
   await file.setInputFiles({name:'The Crave.ncm',mimeType:'application/octet-stream',buffer:Buffer.alloc(8)});
@@ -63,15 +63,15 @@ function silence(seconds){
   assert.deepEqual(await p.evaluate(()=>DeckDemo.music.player.levels),[0,0]);
   console.log('Touch, silent WAV: rejected NCM + corrupt MP3, original queue intact, completed, Liszt, reselect, cancel OK');
   await open(process.env.RECITAL_GAME||'decks.html');
-  assert.equal(await sheet.locator('option').count(),3);
-  assert.ok(await reminder.isVisible());
+  assert.equal(await sheet.locator('option').count(),4);
+  assert.ok(await reminder.isHidden());
   assert.equal(await sheet.inputValue(),'piano');
   assert.deepEqual(await p.evaluate(()=>DeckDemo.music.state.allowed),{piano:false,violin:false,guitar:false});
   console.log('Session-only recording removed on reload, opt-out retained');
-  if(process.env.RECITAL_FIXTURE){
+  {
    await p.setViewportSize({width:1100,height:680});
-   await open(process.env.RECITAL_FIXTURE);
    await sheet.selectOption('the-crave');await playing('The Crave');
+   await p.locator('#music-panel').screenshot({path:'artifacts/recital-the-crave.png'});
    const before=await p.evaluate(()=>[DeckDemo.music.state.id,DeckDemo.music.player.progress()]);
    assert.ok(await p.evaluate(()=>DeckDemo.kraken.start({practice:true})));
    await p.waitForFunction(()=>DeckDemo.music.player.levels[1]>.1&&DeckDemo.music.player.levels[0]===0);
@@ -81,8 +81,8 @@ function silence(seconds){
    assert.equal(await p.evaluate(()=>DeckDemo.music.state.id),before[0]);
    assert.equal(await p.evaluate(()=>DeckDemo.music.state.title),'The Crave');
    assert.ok(await p.evaluate(()=>DeckDemo.music.player.progress())>=before[1]);
-   await p.waitForFunction(()=>DeckDemo.music.state.completed===1);
-   console.log('Desktop, private test fixture: selection, boss transition, same musician, resume & completion OK');
+   await p.waitForFunction(()=>DeckDemo.music.state.completed===1,null,{timeout:160000});
+   console.log('Desktop, built-in The Crave: selection, boss transition, same musician, resume & completion OK');
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}

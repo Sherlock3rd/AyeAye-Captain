@@ -4,7 +4,7 @@ const art=require('./illustrations.cjs');
 const visitors=require('./src/deck-stall.js').portraits;
 const media=(name,mime)=>'data:'+mime+';base64,'+fs.readFileSync(path.join(__dirname,'assets',name)).toString('base64');
 const index=(keys,load)=>Object.fromEntries(keys.map(k=>[k,load(k)]));
-const music=['piano','la-campanella','lawrence','piano-boss','violin','violin-boss','guitar','guitar-boss'];
+const music=['piano','la-campanella','lawrence','the-crave','piano-boss','violin','violin-cove','violin-boss','guitar','guitar-tide','guitar-boss'];
 const inject=(name,values)=>'window.'+name+'='+JSON.stringify(values)+';\n';
 // Start loading the selected ship before Three.js. Reuse these same three
 // sources for shipyard cards, including the single-file offline build.

@@ -8,18 +8,21 @@ const battles={piano:'破晓齐射',violin:'穿越浪尖',guitar:'迎风突围'}
 function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=Math.random}){
  const allowed=Object.fromEntries(kinds.map(k=>[k,prefs[k]!==false]));
  const state={allowed,id:null,kind:null,phase:'idle',pending:null,boss:false,title:'',completed:0,notice:''};
- let timer=55+random()*45,last=null,autoIndex=0,job=null;
+ // Wait for a few seconds of ordinary, audible sailing, including after
+ // restoring a checkpoint. A full intermission belongs after a performance.
+ const firstDelay=3;
+ let timer=firstDelay,last=null,lastKind=null,job=null;
  function release(completed=false){
   if(job){
    const c=job.c,t=tasks[c.id];
    delete c.recital;
    if(t.kind==='recital')Object.assign(t,{kind:'patrol',working:false,action:'自主巡视',reason:'岗位值守',progress:0});
    if(!c.dead&&!c.ashore&&!c.portAway&&!t.injured&&c.path===job.path)sim.release(c.id);
-   last=c.id;
+   last=c.id;lastKind=state.kind;
    if(completed)state.completed++;
    player.stop();
   }
-  job=null;timer=95+random()*125;
+  job=null;timer=completed?24+random()*24:firstDelay;
   Object.assign(state,{id:null,kind:null,phase:'idle',boss:false,title:''});
  }
  function setAllowed(kind,on){
@@ -39,7 +42,7 @@ function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=M
   state.notice='';
   state.pending=k;
  }
- function recruit(k){
+ function recruit(k,automatic=false){
   const desk=stations[k];
   // Only interrupt an ordinary walk or light housework. Never a watch,
   // medical duty, a climbing animation, the pilot or the captain.
@@ -47,6 +50,9 @@ function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=M
    const t=tasks[c.id],j=routine.jobs.get(c.id);
    return t&&c.id!==6&&c.id!==7&&!c.dead&&!c.ashore&&!c.portAway&&!c.shipReserve&&
     !c.captainOrder&&!c.lookoutDuty&&!c.aerialReturn&&!c.climbing&&!c.petInteraction&&
+    // A route rehearsal inherits the dock's stationary hold (ordered only).
+    // Real orders set autonomousOrder explicitly false, even after arrival.
+    !(automatic&&c.ordered&&(c.autonomousOrder===false||!c.autonomousOrder&&(c.moving||c.path.length)))&&
     !t.injured&&!t.transport&&!t.dive&&!c.recital&&
     (!j&&!t.working&&['patrol','idle','manual'].includes(t.kind)||
       j&&!j.social&&!j.relief&&!j.mast&&['deck','clothes','flag','inventory'].includes(j.kind));
@@ -58,7 +64,7 @@ function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=M
    c.recital=k;
    const goal=sim.order(c.id,desk.deck,desk.x,desk.z,{autonomous:true,recital:true,berth:true});
    if(!goal){delete c.recital;continue;}
-   job={c,desk,path:c.path,normalDone:false};
+   job={c,desk,path:c.path,normalDone:false,automatic};
    Object.assign(state,{kind:k,id:c.id,phase:'walking',pending:null,notice:''});
    return true;
   }
@@ -67,13 +73,14 @@ function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=M
  function tick(dt,env){
   if(env.reset){state.pending=null;release();return;}
   if(!job){
-   if(!env.available||!env.unlocked)return;
-   if(!state.pending&&env.calm){
+   if(!env.available||!env.unlocked||env.paused)return;
+   if(!state.pending&&env.calm&&!env.boss){
+    const list=kinds.filter(k=>allowed[k]);
+    if(!list.length)return;
     timer-=dt;
     if(timer<=0){
-     const list=kinds.filter(k=>allowed[k]);
-     if(list.length)recruit(list[autoIndex++%list.length]);
-     timer=10;
+     const choices=list.length>1?list.filter(k=>k!==lastKind):list;
+     if(!recruit(choices[Math.floor(random()*choices.length)],true))timer=1.5;
     }
    }
    if(!job&&(!state.pending||!recruit(state.pending)))return;
@@ -82,7 +89,7 @@ function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=M
   if(c.dead||c.ashore||c.portAway||t.injured||c.path!==job.path){release();return;}
   if(state.phase==='walking'&&!c.moving&&c.deck===desk.deck&&Math.hypot(c.x-desk.x,c.z-desk.z)<1){
    state.phase='playing';
-   player.start(state.kind);
+   player.start(state.kind,{automatic:job.automatic});
   }
   if(state.phase==='playing'){
    if(player.failed()){release();state.notice='乐曲加载失败，请重新点选';return;}
@@ -102,23 +109,34 @@ function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=M
 function mixer(bank){
  let normal,boss,failed=false,last=0,level=0,title='',active=0;
  const custom={},starting=new WeakSet();
- const scores=new Map([['piano',tunes.piano],['la-campanella','钟']]);
- if(bank.lawrence)scores.set('lawrence','圣诞快乐，劳伦斯先生');
- if(bank['the-crave'])scores.set('the-crave','The Crave');
- let piano='piano',playingUrl=null;
+ const scores={
+  piano:new Map([['piano',tunes.piano],['la-campanella','钟'],['lawrence','圣诞快乐，劳伦斯先生'],['the-crave','The Crave']]),
+  violin:new Map([['violin-cove','月湾小舞曲'],['violin',tunes.violin]]),
+  guitar:new Map([['guitar-tide','潮落以后'],['guitar',tunes.guitar]])
+ };
+ // Keep each manual choice separate from voluntary rotations and local files.
+ const chosen={},rotation={};
+ for(const k of kinds){
+  for(const key of scores[k].keys())if(!bank[key])scores[k].delete(key);
+  rotation[k]=Array.from(scores[k].keys());
+  chosen[k]=rotation[k][0];
+ }
+ let playingUrl=null;
  function stop(){
   for(const a of [normal,boss])if(a){a.onerror=null;a.pause();a.removeAttribute('src');a.load();}
   if(playingUrl){URL.revokeObjectURL(playingUrl);playingUrl=null;}
   normal=boss=null;active++;failed=false;level=0;
  }
- function start(k){
+ function start(k,{automatic=false}={}){
   stop();
-  const piece=k==='piano'?piano:k;
-  const local=k==='piano'&&piece!=='local'?null:custom[k];
+  const queue=rotation[k];
+  const piece=automatic?queue[0]:chosen[k];
+  const local=piece==='local'?custom[k]:null;
+  if(queue.length>1&&queue[0]===piece)queue.push(queue.shift());
   // Keep the playing file alive even if a different score is queued.
   if(local)playingUrl=URL.createObjectURL(local.file);
   normal=new Audio(playingUrl||bank[piece]);boss=new Audio(bank[k+'-boss']);
-  title=local?.name||scores.get(piece)||tunes[k];boss.loop=true;
+  title=local?.name||scores[k].get(piece)||tunes[k];boss.loop=true;
   normal.volume=boss.volume=0;last=performance.now();
   for(const a of [normal,boss]){
    a.preload='auto';a.onerror=()=>{failed=true;};a.load();
@@ -140,20 +158,20 @@ function mixer(bank){
    if(gain<.00001&&a!==target)a.pause();
   }
  }
- function selectPiano(key){
-  if(scores.has(key))piano=key;
+ function select(k,key){
+  if(scores[k]?.has(key))chosen[k]=key;
  }
  function attach(k,file){
   if(!kinds.includes(k)||!file)return;
   let name=file.name.replace(/\.[^.]+$/,'');
   if(k==='piano'){
    if(/(?:^|\s*[-–—]\s*)the[ _-]+crave$/i.test(name.trim()))name='The Crave';
-   scores.set('local',name);
-   piano='local';
   }
+  scores[k].set('local',name);
+  chosen[k]='local';
   custom[k]={file,name};
  }
- return {start,mix,stop,attach,selectPiano,scores,get piano(){return piano},mixHidden(){normal?.pause();boss?.pause()},title:()=>title,failed:()=>failed,done:()=>!!normal?.ended,
+ return {start,mix,stop,attach,select,scores,chosen,mixHidden(){normal?.pause();boss?.pause()},title:()=>title,failed:()=>failed,done:()=>!!normal?.ended,
   progress:()=>normal?.duration?normal.currentTime/normal.duration:0,
   get levels(){return [normal,boss].map(a=>a&&!a.paused?a.volume:0)}};
 }

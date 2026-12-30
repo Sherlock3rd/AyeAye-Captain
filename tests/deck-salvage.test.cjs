@@ -62,11 +62,66 @@ test('distinct real-distance cutoffs on either side of the gun and dive radii',(
   a.wreck.north+=.001;assert.ok(m.reason(a,kind));
  }
  a.wreck.north=735;assert.equal(m.beginDive(m.diveSite(a)),null);assert.ok(m.hoist(a,[0]));
- m.cancel();h.s.speed=.7;assert.equal(m.hoist(a,[0]),false);
- h.s.speed=.699;h.s.anchored=false;assert.ok(m.reason(a));
- h.s.anchored=true;h.orders.state.anchor='weigh';assert.ok(m.reason(a));h.orders.state.anchor=null;
- h.journal.state.target={id:'b'};assert.ok(m.reason(a));assert.ok(m.steer(a,'cabin'));
+ m.cancel();a.wreck.north=600;
+ h.s.speed=.7;assert.equal(m.reason(a),'');assert.ok(m.reason(a,'cabin'));
+ h.s.speed=.699;h.s.anchored=false;assert.equal(m.reason(a),'');assert.ok(m.reason(a,'cabin'));
+ h.s.anchored=true;h.orders.state.anchor='weigh';assert.equal(m.reason(a),'');assert.ok(m.reason(a,'cabin'));h.orders.state.anchor=null;
+ h.journal.state.target={id:'b'};assert.equal(m.reason(a),'');assert.ok(m.reason(a,'cabin'));assert.ok(m.steer(a,'cabin'));
  h.s.north=100;h.journal.state.target=null;h.step(1);assert.equal(m.arrival,null);assert.ok(m.resume());assert.equal(h.journal.state.target.id,'b');
+});
+test('the shot locks at the limit and follows the hull without cancelling the original route',()=>{
+ const h=harness(),m=h.model,r=h.arrive(2,'sunk',{distance:A.gunRange});
+ const course=h.journal.state.target={id:'b',north:-9000,east:1980};
+ h.orders.issue=()=>assert.fail('Do not order the sails or anchor for a surface shot');
+ Object.assign(h.s,{anchored:false,speed:16,sail:1,heading:181});
+ assert.equal(m.beginDive(m.diveSite(r)),null);
+ assert.ok(m.hoist(r,[0]));h.step(.35);h.s.north=-33;
+ h.s.heading=220;h.step(1.7);h.s.north=-240;
+ assert.equal(h.cargo.count('timber'),12);assert.ok(m.ticket);assert.equal(h.journal.state.target,course);
+ h.step(1);assert.equal(h.cargo.count('timber'),16);assert.equal(m.ticket,null);
+ assert.equal(m.hoist(r,[1]),false);assert.deepEqual(A.remaining(r).map(q=>q.slot),[1,2]);
+ assert.equal(h.s.speed,16);assert.equal(h.s.anchored,false);assert.equal(h.journal.state.target,course);
+});
+test('a captain can steer and change sail or raise the anchor during an active tow',()=>{
+ const h=harness(),r=h.arrive(),m=h.model;
+ assert.ok(m.hoist(r,[0,1]));h.step(.9);h.orders.state.anchor='weigh';h.step(1.1);
+ Object.assign(h.s,{speed:7,sail:.5,anchored:false,heading:66});h.orders.state.anchor=null;
+ h.journal.state.target={id:'b'};h.step(2);
+ assert.equal(h.cargo.count('timber'),16);assert.equal(h.cargo.count('ammo'),64);
+ assert.equal(m.beginDive(m.diveSite(r)),null);assert.equal(h.journal.state.target.id,'b');
+});
+test('off-range order keeps selected slots and restores the original course without another passage commit',t=>{
+ const saved=globalThis.DeckSalvage;globalThis.DeckSalvage=A;
+ t.after(()=>{if(saved===undefined)delete globalThis.DeckSalvage;else globalThis.DeckSalvage=saved;});
+ for(const action of ['reach','cancel','redirect','repack']){
+  const h=harness(),m=h.model,r=h.arrive(2,'sunk',{distance:A.gunRange+300});
+  Object.assign(h.s,{anchored:false,speed:13,sail:1,heading:0,distance:0});
+  h.voyage.state.region={id:'local'};h.orders.planned=()=>({sail:1,anchor:false});
+  h.orders.issue=()=>assert.fail('No helm order should change the anchor or canvas');
+  const journal=require('../src/deck-journal.js').create({
+   life:h.life,motion:{state:h.s},helm:{state:{}},channel:{reefs:()=>[],state:{contacts:0}},
+   voyage:h.voyage,duel:h.duel,orders:h.orders,flood:h.flood});
+  const course=journal.state.target={id:'b',name:'原航点',north:8000,east:5000};
+  journal.passage={active:()=>true,commit(){assert.fail('An existing voyage must not be re-committed')}};
+  Object.assign(h.journal,journal);
+  const selection=[1];
+  assert.equal(m.hoist(r,selection),false);assert.equal(m.steer(r,'surface',[2]),false);
+  assert.ok(m.steer(r,'surface',selection));selection.push(0);
+  assert.equal(journal.state.target.wreck,'surface');journal.update();h.step(.05);
+  assert.equal(m.ticket,null);assert.ok(m.arrival);
+  if(action==='cancel')m.cancel();
+  if(action==='redirect')journal.state.target={id:'manual',north:9900,east:2200};
+  if(action==='repack')h.cargo.compact();
+  h.s.north=300;journal.update();h.step(.1);
+  assert.equal(m.arrival,null);
+  if(action==='redirect')assert.equal(journal.state.target.id,'manual');
+  else assert.equal(journal.state.target,course);
+  if(action==='reach')assert.deepEqual(m.ticket.items.map(q=>q.slot),[1]);
+  else assert.equal(m.ticket,null);
+  h.step(4);
+  assert.equal(h.cargo.count('ammo'),action==='reach'?64:58);assert.equal(h.cargo.count('timber'),12);
+  assert.equal(h.s.anchored,false);
+ }
 });
 test('whole crates merge, receive exactly once, join the same battle receipt and never change gold',()=>{
  const h=harness(),r=h.arrive(),m=h.model,c=h.cargo;
@@ -80,8 +135,8 @@ test('whole crates merge, receive exactly once, join the same battle receipt and
  assert.ok(Cargo.valid(c.hold,h.life.state.stock));
 });
 test('interruption and revision changes never part-credit a batch',()=>{
- for(const cut of [h=>h.model.cancel(),h=>h.flood.sinking=true,h=>h.s.vortex=true,h=>h.s.anchored=false,h=>h.s.speed=.7,
-    h=>h.s.north=5000,h=>h.orders.state.anchor='weigh',h=>h.ports.state.phase='approaching',h=>h.journal.state.target={id:'a'},
+ for(const cut of [h=>h.model.cancel(),h=>h.flood.sinking=true,h=>h.s.vortex=true,
+    h=>h.ports.state.phase='approaching',h=>h.duel.history[0].wreck.north=NaN,
     h=>h.duel.all.push({state:{active:true}}),h=>h.cargo.compact()]){
   const h=harness(),r=h.arrive(),m=h.model;assert.ok(m.hoist(r,[0,1]));h.step(1);cut(h);h.step(30);
   assert.equal(m.ticket,null);assert.equal(h.cargo.count('timber'),12);assert.equal(h.cargo.count('ammo'),58);

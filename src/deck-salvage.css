@@ -99,6 +99,9 @@
 #salvage-panel.sal-firing{position:fixed;inset:auto 0 max(16px,env(safe-area-inset-bottom));margin:0 auto;width:min(420px,94vw);max-width:none;border-radius:12px}
 #salvage-panel.sal-firing::backdrop{background:transparent}
 #salvage-panel.sal-firing .sal-head,#salvage-panel.sal-firing #salvage-body{display:none}
-#salvage-panel.sal-firing #salvage-foot{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8px 13px;gap:12px}
+#salvage-panel.sal-firing #salvage-foot{display:grid;grid-template-columns:1fr auto auto;align-items:center;padding:8px 10px;gap:8px}
+#salvage-panel.sal-firing #salvage-foot button{padding-inline:10px;min-width:48px}
+@media(max-width:360px){#salvage-panel.sal-firing #salvage-foot{gap:5px;font-size:13px}
+#salvage-panel.sal-firing #salvage-foot button{padding-inline:6px;font-size:13px}}
 #salvage-panel.sal-firing .sal-progress{min-width:0}
 #salvage-panel.sal-firing .sal-progress progress{max-width:100%;min-width:0}

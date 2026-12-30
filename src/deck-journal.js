@@ -139,15 +139,29 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
  function visitWreck(r,kind){
   const reason=wreckRestriction(r,kind);
   if(reason){notify(reason);return false;}
-  tack=0;tackUntil=0;autoStop=canvasOrder=null;correcting=false;
-  const point=root.DeckSalvage.position(r);
-  if(distance(motion.state,point)<=root.DeckSalvage.limit(kind)){stopAtWreck();return true;}
+  const point=root.DeckSalvage.position(r),surface=kind==='surface';
+  if(distance(motion.state,point)<=root.DeckSalvage.limit(kind)){
+   if(!surface)stopAtWreck();
+   return true;
+  }
   if(orders.planned().anchor&&!orders.issue('weigh'))return false;
-  if(orders.planned().sail!==.5&&!orders.issue('sail50'))return false;
+  const sail=orders.planned().sail;
+  if((surface?!sail:sail!==.5)&&!orders.issue('sail50'))return false;
+  tack=0;tackUntil=0;autoStop=null;correcting=false;
+  if(!surface)canvasOrder=null;
+  const returnTo=surface&&!state.target?.wreck?state.target:null;
   state.target={id:'salvage-'+r.worldId,name:r.salvage.name+(r.flotsam?'漂货':'残骸'),wreck:kind||'cabin',
-   north:point.north,east:point.east};
-  state.status='半帆驶向残骸';
+   north:point.north,east:point.east,returnTo};
+  state.status=surface?'驶入锚枪射程':'半帆驶向残骸';
   return true;
+ }
+ // Returning from a brief detour must not re-commit the passage, issue
+ // sail or anchor orders, or replace a newer destination from the helm.
+ function endGunRun(){
+  if(state.target?.wreck!=='surface')return;
+  state.target=state.target.returnTo||null;
+  tack=0;tackUntil=0;
+  state.status=state.target?'继续前往'+state.target.name:'保持当前航向';
  }
  function cancel(){if(harborMode)root.DeckDemo?.ports.cancelApproach();if(!state.target)return false;state.target=null;state.status='导航已取消，保持当前航向';return true}
  function update(){
@@ -166,7 +180,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   const d=distance(motion.state,state.target);
   if(state.target.wreck){
-   if(d<=root.DeckSalvage.limit(state.target.wreck))stopAtWreck();
+   if(state.target.wreck==='surface')state.status='驶入锚枪射程';
+   else if(d<=root.DeckSalvage.limit(state.target.wreck))stopAtWreck();
    else state.status='半帆驶向残骸';
    return;
   }
@@ -237,7 +252,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   tack=0;return direct;
  }
- const api={state,points:routePoints,record,pages,restore,select,visitWreck,wreckRestriction,cancel,update,course,deliver,distance:()=>state.target?(api.passage?.remaining?.(state.target)??distance(motion.state,state.target)):null};return api;
+ const api={state,points:routePoints,record,pages,restore,select,visitWreck,endGunRun,wreckRestriction,cancel,update,course,deliver,distance:()=>state.target?(api.passage?.remaining?.(state.target)??distance(motion.state,state.target)):null};return api;
 }
 const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
 })(typeof window==='undefined'?globalThis:window);

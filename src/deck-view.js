@@ -925,7 +925,8 @@ function frame(dt,snap=false){
   for(let i=0;i<ticks;i++)advance(step/ticks,dt/ticks);
   const boss=kraken.active()||giant.active();
   const afloat=s.shipId!=='cutter2'&&!flood.sinking&&!flood.sunk;
-  const quiet=ports.state.phase==='sailing'&&!boss&&!combat.active&&!orders.state.battle&&!fte.active();
+  const quiet=ports.state.phase==='sailing'&&!boss&&!combat.active&&!orders.state.battle&&!fte.active()&&
+   !orders.state.anchor&&!dive.preparing&&!salvage.ticket&&!salvage.arrival;
   music.update(step>0?dt:0,{available:afloat&&!s.docked&&!dive.active()&&!s.fteOcean&&step>0,
    unlocked:DeckAudio.ready,calm:quiet&&DeckAudio.state.enabled,boss,reset:!afloat,
    paused:paused||document.hidden||dive.state.paused||sceneLab.visible,

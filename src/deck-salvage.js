@@ -164,27 +164,46 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   const newWrecks=group.filter(r=>cache.includes(r));
   if(newWrecks.length)emit('found',{records:newWrecks});
  }
+ // Surface range is a firing condition. Check against the gun's position
+ // at launch until the tow finishes. A dive always uses today's anchorage.
  function reason(r,kind='surface'){
   if(!open(r))return '该残骸没有有效货单';
   if(!safe())return '请先安全脱战并回到航行状态';
   if(s.vortex)return '先驶离漩涡';
-  if(dist(s,r)>limit(kind))return kind==='surface'?'超出锚枪射程':'请驶近潜水点';
+  if(kind==='surface'){
+   const launch=ticket?.kind==='surface'&&ticket.r===r?ticket.launch:s;
+   return dist(launch,r)>gunRange?'超出锚枪射程':'';
+  }
+  if(dist(s,r)>range)return '请驶近潜水点';
   if(s.speed>=.7||!s.anchored||orders.state.anchor||!orders.planned().anchor||journal.state.target)return '请先停船下锚';
   return '';
  }
  function cancel(why){
-  if(arrival&&journal.state.target?.id==='salvage-'+arrival.r.worldId)journal.cancel();
+  if(arrival&&journal.state.target?.id==='salvage-'+arrival.r.worldId){
+   if(arrival.kind==='surface')journal.endGunRun();
+   else journal.cancel();
+  }
   const job=ticket||arrival;
   ticket=arrival=null;
   if(job&&why)emit('cancel',{r:job.r,why});
   return !!job;
  }
- function steer(r,kind='surface'){
+ function selected(r,slots,kind){
+  if(!slots?.length||new Set(slots).size!==slots.length)return null;
+  const items=remaining(r,kind).filter(q=>slots.includes(q.slot));
+  return items.length===slots.length&&!quote(cargo,items).miss.length?items:null;
+ }
+ function steer(r,kind='surface',slots){
   if(!safe()||!open(r)||arrival||ticket||!remaining(r,kind).length||s.vortex)return false;
   const course=journal.state.target;
+  if(kind==='surface'){
+   slots=slots??remaining(r,kind).map(q=>q.slot);
+   if(dist(s,r)<=gunRange)return hoist(r,slots);
+   if(!selected(r,slots,kind))return false;
+  }
   if(!journal.visitWreck(r,kind))return false;
-  if(course&&!course.wreck)previous={...course};
-  arrival={r,kind,until:s.time+240};
+  if(kind==='cabin'&&course&&!course.wreck)previous={...course};
+  arrival={r,kind,until:s.time+240,slots:slots?.slice(),revision:cargo.revision};
   return true;
  }
  function resume(){
@@ -200,16 +219,17 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   return !!orders.planned().sail||orders.issue('sail50');
  }
  function reserve(r,slots,kind){
-  if(ticket||arrival||reason(r,kind)||!slots.length||new Set(slots).size!==slots.length)return null;
-  const items=remaining(r,kind).filter(q=>slots.includes(q.slot));
-  if(items.length!==slots.length||quote(cargo,items).miss.length)return null;
-  return ticket={r,items,kind,revision:cargo.revision,time:0,duration:kind==='surface'?2+items.length:0};
+  if(ticket||arrival||reason(r,kind))return null;
+  const items=selected(r,slots,kind);
+  if(!items)return null;
+  const launch=kind==='surface'?{north:s.north,east:s.east,heading:s.heading}:null;
+  return ticket={r,items,kind,launch,revision:cargo.revision,time:0,duration:launch?2+items.length:0};
  }
  function deposit(job){
   if(!job||ticket!==job)return null;
+  const {r,items,kind,revision}=job,blocked=reason(r,kind);
   ticket=null;
-  const {r,items,kind,revision}=job;
-  if(reason(r,kind)||!items.every(q=>remaining(r,kind).includes(q)))return null;
+  if(blocked||!items.every(q=>remaining(r,kind).includes(q)))return null;
   if(revision!==cargo.revision)return null;
   const q=quote(cargo,items);
   if(q.miss.length||!cargo.receive(q.lines,'战后打捞 · '+r.salvage.name))return null;
@@ -245,13 +265,22 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
    const {r,until,kind}=arrival;
    if(s.time>until){cancel('未抵达残骸，请手动驶近。');return;}
    if(journal.state.target&&journal.state.target.id!=='salvage-'+r.worldId){cancel('航向已更改。');return;}
-   if(!journal.state.target){
+   if(kind==='surface'){
+    if(!journal.state.target){cancel('已取消靠近，未发射锚枪。');return;}
+    if(cargo.revision!==arrival.revision||!open(r)){cancel('货舱或清单已变化，请重新选货。');return;}
+    if(dist(s,r)<=gunRange){
+     const {slots}=arrival;
+     journal.endGunRun();arrival=null;
+     if(hoist(r,slots))emit('fired',{r});
+     else emit('cancel',{r,why:'发射前已失去目标，请重新选货。'});
+    }
+   }else if(!journal.state.target){
     if(dist(s,r)>limit(kind)){cancel('已离开作业范围，请重新驶近。');return;}
     if(!orders.planned().anchor)orders.issue('anchor');
     if(!reason(r,kind)){arrival=null;journal.state.status='已停泊在'+r.salvage.name+'附近';emit('arrived',{r});}
    }
   }else if(ticket.kind==='surface'){
-   if(reason(ticket.r)){cancel('锚位改变，漂货仍留在海面。');return;}
+   if(!open(ticket.r)){cancel('漂货已失效，本批没有入舱。');return;}
    ticket.time+=dt;
    if(ticket.time+1e-8>=ticket.duration){
     const r=ticket.r,receipt=deposit(ticket);

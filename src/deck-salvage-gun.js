@@ -8,8 +8,10 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
  base.name='Salvage · bow gun';base.userData.cutterKeep=true;
  turret.position.y=31;barrel.position.y=5;tip.position.x=40;spool.position.set(-12,0,0);
  tip.name='Salvage · muzzle';
- // Twin feet straddle the centreline bowsprit above the figurehead.
+ // A saddle sits over the spar, clear of the rail even at quarter size.
+ const mount=small=>small?{x:404,y:cutter.deck+15}:{x:530,y:world.levels[0].base.position.y+25};
  batch(base,p=>{
+  p(0,0,-7,26,31,7,iron);p(0,0,-2,27,32,2,brass);
   for(const side of [-1,1]){
    const z=side*12;
    p(0,z,0,24,7,4,wood);p(0,z,4,22,7,2,brass);p(0,z,6,10,6,17,bronze);
@@ -65,8 +67,9 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
  const X=new T.Vector3(1,0,0),target=new T.Vector3(),muzzle=new T.Vector3(),guide=new T.Vector3();
  const a=new T.Vector3(),b=new T.Vector3(),tangent=new T.Vector3(),bearing=new T.Vector3();
  const clamp=t=>Math.min(1,Math.max(0,t)),smooth=t=>(t=clamp(t),t*t*(3-2*t));
+ const gunScale=small=>(small?.67:1)*.25;
  const gunJob=()=>salvage.ticket?.kind==='surface'?salvage.ticket:null;
- function section(p,q,thickness=1.85){
+ function section(p,q,thickness=1.35){
   travel.copy(q).sub(p);
   if(travel.lengthSq()<1e-7)return;
   pose.position.lerpVectors(p,q,.5);pose.scale.set(thickness*.5,travel.length(),thickness*.5);
@@ -76,34 +79,37 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
  function setup(show){
   const small=compact();
   base.visible=show;
-  base.position.set(small?386:511,small?cutter.deck:world.levels[0].base.position.y,0);
-  base.scale.setScalar(small?.67:1);
+  const at=mount(small);
+  base.position.set(at.x,at.y,0);
+  base.scale.setScalar(gunScale(small));
   rig.visible=show;line.count=0;
   for(const lead of fairleads)lead.parent.visible=false;
   if(show&&!gunJob()){
    turret.rotation.y=0;barrel.rotation.z=.37;barrel.position.x=0;spool.rotation.z=0;
    tip.getWorldPosition(hook.position);tip.getWorldQuaternion(hook.quaternion);
-   hook.scale.setScalar(small?.67:1);
+   hook.scale.setScalar(gunScale(small));
   }
  }
  function shot(job,loads){
   if(!loads.length)return;
   const age=job.time,cast=clamp((age-.5)/.8),tension=smooth((age-1.3)/.35);
   const pull=smooth((age-1.65)/(job.duration-1.65)),rise=smooth((pull-.67)/.33);
-  const small=compact(),size=small?.67:1;
-  const side=DeckTactics.local(s,DeckSalvage.position(job.r)).z<0?-1:1;
+  const small=compact(),size=gunScale(small);
+  const location=DeckSalvage.position(job.r);
+  const side=DeckTactics.local(job.launch,location).z<0?-1:1;
   // Abeam or astern, a load follows the outside of the rail until the bow.
-  loads.sort((a,b)=>a.obj.position.x-b.obj.position.x);
+  // Keep each strop on the same side as the hull changes heading.
+  if(Math.sin((location.heading-job.launch.heading)*Math.PI/180)>0)loads.reverse();
   target.set(0,0,0);
   for(let i=0;i<loads.length;i++){
    const obj=loads[i].obj,span=loads.length===1?0:(i?1:-1)*17;
-   const end=guide.set(small?447:590,small?cutter.deck+3:1,side*(64+span)).applyMatrix4(world.root.matrixWorld);
+   const end=guide.set(small?429:552,small?cutter.deck+3:1,side*(64+span)).applyMatrix4(world.root.matrixWorld);
    const px=obj.position.x+(end.x-obj.position.x)*pull;
    const guard=((small?77:103)+span)*world.root.scale.z;
    const aft=310-(small?150:310)*world.root.scale.x;
    const flank=smooth((end.x-px)/85)*smooth((px-aft)/77);
    const rawZ=obj.position.z+(end.z-obj.position.z)*pull;
-   const pz=side*Math.max(side*rawZ,guard*flank);
+   const pz=rawZ+side*Math.max(0,guard-side*rawZ)*flank;
    const wave=DeckWaves.surface(s,px,pz)+5;
    obj.position.set(px,wave+(end.y-wave)*rise,pz);
    obj.rotation.x*=1-rise;obj.rotation.z*=1-rise;
@@ -156,7 +162,7 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
   }
   run(muzzle,bow.bend,4);run(bow.bend,aft.bend,10);run(aft.bend,hook.position,8);
   if(cast===1)for(const q of loads){
-   a.copy(hook.position).addScaledVector(tangent,9*size);section(a,q.at,1.5);
+   a.copy(hook.position).addScaledVector(tangent,9*size);section(a,q.at,1.15);
   }
   line.instanceMatrix.needsUpdate=true;
  }
@@ -167,16 +173,19 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
  function angle(){
   const job=gunJob();
   if(!job)return null;
-  const p=DeckTactics.local(s,DeckSalvage.position(job.r));
-  const side=p.z<0?-1:1,reach=p.x-(compact()?76:201)*world.root.scale.x;
-  let yaw=Math.atan2(-p.z,reach);
-  if(side>0&&Math.cos(yaw)<0||side<0&&Math.cos(yaw)>0)yaw+=side>0?Math.PI:-Math.PI;
-  return yaw;
+  // Keep the same camera side as the bow passes the prize.
+  const p=DeckTactics.local(job.launch,DeckSalvage.position(job.r));
+  const reach=p.x-(mount(compact()).x-310)*world.root.scale.x;
+  // See the muzzle from ahead of the foremast. Keep some of the
+  // near rail in view instead of looking straight down the bowsprit.
+  const side=reach*p.z>0?-1:1;
+  const turn=Math.min(1.04,Math.atan2(Math.abs(p.z),Math.abs(reach)));
+  return side>0?turn:Math.PI-turn;
  }
  function framing(w,h,sin,cos,v,u){
   const job=gunJob();if(!job)return null;
   const p=DeckTactics.local(s,DeckSalvage.position(job.r)),small=compact();
-  const x=310+(small?76:201)*world.root.scale.x,y=small?-30:16;
+  const at=mount(small),x=310+(at.x-310)*world.root.scale.x,y=at.y+9*world.root.scale.y;
   const back=1-smooth((job.time-1.65)/(job.duration-1.65))*.86;
   const dx=(310+p.x-x)*back,dz=p.z*back;
   const across=dx*cos-dz*sin,up=-(dx*sin+dz*cos)*v+(-65-y)*u;

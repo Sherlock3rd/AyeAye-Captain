@@ -18,7 +18,7 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
   '<div class="music-status" role="status"></div><button id="music-find">跟随演奏者</button>'+
   '<div class="music-hint">点选乐器邀请船员　勾选允许自发演奏</div>'+
   kinds.map(k=>'<div class="music-row" data-key="'+k+'"><button data-play="'+k+'"><svg viewBox="0 0 28 28" aria-hidden="true">'+icons[k]+'</svg><b>'+names[k]+'</b><small>'+(k==='piano'?'船长室':'船长室门口')+'</small></button><label><input type="checkbox" data-auto="'+k+'" aria-label="允许自发演奏'+names[k]+'"></label></div>').join('')+
-  '<label class="music-sheet">钢琴曲<select id="music-sheet" aria-label="钢琴曲"></select></label>'+
+  kinds.map(k=>'<label class="music-sheet">'+names[k]+'曲<select id="music-'+(k==='piano'?'sheet':k)+'" data-score="'+k+'" aria-label="'+names[k]+'曲"></select></label>').join('')+
   '<div class="music-bar"><button id="music-stop">取消演奏</button><button id="music-mute"></button></div>'+
   '<details><summary>自选本地曲目<span> · 《The Crave》需导入音频</span></summary><div class="music-files"><select aria-label="演奏乐器">'+kinds.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select><button id="music-import">选曲并演奏</button></div><input type="file" accept="audio/*,.mp3,.wav,.m4a" hidden><small role="status">请选择可播放的音频，仅本次游戏使用，不上传文件。</small></details>';
  document.body.append(panel);
@@ -27,7 +27,7 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
  function show(open){
   panel.hidden=!open;
   button.setAttribute('aria-expanded',String(open));
-  if(open){const rect=button.getBoundingClientRect();panel.style.setProperty('--music-top',Math.max(8,Math.min(rect.bottom+6,innerHeight-415))+'px');paint();}
+  if(open){const rect=button.getBoundingClientRect();panel.style.setProperty('--music-top',Math.max(8,Math.min(rect.bottom+6,innerHeight-507))+'px');paint();}
  }
  let available=false;
  function paint(){
@@ -49,15 +49,16 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
  el('#music-close').onclick=()=>show(false);
  find.onclick=()=>{if(s.id!==null)locate(s.id);show(false);};
  el('#music-mute').onclick=()=>{mute();paint();};
- const sheet=el('#music-sheet'),file=el('input[type=file]'),hint=el('details small'),defaultHint=hint.textContent;
+ const file=el('input[type=file]'),hint=el('details small'),defaultHint=hint.textContent;
  function renderScores(){
-  el('summary span').hidden=player.scores.has('the-crave')||player.scores.get('local')==='The Crave';
-  sheet.replaceChildren();
-  for(const [key,name] of player.scores){
-   const label=key==='la-campanella'?'李斯特《钟》 · 4分11秒':key==='lawrence'?name+' · 4分47秒':key==='local'?name+' · 本地':name;
-   sheet.add(new Option(label,key));
+  el('summary span').hidden=player.scores.piano.has('the-crave')||player.scores.piano.get('local')==='The Crave';
+  const labels={'la-campanella':'李斯特《钟》 · 4分11秒',lawrence:'圣诞快乐，劳伦斯先生 · 4分47秒','the-crave':'The Crave · 1分47秒','violin-cove':'月湾小舞曲 · 1分00秒','guitar-tide':'潮落以后 · 1分14秒'};
+  for(const k of kinds){
+   const sheet=el('[data-score="'+k+'"]');
+   sheet.replaceChildren();
+   for(const [key,name] of player.scores[k])sheet.add(new Option(key==='local'?name+' · 本地':labels[key]||name,key));
+   sheet.value=player.chosen[k];
   }
-  sheet.value=player.piano;
  }
  renderScores();
  let probe=null;
@@ -72,8 +73,8 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
  for(const k of kinds){
   el('[data-auto="'+k+'"]').onchange=e=>{clearProbe();recital.setAllowed(k,e.target.checked);paint();};
   el('[data-play="'+k+'"]').onclick=()=>{clearProbe();recital.request(k);paint();};
+  el('[data-score="'+k+'"]').onchange=e=>{clearProbe();player.select(k,e.target.value);recital.request(k);paint();};
  }
- sheet.onchange=()=>{clearProbe();player.selectPiano(sheet.value);recital.request('piano');paint();};
  el('#music-import').onclick=()=>file.click();
  file.onchange=()=>{
   const track=file.files[0];if(!track)return;
@@ -85,7 +86,7 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
   probe=new Audio();
   probe.oncanplay=()=>{
    clearProbe();player.attach(k,track);
-   if(k==='piano')renderScores();
+   renderScores();
    recital.request(k);paint();
   };
   probe.onerror=()=>{clearProbe();hint.textContent='无法读取音频，请检查文件或换用 MP3、WAV 或 M4A。';};
@@ -97,7 +98,7 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
  show(false);
  return {...recital,player,update(dt,env){
   available=env.available;
-  recital.tick(dt,env);
+  recital.tick(dt,panel.hidden?env:{...env,calm:false});
   if(!panel.hidden&&!button.getClientRects().length)show(false);
   paint();
  }};

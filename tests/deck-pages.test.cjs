@@ -32,9 +32,12 @@ test('Pages shares 43 illustrations and isolates the meeting atlases and nine ne
  const original=fs.readFileSync(path.join(__dirname,'..','decks.html'),'utf8').replace(/\r\n/g,'\n');
  assert.equal(files[style].toString('utf8'),original.match(/<style>([\s\S]*?)<\/style>/)[1]);
  assert.ok(files[style].includes('#scene-lab')&&files[style].includes('#dive-hud'));
- assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,14);
- const piano=fs.readFileSync(path.join(__dirname,'../assets/audio/lawrence.mp3'));
- assert.ok(suffix('.mp3').some(f=>files[f].equals(piano)&&game.includes(f)),'the additional piano recording survives Pages extraction');
+ assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,17);
+ const music=JSON.parse(game.match(/window\.DeckAudioData=(.*);/)[1]);
+ for(const key of ['lawrence','the-crave','violin-cove','guitar-tide']){
+  const track=fs.readFileSync(path.join(__dirname,'../assets/audio/'+key+'.mp3'));
+  assert.ok(files[music[key]]?.equals(track),key+' retains its own audio bytes in the Pages build');
+ }
  assert.ok(game.includes('window.DeckCrewCheer="media/'));
  const warning=fs.readFileSync(path.join(__dirname,'../assets/audio/giant-lookout.mp3'));
  assert.ok(suffix('.mp3').some(f=>files[f].equals(warning)&&game.includes(f)),'giant crew voice survives Pages extraction');

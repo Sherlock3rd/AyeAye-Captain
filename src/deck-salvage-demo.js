@@ -3,7 +3,9 @@
 window.DeckSalvageDemo=function(d,voyage,fleet,leg,drill){
  'use strict';
  if(!DeckSceneLab.preview||DeckSceneLab.scenario!=='salvage')return;
- const s=d.sailing,tight=drill==='tight',bones=drill==='bones',after=drill==='after'||tight||bones;
+ const s=d.sailing,tight=drill==='tight',bones=drill==='bones',sailing=drill==='sailing';
+ const after=drill==='after'||tight||bones||sailing;
+ const cruise=()=>Object.assign(s,{sail:.5,targetSail:.5,speed:5,anchored:false});
  d.fte.state.encounterDone=true;
  leg.giantSeen=true;
  d.voyage.skeletonWait=10000;
@@ -27,7 +29,7 @@ window.DeckSalvageDemo=function(d,voyage,fleet,leg,drill){
    if(!d.giant.ram())return;
    d.advance(DeckGiant.timing.charge+DeckGiant.timing.impact+DeckGiant.timing.sink+.1);
   }
-  if(d.salvage.list().length)Object.assign(s,{sail:0,targetSail:0,speed:0,anchored:true});
+  if(d.salvage.list().length)cruise();
   d.advance(.25);return;
  }
  if(tight){
@@ -45,7 +47,7 @@ window.DeckSalvageDemo=function(d,voyage,fleet,leg,drill){
   voyage.reserve(leg,z);voyage.watch(.01,leg,z);
   d.advance(12);
  }else{
-  const near=[89,-213],far=[610,198];
+  const near=sailing?[365,-298]:[89,-213],far=sailing?[562,430]:[610,198];
   const spawns=tight?[['断刃号',near]]:drill==='duel'?[['赤隼号',[85,-507]]]:[['赤隼号',near],['断刃号',far]];
   for(const [name,[x,z]] of spawns){
    const ship=voyage.ambush(leg,DeckTactics.offset(s,x,z),s);
@@ -70,4 +72,5 @@ window.DeckSalvageDemo=function(d,voyage,fleet,leg,drill){
   f.hull.hit(1,1,3,2);
  }
  d.advance(drill==='duel'?.12:after?19:9.6);
+ if(sailing)cruise();
 };

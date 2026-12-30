@@ -16,11 +16,17 @@ const entry=process.env.DEMO_URL||require('url').pathToFileURL(path.resolve('dec
    await click('#audio-toggle');
    await p.waitForFunction(()=>DeckAudio.ready);
    assert.deepEqual((await data()).level,[0,0]);
+   const pick=kind==='piano'?'piano':kind==='violin'?'violin-cove':'guitar-tide';
+   const sheet=p.locator('[data-score='+kind+']');
+   assert.equal(await sheet.inputValue(),pick);
+   assert.equal(await sheet.locator('option').count(),kind==='piano'?4:2);
+   assert.ok(await p.locator('#music-panel').evaluate(el=>el.scrollWidth<=el.clientWidth));
    await click('[data-play='+kind+']');
    await p.waitForFunction(()=>DeckDemo.music.state.id!==null);
    await p.evaluate(()=>DeckDemo.advance(13));
    await p.waitForFunction(()=>DeckDemo.music.player.levels[0]>0&&DeckDemo.music.player.progress()>0);
    const first=await data();console.log(width,kind,first);
+   assert.equal(first.title,{violin:'月湾小舞曲',guitar:'潮落以后',piano:'舷窗晨光'}[kind]);
    assert.equal(first.task,'recital');assert.ok(![6,7].includes(first.id));
    assert.deepEqual(first.station,await p.evaluate(k=>{const t=DeckInstruments.stations[k];return [t.x,t.z]},kind));
    assert.ok(await p.evaluate(()=>{const r=document.querySelector('#music-panel').getBoundingClientRect();return r.x>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}));

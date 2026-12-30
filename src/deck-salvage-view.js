@@ -52,6 +52,7 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   choose(S.ticket?.r||S.arrival?.r||r||nearest(live)[0]||records[0],S.ticket?.kind||S.arrival?.kind);
   if(asList&&!occupied())view='list';
   if(S.ticket)choices=S.ticket.items.map(q=>q.slot);
+  else if(S.arrival?.slots)choices=S.arrival.slots.slice();
   until=0;clear();render();
   if(!panel.open)panel.showModal();
   return true;
@@ -66,6 +67,10 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
    sync();
    if(panel.open){sel=o.r;view='receipt';receipt=o;body.scrollTop=0;}
    else flash('打捞入仓 · '+o.items.map(itemInfo).join('、'));
+  }
+  if(type==='fired'){
+   overview();
+   if(!panel.open)flash('已进入射程，锚枪正在回收漂货。');
   }
   if(type==='arrived'){
    msg='船锚已落定，可以开始作业。';
@@ -119,7 +124,8 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   body.innerHTML=content;
   if(S.arrival||S.ticket){
    const work=S.ticket;
-   foot.innerHTML=`<div class="sal-progress"><span id="salvage-job"></span><progress max="1" id="salvage-progress" ${work?'value="0"':''}></progress></div>`+button('stop',work?'中止打捞':'取消靠近','sal-back');
+   foot.innerHTML=`<div class="sal-progress"><span id="salvage-job"></span><progress max="1" id="salvage-progress" ${work?'value="0"':''}></progress></div>`+
+    button('stop',work?'中止打捞':'取消靠近','sal-back')+(work?button('close','收起','sal-back'):'');
    return;
   }
   if(empty){
@@ -129,9 +135,10 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   }
   const ready=cabin&&dive.wreckReady(),off=!!(cant||!items.length||miss||!S.safe()||paused()||!reason&&ready);
   let hint=msg||(!S.safe()?reason:paused()?'请先恢复游戏':cant||(!items.length?'至少选一件漂货':miss?'有 '+miss+' 件装不下，需腾出连续仓格。':reason?
-   (near(sel)?'下锚并停稳后才能作业。':(cabin?'潜水需要靠近到 0.036 海里内。':'锚枪射程 0.045 海里。靠近后自动收帆下锚。')):
-   ready||(cabin?'已下锚 · 可整备下潜':'锚枪射程 0.045 海里 · 主仓占 '+plan.used+' 格')));
-  const primary=reason?(near(sel)?'收帆下锚':'驶近并下锚'):cabin?'下潜整备':'发射锚枪 · '+items.length+' 件  ·  '+(2+items.length)+' 秒';
+   (cabin?(near(sel)?'下潜前请下锚停稳。':'潜水需要靠近到 0.036 海里内。'):'驶入 0.045 海里内自动发射，航行中收线。'):
+   ready||(cabin?'已下锚 · 可整备下潜':'射程内 · 可边航行边回收 · 主仓占 '+plan.used+' 格')));
+  const primary=cabin?(reason?(near(sel)?'收帆下锚':'驶近并下锚'):'下潜整备'):
+   (reason?'驶近并发射':'发射锚枪')+' · '+items.length+' 件  ·  '+(2+items.length)+' 秒';
   foot.innerHTML=notice(hint,!!(miss||cant||ready))+(miss&&plan.fit.length?button('fit','只选能装的 '+plan.fit.length+' 件','sal-back'):'')+
     button(reason?'steer':cabin?'dive':'hoist',primary,'sal-main',off);
  }
@@ -161,7 +168,9 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
    body.innerHTML=ship()+'<h3>打捞入仓</h3>'+receipt.items.map((q,i)=>
     `<div class="sal-reward">${image(q.id)} ${itemInfo(q)} <small>${A.boxName(receipt.places[i].key)} · 现有 ${C.count(q.id)} ${G.get(q.id).unit}</small></div>`).join('')+
     notice('剩余　'+textList(sel));
-   foot.innerHTML=button('more','继续搜寻','sal-main')+button('resume',S.previous?'继续前往'+esc(S.previous.name):'起锚 · 半帆航行','sal-back');
+   const back=receipt.kind==='surface'&&!s.anchored?button('close','返回航行','sal-back'):
+    button('resume',S.previous?'继续前往'+esc(S.previous.name):'起锚 · 半帆航行','sal-back');
+   foot.innerHTML=button('more','继续搜寻','sal-main')+back;
   }else goods();
   if(last)panel.querySelector('[data-act="'+last+'"]')?.focus({preventScroll:true});
   signature=stamp();progress();
@@ -178,7 +187,8 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   if(work){
    job.textContent=(work.time<.5?'锚枪瞄准':work.time<1.3?'发射抓锚':work.time<1.65?'已挂住漂货':'绞盘回收')+' · '+Math.ceil(work.duration-work.time)+' 秒';
    $('salvage-progress').value=work.time/work.duration;
-  }else if(S.arrival)job.textContent=near(sel)?'正在收帆下锚 · '+s.speed.toFixed(1)+' 节':'正在靠近 · '+label(sel);
+  }else if(S.arrival)job.textContent=tab==='surface'?'靠近后发射 · '+label(sel):
+   near(sel)?'正在收帆下锚 · '+s.speed.toFixed(1)+' 节':'正在靠近 · '+label(sel);
  }
  function act(id){
   if(id==='close'){close();return;}
@@ -205,9 +215,10 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
    if(!S.resume())flash('请通过海图重新指定航向。');
    close();return;
   }else if(id==='steer'){
-   if(!S.steer(sel,tab))msg=journal.wreckRestriction(sel,tab)||'无法靠近，请手动驶近并下锚。';
+   if(!S.steer(sel,tab,tab==='surface'?choices:undefined))msg=journal.wreckRestriction(sel,tab)||
+    (tab==='surface'?'无法发射，请检查距离与仓位。':'无法靠近，请手动驶近并下锚。');
   }else if(id==='hoist'){
-   if(!S.hoist(sel,choices))msg='暂时无法发射，请核对锚位和仓位。';
+   if(!S.hoist(sel,choices))msg='暂时无法发射，请检查射程和仓位。';
    else overview();
   }else if(id==='dive'){
    const site=S.diveSite(sel);
@@ -295,7 +306,7 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   hud.hidden=!job&&!fresh.length&&distance(hudFocus)>1600;
   if(hud.hidden)return;
   const title=job?(S.arrival?'正在靠近':'打捞中')+' · 查看':fresh.length?(fresh[0].flotsam?'发现海怪漂货 · 查看':'发现 '+fresh.length+' 处残骸 · 查看'):
-   '战后打捞 · '+live.length+' 处';
+   A.remaining(hudFocus,'surface').length&&distance(hudFocus)<=A.gunRange?'战后打捞 · 射程内':'战后打捞 · '+live.length+' 处';
   if(hud.dataset.title!==title){
    hud.dataset.title=title;hud.classList.toggle('fresh',!!fresh.length);
    hud.innerHTML=image('hudWreck')+'<span>'+title+'</span><b>›</b>';

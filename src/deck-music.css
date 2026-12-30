@@ -35,4 +35,4 @@ body:is([data-kraken],[data-giant]) #music-panel{z-index:128}
 }
 
 #music-panel .music-sheet{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:6px}
-#music-sheet{flex:1;min-width:0}
+#music-panel .music-sheet select{flex:1;min-width:0}
