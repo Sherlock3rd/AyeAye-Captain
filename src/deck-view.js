@@ -211,14 +211,12 @@ let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
 const shipFloor=(k)=>-32*k+spread*(2-k);
 const feet=p=>{
   const v=new T.Vector3(p.x,p.y<198?shipFloor(0)+(198-p.y)*.8:shipFloor((p.y-198)/40),p.z);
-  if(motion.state.shipId!=='cutter2')return v;
-  cutter.point(v);
-  if(p.id===7&&p.deck===-1){
-    const offWheel=clamp((118-p.x)/22,0,1);
-    // On the two-man cutter Gibbs waits aft, clear of the path to the rail.
-    if(motion.state.fteOcean){v.x-=10*offWheel;v.z+=4*offWheel;}
-    else v.z+=23*offWheel;
+  if(motion.state.shipId!=='cutter2'){
+    DeckOfficers.wheelStep(v,p);
+    return v;
   }
+  cutter.point(v);
+  DeckOfficers.cutterPoint(v,p,motion.state.fteStage);
   return v;
 };
 const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
@@ -641,8 +639,9 @@ function peopleFrame(){
     }
     m.shadow.floor=m.root.position.y;m.shadow.mesh.visible=!p.climbing;
     const t=clock*(p.ordered?12:8)+i*1.5;
-    const swing=p.moving?sin(t)*(p.climbing?.91:.66):sin(clock*2+i)*.035;
+    const swing=p.moving?sin(t)*(p.climbing?.91:.66):m.officer?0:sin(clock*2+i)*.035;
     m.root.rotation.y=p.moving||p===captain&&p.dx!=null?Math.atan2(p.dx,p.dz):p.dir*.52;
+    if(p===captain&&motion.state.fteStage==='rail'&&p.moving)m.root.rotation.y=DeckOfficers.railYaw(p);
     m.parts.body.position.y=p.moving?abs(sin(t))*.72:sin(clock*2+i)*.16;
     m.parts.legL.rotation.x=m.parts.armR.rotation.x=swing;
     m.parts.legR.rotation.x=m.parts.armL.rotation.x=-swing;
@@ -657,6 +656,7 @@ function peopleFrame(){
         !steering.approaching&&!combat.active&&!living.fishing.stats.active&&job?.kind==='bridge')
         DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
     }else if(!p.moving&&!job?.injured&&!job?.working&&job?.kind==="patrol")DeckPoses.gesture(m,i,clock,talk.active,p,sim.crew);
+    if(i===7&&motion.state.shipId==='cutter2')m.root.rotation.y=DeckOfficers.cutterPilotYaw(p,m.root.rotation.y);
     if(job?.working&&!p.moving&&!job.injured){
       DeckPoses.emergency(m,i,p,job,clock,damage.state);
     }
@@ -970,6 +970,11 @@ function frame(dt,snap=false){
   lightPort(s,ports.state.docked,islandsView.buildings);
   for(const [i,m]of sailors.entries()){
    if(!m.root.visible)continue;
+   if(m.officer){
+    const c=sim.crew[i];
+    const walking=c.moving&&!tasks[i]?.injured&&!dive.active();
+    m.officer.finish({walking,climbing:c.climbing,stairs:walking&&c.climbing&&s.shipId!=='cutter2'?DeckOfficers.flight(c,spread):null});
+   }
    const sh=m.shadow,{x,y,z}=m.root.position,small=s.shipId==='cutter2';
    sh.lift=small?.68:.46;sh.slope.set(0,0);
    const width=small?cutter.beam(x):StackShip.slice(-32*visibleDeck(sim.crew[i])).beam(x);

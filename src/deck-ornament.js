@@ -9,11 +9,12 @@ window.deckOrnament=function deckOrnament(p){
     // Deadeyes on outboard channels. Twin rope holes and pale lanyards
     // leave a readable rhythm even when the ship is viewed at a distance.
     for(const mast of [163,286,429]){
-      const edge=beam(mast);
-      p(mast,side*(edge+3),-.5,39,13,2.5,oak);
-      p(mast,side*(edge+9),-.5,39,2,2,bronze);
+      // Match the main shrouds and stop the channel at the gangway (x=297).
+      const edge=beam(mast),main=mast===286,center=main?282:mast,width=main?30:39;
+      p(center,side*(edge+3),-.5,width,13,2.5,oak);
+      p(center,side*(edge+9),-.5,width,2,2,bronze);
       for(let n=-2;n<=2;n++){
-        const x=mast+n*8,z=side*(edge+6);
+        const x=center+n*(main?6:8),z=side*(edge+6);
         p(x,z,-7,2,2,9,black);
         p(x,side*(edge+3),-8,3,7,2,tar);
         p(x,z,1,5,4,5,black);

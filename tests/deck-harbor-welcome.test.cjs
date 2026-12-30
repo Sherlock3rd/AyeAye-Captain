@@ -1,5 +1,28 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const S=require('../src/deck-shore.js'),G=require('../src/deck-harbor-geometry.js');
+test('Gibbs leads the returning crew up the single boarding ramp without anyone passing through him',()=>{
+ for(const dt of [1/60,.05,.1]){
+  const sim={crew:Array.from({length:16},(_,id)=>({id,ashore:![6,7].includes(id)})),order(){}};
+  const rescue={state:{tasks:sim.crew.map(()=>({}))}},ports={state:{docked:'a',fleetOffset:-520},safe:()=>true};
+  const shore=S.create({sim,rescue,ports});shore.update(0);shore.welcome();
+  for(let t=0;t<5.5;t+=dt)shore.update(dt);
+  assert.ok(shore.welcomeReady());
+  sim.crew.forEach(c=>c.ashore=false);shore.finishWelcome();
+  const order=[];
+  for(let t=0;t<14;t+=dt){
+   shore.update(dt);
+   const line=shore.state.actors.filter(a=>a.id!==6&&sim.crew[a.id].portAway);
+   for(const a of line)for(const b of line)if(a.id<b.id){
+    const gap=Math.hypot(a.x-b.x,a.z-b.z);
+    assert.ok(gap>=12,'boarding clearance '+[a.id,b.id,gap,dt,t]);
+   }
+   for(const a of shore.state.actors)if(!sim.crew[a.id].portAway&&!order.includes(a.id))order.push(a.id);
+  }
+  assert.deepEqual(order,[7,0,1,2,3,4,5,8,9,10,11,12,13,14,15]);
+  assert.equal(sim.crew[6].portAway,true);
+ }
+});
+
 test('tavern owner and fourteen old crew walk to separate quay positions, then return safely',()=>{
  const sim={crew:Array.from({length:16},(_,id)=>({id,ashore:![6,7].includes(id)})),order(){}},rescue={state:{tasks:Array.from({length:16},()=>({}))}},ports={state:{docked:'a',fleetOffset:-520},safe:()=>true,leave(){this.state.docked=null;}};
  const shore=S.create({sim,rescue,ports});shore.update(0);shore.welcome();

@@ -281,16 +281,20 @@ function barrel(p,x,z,y=0){
   for(let a of [2,8])p(x,z,y+a,11.5,11,2,iron);
   p(x,z,y+12,8,8,1,'#f2b266');p(x,z,y+12.8,6,1,.4,oak);
 }
-function fittings(p){
+function fittings(p,gates){
   const {beam}=slice(0);
   for(let s of [-1,1]){
+    // The 26-unit gangway is centred on x=310. The removable section
+    // includes its post, cap and lantern, not the planking beneath it.
+    const gate=(...part)=>gates.get(s).push(part);
     for(let x=80;x<=538;x+=6){
       const b=s*(beam(x)-2);
       const h=8+max(0,round((159-x)/7),round((x-440)/6));
-      p(x,b,0,6,4,h-2,teal);p(x,b,h-2,6,5,2,timber);p(x,b,h,6,5,1.5,'#f2b258');
+      const rail=x>=302&&x<=320?gate:p;
+      rail(x,b,0,6,4,h-2,teal);rail(x,b,h-2,6,5,2,timber);rail(x,b,h,6,5,1.5,'#f2b258');
       if((x-80)%18===0){
-        p(x,b,0,4,6,h+2,'#6b3525');p(x,b,h+2,4,6,2,brass);
-        p(x,b,h+4,4.5,6.3,.65,'#ffdc88');
+        rail(x,b,0,4,6,h+2,'#6b3525');rail(x,b,h+2,4,6,2,brass);
+        rail(x,b,h+4,4.5,6.3,.65,'#ffdc88');
       }
     }
     for(const {x} of DeckGuns.row(0,s)){
@@ -303,7 +307,7 @@ function fittings(p){
       }
       p(x,z-s*5,12,4,3,2,brass);
     }
-    for(let x of [158,300,478,518])lantern(p,x,s*(beam(x)-2),x<470?11:x<500?18:24);
+    for(let x of [158,300,478,518])lantern(x===300?gate:p,x,s*(beam(x)-2),x<470?11:x<500?18:24);
     for(let x of [199,213,372,385,398])barrel(p,x,s*(beam(x)-12));
     // stern gallery above a clear walkway
     for(let x of [90,134]){
@@ -434,6 +438,7 @@ function liner(p,k){
 }
 function create(scene){
   const root=group(scene),levels=[], contents=[[],[],[]];
+  const gates=new Map([[-1,[]],[1,[]]]);
   deckFurnish((k,...args)=>contents[k].push(args));
   for(let k=0;k<3;k++){
     const base=group(root);base.position.y=-32*k;
@@ -452,7 +457,7 @@ function create(scene){
       };
       emit.line=p.line;
       if(k){liner(emit,k);contents[k].forEach(a=>emit(...a))}
-      else {fittings(emit);contents[k].forEach(a=>emit(...a))}
+      else {fittings(emit,gates);contents[k].forEach(a=>emit(...a))}
       deckHatch(p,k);
     });
     const walls=Object.entries(wallParts).filter(([,parts])=>parts.length).map(([side,parts])=>{
@@ -463,9 +468,23 @@ function create(scene){
     const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
     levels.push({base,floor,cargo,hull,stairs,walls});
   }
+  const rails=[];
+  for(const [side,parts] of gates){
+    const mesh=batch(levels[0].cargo,p=>parts.forEach(a=>p(...a)));
+    mesh.name='Gangway rail '+(side<0?'port':'starboard');
+    rails.push({side,mesh});
+  }
   const rig=group(levels[0].base),trimRig=deckRig(rig,group,batch);
   let shadeDeck;
   function trim(state){
+    // The second berth at Dawn points the opposite way. Only the side
+    // facing the quay opens, and weighing anchor replaces the rail.
+    const port=state.docked&&window.DeckWorld?.ports.find(p=>DeckWorld.dist(state,p)<=DeckWorld.harborRadius);
+    const open=port?Math.sign((port.islandEast-port.east)*cos(state.heading*PI/180)):0;
+    for(const {side,mesh} of rails){
+      mesh.visible=side!==open;
+      mesh.material=levels[0].cargo.material; // Share the active section cut.
+    }
     trimRig(state);
     // Install after the camera has cloned each cutaway material.
     (shadeDeck??=deckLight(levels[0].floor,rig))(state);

@@ -8,8 +8,9 @@ const pitch='#221e29',ink='#171829',tar='#352333',iron='#37303a',rust='#754332',
 function swimmer(parent,id){
  const root=group(parent),rig=group(root),parts={},blocks={};
  root.name='Swimmer · '+id;rig.position.y=-10.5;
- if(DeckOfficers.owns(id)){
-  Object.assign(parts,DeckOfficers.rig(rig,id).parts);
+ const actor=DeckOfficers.owns(id)?DeckOfficers.rig(rig,id):null;
+ if(actor){
+  Object.assign(parts,actor.parts);
  }else{
   crewModel(id,(part,x,z,y,w,d,h,c)=>{
    const head=part==='body'&&y>=11.3;
@@ -23,7 +24,7 @@ function swimmer(parent,id){
   }
  }
  // Canvas collecting bag secured by a leather belt, knife in a brass sheath.
- batch(parts.body,p=>{
+ const belt=batch(parts.body,p=>{
   p(-2,-2.6,4.4,3.9,2.25,3.8,'#794022');p(-2,-3.6,5,3.5,.68,2.8,'#c99658');
   p(-2,-3.4,7.1,3.7,1.1,.82,'#643722');p(-2,-3.9,6.6,.9,.5,.9,gold);
   p(2.8,1.65,3.85,1.1,1.5,3.3,'#4b2522');p(2.8,1.65,7,1.3,1.65,.52,brass);
@@ -72,6 +73,29 @@ function swimmer(parent,id){
    if(j%2)p.line([-4,12+4*sin(a),-5+4*cos(a)],[-8,12,-7],.55,'#91e1d5');
   }
  });
+ // Keep the cylinder between the long hair and the moving coat, and
+ // leave room for the buckle, sash and scabbard at the hips.
+ if(actor){
+  tanks.scale.set(.93,.64,.84);
+  tanks.position.set(0,3.72,id===6?-1.18:-1.64);
+  valve.scale.set(.85,.79,.92);
+  valve.position.set(0,.68,id===6?.1:.53);
+  belt.position.set(-.42,.13,-.96);
+ }
+ function settle(rescue){
+  if(!actor)return;
+  if(rescue)for(const part of [parts.armL,parts.armR,parts.legL,parts.legR])part.children[0].position.set(0,0,0);
+  actor.officer.finish({water:true,rescue});
+  // Equipment shares the joints, but is not part of the moving mesh.
+  for(const item of [tool,pick,net,sabre]){
+   item.position.copy(hand.children[0].position);
+   item.position.x-=item===pick||item===net?.63:.31;
+   item.position.y+=id===6?.68:1.01;
+   item.position.z-=.53;
+  }
+  flippers.position.copy(parts.legL.children[0].position);
+  right.position.copy(parts.legR.children[0].position);
+ }
  // The mesh pivots are on the body's centreline. Restore the offset of
  // each joint after rotating it so a limp arm stays at its own shoulder.
  function hinge(part,x,y,angle,roll){
@@ -92,7 +116,7 @@ function swimmer(parent,id){
    // Swim on the casualty's left, one hand forward and legs scissoring.
    root.rotation.set(0,0,(-.76+.075*stroke)*free);
    rig.rotation.set(-.08*free,(.92+.09*stroke)*free+(PI+.22)*turn,0);
-   parts.head.rotation.set(-.26*free,0,.49*free);
+   parts.head.rotation.set(-.26*free,0,(actor?.2:.49)*free);
   }
   for(const n of [-1,1]){
    const hand=n>0?'armR':'armL',foot=n>0?'legR':'legL';
@@ -102,13 +126,16 @@ function swimmer(parent,id){
    if(adrift){
     const wave=sin(age*1.69+.8*n);
     hinge(arm,x,10,(.32+.14*n+.1*wave)*free+(n<0?-.3:.16)*turn,
-     (-1.25-.37*n+.14*wave)*free);
+     (actor?n*(.64+.12*wave):-1.25-.37*n+.14*wave)*free);
     hinge(leg,hip,6,(.23*n+.07*sway)*free+(n<0?.18:-.14)*turn,
      (-.46-.14*n+.055*wave)*free);
    }else{
-    hinge(arm,x,10,(n>0?-2.06+.08*stroke:-1.46+.93*stroke)*free-2.18*turn,
-     n*((.29+.09*stroke)*free+.23*turn));
-    hinge(leg,hip,6,(.24+n*.71*stroke)*free-.24*turn,n*(.19*free+.085*turn));
+    const reach=(n>0?-2.06+.08*stroke:-1.46+.93*stroke)*free-2.18*turn;
+    const spread=(.29+.09*stroke)*free+.23*turn;
+    hinge(arm,x,10,reach,n*(actor?max(spread,.42+max(0,-reach-1.48)*.67):spread));
+    // Keep a strong scissor kick within the coat's .68 rad back sweep.
+    const kick=actor?.09+n*.59*stroke:.24+n*.71*stroke;
+    hinge(leg,hip,6,kick*free-.24*turn,n*((actor?.09:.19)*free+.085*turn));
    }
   }
  }
@@ -120,6 +147,7 @@ function swimmer(parent,id){
    if(sabre)sabre.visible=false;
    tool.visible=pick.visible=net.visible=false;
    rescuePose(p.adrift,rescueAge,turn);
+   settle(true);
    return;
   }
   const phase=t*(p.dash>0?16:p.working?7:5.2)+slot*2.1;
@@ -135,7 +163,7 @@ function swimmer(parent,id){
   if(sabre)sabre.visible=!!cut;
   rig.rotation.y=dir*(.56+.22*moving+.056*reach)*(1-turn)+(dir*PI+(slot ? .22 : -.44))*turn;
   rig.rotation.x=-.09+.065*kick;
-  parts.head.rotation.z=dir*(.42+.22*moving)*(1-turn);
+  parts.head.rotation.z=dir*(actor?.20+.055*moving:.42+.22*moving)*(1-turn);
   parts.head.rotation.x=-.20+.055*reach;
   for(const n of [-1,1]){
    const arm=n>0?parts.armR:parts.armL,leg=n>0?parts.legR:parts.legL;
@@ -147,10 +175,13 @@ function swimmer(parent,id){
    if(cut&&n<0){
     arm.rotation.x=-1.49+.93*sweep;arm.rotation.z=-.27;arm.scale.y=1.21;
    }else if(recoil)arm.rotation.x+=recoil*1.05;
+   if(actor)arm.rotation.x=max(-2.28,arm.rotation.x);
    leg.rotation.x=n*(.19+.45*moving)*kick+(p.working?.55:.15);
-   leg.rotation.z=n*(.16+.05*reach);
+   if(actor)leg.rotation.x=min(.68,leg.rotation.x);
+   leg.rotation.z=n*(actor?.09+.02*reach:.16+.05*reach);
    arm.position.set(0,10,0);leg.position.set(0,6,0);
   }
+  settle(false);
   pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
   tool.visible=!cut&&p.working&&!pick.visible&&!net.visible;
  }

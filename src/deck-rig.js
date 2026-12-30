@@ -75,14 +75,16 @@ window.deckRig = function(parent,group,batch){
       for(let j=14;j<h-12;j+=16)p(x,-10,j,7,7,2.3,tar);
       for(let s of [-1,1]){
         // Ratlines and gold deadeyes on the channels at each side of the hull.
-        const up=h*.6;
-        for(let dx=-18;dx<=18;dx+=9){
-          line([x,-10,up],[x+dx,s*51,5]);
-          p(x+dx,s*51,5,4,4,5,tar);p(x+dx,s*51,8,3,5,2,gold);
+        // Keep the mainmast deadeyes and ratlines out of the gangway.
+        const up=h*.6,span=x===286?12:18,shift=x===286?-4:0;
+        for(let dx=-span;dx<=span;dx+=span/2){
+          const foot=x+shift+dx;
+          line([x,-10,up],[foot,s*51,5]);
+          p(foot,s*51,5,4,4,5,tar);p(foot,s*51,8,3,5,2,gold);
         }
         for(let f=.15;f<1;f+=.063){
           const z=-10+f*(s*51+10),y=up*(1-f)+5*f;
-          line([x-18*f,z,y],[x+18*f,z,y]);
+          line([x+(shift-span)*f,z,y],[x+(shift+span)*f,z,y]);
         }
         line([x,-10,h-6],[x-42,s*41,10]);
       }

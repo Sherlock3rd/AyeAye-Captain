@@ -17,6 +17,7 @@ window.DeckPoses=(()=>{
   for(const arm of [armL,armR])arm.position.set(0,4.7*rise+5.3*cos(a),5.3*sin(a));
  }
  function hand(m,id,side=1){
+  if(m.officer)return m.officer.hand(side);
   const p=side>0?m.parts.armR:m.parts.armL;
   return new THREE.Vector3(side*width(id),-4,0).applyQuaternion(p.quaternion).add(p.position);
  }

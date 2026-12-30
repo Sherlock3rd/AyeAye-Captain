@@ -81,6 +81,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  $('shore-warehouse').onclick=()=>$('warehouse-open').click();
  $('shore-recall').onclick=()=>{clearInput();shore.recall()};centerButton.onclick=()=>{manualCamera=true;reset()};
  function poseActor(m,a){const l=DeckHarborGeometry.layout(ports.state.docked);
+  if(m.officer)DeckPoses.reset(m);
   const drop=DeckWaterline.gangwayDrop(window.DeckDemo?.sailing.shipId),start=l.nodes.gangway.z;
   const height=5-drop*clamp((a.z-start)/(l.shipZ-start),0,1);m.root.visible=true;m.root.position.copy(point(a.x,a.z,height));
   const sh=m.shadow;sh.lift=.92;sh.slope.set(0,0);sh.bounds.set(-38,38,-38,38);
@@ -92,9 +93,15 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   const carrying=window.DeckDemo?.fte?.state.stage==='transfer'&&!!m.luggage;
   if(m.luggage){
    m.luggage.visible=carrying;
-   if(carrying)m.luggage.position.set(0,5.6+.38*Math.abs(Math.sin(a.stride)),6.3);
+   if(carrying)m.luggage.position.set(0,5.35+.09*Math.abs(Math.sin(a.stride)),a.id===6?7.1:7.55);
   }
-  const running=!!a.muster||shore.state.urgent&&a.id<100&&a.kind==='return',swing=a.moving?Math.sin(a.stride)*(running?.85:.42):0;for(const [part,dir]of [['legL',1],['legR',-1],['armL',-1],['armR',1]])m.parts[part].rotation.x=swing*dir;if(carrying){m.parts.armL.rotation.x=-1.1;m.parts.armR.rotation.x=-1.1;}m.parts.body.rotation.x=running&&a.moving?.20:0;if(!a.moving&&a.node.endsWith('Inside')){const key=a.home||a.node.replace(/Inside$/,''),beat=Math.sin(shore.state.clock*2.4+a.id);if(key==='crew'){m.parts.armR.rotation.x=-1.2+beat*.3;m.parts.armL.rotation.x=-.45;}else if(key==='board'||key==='story'){m.parts.armL.rotation.x=-1;m.parts.armR.rotation.x=-1.1+beat*.1;m.parts.body.rotation.x=.08;}else if(key==='yard'){m.parts.armR.rotation.x=-.85+Math.sin(shore.state.clock*4+a.id)*.5;m.parts.armL.rotation.x=-.5;}else{m.parts.armR.rotation.x=-.55+beat*.25;m.parts.body.rotation.x=.08+beat*.05;}}m.parts.body.position.y=a.moving?Math.abs(Math.sin(a.stride))*.32:Math.sin(shore.state.clock*1.7+a.id)*.10;}
+  const running=!!a.muster||shore.state.urgent&&a.id<100&&a.kind==='return',swing=a.moving?Math.sin(a.stride)*(running?.85:.42):0;for(const [part,dir]of [['legL',1],['legR',-1],['armL',-1],['armR',1]])m.parts[part].rotation.x=swing*dir;if(carrying){m.parts.armL.rotation.x=-1.09;m.parts.armR.rotation.x=-1.09;}m.parts.body.rotation.x=running&&a.moving?.20:0;if(!a.moving&&a.node.endsWith('Inside')){const key=a.home||a.node.replace(/Inside$/,''),beat=Math.sin(shore.state.clock*2.4+a.id);if(key==='crew'){m.parts.armR.rotation.x=-1.2+beat*.3;m.parts.armL.rotation.x=-.45;}else if(key==='board'||key==='story'){m.parts.armL.rotation.x=-1;m.parts.armR.rotation.x=-1.1+beat*.1;m.parts.body.rotation.x=.08;}else if(key==='yard'){m.parts.armR.rotation.x=-.85+Math.sin(shore.state.clock*4+a.id)*.5;m.parts.armL.rotation.x=-.5;}else{m.parts.armR.rotation.x=-.55+beat*.25;m.parts.body.rotation.x=.08+beat*.05;}}m.parts.body.position.y=a.moving?Math.abs(Math.sin(a.stride))*.32:Math.sin(shore.state.clock*1.7+a.id)*.10;
+  if(m.officer){
+   const grade=a.z>start&&a.z<=l.shipZ?drop/(l.shipZ-start):0;
+   const slope=grade?{x:grade*Math.sin(a.heading),z:-grade*Math.cos(a.heading)}:null;
+   m.officer.finish({walking:a.moving,slope});
+  }
+ }
  // Keep the player's orbit separate from the tutorial shots. After the
  // handover the town has rotated 180 degrees in ship space, so preserve the
  // bearing relative to the island when the player gets the camera back.

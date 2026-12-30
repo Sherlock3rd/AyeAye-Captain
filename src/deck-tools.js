@@ -117,14 +117,15 @@ function makeHaul(puppet){
 function haul(gear,puppet,clock,station,crew){
   const dx=station.x-crew.x,dz=station.z-crew.z;
   const pull=.5-.5*cos(clock*8.8);
-  const angle=1.62-1.13*pull;
+  const angle=puppet.officer?1.51-.52*pull:1.62-1.13*pull;
   const {body,armL,armR}=puppet.parts;
   puppet.root.rotation.y=atan2(dx,dz);
   armL.rotation.x=armR.rotation.x=-angle;
-  body.position.y=-pull*1.46;
+  body.position.y=-pull*(puppet.officer?.64:1.46);
   // Match the moving grip to the hands, extending the line to the actual
   // capstan even if an occupied station left the worker one space to the side.
-  const height=10-4*cos(angle),reach=4*sin(angle);
+  const hands=puppet.officer&&puppet.officer.hand(-1).lerp(puppet.officer.hand(1),.5);
+  const height=hands?.y??10-4*cos(angle),reach=hands?.z??4*sin(angle);
   const rise=7-height,run=hypot(dx,dz)-reach;
   const {grip,line}=gear;
   grip.visible=line.visible=true;

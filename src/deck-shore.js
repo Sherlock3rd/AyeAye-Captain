@@ -204,7 +204,11 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   // Accelerate immediately but let the current reply finish before the next call.
   state.recallSpeech=[{id:6,text:urgent?'快！全员跑步回船，别落下人！':'回船啦！还有谁没跟老朋友道别？'}];
   for(const a of pending){
-   if(!urgent)reroute(a,'ship');a.kind='return';a.action=urgent?'加急召回 · 跑步登船':'召回 · 沿栈桥返船';a.wait=0;
+   // Turn back on the plank itself instead of walking against returning crew.
+   if(a.node==='ship'&&a.path[0]==='gangway'){a.path=['ship'];a.destination='ship';}
+   else if(a.node==='gangway'&&a.path[0]==='dock'){a.path=['gangway','ship'];a.destination='ship';}
+   else if(!urgent)reroute(a,'ship');
+   a.kind='return';a.action=urgent?'加急召回 · 跑步登船':'召回 · 沿栈桥返船';a.wait=0;
    if(a.id!==6)state.recallSpeech.push({id:a.id,text:ashore[a.id][urgent?1:0]});
   }
   recallLine();
@@ -242,22 +246,39 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   }
   return true;
  }
+ // The approach and the plank meet at a right angle. Measure signed
+ // distance to that corner so only one sailor turns onto it at a time.
+ function returnStep(a,step){
+  const at=nodes.gangway;
+  const distance=b=>(b.path[0]==='ship'?-1:1)*Math.hypot(b.x-at.x,b.z-at.z);
+  const here=distance(a);
+  for(const b of state.actors){
+   if(b===a||!sim.crew[b.id].portAway||b.kind!=='return'||
+      (b.path[0]!=='ship'&&b.path[0]!=='gangway'))continue;
+   const gap=here-distance(b);
+   if(gap>0||gap===0&&b.id<a.id)step=Math.min(step,Math.max(0,gap-20));
+  }
+  return step;
+ }
  function walk(a,dt){
   if(!a.path.length){a.moving=false;return;}
+  if(a.boardAt!=null&&state.clock<a.boardAt){a.moving=false;return;}
   const key=a.path[0],p=nodes[key],inside=key.endsWith('Inside');
   const lane=key==='ship'||key==='gangway'||inside||a.node.endsWith('Inside')||a.id===6?0:a.lane;
   const tx=p.x+lane+(inside&&a.id!==6?(a.id%3-1)*2:0);
   const tz=p.z+(key==='square'?a.lane:inside&&a.id!==6?a.id%3*3:0);
   const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
   const returning=state.recalling&&a.kind==='return'&&root.DeckDemo?.fte?.state.stage==='depart';
-  const speed=(returning?190:a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1);
-  const step=Math.min(d,dt*speed);a.moving=d>.01;let moved=0;
+  const speed=(a.boardAt!=null?64:returning?190:a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1);
+  let step=Math.min(d,dt*speed);
+  if(state.recalling&&a.kind==='return'&&(key==='gangway'||key==='ship'))step=returnStep(a,step);
+  a.moving=d>.01;let moved=0;
   if(d>.01){
    const aim=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(aim-a.heading),Math.cos(aim-a.heading));a.heading+=turn*(1-Math.exp(-dt*8));
    const next=G.move(state.port,a,{x:a.x+dx/d*step,z:a.z+dz/d*step});moved=Math.hypot(next.x-a.x,next.z-a.z);
    a.x=next.x;a.z=next.z;a.stride+=moved*.15;a.moving=moved>.001;
   }
-  if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length)arrive(a,key);}
+  if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length){delete a.boardAt;arrive(a,key);}}
  }
  // The reception is a single walk across the berth, independent of town NPC speeds.
  const receptionSeconds=5;
@@ -274,9 +295,9 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   }
   state.service='dock';
   for(const [i,a]of party().entries()){
-   const row=i%3,col=Math.floor(i/3),lane=quay+17-row*11;
+   const row=i%3,col=Math.floor(i/3),lane=quay+18-row*16;
    const start=assembled?{x:a.x,z:a.z}:plazaSlot(i);delete a.muster;
-   const turn={x:start.x-10,z:lane},end={x:x+40+col*19+row*4,z:lane+Math.sin(i*3.51)*2};
+   const turn={x:start.x-10,z:lane},end={x:x+40+col*18+row*4,z:lane+Math.sin(i*3.51)*.5};
    Object.assign(a,start,{node:'dockPlaza',path:[],welcome:true,moving:true,heading:0,wait:10,
     welcomeStart:start,welcomeBend:turn,welcomeSpot:end,action:'走向船长',stride:i*1.7});
   }
@@ -308,12 +329,18 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
  function finishWelcome(){
   state.welcome=null;
   for(const id of [6,7])sim.crew[id].portAway=true;
-  // Gibbs goes back to his wheel while the captain heads inland.
-  assign(state.actors[7],'ship');
+  // Gibbs leads the files from the near end of the quay. Use a common
+  // pace on the single gangway so faster sailors cannot overtake him.
+  const line=[state.actors[7]];
   for(const a of [...state.residents,...state.actors])if(a.welcome){
    a.welcome=false;a.veteran=false;delete a.stroll;
    if(a.id>=100)assign(a,'crew');
-   else{sim.crew[a.id].portAway=true;assign(a,'ship');}
+   else{sim.crew[a.id].portAway=true;line.push(a);}
+  }
+  for(const [i,a] of line.entries()){
+   assign(a,'ship');
+   a.boardAt=state.clock+i*.42;
+   a.moving=i===0;
   }
  }
  function update(dt,readyToSail=false,readingDt=dt){

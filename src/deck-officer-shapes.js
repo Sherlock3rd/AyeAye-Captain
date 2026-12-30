@@ -104,11 +104,51 @@ function sculpt(){
 const between=(p,q,t)=>p.map((n,i)=>mix(n,q[i],t));
 const loc=(p,dx,dy,dz)=>[p[0]+dx,p[1]+dy,p[2]+dz];
 
+// Add a few real voxel rows across the core of a cross-section. The
+// outer stitches and surface highlights keep their one-cell relief.
+function buildDepth(cells,curve){
+ const shaped=new Map();
+ for(const [k,color] of cells){
+  const [x,y,z]=coords(k),sign=z<0?-1:1;
+  const depth=curve(x,y,sign);
+  const shift=t=>round(depth*Math.min(1,t));
+  const near=z?shift((abs(z)-1)/4):0,far=shift(abs(z)/4);
+  for(let i=near;i<=far;i++)shaped.set(keyOf(x,y,z+i*sign),color);
+ }
+ return shaped;
+}
+function padArm(arm){
+ for(const [part,cells] of arm.pieces){
+  if(part==='coin')continue;
+  const fill=new Map(cells);
+  // Grow the back of the sleeve locally. Preserve the palm, thumb
+  // and the precise hat/coin contacts as the wrist comes forward.
+  for(const [k,ink] of cells){
+   const [x,y,z]=coords(k);
+   if(y>=20&&y<34&&abs(x)<16&&z<1&&!cells.has(k-256))fill.set(k-256,ink);
+   if(y>=21&&y<34&&abs(x)<15&&z>0&&z<5&&!cells.has(k+256))fill.set(k+256,ink);
+  }
+  arm.pieces.set(part,fill);
+ }
+ return arm;
+}
+
+// The inside of a hem is open over both trouser legs. Only the
+// outboard corners wrap forward; a solid skirt cuts across the shins.
+function openHem(m,short=false){
+ const hem=m.pieces.get('tails');
+ for(const k of hem.keys()){
+  const [x,y,z]=coords(k),edge=abs(x);
+  const inner=short?-7:-6;
+  if((edge<=7&&z>inner)||(edge===8&&z>inner+(y<16?1:2)))hem.delete(k);
+ }
+}
+
 // The approved 64-slice tricorn, compass pin and wind-swept split coat.
 function captain(){
  const m=sculpt(),{put,box,use,face,ink,belt,legs,g,e,at,line,front,edge,loft,stud}=m;
  const s={H:64,jaw:36,face:18,head:9.6,depth:7.8,brim:49,hat:19,hd:12.4,
-  hip:17,shoulder:33,chest:8.8,waist:6.8,thick:4.8,boot:8,leg:2.7,stride:4.3,
+  hip:17,shoulder:33,chest:9.1,waist:7.1,thick:6.85,boot:8,leg:2.82,stride:4.37,
   hem:6,flare:1.6,cuff:3.4,pin:2.25,locks:7,wind:4,arm:2.8,
   skin:['#a44d35','#d78156','#f6aa72','#ffd298'],coat:['#281d24','#452a26','#653c2c','#945637'],sash:['#681923','#9e2625','#cd3e2f','#ef6943']};
  const {H,jaw:J,face:F,head:R,depth:D,brim:B,hat:W,hd:Z,hip:P,shoulder:S,chest:C,waist:A,thick:T,leg:L,boot:K,stride:X,arm:U,sash:r,coat:b,skin:k}=s;
@@ -118,12 +158,12 @@ function captain(){
   const hip=side*X*.76,stand=side*X,foot=side;
   use(side<0?'legL':'legR');
   const lift=1;
-  loft([[0,L+.3,L*1.44,stand+.35*side,foot+L*.45],
-   [lift,L+.4,L*1.58,stand+.35*side,foot+L*.49],
-   [K*.43,L*.93,L*1.34,stand,foot+L*.29],[K*.61,L*.82,L*.93,stand,foot],
-   [K-1,L*1.05,L*1.06,stand,foot],[K,L*1.22,L*1.15,stand,foot],
-   [K+1,L*1.1,L*1.02,stand,foot],[P*.76,L*1.04,L*1.14,stand*.88,foot*.55],
-   [P+1,L*1.12,L*1.17,hip,0]],3.7,(x,y,z,u,v,fr,be)=>{
+  loft([[0,L+.3,L*1.68,stand+.35*side,foot+L*.45],
+   [lift,L+.4,L*1.71,stand+.35*side,foot+L*.49],
+   [K*.43,L*.93,L*1.48,stand,foot+L*.29],[K*.61,L*.82,L*1.12,stand,foot],
+   [K-1,L*1.05,L*1.21,stand,foot],[K,L*1.22,L*1.33,stand,foot],
+   [K+1,L*1.1,L*1.2,stand,foot],[P*.76,L*1.04,L*1.31,stand*.88,foot*.55],
+   [P+1,L*1.12,L*1.46,hip,0]],3.7,(x,y,z,u,v,fr,be)=>{
     if(y===0)return ink;
     if(y<=K+1){
      if(y===K-1||y===K)return abs(u)>.76?belt[1]:belt[3];
@@ -134,19 +174,20 @@ function captain(){
     }
     return edge(x,y,z,legs,abs(u)>.79||v<-.51?0:fr&&u<.15?2:1,1);
   });
-  const bz=foot+L*1.08;
+  const bz=foot+L*1.23;
   put(stand+side*(L-.9),K,bz,g[2]);put(stand+side*(L-.9),K-1,bz,g[1]);
   {
-   line([[stand-1,round(K*.36),foot+L*1.45],[stand+1,round(K*.36),foot+L*1.45]],belt[3]);
+   line([[stand-1,round(K*.36),foot+L*1.62],[stand+1,round(K*.36),foot+L*1.45]],belt[3]);
    line([[stand+L*side,K+2,foot],[hip+L*side,P,0]],belt[1]);
   }
  }
  use('body');
  at(0,P,0,A*.96,L*1.04,T*.86,legs[1],3.5);
  // Long split frock coat, with a red lining glimpsed in the staggered tails.
+ use('tails');
  const sweep=s.wind,hem=s.hem;
  for(let y=hem;y<=P+2;y++){
-  const t=clamp((P+2-y)/(P+2-hem),0,1),ox=-sweep*t*t,w=A*(1.05+t*(s.flare-1.05)),d=T*(1.16+.26*t);
+  const t=clamp((P+2-y)/(P+2-hem),0,1),ox=-sweep*t*t,w=A*(1.05+t*(s.flare-1.05)),d=T*(1.12+.19*t);
   for(let x=ceil(ox-w);x<=ox+w;x++){
    const u=(x-ox)/w,dh=d*sqrt(max(0,1-u*u)),oz=-t*(.9+sweep*.53);
    const back=ceil(oz-dh),fore=floor(oz+dh);
@@ -154,7 +195,7 @@ function captain(){
    for(let z=back;z<=fore;z++){
     const side=abs(u);
     if(y<edgeTail||z>back+max(1,round(L*.62))&&side<.74)continue;
-    if(side<.80&&z>oz)continue;
+    if(z>oz+(side>.84?1:-1))continue;
     if(z===back&&side<.83){
      put(x,y,z,y===edgeTail?b[3]:abs(u)<.09?b[0]:b[sin(u*14+y*.19)>.6?2:1]);
     }else if(z===fore&&side>.75){
@@ -163,9 +204,11 @@ function captain(){
    }
   }
  }
+ openHem(m);
+ use('body');
  // Tunic, exposed lacing and lapels.
  const shirt=P+4;
- loft([[P-1,A*.96,T*.85,0,0],[shirt,A,T*.96,0,0],[S-3,C,T*1.09,0,0],
+ loft([[P-1,A*.96,T*.85,0,0],[shirt,A,T*.96,0,0],[S-3,C,T*1.13,0,0],
   [S,C*.98,T*.98,0,-.35],[S+1,C*.72,T*.92,0,-.5],[S+2,C*.49,T*.81,0,-.7]],3.3,(x,y,z,u,v,fr,be,ox,w,nose)=>{
    const t=clamp((y-shirt)/max(1,S-shirt),0,1),gap=2.3+t*C*.26,xx=x-(.5-t*.6);
    if(abs(xx)<gap&&v>.28){
@@ -183,7 +226,7 @@ function captain(){
    if(fr&&y>S-2&&abs(u)>.58)return b[3];
    return edge(x,y,z,b,abs(u)>.8||v<-.6?1:2,1);
  });
- at(0,J-2,0,R*.39,4,D*.51,k[1]);
+ at(0,J-2,0,R*.42,4,D*.61,k[1]);
  {
   const run=S-shirt;
   for(let j=0;j<2;j++){
@@ -215,16 +258,18 @@ function captain(){
  box(0,P-.35,beltZ,buck+.23,buck*.7,.74,g[3]);box(0,P-.35,beltZ+.75,buck-.7,buck*.7-.22,.55,belt[1]);put(-1,P,beltZ+1,g[4]);
  at(A*.6,P+1,T,r.length*.33,1.52,1.17,r[2]);
  for(let i=0;i<2;i++){
-  const z=T+.7-i;
+  use('tie');
+  const z=T+1.25-i*.6;
   line([[A*.54,P+1,z,1.3],[A*.6,P-2,z,1.26],[A*.61+(i?-1.3:.8),P-(i?3:5)*1.4,z-.4,(i?1:1.4)],[A*.62+(i?-2:0),P-(i?4:6)*1.4,z-1,.45]],r[i?1:2],1.2,[1,1,.75]);
  }
  // Sheathed sabre descends diagonally behind the boot. The guard rides in front of the belt.
- const guard=[A+.75,P+.1,T-.85],tip=[A+5,max(2.3,P*.19),-T-2];
+ use('sheath');
+ const guard=[A+.45,P+.1,T-.85],tip=[A+4.1,max(2.3,P*.19),-T-2];
  const point=t=>guard.map((n,j)=>mix(n,tip[j],t));
  line([guard,tip],belt[0],1.22);
  line([point(.08).map((v,i)=>v+(i===0?1:0)),point(.9).map((v,i)=>v+(i===0?1:0))],belt[3],.61);
  line([point(.88),tip],g[2],1.08);
- const sword=point(-.21),pom=point(-.32);
+ const sword=point(-.16),pom=point(-.24);
  line([guard,pom],belt[1],.91);
  line([[guard[0]-2,P+1,guard[2]+1],[guard[0]+2,P,guard[2]+1],[sword[0]+2,sword[1],sword[2]+1],pom],g[2],.83);
  at(...pom,1.15,1.15,1.15,g[3]);put(pom[0],pom[1]+1,pom[2],g[4]);
@@ -376,17 +421,18 @@ function captain(){
  m.touch=[touchX,touchY,touchZ];
  // Remove the two isolated tips left by rounding the moustache.
  for(const side of [-1,1])put(side*7,39,6,null);
+ m.pieces.set('head',buildDepth(m.pieces.get('head'),(x,y,side)=>side>0?0:y>=48?1:2));
  // The cuff and wrist follow separate arcs. The final contact is a texel on
  // the actual brim and the coin's centre stays plumb above the thumb.
  m.arms=u=>{
   const m=volume(),{use,put,path:linePath,oval:at}=m;
   const line=(pts,col,w=.6,sc)=>linePath(pts,w,col,sc);
   for(const side of [-1,1]){
-   const left=side<0,sh=[side*(C-.32),S-1,-.45],cu=s.cuff;
+   const left=side<0,sh=[side*(C-.62),S-1,-.45],cu=s.cuff;
    use(left?'armL':'armR');
    const arc=sin(PI*u);
-   const elbow=between([side*11.65,24.5,-1.15],left?[-16,25,1.25]:[13,20,-.4],u);
-   const wrist=between([side*12.9,18,0],left?[touchX-5,touchY-7,touchZ-1]:[15,22,7],u);
+   const elbow=between([side*12.08,24.5,-.85],left?[-16,25,1.25]:[13,20,-.4],u);
+   const wrist=between([side*13.38,18,0],left?[touchX-5,touchY-7,touchZ-1]:[15,22,7],u);
    elbow[0]+=side*arc*1.25;
    wrist[0]+=side*arc*(left?4.9:1.6);
    wrist[2]+=arc*(left?7.1:3.9);
@@ -457,7 +503,7 @@ function captain(){
     put(cx,cy,cz,g[4]);
    }
   }
-  return m;
+  return padArm(m);
  };
  return m;
 }
@@ -474,10 +520,10 @@ function pilot(){
  for(const side of [-1,1]){
   use(side<0?'legL':'legR');
   const x=side*4.55,z=side*.62;
-  loft([[0,3.28,4.85,x+side*.55,z+1.5],[1,3.34,4.84,x+side*.55,z+1.5],
-   [3,3.1,4.47,x+side*.44,z+1.2],[5,2.74,2.9,x,z],[7,3.18,3.22,x,z],
-   [8,3.46,3.33,x,z],[9,3.32,3.4,x,z],[13,3.48,3.64,x*.9,z*.5],
-   [17,3.7,4.35,x*.84,0],[18,3.8,4.48,x*.82,0]],3.6,(i,y,j,u,v,f)=>{
+  loft([[0,3.28,5.45,x+side*.55,z+1.5],[1,3.34,5.46,x+side*.55,z+1.5],
+   [3,3.1,4.86,x+side*.44,z+1.2],[5,2.74,3.3,x,z],[7,3.18,3.8,x,z],
+   [8,3.46,3.93,x,z],[9,3.32,3.88,x,z],[13,3.48,4.08,x*.9,z*.5],
+   [17,3.7,4.81,x*.84,0],[18,3.8,4.95,x*.82,0]],3.6,(i,y,j,u,v,f)=>{
     if(!y)return ink;
     if(y<9){
      if(y===8||y===5)return belt[2];
@@ -539,13 +585,16 @@ function pilot(){
   }
  }
  at(-6.3,19,8.3,2.2,1.86,1.48,sash[1],2.5);
+ use('tie');
  line([[-7,18.9,8.9],[-7.8,15,8],[-7.35,11.6,7],[-8,9,6]],sash[1],1.42,[1,1,.7]);
  line([[-5,18.9,9],[-4.8,15.3,8.7],[-5.5,11.4,7.55]],sash[2],1.28,[1,1,.65]);
  line([[-7.2,19.8,9.5],[-6,20.2,10],[-5.2,19.4,9.8]],sash[3],.71);
+ use('body');
  for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)
   put(i,16+j,8,abs(i)===2||j?g[j>0?3:2]:i===1?g[2]:belt[0]);
  // A triangular brass sextant suspended on the right hip. Through-open
  // windows, a graduated limb and the short horizontal sighting telescope.
+ use('sextant');
  const arc=[[3,14,9],[5,13,9],[7,13,9],[9,13,8],[11,14,7.5]];
  line([[3,14,8.7],[7,21,8],[11,14,7.2]],g[0],1);
  line([[3,14,9.2],[7,21,8.6],[11,14,8]],g[2],.71);
@@ -558,6 +607,19 @@ function pilot(){
  stud(7,22,9,1.09);put(7,22,11,g[4]);
 
  use('head');
+ // Cut the bottom of the waistcoat free of the legs, keeping the
+ // top seam underneath the belt in every stride.
+ const chest=m.pieces.get('body'),hem=new Map();
+ for(const [k,c] of chest){
+  const [x,y,z]=coords(k);
+  if(y<16&&z<6){hem.set(k,c);chest.delete(k);}
+ }
+ m.pieces.set('tails',hem);
+ for(const name of ['body','tails','tie','sextant']){
+  const plump=(x,y,side)=>y>=35?1:side<0?2:y<30?2:1;
+  m.pieces.set(name,buildDepth(m.pieces.get(name),plump));
+ }
+ openHem(m,true);
  // Soft cheeks and receding temples, eyes smiling up at the outside corners.
  loft([[34,4.5,4,0,1],[36,7.34,6.55,0,1],[39,9.5,8.04,0,.7],
   [43,10.25,8.52,0,.28],[47,10.05,8.53,0,-.1],[51,9.58,8.36,0,-.4],
@@ -661,8 +723,8 @@ function pilot(){
   for(const q of [-1,1]){
    use(q<0?'armL':'armR');
    const t=q<0?u:0,arc=sin(PI*t);
-   const shoulder=[q*9.52,31,-.13],elbow=between([q*13,25,-.55],[-20.65,34.35,1.44],t);
-   const wrist=between([q*11.64,18.53,.14],[-15.4,45.6,-2.7],t);
+   const shoulder=[q*9.52,31,-.13],elbow=between([q*13.58,25,-.65],[-21.34,34.35,1.44],t);
+   const wrist=between([q*13.32,18.53,.14],[-19.18,45.34,-2.37],t);
    elbow[0]-=arc*2;wrist[0]-=arc*8;wrist[2]+=arc*7.3;
    // Loose, puffed linen over the upper arm. Two turned edges at the elbow.
    const mid=between(shoulder,elbow,.49),cuff=between(shoulder,elbow,.87);
@@ -676,13 +738,13 @@ function pilot(){
    // sheepish scratch the hand reaches behind the ear, never through it.
    stroke([[...elbow,2.76],[...between(elbow,wrist,.48),2.63],[...wrist,2]],2,skin[1]);
    stroke([loc(elbow,q*.1,-.2,1.12),loc(wrist,q*.12,.25,1)],1.76,skin[2]);
-   const hand=loc(wrist,1.84*t,3.7*t-1.54,-3.7*t+.27);
+   const hand=loc(wrist,1.16*t,3.7*t-1.54,-3.7*t+.27);
    stroke([wrist,hand],2.13,skin[1]);
    stroke([loc(wrist,q*.18,0,.88),loc(hand,q*.27,0,1)],1.58,skin[2]);
    stroke([loc(wrist,-q,.2,1.25),loc(hand,-q*1.45,.84,1.53)],.97,skin[3]);
    put(hand[0]-q*.73,hand[1]+.3,hand[2]+2,skin[3]);
   }
-  return a;
+  return padArm(a);
  };
  return m;
 }

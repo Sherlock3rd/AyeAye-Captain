@@ -183,17 +183,18 @@ function model(){
  }
  spar(panel,true);spar(boom,false);
 
- // Shrouds, footropes and yard braces. Reuse one buffer while trimming.
+ // Keep the pilot's waiting place and the captain's seat clear. Belay
+ // to the actual stanchions and interpolate each rung on both shrouds.
  const stays=[],ropeTo=(a,b)=>stays.push(a,b);
  for(const sign of [-1,1]){
-  const z=sign*31;
-  for(const x of [-19,12])ropeTo([mastX,58,mastZ],[mastX+x,deck+7,z]);
-  ropeTo([mastX,95,mastZ],[228,deck+8,sign*24]);
+  const pin=x=>[x,deck+sheer(x)+9.3,sign*(half(x)-2)];
+  const high=[mastX,58,mastZ],aft=pin(293),fore=pin(317);
+  ropeTo(high,aft);ropeTo(high,fore);
+  ropeTo([mastX,95,mastZ],pin(249));
   ropeTo([mastX,93,mastZ],[392,deck+11,sign*15]);
   for(let i=1;i<=9;i++){
-   const t=i/16,y=deck+9+t*92;
-   const a=mastZ*t+z*(1-t);
-   ropeTo([mastX-19*(1-t),y,a],[mastX+12*(1-t),y,a]);
+   const rung=foot=>foot.map((v,k)=>v+(high[k]-v)*i/16);
+   ropeTo(rung(aft),rung(fore));
   }
  }
  ropeTo([mastX,99,mastZ],[431,-14,0]);
@@ -249,13 +250,15 @@ function create(world,sailors){
   const {root:r,parts:p}=m,k=f*f*(3-2*f);
   // The top rail is seven units above the planks; the hips pivot at six.
   // Move over the lip before lowering the weight onto it.
-  r.position.z+=(half(r.position.x)-1.6-r.position.z)*k;
-  r.position.y+=k*2.3+Math.sin(f*PI)*2.5;
-  r.rotation.y=-k*.6;
+  const officer=m.officer;
+  if(officer)officer.seat=k;
+  r.position.z+=(half(r.position.x)-(officer?.95:1.6)-r.position.z)*k;
+  r.position.y+=k*(officer?deck+4.02-r.position.y:2.3)+Math.sin(f*PI)*(officer?3.74:2.5);
+  r.rotation.y=-k*(officer?.3:.6);
   p.legL.rotation.x=k*(-1.28+Math.sin(time*2)*.13);
   p.legR.rotation.x=k*(-1.08-Math.sin(time*2)*.15);
-  p.armL.rotation.x=k*.36;p.armR.rotation.x=k*.28;
-  p.armL.rotation.z=-k*.47;p.armR.rotation.z=k*.47;
+  p.armL.rotation.x=k*.36;p.armR.rotation.x=k*(officer?-.39:.28);
+  p.armL.rotation.z=-k*(officer?.24:.47);p.armR.rotation.z=-p.armL.rotation.z;
   p.body.rotation.x=-k*.10;
  }
  function deckHit(p){
