@@ -254,6 +254,8 @@ body[data-pvp=match] #pvp-exit{min-width:76px}
 }
 @container folio (max-height:342px){
  .pv-face{padding-block:12px}
+ #pvp-sheet:not([data-result]) .pv-duo{margin-block:4px}
+ body[data-pvp=search] #pvp-hud #pvp-wait{line-height:1.08}
  #pvp-tally>div{min-height:17px}
  #pvp-hud #pvp-track{min-height:31px}
  #pvp-sheet[data-result] .pv-duo{margin-block:2px}
