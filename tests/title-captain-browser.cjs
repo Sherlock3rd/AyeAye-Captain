@@ -25,6 +25,7 @@ async function check(browser,mobile){
  const title=async()=>{
   await page.goto(base,{waitUntil:'domcontentloaded',timeout:150000});
   await $('#deck-title[data-ready=true]').waitFor();
+  if(await page.locator('#welcome-confirm').isVisible())await page.locator('#welcome-confirm').click();
   assert.equal(await page.evaluate(()=>!!window.DeckDemo),false);
  };
  // Observe the real data URL or sound file, not just the selected radio.

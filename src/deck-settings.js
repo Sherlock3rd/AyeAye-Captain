@@ -111,20 +111,26 @@ window.DeckSettings=(()=>{
   $('settings-cancel').focus();
  }
  function showTab(next){
+  if(next==='profile'&&DeckSceneLab.preview)next='general';
   confirm=null;tab=next;
   $('settings-ask').hidden=true;
   $('settings-general').setAttribute('aria-pressed',String(next==='general'));
   $('settings-records').setAttribute('aria-pressed',String(next==='records'));
+  $('settings-profile').setAttribute('aria-pressed',String(next==='profile'));
+  $('settings-player').hidden=next!=='profile';
   $('settings-prefs').hidden=next!=='general';
   $('settings-slots').hidden=next!=='records';
-  if(tab==='records')drawSlots();else{sync();hint();}
+  if(tab==='profile')DeckProfileView.settings(info);
+  else if(tab==='records')drawSlots();else{sync();hint();}
   dialog.querySelector('.st-scroll').scrollTop=0;
  }
  function open(next='general'){
   if(dialog.open)return;
   previous=document.activeElement;game?.clear();showTab(next);
-  dialog.showModal();$('settings-'+next).focus({preventScroll:true});
+  dialog.showModal();$('settings-'+tab).focus({preventScroll:true});
  }
+ DeckProfileView.mount();
+ $('settings-profile').onclick=()=>showTab('profile');
  $('settings-general').onclick=()=>showTab('general');
  $('settings-records').onclick=()=>showTab('records');
  $('settings-confirm').onclick=()=>confirm?.();

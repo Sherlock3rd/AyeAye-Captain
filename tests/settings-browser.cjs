@@ -39,6 +39,7 @@ async function exercise(browser,mobile){
  const title=async()=>{
   await p.goto(address(),navigation);
   await el('#deck-title[data-ready=true]').waitFor();
+  if(await p.locator('#welcome-confirm').isVisible())await p.locator('#welcome-confirm').click();
   assert.equal(await p.evaluate(()=>!!window.DeckDemo),false);
  };
  const ready=async()=>{

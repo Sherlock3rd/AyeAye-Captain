@@ -16,6 +16,7 @@ await page.addInitScript(()=>{
  requestAnimationFrame(holdOpening);
 });
 const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url,{timeout:150000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo||document.querySelector('#deck-title[data-ready="true"]'));
+if(await page.locator('#welcome-confirm').isVisible())await page.locator('#welcome-confirm').click();
 if(await page.locator('#title-new').isVisible()){
  await page.locator('#title-new').click();
  const gender=process.env.CAPTAIN_GENDER||'male';

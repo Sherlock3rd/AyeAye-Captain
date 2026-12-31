@@ -21,6 +21,7 @@ async function run(browser,touch){
  p.setDefaultTimeout(45000);
  async function open(){
   await el('#deck-title[data-ready=true]').waitFor();
+  if(await p.locator('#welcome-confirm').isVisible())await p.locator('#welcome-confirm').click();
   await press('#title-crew');
   await el('#tc-stage').waitFor();
   await p.waitForFunction(()=>document.querySelector('#tc-stage').clientHeight>35);

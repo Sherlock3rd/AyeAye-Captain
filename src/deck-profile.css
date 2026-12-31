@@ -1,0 +1,104 @@
+/* The account and build belong to the title, not the voyage HUD. */
+.title-tools{
+ position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));
+ display:flex;align-items:center;gap:10px;max-width:calc(100% - 36px - env(safe-area-inset-right) - env(safe-area-inset-left))
+}
+#deck-title[data-screen] .title-tools,#title-version:empty{display:none}
+.title-tools #title-settings{position:static;flex:none}
+#title-version{
+ position:absolute;right:0;top:calc(100% + 6px);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+ padding:3px 7px;color:#ffebc2;background:#061d2cad;border-radius:3px;font:12px/1.3 monospace
+}
+#title-profile,#welcome-roll{
+ display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;height:42px;padding:0 13px;
+ color:#f6d48e;background:linear-gradient(#20404bf5,#0b222ef5);border:1px solid #c2955d;
+ border-radius:5px;box-shadow:inset 0 0 0 3px #091d2680,0 2px 8px #04182055;font:600 15px/1.25 "Microsoft YaHei",sans-serif
+}
+#title-profile{max-width:min(34vw,360px);min-width:0}
+#title-profile svg{flex:none}
+#title-player{color:#ffedca;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#title-profile:hover,#welcome-roll:hover{background:#275263}
+#title-profile:focus-visible,#welcome-roll:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#welcome-roll,#settings-player form button{width:auto;flex:none}
+.player-field,.player-save-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.player-field label,#settings-window .player-field label{
+ padding:0;min-height:0;white-space:nowrap;color:#ffe1a7;font-weight:bold;
+ font-size:15px;letter-spacing:.04em;border:0
+}
+#welcome-name,#settings-window #profile-name{
+ flex:1 1 0;min-width:0;box-sizing:border-box;height:42px;color:#fff2cd;cursor:text;background:#081e29ed;
+ padding:0 12px;margin:0;border:1px solid #a68c59;border-radius:4px;box-shadow:inset 0 2px 7px #02141f;
+ font:500 16px/1.4 "Microsoft YaHei",sans-serif;touch-action:manipulation;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
+}
+#welcome-name:focus,#settings-window #profile-name:focus{outline:2px solid #ffe393;outline-offset:-2px}
+#welcome-name[aria-invalid],#settings-window #profile-name[aria-invalid]{outline:2px solid #e48165}
+#settings-window .st-tabs button{padding-inline:2px;white-space:nowrap}
+#settings-player{padding-top:16px}
+.player-save-row{margin-top:10px;color:#d1dfdc;font-size:13px}
+#settings-window #profile-save{color:#fff0c8;flex:none;border-color:#d3a664;background:linear-gradient(#a34934,#7f2d21)}
+.player-account{border-top:1px solid #b8a27740;margin-top:16px;padding:14px 0 4px;color:#f3d496}
+.player-account p{margin:5px 0 0;color:#c4d8d9;font-size:13px}
+@media(max-width:520px),(max-height:460px){
+ .title-tools{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));gap:6px;max-width:calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ #title-profile{padding:0 9px;gap:6px;font-size:14px;height:38px}
+ .player-field{gap:7px}
+ .player-field label,#settings-window .player-field label{font-size:14px}
+ #settings-window .st-tabs button{font-size:13px}
+ #welcome-name,#settings-window #profile-name{padding-inline:8px}
+ #settings-window #profile-roll,#welcome-roll{padding-inline:10px}
+}
+@media(max-aspect-ratio:9/10){
+ #title-profile{max-width:min(65vw,358px)}
+}
+@media(max-height:655px){
+ #settings-player{padding-top:7px}
+ .player-save-row{margin-top:6px}
+ .player-account{margin-top:7px;padding:6px 0 0}
+}
+
+/* Do not flash the menu during the deferred engine bootstrap. */
+#deck-title:not([data-ready]) :is(.title-front,.title-tools){visibility:hidden}
+#profile-welcome{
+ position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+ background:linear-gradient(90deg,#00172680,transparent 58%);text-align:center;overscroll-behavior:contain
+}
+.welcome-page{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,7vh,92px);
+ width:46%;min-height:100%;padding: max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom)) env(safe-area-inset-left)
+}
+.welcome-entry{width:min(87%,424px);color:var(--gold);text-shadow:0 2px 4px #001524}
+.welcome-entry>label{display:flex;align-items:center;justify-content:center;gap:14px;letter-spacing:.14em;font:700 clamp(18px,2.6vh,26px)/1.35 var(--serif)}
+.welcome-entry>label:before,.welcome-entry>label:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#e5be7e)}
+.welcome-entry>label:after{transform:rotate(180deg)}
+.welcome-entry .player-field{margin:clamp(12px,2vh,22px) auto 0;gap:8px}
+#welcome-name,#welcome-roll{height:clamp(48px,6vh,64px);border:1px solid #ccaa70}
+#welcome-name{font-size:clamp(16px,2vh,21px);background:#031d2eea;letter-spacing:.055em;text-align:center}
+#welcome-roll{gap:6px;color:#ffe2a7;background:linear-gradient(#265160,#0a2b39)}
+#welcome-message{font:500 clamp(13px,1.7vh,17px)/1.5 "Microsoft YaHei",sans-serif;color:#d0e0e0;letter-spacing:.04em;margin:10px 0 clamp(20px,4vh,48px)}
+#welcome-message.invalid{color:#ffc09c}
+#welcome-confirm{
+ width:92%;height:clamp(52px,7.5vh,78px);margin:auto;position:relative;border:0;isolation:isolate;
+ color:#fff0c8;background:transparent;text-indent:.2em;letter-spacing:.2em;font:700 clamp(21px,3vh,34px)/1 var(--serif);
+ text-shadow:0 2px 3px #55190a;box-shadow:none;filter:drop-shadow(0 3px 4px #021221aa)
+}
+#welcome-confirm:before,#welcome-confirm:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+#welcome-confirm:before{inset:0;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);background:var(--fleet-grain),linear-gradient(90deg,#65241e,#b63926 38%,#aa3626 62%,#622322)}
+#welcome-confirm:after{inset:4px 2%;border-block:1px solid #e8bb71;background:linear-gradient(90deg,#edc988 1%,transparent 12%,transparent 88%,#edc988 99%) center/100% 1px no-repeat}
+#welcome-confirm:hover{filter:brightness(1.15)}
+#welcome-confirm:active{transform:scale(.98)}
+#welcome-confirm:focus-visible{outline:2px solid #ffe295;outline-offset:3px}
+@media(max-aspect-ratio:9/10){
+ #profile-welcome{background:linear-gradient(transparent 20%,#051a2c33 45%,#051a2c90 85%)}
+ .welcome-page{width:100%;justify-content:flex-end;gap:clamp(26px,5vh,60px);padding:12px max(10px,env(safe-area-inset-right)) max(7vh,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ .welcome-entry{width:min(94%,414px)}
+ .welcome-entry .player-field{margin-top:13px}
+ #welcome-message{margin:10px 0 3.6vh}
+}
+@media(max-height:550px) and (min-aspect-ratio:9/10){
+ .welcome-page{width:51%;gap:clamp(12px,4vh,24px);padding-block:10px}
+ .welcome-entry{width:min(90%,376px)}
+ .welcome-entry .player-field{margin-top:10px}
+ #welcome-name,#welcome-roll{height:42px}
+ #welcome-message{font-size:12px;margin:7px 0 14px}
+ #welcome-confirm{height:46px}
+}

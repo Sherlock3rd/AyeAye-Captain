@@ -23,6 +23,7 @@ async function check(browser,mobile){
  };
  const title=async()=>{
   await el('#deck-title[data-ready=true]').waitFor();
+  if(await p.locator('#welcome-confirm').isVisible())await p.locator('#welcome-confirm').click();
   await p.evaluate(()=>document.querySelector('.title-art').decode());
   assert.equal(await p.evaluate(()=>!!window.DeckDemo),false);
  };

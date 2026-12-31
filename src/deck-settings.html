@@ -4,6 +4,7 @@
   <div class="st-tabs" role="group" aria-label="设置分类">
    <button type="button" id="settings-general" aria-pressed="true">基础设置</button>
    <button type="button" id="settings-records" aria-pressed="false">存档与读档</button>
+   <button type="button" id="settings-profile" aria-pressed="false">玩家账号</button>
   </div>
   <div class="st-scroll">
    <div id="settings-prefs">
@@ -14,6 +15,20 @@
     <button type="button" id="settings-defaults">恢复默认设置</button>
    </div>
    <section id="settings-slots" aria-label="手动存档" hidden></section>
+   <section id="settings-player" aria-label="玩家账号" hidden>
+    <form id="profile-editor">
+     <div class="player-field">
+      <label for="profile-name">玩家 ID</label>
+      <input type="text" id="profile-name" dir="auto" placeholder="输入 1–16 个字" aria-describedby="settings-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <button type="button" id="profile-roll" aria-label="随机生成玩家 ID">随机</button>
+     </div>
+     <div class="player-save-row"><span>1–16 个字，船长名字不变</span><button type="submit" id="profile-save">保存 ID</button></div>
+    </form>
+    <div class="player-account">
+     <b id="profile-mode">本机游客</b>
+     <p id="profile-scope">玩家 ID 和航程保留在当前浏览器，换设备不会自动同步。</p>
+    </div>
+   </section>
    <section id="settings-ask" hidden>
     <h3></h3><p></p>
     <div><button type="button" id="settings-cancel">取消</button><button type="button" id="settings-confirm"></button></div>

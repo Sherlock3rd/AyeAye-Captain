@@ -135,7 +135,7 @@ window.DeckTitle=(()=>{
   if(rows.length&&status.error)message(status.error);
  }
  function keys(e){
-  if(DeckSettings.active||e.target.closest?.('#title-settings'))return;
+  if(tab==='welcome'||e.isComposing||DeckSettings.active||e.target.closest?.('#title-settings,#title-profile'))return;
   if(tab){
    if(tab!=='crew'&&e.key==='Escape'){e.preventDefault();back();}
    return;
@@ -182,13 +182,23 @@ window.DeckTitle=(()=>{
   }
   window.addEventListener('storage',refresh);
   document.addEventListener('keydown',keys);
-  ready=true;refresh();title.dataset.ready='true';
+  refresh();
   const params=new URLSearchParams(location.search),page=params.get('menu');
+  const shortcut=['new','crew','settings','records','profile'].includes(page);
+  if(page==='welcome'||(!shortcut&&DeckProfileView.firstVisit(records))){
+   tab='welcome';title.dataset.screen=tab;front.hidden=true;
+   DeckProfileView.welcome(()=>{
+    title.removeAttribute('data-screen');front.hidden=false;tab='';ready=true;
+    refresh();active?.focus({preventScroll:true});
+   });
+  }else ready=true;
+  title.dataset.ready='true';
   if(page==='crew'){
    const look=params.get('captain');
    album(['male','female'].includes(look)?look:undefined);
   }
   if(page==='new')$('title-new').click();
+  if(page==='profile')DeckSettings.open('profile');
   if(page==='settings'||page==='records')DeckSettings.open(page==='records'?'records':'general');
  }
  return {enter,recover};

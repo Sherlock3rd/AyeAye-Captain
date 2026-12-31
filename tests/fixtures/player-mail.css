@@ -1,0 +1,35 @@
+#settings-player .mail-head,#settings-player .mail-row{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.mail-head span{font-size:12px;font-weight:bold;color:#f8d598;background:#71412d;padding:3px 8px;border-radius:3px}
+.mail-row{margin-top:8px}
+#settings-player #mail-address{font:15px/1.3 Georgia,serif;color:#ffe9c4}
+#settings-player .mail-row button{min-width:98px;padding:0 8px}
+#settings-player #mail-code{border-radius:4px;border:1px solid #a68c59;color:#fff2cd;flex:1;min-width:0;box-sizing:border-box;height:40px;padding:0 8px;background:#081e29;font-size:16px;letter-spacing:.06em;cursor:text;touch-action:manipulation;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#settings-player #mail-verify label{min-height:0;border:0;padding:0}
+#settings-player #mail-verify button{background:#285750}
+#settings-player #mail-hint{color:#ffe29c}
+#settings-player #mail-result{color:#ffd0b8}
+#settings-player .player-account p:empty{display:none}
+@media(max-width:360px){
+ #settings-player #mail-address{font-size:14px}
+ #settings-player .mail-row button{min-width:88px;padding:0 4px;font-size:13px}
+}
+@media(max-height:430px){
+ #settings-player #mail-scope{display:none}
+ #settings-player .player-account:has(#mail-verify:not([hidden])) #mail-address{font-size:13px}
+ #settings-player .mail-row{margin-top:4px}
+ #settings-player .mail-row button,#settings-player #mail-code{height:36px}
+}
+
+@media(max-height:430px) and (min-width:460px){
+ #settings-player #profile-editor{display:flex;align-items:center;gap:8px}
+ #settings-player .player-field{flex:1;min-width:0}
+ #settings-player .player-save-row{margin:0}
+ #settings-player .player-save-row span{display:none}
+ #settings-player .player-account{margin-top:4px;padding-top:4px}
+ #settings-player #mail-hint,#settings-player #mail-result{margin-top:2px;font-size:12px}
+ #settings-player #mail-hint{font-weight:600}
+ #settings-player .mail-row{margin-top:3px}
+ #settings-player .player-field input,#settings-player #profile-editor button{height:36px}
+ #settings-player{padding-top:2px}
+ #settings-player #mail-address{font-size:14px}
+}

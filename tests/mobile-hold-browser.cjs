@@ -88,6 +88,7 @@ async function nativeActions(locator){
   desktop.on('pageerror',e=>errors.push(e.message));
   await desktop.goto(String(source),{waitUntil:'domcontentloaded',timeout:120000});
   await desktop.locator('#deck-title[data-ready=true]').waitFor();
+  if(await desktop.locator('#welcome-confirm').isVisible())await desktop.locator('#welcome-confirm').click();
   assert.deepEqual(await nativeActions(desktop.locator('#title-crew')),[false,false,false]);
   assert.deepEqual(errors,[]);
   console.log('Desktop default menu preserved, no page errors');

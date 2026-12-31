@@ -29,6 +29,8 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
    try {
     await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
     if(!sandbox){
+     await page.locator('#deck-title[data-ready=true]').waitFor();
+     if(await page.locator('#welcome-confirm').isVisible())await page.locator('#welcome-confirm').click();
      await page.locator('#deck-title[data-ready=true] #title-new').click();
      if(delay)await page.locator('input[name=gender][value=female]').check();
      await page.locator('#title-confirm').click();
