@@ -392,7 +392,7 @@ window.deckRig = function(parent,group,batch){
 };
 
 // Both the ship and the close-up use the same open landing and rope ladder.
-window.deckRig.watchPlatform=function(p,{x,z,height:h,ladderX,rail,railAt,pitch,rungs}){
+window.deckRig.watchPlatform=function(p,{x,z,height:h,ladderX,rail,railAt,railX,pitch,rungs}){
   const oak='#a65e32',tar='#442921',gold='#ecad50',rope='#c79d66';
   p(x,z,h-6,20,18,3,tar);p(x,z,h-3,28,25,2,oak);
   p(x,z,h-1,30,28,1,gold);
@@ -400,16 +400,25 @@ window.deckRig.watchPlatform=function(p,{x,z,height:h,ladderX,rail,railAt,pitch,
     for(const dx of [-13,0,13])p(x+dx,z+s*13,h,1.7,1.7,6,tar);
     p(x,z+s*13,h+5,28,1.8,1.4,gold);
     p(ladderX,z+s*rail,0,.76,.76,h-8,rope);
-    for(let i=0;i<8;i++)p(ladderX,z+s*railAt(h-7.5+i),h-8+i,.76,.76,1,rope);
-    const edge=z+s*railAt(h);
-    p(ladderX+.7,edge,h-1,2.4,1.25,1,tar);
-    p(ladderX,edge,h,1,1,15.6,oak);
-    p(ladderX,edge,h+15.6,1.35,1.35,.69,gold);
+    for(let i=0;i<8;i++){
+      const y=h-7.5+i;
+      p(railX(y),z+s*railAt(y),y-.5,.76,.76,1,rope);
+    }
+    const edge=z+s*railAt(h),post=railX(h),run=x-13-post;
+    // Recess the fastening under the deck and the last tread.
+    p(post+run/2,edge,h-1.06,run+1,1.25,.97,tar);
+    p(post,edge,h,1,1,15.6,oak);
+    p(post,edge,h+15.6,1.35,1.35,.69,gold);
     for(let i=0;i<=13;i++){
       const t=i/13;
-      p(ladderX+3*t,edge+s*(13-railAt(h))*t,h+11.6-6*t,.78,.8,.8,rope);
+      p(post+run*t,edge+s*(13-railAt(h))*t,h+11.6-6*t,.78,.8,.8,rope);
     }
   }
-  for(let i=1;i<=rungs;i++)p(ladderX,z,pitch*i-.68,1.35,railAt(pitch*i)*2+.8,.68,i%3?oak:gold);
+  for(let i=1;i<=rungs;i++){
+    const y=pitch*i,back=railX(y),span=railAt(y);
+    p(ladderX,z,y-.68,1.35,span*2+.8,.68,i%3?oak:gold);
+    if(back<ladderX-.7)for(const s of [-1,1])
+      p((ladderX+back)/2,z+s*span,y-.71,ladderX-back+.78,.8,.75,gold);
+  }
   p(x+12,z-12,h,1.25,1.25,37,tar);p(x+12,z-12,h+37,1.8,1.8,1.8,gold);
 };

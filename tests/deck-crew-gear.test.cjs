@@ -194,6 +194,27 @@ test('Swabbing, hoisting, bracing, meals and cutlass swings stay outside the cre
  }
 });
 
+function checkLadder(m,step){
+ const {post}=step,pos=V();
+ m.root.updateMatrixWorld(true);
+ const inv=world.root.matrixWorld.clone().invert();
+ for(const area of ['body','head']){
+  const mesh=m.parts[area].children[0],attr=mesh.geometry.attributes.position;
+  const matrix=inv.clone().multiply(mesh.matrixWorld);
+  for(let i=0;i<attr.count;i++){
+   pos.fromBufferAttribute(attr,i).applyMatrix4(matrix);
+   if(pos.y<post.height){
+    if(pos.x>post.ladderX-.675)assert.fail(area+' reaches a ladder rung for '+m.officer.id);
+   }else if(pos.y<post.height+16.29){
+    const dx=Math.abs(pos.x-post.railX(post.height));
+    const dz=Math.abs(Math.abs(pos.z-post.z)-post.railAt(post.height));
+    if(Math.max(dx,dz)<(pos.y<post.height+15.6?.5:.675))
+     assert.fail(area+' intersects the landing post for '+m.officer.id);
+   }
+  }
+ }
+}
+
 test('Relief watches pass on opposite sides and the drawn eyepiece follows the eye',()=>{
  for(const mast of ['fore','main']){
   const sample=(shift,elapsed)=>R.aerial({kind:'lookout',mast,shift,elapsed});
@@ -201,17 +222,22 @@ test('Relief watches pass on opposite sides and the drawn eyepiece follows the e
   assert.ok(Math.abs(a.z-b.z)>12);assert.equal(a.height,a.post.height);
   for(const m of working){
    const o=m.officer,scope=P.telescope(m.root,o.id);
-   for(const elapsed of [0,1.2,4.9,5.23,5.68,6,11]){
-    const step=sample('早班',elapsed);
-    reset(m);scope.visible=false;
+   const times=[0,1.2,4.9,5.02,5.14,5.2,5.23,5.32,5.4,5.46,5.5,5.54,5.58,5.68,6,11];
+   for(const shift of ['早班','晚班'])for(const elapsed of shift==='早班'?times:[...times].reverse()){
+    const step=sample(shift,elapsed);
+    reset(m);scope.visible=false;m.root.position.set(step.x,step.height,step.z);
     P.lookout(m,o.id,step,elapsed,scope);o.finish();
     assert.equal(scope.visible,elapsed>=6);
-    if(step.climbing){
+    if(step.step<.7)checkLadder(m,step);
+    if(step.climbing||step.step<.16){
+     let holding=false;
      for(const s of [-1,1]){
-      const p=o.hand(s);
-      assert.ok(p.z<=step.post.ladderX-step.x+.001);
-      assert.ok(Math.abs(p.x-s*step.post.railAt(step.height+p.y))<.001);
+      const p=o.hand(s),h=step.height+p.y,dx=step.post.railX(h)-step.x-p.z;
+      assert.ok(dx>=-.001&&dx<=1.121);
+      if(Math.abs(dx)<.001)holding=true;
+      assert.ok(Math.abs(p.x-s*step.post.railAt(h))<.001);
      }
+     assert.ok(holding,'one hand supports the climber');
     }else if(scope.visible){
      const head=m.parts.head;
      checkClearance(m,scope);

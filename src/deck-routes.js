@@ -57,8 +57,12 @@ const braces=Object.freeze([['aft','后桅',229],['main','主桅',266],['fore','
 function lookout(x,height){
   const rungs=Math.round(height/4.5),ladderX=x-16;
   const rail=4.6;
-  const railAt=y=>rail+1.95*Math.max(0,Math.min(1,(y-height+8)/8));
-  return Object.freeze({x,height,z:-10,ladderX,footX:ladderX-5.5,rail,railAt,rungs,pitch:height/rungs});
+  // Flare the top of the ladder so a hat can pass between the uprights.
+  // The grips lean aft as they widen, keeping them within arm's reach.
+  const flare=y=>Math.max(0,Math.min(1,(y-height+8)/8));
+  const railAt=y=>rail+4.15*flare(y);
+  const railX=y=>ladderX-2.1*flare(y);
+  return Object.freeze({x,height,z:-10,ladderX,footX:ladderX-6.2,rail,railAt,railX,rungs,pitch:height/rungs});
 }
 const lookouts=Object.freeze({main:lookout(286,241),fore:lookout(429,195)});
 

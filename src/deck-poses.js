@@ -46,6 +46,7 @@ window.DeckPoses=(()=>{
  function telescope(parent,id){
   return DeckProps.make(parent,'scope','Watch telescope '+id);
  }
+ const easeStep=t=>{const f=Math.max(0,Math.min(1,t));return f*f*(3-2*f)};
  function lookout(m,id,a,clock,scope){
   const o=m.officer,p=m.parts;
   const turn=sin(clock*(id===11?.34:.21))*.96;
@@ -53,14 +54,19 @@ window.DeckPoses=(()=>{
   if(a.climbing||a.step<.38){
    // Advance from the height actually travelled, including reverse travel
    // and mid-climb recalls. Each hand releases while the other supports.
-   const {pitch,railAt,ladderX}=a.post,walk=a.height/pitch;
+   const {pitch,railAt,railX}=a.post,walk=a.height/pitch;
    o.ladder=a;
-   p.head.rotation.x=-.18;
+   p.head.rotation.x=-.18*(1-easeStep((a.step-.21)/.17));
    for(const side of [-1,1]){
     const phase=walk+(side===1?1:0),u=phase%2;
     const swing=u>1?sin(Math.PI*(u-1)):0;
     const y=o.shoulder+(Math.abs(1-u)-.5)*pitch;
-    o.grip(side,new THREE.Vector3(side*railAt(a.height+y),y,ladderX-a.x-1.12*swing));
+    const goal=new THREE.Vector3(side*railAt(a.height+y),y,railX(a.height+y)-a.x-1.12*swing);
+    // Transfer weight to the leading boot before letting go, one hand
+    // at a time. A recalled lookout follows the same motion in reverse.
+    const release=side<0?.16:.25;
+    if(a.step>release)goal.lerp(o.hand(side),easeStep((a.step-release)/(.38-release)));
+    o.grip(side,goal);
    }
    return;
   }
@@ -69,6 +75,7 @@ window.DeckPoses=(()=>{
    p.legL.rotation.x=beat*.4;p.legR.rotation.x=-beat*.4;
    p.armL.rotation.x=-beat*.38;p.armR.rotation.x=beat*.38;
    m.root.rotation.y-=Math.sign(a.z-a.post.z)*.59*sin(Math.PI*f);
+   m.root.rotation.y+=turn*easeStep((f-.65)/.35);
    o.landing=true;
    return;
   }
