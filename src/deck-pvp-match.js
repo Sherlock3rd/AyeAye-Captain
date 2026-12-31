@@ -76,7 +76,7 @@ function create({seed,onSearch,onMatch,onLoss,onStatus=()=>{},now=()=>performanc
    close();onLoss(reason);
  }
  function expire(time){
-   if(mode!=='search'||time-start<waitMs)return false;
+   if(mode!=='search'||time-start<=waitMs)return false;
    close();mode='ai';onMatch(null);return true;
  }
  function paired(index,shared){

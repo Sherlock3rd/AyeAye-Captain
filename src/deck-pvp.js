@@ -108,8 +108,14 @@ function create(blue,red){
       const {life,crew,orders,wind,motion,helm}=side;
       life.state.scale=0;life.state.seconds=11*3600;
       life.change('timber',32-life.state.stock.timber,'对战补给');
-      for(const c of crew){c.ashore=c.portAway=false;}
       orders.reset();
+      // The campaign's port leaves the local crew standing by while the
+      // freshly built opponent would start patrol routes. Both watches must
+      // be at their posts until they receive the exact same first order.
+      for(const c of crew){
+        c.ashore=c.portAway=c.lookoutDuty=c.moving=c.climbing=c.autonomousOrder=false;
+        c.ordered=true;c.path=[];
+      }
       const s=motion.state,heading=i?180:0,offset=(i?120:-120)*metre;
       Object.assign(s,{north:arena.north+offset,east:arena.east,
         shipId:'nemesis',shipMasts:['aft','main','fore'],shipScale:[1,1,1],shipSpeed:1,gear:side.systems.parts,

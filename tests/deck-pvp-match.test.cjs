@@ -27,6 +27,7 @@ test('a solo search has no opponent until 30s, then falls back once',()=>{
  assert.equal(waitMs,30000);
  link.search();room.advance(29999);assert.equal(link.mode,'search');
  assert.equal(progress.at(-1),29.999);assert.deepEqual(events,[]);
+ room.advance(1);assert.equal(link.mode,'search');assert.deepEqual(events,[]);
  room.advance(1);assert.equal(link.mode,'ai');room.advance(60000);
  assert.deepEqual(events,[null]);assert.equal(room.intervals.size,0);
  assert.equal(link.command('helm'),false);link.close();assert.equal(link.mode,'off');
@@ -37,7 +38,7 @@ test('cancel and retry discard the first deadline and late offers',()=>{
  assert.ok(room.pending.length);
  a.link.close();b.link.close();a.link.search();room.advance(2000);
  assert.deepEqual(b.events,[]);assert.deepEqual(a.events,[]);
- room.advance(27999);assert.equal(a.link.mode,'search');room.advance(1);
+ room.advance(27999);assert.equal(a.link.mode,'search');room.advance(2);
  assert.equal(a.link.mode,'ai');assert.equal(room.intervals.size,0);
 });
 test('a player who arrives at 29.999s displaces the fallback; leaving is never a sinking',()=>{
@@ -85,6 +86,10 @@ test('two different local seeds reproduce opposite sides of a complete player ma
  const pairs=[match(23,a.link.game),match(17,b.link.game)];
  const [left,right]=pairs;
  assert.deepEqual(left.seats.map(s=>s.helm.state.owner),[6,6]);
+ for(const ship of [...left.seats,...right.seats]){
+   assert.ok(ship.crew.every(c=>c.ordered&&!c.lookoutDuty&&!c.moving&&!c.path.length),
+     'no port or patrol routine can move one crew before the first order');
+ }
  assert.deepEqual(right.seats.map(s=>s.motion.state.heading),[180,0]);
  assert.equal(left.comparison(),right.comparison());
  for(let i=0;i<4500&&!left.state.result;i++){
