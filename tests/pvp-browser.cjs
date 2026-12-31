@@ -218,6 +218,22 @@ async function finish(p,original){
        return box('pvp-radar').top>box('pvp-score').bottom&&box('pvp-alert').top>box('pvp-tools').bottom&&
          box('pilot-strip').bottom<=innerHeight-34;
      }));
+     await d.setViewportSize({width:568,height:320});
+     await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:20,left:28,right:28}});
+     await d.waitForFunction(()=>document.getElementById('pilot-strip').getBoundingClientRect().left>=28);
+     const clearTools=selector=>d.evaluate(selector=>{
+       const rect=q=>document.querySelector(q).getBoundingClientRect();
+       const tools=rect('#pvp-tools'),view=rect(selector),radar=rect('#pvp-radar');
+       return view.width>0&&tools.right<=innerWidth-28&&rect('#pvp-sound').height>=40&&
+         (view.top>tools.bottom||view.right<tools.left)&&view.left>radar.right;
+     },selector);
+     assert.ok(await clearTools('#battle-feed'),'sound control must clear the reload status');
+     await d.locator('#tactical-toggle').click();
+     assert.ok(await clearTools('#tactical-more'),'tactics clear of both radar and tools');
+     await d.locator('#helm-toggle').click();
+     assert.ok(await clearTools('#helm'),'sail control clear of both radar and tools');
+     await d.locator('#tactical-toggle').click();await d.locator('#tactical-close').click();
+     await shot(d,'01-landscape-insets');
    }finally{
      await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0,left:0,right:0}});
      await safe.detach();await d.setViewportSize(size);
