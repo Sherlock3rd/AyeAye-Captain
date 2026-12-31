@@ -2,12 +2,13 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const {editions,render}=require('../build-pages.cjs');
 
-test('Pages shares 43 illustrations and isolates the meeting atlases and nine new stall portraits',()=>{
+test('Pages shares 43 illustrations and isolates the voyage cover, meeting atlases and nine new stall portraits',()=>{
  const {portraits}=require('../src/deck-stall.js');
  const guests=portraits.filter(key=>key!=='docker');
  assert.equal(portraits[0],'docker');
  assert.equal(new Set(guests).size,9);
- const gameArtCount=43+2+guests.length;
+ const cover=fs.readFileSync(path.join(__dirname,'..','assets','ink','first-light.webp'));
+ const gameArtCount=43+1+2+guests.length;
  const web={},files={};
  const meetingFiles=['props','events'].map(key=>fs.readFileSync(path.join(__dirname,'..','assets','illustrations','meeting-'+key+'.webp')));
  for(const [src,target]of Object.entries(editions)){
@@ -43,7 +44,11 @@ test('Pages shares 43 illustrations and isolates the meeting atlases and nine ne
  assert.ok(suffix('.mp3').some(f=>files[f].equals(warning)&&game.includes(f)),'giant crew voice survives Pages extraction');
  assert.ok(game.includes('window.DeckNavalFoley="media/'));
  const gameOnly=suffix('.webp').filter(key=>!gallery.includes(key));
- assert.equal(gameOnly.length,2+guests.length);
+ assert.equal(gameOnly.length,1+2+guests.length);
+ const covers=gameOnly.filter(key=>files[key].equals(cover));
+ assert.equal(covers.length,1);
+ assert.ok(game.includes("title.querySelector('.title-art').src='"+covers[0]+"'"));
+ assert.ok(!manual.includes(covers[0]));
  for(const atlas of meetingFiles)assert.equal(gameOnly.filter(key=>atlas.equals(files[key])).length,1);
  for(const key of suffix('.webp'))assert.ok(game.includes(key),key);
  for(const key of suffix('.mp3'))assert.ok(game.includes(key)&&!gallery.includes(key));
