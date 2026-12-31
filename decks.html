@@ -8327,12 +8327,150 @@ body.quiet-crew :is(.shore-speech,#crew-speech){display:none!important}
  #settings-window article{padding-block:7px}
  #settings-window #settings-ask{padding:10px 0}
  #settings-window .st-foot{padding-block:3px}
-}</style></head>
+}
+/* The account and build belong to the title, not the voyage HUD. */
+.title-tools{
+ position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));
+ display:flex;align-items:center;gap:10px;max-width:calc(100% - 36px - env(safe-area-inset-right) - env(safe-area-inset-left))
+}
+#deck-title[data-screen] .title-tools,#title-version:empty{display:none}
+.title-tools #title-settings{position:static;flex:none}
+#title-version{
+ position:absolute;right:0;top:calc(100% + 6px);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+ padding:3px 7px;color:#ffebc2;background:#061d2cad;border-radius:3px;font:12px/1.3 monospace
+}
+#title-profile,#welcome-roll{
+ display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;height:42px;padding:0 13px;
+ color:#f6d48e;background:linear-gradient(#20404bf5,#0b222ef5);border:1px solid #c2955d;
+ border-radius:5px;box-shadow:inset 0 0 0 3px #091d2680,0 2px 8px #04182055;font:600 15px/1.25 "Microsoft YaHei",sans-serif
+}
+#title-profile{max-width:min(34vw,360px);min-width:0}
+#title-profile svg{flex:none}
+#title-player{color:#ffedca;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#title-profile:hover,#welcome-roll:hover{background:#275263}
+#title-profile:focus-visible,#welcome-roll:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#welcome-roll,#settings-player form button{width:auto;flex:none}
+.player-field,.player-save-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.player-field label,#settings-window .player-field label{
+ padding:0;min-height:0;white-space:nowrap;color:#ffe1a7;font-weight:bold;
+ font-size:15px;letter-spacing:.04em;border:0
+}
+#welcome-name,#settings-window #profile-name{
+ flex:1 1 0;min-width:0;box-sizing:border-box;height:42px;color:#fff2cd;cursor:text;background:#081e29ed;
+ padding:0 12px;margin:0;border:1px solid #a68c59;border-radius:4px;box-shadow:inset 0 2px 7px #02141f;
+ font:500 16px/1.4 "Microsoft YaHei",sans-serif;touch-action:manipulation;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
+}
+#welcome-name:focus,#settings-window #profile-name:focus{outline:2px solid #ffe393;outline-offset:-2px}
+#welcome-name[aria-invalid],#settings-window #profile-name[aria-invalid]{outline:2px solid #e48165}
+#settings-window .st-tabs button{padding-inline:2px;white-space:nowrap}
+#settings-player{padding-top:16px}
+.player-save-row{margin-top:10px;color:#d1dfdc;font-size:13px}
+#settings-window #profile-save{color:#fff0c8;flex:none;border-color:#d3a664;background:linear-gradient(#a34934,#7f2d21)}
+.player-account{border-top:1px solid #b8a27740;margin-top:16px;padding:14px 0 4px;color:#f3d496}
+.player-account p{margin:5px 0 0;color:#c4d8d9;font-size:13px}
+@media(max-width:520px),(max-height:460px){
+ .title-tools{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));gap:6px;max-width:calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ #title-profile{padding:0 9px;gap:6px;font-size:14px;height:38px}
+ .player-field{gap:7px}
+ .player-field label,#settings-window .player-field label{font-size:14px}
+ #settings-window .st-tabs button{font-size:13px}
+ #welcome-name,#settings-window #profile-name{padding-inline:8px}
+ #settings-window #profile-roll,#welcome-roll{padding-inline:10px}
+}
+@media(max-aspect-ratio:9/10){
+ #title-profile{max-width:min(65vw,358px)}
+}
+@media(max-height:655px){
+ #settings-player{padding-top:7px}
+ .player-save-row{margin-top:6px}
+ .player-account{margin-top:7px;padding:6px 0 0}
+}
+
+/* Do not flash the menu during the deferred engine bootstrap. */
+#deck-title:not([data-ready]) :is(.title-front,.title-tools){visibility:hidden}
+#profile-welcome{
+ position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+ background:linear-gradient(90deg,#00172680,transparent 58%);text-align:center;overscroll-behavior:contain
+}
+.welcome-page{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,7vh,92px);
+ width:46%;min-height:100%;padding: max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom)) env(safe-area-inset-left)
+}
+.welcome-entry{width:min(87%,424px);color:var(--gold);text-shadow:0 2px 4px #001524}
+.welcome-entry>label{display:flex;align-items:center;justify-content:center;gap:14px;letter-spacing:.14em;font:700 clamp(18px,2.6vh,26px)/1.35 var(--serif)}
+.welcome-entry>label:before,.welcome-entry>label:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#e5be7e)}
+.welcome-entry>label:after{transform:rotate(180deg)}
+.welcome-entry .player-field{margin:clamp(12px,2vh,22px) auto 0;gap:8px}
+#welcome-name,#welcome-roll{height:clamp(48px,6vh,64px);border:1px solid #ccaa70}
+#welcome-name{font-size:clamp(16px,2vh,21px);background:#031d2eea;letter-spacing:.055em;text-align:center}
+#welcome-roll{gap:6px;color:#ffe2a7;background:linear-gradient(#265160,#0a2b39)}
+#welcome-message{font:500 clamp(13px,1.7vh,17px)/1.5 "Microsoft YaHei",sans-serif;color:#d0e0e0;letter-spacing:.04em;margin:10px 0 clamp(20px,4vh,48px)}
+#welcome-message.invalid{color:#ffc09c}
+#welcome-confirm{
+ width:92%;height:clamp(52px,7.5vh,78px);margin:auto;position:relative;border:0;isolation:isolate;
+ color:#fff0c8;background:transparent;text-indent:.2em;letter-spacing:.2em;font:700 clamp(21px,3vh,34px)/1 var(--serif);
+ text-shadow:0 2px 3px #55190a;box-shadow:none;filter:drop-shadow(0 3px 4px #021221aa)
+}
+#welcome-confirm:before,#welcome-confirm:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+#welcome-confirm:before{inset:0;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);background:var(--fleet-grain),linear-gradient(90deg,#65241e,#b63926 38%,#aa3626 62%,#622322)}
+#welcome-confirm:after{inset:4px 2%;border-block:1px solid #e8bb71;background:linear-gradient(90deg,#edc988 1%,transparent 12%,transparent 88%,#edc988 99%) center/100% 1px no-repeat}
+#welcome-confirm:hover{filter:brightness(1.15)}
+#welcome-confirm:active{transform:scale(.98)}
+#welcome-confirm:focus-visible{outline:2px solid #ffe295;outline-offset:3px}
+@media(max-aspect-ratio:9/10){
+ #profile-welcome{background:linear-gradient(transparent 20%,#051a2c33 45%,#051a2c90 85%)}
+ .welcome-page{width:100%;justify-content:flex-end;gap:clamp(26px,5vh,60px);padding:12px max(10px,env(safe-area-inset-right)) max(7vh,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ .welcome-entry{width:min(94%,414px)}
+ .welcome-entry .player-field{margin-top:13px}
+ #welcome-message{margin:10px 0 3.6vh}
+}
+@media(max-height:550px) and (min-aspect-ratio:9/10){
+ .welcome-page{width:51%;gap:clamp(12px,4vh,24px);padding-block:10px}
+ .welcome-entry{width:min(90%,376px)}
+ .welcome-entry .player-field{margin-top:10px}
+ #welcome-name,#welcome-roll{height:42px}
+ #welcome-message{font-size:12px;margin:7px 0 14px}
+ #welcome-confirm{height:46px}
+}
+</style></head>
 <body>
 <section id="deck-title" aria-label="主菜单">
  <img class="title-art" alt="" fetchpriority="high">
  <div class="title-shade"></div>
- <button type="button" id="title-settings" title="游戏设置"></button>
+ <form id="profile-welcome" hidden aria-labelledby="welcome-heading">
+  <div class="welcome-page">
+   <div class="title-brand">
+    <svg class="title-insignia" aria-hidden="true" viewBox="0 0 360 78"><use href="#title-insignia"/></svg>
+    <h1 id="welcome-heading">是的<span>，</span>船长</h1>
+    <div class="title-english" lang="en">Aye Aye Captain</div>
+   </div>
+   <div class="welcome-entry">
+    <label for="welcome-name">选择玩家 ID</label>
+    <div class="player-field">
+     <input type="text" id="welcome-name" dir="auto" placeholder="输入 1–16 个字" aria-describedby="welcome-message" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+     <button type="button" id="welcome-roll" aria-label="随机生成玩家 ID">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><g transform="rotate(12 12 12)"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 8h.1M16 8h.1M12 12h.1M8 16h.1M16 16h.1" stroke-linecap="round" stroke-width="3"/></g></svg>
+      随机
+     </button>
+    </div>
+    <p id="welcome-message" role="status"></p>
+    <button type="submit" id="welcome-confirm">进入游戏</button>
+   </div>
+  </div>
+ </form>
+ <div class="title-tools">
+  <button type="button" id="title-profile" aria-haspopup="dialog">
+   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="4.5" r="2.5"/><path d="M12 7v15M8 10h8M2 14l3-2 1 4m-3-3q1 6 9 9 8-3 9-9m-3 3 1-4 3 2"/>
+   </svg>
+   <span id="title-player" dir="auto">设置玩家 ID</span>
+   <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+    <path d="m2 18 1-5L14 2l4 4L7 17zM12 4l4 4"/>
+   </svg>
+  </button>
+  <button type="button" id="title-settings" title="游戏设置"></button>
+  <small id="title-version"></small>
+ </div>
  <div class="title-front">
   <div class="title-brand">
    <svg id="title-insignia" class="title-insignia" aria-hidden="true" viewBox="0 0 360 78" fill="none" stroke="currentColor">
@@ -8419,6 +8557,7 @@ body.quiet-crew :is(.shore-speech,#crew-speech){display:none!important}
   <div class="st-tabs" role="group" aria-label="设置分类">
    <button type="button" id="settings-general" aria-pressed="true">基础设置</button>
    <button type="button" id="settings-records" aria-pressed="false">存档与读档</button>
+   <button type="button" id="settings-profile" aria-pressed="false">玩家账号</button>
   </div>
   <div class="st-scroll">
    <div id="settings-prefs">
@@ -8429,6 +8568,20 @@ body.quiet-crew :is(.shore-speech,#crew-speech){display:none!important}
     <button type="button" id="settings-defaults">恢复默认设置</button>
    </div>
    <section id="settings-slots" aria-label="手动存档" hidden></section>
+   <section id="settings-player" aria-label="玩家账号" hidden>
+    <form id="profile-editor">
+     <div class="player-field">
+      <label for="profile-name">玩家 ID</label>
+      <input type="text" id="profile-name" dir="auto" placeholder="输入 1–16 个字" aria-describedby="settings-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <button type="button" id="profile-roll" aria-label="随机生成玩家 ID">随机</button>
+     </div>
+     <div class="player-save-row"><span>1–16 个字，船长名字不变</span><button type="submit" id="profile-save">保存 ID</button></div>
+    </form>
+    <div class="player-account">
+     <b id="profile-mode">本机游客</b>
+     <p id="profile-scope">玩家 ID 和航程保留在当前浏览器，换设备不会自动同步。</p>
+    </div>
+   </section>
    <section id="settings-ask" hidden>
     <h3></h3><p></p>
     <div><button type="button" id="settings-cancel">取消</button><button type="button" id="settings-confirm"></button></div>
@@ -56063,6 +56216,174 @@ else root.DeckManualSaves=create();
 })(typeof window==='undefined'?globalThis:window);
 
 ;
+/* Local display preference only. Matches and voyages must never key on this name. */
+(function(root){
+'use strict';
+const KEY='ayeaye-profile-v1',MAX=16;
+const prefixes=['逐浪','踏潮','沐风','扬帆','观星','追月','破晓','听涛','远航','寻宝','乘风','望海'];
+const sailors=['海獭','白鲸','信天翁','银鸥','海豚','蓝鲸','水手','海狮','海豹','飞鱼','海星','领航员'];
+const splitter=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+const invalid=error=>({ok:false,name:'',error});
+function validate(value){
+ if(typeof value!=='string')return invalid('请输入玩家 ID。');
+ // A joiner is meaningful in an emoji such as a sailor. Reject isolated
+ // joiners, direction changes, invisible fillers and control characters.
+ const visible=value.replace(/\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*|(?:[0-9*#]\uFE0F?\u20E3)/gu,'⚓');
+ if(/[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]|(?:^|\s)\p{M}/u.test(visible))
+  return invalid('玩家 ID 不能包含换行、控制符或不可见字符。');
+ const name=value.normalize('NFC').trim().replace(/\p{Zs}+/gu,' ');
+ if(!name)return invalid('请输入玩家 ID。');
+ const parts=splitter?splitter.segment(name):visible.normalize('NFC').trim().replace(/\p{Zs}+/gu,' ').replace(/\p{M}/gu,'');
+ let count=0;
+ for(const _ of parts)if(++count>MAX)return invalid('玩家 ID 最多 '+MAX+' 个字。');
+ return {ok:true,name,error:''};
+}
+function create({getStorage=()=>root.localStorage,random=Math.random}={}){
+ let suggestion='',last='';
+ function roll(previous=last){
+  const size=prefixes.length*sailors.length*1000;
+  const pick=Math.floor(random()*size);
+  const label=i=>prefixes[Math.floor(i/1000/sailors.length)]+sailors[Math.floor(i/1000)%sailors.length]+String(i%1000).padStart(3,'0');
+  const index=pick>=0&&pick<size?pick:0;
+  const candidate=label(index);
+  last=candidate===previous?label((index+1)%size):candidate;
+  return last;
+ }
+ function read(){
+  let raw,available=true;
+  try{raw=getStorage().getItem(KEY)}catch{available=false}
+  if(raw){
+   try{
+    const value=validate(JSON.parse(raw)?.name);
+    if(value.ok)return {name:value.name,stored:true,available};
+   }catch{} // Preserve a damaged value until the player confirms a replacement.
+  }
+  if(!suggestion)suggestion=roll();
+  return {name:suggestion,stored:false,available};
+ }
+ function save(input){
+  const value=validate(input);
+  if(!value.ok)return {...value,stored:false};
+  const raw=JSON.stringify({name:value.name});
+  try{
+   const store=getStorage();
+   if(store.getItem(KEY)!==raw)store.setItem(KEY,raw);
+   if(store.getItem(KEY)!==raw)throw Error('Profile readback failed');
+  }catch{
+   return {ok:false,name:value.name,stored:false,error:'玩家 ID 未保存，请检查浏览器存储权限和剩余空间。'};
+  }
+  return {...value,stored:true};
+ }
+ return {read,save,roll};
+}
+const api={KEY,MAX,create,validate};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+else root.DeckProfile=api;
+})(typeof window==='undefined'?globalThis:window);
+
+;
+/* Mutable display name for this browser. Never an account credential. */
+window.DeckProfileView=(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id),model=DeckProfile.create();
+ const rehearsal=DeckSceneLab.preview;
+ const profile=$('title-profile'),player=$('title-player');
+ let temporary='';
+ function paint(){
+  if(rehearsal)return;
+  const value=model.read();
+  const display=temporary||(value.stored?value.name:'');
+  player.textContent=display||'设置玩家 ID';
+  profile.title=display?'修改玩家 ID · '+display:'设置玩家 ID';
+  profile.setAttribute('aria-label',profile.title);
+ }
+ function editor(prefix,report,clear){
+  const field=$(prefix+'-name'),roll=$(prefix+'-roll');
+  const before=model.read();
+  field.value=temporary||before.name;
+  field.removeAttribute('aria-invalid');
+  const reset=()=>{field.removeAttribute('aria-invalid');clear();};
+  field.oninput=reset;
+  roll.onclick=()=>{field.value=model.roll(field.value);reset();};
+  return ()=>{
+   const value=DeckProfile.validate(field.value),latest=model.read();
+   const changed=latest.stored!==before.stored||latest.name!==before.name;
+   if(changed){
+    Object.assign(before,latest);
+    report('另一页刚修改了玩家 ID。再次确认可用当前输入覆盖。');
+    return;
+   }
+   if(!value.ok){
+    field.setAttribute('aria-invalid','true');report(value.error);field.focus();return;
+   }
+   field.value=value.name;
+   return value.name;
+  };
+ }
+ function firstVisit(records){
+  if(model.read().stored||records.length||DeckTitleSaves.status().hasProgress)return false;
+  return !DeckManualSaves.list().some(row=>row.valid);
+ }
+ function welcome(enter){
+  const form=$('profile-welcome'),hint=$('welcome-message'),submit=$('welcome-confirm');
+  let retry='';
+  function note(text,error=false){
+   hint.textContent=text;
+   hint.classList.toggle('invalid',error);
+  }
+  const reset=()=>{
+   retry='';submit.textContent='进入游戏';
+   note('1–16 个字，之后可在首页随时修改');
+  };
+  const read=editor('welcome',text=>note(text,true),reset);
+  reset();form.hidden=false;
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const name=read();
+   if(!name)return;
+   if(retry!==name){
+    const result=model.save(name);
+    if(!result.ok){
+     note('浏览器无法保存 ID，可临时进入，刷新后需重新选择。',true);
+     retry=name;submit.textContent='临时进入';return;
+    }
+    temporary='';
+   }else temporary=name;
+   form.hidden=true;form.onsubmit=null;
+   paint();enter();
+  };
+ }
+ function settings(info){
+  if(rehearsal)return;
+  const available=model.read().available;
+  const hint=()=>info(available?'保存后，首页将显示新的玩家 ID。':'浏览器存储不可用，本次游玩无法保存 ID。',!available);
+  const fail=error=>info(error,true);
+  const read=editor('profile',fail,hint);
+  $('profile-editor').onsubmit=e=>{
+   e.preventDefault();
+   const name=read();
+   if(!name)return;
+   const result=model.save(name);
+   if(!result.ok)return fail(result.error);
+   temporary='';
+   paint();settings(info);info('玩家 ID 已保存。');
+  };
+  hint();
+ }
+ function mount(){
+  if(rehearsal){$('settings-profile').hidden=true;return;}
+  profile.onclick=()=>DeckSettings.open('profile');
+  const version=window.DeckBuild?.version;
+  if(typeof version==='string')$('title-version').textContent=version;
+  if(!$('deck-title').hidden){
+   paint();
+   addEventListener('storage',e=>{if(!e.key||e.key===DeckProfile.KEY)paint();});
+  }
+ }
+ return {mount,firstVisit,welcome,settings};
+})();
+
+;
 /* Local display preferences and player-controlled, independent berth slots. */
 window.DeckSettings=(()=>{
  'use strict';
@@ -56176,20 +56497,26 @@ window.DeckSettings=(()=>{
   $('settings-cancel').focus();
  }
  function showTab(next){
+  if(next==='profile'&&DeckSceneLab.preview)next='general';
   confirm=null;tab=next;
   $('settings-ask').hidden=true;
   $('settings-general').setAttribute('aria-pressed',String(next==='general'));
   $('settings-records').setAttribute('aria-pressed',String(next==='records'));
+  $('settings-profile').setAttribute('aria-pressed',String(next==='profile'));
+  $('settings-player').hidden=next!=='profile';
   $('settings-prefs').hidden=next!=='general';
   $('settings-slots').hidden=next!=='records';
-  if(tab==='records')drawSlots();else{sync();hint();}
+  if(tab==='profile')DeckProfileView.settings(info);
+  else if(tab==='records')drawSlots();else{sync();hint();}
   dialog.querySelector('.st-scroll').scrollTop=0;
  }
  function open(next='general'){
   if(dialog.open)return;
   previous=document.activeElement;game?.clear();showTab(next);
-  dialog.showModal();$('settings-'+next).focus({preventScroll:true});
+  dialog.showModal();$('settings-'+tab).focus({preventScroll:true});
  }
+ DeckProfileView.mount();
+ $('settings-profile').onclick=()=>showTab('profile');
  $('settings-general').onclick=()=>showTab('general');
  $('settings-records').onclick=()=>showTab('records');
  $('settings-confirm').onclick=()=>confirm?.();
@@ -56611,7 +56938,7 @@ window.DeckTitle=(()=>{
   if(rows.length&&status.error)message(status.error);
  }
  function keys(e){
-  if(DeckSettings.active||e.target.closest?.('#title-settings'))return;
+  if(tab==='welcome'||e.isComposing||DeckSettings.active||e.target.closest?.('#title-settings,#title-profile'))return;
   if(tab){
    if(tab!=='crew'&&e.key==='Escape'){e.preventDefault();back();}
    return;
@@ -56658,13 +56985,23 @@ window.DeckTitle=(()=>{
   }
   window.addEventListener('storage',refresh);
   document.addEventListener('keydown',keys);
-  ready=true;refresh();title.dataset.ready='true';
+  refresh();
   const params=new URLSearchParams(location.search),page=params.get('menu');
+  const shortcut=['new','crew','settings','records','profile'].includes(page);
+  if(page==='welcome'||(!shortcut&&DeckProfileView.firstVisit(records))){
+   tab='welcome';title.dataset.screen=tab;front.hidden=true;
+   DeckProfileView.welcome(()=>{
+    title.removeAttribute('data-screen');front.hidden=false;tab='';ready=true;
+    refresh();active?.focus({preventScroll:true});
+   });
+  }else ready=true;
+  title.dataset.ready='true';
   if(page==='crew'){
    const look=params.get('captain');
    album(['male','female'].includes(look)?look:undefined);
   }
   if(page==='new')$('title-new').click();
+  if(page==='profile')DeckSettings.open('profile');
   if(page==='settings'||page==='records')DeckSettings.open(page==='records'?'records':'general');
  }
  return {enter,recover};
