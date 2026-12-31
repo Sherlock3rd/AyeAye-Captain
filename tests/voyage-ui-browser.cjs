@@ -27,10 +27,13 @@ fs.mkdirSync('artifacts',{recursive:true});
  };
  try{
   await p.addInitScript(file=>localStorage.setItem('ayeaye-departure-v1',JSON.stringify(file)),fixture);
-  await p.goto(address,{waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.DeckDemo||document.querySelector('#deck-title[data-ready=true]'));
-  if(await p.locator('#title-continue').isVisible())await click('#title-continue');
-  await p.waitForFunction(()=>window.DeckDemo);
-  await p.locator('#game-loading').waitFor({state:'hidden'});
+  const resume=async()=>{
+   await p.waitForFunction(()=>window.DeckDemo||document.querySelector('#deck-title[data-ready=true]'));
+   if(await p.locator('#title-continue').isVisible())await click('#title-continue');
+   await p.waitForFunction(()=>window.DeckDemo);
+   await p.locator('#game-loading').waitFor({state:'hidden'});
+  };
+  await p.goto(address,{waitUntil:'domcontentloaded',timeout:120000});await resume();
   await pause(true);await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
   assert.equal(await p.locator('#shore-places').count(),0);
   assert.deepEqual(await p.locator('#gold-resource [data-resource]').evaluateAll(e=>e.map(n=>n.dataset.resource)),['gold','food','water','ammo','timber','morale']);
@@ -97,6 +100,9 @@ fs.mkdirSync('artifacts',{recursive:true});
     assert.ok(await c.evaluate(b=>b.isConnected));
    }
    if(button==='warehouse'){
+    // The footer is sticky. Scroll far enough that a real pointer hits the row.
+    await p.locator('#stock-list [data-stock=timber]').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await p.locator('#stock-list [data-stock=timber]').click({trial:true});
     await hold('#stock-list [data-stock=timber]',()=>p.waitForTimeout(420));
     assert.match(await p.locator('#cargo-selected').textContent(),/材/);
    }
@@ -113,8 +119,7 @@ fs.mkdirSync('artifacts',{recursive:true});
   // Reload the original departure fixture. An alert may also arrive while
   // the captain is looking at a different deck with the preview open.
   for(const skip of [true,false]){
-   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.DeckDemo);
-   await p.locator('#game-loading').waitFor({state:'hidden'});
+   await p.reload({waitUntil:'domcontentloaded'});await resume();
    await pause(true);await click('#shore-recall');await tick(5);
    await click('#harbor-badge');await click('[data-route=fishing]');await tick(19);
    await click('#layers [data-view="1"]');await click('#preview-open');await tick(33);
