@@ -119,6 +119,16 @@
       const damage=Number.isFinite(damageSpeedFactor)?max(0,min(1,damageSpeedFactor)):1;
       const n=Math.ceil(dt*60);
       for(let i=0;i<n;i++) step(dt/n,damage,runSpeed);
+      // Leave the impact wave at the collision point as the hull moves.
+      const p=state.ramPulse;
+      if(p){
+        p.age=state.time-p.start;
+        if(p.age>2.6||p.age<0)delete state.ramPulse;
+        else{
+          const h=state.heading*PI/180,dn=p.north-state.north,de=p.east-state.east;
+          p.x=dn*cos(h)+de*sin(h);p.z=de*cos(h)-dn*sin(h);
+        }
+      }
       return state;
     }
     return {state,setSea,setSail,setAnchor,update,updateSea};

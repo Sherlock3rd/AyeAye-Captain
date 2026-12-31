@@ -4,6 +4,7 @@
 (function(root){
 'use strict';
 const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
+const Impact=root.DeckImpact||(typeof require==='function'&&require('./deck-impact.js'));
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const Waves=root.DeckWaves||(typeof require==='function'&&require('./deck-waves.js'));
 const Gunnery=root.DeckGunnery||(typeof require==='function'&&require('./deck-gunnery.js'));
@@ -385,7 +386,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   function onDeck(hands,tasks){
     return hands.filter(c=>{
       const t=tasks[c.id];
-      return c.id!==6&&c.id!==7&&!c.recital&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&
+      return c.id!==6&&c.id!==7&&!c.recital&&!c.ashore&&!c.overboard&&!c.portAway&&!c.shipReserve&&!c.dead&&
         !c.lookoutDuty&&!c.aerialReturn&&c.deck===0&&t&&!t.injured&&!t.transport;
     });
   }
@@ -446,6 +447,13 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     });
     if(!peer&&enemyDead())clearDeck();
   }
+  function jolt(hit,count){
+    const pulse=Impact.strike(s,hit,d.seed,count,rescue,hit.normal??s.heading,true);
+    d.ramPulse=pulse;
+    if(pulse.lost!=null)onSpeak(pulse.lost,'overboard','我落水了！把绳梯放下来！');
+    root.DeckAudio?.naval('timber',hit);root.DeckAudio?.naval('splash',hit);
+    root.DeckAudio?.ram?.(pulse.power);
+  }
   function strikeRam(hit){
     const f=d.foe,section=EnemyHull.sectionAt(hit.x);
     const strong=hit.speed>=6,ours=hit.side>0?-1:1;
@@ -460,10 +468,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const bow=modules.find(m=>m.side===ours&&m.section===4&&m.band===1);
     if(bow)damage.hit(ours,bow,1);
     f.reload=max(f.reload,5);f.warning=warning=false;
+    jolt(hit,d.rams);
     f.speed*=.48;s.speed*=.29;
     d.effects.push({...hit,y:hole.y+24,age:0,kind:'burst',ammo:'solid',seed:++serial},
       {...hit,y:-72,age:0,kind:'splash',ammo:'solid',seed:++serial});
-    root.DeckAudio?.naval('timber',hit);root.DeckAudio?.naval('splash',hit);
     if(d.tactic==='ram'){
       d.tactic='engage';d.auto=!d.silent;d.course=null;d.flank=hit.side>0?-1:1;
     }
@@ -527,6 +535,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       if(ram)strikeRam(ram);
       const impact=T.separate(s,f,s.shipId==='brig8'?135:181,s.shipId==='brig8'?94:103),reef=channel?.separate(f,true);
       if(impact&&impact.speed>.7&&d.elapsed-(d.lastCollision??-10)>2){d.lastCollision=d.elapsed;
+        if(impact.speed>3.5)jolt(impact,~Math.round(d.elapsed*30));
         const part=modules.filter(m=>m.side===impact.side&&m.band===(impact.speed>3.5?2:1)).sort((a,b)=>abs(a.x-impact.x)-abs(b.x-impact.x))[0];
         if(part)damage.hit(impact.side,part,impact.speed>3.5?2:1);
         const contact=local(f,s);

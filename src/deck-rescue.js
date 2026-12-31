@@ -59,7 +59,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   }
   function override(id) {
     const a=agents.find(w=>w.c.id===id);
-    if (!a || a.ui.injured) return false;
+    if (!a || a.ui.injured || a.c.overboard) return false;
     a.manual=now+8;
     a.job=null; a.path=null; a.saved=null;
     idle(a);
@@ -77,6 +77,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     c.path=[]; c.ordered=true; c.moving=false; c.climbing=false;
   }
   function injure(a,reason) {
+    if(a.c.overboard)return null;
     if(a.ui.injured)return a.c.id;
     remember(a);
     a.job=null; a.manual=0; a.cause=reason; a.hurtAt=now;
@@ -88,9 +89,43 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     return a.c.id;
   }
   function wound(id,reason='摔伤，等待救援'){const a=agents.find(a=>a.c.id===id);return a?injure(a,reason):null}
+  // The same sailor leaves the watch, catches the trailing line, climbs
+  // and returns. No substitute actor, paid treatment or respawn.
+  function washOver(side,roll){
+    if(agents.some(a=>a.c.overboard))return null;
+    const exposed=agents.filter(({c,ui})=>c.deck===0&&c.x>142&&!c.climbing&&!c.ashore&&!c.portAway&&
+      !c.dead&&!c.recital&&!c.shipReserve&&!c.lookoutDuty&&!c.aerialReturn&&!ui.injured&&!ui.transport&&
+      !state.transports.some(t=>t.helpers.includes(c.id)));
+    if(!exposed.length)return null;
+    exposed.sort((a,b)=>side*(b.c.z-a.c.z)||a.c.id-b.c.id);
+    const a=exposed[Math.floor(roll*Math.min(3,exposed.length))],c=a.c;
+    remember(a);hold(c);a.job=null;a.path=null;a.manual=0;
+    const railX=Math.max(225,Math.min(369,c.x-26));
+    // Step over the rail clear of the mainmast and the two companionways.
+    const ladder=side<0&&Math.abs(railX-286)<13?(railX<286?270:302):railX;
+    c.overboard={side,ladder,startX:c.x,startZ:c.z,age:0,stage:'flight',progress:0};
+    Object.assign(a.ui,{kind:'overboard',action:'被震出船舷',reason:'抓住救生索，游回船边',
+      working:false,targetId:null,progress:0,rifleYaw:null,shotFlash:0});
+    nextDecision=now;
+    return c.id;
+  }
+  function returnToDeck(a,dt){
+    const c=a.c,p=c.overboard;
+    p.age+=dt;
+    const [stage,action,start,end]=p.age<.88?['flight','被震出船舷',0,.88]:
+      p.age<3.68?['swim','游向救生索',.88,3.68]:p.age<5?['haul','攀索靠船',3.68,5]:
+      p.age<7.65?['climb','攀爬绳梯',5,7.65]:['vault','翻回甲板',7.65,8.3];
+    if(p.stage==='flight'&&stage==='swim')root.DeckAudio?.naval('splash');
+    p.stage=stage;p.progress=clamp((p.age-start)/(end-start));
+    a.ui.action=action;a.ui.progress=clamp(p.age/8.3);
+    if(p.age<8.3-1e-8)return;
+    Object.assign(c,{deck:0,y:floorY(0),x:p.ladder,z:p.side*24});
+    delete c.overboard;
+    a.burn=a.soak=0;a.grace=now+1;resume(a);nextDecision=now;
+  }
   function impact(m,hit) {
     if (!m) return null;
-    const exposed=agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.ui.injured);
+    const exposed=agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.c.overboard&&!a.ui.injured);
     if(hit?.kind==='deck'||hit?.kind==='pierce'){
       // The tentacle strikes in model space, not at the damaged plank's
       // band. Decks are 32 units apart here (40 in the crew route map).
@@ -117,7 +152,8 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     for(const t of state.transports)for(const id of t.helpers){const a=agents.find(v=>v.c.id===id);if(a)resume(a)}state.transports.length=0;tasks.forEach(t=>delete t.transport);
     systems?.reset();
     for (const a of agents) {
-      const owned=a.job || a.ui.injured;
+      const owned=a.job || a.ui.injured || a.c.overboard;
+      delete a.c.overboard;
       delete a.ui.dive;
       a.burn=a.soak=a.grace=a.manual=0;
       a.ui.injured=false;
@@ -204,7 +240,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     const {water}=flood;
     const sheltered=[];
     const carried=new Set(state.transports.flatMap(t=>t.helpers));
-    const free=new Set(agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.c.dead&&!a.c.lookoutDuty&&!a.c.aerialReturn&&!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
+    const free=new Set(agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.c.overboard&&!a.c.dead&&!a.c.lookoutDuty&&!a.c.aerialReturn&&!carried.has(a.c.id) && !a.ui.injured && a.manual<=now &&
       !(a.manual && !a.job && a.c.ordered && a.c.moving)));
     for (const a of free) {
       const j=a.job;
@@ -338,7 +374,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       return;
     }
     if(j.kind==='rescue'){
-      const patient=j.patient,helper=agents.filter(b=>!b.c.recital&&!b.c.ashore&&!b.c.dead&&!b.c.portAway&&!b.c.lookoutDuty&&!b.c.aerialReturn&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
+      const patient=j.patient,helper=agents.filter(b=>!b.c.recital&&!b.c.ashore&&!b.c.overboard&&!b.c.dead&&!b.c.portAway&&!b.c.lookoutDuty&&!b.c.aerialReturn&&b!==a&&!b.ui.injured&&b.c.deck===c.deck&&distance(b.c,c)<65&&!state.transports.some(t=>t.helpers.includes(b.c.id))&&!['patch','fire','pump'].includes(b.job?.kind)).sort((u,v)=>distance(u.c,c)-distance(v.c,c))[0];
       const helpers=[a,...(helper?[helper]:[])];
       const t={patient:patient.c.id,helpers:helpers.map(h=>h.c.id),mode:helper?'stretcher':'drag',elapsed:0,phase:'carry'};state.transports.push(t);
       for(const h of helpers){remember(h);h.job=null;h.path=null;takeToInfirmary(h.c,h===a);Object.assign(h.ui,{kind:'rescue',action:helper?'担架抬送伤员':'拖送伤员',reason:patient.c.name+' → 医务舱',targetId:patient.c.id,working:true});}
@@ -394,6 +430,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       return;
     }
     now+=dt;
+    for(const a of agents)if(a.c.overboard)returnToDeck(a,dt);
     // Checkpoints store the injury on the task, not the dispatcher.
     for(const a of agents)if(a.ui.dive&&a.where!==a.ui.dive.where){
       a.where=a.ui.dive.where;a.cause='潜水遇险，等待船医救治';
@@ -442,18 +479,18 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     dive.update(dt);
     if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}
     const fires=damage.state.firePoints;
-    for (const a of agents) if(!a.c.ashore)exposure(a,dt,fires,flood.water);
+    for (const a of agents) if(!a.c.ashore&&!a.c.overboard)exposure(a,dt,fires,flood.water);
     if (now>=nextDecision) {
       decide(modules,flood,fires,wind);
       nextDecision=now+.25;
     }
     for (const a of agents) {
-      if (a.c.recital||a.c.ashore||a.c.dead||a.ui.injured||state.transports.some(t=>t.helpers.includes(a.c.id))) continue;
+      if (a.c.recital||a.c.ashore||a.c.overboard||a.c.dead||a.ui.injured||state.transports.some(t=>t.helpers.includes(a.c.id))) continue;
       if (a.job) work(a,dt,flood,damage,fires,wind);
       else idle(a);
     }
   }
-  return {state,update,impact,wound,override,setEnabled,reset,dive};
+  return {state,update,impact,wound,washOver,override,setEnabled,reset,dive};
 }
 const api={create};
 if (typeof module!=='undefined' && module.exports) module.exports=api;

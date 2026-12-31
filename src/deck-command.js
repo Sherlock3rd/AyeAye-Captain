@@ -106,7 +106,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     const rush=$('rush-order'),speed=$('full-speed-order');
     const small=d.pvp&&DeckPvpView.compactControls.matches;
     if(d.pvp){
-      if(rush.parentNode!==grid)grid.append(rush,speed);
+      if(rush.parentNode!==grid)grid.append(rush,speed,mode);
       arenaSkill(rush,o.rush,small,!manual);
       arenaSkill(speed,d.fullSpeed,small);
     }else{
@@ -114,7 +114,8 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
       if(rush.parentNode!==bar)bar.append(rush);
     }
     if(armed){
-      if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
+      // Frequent actions stay under the right thumb. Keep keyboard focus order identical.
+      if(trigger.parentNode!==grid)grid.append(trigger);
       if(manual)engage.hidden=true;
       trigger.hidden=false;
       trigger.disabled||=!!requested||!!o.pending||!!o.queue.length||!life.state.stock.ammo;

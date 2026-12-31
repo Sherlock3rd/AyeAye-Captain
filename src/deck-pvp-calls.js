@@ -13,11 +13,14 @@ window.DeckPvpCalls=function(duel){
    const ready=d.silent&&side.orders.progress(d.side)===1&&DeckDuel.inRange(d,p.ammo)&&p.stations.some(g=>g.ready&&side.duel.canFire(g));
    const sky=duel.weather;
    const call=side.captainCall;
-   const now={call,rush:p.rush.left>0,near,fires,breaches,ready,rams:d.rams,hits:d.hits,fired:d.fired,
+   const now={call,rush:p.rush.left>0,full:d.fullSpeed?.left>0,
+     swimmer:side.crew.some(c=>c.overboard&&c.overboard.stage!=='flight'),
+     near,fires,breaches,ready,rams:d.rams,hits:d.hits,fired:d.fired,
      ammo:p.ammo,silent:d.silent,front:sky.since};
-   const starting=now.rush&&!old.rush;
+   const starting=now.rush&&!old.rush,boost=now.full&&!old.full,fall=now.swimmer&&!old.swimmer;
    const command=call&&call!==old.call&&t-call.at<3.25;
-   const urgent=starting?p.rush.line:command?call.text:near&&!old.near?'快转舵！山没学过让路。':
+   const urgent=starting?p.rush.line:fall?'有人落水！快放绳梯！':boost?d.fullSpeed.line:
+     old.swimmer&&!now.swimmer?'抓住了，人上来了！':command?call.text:near&&!old.near?'快转舵！山没学过让路。':
      fires>old.fires?'着火了！谁点的全熟？':
      breaches>old.breaches?'快堵漏，海水来入职了！':
      d.rams>old.rams?'撞上了！船首先握了个手。':
@@ -26,11 +29,13 @@ window.DeckPvpCalls=function(duel){
      ready&&!old.ready?beam+'装好了，等您开口！':
      sky.since>old.front?'风转了！看风向，别看我。':'';
    v.seen=now;
-   if(urgent)v.pending={text:urgent,at:t,kind:starting?'rush':command?'command':'pvp'};
-   if(!starting&&(!command||v.kind==='rush'&&t<v.until)&&(t<v.until+.42||t<v.next&&!v.pending))return;
+   const skill=starting||boost||fall;
+   if(urgent&&(skill||!v.pending?.skill))v.pending={text:urgent,at:t,skill,
+     kind:starting?'rush':fall?'overboard':boost?'fullSpeed':command?'command':'pvp'};
+   if(!skill&&(!command||v.skill&&t<v.until)&&(t<v.until+.42||t<v.next&&!v.pending))return;
    let text=v.pending&&t-v.pending.at<4?v.pending.text:'';
    const kind=text?v.pending.kind:'pvp';
-   v.pending=null;
+   v.pending=starting&&boost?{text:d.fullSpeed.line,at:t,kind:'fullSpeed',skill:true}:null;
    if(!text&&t<v.next)return;
    if(!text){
      if(!v.serial)text=i?'看准蓝帆，别打到山！':'红帆在前，炮班跑起来！';
@@ -48,25 +53,32 @@ window.DeckPvpCalls=function(duel){
      }
    }
    // Only the actual skipper can speak a helm or gunnery command.
-   v.kind=kind;v.text=text;v.speaker=kind==='command'?6:null;v.serial++;v.start=t;v.until=t+3.25;v.next=t+7.4;
+   v.skill=['rush','fullSpeed','overboard'].includes(kind);
+   v.kind=kind;v.text=text;v.speaker=kind==='command'?6:null;
+   v.serial++;v.start=t;v.until=t+3.25;v.next=t+7.4;
  }
  return function lines(ours){
-   const t=duel.state.elapsed,out=[];
+   const t=duel.state.elapsed,out=[],compact=innerHeight<500||innerWidth<640;
    for(const v of voices){
      const {i,side}=v;
      if(side.flood.sinking)continue;
      line(v,t);
      if(t>=v.until)continue;
      // Keep one line in a narrow battle view. Neither hull parrots the other.
-     if(i&&out.length&&(v.text===voices[0].text||innerHeight<500||innerWidth<640))continue;
-     const actors=i?side.sailors:ours;
+     if(i&&out.length&&v.text===voices[0].text)continue;
+     const actors=i?side.sailors:ours,speed=v.kind==='fullSpeed';
+     const first=v.speaker??(speed?6:v.serial*3);
      for(let j=0;j<actors.length;j++){
-       const id=(v.serial*3+j)%actors.length,c=side.crew[id],actor=actors[id];
-       if(v.speaker!==null&&id!==v.speaker||!actor.root.visible||c.dead||c.deck>0||side.rescue.state.tasks[id]?.injured)continue;
+       // During the initial camera pullback the sails can hide the skipper
+       // mid-command. Let a visible hand relay it, then keep that speaker.
+       if(j&&v.speaker!==null&&!(v.skill&&t-v.start<1.1))break;
+       const id=(first+j)%actors.length,c=side.crew[id],actor=actors[id];
+       if(!actor.root.visible||c.dead||c.overboard||c.deck>0||side.rescue.state.tasks[id]?.injured)continue;
        const at=(x,y)=>actor.parts.body.localToWorld(new THREE.Vector3(x,y,0));
-       out.push({key:'pvp-'+i+'-'+id,call:'side-'+i,spoken:()=>{v.speaker=id},id,name:v.kind==='command'?'红帆船长':'船员',
-         kind:v.kind,urgent:v.kind==='rush',text:v.text,age:t-v.start,remaining:v.until-t,serial:v.serial,
-         color:i?'#ffad91':'#91deff',priority:v.kind==='command'?3:i?1:2,owner:actor.root,
+       const name=id===6&&(v.kind==='command'||speed)?(i?'红帆船长':'船长'):i&&v.skill?'红帆船员':'船员';
+       out.push({key:'pvp-'+i+'-'+id,call:compact?'arena':'side-'+i,spoken:()=>{v.speaker=id},id,name,
+         kind:v.kind,urgent:v.kind==='rush'||v.kind==='overboard',text:speed&&id!==6?'得令！'+v.text:v.text,age:t-v.start,remaining:v.until-t,serial:v.serial,
+         color:i?'#ffad91':'#91deff',priority:v.skill?5-i:v.kind==='command'?3:i?1:2,owner:actor.root,
          head:at(0,24),samples:[at(0,19),at(-3,16),at(3,16)]});
      }
    }

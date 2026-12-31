@@ -4,7 +4,7 @@
    No account, nickname, voice, campaign or ship snapshot is exchanged. */
 (function(root){
 'use strict';
-const protocol='ayeaye-nemesis-duel-v6';
+const protocol='ayeaye-nemesis-duel-v7';
 function enabled(location){
  return location?.protocol==='https:'&&location.hostname==='sherlock3rd.github.io'&&
    location.pathname.startsWith('/AyeAye-Captain/');

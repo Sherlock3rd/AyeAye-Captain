@@ -3,6 +3,7 @@
 (function(root){
 'use strict';
 const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
+const Impact=root.DeckImpact||(typeof require==='function'&&require('./deck-impact.js'));
 const Duel=root.DeckDuel||(typeof require==='function'&&require('./deck-duel.js'));
 const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
 const Gunnery=root.DeckGunnery||(typeof require==='function'&&require('./deck-gunnery.js'));
@@ -45,6 +46,8 @@ function seaPosition(s){
   const n=s.north-arena.north,e=s.east-arena.east;
   s.waveX=n*cos(s.windTurn)+e*sin(s.windTurn);
   s.waveZ=e*cos(s.windTurn)-n*sin(s.windTurn);
+  // Separation and the canyon edge can move either hull after its motion tick.
+  if(s.ramPulse)Object.assign(s.ramPulse,local(s,s.ramPulse));
 }
 const limit=arena.radius-306; // Includes the bowsprit, even when side-on.
 const distance=s=>hypot(s.north-arena.north,s.east-arena.east);
@@ -129,6 +132,7 @@ function fullSpeedControl({motion,damage,duel,flood}){
     speed=s.shipSpeed;guard=hull.hullGuard??0;
     s.shipSpeed=speed*1.45;hull.hullGuard=Math.min(1,guard+.50);
     timer.left=timer.duration;timer.cooldown=60;
+    timer.line=q.tactic==='ram'?'全速冲撞！都抓稳了！':'全帆吃风，全速前进！';
     return true;
   };
   const remaining=(t,dt)=>t>dt+1e-9?t-dt:0;
@@ -247,6 +251,15 @@ function create(blue,red){
     motion.update(dt,drive*(side.returning?1:duel.state.throttle),wind.state);
     constrain(s);
   }
+  function jolt(side,victim,hit,count){
+    const heading=hit.normal??side.motion.state.heading;
+    const pulse=Impact.strike(side.motion.state,hit,side.duel.state.seed,count,side.rescue,heading,true);
+    Impact.strike(victim.motion.state,hit,victim.duel.state.seed,count,victim.rescue,heading,false);
+    if(pulse.attacking){
+      root.DeckAudio?.naval('timber',hit);root.DeckAudio?.naval('splash',hit);
+      root.DeckAudio?.ram?.(pulse.power);
+    }
+  }
   function ram(side,victim,hit){
     const q=side.duel.state,k=clamp(round((hit.x+162)/78),0,4);
     function pierce(section,volume){
@@ -260,7 +273,7 @@ function create(blue,red){
     side.motion.state.speed*=.29;victim.motion.state.speed*=.48;
     q.rams++;q.lastRam=q.elapsed;q.tactic='engage';q.course=null;
     q.effects.push({...hit,y:-58,age:0,kind:'burst',ammo:'solid',seed:q.rams});
-    root.DeckAudio?.naval('timber',hit);
+    jolt(side,victim,hit,q.rams);
     blue.onEvent?.(side===blue?'撞角击穿敌舰，恢复交战':'红帆撞击我舰，检查进水！',true);
   }
   function contact(){
@@ -281,6 +294,7 @@ function create(blue,red){
       for(const s of [a,b]){s.north-=dn;s.east-=de;constrain(s);}
       if(!sinking&&impact.speed>.7&&d.elapsed-lastCollision>2){
         lastCollision=d.elapsed;
+        if(impact.speed>3.5)jolt(order[0],order[1],impact,~round(d.elapsed*30));
         for(const [i,side] of order.entries()){
           const p=local(side.motion.state,order[1-i].motion.state),sign=p.z<0?-1:1;
           const m=side.modules.filter(m=>m.side===sign&&m.band===(impact.speed>3.5?2:1))
@@ -303,9 +317,20 @@ function create(blue,red){
     if(red.flood.sinking||blue.flood.sinking||red.orders.state.pending||red.orders.state.queue.length)return;
     // Re-evaluate after a pass. Never reposition or reload the bot directly.
     const dry=red.life.state.stock.ammo<1;
-    if(!dry&&r.tactic==='ram'&&r.elapsed-r.changed>17)return botOrder('engage','转舷！把炮口对准蓝帆！');
+    // Commit the boost on the final approach, never on a turn out of the cliff,
+    // a backing run or a passing broadside. A player at the other helm owns Y.
+    const charging=r.tactic==='ram',ahead=r.x>0&&r.off>46;
+    // On a stern chase equally fast ships can stay just outside range.
+    // Spend the boost to close that gap only after settling on their track.
+    const pursuit=r.off>70&&r.range<190&&red.motion.state.speed>4&&
+      cos((red.motion.state.heading-blue.motion.state.heading)*rad)>.8;
+    if(charging&&!red.returning&&!r.ramRunup&&ahead&&(r.range<112||pursuit)&&r.range>24&&
+       !r.fullSpeed.cooldown&&red.motion.state.speed>1)
+      return botOrder('fullSpeed','全速冲撞！都抓稳了！');
+    if(!dry&&charging&&r.elapsed-r.changed>17&&!r.fullSpeed.left)return botOrder('engage','转舷！把炮口对准蓝帆！');
     if(r.tactic!=='ram'&&r.elapsed-r.lastRam>12&&
-      (dry||r.range>120&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18))
+      (dry||r.range>120&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18||
+        r.bursts>=4&&!r.fullSpeed.cooldown&&!red.returning&&r.range<97&&r.elapsed>30&&r.elapsed-r.changed>22))
       return botOrder('ram','对准船腰，撞过去！');
     // Decide on a new load after firing, so a change of target aspect
     // cannot repeatedly cancel an almost finished reload.
@@ -332,7 +357,7 @@ function create(blue,red){
       const s=side.motion.state,q=side.duel.state;
       return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
         side.life.state.stock.timber,q.hits,q.fired,q.rams,side.helm.state.owner,
-        round((q.fullSpeed?.cooldown||0)*30),
+        round((q.fullSpeed?.cooldown||0)*30),side.crew.find(c=>c.overboard)?.id??-1,
         side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
     }).join('|');
   }

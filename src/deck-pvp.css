@@ -30,8 +30,10 @@ body.captain-hud[data-pvp]:not([data-pvp=live]) #crew-speech,
 body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-score,
 body.captain-hud[data-pvp=end] #pvp-exit{display:none!important}
 body[data-pvp]:not([data-pvp=live]) #stage{pointer-events:none}
-/* Fixed slots for fire, discipline, repairs and full speed. */
-body.captain-hud[data-pvp][data-duel]>#maneuvers .tactical-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Repairs and speed on the left, discipline beside the wider trigger. */
+body.captain-hud[data-pvp][data-duel]>#maneuvers .tactical-grid:has(>#salvo-trigger){
+  grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.23fr)
+}
 body.captain-hud[data-pvp] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order){
   color:var(--fleet-ivory);background:var(--fleet-mint);border-color:var(--fleet-aqua);
   font-size:13px;line-height:1.17;white-space:pre-line;font-variant-numeric:tabular-nums;gap:4px;padding:0 2px
@@ -339,7 +341,7 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
  }
  body.captain-hud[data-pvp=live][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){
-   display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:3px
+   display:grid;grid-template-columns:minmax(0,2.8fr) minmax(0,4.2fr);gap:3px
  }
  body.captain-hud[data-pvp=live][data-duel]>#maneuvers #battle-feed:not([hidden]){
    grid-column:1/-1;min-height:21px;height:22px;box-sizing:border-box;
@@ -356,7 +358,7 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid button{height:44px;padding:0 1px;gap:1px;font-size:13px}
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid #tactical-toggle{font-size:12px}
  body.captain-hud[data-pvp=live] #maneuvers #auto-fire{width:2.5em;letter-spacing:0;white-space:normal;line-height:1.17}
- body.captain-hud[data-pvp=live] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order){font-size:12px;padding:0}
+ body.captain-hud[data-pvp=live] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order){font-size:12px;letter-spacing:0;padding:0}
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid button :is(svg,.fire-switch),
  body.captain-hud[data-pvp=live] #maneuvers #ammo-rack kbd,
  body.captain-hud[data-pvp=live] #maneuvers #tactical-toggle[data-fire]:not([data-fire=""])::before,

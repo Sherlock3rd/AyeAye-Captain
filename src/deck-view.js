@@ -196,6 +196,7 @@ const raiders=[raider];
 const drawWrecks=DeckRaider.wrecks(scene);
 const crewPresence=DeckCrewPresence({world,sailors,sim,rescue,duel});
 const duty=DeckDuty.create(world,sailors);
+const impactDraw=DeckImpactView.create(scene,world,sailors,motion.state);
 const grips=[6,7].map(id=>DeckWheel.create(world,sailors[id],id));
 const marker=new T.Mesh(new T.RingGeometry(7.4,9,24),new T.MeshBasicMaterial({color:0xffea82,side:T.DoubleSide,depthTest:false,transparent:true}));
 marker.rotation.x=-PI/2;marker.renderOrder=3;world.root.add(marker);marker.userData.cutterKeep=true;
@@ -658,7 +659,9 @@ function cameraFrame(dt,snap){
     framing={x:310+rel.x,y:51,z:rel.z,fit:min(max(90,w-left-right)/deckWidth,max(70,h-top-bottom)/deckHeight),
       dx:(right-left)/2,dy:(top-bottom)/2};
   }
-  const base=framing?framing.fit:follow?min(w/164,h/115):fit;
+  const action=mode==='ship'&&!follow&&!reduceMotion.matches&&combat.active&&!combat.result;
+  const rush=action?DeckImpact.surge(motion.state,combat):0;
+  const base=(framing?framing.fit:follow?min(w/164,h/115):fit)*(1-rush*.075);
   const chosen=visualFeet(tracked).applyMatrix4(world.root.matrixWorld);
   const nextX=framing?framing.x:follow?chosen.x:boat?322:310;
   const nextY=framing?framing.y:follow?chosen.y+9:
@@ -670,6 +673,18 @@ function cameraFrame(dt,snap){
   const dx=(pursuit||gunShot?0:panX)+(framing?framing.dx:reserve?(right-left)*.5:wide&&w>800&&helmOpen?22+extra*.5:inset*.5)/scale;
   const dy=(pursuit||gunShot?0:panY)+(framing?framing.dy:wide?14:-12)/scale;
   target.set(camX+dx*c-dy*s*v,camY+dy*u,camZ-dx*s-dy*c*v);
+  if(action){
+    // Look ahead on the run, then follow the abrupt loss of way. Do not
+    // modify user pan, orbit or zoom, including while the game is paused.
+    target.x+=rush*22;
+    const hit=motion.state.ramPulse;
+    if(hit){
+      const age=hit.age,px=hit.power*min(1,w/680)/scale;
+      const recoil=px*(17*exp(-age*4)*sin(age*14)+5*exp(-age*7)*sin(age*68));
+      target.x+=recoil*hit.dx;target.z+=recoil*hit.dz;
+      target.y+=px*9*exp(-age*6.5)*sin(age*44);
+    }
+  }
   if(control.shock>.02){
     target.y+=control.shock*cos(clock*41)/scale;
     target.x+=control.shock*sin(clock*63)/scale;
@@ -707,7 +722,7 @@ function peopleFrame(){
   const c=sim.crew[selected];
   for(let i=0;i<sailors.length;i++){
     const p=sim.crew[i],m=sailors[i];
-    DeckPoses.reset(m);m.parts.body.rotation.x=m.parts.body.rotation.z=0;m.root.rotation.x=0;
+    DeckPoses.reset(m);m.parts.body.rotation.x=m.parts.body.rotation.z=0;m.root.rotation.x=m.root.rotation.z=0;
     m.root.visible=allowed(p)&&!flood.sunk;m.root.position.copy(feet(p));
     if(!m.root.visible){
       if(m.officer){DeckOfficers.tick(m,false,0);m.officer.display(clock,false);}
@@ -747,7 +762,7 @@ function peopleFrame(){
       DeckPoses.emergency(m,i,p,job,clock,damage.state);
     }
   }
-  pin.hidden=dive.active()||motion.state.fteOcean||motion.state.fteStage==='approach'||!allowed(c)||flood.sinking||duel.locked()||!!combat.result;
+  pin.hidden=dive.active()||motion.state.fteOcean||motion.state.fteStage==='approach'||!allowed(c)||!!c.overboard||flood.sinking||duel.locked()||!!combat.result;
   marker.visible=!pin.hidden&&(!living.fishing.shot||c===captain);
   if(living.fishing.shot)pin.hidden=true;
   if(marker.visible){
@@ -1041,7 +1056,7 @@ function frame(dt,snap=false){
   battle.sync(mode);
   if(isPvp&&combat.result)pvp.finish();
   flooding.syncSurface(s);
-  const pose=giant.shipPose(flooding.pose(s));
+  const pose=DeckImpact.rock(giant.shipPose(flooding.pose(s)),s.ramPulse);
   // Keep the sea in world space. Apply one rigid transform to every level,
   // crew member and stair, then invert it for pointer input.
   world.root.rotation.set(pose.roll,0,pose.pitch);
@@ -1119,7 +1134,8 @@ function frame(dt,snap=false){
   giantView.controls(w,h);
   // Reaction poses decide whether hands are free to load. Resolve the
   // final contact points only once, after every crew director has run.
-  duty.draw(clock,sim.crew,tasks,orders.state,s);
+  duty.draw(clock,sim.crew,tasks,orders.state,s,combat.fullSpeed);
+  impactDraw(s,combat,sim.crew,tasks,mode==='ship'&&!flood.sunk);
   for(const [i,m]of sailors.entries()){
    if(!m.root.visible)continue;
    if(m.officer){

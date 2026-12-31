@@ -54,7 +54,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   const state={rush};
   let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
   function idle(i){
-    return !hands[i].recital&&!hands[i].ashore&&!hands[i].portAway&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
+    return !hands[i].recital&&!hands[i].ashore&&!hands[i].overboard&&!hands[i].portAway&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
   }
   function forget(i,release=false){
     const c=hands[i],order=work[i];
@@ -115,7 +115,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(rush.cooldown>0)return false;
     rush.left=rushDuration;rush.cooldown=rushCooldown;
     rush.line=damage.state.breaches?'递块板来，我堵漏！':flood.total>.0005?'跟我来，快排水！':'工具带齐，跑起来！';
-    const available=staff.filter(c=>!c.dead&&!c.ashore&&!c.portAway&&!tasks[c.id]?.injured);
+    const available=staff.filter(c=>!c.dead&&!c.ashore&&!c.overboard&&!c.portAway&&!tasks[c.id]?.injured);
     const speaker=available.find(c=>c.deck===0&&!c.lookoutDuty)||available[0]||hands[7];
     if(speaker)onSpeak(speaker.id,'rush',rush.line);
     onCommand('rush');
@@ -147,7 +147,10 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     // Immediate, even while the captain is calling out another order.
     if(key==='rush')return startRush();
-    if(key==='fullSpeed')return duel?.fullSpeed?.()??false;
+    if(key==='fullSpeed'){
+      if(!duel?.fullSpeed?.())return false;
+      onSpeak(6,key,duel.state.fullSpeed.line);onCommand(key);return true;
+    }
     // Once the gunners are holding fire the captain is pulling the
     // lanyards. Don't wait through another voice line and miss the arc.
     if(duel?.state.active&&(key==='silent'||key==='autoFire')){

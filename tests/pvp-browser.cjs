@@ -140,6 +140,16 @@ async function report(p,end){
  await p.locator('#pv-close').click();await p.locator('#pvp-review').waitFor({state:'detached'});
  assert.equal((await snapshot(p)).time,end.time);
 }
+async function checkActionRow(p){
+ const ids=['#rush-order','#full-speed-order','#tactical-toggle','#salvo-trigger'];
+ const boxes=await Promise.all(ids.map(id=>p.locator(id).boundingBox()));
+ for(const [i,b] of boxes.entries()){
+   assert.ok(b&&Math.abs(b.y-boxes[0].y)<1,ids[i]+' must stay on the action row');
+   if(i)assert.ok(boxes[i-1].x+boxes[i-1].width<=b.x,ids[i]+' is out of order');
+ }
+ assert.ok(boxes[3].width>=boxes[2].width*1.18,'fire must have the widest tap area on the right');
+ return boxes;
+}
 async function start(p){
  await p.locator('#pvp-start').click();
  await queue(p);
@@ -150,6 +160,7 @@ async function start(p){
  assert.equal(await p.evaluate(()=>DeckDemo.duel.tactic),'engage');
  assert.ok(await p.locator('#engage-order').isHidden());
  assert.equal(await p.locator('#salvo-trigger').textContent(),'自动');
+ await checkActionRow(p);
  assert.ok(await p.locator('[data-order=ram]').isHidden()&&await p.locator('#handover').isHidden());
  assert.ok(opening.offscreen&&!opening.overview&&opening.range<240);
  assert.ok(await p.locator('#tactical-more').isHidden());
@@ -308,7 +319,7 @@ async function finish(p,original){
    // The effect underline ends after ten seconds. Both cooldowns continue
    // without changing slots, even if the captain switches fire discipline.
    const skills=['#rush-order','#full-speed-order'].map(id=>d.locator(id));
-   const positions=async()=>Promise.all(skills.map(b=>b.boundingBox()));
+   const positions=()=>checkActionRow(d);
    const readyPositions=await positions();
    await d.keyboard.press('t');await d.keyboard.press('y');
    await advance(d,.5);await d.locator('#tactical-toggle').click();
@@ -419,7 +430,7 @@ async function finish(p,original){
          Math.min(ammo.height,fire.height,document.querySelector('[data-turn]').getBoundingClientRect().height)>=40;
      }),'compact magazine must share the firing row and clear the helm at '+width);
      await verifyHud(child);await shot(p,'07-play-'+width);
-     const slots=()=>Promise.all(['#salvo-trigger','#tactical-toggle','#rush-order','#full-speed-order'].map(id=>child.locator(id).boundingBox()));
+     const slots=()=>checkActionRow(child);
      const before=await slots();
      assert.doesNotMatch(await child.locator('#rush-order').textContent(),/自动/);
      await child.locator('#tactical-toggle').tap();await verifyHud(child);

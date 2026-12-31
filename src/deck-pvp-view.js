@@ -102,6 +102,7 @@ function rival(scene,clearance,observer){
    muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrix)};
  const sailors=sim.crew.map(c=>DeckPerson(world.root,c.id)),duty=DeckDuty.create(world,sailors),tools=DeckTools.create(world,sailors);
  side.sailors=sailors;
+ const impactDraw=DeckImpactView.create(scene,world,sailors,observer);
  const grips=[6,7].map(id=>DeckWheel.create(world,sailors[id],id));
  const presence=DeckCrewPresence({world,sailors,sim,rescue,duel:{get state(){return side.duel.state}}});
  for(const level of world.levels.slice(1)){
@@ -111,15 +112,16 @@ function rival(scene,clearance,observer){
  }
  DeckPaint.bind(world.root)(red);
  const pivot=new T.Vector3(310,-50,0),fx=DeckFloodFX.create(scene,world),rudder=DeckPhysics.create();
- side.align=s=>{
+ side.align=(s,render=false)=>{
    const p=local(s,motion.state),m=motion.state;
    anchor.position.set(310+p.x,0,p.z);anchor.rotation.y=(s.heading-m.heading)*rad;
-   alignHull(world.root,flooding.pose(m),pivot);
+   const pose=flooding.pose(m);
+   alignHull(world.root,render?DeckImpact.rock(pose,m.ramPulse):pose,pivot);
  };
  side.draw=(s,mode,dt)=>{
    anchor.visible=mode==='ship'&&!flood.sunk;
    const m=motion.state;
-   flooding.syncSurface(m);side.align(s);
+   flooding.syncSurface(m);side.align(s,true);
    anchor.updateMatrixWorld(true);world.trim(m);
    DeckPhysics.step(rudder,systems.parts.rudder.hp,systems.parts.rudder.progress,dt);
    world.rudder.rotation.z=rudder.angle*.65;
@@ -144,7 +146,7 @@ function rival(scene,clearance,observer){
      if(job?.working)DeckPoses.emergency(actor,i,c,job,m.time,damage.state);
    }
    tools.draw(m.time,sim.crew,tasks,modules,wind.state,mode);
-   duty.draw(m.time,sim.crew,tasks,orders.state,m);
+   duty.draw(m.time,sim.crew,tasks,orders.state,m,side.duel.state.fullSpeed);
    presence.draw(m.time);
    for(const [i,grip] of grips.entries())grip.draw(m.time,sim.crew[6+i],helm.state);
    const call=side.captainCall,age=call&&side.duel.state.elapsed-call.at;
@@ -157,6 +159,7 @@ function rival(scene,clearance,observer){
      const c=sim.crew[i],walking=c.moving&&!tasks[i]?.injured;
      actor.officer.finish({walking,climbing:c.climbing,stairs:walking&&c.climbing?DeckOfficers.flight(c):null});
    }
+   impactDraw(m,side.duel.state,sim.crew,tasks,anchor.visible);
    fx.draw(dt,modules,flood,m,mode);
  };
  return side;

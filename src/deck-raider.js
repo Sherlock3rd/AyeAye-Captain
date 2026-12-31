@@ -562,7 +562,9 @@ function create(scene,world,sailors){
     const sink=f.flood.sink;
     submerge(boat,sink>0);
     boat.pose=f.pose||DeckVesselPose(s,f,boat.pose,dt);
-    place(anchor,boat,f,s,boat.pose,(f.flash||0)*.09*sin(35*t));
+    const kick=d.ramPulse&&s.ramPulse===d.ramPulse?d.ramPulse:null;
+    const recoil=kick&&{...kick,dx:-cos((kick.heading-f.heading)*rad),dz:-sin((kick.heading-f.heading)*rad)};
+    place(anchor,boat,f,s,DeckImpact.rock(boat.pose,recoil),(f.flash||0)*.09*sin(35*t));
     boat.cabinLight.intensity=(1-(s.daylight??1))*5*(1-sink);boat.cabinLight.userData.lamps.visible=sink<.4&&(s.daylight??1)<.4;
     boat.mast.visible=!d.melee;
     for(const id of ['main','fore']){
@@ -606,6 +608,7 @@ function create(scene,world,sailors){
       }
     }
     boat.crewDraw(f.crew,t,d.side,!!d.melee);
+    if(recoil)for(const [i,m] of boat.people.entries())if(m.root.visible&&!f.crew[i]?.injured)DeckImpactView.toss(m,recoil,i);
     if(sink<.6){
       boarding(d,s,crew,tasks);
       if(!sink)skirmish(d,boat,t);

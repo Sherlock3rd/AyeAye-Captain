@@ -37,6 +37,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.ok(await p.locator('#monitor-canvas').isHidden());
   await p.locator('#preview-open').click();assert.ok(await p.locator('#monitor-canvas').isVisible());
   assert.equal(await p.locator('#salvo-trigger').textContent(),'自动');
+  assert.ok(await p.locator('#salvo-trigger').evaluate(b=>[...b.parentElement.children].every(el=>
+    el.getBoundingClientRect().right<=b.getBoundingClientRect().right)),'fire stays at the right in an ordinary encounter');
   await p.locator('#tactical-toggle').click();
   assert.ok(await p.locator('#tactical-more').isVisible()&&await p.locator('#beam-choice').isVisible());
   assert.ok(await p.locator('#full-speed-order').isHidden());

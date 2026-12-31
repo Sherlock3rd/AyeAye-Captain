@@ -114,6 +114,12 @@ function sample(s,x,z){
     const r=Math.hypot(x+310-s.vortex.x,z-s.vortex.z),curl=(r-262)/51;
     depression=s.vortex.amount*(6.5*Math.exp(-curl*curl)-12*Math.exp(-r*r/26000));
   }
+  // Match the two travelling bow-impact crests in the sea vertex shader.
+  const hit=s.ramPulse;
+  if(hit){
+    const d=Math.hypot(x-hit.x,z-hit.z)-hit.age*132,k=hit.power*Math.max(0,1-hit.age/2.6);
+    depression+=k*(17*Math.exp(-d*d/620)-7*Math.exp(-((d+34)**2)/820)+6*Math.exp(-((d+70)**2)/530));
+  }
   return amp*(h+.21*r*(h*h-.17))+crest+depression+(s.giantWake?displaced(s.giantWake,x,z):0);
 }
 function cell(array,v){

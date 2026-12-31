@@ -94,7 +94,7 @@ function load(kit,m,c,job,f){
 // One shared billboard texture. Leave depth testing on so the deck hides
 // the crew below it, including their markers.
 let chevrons,ring;
-function rushMarker(parent){
+function rushMarker(parent,speed=false){
   if(!chevrons){
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=64;
@@ -111,10 +111,10 @@ function rushMarker(parent){
     ring=new THREE.RingGeometry(6.7,8.6,24);
   }
   const group=new THREE.Group(),halo=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({
-    color:0x63ffdc,transparent:true,depthWrite:false,side:THREE.DoubleSide
+    color:speed?0x81dbff:0x63ffdc,transparent:true,depthWrite:false,side:THREE.DoubleSide
   }));
   const arrow=new THREE.Sprite(new THREE.SpriteMaterial({map:chevrons,transparent:true,depthWrite:false}));
-  group.name='High-speed repair';halo.rotation.x=-PI/2;halo.position.y=.8;
+  group.name=speed?'Full speed ahead':'High-speed repair';halo.rotation.x=-PI/2;halo.position.y=.8;
   arrow.scale.setScalar(20);group.add(halo,arrow);parent.add(group);
   return {group,halo,arrow};
 }
@@ -131,14 +131,33 @@ function drawRush(kit,m,left,id){
     arrow.material.opacity=min(1,(1.2-age)*3);
   }
 }
+function drawSpeed(kit,m,boost,c){
+  // A brief acknowledgement travels forward, leaving only the bridge
+  // marker for the rest of the sprint.
+  const skipper=c.id===6;
+  const age=boost?.left?boost.duration-boost.left-(skipper?0:.24+max(0,c.x-150)*.0045):-1;
+  const end=skipper?2.05:.72;
+  if(age<0||!skipper&&age>=end){if(kit.speed)kit.speed.group.visible=false;return}
+  const {group,halo,arrow}=kit.speed??=rushMarker(m.root,true);
+  group.visible=true;halo.scale.setScalar((skipper?1.45:1)+.19*sin(age*7));
+  halo.material.opacity=skipper?.79*min(1,boost.left*3):.66*sin(PI*age/end);
+  arrow.visible=age<end;
+  if(arrow.visible){
+    arrow.scale.setScalar(skipper?25:19);arrow.position.y=28+11*(age%1);
+    arrow.material.opacity=min(1,(end-age)*4,age*10);
+  }
+}
 function create(world,sailors){
   const windlass=makeWindlass(world);
   const gear=sailors.map(()=>({props:{}}));
-  function draw(clock,crew,tasks,orders={},motion={}){
+  function draw(clock,crew,tasks,orders={},motion={},boost){
     windlass(orders,motion);
     for(let i=0;i<gear.length;i++){
       const m=sailors[i],job=tasks[i],kit=gear[i],c=crew[i];
-      drawRush(kit,m,job&&!job.injured&&!c.dead&&!c.ashore&&!c.portAway&&orders.rush?.left,i);
+      const ready=job&&!job.injured&&!c.dead&&!c.overboard&&!c.ashore&&!c.portAway;
+      const relay=ready&&c.deck===0&&!c.lookoutDuty&&!c.climbing&&!orders.rush?.left;
+      if(boost||kit.speed)drawSpeed(kit,m,i===6||relay?boost:null,c);
+      drawRush(kit,m,ready&&!(i===6&&boost?.left)&&orders.rush?.left,i);
       if(kit.last)kit.last.visible=false;
       if(!job||job.injured||!m.root.visible||c.moving)continue;
       const f=min(1,max(0,job.progress||0));

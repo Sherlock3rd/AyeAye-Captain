@@ -120,6 +120,18 @@ window.DeckAudio=(()=>{
   source.onended=()=>{navalSources.delete(source);source.disconnect();filter.disconnect();gain.disconnect();stereo.disconnect();};
   source.start(now+i*.021,offset,clip.length);state.effects++;
  }
+ // Short unpitched pressure hit under the splinter and water samples.
+ function ram(power){
+  if(!ready||!enabled||document.hidden||window.DeckDemo?.paused)return;
+  const at=ctx.currentTime,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  src.buffer=noiseBuffer;filter.type='lowpass';filter.Q.value=2.4;
+  filter.frequency.setValueAtTime(290,at);filter.frequency.exponentialRampToValueAtTime(48,at+.33);
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(power*1.85,at+.013);
+  gain.gain.exponentialRampToValueAtTime(.001,at+.62);
+  src.connect(filter).connect(gain).connect(navalBus||master);navalSources.add(src);
+  src.onended=()=>{navalSources.delete(src);src.disconnect();filter.disconnect();gain.disconnect()};
+  src.start(at);src.stop(at+.65);state.effects++;
+ }
  function cheer(){
   if(!ready||!enabled||!cheerBuffer||document.hidden||window.DeckDemo?.paused||window.DeckDemo?.dive?.state.paused)return;
   const source=ctx.createBufferSource();
@@ -245,5 +257,5 @@ window.DeckAudio=(()=>{
  }
  function mute(){setEnabled(!enabled);}
  document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();window.DeckDemo?.music?.player.mixHidden?.();if(seaGain){seaGain.gain.setTargetAtTime(0,ctx.currentTime,.03);windGain.gain.setTargetAtTime(0,ctx.currentTime,.03);}}});
- return {get ready(){return ready},mute,setEnabled,setVolume,button,update,effect,naval,kraken,coo,cheer,command,lookout,silence,state,choose,unlock,warmOrders};
+ return {get ready(){return ready},mute,setEnabled,setVolume,button,update,effect,naval,ram,kraken,coo,cheer,command,lookout,silence,state,choose,unlock,warmOrders};
 })();

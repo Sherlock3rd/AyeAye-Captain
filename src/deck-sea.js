@@ -10,6 +10,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
   const coasts=new T.DataTexture(strip,N,islands.length,T.RedFormat,T.UnsignedByteType);
   coasts.wrapS=T.RepeatWrapping;coasts.magFilter=coasts.minFilter=T.LinearFilter;coasts.needsUpdate=true;
   const u={
+    ramWave:{value:new T.Vector4()},
     sharkBend:{value:0},shark:{value:new T.Vector4()},sharkMotion:{value:new T.Vector4(0,0,0,0)},breakers:{value:Array.from({length:7},()=>new T.Vector4())},
     landing:{value:new T.Vector4()},dockLayout:{value:new T.Vector4()},shops:{value:Array.from({length:4},()=>new T.Vector4())},
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
@@ -62,6 +63,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         return y;
       }
       uniform vec2 front;
+      uniform vec4 ramWave;
       varying vec2 pos;
       varying vec2 swell,packet;
       void main(){
@@ -94,10 +96,15 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         displacement=breach;
         stirred=sharkMotion.w>0.?fishHeight(p):0.;
         w.y+=stirred;
+        if(ramWave.w>0.){
+          float q=distance(pos,ramWave.xy)-ramWave.z;
+          w.y+=ramWave.w*(17.*exp(-q*q/620.)-7.*exp(-(q+34.)*(q+34.)/820.)+6.*exp(-(q+70.)*(q+70.)/530.));
+        }
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
       uniform vec3 waterMass;
+      uniform vec4 ramWave;
       uniform float stormShade;
       uniform float clock,drift,run,rough,wake,curve,daylight,mirror;uniform vec2 hullScale;
       uniform sampler2D coast;
@@ -384,6 +391,16 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         float rim=froth*min(1.,.13+rough*.32+run*.7);
         float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
         sea=mix(sea,foamTint,foam*wake);
+        // Aerated water advances with the displaced surface. Break the
+        // crests into patches and leave a dark trough between them.
+        if(ramWave.w>0.){
+          float q=distance(pos,ramWave.xy)-ramWave.z+17.*(rip-.5);
+          float crest=1.-smoothstep(4.,23.,abs(q));
+          float echo=1.-smoothstep(2.,14.,abs(q+70.));
+          float aeration=(crest+.66*echo)*(.36+.64*smoothstep(.32,.68,rip));
+          sea*=1.-.25*ramWave.w*(1.-smoothstep(0.,23.,abs(q+34.)));
+          sea=mix(sea,vec3(.83,1.,.98),min(1.,ramWave.w*1.36*aeration));
+        }
         q=originalQ;
         // The sun catches the inside lip as the water is pulled down.
         // Shading, refracted surface grain and foam all follow the actual
@@ -654,6 +671,9 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     u.stormShade.value=state.arenaSea?state.rain*.7:state.giantWeather?.shade||0;
     u.rough.value=spec.r;
     u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,rain);
+    const hit=state.ramPulse;
+    if(hit)u.ramWave.value.set(310+hit.x,hit.z,hit.age*132,hit.power*Math.max(0,1-hit.age/2.6));
+    else u.ramWave.value.w=0;
     u.run.value=DeckWaterline.wakePower(state.speed);
     u.bands.value=spec.data;u.amp.value=spec.amp;u.front.value=spec.front;
     // In inspection views the outer sea is a backdrop. Only compartment

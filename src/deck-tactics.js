@@ -434,26 +434,32 @@ function advanceFoe(dt,d,s,w,channel){
 function separate(p,f,l=181,beam=103,m=121){
   const a=local(p,f),da=(f.heading-p.heading)*rad,c=cos(da),t=sin(da);
   if(hypot(a.x,a.z)>l+m+beam)return;
-  let best=Infinity,bx=0,bz=0;
+  let best=Infinity,bx=0,bz=0,along=0;
   function sample(u,v){
     const x=a.x+v*c-u,z=a.z+v*t,d=x*x+z*z;
-    if(d<best){best=d;bx=x;bz=z}
+    if(d<best){best=d;bx=x;bz=z;along=u}
   }
   for(const v of [-m,m])sample(clamp(a.x+v*c,-l,l),v);
   for(const u of [-l,l])sample(u,clamp((u-a.x)*c-a.z*t,-m,m));
   if(abs(t)>.00001&&abs(a.z/t)<=m&&abs(a.x-a.z*c/t)<=l)best=0;
   if(best>=beam*beam)return;
+  // Keep the world-space contact point and normal before the separation
+  // push. A hard glancing blow need not involve either ship's ram.
+  function contact(speed,nx,nz,x,z){
+    return {speed,side:nz<0?-1:1,x:310+clamp(a.x,-l,l),
+      ...offset(p,x,z),normal:norm(p.heading+bearing(nx,nz))};
+  }
   if(best<.0001){
    const axes=[[1,0],[0,1],[c,t],[-t,c]];let depth=Infinity,axis;
    for(const [nx,nz]of axes){const q=a.x*nx+a.z*nz,extent=l*abs(nx)+m*abs(c*nx+t*nz)+beam,overlap=extent-abs(q);if(overlap<depth){depth=overlap;axis=[nx*(q<0?-1:1),nz*(q<0?-1:1)];}}
    const [nx,nz]=axis,speed=hypot(p.speed-f.speed*c,f.speed*t);
    Object.assign(f,offset(p,a.x+nx*(depth+.001),a.z+nz*(depth+.001)));
    if(speed>.7){p.speed*=.7;f.speed*=.7;}
-   return {speed,side:nz<0?-1:1,x:310+clamp(a.x,-l,l)};
+   return contact(speed,nx,nz,clamp(a.x,-l,l)+nx*beam*.5,nz*beam*.5);
   }
   const normal=sqrt(best),nx=bx/normal,nz=bz/normal;
   const closing=max(0,(p.speed-f.speed*c)*nx-f.speed*t*nz);
-  const impact={speed:closing,side:nz<0?-1:1,x:310+clamp(a.x,-181,181)};
+  const impact=contact(closing,nx,nz,along+bx*.5,bz*.5);
   const k=(beam+.001)/normal-1;
   Object.assign(f,offset(p,a.x+bx*k,a.z+bz*k));
   if(closing>.7){p.speed*=.7;f.speed*=.7;}
