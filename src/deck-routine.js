@@ -6,7 +6,7 @@ const Social=typeof module!=='undefined'&&module.exports?require('./deck-social.
 const Rest=typeof module!=='undefined'&&module.exports?require('./deck-rest.js'):root.DeckRest;
 const labels={cards:'甲板牌局',brawl:'甲板斗殴',romance:'背风处的悄悄话',light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船',pet:'陪船猫玩耍',captainWatch:'甲板站岗'};
 const spots=[
- ['艉舷护栏',0,226,-25,'rail'],['左舷护栏',0,264,-25,'rail'],['右舷护栏',0,235,25,'rail'],
+ ['艉舷护栏',0,190,-23,'rail'],['左舷护栏',0,325,-24,'rail'],['右舷护栏',0,489,23,'rail'],
  ['前舷护栏',0,465,25,'rail'],
  ['船首撞角',0,505,0,'ram'],
  ['左铺卧席',1,240,-10,'lie'],['右铺卧席',1,265,16,'lie'],['舱尾靠坐',1,155,10,'lean'],

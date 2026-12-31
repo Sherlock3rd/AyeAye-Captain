@@ -2,6 +2,7 @@
    wind source. A yard is measured from athwartships, positive to starboard. */
 (function(root){
 'use strict';
+const Routes=typeof module!=='undefined'&&module.exports?require('./deck-routes.js'):root.DeckRoutes;
 const {sin,cos,abs,min,max,PI,exp,round}=Math, rad=PI/180;
 const names=['顶风','右前风','右横风','右后风','顺风','左后风','左横风','左前风'];
 const norm=a=>(a%360+360)%360;
@@ -16,14 +17,19 @@ function polarSpeed(relative){
   return polar[i]+(polar[i+1]-polar[i])*(a-i);
 }
 function create(){
-  // The mizzen is worked from the clear port lane between the mast step
-  // and the hatch. At x=178 the full 27 units to port are walkable.
   const yards=[['main','主桅',286,18],['fore','前桅',429,19],['aft','后桅',163,6]]
     .map(([id,name,x,z])=>({id,name,x,z,deck:0,angle:base,target:base,span:0,unfinished:false}));
-  // This fitting belongs to the hull, not the saved wind state. Keep it
-  // out of checkpoint keys so loading an older voyage cannot delete it.
-  const mizzen=yards.find(y=>y.id==='aft');
-  Object.defineProperty(mizzen,'station',{value:{id:mizzen.id,deck:0,name:mizzen.name,x:178,z:-27}});
+  // Keep fixed fittings out of saved wind state, including older checkpoints.
+  // Positive rotation brings the starboard yardarm forward. The mizzen
+  // braces lead forward, the other two lead aft, so they haul opposite sides.
+  for(const y of yards){
+    const stations=Object.freeze(Routes.braces.filter(b=>b.id===y.id));
+    const lead=Math.sign(stations[0].drumX-y.x);
+    Object.defineProperties(y,{
+      stations:{value:stations},
+      station:{get(){return stations[(y.target-y.angle)*lead>0?1:0]}}
+    });
+  }
   const state={bearing:225,order:225,world:225,source:225,heading:0,knots:14,trim:1,drive:1,point:1,yards,
     revision:0,veer:0,load:1,leeway:0,weather:0};
   let time=0,off=false,lastTack=-1,lastShift=225;
@@ -98,8 +104,8 @@ function create(){
     return yard.unfinished?clamp(1-d/yard.span):1;
   }
   function jobs(){
-    return off?[]:yards.filter(y=>y.unfinished&&!y.broken).map(y=>y.station||y).map(({id,x,z,name})=>
-      ({id,x,z,deck:0,reason:bearingName(state.bearing)+'，转动'+name+'帆桁'}));
+    return off?[]:yards.filter(y=>y.unfinished&&!y.broken).map(({station:{id,x,z,side,name}})=>
+      ({id,x,z,side,deck:0,reason:bearingName(state.bearing)+'，'+name+(side<0?'左舷':'右舷')+'收索'}));
   }
   return {state,setDirection,update,pull,get jobs(){return jobs()}};
 }

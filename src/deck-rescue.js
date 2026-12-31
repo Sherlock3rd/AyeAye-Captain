@@ -155,7 +155,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   }
 
   function same(a,j) {
-    return a.job?.kind===j.kind && a.job.id===j.id;
+    return a.job?.kind===j.kind && a.job.id===j.id && (j.kind!=='trim'||a.job.z===j.z);
   }
   function atHole(p,j) {
     // An NPC can stand only as far outboard as the room's furniture permits.
@@ -179,9 +179,9 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     // and try another crew member, including one already occupying the berth.
     const before=checkBerth?{...c}:null;
     const inCabin=j.deck===1&&j.x<176&&j.z<-5;
-    // The mizzen has a dedicated station. A normal reservation can offset
+    // Each brace has a dedicated station. A normal reservation can offset
     // the hauler by 16 units into the companionway or onto the mast step.
-    const berth=sim.order(c.id,j.deck,j.x,inCabin?-4:j.z,{berth:j.kind==='trim'&&j.id==='aft'});
+    const berth=sim.order(c.id,j.deck,j.x,inCabin?-4:j.z,{berth:j.kind==='trim'});
     if (checkBerth && !atHole(berth,j)) {
       Object.assign(c,before);
       return false;
@@ -221,6 +221,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       if (!free.size) return;
       const cost=a=>{
         if (same(a,j)) return -5000;
+        if (j.kind==='trim' && a.job?.kind==='trim' && a.job.id===j.id) return -4500;
         const role=a.c.role;
         const roleBias=role===preferred[j.kind]?-1200:
           j.kind==='trim' && deckhands.has(role)?-200:
@@ -240,10 +241,10 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     }
     function sailsAndWatches() {
       if (wind && !flood.sinking) {
-        const hauling=agents.some(a=>a.ui.kind==='sail'&&a.ui.yardId==='aft');
+        const hauling=new Set(agents.filter(a=>a.ui.kind==='sail').map(a=>a.ui.yardId));
         const lines=[...new Map(wind.jobs.map(j=>[j.id,{...j,kind:'trim'}])).values()]
-          .filter(j=>!hauling||j.id!=='aft');
-        const retained=j=>Number([...free].some(a=>same(a,j)));
+          .filter(j=>!hauling.has(j.id));
+        const retained=j=>Number([...free].some(a=>a.job?.kind==='trim'&&a.job.id===j.id));
         lines.sort((a,b)=>retained(b)-retained(a)).slice(0,2).forEach(dispatch);
       }
       for (const a of free) if (a.job) resume(a);
@@ -312,19 +313,26 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   function work(a,dt,flood,damage,fires,wind) {
     const {job:j,c,ui}=a;
     if (!j) return;
-    if ((j.kind==='trim' && (flood.sinking || !wind?.jobs.some(line=>line.id===j.id))) ||
+    // A reversal can happen between two dispatch ticks. Re-route before
+    // crediting any work, even when the hand was already at the old drum.
+    const line=j.kind==='trim'&&!flood.sinking&&wind?.jobs.find(l=>l.id===j.id);
+    if(line&&line.z!==j.z){
+      assign(a,{...line,kind:'trim'});
+      return;
+    }
+    if ((j.kind==='trim' && !line) ||
         (j.kind==='fire' && !fires.some(f=>f.id===j.id)) ||
         (j.kind==='patch' && !availableHole(j.module)) ||
         (j.kind==='rescue' && !j.patient.ui.injured)) {
       resume(a); nextDecision=now;
       return;
     }
-    const close=j.kind==='trim'&&j.id==='aft'?c.deck===0&&distance(c,j)<3.1:
+    const close=j.kind==='trim'?c.deck===0&&distance(c,j)<3.1:
       j.kind==='patch'?atHole(c,j):
       c.deck===j.deck && (j.kind==='retreat' || distance(c,j)<=(j.kind==='rescue'?33:25));
     if (c.moving || !close) {
       if (!c.moving && j.kind!=='patch' && now-j.lastOrder>1.5) {
-        sim.order(c.id,j.deck,j.x,j.kind==='trim'?j.z:-j.z,{berth:j.kind==='trim'&&j.id==='aft'});
+        sim.order(c.id,j.deck,j.x,j.kind==='trim'?j.z:-j.z,{berth:j.kind==='trim'});
         a.path=c.path; j.lastOrder=now;
       }
       return;

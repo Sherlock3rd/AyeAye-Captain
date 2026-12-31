@@ -65,10 +65,13 @@ window.deckRig = function(parent,group,batch){
       p(...tip,4,4,3.5,gold);
       brace(x,tip,[x,-10,y+17]);brace(x,tip,[x-32,s*42,10]);
       brace(x,at(x,y,w*.45*s),[x-9,-10,y+14]);
-      // Lead the mizzen from the port tip straight onto the drum. A
-      // starboard lead would sweep across the stairs and through the mast.
-      if(x===163&&y<140&&s===-1)brace(x,tip,[165,-27,7]);
-      if(x!==163&&y<140&&s===1)brace(x,tip,[x+7,18,7]);
+      // Each lower yard has its own port and starboard leads. The
+      // fixed ends stay on their drums as the tips swing around the mast.
+      if(y<140){
+        const id=pivots.get(x).id;
+        const drum=window.DeckRoutes?.braces?.find(b=>b.id===id&&b.side===s);
+        if(drum)brace(x,tip,[drum.drumX,drum.drumZ,7]);
+      }
     }
   });
   for(const [x,h] of mastList){
@@ -333,6 +336,7 @@ window.deckRig = function(parent,group,batch){
   });
   let snapped=-1,lastTime=0;
   return state=>{
+    parent.userData.showBraceDrums?.(state.shipMasts);
     common.brig.value=state.shipId==='brig8'?1:0;
     if(state.gear){
       let mask=0;

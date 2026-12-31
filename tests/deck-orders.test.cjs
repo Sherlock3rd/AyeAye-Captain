@@ -311,16 +311,16 @@ test('a reserved musician neither joins battle nor blocks a stand-down',()=>{
  assert.equal(state.phase,'watch');assert.ok(!c.captainOrder);
 });
 
-test('Port mizzen work goes to its actual station for both trimming and reefing',()=>{
+test('Mizzen work uses the pulling side for trim and the closest free side for reefing',()=>{
   const {sim,wind,tasks,issue,wait,tick,state}=setup(true);
-  const aft=wind.state.yards.find(y=>y.id==='aft'),p=aft.station;
+  const aft=wind.state.yards.find(y=>y.id==='aft'),p=aft.stations.find(b=>b.side===1);
   // Earlier departure checkpoints contain the mast pivot and no station.
   const old=JSON.parse(JSON.stringify(wind.state));
   assert.ok(!old.yards.some(y=>Object.hasOwn(y,'station')));
   require('../src/deck-checkpoint.js').hydrate(wind.state,old);
   assert.equal(aft.x,163);
-  assert.equal(aft.station,p);
-  assert.deepEqual([p.deck,p.x,p.z],[0,178,-27]);
+  assert.ok(aft.stations.includes(p));
+  assert.deepEqual([p.deck,p.x,p.z],[0,229,24]);
   const ready=kind=>tasks.findIndex(t=>t.kind===kind&&t.working&&(kind==='sail'?t.yardId:t.targetId)==='aft');
   const atPost=kind=>{
     wait(()=>ready(kind)>=0);
@@ -332,7 +332,7 @@ test('Port mizzen work goes to its actual station for both trimming and reefing'
   const angle=aft.angle;
   tick();assert.ok(Math.abs(Math.abs(aft.angle-angle)-26*dt)<1e-6);
   wait(()=>!wind.jobs.length);
-  sim.order(0,0,178,-27,{berth:true});wait(()=>!sim.crew[0].moving);
+  sim.order(0,0,p.x,p.z,{berth:true});wait(()=>!sim.crew[0].moving);
   assert.ok(issue('sail50'));atPost('sail');
   const progress=state.sailProgress;tick();
   assert.ok(Math.abs(state.sailProgress-progress-dt)<1e-6);

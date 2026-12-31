@@ -167,14 +167,14 @@ test('manual orders interrupt trimming, paused or sinking ships cannot pull, and
   const {sim,ai,run,tasks,people,pool,damage,modules}=setup();
   const progress=new Map(), pulled=[];
   const wind={jobs:[
-    {id:'main',x:286,deck:0,z:18,reason:'转主帆'},
-    {id:'fore',x:429,deck:0,z:19,reason:'转前帆'},
-    {id:'aft',x:178,deck:0,z:-27,reason:'转后帆'}
+    {id:'main',x:266,deck:0,z:-24,reason:'转主帆'},
+    {id:'fore',x:362,deck:0,z:-24,reason:'转前帆'},
+    {id:'aft',x:229,deck:0,z:24,reason:'转后帆'}
   ],pull(id,dt){
     const worker=tasks.findIndex(t=>t.kind==='trim' && t.targetId===id);
     const c=people[worker],rope=this.jobs.find(j=>j.id===id);
     assert.ok(c && rope && c.deck===0 && !c.moving);
-    assert.ok(Math.hypot(c.x-rope.x,c.z-rope.z)<=25);
+    assert.ok(Math.hypot(c.x-rope.x,c.z-rope.z)<3.1);
     const value=(progress.get(id)||0)+dt*.2;
     progress.set(id,value);pulled.push(id);
     if(value>=1)this.jobs=this.jobs.filter(j=>j.id!==id);
@@ -186,7 +186,8 @@ test('manual orders interrupt trimming, paused or sinking ships cannot pull, and
   assert.equal(tasks.filter(t=>t.kind==='trim').length,2);
   assert.ok(tasks.some(t=>t.action==='前往调帆'));
   assert.equal(pulled.length,0);
-  run(2,wind);
+  // Wait for a real arrival. The first watch starts at x=148 and x=460.
+  for(let t=0;t<120&&!pulled.length;t++)run(1/30,wind);
   const actor=tasks.findIndex(t=>t.kind==='trim' && t.working);
   assert.ok(actor>=0 && tasks[actor].progress>0);
   const length=pulled.length;

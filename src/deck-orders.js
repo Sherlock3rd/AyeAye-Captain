@@ -203,18 +203,18 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function take(i,tag,p){
     const c=hands[i],old=work[i];
     if(old?.tag===tag&&old.path===c.path)return old;
-    sim.order(i,p.deck,p.x,p.z,{berth:tag==='weigh'||p.id==='aft'});
+    sim.order(i,p.deck,p.x,p.z,{berth:tag==='weigh'||p.drumX!=null});
     c.captainOrder=true;
     return work[i]={tag,path:c.path,p,progress:0,retry:0};
   }
   function arrived(i,job,dt,side=0){
     const c=hands[i],p=job.p;
     if(c.moving||c.climbing)return false;
-    if(c.deck===p.deck&&distance(c,p)<(p.id==='aft'?3.1:24)&&(!side||c.z*side>0))return true;
+    if(c.deck===p.deck&&distance(c,p)<(p.drumX!=null?3.1:24)&&(!side||c.z*side>0))return true;
     // Another task may briefly reserve a neighbouring patch or winch.
     job.retry-=dt;
     if(job.retry<=0){
-      sim.order(i,p.deck,p.x,p.z,{berth:p.id==='aft'});
+      sim.order(i,p.deck,p.x,p.z,{berth:p.drumX!=null});
       job.path=c.path;job.retry=.65;
     }
     return false;
@@ -288,15 +288,19 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       state.sailProgress+=dt/2;
     }else{
       if(!free.size)return;
-      if(!free.has(sail.id)){
+      if(!free.has(sail.id)||wind.state.yards.some(y=>y.id===sail.p?.id&&y.broken)){
+        if(sail.id!=null&&work[sail.id]?.tag===key)forget(sail.id,true);
+        sail.id=null;
         const busy=new Set(tasks.filter(t=>t.kind==='trim').map(t=>t.targetId));
         let best=Infinity;
         for(const id of free)for(const yard of wind.state.yards){
-          if(yard.id==='aft'&&(busy.has('aft')||yard.broken))continue;
-          const p=yard.station||yard;
-          const cost=distance(hands[id],p)+(busy.has(p.id)?150:0);
-          if(cost<best){sail.id=id;sail.p=p;best=cost}
+          if(yard.broken)continue;
+          for(const p of yard.stations||[yard]){
+            const cost=distance(hands[id],p)+(busy.has(p.id)?150:0);
+            if(cost<best){sail.id=id;sail.p=p;best=cost}
+          }
         }
+        if(sail.id==null)return;
       }
       const {id,p}=sail;
       free.delete(id);
@@ -304,7 +308,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       acknowledge(sail,id);
       const name=labels[key];
       if(working)state.sailProgress=Math.min(1,state.sailProgress+dt);
-      show(id,p,'sail',working?name:'前往绞盘',p.name+'绞盘 · '+name,key,state.sailProgress,working);
+      show(id,p,'sail',working?name:'前往绞盘',p.name+(p.side<0?'左舷':'右舷')+'绞盘 · '+name,key,state.sailProgress,working);
     }
     if(state.sailProgress<1)return;
     motion.setSail(canvas[key]);

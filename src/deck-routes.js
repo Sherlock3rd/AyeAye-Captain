@@ -45,6 +45,13 @@ function aroundCapstan(at,steps){
   return result;
 }
 
+// Each lead has a fixed drum near the rail and an inboard working position.
+// +Z is starboard. Both sides stay clear of the companionways and mast steps.
+const braces=Object.freeze([['aft','后桅',229],['main','主桅',266],['fore','前桅',362]]
+  .flatMap(([id,name,x])=>[-1,1].map(side=>Object.freeze({
+    id,name,deck:0,side,x,z:side*24,drumX:x,drumZ:side*38
+  }))));
+
 // Recess between the outer helm stair stringer (z=24) and the shrouds.
 // A pianist walks past the stool, turns sideways and sits back. The same
 // waypoints in reverse keep an interrupted trip out of the stool and steps.
@@ -437,7 +444,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
   const sim={crew,byPiano,pianoLanding,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
   return sim;
 }
-const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter,piano,byPiano,pianoLanding,pianoSeat,pianoSlide};
+const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter,braces,piano,byPiano,pianoLanding,pianoSeat,pianoSlide};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.DeckRoutes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

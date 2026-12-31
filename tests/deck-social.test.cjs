@@ -41,7 +41,7 @@ test('all outdoor rest poses ascend and return continuously; no outdoor stool po
  assert.ok(!Routine.spots.some(s=>s.deck===0&&s.x===350));
  for(const p of outdoor){const j={...p,landing:{x:p.x,z:p.z},elapsed:0};assert.equal(Rest.sample(j).height,0);j.elapsed=4;assert.ok(Rest.sample(j).height>0);j.elapsed=18;assert.equal(Rest.sample(j).height,0);assert.equal(Rest.sample(j).x,p.x);assert.equal(Rest.sample(j).z,p.z);}
 });
-test('rest overflow uses existing seats and cabins without blocking the aft brace station',()=>{
+test('rest overflow uses existing seats and cabins without blocking any of the six brace stations',()=>{
  const f=fixture();f.run(.1);f.routine.state.needs.forEach(n=>n.fatigue=60);
  const seen=new Set();
  for(let step=0;step<120;step++){
@@ -50,7 +50,10 @@ test('rest overflow uses existing seats and cabins without blocking the aft brac
   assert.equal(new Set(jobs.map(j=>j.spot)).size,jobs.length);
   for(const j of jobs){
    seen.add(j.pose);assert.notEqual(j.pose,'net');
-   if(j.deck===0)assert.ok(Math.hypot(j.x-178,j.z+27)>16);
+   if(j.deck===0)for(const b of Routes.braces){
+    assert.ok(Math.hypot(j.x-b.x,j.z-b.z)>16);
+    assert.ok(Math.hypot(j.x-b.drumX,j.z-b.drumZ)>16);
+   }
   }
  }
  for(const pose of ['ram','rail','lie','lean'])assert.ok(seen.has(pose),pose);

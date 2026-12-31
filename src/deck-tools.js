@@ -6,12 +6,13 @@ const {sin,cos,PI,hypot,atan2}=Math;
 const wood='#894329',oak='#c07535',board='#e49b48',edge='#ffd998',
   iron='#243045',steel='#637186',shine='#ccd7d6',gold='#ffbd3d',
   cord='#f8d187',twine='#985433',dark='#432c32';
-const capstans=[
-  {id:'aft',x:165,z:-27},{id:'main',x:293,z:18},{id:'fore',x:436,z:18}
-];
+const sideOf=(job,c)=>Math.sign(job.z||c?.z||1);
 function makeCapstans(top){
-  StackShip.batch(top,p=>{
-    for(const {x,z} of capstans){
+  const capstans=window.DeckRoutes?.braces?.map(({id,side,drumX:x,drumZ:z})=>({id,side,x,z}));
+  if(!capstans?.length)return [];
+  return capstans.map(station=>{
+    const {x,z}=station;
+    const foot=StackShip.batch(top,p=>{
       p(x,z,0,8,7,1,wood);
       p(x,z,1,7.7,6.8,.65,iron);
       for(const dx of [-3,3])for(const dz of [-2.6,2.6])
@@ -22,24 +23,22 @@ function makeCapstans(top){
         p(x,z,y,6,4,.78,board);p(x,z,y+.03,4,6,.8,cord);
         p(x,z,y+.8,5.2,5.2,.2,twine);
       }
-    }
-  });
-  return capstans.map(station=>{
+    });
     const drum=StackShip.group(top);
-    drum.name='Brace drum '+station.id;
+    drum.name='Brace drum '+station.id+(station.side<0?' port':' starboard');
     drum.position.set(station.x,6,station.z);
     StackShip.batch(drum,p=>{
-      p(0,0,0,7.2,5.5,1.2,iron);
-      p(0,0,.04,5.5,7.2,1.2,iron);
+      p(0,0,0,6.5,5.2,1.2,iron);
+      p(0,0,.04,5.2,6.5,1.2,iron);
       p(0,0,1.24,6.2,5.5,.78,oak);
-      p(0,0,2.02,8.6,1.5,1.1,wood);
+      p(0,0,2.02,7.6,1.5,1.1,wood);
       p(0,0,3.12,2.3,2.3,.8,gold);
       for(const side of [-1,1]){
-        p(side*3.75,0,1.99,1.25,1.65,1.2,gold);
+        p(side*3.25,0,1.99,1.25,1.65,1.2,gold);
         p(0,side*2.1,2.05,.85,.85,.6,shine);
       }
     });
-    return {...station,drum};
+    return {...station,drum,foot};
   });
 }
 
@@ -120,6 +119,7 @@ function makeHaul(puppet){
     p(0,0,-.48,.98,.98,.96,twine);
     p(-.15,0,.48,.45,.97,.18,cord);
   });
+  grip.name='Brace grip';line.name='Brace hauling line';
   return {grip,line};
 }
 function haul(gear,puppet,clock,station,crew){
@@ -138,7 +138,7 @@ function haul(gear,puppet,clock,station,crew){
   const {grip,line}=gear;
   grip.visible=line.visible=true;
   // Give broad sleeves enough handle beyond both palms.
-  if(station.id==='aft'&&hands)grip.scale.x=Math.max(1,Math.abs(puppet.officer.hand(1).x)/5.2);
+  if(hands)grip.scale.x=Math.max(1,Math.abs(puppet.officer.hand(1).x)/5.2);
   else grip.scale.x=1;
   grip.position.set(0,height,reach);
   line.position.set(0,height+rise*.5,reach+run*.5);
@@ -164,6 +164,9 @@ function makeShoring(world,m){
 }
 function create(world,sailors){
   const drums=makeCapstans(world.levels[0].base);
+  if(world.rig)world.rig.userData.showBraceDrums=masts=>{
+    for(const s of drums)s.foot.visible=s.drum.visible=!masts||masts.includes(s.id);
+  };
   const repairs=new Map();
   const tools=sailors.map(()=>({})),matrix=new THREE.Matrix4();
   function draw(clock,crew,tasks,modules,wind,mode){
@@ -176,8 +179,8 @@ function create(world,sailors){
     }
     for(const station of drums){
       const yard=wind.yards.find(y=>y.id===station.id);
-      const sail=tasks.find(j=>j?.kind==='sail'&&j.working&&j.yardId===station.id);
-      station.drum.rotation.y=(yard?.angle??0)*PI/35+(sail?.progress||0)*4*PI;
+      const sail=tasks.find((j,i)=>j?.kind==='sail'&&j.working&&j.yardId===station.id&&sideOf(j,crew[i])===station.side);
+      station.drum.rotation.y=station.side*((yard?.angle??0)*PI/35+(sail?.progress||0)*4*PI);
     }
     for(let i=0;i<sailors.length;i++){
       const puppet=sailors[i],gear=tools[i],job=tasks[i];
@@ -194,8 +197,9 @@ function create(world,sailors){
         gear.hammer??=makeHammer(puppet);
         hammer(gear.hammer,puppet,clock,i,plank,crew[i],matrix);
       }else if(job.kind==='trim'||job.kind==='sail'){
-        const station=drums.find(s=>s.id===(job.kind==='sail'?job.yardId:job.targetId));
-        if(!station)continue;
+        const id=job.kind==='sail'?job.yardId:job.targetId;
+        const station=drums.find(s=>s.id===id&&s.side===sideOf(job,crew[i]));
+        if(!station?.drum.visible)continue;
         gear.rope??=makeHaul(puppet);
         haul(gear.rope,puppet,clock,station,crew[i]);
       }
