@@ -1763,7 +1763,7 @@ function previewPassage(){
 }
 const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setItem(){}}:
  {getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},notify:flash,
- capture:()=>({ports:ports.state,ships:ships.state,motion:motion.state,crew:DeckCrewNames.snapshot(sim.crew),life:life.state,journal:journal.state,passage:journal.passage.state,voyage:voyage.state,fleetHistory:duel.history,fte:fte.state,systems:systems.parts,wind:wind.state,flood,modules,damage:damage.snapshot(),rescue:rescue.state,steering:helm.state,routine:living.routine.state}),
+ capture:()=>({captainGender:DeckCharacterArt.captainGender,ports:ports.state,ships:ships.state,motion:motion.state,crew:DeckCrewNames.snapshot(sim.crew),life:life.state,journal:journal.state,passage:journal.passage.state,voyage:voyage.state,fleetHistory:duel.history,fte:fte.state,systems:systems.parts,wind:wind.state,flood,modules,damage:damage.snapshot(),rescue:rescue.state,steering:helm.state,routine:living.routine.state}),
  apply(d){
   music.tick(0,{reset:true});
   for(const c of d.crew)if(c.recital){

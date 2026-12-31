@@ -4,7 +4,7 @@
  <button type="button" id="title-settings" title="游戏设置"></button>
  <div class="title-front">
   <div class="title-brand">
-   <svg class="title-insignia" aria-hidden="true" viewBox="0 0 360 78" fill="none" stroke="currentColor">
+   <svg id="title-insignia" class="title-insignia" aria-hidden="true" viewBox="0 0 360 78" fill="none" stroke="currentColor">
     <defs>
      <path id="title-spoke" d="M180 7 186 36 180 43 174 36Z" fill="currentColor"/>
      <path id="title-wind" d="M180 7 180 43 174 36Z" fill="#614626"/>
@@ -40,6 +40,32 @@
   </div>
  </div>
  <div id="title-panel" hidden></div>
+ <template id="title-captain">
+  <form class="captain-choice" aria-labelledby="title-heading">
+   <div class="captain-heading">
+    <svg aria-hidden="true" viewBox="0 0 360 78"><use href="#title-insignia"/></svg>
+    <h2 id="title-heading">选择你的船长</h2>
+   </div>
+   <div class="captain-pair" role="radiogroup" aria-label="船长性别">
+    <label>
+     <input type="radio" name="gender" value="male" aria-label="男">
+     <span class="captain-print"><img alt="" draggable="false"><span class="captain-caption"><b></b>男</span></span>
+    </label>
+    <label>
+     <input type="radio" name="gender" value="female" aria-label="女">
+     <span class="captain-print"><img alt="" draggable="false"><span class="captain-caption"><b></b>女</span></span>
+    </label>
+   </div>
+   <footer>
+    <p class="title-intro" hidden></p>
+    <p id="title-warning" role="alert" hidden></p>
+    <div class="title-actions">
+     <button type="button" id="title-back">返回</button>
+     <button type="submit" id="title-confirm">确认启航</button>
+    </div>
+   </footer>
+  </form>
+ </template>
 </section>
 <script>
 /* Direct rehearsals retain their original entry and isolated saves. */

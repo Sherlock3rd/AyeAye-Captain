@@ -23,10 +23,17 @@ function image(key){
   const file=path.join(__dirname,'assets',stem+'.webp');
   return 'data:image/webp;base64,'+fs.readFileSync(file).toString('base64');
 }
-function plates(){
+function plates(withCaptainVariants=false){
   const plates=Object.fromEntries(Object.entries(story).map(([id,{key,...info}])=>[id,{...info,src:image(key)}]));
   plates.escapeCG.portraitSrc=image('escapePortrait');
   plates.escapeCG.portraitMedia='(max-aspect-ratio: 9/10)';
+  // The standalone illustrated guide still shows the original edition.
+  if(withCaptainVariants){
+    for(const id of ['escapeCG','giftCG','transferCG','crewCG','worldCG']){
+      plates[id].female={src:image(story[id].key+'Female')};
+    }
+    plates.escapeCG.female.portraitSrc=image('escapePortraitFemale');
+  }
   return plates;
 }
 module.exports={story,places,vessels,cast,image,plates};

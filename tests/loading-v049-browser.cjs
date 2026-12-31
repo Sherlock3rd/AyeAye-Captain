@@ -28,7 +28,11 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
    });
    try {
     await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
-    if(!sandbox)await page.locator('#deck-title[data-ready=true] #title-new').click();
+    if(!sandbox){
+     await page.locator('#deck-title[data-ready=true] #title-new').click();
+     if(delay)await page.locator('input[name=gender][value=female]').check();
+     await page.locator('#title-confirm').click();
+    }
     await page.waitForFunction(()=>window.DeckDemo?.stats.triangles>0);
     const started=Date.now();
     if(sandbox&&!delay){
@@ -61,7 +65,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
     const stalled=requests.size;release();
     await page.evaluate(async sandbox=>{
      if(sandbox)await document.querySelector('#game-loading img').decode();
-     else await Promise.all(['captain','helm'].map(key=>{const img=new Image();img.src=DeckCharacterArt.urls[key];return img.decode()}));
+     else await Promise.all([DeckCharacterArt.entry(6).key,'helm'].map(key=>{const img=new Image();img.src=DeckCharacterArt.urls[key];return img.decode()}));
     },sandbox);
     assert.equal(await page.locator('#game-loading').isVisible(),false);
     report.cases.push({delay,mode:sandbox?'sandbox':'prologue',stalled,afterReady});

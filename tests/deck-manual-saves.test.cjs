@@ -45,6 +45,20 @@ test('a manual load becomes the current voyage, including its own collection and
  assert.ok(archive.load(archive.list()[1].id).ok);
  assert.ok(game(d=>assert.deepEqual(d.life.collection,book())).restore());
 });
+test('manual slots restore the selected captain independently of the active and legacy berths',()=>{
+ const {manual,cp,values,data,archive,game}=setup([[one,JSON.stringify(sample)]]);
+ data.captainGender='female';
+ assert.ok(manual.save(2,'a',cp).ok);
+ data.captainGender='male';
+ assert.ok(manual.save(3,'a',cp).ok);
+ assert.deepEqual(manual.list().map(r=>r.captainGender),['male','female','male']);
+ for(const [slot,gender] of [[2,'female'],[1,'male'],[3,'male'],[2,'female']]){
+  assert.ok(manual.load(slot).ok);
+  assert.equal(archive.list()[0].captainGender,gender);
+  assert.ok(game(d=>assert.equal(d.captainGender??'male',gender)).restore());
+ }
+ assert.equal(values.get(one),JSON.stringify(sample));
+});
 test('valid legacy save loads, damaged slots and stale overwrite or load attempts preserve originals',()=>{
  const {manual,cp,values,game}=setup([[one,JSON.stringify(sample)],[two,'{'],[three,'null']]);
  assert.deepEqual(manual.list().map(s=>s.valid),[true,false,false]);

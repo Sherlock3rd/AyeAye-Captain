@@ -106,9 +106,9 @@ function theatre(canvas){
  const observer=new ResizeObserver(resize);observer.observe(canvas);
  frame=requestAnimationFrame(animate);
  return {
-  show(next){
+  show(next,gender){
    id=next;drag=null;avatar.clear();
-   m=DeckOfficers.rig(avatar,id);
+   m=DeckOfficers.rig(avatar,id,gender);
    clock=still.matches?DeckCrewActs.duration(id)*.36:.08;
    resize();rotate(-.26);
   },
@@ -119,10 +119,13 @@ function theatre(canvas){
   }
  };
 }
-function open(host,onBack){
+function open(host,onBack,initialGender='male'){
+ // This selection belongs to the turntable only. Never rewrite the voyage
+ // or change the geometry of someone already on deck.
+ let preview=initialGender;
  const names=DeckCrewNames,members=[...DeckRoster.fresh().crew,null,null,...DeckRoster.reserve()];
  const role=id=>id===6?'船长':id===7?'大副 · 舵手':DeckRoster.title(members[id]);
- const art=id=>DeckCharacterArt.urls[DeckCharacterArt.entry(id).key];
+ const art=id=>DeckCharacterArt.urls[DeckCharacterArt.entry(id,preview).key];
  const root=document.createElement('div');root.id='tc-album';
  root.innerHTML=
   '<div class="tc-bar">'+
@@ -139,6 +142,10 @@ function open(host,onBack){
    '<div class="tc-identity" aria-live="polite" aria-atomic="true">'+
     '<div class="tc-rank"><span id="tc-role"></span></div>'+
     '<button id="tc-edit" type="button"><span id="tc-name"></span>'+icon('edit')+'</button>'+
+    '<div class="tc-variants" role="group" aria-label="预览船长形象">'+
+     '<button type="button" data-captain="male" aria-label="预览男船长">男</button>'+
+     '<button type="button" data-captain="female" aria-label="预览女船长">女</button>'+
+    '</div>'+
    '</div>'+
   '</div>'+
   '<div class="tc-dock">'+
@@ -186,10 +193,21 @@ function open(host,onBack){
  function select(i){
   index=(i+order.length)%order.length;
   const id=order[index];identity();
+  root.dataset.captain=String(id===6);
+  $('.tc-variants').hidden=id!==6;
+  if(id===6){
+   for(const b of variants)b.setAttribute('aria-pressed',b.dataset.captain===preview);
+   cards[index].firstElementChild.src=art(id);
+  }
   cards.forEach((card,j)=>{card.setAttribute('aria-pressed',j===index);card.tabIndex=j===index?0:-1});
   $('#tc-index').textContent=number(index+1);
-  $('.tc-art').src=art(id);viewer.show(id);reveal();
+  $('.tc-art').src=art(id);viewer.show(id,preview);reveal();
  }
+ const variants=root.querySelectorAll('[data-captain]');
+ for(const b of variants)b.onclick=()=>{
+  if(preview===b.dataset.captain)return;
+  preview=b.dataset.captain;select(index);
+ };
  const resize=new ResizeObserver(reveal);resize.observe(list);
  function close(){
   if(closed)return;

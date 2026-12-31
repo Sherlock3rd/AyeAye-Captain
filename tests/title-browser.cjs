@@ -51,7 +51,7 @@ async function check(browser,mobile){
   }
   await hit('#title-crew');await hit('#tc-edit');
   await el('#tc-input').fill('海风');await hit('#tc-save');await hit('#tc-back');
-  await hit('#title-new');await opened();
+  await hit('#title-new');await hit('#title-confirm');await opened();
   assert.equal(await p.evaluate(()=>DeckDemo.fte.state.stage),'intro');
   assert.equal(await p.evaluate(()=>DeckDemo.sim.crew[6].name),'海风');
   assert.equal(await saved(),null);

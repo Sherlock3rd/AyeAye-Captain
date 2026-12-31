@@ -36,7 +36,7 @@ test('a single existing berth can be continued, archived and restored with its c
  const {menu,values,game}=setup([[C.KEY,old],[C.CATCH_KEY,book]]);
  const row=menu.list()[0];
  assert.deepEqual({...row,id:null},{id:null,current:true,port:'a',portName:'晨潮港',
-  ship:'nemesis',shipName:'nemesis',day:1,gold:723,savedAt:sample.savedAt});
+  ship:'nemesis',shipName:'nemesis',captainGender:'male',day:1,gold:723,savedAt:sample.savedAt});
  assert.deepEqual(menu.status(),{available:true,hasProgress:true,error:''});
  assert.ok(menu.load(row.id).ok);
  assert.deepEqual([...values],[[C.KEY,old],[C.CATCH_KEY,book]]);
@@ -53,6 +53,24 @@ test('a single existing berth can be continued, archived and restored with its c
  assert.equal(restored.ports.gold,723);
  assert.deepEqual(restored.life.collection,A.cleanBook(JSON.parse(book)));
  assert.equal(menu.list().length,1);
+});
+test('the captain belongs to a voyage, including after swapping berths and updating a lesson',()=>{
+ const old=raw(400),data=structuredClone(sample.data);
+ const {menu,values,game}=setup([[C.KEY,old]]);
+ data.captainGender='female';
+ const cp=game(()=>data);
+ assert.ok(cp.save('a'));cp.completeGalley();
+ const [now,prior]=menu.list();
+ assert.deepEqual([now.captainGender,prior.captainGender],['female','male']);
+ assert.ok(menu.load(prior.id).ok);
+ assert.equal(values.get(C.KEY),old);
+ assert.ok(menu.load(now.id).ok);
+ assert.ok(game(null,d=>assert.equal(d.captainGender,'female')).restore());
+ for(const value of ['other',null,1,{},['female']]){
+  data.captainGender=value;
+  values.set(C.KEY,JSON.stringify({...sample,data}));
+  assert.equal(menu.list()[0].captainGender,'male');
+ }
 });
 test('departures retain the latest three prior slots and swapping does not duplicate a save',()=>{
  const {menu,game,values}=setup([[C.KEY,raw(100)]]);

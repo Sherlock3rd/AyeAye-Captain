@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 
 function fixture(){
- const changes=[],gains=[],takes=[],sources=[];
+ const changes=[],gains=[],takes=[],sources=[],requests=[];
  let clock=0,resumes=0;
  class Node {
   constructor(){this.gain={value:1};this.frequency={};this.playbackRate={};}
@@ -31,15 +31,32 @@ function fixture(){
  Object.assign(win,{window:win,AudioContext:Context,CustomEvent,Audio:Take,
   performance:{now:()=>clock},
   document:{createElement:()=>({style:{},setAttribute(){}}),body:{append(){}},addEventListener(){}},
-  DeckCargoArt:{icon:k=>k},DeckCaptainOrders:{src:'orders',cues:{ready:[0,1]}},
+  DeckCargoArt:{icon:k=>k},DeckCaptainOrders:{src:'orders',femaleSrc:'female-orders',cues:{ready:[0,1]}},
   DeckNavalFoley:'naval',DeckCrewCheer:'crowd',DeckKrakenFoley:'monster',DeckPigeon:'pigeon',
-  fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(0)})});
+  fetch:async url=>{requests.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(0)};}});
  const sandbox=vm.createContext(win);
  for(const k of ['audio','recital'])vm.runInContext(fs.readFileSync(require.resolve('../src/deck-'+k+'.js'),'utf8'),sandbox);
  win.addEventListener('deck-audio-change',e=>changes.push(e.detail));
  return {audio:win.DeckAudio,player:win.DeckRecital.mixer({piano:'a','piano-boss':'b'}),
-  changes,gains,takes,sources,resumes:()=>resumes,advance:ms=>clock+=ms};
+  win,requests,changes,gains,takes,sources,resumes:()=>resumes,advance:ms=>clock+=ms};
 }
+
+test('an early title gesture warms effects, then exactly one order bank follows the chosen captain',async()=>{
+ for(const gender of ['female','male']){
+  const {win,audio,requests}=fixture();
+  let title=true;
+  win.document.body.classList={contains:key=>key==='at-title'&&title};
+  await audio.unlock();
+  assert.ok(requests.includes('naval'));
+  assert.deepEqual(requests.filter(r=>r.includes('orders')),[]);
+  title=false;win.DeckCharacterArt={captainGender:gender};
+  audio.warmOrders();await audio.unlock();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(requests.filter(r=>r.includes('orders')),[gender==='female'?'female-orders':'orders']);
+  assert.equal(audio.state.voiceAvailable,true);
+  assert.equal(requests.filter(r=>r==='naval').length,1);
+ }
+});
 
 test('restoring sound preferences does not unlock playback, and shortcut changes preserve the volume',()=>{
  const {audio:a,changes,gains,resumes}=fixture();

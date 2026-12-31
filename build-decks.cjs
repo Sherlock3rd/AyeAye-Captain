@@ -15,16 +15,16 @@ const prelude={
   'deck-art':inject('DeckMeetingProps',media('illustrations/meeting-props.webp','image/webp'))+
     inject('DeckEventProps',media('illustrations/meeting-events.webp','image/webp')),
   'deck-cargo-art':inject('DeckHoldArt',media('illustrations/cargo-hold.png','image/png')),
-  'deck-character-art':inject('DeckCast',art.cast)+inject('DeckCharacterImages',index([...new Set([...Object.values(art.cast),'captainStorm','helmStorm',...visitors])],art.image)),
+  'deck-character-art':inject('DeckCast',art.cast)+inject('DeckCharacterImages',index([...new Set([...Object.values(art.cast),'captainStorm','captainFemale','captainStormFemale','helmStorm',...visitors])],art.image)),
   'deck-port-art':inject('DeckPortArt',index(Object.keys(art.places),key=>art.image(art.places[key]))),
-  'deck-fte':inject('DeckCinematicArt',art.plates()),
+  'deck-fte':inject('DeckCinematicArt',art.plates(true)),
   'deck-audio':inject('DeckAudioData',index(music,k=>media('audio/'+k+'.mp3','audio/mpeg')))+
     inject('DeckPigeon',media('audio/pigeon.mp3','audio/mpeg'))+
     inject('DeckKrakenFoley',media('audio/kraken-foley.mp3','audio/mpeg'))+
     inject('DeckNavalFoley',media('audio/naval-foley.mp3','audio/mpeg'))+
     inject('DeckCrewCheer',media('audio/deck-cheer.mp3','audio/mpeg'))+
     inject('DeckGiantCalls',{src:media('audio/giant-lookout.mp3','audio/mpeg'),cues:JSON.parse(read('assets/audio/giant-lookout.json'))})+
-    inject('DeckCaptainOrders',{src:media('audio/captain-orders.mp3','audio/mpeg'),cues:JSON.parse(read('assets/audio/captain-orders.json'))})
+    inject('DeckCaptainOrders',{src:media('audio/captain-orders.mp3','audio/mpeg'),femaleSrc:media('audio/captain-orders-female.mp3','audio/mpeg'),cues:JSON.parse(read('assets/audio/captain-orders.json'))})
 };
 const scripts=['deck-first-story','deck-ships','deck-ships-view','deck-character-art','deck-dialogue-window','deck-fairway','deck-world','deck-goods','deck-stowage','deck-cargo','deck-provisions','deck-stall','deck-trade','deck-tavern','deck-dive-gear','deck-dive-first','deck-boundary','deck-refit-supplies','deck-livery','deck-paint','deck-refit','deck-passage','deck-expeditions','deck-scene-lab','deck-atlas-view','deck-atlas','deck-harbor-geometry','deck-berthing','deck-shore','deck-shore-view','deck-ports','deck-seabirds','deck-ship-gulls','deck-scenery','deck-islands-view','deck-port-art','deck-port-conversations','deck-expeditions-view','deck-refit-view','deck-paint-view','deck-ports-view','deck-physics','deck-adventure','deck-art','deck-life','deck-rest','deck-social','deck-routine','deck-fire','deck-damage-control','deck-enemy-crew','deck-roster','deck-personnel','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',
   'deck-speech','deck-person-shadow','deck-officer-shapes','deck-crew-art','deck-crew-acts','deck-crew-shapes','deck-officers','deck-people','deck-poses','deck-interior','deck-waves','deck-waterline','deck-sailcloth','deck-motion','deck-wake','deck-sea','deck-marine','deck-dolphins','deck-flood','deck-damage',

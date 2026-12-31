@@ -11,7 +11,7 @@ const sleeves=material.clone();
 sleeves.polygonOffset=true;sleeves.polygonOffsetUnits=-2;
 const stride=[1,65536,256],cache=new Map(),inks=new Map();
 const owns=id=>id===6||id===7||DeckCrewShapes.has(id);
-const shapeFor=id=>id===6?captain():id===7?pilot():DeckCrewShapes.shape(id);
+const shapeFor=(id,gender=window.DeckCharacterArt?.captainGender)=>id===6?captain(gender):id===7?pilot():DeckCrewShapes.shape(id);
 const pivot=key=>key==='head'?12.25:key.startsWith('arm')?10:key.startsWith('leg')?6:0;
 
 // Join equal, exposed texels on a plane. Keep all six sides of each moving
@@ -87,16 +87,17 @@ function soles(cells){
  return {front:front*unit,back:back*unit,outline,upper:shell('leg',upper),shoe:shell('boot',shoe)};
 }
 const steps=12;
-function model(id){
- if(cache.has(id))return cache.get(id);
- const art=shapeFor(id),geometry={},frames=[];
+function model(id,gender=window.DeckCharacterArt?.captainGender){
+ const cacheKey=id===6&&gender==='female'?'captainFemale':id;
+ if(cache.has(cacheKey))return cache.get(cacheKey);
+ const art=shapeFor(id,gender),geometry={},frames=[];
  const arms=index=>{
   if(frames[index])return frames[index];
   const frame=art.arms(index/steps),pair={};
   for(const [name,cells] of frame.pieces){
    if(name==='coin'){
-    const {x,y,z}=frame.coin;
-    pair.coin=shell(name,cells,[x*unit,y*unit,(z-.5)*unit]);
+    const {x,y,z,detail=1}=frame.coin,pitch=unit/detail;
+    pair.coin=shell(name,cells,[x*unit,(y-.5)*unit+pitch*.5,z*unit-pitch*.5],pitch);
     pair.axis=frame.coin;
    }else if(id===7&&index&&name==='armR')pair.armR=frames[0].armR;
    else pair[name]=shell(name,cells);
@@ -126,7 +127,7 @@ function model(id){
  }
  const result={geometry,arms,mount,boot,rest:art.arms(0).pieces,helm:{},
   signature:art.signature?signature:null};
- cache.set(id,result);
+ cache.set(cacheKey,result);
  return result;
 }
 // Cut the actual rolled sleeves at the elbow. Both the joint solver
@@ -169,9 +170,10 @@ function blocks(id,add){
   }
  }
 }
-function rig(parent,id){
+function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
  const fit=DeckCrewShapes.has(id)?DeckCrewShapes.profile(id):null;
- const {geometry,arms,mount,boot,signature}=model(id),parts={},meshes={};
+ const {geometry,arms,mount,boot,signature}=model(id,gender),parts={},meshes={};
+ const label=fit?fit.label:id===6?(gender==='female'?'Jack B female':'Jack B'):'Gibbs';
  for(const [key,geo] of Object.entries(geometry)){
   const part=parts[key]=StackShip.group(key==='head'||mount[key]?parts.body:parent);
   part.name=key;
@@ -180,7 +182,7 @@ function rig(parent,id){
   if(key.startsWith('arm'))part.userData.hingeX=side*unit*(fit?fit.hinge:id===6?8.48:9.52);
   if(key.startsWith('leg'))part.userData.hingeX=side*unit*(fit?fit.hip:id===6?3.32:3.82);
   const mesh=meshes[key]=new T.Mesh(geo,key.startsWith('arm')?sleeves:material);
-  mesh.name=(fit?fit.label:id===6?'Jack B':'Gibbs')+' · '+key;
+  mesh.name=label+' · '+key;
   part.add(mesh);
  }
  const officer={id,seat:0,rest:0,cooldown:0,age:-1,count:0};
@@ -288,7 +290,7 @@ function rig(parent,id){
   if(jack&&active&&age>=.72&&age<1.54){
    const pair=arms(steps),{x,y,z,thumb}=pair.axis;
    if(!coin){
-    coin=new T.Mesh(pair.coin,material);coin.name='Jack B · coin';
+    coin=new T.Mesh(pair.coin,material);coin.name=label+' · coin';
     parts.body.add(coin);
    }
    const t=(age-.72)/.82;

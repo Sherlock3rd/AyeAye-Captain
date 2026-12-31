@@ -16,7 +16,13 @@ await page.addInitScript(()=>{
  requestAnimationFrame(holdOpening);
 });
 const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url,{timeout:150000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo||document.querySelector('#deck-title[data-ready="true"]'));
-if(await page.locator('#title-new').isVisible())await page.locator('#title-new').click();
+if(await page.locator('#title-new').isVisible()){
+ await page.locator('#title-new').click();
+ const gender=process.env.CAPTAIN_GENDER||'male';
+ await page.locator('input[name=gender][value="'+gender+'"]').check();
+ await page.locator('#title-confirm').click();
+ assert.equal(await page.evaluate(()=>DeckCharacterArt.captainGender),gender);
+}
 await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
 const dismiss=async()=>{if(await page.locator('#fte-briefing:not([data-fish=salvage],[data-fish=pearl])').isVisible())await page.locator('#fte-briefing-next').evaluate(b=>b.click());};await page.addLocatorHandler(page.locator('#fte-briefing:not([data-chart],[data-fish=salvage],[data-fish=pearl])'),dismiss);const tick=async n=>{await dismiss();return page.evaluate(n=>DeckDemo.advance(n),n)},stage=()=>page.evaluate(()=>DeckDemo.fte.state.stage),shot=async key=>page.screenshot({path:prefix+'-'+width+'-'+key+'.png'});
 assert.deepEqual(await page.evaluate(()=>[DeckDemo.ships.state.current,DeckDemo.sim.crew.filter(c=>!c.ashore).length,DeckDemo.sailing.targetSail,DeckDemo.sim.crew[7].name]),['cutter2',2,.5,'吉布斯']);await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
@@ -130,7 +136,8 @@ const finishCG=async()=>{
   const button=page.locator('#fte-cg .story-event');
   await button.waitFor();await noGuide();
   const ok=await button.evaluate(async(el,key)=>{
-   const img=el.querySelector('img'),plate=DeckCinematicArt[key];
+   const img=el.querySelector('img'),original=DeckCinematicArt[key];
+   const plate=DeckCharacterArt.captainGender==='female'?{...original,...original.female}:original;
    await img.decode();
    const r=img.getBoundingClientRect();
    const variant=key==='escapeCG'&&innerWidth<innerHeight?plate.portraitSrc:plate.src;
@@ -146,7 +153,8 @@ const finishCG=async()=>{
    for(const [w,h] of [[844,390],[320,568],[390,844]]){
     await page.setViewportSize({width:w,height:h});
     await page.waitForFunction(([w,h])=>{
-     const img=document.querySelector('#fte-cg .story-event img'),p=DeckCinematicArt.escapeCG;
+     const img=document.querySelector('#fte-cg .story-event img'),original=DeckCinematicArt.escapeCG;
+     const p=DeckCharacterArt.captainGender==='female'?original.female:original;
      return innerWidth===w&&innerHeight===h&&img?.complete&&img.naturalWidth>0&&
       img.currentSrc===new URL(w<h?p.portraitSrc:p.src,document.baseURI).href&&
       (img.naturalWidth<img.naturalHeight)===(w<h);
@@ -177,7 +185,8 @@ const finishCG=async()=>{
     const art=image.getBoundingClientRect(),sheet=find('.story-copy').getBoundingClientRect(),button=action.getBoundingClientRect();
     const expected=scene==='nemesis'?p.src:DeckPortArt[scene];
     const cutout=key==='escapeCG',face=find('.dialogue-actor'),actor=+el.dataset.actorId;
-    const costume=cutout?(actor===7?'helmStorm':'captainStorm'):DeckCast[actor];
+    const base=cutout?(actor===7?'helmStorm':'captainStorm'):DeckCast[actor];
+    const costume=actor===6&&DeckCharacterArt.captainGender==='female'?base+'Female':base;
     const verified=face.parentElement.dataset.sheet===costume&&
      getComputedStyle(face).backgroundImage.includes(DeckCharacterArt.urls[costume])&&
      (!cutout||getComputedStyle(face).clipPath==='none')&&image.getAttribute('src')===expected&&!!image.alt&&el.getAttribute('aria-label')===p.title&&

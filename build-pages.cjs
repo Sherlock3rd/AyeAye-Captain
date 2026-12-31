@@ -12,14 +12,15 @@ const extension={'image/webp':'webp','image/png':'png','audio/mpeg':'mp3'};
 const assets=/data:(image\/webp|image\/png|audio\/mpeg);base64,([A-Za-z0-9+/]+=*)/g;
 // Drop standalone line comments from the shipped scripts only. Parse JS
 // so that URLs, template contents, regular expressions and line boundaries
-// survive verbatim. Keep license notices and block comments.
+// stay intact. Keep license notices and block comments. Remove the blank
+// line left by each stripped comment, preserving the preceding line break.
 function compact(js){
  const {parse}=require('acorn');
  const out=[];let tail=0;
  parse(js,{ecmaVersion:'latest',onComment(block,text,start,end){
   if(block||/copyright|license|@preserve|^!/i.test(text))return;
   const line=js.lastIndexOf('\n',start-1)+1;
-  if(!js.slice(line,start).trim()){out.push(js.slice(tail,line));tail=end;}
+  if(!js.slice(line,start).trim()){out.push(js.slice(tail,line));tail=js[end]==='\n'?end+1:end;}
  }});
  return out.join('')+js.slice(tail);
 }
@@ -68,7 +69,7 @@ function render(name,source,put){
   }
   html=html.replace(/<script>([\s\S]*?)<\/script>/g,(_,js)=>'<script>'+compact(js)+'</script>');
   const cast=JSON.parse(html.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
-  html=html.replace('id="game-loading"','id="game-loading" data-faces="'+cast.captain+' '+cast.helm+'"');
+  html=html.replace('id="game-loading"','id="game-loading" data-faces="'+[cast.captain,cast.captainFemale,cast.helm].join(' ')+'"');
  }
  if(name==='manual.html'){
   // Reserve each picture's actual aspect ratio before navigating to a chapter.
