@@ -161,7 +161,9 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function chance(g){
     if(!d.active||!crew[g.id])return null;
-    return Gunnery.chance(root.DeckRoster?root.DeckRoster.stats(crew[g.id])[1]:crew[g.id].aim,d.range,guns[g.ammo||o.ammo].range,s.roughness,h.rate,d.off,g.ammo||o.ammo);
+    const ammo=g.ammo||o.ammo;
+    return Gunnery.chance(root.DeckRoster?root.DeckRoster.stats(crew[g.id])[1]:crew[g.id].aim,
+      d.range,guns[ammo].range,s.roughness,h.rate,d.off,ammo,d.foe.gear);
   }
   function shoot(ours,g,index,burst){
     const source=ours?s:d.foe,target=ours?d.foe:s;

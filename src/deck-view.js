@@ -124,7 +124,7 @@ motion.state.gear=systems.parts;
 const rescue=DeckRescue.create(sim,systems,life.change,()=>life.state.stock.timber,()=>motion.state.docked),tasks=rescue.state.tasks;
 const salvo=DeckSalvo.create(world,(x,z)=>DeckWaves.surface(motion.state,x,z),()=>motion.state);
 function fire(shots){
-  if(!shots.length)return flash('暂无可用炮位，请检查装填、受损和隐蔽状态');
+  if(!shots.length)return flash('暂无可用炮位，请检查装填、受损和射界');
   if(duel.state.active)duel.launch(shots);else salvo.launch(shots);
   flash(DeckOrders.labels[shots[0].ammo]+' · '+shots.length+' 门开火');
 }
@@ -1566,8 +1566,17 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ'||e.code==='KeyE')stairs(e.code==='KeyQ'?1:-1);
   if(e.code==='KeyM')$('monitor-toggle').click();
   if(e.code==='KeyH')$('helm-toggle').click();
-  if(e.code==='KeyT'&&combat.active&&!combat.result&&orders.planned().battle&&!$('salvo-mode').hidden&&
-     !e.target.closest?.('input,textarea,select,[contenteditable]')){e.preventDefault();$('rush-order').click();return}
+  if(['KeyJ','KeyK','KeyT'].includes(e.code)&&combat.active&&!combat.result&&!$('salvo-mode').hidden&&
+     !e.target.closest?.('input,textarea,select,[contenteditable]')){
+    const mode=$('tactical-toggle');
+    e.preventDefault();
+    if(e.code==='KeyT')$('rush-order').click();
+    else if(mode.dataset.fire&&!mode.disabled){
+      if(e.code==='KeyJ')$('salvo-trigger').click();
+      else command.issue(mode.dataset.fire);
+    }
+    return;
+  }
 
   if(e.code==='KeyG')toggleHelm();
   if(e.code==='KeyB'&&!DeckLoading.opening&&!e.target.closest?.('input,textarea,[contenteditable]'))$('debug-toggle').click();

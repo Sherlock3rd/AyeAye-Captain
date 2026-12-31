@@ -150,8 +150,9 @@ async function start(p){
  assert.equal(await p.locator('[data-order=engage].active').getAttribute('aria-pressed'),'true');
  assert.ok(await p.locator('[data-order=ram]').isHidden()&&await p.locator('#handover').isHidden());
  assert.ok(opening.offscreen&&!opening.overview&&opening.range<240);
+ assert.ok(await p.locator('#tactical-more').isHidden());
  await usable(p,['[data-turn="-1"]','[data-turn="1"]','#pvp-sound']);
- await usable(p,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','[data-order=engage]','[data-order=chain]']);
+ await usable(p,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','#salvo-trigger','[data-order=engage]','[data-order=chain]']);
 }
 async function finish(p,original){
  for(let i=0;i<9&&!(await snapshot(p)).result;i++)await advance(p,60);
@@ -206,6 +207,11 @@ async function finish(p,original){
    await d.waitForFunction(()=>!document.getElementById('pvp-bgm').paused);
    await d.locator('#pvp-pause').click();const t=(await snapshot(d)).time;await d.waitForTimeout(350);
    assert.equal((await snapshot(d)).time,t);assert.ok((await snapshot(d)).sound.paused);
+   assert.equal(await d.locator('#salvo-trigger').getAttribute('aria-keyshortcuts'),'J');
+   assert.equal(await d.locator('#tactical-toggle').getAttribute('aria-keyshortcuts'),'K');
+   assert.ok(await d.locator('#salvo-trigger').isDisabled());
+   await d.keyboard.press('j');
+   assert.deepEqual((await snapshot(d)).ammo,[160,160]);
    // A tall display cutout moves the entire HUD, including the radar
    // and transient notices, below the score and tool row.
    const safe=await d.context().newCDPSession(d),size=d.viewportSize();
@@ -228,6 +234,7 @@ async function finish(p,original){
          (view.top>tools.bottom||view.right<tools.left)&&view.left>radar.right;
      },selector);
      assert.ok(await clearTools('#battle-feed'),'sound control must clear the reload status');
+     await usable(d,['#salvo-trigger','#tactical-toggle','[data-order=engage]']);
      await d.locator('#tactical-toggle').click();
      assert.ok(await clearTools('#tactical-more'),'tactics clear of both radar and tools');
      await d.locator('#helm-toggle').click();
@@ -269,9 +276,29 @@ async function finish(p,original){
    checks.push(standard);await shot(d,'04-result');
    await report(d,standard);
    const fresh=await replay(d,desktop);
+   // Hold fire while the gunners load, then switch back without advancing
+   // the paused clock. Only J can have fired the volley on this frame.
+   await advance(d,3.5);await d.locator('#pvp-pause').click();
+   await d.keyboard.press('k');
+   assert.ok(await d.locator('#tactical-more').isHidden()&&await d.locator('[data-order=engage]').isHidden());
+   await d.evaluate(()=>{
+     const g=DeckDemo,other=g.pvp.opponent;
+     while(!g.orders.loaded&&g.duel.elapsed<16)g.advance(.25);
+     const beam=g.orders.side==='port'?-1:1;
+     Object.assign(other.motion.state,DeckTactics.offset(g.sailing,0,beam*DeckTactics.metre*68));
+     g.advance(.05);
+   });
+   assert.equal((await snapshot(d)).auto,false);
+   await d.keyboard.press('k');
+   assert.ok(await d.locator('#tactical-more').isHidden()&&await d.locator('#salvo-trigger').isEnabled());
+   await d.keyboard.press('j');
+   const volley=await snapshot(d);
+   assert.ok(volley.auto&&volley.shots[0]>0);
+   assert.equal(volley.ammo[0],160-volley.shots[0]);
+   await d.keyboard.press('j');
+   assert.equal((await snapshot(d)).ammo[0],volley.ammo[0]);
    // A sustained critical level ends a match on the confirmation tick.
    // Brief flooding still allows a repair and the last buoyancy point.
-   await advance(d,3.5);await d.locator('#pvp-pause').click();
    await d.evaluate(()=>{DeckDemo.pvp.opponent.flood.water.fill(.75);DeckDemo.advance(.6)});
    const crisis=await verifyHud(d);
    assert.equal(crisis.result,null);assert.equal(crisis.hp[1],1);
@@ -358,9 +385,16 @@ async function finish(p,original){
    for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
      await p.setViewportSize({width,height});await p.waitForTimeout(400);
      await usable(child,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','#salvo-trigger']);
+     assert.ok(await child.evaluate(()=>{
+       const box=id=>document.getElementById(id).getBoundingClientRect();
+       const guns=box('maneuvers'),wheel=box('pilot-strip'),ammo=box('ammo-rack'),fire=box('salvo-trigger');
+       return guns.height<=72&&Math.abs(ammo.top-fire.top)<1&&
+         (guns.bottom+2<=wheel.top||wheel.right+2<=guns.left)&&
+         Math.min(ammo.height,fire.height,document.querySelector('[data-turn]').getBoundingClientRect().height)>=40;
+     }),'compact magazine must share the firing row and clear the helm at '+width);
      await verifyHud(child);await shot(p,'07-play-'+width);
      await child.locator('#tactical-toggle').tap();await verifyHud(child);
-     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','[data-order=chain]','#tactical-close','[data-order=both]','[data-order=engage]','[data-order=rush]']);
+     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','#salvo-trigger','[data-order=chain]','#tactical-close','[data-order=both]','[data-order=engage]','[data-order=rush]']);
      await child.locator('#helm-toggle').tap();
      assert.ok(await child.locator('#tactical-more').isHidden());
      await usable(child,[...wheel,'#helm-toggle','#tactical-toggle','[data-order=sail50]','[data-order=anchor]']);

@@ -20,17 +20,20 @@ function source(seed){
     return ((t^t>>>14)>>>0)/4294967296;
   };
 }
-function chance(skill,distance,limit,roughness=0,rate=0,off=0,ammo){
+function chance(skill,distance,limit,roughness=0,rate=0,off=0,ammo,rigging){
   const range=clamp(distance/limit,0,1),swing=clamp(Math.abs(rate)/19,0,1);
-  const bonus=ammo==='fireball' ? .10 : 0;
+  // Read only the target's broken masts. Repair changes the next shot.
+  const broken=rigging?Object.keys(masts[0]).filter(id=>rigging[id]?.hp===0).length:0;
+  const bonus=(ammo==='fireball' ? .10 : 0)+.08*Math.min(2,broken);
   return clamp(.48+bonus+.0053*clamp(skill,0,100)-.26*range**1.45-.13*roughness-.08*swing-.04*off/42,.18,.97);
 }
 function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules,rigging,playerTarget=!ours}){
-  const chanceOfHit=chance(ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,distance,limit,roughness,rate,off,ammo);
+  const skill=ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim;
+  const chanceOfHit=chance(skill,distance,limit,roughness,rate,off,ammo,rigging);
   // The gunner and the target may both belong to player-class ships.
   const roll=random(),ship=playerTarget?0:1,b=beam[ship],length=half[ship];
   const pick=n=>Math.floor(random()*n);
-  const base={shooter:crew.id,name:crew.name,skill:ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,chance:chanceOfHit,roll};
+  const base={shooter:crew.id,name:crew.name,skill,chance:chanceOfHit,roll};
   if(roll>=chanceOfHit){
     // Short rounds splash on the inward side. A shot which runs long
     // crosses the deck or passes the bow/stern before hitting water.

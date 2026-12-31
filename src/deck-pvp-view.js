@@ -365,11 +365,17 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
  // The same free rectangle frames the local ship and the tactical camera.
  // On portrait screens the drawer is below the action, in landscape it
  // sits to starboard. Neither mode needs to move the steering controls.
+ const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
  function bounds(w,h){
    if(phase!=='live')return panels.bounds(w,h);
    const narrow=w<510||w<700&&h>510,short=h<=510;
    const frame={left:narrow?14:short?63:88,right:narrow?14:short?63:88,
      top:short?62:94,bottom:short?124:narrow&&player.helm.state.engaged?216:147};
+   if(compactControls.matches){
+     // Reclaim the space above the single firing row, including inset phones.
+     frame.top=$('pvp-score').getBoundingClientRect().bottom+9;
+     frame.bottom=h-$('maneuvers').getBoundingClientRect().top+7;
+   }
    if(body.hasAttribute('data-fleet')&&d.range>260){
      frame.left=narrow?38:short?108:137;
      frame.right=narrow?38:short?82:108;

@@ -69,24 +69,25 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     if(mode.dataset.fire!==key)mode.dataset.fire=key;
     const opened=!$('tactical-more').hidden;
     text('auto-fire',armed?name:opened?'收起':'战术');
-    const title=armed?'当前'+name+'，点击切换为'+labels[next]+'并展开战术':opened?'收起战术':'展开战术';
+    const title=armed?'当前'+name+'，按 K 切换为'+labels[next]+'，点击同时展开战术':opened?'收起战术':'展开战术';
     if(mode.title!==title){mode.title=title;mode.setAttribute('aria-label',title)}
     text('tactic-label',armed?(manual?'手动齐射':'炮手自动齐射'):'机动与炮术');
     const flag=armed?(manual?'silent':'auto'):'';
     if($('tactical-more').dataset.fire!==flag)$('tactical-more').dataset.fire=flag;
     $('salvo-mode').hidden=!live||!p.battle||s.fteStage==='battle';
     // Keep a single command and cooldown when switching between mouse and touch layouts.
-    const rush=$('rush-order'),bar=desktop.matches&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
+    const room=desktop.matches&&(!d.pvp||innerHeight>510);
+    const rush=$('rush-order'),bar=room&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
     if(rush.parentNode!==bar)bar.append(rush);
-    if(manual){
+    if(armed){
       if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
-      engage.hidden=true;
+      if(manual)engage.hidden=true;
       trigger.hidden=false;
       trigger.disabled||=!!requested||!!o.pending||!!o.queue.length||!life.state.stock.ammo;
     }else{
       if(trigger.parentNode===grid)$('support-row').append(trigger);
       text('salvo-trigger','齐射');
-      if(armed)trigger.hidden=true;
+      trigger.title='齐射';
     }
     const rail=$('round-meter');
     rail.hidden=!live||!p.battle||p.phase!=='ready';
@@ -109,12 +110,12 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     }
     if(rail.hidden)text('reload','装弹');
     $('ammo-rack').style.setProperty('--round',progress+'%');
-    if(manual){
+    if(armed){
       const why=!life.state.stock.ammo?'弹尽':p.ammo!==o.ammo?'换弹':
         o.pending||o.queue.length?'传令':d.range>DeckDuel.guns[o.ammo].range?'射程外':
-        d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':progress===100?'待命':progress+'%';
-      text('salvo-trigger',trigger.disabled?'开火 · '+why:'开火');
-      trigger.title=trigger.disabled?why:'齐射 · 发射当前射界内已装好的火炮';
+        d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':d.reload>0?'冷却 '+Math.ceil(d.reload)+'s':progress===100?'待命':progress+'%';
+      text('salvo-trigger',trigger.disabled?'开火\n'+why:'开火');
+      trigger.title='开火 J · '+(trigger.disabled?why:'立即发射射界内已装好的火炮，保持开火方式');
       trigger.style.setProperty('--round',progress+'%');
     }
   }
@@ -200,7 +201,9 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
       if(k==='rush'){
         const {left,cooldown}=o.rush;
         b.disabled||=cooldown>0;
-        text(b.id,left>0?'维修中 '+Math.ceil(left)+'s':cooldown>0?'冷却 '+Math.ceil(cooldown)+'s':'高速维修');
+        // The effect timer lives in the battle feed. Keep one continuous
+        // cooldown here, including the first ten seconds of repair.
+        text(b.id,cooldown>0?(left>0?'维修中':'高速维修')+'\n冷却 '+Math.ceil(cooldown)+'s':'高速维修');
       }
       if(k==='ram'){
         const label=recovering?'冲撞 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'冲撞';

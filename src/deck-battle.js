@@ -119,7 +119,6 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     $('tactical-more').hidden=!open;
   }
   $('tactical-close').onclick=()=>expand(false);
-  $('rush-order').addEventListener('click',()=>expand(false));
   $('tactical-toggle').onclick=()=>{
     const key=$('tactical-toggle').dataset.fire;
     if(!key)return expand($('tactical-more').hidden);

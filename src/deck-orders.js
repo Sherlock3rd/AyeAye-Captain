@@ -148,12 +148,13 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       if(!duel.execute(key,p))return false;
       onCommand(key);return true;
     }
-    if(duel?.state.active&&!state.pending&&!state.queue.length){
-      if(key==='volley'&&duel.state.silent){
-        const shots=volley();
-        if(!shots.length)return false;
-        onCommand(key);onVolley(shots);onSpeak(shots[0].id,key);return true;
-      }
+    // Fire the ready guns now, even while free fire waits for the rest.
+    // A delayed network input must not queue a shot after a reload.
+    if(key==='volley'&&duel?.state.active&&(duel.state.silent||duel.state.auto)){
+      if(state.pending||state.queue.length)return false;
+      const shots=volley();
+      if(!shots.length)return false;
+      onCommand(key);onVolley(shots);onSpeak(shots[0].id,key);return true;
     }
     // A later manual furl, even a repeat, supersedes an autopilot stop.
     if(Object.hasOwn(canvas,key))sailRevision++;
