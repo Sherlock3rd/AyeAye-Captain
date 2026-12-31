@@ -13,6 +13,13 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
  page.setDefaultTimeout(120000);
  // Timed underwater drills must not advance during iframe loading or screenshots.
  await page.addInitScript(()=>{
+  // The first giant volley locks before a slow host finishes its trial
+  // clicks on the parent toolbar. Step the drill explicitly through contact.
+  if(window!==top&&new URL(location.href).searchParams.get('scene')==='giant'){
+   const raf=requestAnimationFrame.bind(window);
+   window.requestAnimationFrame=f=>f.name==='loop'?0:raf(f);
+   return;
+  }
   if(window===top||!['dive-skeleton','rescue','breath','shark','ladder','trench'].includes(new URL(location.href).searchParams.get('scene')))return;
   const hold=()=>{
    if(!window.DeckDemo?.dive.active())return requestAnimationFrame(hold);

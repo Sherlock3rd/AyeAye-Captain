@@ -33,6 +33,14 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
    const btn=id=>p.locator(id.startsWith('#')?id:'#salvage-panel [data-act="'+id+'"]');
    const click=async id=>{
     const b=btn(id);await b.waitFor({state:'visible',timeout:16000});
+    // RAF is frozen in this fixture. A captain on the companionway
+    // must finish that flight before the crew can enter the water.
+    if(id==='dive'&&await b.isDisabled()){
+     const reason=await ev(()=>DeckDemo.dive.wreckReady());
+     console.log('holding dive for crew',reason);
+     assert.equal(reason,'船员正在上下甲板，请稍候');
+     for(let n=0;n<20&&await b.isDisabled();n++)await step(.25);
+    }
     assert.ok(await b.isEnabled(),id+' is disabled');
     if(mobile)await b.tap({timeout:15000});else await b.click({timeout:15000});
     await step(0);
