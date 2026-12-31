@@ -254,6 +254,31 @@ test('only a moored island inside the saved sea may retain a crossing and its pa
   data.passage.stop=p.id;data.motion.north+=2000;assert.equal(c.save(p.id),false);
  }
 });
+test('only an old berth occupied by a new floating dock is moved, after validation',()=>{
+ const A=require('../src/deck-passage.js'),G=require('../src/deck-harbor-geometry.js');
+ const p=A.byId('island-28'),e=A.sourceOf(p.id),data=fixture();
+ const trail=p=>{const edge=A.connections.find(q=>q.to===p);return edge?[...trail(edge.from),p.id]:[p.id];};
+ const path=trail(e.from),leg={id:e.id,serial:3,to:e.to.id,back:false,locked:true,seen:[],spawned:2,
+  stores:{food:12,water:14,paidFood:6,paidWater:7,meals:2,step:2,long:true}};
+ data.passage={...A.initial(),path,stage:path.length-1,stop:p.id,visits:{[p.id]:true},leg,serial:3};
+ Object.assign(data.ports,{docked:null,phase:'sailing'});
+ Object.assign(data.motion,{north:85196.90593776845,east:47799.98020136055,heading:90,speed:0,docked:false});
+ const record={version:1,port:p.id,data},raw=JSON.stringify(record);
+ assert.ok(C.valid(record));
+ assert.ok(G.shipHits(data.motion).some(id=>id.startsWith('float-island-28-')));
+ let loaded;
+ const c=C.create({storage:{getItem:()=>raw,setItem:()=>assert.fail('unexpected write')},apply:d=>loaded=d});
+ assert.ok(c.restore());
+ assert.equal(loaded.motion.north,p.north);assert.equal(loaded.motion.east,p.east);
+ assert.deepEqual(G.shipHits(loaded.motion),[]);assert.equal(loaded.motion.heading,90);
+ assert.deepEqual(loaded.passage.leg,leg);assert.deepEqual(loaded.passage.path,path);
+ assert.equal(loaded.ports.gold,data.ports.gold);
+ Object.assign(data.motion,{north:p.north+95,east:p.east-118});
+ const clear=C.readDeparture(JSON.stringify(record));
+ assert.equal(clear.data.motion.north,data.motion.north);assert.equal(clear.data.motion.east,data.motion.east);
+ data.motion.north+=2000;
+ assert.throws(()=>C.readDeparture(JSON.stringify(record)),/invalid departure/);
+});
 test('the wider map preserves the anchorage and trail from the nine-islet preview',()=>{
  const A=require('../src/deck-passage.js'),W=require('../src/deck-world.js'),Life=require('../src/deck-life.js');
  const trail=p=>{const e=A.connections.find(q=>q.to===p);return e?[...trail(e.from),p.id]:[p.id];};

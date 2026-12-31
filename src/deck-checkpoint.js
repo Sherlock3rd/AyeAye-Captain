@@ -9,6 +9,7 @@ const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-
 const Provisions=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
 const Refit=root.DeckRefit||(typeof require==='function'&&require('./deck-refit.js'));
+const Geometry=root.DeckHarborGeometry||(typeof require==='function'&&require('./deck-harbor-geometry.js'));
 const Passage=root.DeckPassage||(typeof require==='function'&&require('./deck-passage.js'));
 const Expeditions=root.DeckExpeditions||(typeof require==='function'&&require('./deck-expeditions.js'));
 // Trial links share the game, but never read or replace the player's ordinary records.
@@ -152,7 +153,14 @@ function readDeparture(raw){
   if(upgraded)life.hold=upgraded;
  }
  Passage.updatePreviewMooring(loaded);
- return normalize(loaded);
+ // A valid old berth may now be occupied by a floating dock. Resolve it
+ // before physics can push the ship outside trading range. Leave every
+ // clear offset intact, and never rewrite the stored record on read.
+ const save=normalize(loaded),place=Passage.byId(save.port),ship=save.data.motion;
+ if(place.boat&&Geometry.shipHits(ship).some(id=>id.startsWith('float-'+place.id+'-'))){
+  ship.north=place.north;ship.east=place.east;
+ }
+ return save;
 }
 function create({storage,capture,apply,notify=()=>{},archive=root.DeckTitleSaves}){
  let latest=null,error='',legacy='';
