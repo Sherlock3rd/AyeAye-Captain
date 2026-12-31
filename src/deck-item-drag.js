@@ -133,7 +133,8 @@ window.DeckItemDrag=(()=>{
    e.preventDefault();e.stopImmediatePropagation();
    if(e.code==='Escape')stop();else if(!e.repeat)rotate(e.code==='KeyQ');
   },true);
-  panel.addEventListener('contextmenu',e=>{if(press||skip){e.preventDefault();stop();}});
+  // A suppressed touch callout must not cancel a hold before the finger moves.
+  panel.addEventListener('contextmenu',e=>{if(!e.defaultPrevented&&(press||skip)){e.preventDefault();stop();}});
   panel.addEventListener('lostpointercapture',e=>{if(e.target===panel&&press?.pointerId===e.pointerId)stop();});
   window.addEventListener('pointercancel',e=>{if(press?.pointerId===e.pointerId)stop();},true);
   window.addEventListener('blur',stop);
