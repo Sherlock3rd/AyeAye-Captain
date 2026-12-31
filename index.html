@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="media/e61847f39c005e9c9f88.css"></head>
+<link rel="stylesheet" href="media/e1ebae8a6c4267c01be2.css"></head>
 <body>
 <section id="deck-title" aria-label="主菜单">
  <img class="title-art" alt="" fetchpriority="high">
@@ -277,11 +277,11 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <div class="row"><button data-order="anchor">下锚</button><button data-order="weigh">起锚</button><span id="anchor-state">航行</span></div>
 <div class="row" id="prepare-battle" hidden><button id="combat" data-order="ready">全员战斗准备</button></div>
 <div id="battery" hidden>
-<div class="legend">装弹 <b id="loaded"></b></div>
-<div class="row"><button data-order="solid">实心弹</button><button data-order="fireball">燃烧弹</button><button data-order="chain">链弹</button></div>
-<div class="row"><button data-order="port">左舷</button><button data-order="starboard">右舷</button><button data-order="both">双舷</button></div>
-<div class="row"><button data-order="cover" title="停止装填并就近隐蔽，选舷后回到炮位">防御</button><button data-order="volley">齐射</button></div>
-<div class="row" id="salvo-mode" hidden><button id="auto-fire" data-order="autoFire"></button><span id="reload"></span></div>
+<div class="legend"><span id="reload">装弹</span><b id="loaded"></b></div>
+
+<div class="row" id="beam-choice"><button data-order="port">左舷</button><button data-order="starboard">右舷</button><button data-order="both">双舷</button></div>
+<div class="row" id="defense-row"><button data-order="cover" title="停止装填并就近隐蔽，选舷后回到炮位">防御</button><button id="salvo-trigger" data-order="volley">齐射</button></div>
+
 </div>
 <div id="order-progress" role="status"></div>
 <div id="ship-status"></div>
@@ -294,7 +294,7 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <div id="debug-menu">
 <div class="row" id="speech-options"><label for="speech-limit">同屏对话上限</label><select id="speech-limit"><option value="0">关闭</option><option value="auto">自动（2–3）</option><option value="1">1 条</option><option value="2">2 条</option><option value="3">3 条</option><option value="4">4 条</option><option value="5">5 条</option></select><output id="speech-count" aria-label="当前显示与上限">0 / 3</output></div>
 <div class="legend">海战调试 <b id="duel-debug">无敌舰</b></div>
-<div class="row"><button data-spawn="duel">生成敌船</button><button data-spawn="near">接舷练习</button></div>
+<div class="row"><button data-spawn="duel">生成敌船</button><button data-spawn="near">近距炮战</button></div>
 <div class="row"><button id="spawn-kraken">召唤克拉肯</button><button id="practice-kraken">海怪练习</button></div>
 <div class="row"><button data-spawn="far">撞角演练</button><button data-spawn="practice" title="赤隼号航行但不开炮">移动靶船</button></div>
 <div class="row"><button id="reset-duel">重置战斗</button></div>
@@ -341,30 +341,22 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <svg id="order-aim" viewBox="0 0 32 32" aria-hidden="true" hidden><path d="M3 13V6h7m12 0h7v7M3 19v7h7m12 0h7v-7" fill="none" stroke="#ffdf87" stroke-width="2.5"/><path fill="#ffdc79" d="m16 11 5 5-5 5-5-5z"/></svg>
 <section id="maneuvers" hidden aria-label="战斗指令">
 <aside id="encounter-coach" hidden><div><b>吉布斯　·　发现敌船</b><p>点「交战」，我来转舵，炮手会自动装弹开火。</p></div><button id="skip-encounter">跳过引导</button></aside>
-<div id="battle-feed" hidden role="status"><strong></strong><span></span></div>
+<div id="battle-feed" hidden role="status"><strong></strong><div id="round-meter" hidden><i id="load-port" role="progressbar" aria-label="左舷装填"></i><i id="load-starboard" role="progressbar" aria-label="右舷装填"></i></div><span></span></div>
 <div id="tactical-more" hidden>
-<div class="legend"><b>机动与炮术</b><span id="captain-mode"></span></div>
+<div class="legend"><b id="tactic-label">机动与炮术</b><span id="captain-mode"></span><button id="tactical-close" aria-controls="tactical-more">收起<svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button></div>
 <div class="row"><button id="switch-foe" hidden>切换目标</button></div>
-<div class="row"><button id="board" data-order="board"><svg><use href="#i-swords"/></svg><span>接舷夺船</span></button>
-<button data-order="hold" title="调整到指定距离并列舷开火">保持距离</button></div>
-<div id="range-choice" class="row" hidden><button id="closer" aria-label="保持距离减十米">−</button><span id="hold-range"></span><button id="farther" aria-label="保持距离加十米">+</button></div>
 <div id="tactical-guns"></div>
 <div id="instruction"></div>
 </div>
-<div class="tactical-grid">
-<button data-order="engage" title="吉布斯带船列舷，炮手自动换舷开火"><svg><use href="#i-swords"/></svg>交战</button>
-<button data-order="ram" title="停火，以船首撞角冲击敌船。撞击后恢复交战"><svg viewBox="0 0 24 24"><path d="M2 5h7l11 7L9 19H2l9-7zM22 4v16"/></svg>撞击</button>
-<button data-order="evade" title="停火撤离，拉开至 0.049 海里并坚持 3 秒"><svg viewBox="0 0 24 24"><path d="M7 5v14m3-11h9l-3 4 3 4h-9M3 20h8"/></svg>避战</button>
-<button id="tactical-toggle" aria-expanded="false" aria-controls="tactical-more"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7M5 19l7-7 7 7"/></svg><span>战术</span></button>
+<div id="salvo-mode" aria-label="弹药" hidden>
+<div id="ammo-rack" role="group" aria-label="选用弹药"><button data-order="solid" title="实心弹 · 106 米，击穿船壳">实心弹</button><button data-order="fireball" title="燃烧弹 · 98 米，加快蔓延和烧穿">燃烧弹</button><button data-order="chain" title="链弹 · 97 米，扫断桅杆、削弱航速">链弹</button></div>
 </div>
-</section>
-<section id="boarding" class="panel" aria-label="接舷交锋" hidden>
-<div class="clash-line"><b id="duel-blue"></b><strong id="round"></strong><b id="duel-red"></b></div>
-<div class="clash-line"><div class="gauge"><i id="blue-morale"></i></div><div class="gauge"><i id="red-morale"></i></div></div>
-<div id="challenge"></div>
-<div id="time-track" class="gauge"><i id="time-left"></i></div>
-<div id="responses" class="row"><button data-order="assault">强攻<small>克迂回</small></button><button data-order="guard">格挡<small>克强攻</small></button><button data-order="flank">迂回<small>克格挡</small></button><button data-order="castOff">割索撤离</button></div>
-<small id="exchange"></small>
+<div class="tactical-grid">
+<button id="engage-order" data-order="engage" title="炮手自动换舷开火，手动掌舵时船长控制航向"><svg><use href="#i-swords"/></svg>交战</button>
+<button data-order="ram" title="舵手对准敌船冲撞，撞击后恢复交战"><svg viewBox="0 0 24 24"><path d="M2 5h7l11 7L9 19H2l9-7zM22 4v16"/></svg>冲撞</button>
+<button data-order="evade" title="停火撤离，拉开至 0.049 海里并坚持 3 秒"><svg viewBox="0 0 24 24"><path d="M7 5v14m3-11h9l-3 4 3 4h-9M3 20h8"/></svg>避战</button>
+<button id="tactical-toggle" aria-expanded="false" aria-controls="tactical-more"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7M5 19l7-7 7 7"/></svg><svg class="fire-switch" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg><span id="auto-fire">战术</span></button>
+</div>
 </section>
 <section id="duel-result" class="panel" hidden role="status">
 <small id="result-kicker"></small><strong id="result-title"></strong>
@@ -387,8 +379,8 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <div id="title-leave" hidden><p>返回主菜单会结束本次航行，进度保留到最近的自动存档。</p><button id="title-stay" type="button">留在船上</button><button id="title-exit" type="button">确认返回</button></div>
 <dl><dt>设置与存档</dt><dd>主菜单右上角或游戏中的齿轮可调整声音、音量、人物气泡和画质。在港口或靠岛停稳下锚后，打开「存档与读档」，选择三个手动档位之一保存。主菜单「加载游戏」也可以读取手动存档。手动档和自动档都只保存在当前浏览器。独立演练不读写航程存档。</dd>
-<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，浮标圈半径 560 米。开局默认选中「交战」，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。交舵后舵手会执行战术和边界转向，按 G 或点舵轮可再次接舵。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
-<dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。点「战术」可以切换目标和作战舷、换弹、保持距离、接舷或手动齐射。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
+<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局默认选中「交战」，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。点当前开火方式切换并展开战术，收起后也可直接换弹。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
+<dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。点「自由开火」切为听令开火并展开战术面板。面板可选舷、切换目标或防御，收起后仍可换弹和开火。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
 <dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，跟着从屏幕边缘收拢的金色光圈升满帆，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。米拉会告诉你去渔场的路上哪里有珠蚌。召回登船并起锚，点待命提示，在海图选银鳞浅滩。</dd>
 <dt>第一次打捞</dt><dd>银鳞浅滩有 10 处宝物。点「下锚整备」，带一位同伴下潜，无需购买装备。拖动摇杆或用方向键游到金圈旁，停下来采集。点「前往采集」让同伴去取青圈里的宝物。两人各有氧气，留意左上角的余量。船长亲采 3 件后会提示返航。也可随时点「立刻返航」，两人带回的宝物只要有一件入舱，就能去银鳞渔场钓鱼。空手回来可以原地重试。</dd>
 <dt>直接上岛</dt><dd>序航上岛前，点扳手或按 B，选择「跳过海上教学 · 直接上岛」，从晨潮港码头继续酒馆引导。</dd>
@@ -408,20 +400,19 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <dt>克拉肯</dt><dd>航线后半段偶尔遇到，每航段最多一次。留足 16 发炮弹。每 5 秒，两根触手分别砸甲板、穿船底。点触手、准星或按 1 至 8 持续集火，两炮击退一根。全船每 2.2 秒装填一次，换目标仍须等装填。优先打断穿刺，防止大量进水。限时 60 秒。</dd>
 <dt>烬鳃巨鲨</dt><dd>航程前半段即可遭遇。看巨鲨起手，听水手提示，及时选弹。横撞用燃烧弹（W），跃起扑咬用实心弹（Q），甩尾用链弹（E）。换弹会重新装填。每招只有一次自动齐射，来不及或选错就挨一次攻击。未拦住会破舱进水并伤人，积水持续超出危险线才会沉船。累计击退 5 次，巨鲨侧翻时按 R 或点「撞击」。按 B 避战将满帆逃离，承受三次追撞，撑过约 20 秒即可脱离。巨鲨入水的涌浪会推开船体，舵手随后回正。</dd>
 <dt>破口与进水</dt><dd>敌我船只都有五个相连的舱室。海水淹过破口才会灌入。堵漏能止住进水，积水仍需排出。积水达到 64% 并持续 1.2 秒后，船只将失去浮力。</dd>
-<dt>机动</dt><dd>交战中，点「撞击」让吉布斯预判敌船走向，用撞角直冲水线。高速能撞穿两舱，本船船首也会受损。撞后恢复交战。点「战术」可接舷、保持距离、换弹或手动齐射。避战时拉开到 0.049 海里并坚持 3 秒。接舵后由你控制船头。</dd>
+<dt>机动</dt><dd>舵手掌舵时，点「冲撞」让他预判敌船走向，用撞角撞向水线。船长掌舵时直接对准敌船冲过去。高速能撞穿两舱，本船船首也会受损。冲撞时，炮手仍按开火命令射击。避战时拉开到 0.049 海里并坚持 3 秒。</dd>
 <dt>弹种</dt><dd>实心弹打船体，燃烧弹会持续引燃，链弹能毁帆减速。两舷各有 84° 的射界。敌舰转舷时可下令防御，避过炮击后再选舷。</dd>
 <dt>自动瞄准</dt><dd>每门炮各自预判目标。瞄准技能越高，命中率越高。距离、海况、转向和射角都会影响命中。按 B，展开「炮手与落点记录」可查看实际炮手、概率和命中部位。</dd>
 <dt>桅杆与舵</dt><dd>断桅会损失帆力，舵损毁后无法主动转向。保持自主救援开启，船员会跑到桅座或船尾修复。点受损项可查看抢修人员。</dd>
-<dt>接舷夺船</dt><dd>点接舷后停火靠拢。两船并航靠近至 0.012 海里内会搭钩。每轮看准敌招，格挡克强攻、迂回克格挡、强攻克迂回。集结人数影响攻势。也可割索撤离。</dd>
 <dt>丧钟海域</dt><dd>从沉钟岛前往棕榈岛，点海图的骷髅标记。驶入后，三艘骷髅船会在十秒内先后破水。在出发岛接取「三声丧钟」，击沉这批船队，在另一端商艇领取 260 金币。回程也会触发，一趟一次。</dd>
-<dt>骷髅船突袭</dt><dd>日常航行每隔 3–10 分钟遭遇一艘或两艘骷髅船，双船概率 20%。海面突然下陷时，可先下令「交战」或「避战」。敌船落水回稳后才能开炮。骷髅会堵漏和排水，持续用实心弹打穿水线。接舷清敌能让它失去火力和抢修能力，必须等船沉没才算击败。</dd>
+<dt>骷髅船突袭</dt><dd>日常航行每隔 3–10 分钟遭遇一艘或两艘骷髅船，双船概率 20%。海面突然下陷时，可先下令「交战」或「避战」。敌船落水回稳后才能开炮。骷髅会堵漏和排水，持续用实心弹打穿水线。即使清空了甲板，也必须击沉骷髅船才能获胜。</dd>
 <dt>G / 操舵</dt><dd>点舵轮或按 G，船长走到舵楼接手。也可自己上楼走近舵轮。按住 A 或 D 打舵，松手回舵后船还会继续转一段。再按 G 交还吉布斯，舵手保持新航向或恢复机动。</dd>
 <dt>WASD</dt><dd>直接操控船长。W 朝远舷，D 朝船首。掌舵中用 W 或 S 离开。</dd>
 <dt>↑ ↓ ← →</dt><dd>平移港口或航行镜头。</dd>
 <dt>Q / E</dt><dd>沿最近的楼梯下一层 / 上一层。船长可登上艉楼。也可用调试中的上下楼按钮。</dd>
 <dt>船长命令</dt><dd>船长用英文喊令，船员按命令行动。Z / X / C 下令收帆、半帆、全帆。抛锚后停船，起锚后按帆面恢复。紧急抢险优先。</dd>
 <dt>甲板火枪</dt><dd>敌人靠近时，露天甲板上的空闲船员会向射界内的目标开枪，射程 35 米，每次装填需 6 秒。火枪不消耗炮弹。船员会优先操帆、装炮、抢修和救人。选「防御」或「听令开火」可让火枪停火。击退巨鲨和克拉肯仍需炮击。</dd>
-<dt>战斗准备</dt><dd>全船 8 门炮，露天与中层各 4 门。单舷 4 门，双舷分批装弹。交战时只有对准敌舰的炮位会发射。防御会让炮组就近隐蔽，再次选舷可回到炮位。取消战备后收炮归岗。</dd>
+<dt>战斗准备</dt><dd>全船 8 门炮，露天与中层各 4 门。单舷 4 门，双舷分批装弹。交战时只有对准敌舰的炮位会发射。防御会让炮组就近隐蔽，再次选舷可回到炮位。战斗结束后自动收炮归岗。</dd>
 <dt>绕礁</dt><dd>吉布斯值舵时会提前绕开礁石，再恢复航向。船长掌舵时需自行避让。调试里点「前方生成礁石」可反复演练。</dd>
 <dt>风向盘</dt><dd>船首朝上。按 B 后可点圆点调试相对来风。转向后海上风向保持，水手重新拉索。顺风快，侧风次之，正逆风失去推力。阵飑会改变来风。罗盘正上为北。</dd>
 <dt>V / 换页</dt><dd>切换甲班、乙班头像。船上 16 人同时行动，换页只切换显示。船员议事厅可查看每位炮手的瞄准技能。</dd>
@@ -5310,7 +5301,6 @@ const sections=[
 ['海战与海况',[
 ['encounter','首次遇敌','瞭望警报与交战教学','hudSpy'],
 ['ram','撞角冲锋','转舵、接敌和冲撞','hudShip'],
-['board','接舷战','登船与防御','hudBlades'],
 ['battle','火炮与抢修','检验敌船损管','hudCannon'],
 ['salvage','战后打捞','起捞漂货或下潜搜舱','hudWreck'],
 ['skeleton','骷髅船突袭','破浪出水，击沉敌船','hudWreck'],
@@ -5767,14 +5757,14 @@ r.update(.001);
 
 d.voyage.region=DeckWorld.environment(s.north,s.east,s.time).region;
 battle.start('skeleton');
-}else if(['ram','board','battle'].includes(scenario)){
+}else if(['ram','battle'].includes(scenario)){
 const close=scenario==='battle'&&query.get('drill')==='crew';
 const gunnery=scenario==='battle'&&query.get('drill')==='guns';
 const victory=scenario==='battle'&&query.get('drill')==='victory';
 const crossfire=scenario==='battle'&&query.get('drill')==='crossfire';
 const fire=scenario==='battle'&&query.get('drill')==='fire';
 const seabed=scenario==='battle'&&(victory||query.get('drill')==='seabed');
-battle.start(seabed||fire?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close||gunnery||crossfire||fire);
+battle.start(seabed||fire?'practice':({ram:'far',battle:'duel'})[scenario],false,close||gunnery||crossfire||fire);
 const foe=d.duel.foe;
 foe.planks=6+2*e.danger;
 if(scenario==='battle'){
@@ -11961,6 +11951,15 @@ const live=p=>p.cool==null;
 const side=p=>p.side??Math.sign(p.z);
 
 
+function heat(fires,s,deck,section){
+const p=fires.find(f=>live(f)&&!f.contained&&side(f)===s&&f.deck===deck&&f.section===section);
+if(!p)return;
+const spread=p.spread??p.age,burn=p.burn??p.age;
+if(spread<spreadAt)p.spread=Math.max(spread,Math.min(spreadAt-.5,spread+4));
+if(burn<breachAt)p.burn=Math.max(burn,Math.min(breachAt-.5,burn+4));
+}
+
+
 function fill(deck,v){
 if(deck===2)return v>.0005?Math.min(1,v/.55):0;
 if(deck===1)return Math.max(0,Math.min(1,(v-.55)/.45));
@@ -12030,7 +12029,7 @@ return fires.find(p=>live(p)&&p.deck===crew.deck&&p.age>=4&&Math.hypot(crew.x-p.
 function exposure(burn,dt,exposed){
 return Math.max(0,(burn||0)+dt*(exposed?1:-2));
 }
-const api={fill,wet,canLight,douse,advance,nearby,exposure,burnSeconds,limit,spreadAt,breachAt,acrossAt};
+const api={fill,wet,canLight,heat,douse,advance,nearby,exposure,burnSeconds,limit,spreadAt,breachAt,acrossAt};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckFire=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -14452,14 +14451,20 @@ for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
 if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
 if(mats.some(m=>m.visible&&m.depthWrite&&(!m.transparent||m.opacity>=.9)))meshes.push(o);
 });
-const occupied=[];
+const occupied=[],spoken=new Set();
 const panels=[...document.querySelectorAll('#notice.show,#layers,#helm-toggle,#audio-toggle,#debug-toggle,#game-settings,#ship-interactions button:not([hidden]),dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#monitor:not(.folded),#gold-resource,#navigation-bar,#navigation-target:not([hidden]),#galley-guide:not([hidden]),#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
 .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
+if(document.body.dataset.pvp){
+for(const e of document.querySelectorAll('#pvp-score,#pvp-tools,#pvp-radar,#pvp-alert,#pvp-exit,#pvp-pause,#maneuvers,#tactical-more,#pilot-strip')){
+if(!e.hidden&&e.checkVisibility())panels.push(e.getBoundingClientRect());
+}
+}
 const back=document.getElementById('scene-exit')?.getBoundingClientRect();
 const dock=document.getElementById('view-dock')?.getBoundingClientRect();
 if(back?.width)panels.push(back);
 for(const e of entries.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||b.priority-a.priority||a.serial-b.serial)){
 if(shown.length>=limit)break;
+if(e.call&&spoken.has(e.call))continue;
 if(e.owner&&!visible(e.owner))continue;
 const p=project(e.head);
 if(p.z < -1||p.z>1||p.x<10||p.x>innerWidth-10||p.y<12||p.y>innerHeight-16)continue;
@@ -14495,6 +14500,7 @@ if(performance.now()-state.clearSince<110)continue;
 }
 state.last=p;state.backWidth=back?.width;state.clearSince=null;
 animate(n,serial,e.age,e.remaining);
+if(e.call){spoken.add(e.call);e.spoken()}
 used.add(e.key);occupied.push(box);
 shown.push({key:e.key,id:e.id,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}});
 }
@@ -18060,7 +18066,9 @@ let c=cache.get(s);
 if(!c){c={data:new Float32Array(4*bands.length),front:new Float32Array(2)};cache.set(s,c)}
 const energy=s.roughness+(1-s.roughness)*(s.giantWeather?.swell||0);
 const t=time(s);
-if(c.t===t&&c.r===energy&&c.d===s.travel&&c.heading===s.heading)return c;
+if(c.t===t&&c.r===energy&&c.d===s.travel&&c.heading===s.heading&&
+c.wx===s.waveX&&c.wz===s.waveZ&&c.turn===s.windTurn&&c.cross===s.cross)return c;
+c.wx=s.waveX;c.wz=s.waveZ;c.turn=s.windTurn;c.cross=s.cross;
 c.heading=s.heading;
 const r=c.r=energy;
 c.t=t;c.d=s.travel;c.amp=amplitude(r);
@@ -18387,7 +18395,7 @@ s.rain=move(s.rain,s.environment?.rain??(s.sea===4?.25+.75*s.squall:s.sea===2?.2
 s.cross=move(s.cross,s.environment?.cross??(s.sea===3?1:0),dt*(s.environment?.25:.47));
 s.packet=move(s.packet,s.sea===5?1:0,dt*.72);
 const r=s.roughness=move(s.roughness,s.environment?.roughness??[0,.5,1,.67,.45+.55*s.squall,.73][s.sea],dt*.25);
-if(s.wind){
+if(s.wind&&!s.arenaSea){
 
 
 const diff=((s.wind.world??s.wind.bearing)-225)*PI/180-s.windTurn;
@@ -18657,7 +18665,7 @@ return {mesh,breaker,draw,tracks,update,flow,spread,lifetime};
 
 ;
 
-window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
+window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
 const T=THREE;
 
 
@@ -18673,7 +18681,7 @@ landing:{value:new T.Vector4()},dockLayout:{value:new T.Vector4()},shops:{value:
 coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
 stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
 bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
-track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
+track:{value:new T.Vector4()},cliff:{value:new T.Vector3()},curve:{value:0},vortex:{value:new T.Vector4()},
 riseOrigin:{value:Array.from({length:3},()=>new T.Vector4())},
 riseTime:{value:Array.from({length:3},()=>new T.Vector4(-1,0,0,0))},
 lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
@@ -18763,6 +18771,7 @@ fragmentShader:`
       uniform vec4 dockLayout;
       uniform vec4 lampSpill[8];
       uniform vec4 track,vortex;
+      uniform vec3 cliff;
       uniform vec4 riseOrigin[3],riseTime[3];
       varying vec4 displacement;
       uniform vec2 lairAxis;
@@ -18944,6 +18953,15 @@ fragmentShader:`
           sea=mix(sea,foamTint,.49*chop*stormShade);
         }
 
+        if(cliff.z>0.){
+          float gap=cliff.z-distance(world-vec2(310.,0.),cliff.xy);
+          float bar=gap+27.*(rip-.5)+7.*sin(world.x*.037+world.y*.022);
+          float bank=1.-smoothstep(45.,470.,bar);
+          sea=mix(sea,vec3(.095,.616,.58),bank*(.56-.21*stormShade));
+          float breaker=.5+.5*sin(bar*.075+t*1.24);
+          float surf=(1.-smoothstep(12.,257.,bar))*smoothstep(.55,.93,breaker*.59+rip*.56);
+          sea=mix(sea,foamTint,surf*.88);
+        }
         // A shallow jade shelf darkens over submerged stone. Thin parallel
         // fronts wash in on the beach but leave open shipping lanes clear.
         for(int i=0;i<5;i++){
@@ -19145,6 +19163,28 @@ fragmentShader:`
           sea=mix(sea,vec3(.04,.64,.58),wall*.63);
           sea=mix(sea,foamTint,froth*(.43+.52*smoothstep(.35,.66,rip)));
         }
+        // At chart scale a single pixel can span an entire crest. Fade
+        // to long, world-anchored swells and the plateau outside the rim.
+        if(cliff.z>0.){
+          vec2 shore=world-cliff.xy-vec2(310.,0.);
+          float inland=length(shore)-cliff.z;
+          float afar=smoothstep(3.,31.,footprint);
+          if(inland>220.){
+            vec2 strata=R*shore*.00044;
+            float slope=field(strata)+.38*field(S*strata*3.7);
+            float bench=floor(slope*6.)/6.;
+            vec3 ground=mix(vec3(.30,.205,.18),vec3(.65,.431,.274),bench);
+            ground=mix(ground,vec3(.218,.275,.217),.41*smoothstep(.65,.76,slope));
+            sea=mix(ground,vec3(.255,.30,.295),.6*smoothstep(3000.,22000.,inland));
+          }else if(afar>0.){
+            float wash=field(R*shore*.00064+vec2(.012,-.009)*t);
+            float textureWave=field(S*shore*.0048+vec2(.035,.045)*t+wash);
+            vec3 offshore=mix(vec3(.024,.151,.203),vec3(.038,.42,.47),wash*.74+textureWave*.26);
+            offshore+=vec3(.036,.165,.121)*(1.-smoothstep(80.,1240.,-inland));
+            offshore=mix(offshore,vec3(.51,.76,.71),.6*(1.-smoothstep(32.,142.,-inland)));
+            sea=mix(sea,offshore,afar*.96);
+          }
+        }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
           vec4 lamp=lampSpill[i];
@@ -19158,12 +19198,16 @@ fragmentShader:`
 });
 
 
-const grid=new T.PlaneGeometry(2,2,DeckWaves.width,DeckWaves.depth);
+
+
+const extend=a=>arena?[-400000,-30000,...a,30000,400000]:a;
+const xs=extend(DeckWaves.xs),zs=extend(DeckWaves.zs);
+const grid=new T.PlaneGeometry(2,2,xs.length-1,zs.length-1);
 const points=grid.getAttribute('position');
 const gains=new T.BufferAttribute(new Float32Array(points.count*4),4);
 for(let i=0;i<points.count;i++){
-const row=DeckWaves.width+1;
-const x=DeckWaves.xs[i%row],z=DeckWaves.zs[Math.floor(i/row)];
+const row=xs.length;
+const x=xs[i%row],z=zs[Math.floor(i/row)];
 points.setXY(i,x,-z);gains.setXYZW(i,...DeckWaves.filter(x,z));
 }
 grid.setAttribute('spectralGain',gains);
@@ -19226,6 +19270,10 @@ v.set(a.x,a.z,a.hp>0?1:.38,72*Math.sin(a.wave+whirl.time*.93));
 }
 else u.vortex.value.z=0;
 const bearing=state.heading*Math.PI/180;
+if(state.arenaSea){
+const a=DeckPvp.arena;
+u.cliff.value.set(a.north,a.east,a.radius);
+}else u.cliff.value.z=0;
 u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));
 const nearest=state.fteOcean?[]:islands.map((q,i)=>({q,i,n:q.north-state.north,e:q.east-state.east}))
 .filter(v=>Math.hypot(v.n,v.e)<v.q.r+2900).sort((a,b)=>Math.hypot(a.n,a.e)-a.q.r-Math.hypot(b.n,b.e)+b.q.r);
@@ -19269,7 +19317,7 @@ u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-Math.max(0,st
 u.last=state.time;
 u.drift.value=state.travel;
 const rain=(state.rain||0)+(1-(state.rain||0))*(state.giantWeather?.rain||0);
-u.stormShade.value=state.giantWeather?.shade||0;
+u.stormShade.value=state.arenaSea?state.rain*.7:state.giantWeather?.shade||0;
 u.rough.value=spec.r;
 u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,rain);
 u.run.value=DeckWaterline.wakePower(state.speed);
@@ -20659,8 +20707,9 @@ function igniteGalley(){
 if(!kindle(320,-22,2,2,true))return null;
 paintFire();return fires[fires.length-1].id;
 }
-function ignite(module){
+function ignite(module,hot=false){
 const ok=module?burnPart(module):kindle(350,28,0,3)||spreadFire();
+if(hot&&module&&!Fire.wet(flood,module.band,module.section))Fire.heat(fires,module.side,module.band,module.section);
 if(ok)paintFire();
 return ok;
 }
@@ -24007,10 +24056,9 @@ return {create};
 const canvas={sail0:0,sail50:.5,sail100:1};
 const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
 const sides={port:'左舷',starboard:'右舷',both:'双舷'};
-const maneuvers={engage:'交战',ram:'撞击',evade:'避战逃离',hold:'保持距离',board:'接舷',castOff:'割索撤离',
-assault:'强攻',guard:'格挡',flank:'迂回',autoFire:'自由开火',silent:'听令开火'};
+const maneuvers={engage:'交战',ram:'冲撞',evade:'避战逃离',autoFire:'自由开火',silent:'听令开火'};
 const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',weigh:'起锚',
-ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
+ready:'战斗准备',standDown:'收炮归岗',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
 const Routes=root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'));
@@ -24041,7 +24089,6 @@ const shelters=[
 const points=shelters.map((items,deck)=>items.map(([x,z])=>({x,z,deck})));
 const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
 [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
-const rails=[219,244,269,310,348,384,150,175,293,329,366,426,451,479];
 const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
 function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
 const {tasks}=rescue.state;
@@ -24085,9 +24132,9 @@ motion.setAnchor(false);
 
 
 function project(s,key){
-if(['engage','hold','ram','board'].includes(key)){
+if(['engage','ram'].includes(key)){
 s.battle=true;
-if(s.phase!=='cover'||key==='engage'||key==='board')s.phase='ready';
+if(s.phase!=='cover'||key==='engage')s.phase='ready';
 }else if(Object.hasOwn(canvas,key))s.sail=canvas[key];
 else if(key==='anchor'||key==='weigh')s.anchor=key==='anchor';
 else if(key==='standDown'){s.battle=false;s.phase='standDown'}
@@ -24137,6 +24184,21 @@ onSpeak(6,key);onCommand(key);state.summary=summarize();return true;
 }
 if(key==='volley'&&p.phase==='cover')return false;
 
+
+if(duel?.state.active&&(key==='silent'||key==='autoFire')){
+
+
+if(!duel.execute(key,p))return false;
+onCommand(key);return true;
+}
+if(duel?.state.active&&!state.pending&&!state.queue.length){
+if(key==='volley'&&duel.state.silent){
+const shots=volley();
+if(!shots.length)return false;
+onCommand(key);onVolley(shots);onSpeak(shots[0].id,key);return true;
+}
+}
+
 if(Object.hasOwn(canvas,key))sailRevision++;
 state.queue.push(key);
 speak();
@@ -24164,10 +24226,9 @@ return duel.battery?.()||(duel.state.side<0?'port':'starboard');
 function dispatch(key){
 if(Object.hasOwn(maneuvers,key)){
 if(!duel?.execute(key))return;
-const automatic=['engage','hold','ram'].includes(key)&&!state.manualSide;
-if(automatic)state.side=autoSide();
-if(automatic||['engage','hold','ram','board'].includes(key)&&
-(!state.battle||state.phase==='cover'&&['engage','board'].includes(key)))form('ready');
+const manoeuvre=key==='engage'||key==='ram';
+if(manoeuvre&&!state.manualSide)state.side=autoSide();
+if(manoeuvre)form('ready');
 }else if(Object.hasOwn(canvas,key)){
 state.sail=key;state.sailProgress=0;
 sail={key,id:null};
@@ -24204,7 +24265,7 @@ if(!g.ready||ammo!==state.ammo||gunBlocked(g)||!idle(id)||hands[id].moving||
 work[id]?.path!==hands[id].path)continue;
 if(!pay('ammo',-1,'发射'+ammunition[ammo]))continue;
 shots.push({id,side,x,deck,ammo,key:g.key,post:g.post});
-g.ammo=null;g.ready=false;
+g.ammo=null;g.ready=false;g.loading=0;
 work[id].progress=0;
 }
 if(shots.length){
@@ -24358,17 +24419,6 @@ show(i,p,'cover',hidden?'已隐蔽':'就近隐蔽','停止装填，利用最近�
 }
 
 
-function muster(i,dt){
-const side=duel.state.side,p={deck:0,x:rails[i>7?i-2:i],z:side*24};
-const job=take(i,'muster/'+side,p);
-if(arrived(i,job,dt,side))job.progress=Math.min(1,job.progress+dt);
-const ready=job.progress===1;
-tasks[i].weapon=i%3===0?'musket':'cutlass';
-if(ready)state.stationed++;
-show(i,p,'boarding',ready?'接舷迎战':'赶往舷边',(side<0?'左舷':'右舷')+' · 备好钩索','board',job.progress,ready);
-}
-
-
 
 function distribute(free){
 const spare=new Set(free);
@@ -24435,6 +24485,7 @@ g.ammo=state.ammo;
 if(!formation.loaded){formation.loaded=true;onSpeak(i,'loaded')}
 }
 }
+g.loading=g.ammo===state.ammo?1:at?job.progress:0;
 
 
 for(const pair of guns){
@@ -24472,14 +24523,13 @@ delete c.captainOrder;
 job=work[i]={tag:'return',path:c.path,p:c.path.at(-1)||c};
 }
 if(c.moving){
-show(i,job.p,'standDown','返回岗位','取消战备，恢复值守','standDown',.5,false);
+show(i,job.p,'standDown','返回岗位','收炮完毕，恢复值守','standDown',.5,false);
 }else{
 returning.delete(i);forget(i);
 }
 }
 function summarize(){
 if(state.pending)return '船长发令 · '+labels[state.pending];
-if(duel?.locked())return '舷边集结 '+state.stationed+'/'+count;
 if(state.anchor)return labels[state.anchor]+(state.anchor==='weigh'?' · '+state.anchorCrew+' 人':'')+' · '+Math.floor(state.anchorProgress*100)+'%';
 if(state.sail)return labels[state.sail]+' · '+Math.floor(state.sailProgress*100)+'%';
 if(state.phase==='cover')return '隐蔽 '+state.covered+'/'+count+' · 停火';
@@ -24491,7 +24541,7 @@ return motion.state.anchored?'锚泊值守':'日常值守';
 
 function standby(c,t){
 if(c.deck!==0||c.dead||c.shipReserve||c.moving||c.climbing||!idle(c.id)||t.transport)return false;
-if(t.kind==='smallarms'||t.kind==='boarding')return t.working&&t.weapon==='musket';
+if(t.kind==='smallarms')return t.working&&t.weapon==='musket';
 if(t.kind==='battle')return !t.working&&t.progress===1&&work[c.id]?.tag.startsWith('powder/');
 return !c.captainOrder&&!c.autonomousOrder&&!t.working&&['manual','patrol','idle'].includes(t.kind);
 }
@@ -24551,7 +24601,7 @@ reply=.45;
 }
 speak();
 
-if(duel?.state.active&&duel.state.auto&&!state.manualSide&&state.phase==='ready'&&
+if(duel?.state.active&&(duel.state.auto||duel.state.silent)&&!state.manualSide&&state.phase==='ready'&&
 !duel.locked()&&!state.pending&&!state.queue.length){
 const battery=duel.battery?.()||(duel.state.off<55?autoSide():state.side);
 if(state.side!==battery)form(battery);
@@ -24564,7 +24614,7 @@ if(idle(i))free.add(i);
 }
 state.loaded=state.stationed=state.covered=state.blocked=0;
 for(const g of state.stations){
-g.ready=false;g.blocked=gunBlocked(g);
+g.ready=false;g.loading=0;g.blocked=gunBlocked(g);
 if(g.blocked){g.ammo=null;state.blocked++}
 }
 anchorWork(free,dt);sailWork(free,dt);
@@ -24579,8 +24629,7 @@ const lead=responders.find(i=>hands[i].role==='guard')??responders[0];
 if(lead!=null)acknowledge(formation,lead);
 }
 for(const i of free){
-if(duel?.locked())muster(i,dt);
-else if(state.phase==='cover')cover(i,dt);
+if(state.phase==='cover')cover(i,dt);
 else if(state.phase==='ready')prepare(i,dt);
 else if(returning.has(i))standDown(i,dt);
 else forget(i,true);
@@ -24594,7 +24643,14 @@ state.summary=summarize();
 function cancelQueue(){
 state.pending=null;state.queue.length=0;delay=reply=0;
 }
-return {state,issue,planned,volley,muskets,lowerMuskets,update,reset,cancelQueue,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
+function progress(side,ammo=state.ammo){
+const guns=state.stations.filter(g=>g.side===side&&!g.blocked);
+if(!guns.length||ammo!==state.ammo||state.phase!=='ready')return 0;
+const load=guns.reduce((v,g)=>v+(g.ready?1:g.loading||0),0)/guns.length;
+const remaining=duel?.cooldown?.(side)??(side===duel?.state.side?duel.state.reload:0);
+return Math.min(load,Math.max(0,1-(remaining||0)/4.5));
+}
+return {state,issue,planned,volley,muskets,lowerMuskets,update,reset,cancelQueue,progress,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
 }
 const api={create,labels,maneuvers,anchorCenter,anchorPoint,fallTime,haulWork};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;
@@ -25066,25 +25122,6 @@ return abs(delta(wind,goal))>=55?goal:bestCourse(wind,goal,heading);
 function sailSpeed(s,w,heading){
 return enemyMax*weather(s,w)*polarSpeed(w.world-heading);
 }
-
-
-
-function intercept(wind,s,f,dn,de,top,fallback){
-const distance=hypot(dn,de);
-if(distance<1||top<.1)return fallback;
-const n=dn/distance,e=de/distance;
-const vn=f.speed*cos(f.heading*rad),ve=f.speed*sin(f.heading*rad);
-let high=-Infinity,heading=fallback;
-for(let a=0;a<360;a+=2){
-const speed=top*polarSpeed(wind-a);
-if(speed<top*.29)continue;
-const x=speed*cos(a*rad)-vn,z=speed*sin(a*rad)-ve;
-const closing=x*n+z*e,across=abs(x*e-z*n);
-const score=closing-across*.91-abs(delta(a,s.heading))*.004;
-if(score>high){high=score;heading=a}
-}
-return high>0?heading:fallback;
-}
 const minRamSpeed=1.5;
 
 
@@ -25146,7 +25183,7 @@ const a=(s.heading-f.heading)*rad,c=cos(a),t=sin(a);
 
 
 const swing=(s.turnRate||0)*rad*length/knot;
-const vx=s.speed*c-swing*t-f.speed,vz=s.speed*t+swing*c-(f.rate||0)*rad*x/knot;
+const vx=s.speed*c-swing*t-f.speed,vz=s.speed*t+swing*c-(f.rate||f.turnRate||0)*rad*x/knot;
 const closing=-(dx*vx+q.z*vz)/max(.001,distance);
 const speed=min(s.speed-f.speed*c,closing);
 if(speed<1||dx*c+q.z*t>0)return;
@@ -25238,35 +25275,19 @@ return;
 }
 
 
-const range={engage:42,board:12,hold:d.hold}[goal];
+const range=42;
 const alongside=local(f,s);
-const closing=goal==='board';
 
 
-if((closing||f.avoidingEdge)&&abs(alongside.z)>metre*11)d.flank=alongside.z>0?-1:1;
+if(f.avoidingEdge&&abs(alongside.z)>metre*11)d.flank=alongside.z>0?-1:1;
 const rendezvous=offset(f,0,-d.flank*metre*range);
 const dn=rendezvous.north-s.north,de=rendezvous.east-s.east;
-const turn=closing?.022:.014;
+const turn=.014;
 const vn=f.speed*cos(f.heading*rad)+dn*turn,ve=f.speed*sin(f.heading*rad)+de*turn;
 let requested=hypot(vn,ve);
 const desired=bearing(vn,ve);
 d.course=sailCourse(w.world,desired,s.heading);
 const top=ownMax*s.sail**.78*propulsion*weather(s,w);
-if(closing&&requested>top*polarSpeed(w.world-desired)&&
-abs(delta(w.world,desired))<86){
-d.course=intercept(w.world,s,f,dn,de,top,d.course);
-}
-if(closing&&d.range<41&&abs(delta(d.course,f.heading))<98){
-
-
-const maxAngle=clamp((d.range-range)*1.25,9,42);
-const angle=clamp(delta(d.course,f.heading),-maxAngle,maxAngle);
-const parallel=norm(f.heading+angle);
-if(polarSpeed(w.world-parallel)>.32){
-d.course=parallel;
-requested=max(.45,(f.speed-alongside.x*.019)/cos(angle*rad));
-}
-}
 if(goal==='engage'&&!d.practice&&d.range<119&&!f.flood.sinking){
 const bearingOnCourse=delta(s.heading+d.angle,d.course)*d.side;
 if(d.off>28||abs(bearingOnCourse-90)>32)
@@ -25395,13 +25416,12 @@ if(d.practice)return order('练习靶船','保持靶船航线',d.line,.64);
 if(f.brokeOff)return order('返航','尾追已失去射界',norm(toUs+155),.59);
 if((f.flood.total>.38||f.fire>=3)&&d.tactic!=='evade')
 return order('脱离',f.flood.total>.38?'进水严重':'火势失控',bestCourse(w.world,toUs+180,f.heading),1);
-const attack=!['board','ram','evade'].includes(d.tactic);
-const pursuit=dist>(d.tactic==='hold'?max(82,d.hold+6):82)||d.tactic==='evade'&&d.elapsed-d.changed>9;
+const attack=!['ram','evade'].includes(d.tactic);
+const pursuit=dist>82||d.tactic==='evade'&&d.elapsed-d.changed>9;
 const target=offset(s,s.speed*knot*clamp(dist/8,2,8),0);
 const approach=sailCourse(w.world,bearing(target.north-f.north,target.east-f.east),f.heading);
 if(!attack){
 if(pursuit)return order('拦截','预判目标航向',approach,1);
-if(d.tactic==='board')return order('迎击','防备接舷',d.line,clamp(.34+(dist-23)*.008,.34,.58));
 if(d.tactic==='ram')return order('迎击','避开撞角',d.line,dist<18&&view.x>0?.4:.72);
 return order('列舷','保持追击射界',d.line,.86);
 }
@@ -25453,7 +25473,7 @@ f.sternChase=opening?(f.sternChase||0)+dt:0;
 if(d.tactic!=='evade')f.brokeOff=false;
 if(f.sternChase>13)f.brokeOff=true;
 const order=maneuver(d,s,w,view,toUs),attack=order.attack;
-const ships=(f.traffic||[s]).filter(p=>p!==s||!['board','ram'].includes(d.tactic));
+const ships=(f.traffic||[s]).filter(p=>p!==s||d.tactic!=='ram');
 
 
 const desired=attack&&!f.warning&&polarSpeed(w.world-order.heading)<=.31?sailCourse(w.world,order.heading,f.heading):order.heading;
@@ -26074,7 +26094,7 @@ function chance(skill,distance,limit,roughness=0,rate=0,off=0){
 const range=clamp(distance/limit,0,1),swing=clamp(Math.abs(rate)/19,0,1);
 return clamp(.48+.0053*clamp(skill,0,100)-.26*range**1.45-.13*roughness-.08*swing-.04*off/42,.18,.97);
 }
-function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules,playerTarget=!ours}){
+function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules,rigging,playerTarget=!ours}){
 const chanceOfHit=chance(ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,distance,limit,roughness,rate,off);
 
 const roll=random(),ship=playerTarget?0:1,b=beam[ship],length=half[ship];
@@ -26088,10 +26108,12 @@ const column=edge<.45?(random()<.5?1:-1)*(length+gap):(random()-.5)*length*1.5;
 const lateral=edge<.45?side*b*.55:(edge<.75?1:-1)*side*(b+gap);
 return {...base,column,lateral,y:-72,band:0,part:'miss',section:null};
 }
-const where=random(),mast=ammo==='chain'?.77:ammo==='fireball'?.24:.14;
+const where=random(),mast=ammo==='chain'?.86:ammo==='fireball'?.24:.14;
 const wheel=ammo==='chain'?.06:ammo==='fireball'?.05:.10;
 if(where<mast){
-const keys=Object.keys(masts[ship]),part=keys[pick(keys.length)];
+const keys=Object.keys(masts[ship]);
+const standing=ammo==='chain'?keys.filter(k=>rigging?.[k]?.hp!==0):keys;
+const choice=standing.length?standing:keys,part=choice[pick(choice.length)];
 const column=masts[ship][part],lateral=playerTarget?-10:0;
 const height=(playerTarget?{aft:166,main:241,fore:195}:{main:160,fore:129})[part];
 return {...base,part,column,lateral,y:33+random()*(height-53),band:0,section:null};
@@ -26114,7 +26136,10 @@ function lands(q,p){
 const i=q.ours&&!q.playerTarget?1:0;
 if(q.part==='miss')return false;
 if(q.part==='rudder')return Math.abs(p.x-stern[i])<=28&&Math.abs(p.z)<34;
-if(q.part!=='hull')return Math.abs(p.x-masts[i][q.part])<32&&Math.abs(p.z-q.aim.lateral)<50;
+if(q.part!=='hull'){
+const sweep=q.ammo==='chain'?14:0;
+return Math.abs(p.x-masts[i][q.part])<32+sweep&&Math.abs(p.z-q.aim.lateral)<50+sweep;
+}
 return Math.abs(p.x)<half[i]&&Math.abs(p.z)<beam[i]+15;
 }
 const api={source,chance,aim,lands,label,positions,enemy};
@@ -26204,11 +26229,12 @@ function impact(x,side,speed){
 const heavy=speed>3.5;
 return hit(side,heavy?2:1,sectionAt(x),heavy?2:1,x);
 }
-function ignite(side,section,deck=0){
-if(!Fire.canLight(fires,state,side,deck,section))return false;
-fires.push({side,section,deck,x:columns[section],z:side*20,age:0});
+function ignite(side,section,deck=0,hot=false){
+const ok=Fire.canLight(fires,state,side,deck,section);
+if(ok)fires.push({side,section,deck,x:columns[section],z:side*20,age:0});
+if(hot&&!Fire.wet(state,deck,section))Fire.heat(fires,side,deck,section);
 f.fire=fires.length;
-return true;
+return ok;
 }
 function extinguish(fire){
 const i=fires.indexOf(fire);
@@ -26596,13 +26622,11 @@ const Skeleton=root.DeckSkeleton||(typeof require==='function'&&require('./deck-
 const {delta}=root.DeckWind||(typeof require==='function'&&require('./deck-wind.js'));
 const {max,min,abs,hypot,exp,sin,cos,PI}=Math;
 const {offset,local,relative,norm,clamp,rad,knot,metre}=T;
-const tactics=['engage','ram','hold','evade','board'];
-const counters={assault:'guard',guard:'flank',flank:'assault'};
-const verbs={assault:'强攻',guard:'格挡',flank:'迂回'};
+const tactics=['engage','ram','evade'];
 const results={sunk:'击沉敌船',captured:'敌舰全员战死',escape:'成功脱离',lost:'敌船脱离',
 wreck:'我舰已沉没',overrun:'我舰全员战死'};
 const guns={solid:{range:106,speed:595,lift:55},
-fireball:{range:87,speed:496,lift:81},chain:{range:79,speed:510,lift:68}};
+fireball:{range:98,speed:550,lift:81},chain:{range:97,speed:570,lift:68}};
 const arc=42;
 const firing=p=>p.range<=guns.solid.range&&p.off<=arc;
 const inRange=(p,k)=>p.range<=guns[k].range&&p.off<=arc;
@@ -26619,17 +26643,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
 onSpeak=()=>{},onEvent=()=>{},onLaunch=()=>{},onResolve=()=>{},muzzle,batteries,peer}){
 const s=motion.state,h=helm.state,w=wind.state,o=orders.state;
 const d={};
-let serial=0,warning=false,waiting=0,choice=null,random,rifleRoll,enemyParts;
+let serial=0,warning=false,waiting=0,random,rifleRoll,enemyParts;
 function reset(){
 if(d.active)orders.cancelQueue();
 for(const q of d.shots||[])if(q.ours)onResolve(false,true);
 Object.assign(d,{active:false,phase:'idle',result:null,tactic:null,course:null,escapeCourse:null,
-worldId:null,recorded:false,endedAt:null,hold:68,flank:-1,side:-1,range:0,angle:0,off:90,x:0,z:0,throttle:1,foe:null,
+worldId:null,recorded:false,endedAt:null,flank:-1,side:-1,range:0,angle:0,off:90,x:0,z:0,throttle:1,foe:null,
 elapsed:0,lastCollision:-10,changed:0,after:0,practice:false,auto:false,silent:false,reload:0,shots:[],effects:[],history:[],
 rams:0,ramTack:null,ramRunup:null,runAfter:0,lastRam:-20,
-fired:0,hits:0,incoming:0,taken:0,bursts:0,escape:0,grapple:0,lockTime:0,
+fired:0,hits:0,incoming:0,taken:0,bursts:0,escape:0,
 melee:null,lastEvent:'',notice:0,records:[],smallarms:[],musketFire:[],seed:null});
-serial=0;warning=false;waiting=0;choice=null;
+serial=0;warning=false;waiting=0;
 }
 reset();
 function event(text,alert=false){
@@ -26687,16 +26711,15 @@ onSpeak(7,['captured','sunk'].includes(result)?'victory':
 ['escape','lost'].includes(result)?'clearSea':'defeat');
 }
 function permit(key,p){
-const special=tactics.includes(key)||Object.hasOwn(counters,key)||
-['castOff','autoFire','silent'].includes(key);
+if(['hold','board','assault','guard','flank','castOff'].includes(key))return false;
+if(d.active&&key==='standDown')return false;
+const special=tactics.includes(key)||['autoFire','silent'].includes(key);
 if(!d.active)return !special;
 if(ended())return false;
-if(peer&&['board','evade','castOff'].includes(key))return false;
-if(d.phase==='rising'&&['ram','board','volley'].includes(key))return false;
-if(key==='board'&&(d.foe.abandoned||d.foe.flood.sinking))return false;
+if(peer&&['evade'].includes(key))return false;
+if(key==='ram'&&h.engaged)return false;
+if(d.phase==='rising'&&['ram','volley'].includes(key))return false;
 if(key==='ram')return !locked()&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam>=7&&!d.foe.flood.sinking;
-if(key==='castOff')return locked()||d.tactic==='board';
-if(Object.hasOwn(counters,key))return d.phase==='boarding'&&!d.melee.choice&&!choice&&!o.pending;
 if(locked())return false;
 if(['autoFire','silent'].includes(key))return p.battle;
 if(key==='volley')return o.stations.some(g=>g.ready&&g.side===d.side&&canFire(g));
@@ -26704,45 +26727,30 @@ return true;
 }
 function standDown(){
 if(!d.active)return;
-d.auto=false;d.silent=true;
+d.auto=false;d.silent=false;
 if(d.tactic!=='evade'){
 d.tactic=d.course=null;d.throttle=1;
 if(!h.engaged)h.course=h.heading;
 }
 }
-function execute(key){
+function execute(key,plan=o){
 if(!d.active||ended())return false;
-if(peer&&!permit(key,o))return false;
-if(d.foe.kind==='skeleton'&&(key==='board'||key==='ram')&&!permit(key,o))return false;
-if(Object.hasOwn(counters,key)){
-if(d.phase!=='boarding'||d.melee.choice)return false;
-d.melee.choice=key;choice=null;
-const leader=rescue.state.tasks.findIndex(t=>t.kind==='boarding'&&t.working);
-if(leader>=0)onSpeak(leader,key);
-return true;
-}
-if(key==='castOff'){
-if(!locked()&&d.tactic!=='board')return false;
-d.phase='sailing';d.grapple=0;d.melee=null;d.lockTime=0;
-d.foe.reload=max(6,d.foe.reload);d.foe.warning=warning=false;
-event('钩索已收回 · 全船撤离');
-}else if(locked())return false;
+if(locked()||!permit(key,plan))return false;
 if(key==='autoFire'||key==='silent'){
 d.auto=key==='autoFire';d.silent=key==='silent';
 onSpeak(7,key);return true;
 }
-if(key!=='castOff'&&!tactics.includes(key))return false;
-d.tactic=key==='castOff'?'evade':key;
+if(!tactics.includes(key))return false;
+d.tactic=key;
 d.changed=d.elapsed;d.escape=0;d.escapeCourse=d.ramTack=d.ramRunup=null;waiting=0;
 d.foe.sternChase=0;d.foe.brokeOff=false;
 
-if(!peer||key!=='ram')d.auto=key==='engage'||key==='hold';
-if(d.auto||key==='board')d.silent=false;
+if(key==='evade')d.silent=false;
+d.auto=!d.silent&&['engage','ram'].includes(key);
 d.flank=local(d.foe,s).z>0?-1:1;
 onSpeak(7,key);
 if(h.engaged&&peer){
-if(key==='hold')event('船长掌舵 · 交舵后自动保持距离',true);
-if(key==='ram')event('船长掌舵 · 用船首撞击敌舰',true);
+if(key==='engage')event('船长掌舵 · 侧舷迎敌，船首可冲撞');
 }else if(h.engaged)event('船长掌舵 · 交舵后执行机动',true);
 else if(s.anchored||s.targetSail===0)event(s.anchored?'船锚已下 · 请先起锚':'已收帆 · 请先升帆',true);
 return true;
@@ -26776,7 +26784,8 @@ const start=rendered?offset(source,rendered.fore,rendered.beam):offset(source,fr
 const shooter=ours?crew[g.id]:Gunnery.enemy[g.gunner];
 const aim=Gunnery.aim({ours,ammo,side:other.side,crew:shooter,distance:d.range,
 limit:cal.range,roughness:s.roughness,rate:ours?h.rate:d.foe.rate,
-off:ours?d.off:relative(d.foe,s).off,random,modules:peer?.modules||modules,playerTarget:!!peer||!ours});
+off:ours?d.off:relative(d.foe,s).off,random,modules:peer?.modules||modules,playerTarget:!!peer||!ours,
+rigging:ours?d.foe.gear:systems.parts});
 const predicted=predict(target,t);
 const {column,lateral,band,part}=aim;
 let y=aim.y;
@@ -26890,12 +26899,12 @@ if(part==='hull'){
 f.hull.hit(side,q.band,section,grade,p.x);
 if(grade===2&&!f.flood.sinking)EnemyCrew.splinters(f,p.x,side,q.band);
 }
-if(k==='fireball')f.hull.ignite(side,section,q.band);
+if(k==='fireball')f.hull.ignite(side,section,q.band,true);
 }else if(hit){
 const m=(peer?.modules||modules).find(m=>m.side===side&&m.section===section&&m.band===q.band);
 const targetDamage=peer?.damage||damage;
 (peer?.duel.state||d).taken++;
-if(m&&q.ammo==='fireball')targetDamage.ignite(m);
+if(m&&q.ammo==='fireball')targetDamage.ignite(m,true);
 if(m&&part==='hull'){
 
 
@@ -26951,35 +26960,14 @@ waiting+=dt;
 const available=o.stations.filter(g=>canFire(g)&&!g.blocked);
 if(peer&&d.tactic==='ram'||waiting>(d.bursts===0?3.65:1.65)||available.every(g=>g.ready))launch(orders.volley(d.side));
 }
-function throwLines(){
-d.phase='grapple';d.grapple=0;d.lockTime=0;
-d.auto=false;d.course=null;
-d.foe.warning=warning=false;
-d.line=s.heading;
-orders.cancelQueue();
-onSpeak(7,'hooked');event('钩索套牢 · 水手到舷边集结');
-}
-function nextRound(m){
-const sequence=['assault','guard','flank','assault','flank','guard'];
-m.enemy=sequence[(m.round-1)%sequence.length];
-m.left=5.5;m.choice=choice=null;
-}
 const enemyDead=()=>d.foe.crew.length>0&&d.foe.crew.every(c=>c.dead===true);
 function clearDeck(){
 const f=d.foe;
 if(f.kind!=='skeleton')return finish('captured');
 if(f.abandoned)return;
 f.abandoned=true;f.intent='无人操舵';f.speech=null;f.warning=warning=false;
-
-
-if(locked()||d.tactic==='board'){
-orders.cancelQueue();
-Object.assign(d,{phase:'sailing',grapple:0,lockTime:0,melee:null,tactic:'engage',auto:true,course:null});
-choice=null;
-}
 event('骷髅已肃清，船还浮着！打穿水线或撞沉它。',true);
 }
-const enemyStrength=()=>d.foe.crew.reduce((n,c)=>n+(c.dead?0:c.hp??100),0)/d.foe.crew.length;
 function hurtEnemy(amount,x=0,exposedOnly=false){
 const targets=d.foe.crew.filter(c=>!c.dead&&(!exposedOnly||c.deck===0)).sort((a,b)=>abs(a.x-x)-abs(b.x-x));
 for(const c of targets){
@@ -26987,53 +26975,7 @@ const hit=min(c.hp,amount);
 EnemyCrew.hurt(d.foe,c,hit);amount-=hit;
 if(amount<=0)break;
 }
-if(d.melee)d.melee.red=enemyStrength();
 return targets[0];
-}
-function fight(dt){
-const m=d.melee;
-m.left=max(0,m.left-dt);
-if(o.pending&&Object.hasOwn(counters,o.pending))choice=o.pending;
-if(m.left>0||choice)return;
-const previousRed=m.red;
-const hands=o.stationed;
-const win=hands>0&&counters[m.enemy]===m.choice;
-const draw=hands>0&&m.choice===m.enemy;
-if(win){
-m.red=max(0,m.red-24-Math.ceil(hands*18/o.count));m.blue=max(0,m.blue-3);
-m.report='破招成功 · 突进敌舰';
-}else if(draw){
-m.red=max(0,m.red-9);m.blue=max(0,m.blue-9);
-m.report='双方僵持 · 我方损失 9';
-}else{
-m.blue=max(0,m.blue-34);
-m.report=hands===0?'舷边无人 · 防线后退':!m.choice?'错过时机 · 防线后退':'招式被克 · 防线后退';
-}
-hurtEnemy(max(0,previousRed-m.red)*d.foe.crew.length);
-m.strike=1.2;event(m.report);
-if(!m.blue){m.blue=35;event('防线后退 · 船员仍存活，继续抵抗');}
-if(enemyDead())return clearDeck();
-m.round++;nextRound(m);
-}
-function grapple(dt){
-const f=d.foe;
-d.lockTime+=dt;
-const p=local(s,f),pull=1-exp(-dt*1.32);
-const target=offset(s,p.x*(1-pull),p.z+(d.side*111-p.z)*pull);
-f.heading=norm(f.heading+delta(s.heading,f.heading)*pull);
-Object.assign(f,target);
-f.speed+=(s.speed-f.speed)*pull;
-if(d.phase==='grapple'){
-d.grapple=min(1,d.grapple+dt/3.4);
-if(d.grapple>=1&&(o.stationed>=2||d.lockTime>=9)){
-d.phase='boarding';
-d.melee={blue:100,red:enemyStrength(),round:1,strike:0,report:'钩索已稳 · 迎敌'};
-nextRound(d.melee);onSpeak(7,'crossing');
-}
-}else{
-d.melee.strike=max(0,d.melee.strike-dt);
-fight(dt);
-}
 }
 function musket(ours,gunner,target,hit){
 d.musketFire.push({ours,gunner:gunner.id,target:target.id,age:0,hit,
@@ -27123,9 +27065,12 @@ f.speed*=.48;s.speed*=.29;
 d.effects.push({...hit,y:hole.y+24,age:0,kind:'burst',ammo:'solid',seed:++serial},
 {...hit,y:-72,age:0,kind:'splash',ammo:'solid',seed:++serial});
 root.DeckAudio?.naval('timber',hit);root.DeckAudio?.naval('splash',hit);
-d.tactic='engage';d.auto=true;d.course=null;d.flank=hit.side>0?-1:1;
-event('撞角击穿敌舰'+Gunnery.positions[section]+' · '+(strong?'两舱进水':'一舱进水')+'，恢复列舷交战！');
-onEvent('撞击完成，恢复列舷交战！');
+if(d.tactic==='ram'){
+d.tactic='engage';d.auto=!d.silent;d.course=null;d.flank=hit.side>0?-1:1;
+}
+const report='撞角击穿敌舰'+Gunnery.positions[section]+' · '+(strong?'两舱进水':'一舱进水');
+event(report+(h.engaged?'':'，恢复列舷交战！'));
+onEvent(h.engaged?report:'撞击完成，恢复列舷交战！');
 }
 function update(dt){
 if(!d.active||!(dt>0&&Number.isFinite(dt)))return;
@@ -27171,8 +27116,7 @@ f.hull.update(dt);measure();fireControl(dt);
 if(f.sunk)finish('sunk');
 return;
 }
-if(locked())grapple(dt);
-else{
+if(!locked()){
 if(!f.fire){
 f.rig=enemyParts.drive*100;f.rudder=enemyParts.steer*100;
 }
@@ -27180,7 +27124,7 @@ if(f.abandoned){
 f.speed*=exp(-dt/2.1);f.rate=0;
 Object.assign(f,offset(f,knot*f.speed*dt,0));
 }else T.advanceFoe(dt,d,s,w,channel);
-const ram=d.tactic==='ram'&&d.elapsed-d.lastRam>=7&&T.ramContact(s,f);
+const ram=(h.engaged||d.tactic==='ram')&&d.elapsed-d.lastRam>=7&&T.ramContact(s,f);
 if(ram)strikeRam(ram);
 const impact=T.separate(s,f,s.shipId==='brig8'?135:181,s.shipId==='brig8'?94:103),reef=channel?.separate(f,true);
 if(impact&&impact.speed>.7&&d.elapsed-(d.lastCollision??-10)>2){d.lastCollision=d.elapsed;
@@ -27192,9 +27136,6 @@ event('碰撞警报：两船发生撞击，船壳受损！',true);
 }
 if(reef&&reef.speed>.7){f.hull.impact(reef.x-310,reef.side,reef.speed);event(reef.rock?.startsWith('float-')?'敌舰撞上浮码头，船壳受损':'敌舰触礁，船壳受损');}
 measure();
-if(d.tactic==='board'&&d.range<=23&&abs(d.x)<metre*14&&d.off<36&&
-abs(delta(f.heading,s.heading))<49&&abs(s.speed-f.speed)<4.6&&
-!s.anchored&&s.targetSail&&!o.pending)throwLines();
 }
 if(ended())return;
 measure();fireControl(dt);f.hull.update(dt);
@@ -27219,12 +27160,12 @@ else d.escape=0;
 
 if(d.escape>=3||d.range>157&&!f.squad?.engaged)finish(d.tactic==='evade'?'escape':'lost');
 }
-function setRange(m){if(Number.isFinite(m))d.hold=clamp(m,40,90)}
-const api={state:d,start,pair,reset,execute,plan,permit,launch,canFire,freeFire,fireMuskets,update,locked,standDown,setRange,chance};
+const api={state:d,start,pair,reset,execute,plan,permit,launch,canFire,freeFire,fireMuskets,update,locked,standDown,chance,
+cooldown:side=>batteries?batteries[side]:d.reload};
 orders.connect(api);
 return api;
 }
-const api={create,guns,arc,tactics,counters,verbs,results,inRange};
+const api={create,guns,arc,tactics,results,inRange};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckDuel=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -27284,7 +27225,7 @@ function make(){let encounter;encounter=DeckDuel.create({...options,batteries,or
 all.push(make());
 const state=new Proxy({}, {get:(_,key)=>all[active].state[key],set:(_,key,v)=>(all[active].state[key]=v,true),ownKeys:()=>Reflect.ownKeys(all[active].state),getOwnPropertyDescriptor:(_,key)=>Object.hasOwn(all[active].state,key)?{enumerable:true,configurable:true,value:all[active].state[key]}:undefined});
 const api={state,all,history,get active(){return active},
-battery,launch,
+battery,launch,cooldown:side=>batteries[side],
 canFire(g){return !state.active||!!target(g)},
 permit(key,p){
 if(key==='volley'&&state.active)return o.stations.some(g=>g.ready&&target(g));
@@ -27315,7 +27256,13 @@ if(!keep)active=all.indexOf(d);
 return true;
 },
 spawn(){if(all.filter(d=>d.state.active).length>=3)return false;let d=all.find((d,i)=>i!==active&&!d.state.active);if(!d){d=make();all.push(d)}d.start('duel');const i=all.indexOf(d);const pos=DeckTactics.offset(options.motion.state,1000+i*400,(i%2?1:-1)*(1700+i*300));Object.assign(d.state.foe,pos);Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));options.onEvent?.('瞭望员警报：远处又有敌舰正在接近！');return true},
-select(i){if(!all[i]?.state.active||all[i].state.result||all[active].locked()||all[i].locked())return false;all[active].state.auto=false;all[active].state.tactic=null;sharedOrders.cancelQueue();active=i;return true},
+select(i){
+if(!all[i]?.state.active||all[i].state.result||all[active].locked()||all[i].locked())return false;
+const silent=state.silent;
+all[active].state.auto=false;all[active].state.tactic=null;sharedOrders.cancelQueue();
+active=i;state.silent=silent;if(silent)state.auto=false;
+return true;
+},
 update(dt){
 if(!(dt>0&&Number.isFinite(dt)))return;
 for(const side of [-1,1])batteries[side]=Math.max(0,batteries[side]-dt);
@@ -27400,15 +27347,14 @@ if(['sunk','captured','lost','escape'].includes(all[active].state.result)){
 const next=all.findIndex(available),order=tactic||selected.foe?.nextOrder;
 const remaining=next>=0?next:all.findIndex(d=>d.state.active&&!d.state.result);
 if(remaining>=0&&api.select(remaining)){
-if(order==='hold')api.setRange(selected.hold);
-if(['engage','hold','evade'].includes(order)&&state.tactic!==order)api.execute(order);
+if(['engage','evade'].includes(order)&&state.tactic!==order)api.execute(order);
 state.auto=free;
 }
 }
 fireControl(dt);
 }
 };
-for(const key of ['execute','plan','locked','standDown','setRange','chance'])api[key]=(...args)=>all[active][key](...args);
+for(const key of ['execute','plan','locked','standDown','chance'])api[key]=(...args)=>all[active][key](...args);
 sharedOrders.connect(api);return api;
 }};
 
@@ -31231,13 +31177,111 @@ fire(orders.volley());
 };
 $('pilot').onclick=$('handover').onclick=toggleHelm;
 function issue(key){
-if(duel.pvpInput?.(key))return;
-if(!orders.issue(key))return flash(flood.sinking?'船体正在下沉':duel.locked()?'正在接舷交锋':
+if(duel.pvpInput?.(key)){
+if(key==='silent'||key==='autoFire'){
+requested={silent:key==='silent',until:duel.state.elapsed+.8};
+draw();
+}
+return;
+}
+if(!orders.issue(key))return flash(flood.sinking?'船体正在下沉':
 key==='volley'?'当前没有能击中敌舰的炮位':'请先让炮组进入战斗岗位');
 if(isPaused())flash('继续航行后执行 · '+labels[key]);
 draw();
 }
 for(const b of buttons)b.onclick=()=>issue(b.dataset.order);
+$('tactical-toggle').addEventListener('click',()=>{
+if(!$('helm').classList.contains('folded'))fold('helm',true);
+},true);
+
+
+let requested=null;
+function batteryPanel(d,p){
+const trigger=$('salvo-trigger'),engage=$('engage-order'),mode=$('tactical-toggle');
+const live=d.active&&!d.result&&!duel.locked(),grid=engage.parentNode;
+if(requested&&(!live||d.silent===requested.silent||d.elapsed>=requested.until))requested=null;
+
+
+const attacking=key=>key==='engage'||key==='ram';
+const armed=live&&p.battle&&s.fteStage!=='battle'&&
+(d.auto||d.silent||attacking(o.pending)||o.queue.some(attacking));
+const manual=armed&&(requested?.silent??d.silent);
+const name=manual?'听令开火':'自由开火';
+const next=manual?'autoFire':'silent';
+const key=armed?next:'';
+if(mode.dataset.fire!==key)mode.dataset.fire=key;
+const opened=!$('tactical-more').hidden;
+text('auto-fire',armed?name:opened?'收起':'战术');
+const title=armed?'当前'+name+'，点击切换为'+labels[next]+'并展开战术':opened?'收起战术':'展开战术';
+if(mode.title!==title){mode.title=title;mode.setAttribute('aria-label',title)}
+text('tactic-label',armed?(manual?'手动齐射':'炮手自动齐射'):'机动与炮术');
+const flag=armed?(manual?'silent':'auto'):'';
+if($('tactical-more').dataset.fire!==flag)$('tactical-more').dataset.fire=flag;
+$('salvo-mode').hidden=!live||!p.battle||s.fteStage==='battle';
+if(manual){
+if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
+engage.hidden=true;
+trigger.hidden=false;
+trigger.disabled||=!!requested||!!o.pending||!!o.queue.length||!life.state.stock.ammo;
+}else{
+if(trigger.parentNode===grid)$('defense-row').append(trigger);
+text('salvo-trigger','齐射');
+if(armed)trigger.hidden=true;
+}
+const rail=$('round-meter');
+rail.hidden=!live||!p.battle||p.phase!=='ready';
+const chosen=p.side==='both'?d.side:p.side==='port'?-1:1;
+const percent=side=>Math.floor(100*orders.progress(side,p.ammo));
+const progress=rail.hidden?0:percent(chosen);
+if(!rail.hidden){
+for(const sign of [-1,1]){
+const el=$(sign<0?'load-port':'load-starboard');
+el.hidden=p.side!=='both'&&chosen!==sign;
+const value=percent(sign);
+if(el.getAttribute('aria-valuenow')!==String(value)){
+el.style.setProperty('--round',value+'%');
+el.setAttribute('aria-valuenow',value);
+}
+}
+const summary=(chosen<0?'左舷':'右舷')+' · '+labels[p.ammo]+' '+progress+'%';
+rail.title=summary;
+text('reload',summary);
+}
+if(rail.hidden)text('reload',p.phase==='cover'?'隐蔽中':'装弹');
+$('ammo-rack').style.setProperty('--round',progress+'%');
+if(manual){
+const why=!life.state.stock.ammo?'弹尽':p.phase==='cover'?'隐蔽':p.ammo!==o.ammo?'换弹':
+o.pending||o.queue.length?'传令':d.range>DeckDuel.guns[o.ammo].range?'射程外':
+d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':progress===100?'待命':progress+'%';
+text('salvo-trigger',trigger.disabled?'开火 · '+why:'开火');
+trigger.title=trigger.disabled?why:'齐射 · 发射当前射界内已装好的火炮';
+trigger.style.setProperty('--round',progress+'%');
+}
+}
+
+
+const taps=new Map();
+let handled=null;
+document.addEventListener('pointerdown',e=>{
+handled=null;
+if(e.pointerType!=='touch'||e.isPrimary||!pressed.size||!duel.state.active)return;
+const button=e.target.closest('#maneuvers button,#helm button,#pvp-tools button');
+if(!button||button.disabled)return;
+taps.set(e.pointerId,button);
+},true);
+document.addEventListener('pointerup',e=>{
+const button=taps.get(e.pointerId);taps.delete(e.pointerId);
+if(!button||!button.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
+handled={button,id:e.pointerId};
+button.click();
+},true);
+document.addEventListener('pointercancel',e=>taps.delete(e.pointerId),true);
+addEventListener('blur',()=>taps.clear());
+document.addEventListener('click',e=>{
+if(handled&&e.isTrusted&&e.pointerId===handled.id&&handled.button.contains(e.target)){
+handled=null;e.preventDefault();e.stopImmediatePropagation();
+}
+},true);
 for(const b of turns){
 b.onpointerdown=e=>{
 if(e.button!==0||!h.engaged||isPaused())return;
@@ -31252,7 +31296,7 @@ const p=orders.planned(),a=round(h.heading)%360,w=wind.state,d=duel.state;
 if(!h.engaged||isPaused())pressed.clear();
 $('bow').setAttribute('transform','rotate('+h.heading+' 30 30)');
 text('heading',compass[round(a/45)%8]+' '+String(a).padStart(3,'0')+'°');
-text('watch',flood.sinking?'已弃舵':duel.locked()?'接舷 · 已收舵':h.engaged?'船长 · 手动掌舵':h.approaching?'船长前往舵楼':
+text('watch',flood.sinking?'已弃舵':h.engaged?'船长 · 手动掌舵':h.approaching?'船长前往舵楼':
 h.owner===7?(window.DeckCrewNames?.name(7)||'吉布斯')+' · '+(d.course!=null?labels[d.tactic]:'自动掌舵'):'舵手交接中');
 const relative=abs(DeckWind.delta(w.bearing,0));
 const angle=innerWidth<1120||innerHeight<740?' '+round(w.bearing)%360+'°':'';
@@ -31264,7 +31308,8 @@ text('rudder',(abs(h.rudder)<.5?'正舵':(h.rudder<0?'左':'右')+'舵 '+round(a
 $('tiller').style.setProperty('--tiller',50+h.rudder*1.38+'%');
 const touchPilot=d.pvp&&touch.matches;
 text('pilot',h.engaged?(touchPilot?'交舵':'交舵 G'):h.approaching?'取消前往舵轮':touchPilot?'接掌舵轮':'接掌舵轮  G');
-$('pilot').disabled=flood.sinking||duel.locked()||!!d.result;
+$('pilot').disabled=!!d.pvp||flood.sinking||duel.locked()||!!d.result;
+$('handover').disabled=$('handover').hidden=!!d.pvp;
 const manual=h.engaged&&!duel.locked()&&!d.result;
 $('pilot-strip').hidden=!manual;
 if(manual){
@@ -31276,13 +31321,7 @@ for(const b of turns){
 b.disabled=!manual||isPaused();
 b.classList.toggle('active',direction(b)*h.rudder>1);
 }
-$('combat').dataset.order=p.battle?'standDown':'ready';
-text('combat',p.battle?'取消战斗准备':'全员战斗准备');
 $('battery').hidden=!p.battle;
-$('salvo-mode').hidden=!d.active;
-$('auto-fire').dataset.order=d.auto?'silent':'autoFire';
-text('auto-fire',d.auto?'切换听令开火':'切换自由开火');
-text('reload',d.reload>0?'冷却 '+d.reload.toFixed(1)+'s':d.auto?'自动齐射':'手动齐射');
 text('loaded',o.blocked?'受损 '+o.blocked+' · 待射 '+o.loaded:'待射 '+o.loaded+' / '+(o.stations.length||DeckGuns.battery(p.side).length));
 text('anchor-state',o.anchor==='weigh'?'起锚 · '+o.anchorCrew+' 人':o.anchor?'下锚中':s.anchored?'已抛锚':'已起锚');
 for(const b of buttons){
@@ -31296,13 +31335,14 @@ b.classList.toggle('queued',k===o.pending||o.queue.includes(k)||k===o.sail||k===
 b.disabled=flood.sinking||!duel.permit(k,p)||k==='volley'&&(!o.loaded||p.phase!=='ready'||p.side!==o.side||p.ammo!==o.ammo)||
 k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor||['volley','autoFire'].includes(k)&&life.state.stock.ammo<1;
 
-const recovering=k==='ram'&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
+const recovering=k==='ram'&&!h.engaged&&!d.pvp&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
 b.hidden=b.disabled&&!recovering;
 if(k==='ram'){
-const label=recovering?'撞击 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'撞击';
+const label=recovering?'冲撞 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'冲撞';
 if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
 }
 }
+batteryPanel(d,p);
 text('order-progress',(o.pending?'船长发令 · '+labels[o.pending]:o.summary)+(o.queue.length?' · 排队 '+o.queue.length:''));
 $('pilot').hidden=$('pilot').disabled;
 text('ship-status','裂板 '+damage.state.cracks+' · 破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%'+
@@ -31421,7 +31461,7 @@ flash('瞭望员警报：左舷远处发现敌舰，正在接近！',true);
 }
 setup=preset;oldPhase='';clearInput();command.debug(false);
 release();reveal();
-if(preset==='near')command.issue('board');
+if(preset==='near')command.issue('engage');
 if(preset==='far')command.issue('ram');
 draw('ship');
 }
@@ -31436,14 +31476,18 @@ if(revealUntil)sync(release()||'ship');else toggleView();
 for(const b of document.querySelectorAll('[data-spawn]'))b.onclick=()=>start(b.dataset.spawn,true);
 $('reset-duel').onclick=()=>start(setup,true);
 $('leave').onclick=()=>{duel.continueVoyage();resume();draw('ship')};
-$('closer').onclick=()=>duel.pvpInput?.('closer')||duel.setRange(d.hold-10);
-$('farther').onclick=()=>duel.pvpInput?.('farther')||duel.setRange(d.hold+10);
 function expand(open){
 $('tactical-toggle').setAttribute('aria-expanded',String(open));
-$('tactical-toggle').lastElementChild.textContent=open?'收起':'战术';
+if(!$('tactical-toggle').dataset.fire)text('auto-fire',open?'收起':'战术');
 $('tactical-more').hidden=!open;
 }
-$('tactical-toggle').onclick=()=>expand($('tactical-more').hidden);
+$('tactical-close').onclick=()=>expand(false);
+$('tactical-toggle').onclick=()=>{
+const key=$('tactical-toggle').dataset.fire;
+if(!key)return expand($('tactical-more').hidden);
+command.issue(key);
+expand(true);
+};
 
 
 function nextTarget(){
@@ -31457,10 +31501,9 @@ return i;
 return -1;
 }
 $('switch-foe').onclick=()=>{
-const next=nextTarget(),tactic=d.tactic||d.foe?.nextOrder,hold=d.hold,free=d.auto;
+const next=nextTarget(),tactic=d.tactic||d.foe?.nextOrder,free=d.auto;
 if(next<0||!duel.select(next))return;
-if(tactic==='hold')duel.setRange(hold);
-if(['engage','hold','evade'].includes(tactic))duel.execute(tactic);
+if(['engage','evade'].includes(tactic))duel.execute(tactic);
 d.auto=free;
 };
 function sync(mode){
@@ -31507,10 +31550,9 @@ camera.lastElementChild.textContent=label;
 $('battle').hidden=!live||!debug;
 $('battle-feed').hidden=!live;
 if(!live){expand(false);$('switch-foe').hidden=true}
-$('boarding').hidden=!clash||!!d.result;
 $('duel-result').hidden=!defeat;
 $('encounter').disabled=!!d.result||clash;
-const button=!d.active?'遭遇战':clash?'接舷中':fleet?'回本船':'看全局';
+const button=!d.active?'遭遇战':fleet?'回本船':'看全局';
 $('encounter').lastElementChild.textContent=button;
 $('encounter').title=d.active?button:'遭遇赤隼号，进入双船对战';
 bridge.dock();
@@ -31519,23 +31561,20 @@ bridge.dock();
 function situation(){
 if(o.pending)return '船长发令 · '+labels[o.pending];
 if(d.pvp&&h.approaching)return '船长前往舵轮';
-if(h.engaged&&!d.pvp)return '手动打舵 · 按 G 恢复机动';
+if(h.engaged&&!d.pvp&&!o.battle)return '手动打舵 · 按 G 恢复机动';
 if(!d.tactic)return '选择机动 · 交战会自动开炮';
 if(s.anchored||!s.targetSail)return s.anchored?'船锚已下 · 下令起锚':'帆面已收 · 下令升帆';
 if(d.tactic==='evade')return d.escape?'脱离倒计时 '+ceil(3-d.escape)+' 秒':'脱离至 '+rangeLabel(91)+' · 坚持 3 秒';
 if(o.phase==='cover')return '正在隐蔽 · 选作战舷恢复装填';
-if(d.tactic==='board')return d.range>23?'停火靠拢 · '+rangeLabel(23)+'内准备搭钩':
-abs(d.x)>DeckTactics.metre*14||d.off>=36?'错开船尾 · 等待并航':'稳住船速 · 等待搭钩';
 if(d.tactic==='ram'&&!d.pvp)return d.ramRunup?'拉开距离 · 准备冲撞':d.ramTack?'迎风转舵 · 寻找撞击角度':'撞角冲锋 · '+s.speed.toFixed(1)+' 节';
 if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard')&&!o.stations.some(duel.canFire))return '炮组在对侧 · 请切换作战舷';
 if(d.pvp){
-if(!d.auto)return '听令开火';
-if(d.tactic==='hold'&&h.engaged)return '交舵后保持距离';
-if(d.tactic==='ram'&&d.off>DeckDuel.arc)return h.engaged?'用船首撞击':'正在冲撞';
+const beam=d.side<0?'左舷':'右舷';
 if(d.range>DeckDuel.guns[o.ammo].range)return '射程外';
 if(d.off>DeckDuel.arc)return '等待转入射界';
-if(d.reload>0)return '装填 '+ceil(d.reload)+' 秒';
-return d.tactic==='ram'?'撞击 · 自由开火':'自由开火';
+const progress=Math.floor(orders.progress(d.side)*100);
+if(o.stations.some(g=>g.ready&&duel.canFire(g)))return beam+(d.auto?'瞄准中':'可开火');
+return beam+'装填 '+progress+'%';
 }
 if(d.auto)return (o.side==='both'?'双舷迎敌':o.manualSide?'指定作战舷':'自动换舷')+' · 自由开火';
 return '等待船长下令齐射';
@@ -31554,29 +31593,15 @@ text('result-title',DeckDuel.results[d.result]);
 text('final-score',round(d.elapsed)+' 秒 · 命中 '+d.hits+' / '+d.fired+' · 我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%');
 return;
 }
-if(duel.locked()){
-const m=d.melee;
-text('round',m?'交锋  ·  第 '+m.round+' 轮':'搭钩 · 集结 '+o.stationed+' / '+o.count);
-text('duel-blue','我方 '+(m?.blue??100));text('duel-red','敌方 '+(m?.red??100));
-fill('blue-morale',m?.blue??100);fill('red-morale',m?.red??100);
-text('challenge',!m?d.grapple<1?'收紧钩索，准备放下跳板':'等待水手登上甲板':
-'敌方'+labels[m.enemy]+'　'+(m.choice?'我方'+labels[m.choice]:o.pending?'正在传令':'请选择应对')+'　'+m.left.toFixed(1)+' 秒');
-fill('time-left',m?m.left/5.5*100:d.grapple*100);
-text('exchange',m?m.report+' · 参战 '+o.stationed+' 人':'抢修与救护优先，其他人赶往舷边');
-return;
-}
+
 $('switch-foe').hidden=nextTarget()<0;
 if(!$('battle').hidden)drawTarget(f,rising);
 text('captain-mode',h.engaged?(d.pvp?'船长掌舵':'手动掌舵'):d.tactic?labels[d.tactic]:'等待命令');
-$('range-choice').hidden=d.tactic!=='hold';
-text('hold-range',d.pvp?d.hold+' 米':'目标 '+rangeLabel(d.hold));
-$('closer').disabled=d.hold<=40;$('farther').disabled=d.hold>=90;
-$('board').lastElementChild.textContent=d.tactic==='board'?'接舷靠拢中':bones?'接舷清敌':'接舷夺船';
 const guidance=rising&&!d.tactic?'可先下令交战或避战':situation();
 text('instruction',guidance);
-const dry=life.state.stock.ammo<1&&!['ram','evade','board'].includes(d.tactic);
+const dry=life.state.stock.ammo<1&&!['ram','evade'].includes(d.tactic);
 const feed=$('battle-feed'),debug=!$('battle').hidden;
-const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':bones?'炮弹耗尽 · 可撞击或避战':'炮弹耗尽 · 可撞击、接舷或避战'):debug&&d.notice>0?d.lastEvent:guidance;
+const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':'炮弹耗尽 · 可冲撞或避战'):debug&&d.notice>0?d.lastEvent:guidance;
 const {fires,burned,breaches}=damage.state;
 const score=d.pvp?'炮弹 '+life.state.stock.ammo+' · 木材 '+life.state.stock.timber+' · 破口 '+breaches:
 '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
@@ -34695,7 +34720,7 @@ const row=make('section','enemy-decision-'+i,'',enemies);row.className='enemy-de
 const title=make('h4','enemy-name-'+i,'',row);
 title.textContent=(f.name||'敌船')+' '+(f.ordinal||i+1)+' · '+(f.station?.role||'单舰')+' · '+f.speed.toFixed(1)+' 节';
 const paused=result?'战斗结束':f.flood.sinking?'船体下沉':f.abandoned?'无人操舵':
-phase==='rising'?'正在出水':d.locked()?'接舷中':null;
+phase==='rising'?'正在出水':null;
 const helm=make('p','enemy-helm-'+i,'',row),guns=make('p','enemy-fire-'+i,'',row);
 helm.textContent='操舵 → '+(paused||f.maneuver?.node||f.intent)+' · '+(paused?'暂停机动':f.maneuver?.reason||'等待接敌');
 const side=f.gunSide===-1?'左舷':f.gunSide===1?'右舷':'';
@@ -34720,7 +34745,7 @@ const weather=$('hud-weather'),symbol=sea===2||sea===4?'rain':sea>=2?'weather':n
 if(weather.dataset.sky!==symbol)weather.dataset.sky=symbol;
 weather.textContent=DeckMotion.profiles[sea]+' · '+voyage.state.region.name;weather.title='天气与海况';
 const open=!$('monitor').classList.contains('folded');preview.setAttribute('aria-expanded',open);preview.setAttribute('aria-label',open?'收起船舱预览':'展开船舱预览');preview.title=(open?'收起':'展开')+'船舱预览（M）';
-$('prepare-battle').hidden=!duel.state.active||!!duel.state.result;
+$('prepare-battle').hidden=!duel.state.active||!!duel.state.result||orders.planned().battle;
 $('tactical-toggle').disabled=motion.state.fteStage==='battle';
 $('maneuvers').hidden=!duel.state.active||!!duel.state.result||duel.locked();
 $('lighting-state').textContent=({on:'开灯',off:'关灯',auto:'自动'})[r.state.lighting];
@@ -45992,9 +46017,47 @@ return {draw,get step(){return step}};
 const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
 const Duel=root.DeckDuel||(typeof require==='function'&&require('./deck-duel.js'));
 const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
+const Gunnery=root.DeckGunnery||(typeof require==='function'&&require('./deck-gunnery.js'));
 const {abs,cos,sin,hypot,max,round}=Math;
 const {metre,rad,local,bearing,clamp}=T;
-const arena=Object.freeze({north:-80000,east:-80000,radius:560*metre});
+const arena=Object.freeze({north:-80000,east:-80000,radius:1120*metre});
+
+
+function weather(seed){
+const roll=Gunnery.source((seed^0x73a11b59)>>>0);
+const skies=[['晴',0,.98],['多云',0,.82],['阵雨',.5,.72],['暴雨',.91,.61]];
+function front(old){
+const type=old?(old.type+1+Math.floor(roll()*3))%4:Math.floor(roll()*4);
+const source=old?T.norm(old.source+(roll()<.5?-1:1)*(36+roll()*100)):roll()*360;
+const tier=old?(old.tier+1+Math.floor(roll()*2))%3:Math.floor(roll()*3);
+const roughness=.22+tier*.27+roll()*.16;
+return {type,tier,source,roughness,wind:12+type*2+roll()*7,cross:roll()*.65,
+rain:skies[type][1],light:skies[type][2],duration:108+Math.floor(roll()*25)};
+}
+let current=front(),previous=current,at=0;
+const state={};
+function advance(t){
+while(t>=at+current.duration){at+=current.duration;previous=current;current=front(previous);}
+const x=clamp((t-at)/18,0,1),u=x*x*(3-2*x);
+const turn=T.norm(current.source-previous.source+180)-180;
+state.source=T.norm(previous.source+turn*u);
+for(const k of ['wind','roughness','cross','rain','light'])state[k]=previous[k]+(current[k]-previous[k])*u;
+state.jade=.18+.32*state.light;state.silver=.5*(1-state.light);
+state.name=skies[current.type][0];
+state.waves=state.roughness<.45?'小浪':state.roughness<.72?'中浪':'大浪';
+state.since=at;state.next=at+current.duration;
+return state;
+}
+advance(0);
+return {advance,state};
+}
+
+
+function seaPosition(s){
+const n=s.north-arena.north,e=s.east-arena.east;
+s.waveX=n*cos(s.windTurn)+e*sin(s.windTurn);
+s.waveZ=e*cos(s.windTurn)-n*sin(s.windTurn);
+}
 const limit=arena.radius-306; // Includes the bowsprit, even when side-on.
 const distance=s=>hypot(s.north-arena.north,s.east-arena.east);
 const clearance=s=>limit-distance(s);
@@ -46072,6 +46135,15 @@ const seats=[blue,red],history=[];
 const log=createLog(seats);
 const seed=/^\d{1,10}$/.test(blue.seed??'')?Number(blue.seed)>>>0:Math.floor(Math.random()*4294967296);
 let played=false,started=false,lastCollision=-10,players=false,order=seats,gameSeed=seed;
+let climate=weather(seed);
+function primeSea(side){
+const s=side.motion.state,sky=climate.state,w=side.wind.state;
+Object.assign(s,{arenaSea:true,sea:1,environment:sky,daylight:sky.light,roughness:sky.roughness,
+rain:sky.rain,cross:sky.cross,windTurn:sky.source*rad,wind:w,travel:0,weatherTime:0,seaTimeOffset:0});
+Object.assign(w,{source:sky.source,world:sky.source,heading:s.heading,knots:sky.wind,
+order:T.norm(sky.source-s.heading),bearing:T.norm(sky.source-s.heading)});
+seaPosition(s);
+}
 for(const [i,side] of seats.entries()){
 side.contact={name:i?'红帆':'蓝帆 · 船长',kind:'player',shipId:'nemesis',
 modules:side.modules,crew:side.crew,gear:side.systems.parts,flood:side.flood,flash:0};
@@ -46107,10 +46179,10 @@ const s=motion.state,heading=i?180:0,offset=(i?120:-120)*metre;
 Object.assign(s,{north:arena.north+offset,east:arena.east,
 shipId:'nemesis',shipMasts:['aft','main','fore'],shipScale:[1,1,1],shipSpeed:1,gear:side.systems.parts,
 speed:9,sail:1,targetSail:1,anchored:false,docked:false,harborHold:false,heading,turnRate:0,
-time:0,daylight:1,sea:0,windTurn:0,waveX:offset,waveZ:0});
+time:0});
 Object.assign(helm.state,{owner:7,heading,course:heading,rate:0,rudder:0,engaged:false,approaching:false});
 if(side===blue)helm.startAtWheel();
-wind.setDirection(90);
+primeSea(side);
 refresh(side);
 }
 blue.duel.pair(red.contact);red.duel.pair(blue.contact);
@@ -46123,10 +46195,12 @@ if(game){
 
 
 players=true;order=game.index?[red,blue]:seats;gameSeed=game.seed>>>0;
+climate=weather(gameSeed);
 red.contact.name='红帆 · 玩家';
 for(const [i,side] of order.entries()){
 const heading=i?180:0,offset=(i?120:-120)*metre;
-Object.assign(side.motion.state,{north:arena.north+offset,waveX:offset,heading});
+Object.assign(side.motion.state,{north:arena.north+offset,heading});
+primeSea(side);
 Object.assign(side.helm.state,{heading,course:heading});
 side.helm.startAtWheel();refresh(side);
 }
@@ -46154,6 +46228,7 @@ const closing=!players&&side===red&&r.elapsed<8&&r.range>130&&r.tactic==='engage
 const target=course(side,closing?180:goal);
 helm.update(dt,input,s,flood.sinking,target);
 s.heading=helm.state.heading;s.turnRate=helm.state.rate;
+s.daylight=climate.state.light;
 wind.update(dt,s,flood.sinking);
 motion.update(dt,drive*(side.returning?1:duel.state.throttle),wind.state);
 constrain(s);
@@ -46180,7 +46255,7 @@ if(blue.flood.sink>.84||red.flood.sink>.84)return;
 const sinking=blue.flood.sinking||red.flood.sinking;
 
 
-const strikes=order.map(({duel:{state:q},motion},i)=>!sinking&&q.tactic==='ram'&&
+const strikes=order.map(({duel:{state:q},motion,helm},i)=>!sinking&&(helm.state.engaged||q.tactic==='ram')&&
 q.elapsed-q.lastRam>=7&&T.ramContact(motion.state,order[1-i].motion.state,181));
 for(const [i,hit] of strikes.entries())if(hit){ram(order[i],order[1-i],hit);lastCollision=d.elapsed;}
 for(let pass=0;pass<3;pass++){
@@ -46212,28 +46287,22 @@ red.orders.issue('ram');
 }
 function apply(side,keys){
 for(const key of keys){
-if(key==='helm'){
-const h=side.helm;
-if(side.rescue.state.tasks[6]?.injured||side.rescue.state.tasks[7]?.dive?.cutter)continue;
-if(h.state.engaged||h.state.approaching)h.release();
-else h.approach();
-}else if(key==='closer'||key==='farther'){
-side.duel.setRange(side.duel.state.hold+(key==='closer'?-10:10));
-}else side.orders.issue(key);
+if(!['helm','closer','farther','hold','ram','standDown','board'].includes(key))side.orders.issue(key);
 }
 }
 function comparison(){
 return order.map(side=>{
 const s=side.motion.state,q=side.duel.state;
 return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
-side.life.state.stock.timber,q.hits,q.fired,q.rams,q.hold,side.helm.state.owner,
+side.life.state.stock.timber,q.hits,q.fired,q.rams,side.helm.state.owner,
 side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
 }).join('|');
 }
 function update(dt,input=0){
 if(!started||d.result||!(dt>0&&Number.isFinite(dt)))return;
+if(players&&(!input||typeof input!=='object'))return;
+climate.advance(blue.motion.state.time+dt);
 if(players){
-if(!input||typeof input!=='object')return;
 apply(blue,input.oursKeys);apply(red,input.theirKeys);
 steer(blue,dt,input.ours);steer(red,dt,input.theirs);
 }else{
@@ -46247,8 +46316,7 @@ contact();
 for(const side of order){
 const {motion,flood,flooding,orders,damage,wind,rescue,modules}=side,s=motion.state;
 
-const n=s.north-arena.north,e=s.east-arena.east;
-s.waveX=n*cos(s.windTurn)+e*sin(s.windTurn);s.waveZ=e*cos(s.windTurn)-n*sin(s.windTurn);
+seaPosition(s);
 const was=flood.sinking;
 flooding.update(dt,s);
 if(!was&&flood.sinking)damage.extinguish();
@@ -46301,9 +46369,10 @@ refresh(side);
 
 
 return {...blue.duel,all:[blue.duel],active:0,history,log,seats,start,begin,update,after,comparison,
+get weather(){return climate.state},
 reset(){},continueVoyage(){},spawn:()=>false,encounterAt:()=>false,select:()=>false};
 }
-const api={create,arena,clearance,constrain,course,buoyancy,sinkResult};
+const api={create,arena,clearance,constrain,course,buoyancy,sinkResult,weather,seaPosition};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPvp=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -46314,7 +46383,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
    No account, nickname, voice, campaign or ship snapshot is exchanged. */
 (function(root){
 'use strict';
-const protocol='ayeaye-nemesis-duel-v2';
+const protocol='ayeaye-nemesis-duel-v3';
 function enabled(location){
 return location?.protocol==='https:'&&location.hostname==='sherlock3rd.github.io'&&
 location.pathname.startsWith('/AyeAye-Captain/');
@@ -46428,9 +46497,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 (function(root){
 'use strict';
 const waitMs=30000,chunk=3;
-const actions=new Set(['helm','closer','farther','sail0','sail50','sail100','anchor','weigh',
-'ready','standDown','cover','volley','solid','fireball','chain','port','starboard','both',
-'engage','ram','hold','autoFire','silent']);
+const actions=new Set(['sail0','sail50','sail100','anchor','weigh',
+'ready','cover','volley','solid','fireball','chain','port','starboard','both',
+'engage','autoFire','silent']);
 const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(3)),v=>v.toString(16).padStart(8,'0')).join('');
 const valid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 function open(me,receive,status){
@@ -46464,7 +46533,7 @@ const online=network?.enabled(location);
 const pool=online?network.lobby(location):location.pathname.replace(/\/index\.html$/,'/');
 if(root.BroadcastChannel){
 try{
-channel=new BroadcastChannel('ayeaye.duel.v2:'+pool);
+channel=new BroadcastChannel('ayeaye.duel.v3:'+pool);
 channel.onmessage=e=>route(e.data,'local');
 }catch{channel=null;}
 }
@@ -46715,12 +46784,12 @@ return marks()+`<section id="pvp-sheet" aria-labelledby="pvp-heading">
       <div class="pv-heading-group">
        <div id="pvp-kicker">${fillet('<b>1 V 1</b>')}</div>
        <div class="pv-heading">${leaf}<h1 id="pvp-heading" tabindex="-1">海上对决</h1>${leaf}</div>
-       <p id="pvp-reason">在浮标圈内击沉对手</p>
+       <p id="pvp-reason">峡谷海域 · 击沉对手获胜</p>
       </div>
       ${sides('<div class="pv-versus"><b>VS</b></div>')}
       <div id="pvp-orders-help">
        <div>${icon('Helm')}<span><b>船长掌舵</b>${matchMedia('(pointer:coarse)').matches?'按住左右舵转向':'按住 A / D 转向'}</span></div>
-       <div>${icon('Cannon')}<span><b>自动开炮</b>用侧舷对准敌舰</span></div>
+       <div>${icon('Cannon')}<span><b>侧舷开炮</b>船首可直接冲撞</span></div>
       </div>
       <div id="pvp-queue-info">
        <div id="pvp-search-bar" role="progressbar" aria-label="等待对手" aria-valuemin="0" aria-valuemax="30" hidden><i></i></div>
@@ -46764,7 +46833,7 @@ const playerLabel=label=>hud.querySelectorAll('.pv-side.pvp-red strong').forEach
 function search(active,reason){
 $('pvp-heading').textContent=active?'正在匹配':'海上对决';
 const waiting=online?'正在寻找其他玩家':location.pathname==='/pvp-room.html'?'等待房间内的另一位船长':'等待同一浏览器中的另一位船长';
-status(reason||(active?waiting:'在浮标圈内击沉对手'));
+status(reason||(active?waiting:'峡谷海域 · 击沉对手获胜'));
 playerLabel(active?'等待对手':'对手 · 红帆');
 versus.innerHTML=active?'<b id="pvp-wait">00:00</b>':'<b>VS</b>';
 bar.hidden=!active;
@@ -46983,6 +47052,189 @@ return {mount};
 })();
 
 ;
+/* World-space strata, talus and pine stands. Each wedge shares its two
+   seams with its neighbours. The same reef radius drives the surf shader. */
+window.DeckPvpCanyon=function(scene,camera){
+'use strict';
+const T=THREE,{sin,cos,PI,max}=Math,{arena}=DeckPvp;
+const rock=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+const land=new T.Group(),tau=2*PI,count=56,step=12,n=count*step,scale=tau/n;
+land.name='峡谷 / 岩壁';scene.add(land);
+const profiles=[],random=DeckGunnery.source(70931),c=new T.Color();
+const point=(a,r,y,d=0)=>[cos(a)*r-sin(a)*d,y,sin(a)*r+cos(a)*d];
+for(let i=0;i<n;i++){
+const a=i*scale,r=arena.radius;
+const uplift=sin(a*18)+.43*sin(a*57)+.51*cos(a*8);
+const high=332+uplift*89+random()*140,beach=13+random()*45;
+const shelf=beach+52+random()*52,peak=shelf+35+random()*95;
+profiles.push([[beach,-110],[beach,13+random()*8],[beach+14,high*.17],
+[shelf,high*.21],[shelf+8,high*.34],[shelf+22,high*.365],
+[shelf+15,high*.61],[peak,high*.64],[peak-5,high*.92],
+[peak+14,high*.97],[peak+17,high],[peak+180,high+random()*30],
+[710,high+90+random()*360],[1460,740+random()*345],[4600,480]]
+.map(([dr,h])=>point(a,r+dr,h)));
+}
+const colours=[0x3e4347,0x67473d,0xb47b4e,0x864834,0xe4ae66,0xab6042,
+0xde9a57,0xb76542,0xcf8051,0xf0b762,0x788238,0x675244,0x9e6448,0x7c4b39];
+
+
+const cut=new T.Vector3();
+rock.onBeforeCompile=shader=>{
+shader.uniforms.bankCut={value:cut};
+shader.vertexShader='uniform vec3 bankCut;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+'#include <begin_vertex>\ntransformed.y*=1.-bankCut.z*smoothstep(.04,.57,dot(normalize(position.xz),bankCut.xy));');
+};
+for(let j=0;j<count;j++){
+const vertices=[],colors=[];
+function face(a,b,d,tint,light=1){
+vertices.push(...a,...b,...d);
+c.set(tint).multiplyScalar(light);
+for(let k=0;k<3;k++)colors.push(c.r,c.g,c.b);
+}
+function patch(a,b,d,e,tint,light){
+face(a,b,d,tint,light);face(a,d,e,tint,light*.94);
+}
+function pillar(a,dr,y,dx,dz,height,base,top,tint,cap,sides=6){
+const corners=(radius,h)=>Array.from({length:sides},(_,k)=>{
+const t=tau*k/sides;
+return point(a,arena.radius+dr+dx*radius*cos(t),h,dz*radius*sin(t));
+});
+const low=corners(base,y),hi=corners(top,y+height);
+for(let k=0;k<sides;k++){
+const q=(k+1)%sides;
+patch(low[k],low[q],hi[q],hi[k],tint,.84+.05*(k%4));
+if(k>0&&k<sides-1)face(hi[0],hi[k],hi[q],cap);
+}
+}
+for(let k=0;k<step;k++){
+const i=j*step+k,a=i*scale,section=profiles[i],other=profiles[(i+1)%n];
+const shade=.79+random()*.36;
+for(let l=0;l<colours.length;l++){
+patch(section[l],other[l],other[l+1],section[l+1],colours[l],shade);
+}
+
+for(let v=0;v<3;v++){
+const width=10+random()*30,h=14+random()*60;
+pillar(a+random()*scale,7+random()*58,-24,width,width*.86,h+24,1,.74,0x714735,0xc3844c,5);
+}
+if(i%3===1){
+const height=80+random()*142,w=32+random()*45;
+pillar(a,77,-16,w,54,height,1,.87,0x965039,0xe99b61);
+pillar(a,77,height-16,w,54,10,.9,.86,0xe59553,0x949040);
+}
+if(i%3===0){
+const ht=section[10][1],dr=Math.hypot(section[10][0],section[10][2])-arena.radius+54;
+const h=44+random()*72;
+pillar(a,dr,ht-33,5,5,60,1,1,0x563428,0x563428,4);
+pillar(a,dr,ht+10,h*.29,h*.29,h,.95,.05,0x285746,0x67824b,5);
+pillar(a,dr,ht+h*.47,h*.22,h*.22,h*.78,1,.03,0x42764b,0x71884c,5);
+}
+}
+
+const mid=(j+.5)*step*scale;
+pillar(mid,25,-21,31,31,62,1,.78,0x383538,0xe8ba70,8);
+for(let i=0;i<5;i++)pillar(mid,25,41+17*i,17,17,17,1-i*.075,.93-i*.075,i%2?0xf6d68e:0xce3825,0xf4c771,8);
+pillar(mid,25,126,15,15,8,1,1,0x502e2a,0xeeab59,8);
+pillar(mid,25,134,10,10,19,1,1,0xffbd35,0xffedaa);
+pillar(mid,25,153,17,17,15,1,.15,0x7f281f,0x5d3021);
+pillar(mid,25,161,2,2,65,1,1,0x663826,0xf4c94a,4);
+face(point(mid,arena.radius+25,221),point(mid,arena.radius+25,185),point(mid,arena.radius+25,204,64),0xff5525);
+const geometry=new T.BufferGeometry();
+geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+geometry.computeVertexNormals();geometry.computeBoundingSphere();
+const mesh=new T.Mesh(geometry,rock);
+mesh.name='峡谷 / 岩层 '+j;
+land.add(mesh);
+}
+const direction=new T.Vector3();
+return function draw(s,mode){
+land.visible=mode==='ship';
+if(!land.visible)return;
+const center=DeckTactics.local(s,arena),angle=s.heading*DeckTactics.rad;
+land.position.set(310+center.x,DeckWaves.mean,center.z);land.rotation.y=angle;
+
+
+camera.getWorldDirection(direction);
+const edge=DeckPvp.clearance(s);
+cut.set(-direction.x*cos(angle)+direction.z*sin(angle),
+-direction.x*sin(angle)-direction.z*cos(angle),.87*max(0,1-edge/1300));
+};
+};
+
+;
+/* Match chatter is a view of the fight, never an input to either crew.
+   Keep the speaker once a visible deckhand has delivered the first word. */
+window.DeckPvpCalls=function(duel){
+'use strict';
+const voices=duel.seats.map((side,i)=>({
+side,i,serial:0,next:i?4:.45,until:0,seen:{},speaker:null,cursor:0
+}));
+function line(v,t){
+const {side,i}=v,d=side.duel.state,s=side.motion.state,p=side.orders.state,
+{fires,breaches}=side.damage.state,old=v.seen;
+const near=DeckPvp.clearance(s)<DeckTactics.metre*115;
+const beam=d.side<0?'左舷':'右舷';
+const ready=d.silent&&side.orders.progress(d.side)===1&&DeckDuel.inRange(d,p.ammo)&&p.stations.some(g=>g.ready&&side.duel.canFire(g));
+const sky=duel.weather;
+const now={near,fires,breaches,ready,rams:d.rams,hits:d.hits,fired:d.fired,
+ammo:p.ammo,silent:d.silent,front:sky.since};
+const urgent=near&&!old.near?'快转舵！山没学过让路。':
+fires>old.fires?'着火了！谁点的全熟？':
+breaches>old.breaches?'快堵漏，海水来入职了！':
+d.rams>old.rams?'撞上了！船首先握了个手。':
+d.silent!==old.silent&&old.ammo?(d.silent?'听令开火，扳机在憋气！':'自由开火，炮管要发言！'):
+old.ammo&&old.ammo!==p.ammo?({fireball:'换燃烧弹，送点人间烟火！',chain:'装链弹，给桅杆理个发！',solid:'换实心弹，专治嘴硬！'})[p.ammo]:
+ready&&!old.ready?beam+'装好了，等您开口！':
+sky.since>old.front?'风转了！看风向，别看我。':'';
+v.seen=now;
+if(urgent)v.pending={text:urgent,at:t};
+if(t<v.until+.42||t<v.next&&!v.pending)return;
+let text=v.pending&&t-v.pending.at<4?v.pending.text:'';
+v.pending=null;
+if(!text&&t<v.next)return;
+if(!text){
+if(!v.serial)text=i?'看准蓝帆，别打到山！':'红帆在前，炮班跑起来！';
+else if(d.hits>old.hits)text='命中！对面多了个窗。';
+else if(near)text='崖壁就在边上，先回舵！';
+else if(fires)text='水桶跟上，船还没熟！';
+else if(breaches)text='木板来一块，海又挤进来了！';
+else if(ready)text=beam+'待命，手指都站直了！';
+else{
+const cues=[d.range>100?'还差点射程，炮弹不会游泳。':beam+'留给它，炮口别害羞！',
+sky.rain>.3?'甲板打滑，别演鱼雷！':'看准风向，帆可不吃喊声。',
+d.range<45?'贴近了，火枪手报名！':'船首对准了，撞也算打招呼！',
+d.silent?'船长不说话，炮弹不下班。':'装填别停，对面没请假！'];
+text=cues[(v.cursor++ + i*2)%cues.length];
+}
+}
+v.text=text;v.speaker=null;v.serial++;v.start=t;v.until=t+3.25;v.next=t+7.4;
+}
+return function lines(ours){
+const t=duel.state.elapsed,out=[];
+for(const v of voices){
+const {i,side}=v;
+if(side.flood.sinking)continue;
+line(v,t);
+if(t>=v.until)continue;
+
+if(i&&out.length&&(v.text===voices[0].text||innerHeight<500||innerWidth<640))continue;
+const actors=i?side.sailors:ours;
+for(let j=0;j<actors.length;j++){
+const id=(v.serial*3+j)%actors.length,c=side.crew[id],actor=actors[id];
+if(v.speaker!==null&&id!==v.speaker||!actor.root.visible||c.dead||c.deck>0||side.rescue.state.tasks[id]?.injured)continue;
+const at=(x,y)=>actor.parts.body.localToWorld(new THREE.Vector3(x,y,0));
+out.push({key:'pvp-'+i+'-'+id,call:'side-'+i,spoken:()=>{v.speaker=id},id,name:'船员',
+kind:'pvp',text:v.text,age:t-v.start,remaining:v.until-t,serial:v.serial,
+color:i?'#ffad91':'#91deff',priority:i?1:2,owner:actor.root,
+head:at(0,24),samples:[at(0,19),at(-3,16),at(3,16)]});
+}
+}
+return out;
+};
+};
+
+;
 /* The match runs in its own document. Leaving the iframe resumes the
    original simulation with its exact crew paths, voyage and storage. */
 window.DeckPvpView=(()=>{
@@ -47056,44 +47308,13 @@ stop(){active=false;sync();}};
 }
 
 
-function controls(steering){
-const helm=$('helm-toggle'),tactics=$('tactical-toggle'),fleet=$('fleet-view');
+function controls(){
+const helm=$('helm-toggle'),fleet=$('fleet-view');
 const tools=make('div','pvp-tools','',$('pvp-hud'));
 tools.append(helm,fleet,DeckAudio.button);
-
-
-const taps=new Map();
-let handled=null;
-document.addEventListener('pointerdown',e=>{
-handled=null;
-if(e.pointerType!=='touch'||e.isPrimary||!steering())return;
-const button=e.target.closest('#maneuvers button,#helm button,#pvp-tools button,#handover');
-if(!button||button.disabled)return;
-taps.set(e.pointerId,button);
-},true);
-document.addEventListener('pointerup',e=>{
-const button=taps.get(e.pointerId);taps.delete(e.pointerId);
-if(!button||!button.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
-handled={button,id:e.pointerId};
-button.click();
-},true);
-document.addEventListener('pointercancel',e=>taps.delete(e.pointerId),true);
-addEventListener('blur',()=>taps.clear());
-document.addEventListener('click',e=>{
-if(handled&&e.isTrusted&&e.pointerId===handled.id&&handled.button.contains(e.target)){
-handled=null;e.preventDefault();e.stopImmediatePropagation();
-}
-},true);
 helm.setAttribute('aria-controls','helm-menu');
-helm.addEventListener('click',()=>{
-if(!$('tactical-more').hidden)tactics.click();
-},true);
-tactics.addEventListener('click',()=>{
-if(!$('helm').classList.contains('folded'))helm.click();
-},true);
-document.querySelector('[data-order=ram]').title='用船首撞击敌舰，炮组仍按当前开火指令作战';
-document.querySelector('[data-order=engage]').title='交战并自由开火，交舵后自动列舷';
-document.querySelector('[data-order=hold]').title='交舵后自动保持距离并列舷开火';
+
+document.querySelector('[data-order=engage]').title='炮手自动换舷开火，船首可直接冲撞';
 }
 function alignHull(root,pose,pivot){
 root.rotation.set(pose.roll,0,pose.pitch);
@@ -47116,6 +47337,7 @@ const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,pay:
 const side={anchor,world,motion,wind,helm,crew:sim.crew,sim,life,flooding,modules,flood,damage,rescue,orders,systems,
 muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrix)};
 const sailors=sim.crew.map(c=>DeckPerson(world.root,c.id)),duty=DeckDuty.create(world,sailors),tools=DeckTools.create(world,sailors);
+side.sailors=sailors;
 const presence=DeckCrewPresence({world,sailors,sim,rescue,duel:{get state(){return side.duel.state}}});
 for(const level of world.levels.slice(1)){
 level.cargo.visible=false;
@@ -47164,44 +47386,9 @@ fx.draw(dt,modules,flood,m,mode);
 };
 return side;
 }
-
-
-function buoys(scene){
-const count=256,body=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.74}),count*7);
-const stamp=new T.Object3D(),ink=new T.Color();
-body.name='PvP / arena buoys';body.frustumCulled=false;scene.add(body);
-body.instanceMatrix.setUsage(T.DynamicDrawUsage);
-let n=0;
-function box(x,y,z,w,h,l,color,yaw){
-stamp.position.set(x,y,z);stamp.scale.set(w,h,l);stamp.rotation.y=yaw;
-stamp.updateMatrix();body.setMatrixAt(n,stamp.matrix);body.setColorAt(n++,ink.set(color));
-}
-return (s,mode)=>{
-body.visible=mode==='ship';
-if(!body.visible)return;
-n=0;
-const center=local(s,arena);
-for(let i=0;i<count;i++){
-const a=2*PI*i/count-s.heading*rad;
-const x=310+center.x+cos(a)*arena.radius,z=center.z+sin(a)*arena.radius;
-const y=DeckWaves.surface(s,x,z);
-box(x,y+1,z,25,13,25,0x203748,-a);
-box(x,y+9,z,21,11,21,0xff8e28,-a);
-box(x,y+17,z,12,7,12,0xfff4c5,-a);
-box(x,y+25,z,9,11,9,0xf15028,-a);
-if(!(i%4)){
-box(x,y+49,z,3,38,3,0x433328,-a);
-box(x-10*sin(a),y+62,z+10*cos(a),3,13,22,0xffbf3c,-a);
-}
-const half=a+PI/count,dx=310+center.x+cos(half)*arena.radius,dz=center.z+sin(half)*arena.radius;
-box(dx,DeckWaves.surface(s,dx,dz)+1,dz,5,3,51,0xffdd82,-half);
-}
-body.count=n;body.instanceMatrix.needsUpdate=body.instanceColor.needsUpdate=true;
-};
-}
-function create({scene,duel,music,paint,clear,paused,pause,steering}){
+function create({scene,camera,duel,music,paint,clear,paused,pause}){
 const [player,bot]=duel.seats,d=duel.state,foe=bot.duel.state;
-const ring=buoys(scene),body=document.body;
+const ring=DeckPvpCanyon(scene,camera),lines=DeckPvpCalls(duel),body=document.body;
 body.dataset.pvp='ready';
 document.title='PvP · 1 对 1 海战 / 是的，船长';
 paint(blue);
@@ -47214,16 +47401,39 @@ make('section','pvp-hud',`
    </div>
    <div id="pvp-radar">
     <svg viewBox="-50 -50 100 100" role="img" aria-label="海域位置，北朝上">
-     <circle r="47" fill="#072537dc" stroke="#efbc68" stroke-width="2" stroke-dasharray="5 3"/>
+     <defs>
+      <radialGradient id="pv-depth"><stop stop-color="#125569"/><stop offset=".8" stop-color="#083446"/><stop offset="1" stop-color="#268282"/></radialGradient>
+      <path id="pv-rock" d="M-18 -45 L-12 -46 -6 -49 -1 -47 4 -49 10 -46 16 -46 14 -40 7 -41 3 -39 -4 -42 -8 -39 -16 -39Z" fill="#b87547" stroke="#f8c378" stroke-width=".85"/>
+     </defs>
+     <circle r="47" fill="url(#pv-depth)" stroke="#584442" stroke-width="4"/>
+     ${Array.from({length:8},(_,i)=>'<use href="#pv-rock" transform="rotate('+i*45+')"/>').join('')}
+     <circle r="39" fill="none" stroke="#fff2bb" stroke-width=".9" stroke-dasharray="3 3"/>
+     <path id="pvp-edge" d="M-17 -36 Q0 -45 17 -36" stroke="#ff7349" stroke-width="5" fill="none" opacity="0"/>
+     <text x="0" y="-31" fill="#fff6de" font-size="8" text-anchor="middle">北</text>
      <circle r="24" stroke="#c8efed55" fill="none"/><path d="M-45 0H45M0 -45V45" stroke="#b9fff42b"/>
+      <g id="pvp-wind-pin" fill="#fff6c2" stroke="#063948" stroke-width="1" stroke-linejoin="round"><path d="M-6 -43H6L0 -31Z"/><path d="M-3 -30L0 -26 3 -30" fill="none" stroke="#fff6c2" stroke-width="1.6"/></g>
      <path id="pvp-blue-pin" d="M0 -8L5 6 0 4-5 6Z" fill="#27bbff" stroke="#e3ffff" stroke-width="1.5"/>
      <path id="pvp-red-pin" d="M0 -8L5 6 0 4-5 6Z" fill="#ff5735" stroke="#ffeed5" stroke-width="1.5"/>
     </svg><span id="pvp-range"></span>
+    <div id="pvp-weather"><b id="pvp-wind"></b><small id="pvp-sea"></small></div>
    </div>
    <div id="pvp-alert" role="status" hidden></div>
    <button id="pvp-pause" aria-label="暂停对战">Ⅱ</button>`);
+const sailTags=[make('span','pvp-self-tag','我方',$('pvp-hud')),make('span','pvp-foe-tag','红帆',$('pvp-hud'))];
+const target=new T.Vector3();
+function markShips(){
+const active=phase==='live'&&body.hasAttribute('data-fleet')&&(camera.right-camera.left)>innerWidth*6;
+for(const [i,tag] of sailTags.entries()){
+if(!active){tag.hidden=true;continue}
+const pos=local(player.motion.state,duel.seats[i].motion.state);
+target.set(310+pos.x,20,pos.z).project(camera);
+const x=round((1+target.x)*innerWidth/2),y=round((1-target.y)*innerHeight/2);
+tag.hidden=x<18||x>innerWidth-18||y<35||y>innerHeight-15;
+if(!tag.hidden)tag.style.transform='translate('+x+'px,'+y+'px) translate(-50%,calc(-100% - 10px))';
+}
+}
 const panels=DeckPvpPanels.mount($('pvp-hud'),duel);
-controls(steering);
+controls();
 const exit=make('dialog','pvp-confirm','<h2>退出对战？</h2><p>本局进度将丢失，原航程不受影响。</p><div class="pvp-actions"><button id="pvp-quit">退出对战</button><button id="pvp-stay">继续对战</button></div>');
 const clock=$('pvp-clock');
 let phase='ready',left=0,restarting=false;
@@ -47279,12 +47489,12 @@ addEventListener('keydown',e=>{
 if($('pvp-review')?.open)return;
 if(e.code==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){
 e.preventDefault();e.stopImmediatePropagation();
-if(phase==='live'&&!$('tactical-more').hidden)$('tactical-toggle').click();
+if(phase==='live'&&!$('tactical-more').hidden)$('tactical-close').click();
 else if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
 else cancel();
 return;
 }
-if(phase!=='live'||link.game&&e.code==='Space'||['KeyW','KeyS','KeyB','KeyM','KeyV','KeyF','KeyE','KeyQ','Digit1','Digit2','Digit3','Digit4'].includes(e.code)||e.key==='?')e.stopImmediatePropagation();
+if(phase!=='live'||link.game&&e.code==='Space'||['KeyG','KeyW','KeyS','KeyB','KeyM','KeyV','KeyF','KeyE','KeyQ','Digit1','Digit2','Digit3','Digit4'].includes(e.code)||e.key==='?')e.stopImmediatePropagation();
 },true);
 function ready(){
 if(phase==='search')return cancel();
@@ -47332,13 +47542,13 @@ raider.drawClouds(d,s,foe,bot.world.root);
 
 const markers=players.map(([,,side])=>{
 const m=side.motion.state;
-return {x:(m.east-arena.east)*42/arena.radius,y:(arena.north-m.north)*42/arena.radius};
+return {x:(m.east-arena.east)*37/arena.radius,y:(arena.north-m.north)*37/arena.radius};
 });
 const [a,b]=markers,dx=b.x-a.x,dy=b.y-a.y,span=Math.hypot(dx,dy);
 if(span>0&&span<15){
 
 
-const x=(a.x+b.x)/2,y=(a.y+b.y)/2,k=32.5/max(32.5,Math.hypot(x,y));
+const x=(a.x+b.x)/2,y=(a.y+b.y)/2,k=30/max(30,Math.hypot(x,y));
 a.x=x*k-dx*7.5/span;a.y=y*k-dy*7.5/span;
 b.x=x*k+dx*7.5/span;b.y=y*k+dy*7.5/span;
 }
@@ -47355,7 +47565,19 @@ bar.setAttribute('aria-valuenow',hp);
 const point=markers[i];
 pin.setAttribute('transform','translate('+point.x+' '+point.y+') rotate('+m.heading+') scale(.82)');
 }
-text($('pvp-range'),player.returning?'转回界内':'距边界 '+max(0,round(clearance(s)/metre))+' 米');
+const gap=max(0,round(clearance(s)/metre)),near=gap<160;
+const home=DeckTactics.bearing(arena.north-s.north,arena.east-s.east);
+const turn=DeckWind.delta(home,s.heading),outward=abs(turn)>78;
+const wind=player.wind.state,sky=duel.weather;
+const from=['北','东北','东','东南','南','西南','西','西北'][round(wind.world/45)%8];
+$('pvp-edge').setAttribute('opacity',near?'1':'0');
+$('pvp-edge').setAttribute('transform','rotate('+(home+180)+')');
+$('pvp-wind-pin').setAttribute('transform','rotate('+wind.world+')');
+$('pvp-radar').classList.toggle('near',near);
+text($('pvp-range'),'距界 '+gap+' 米');
+text($('pvp-wind'),from+'风 '+round(wind.knots)+'节');
+text($('pvp-sea'),sky.name+' · '+sky.waves);
+$('pvp-weather').title=round(wind.world)%360+'° 来风 · '+DeckWind.bearingName(wind.bearing)+' · 船帆推进 '+round(wind.drive*100)+'%';
 if(phase==='live'||phase==='end'){
 text(clock,d.result?'VS':round(d.range)+' 米');
 const frozen=paused();text($('pvp-pause'),frozen?'▶':'Ⅱ');
@@ -47363,8 +47585,8 @@ $('pvp-pause').setAttribute('aria-label',frozen?'继续对战':'暂停对战');
 
 const warn=$('pvp-alert'),notice=$('notice');
 const message=link.stalled?'正在等待对手恢复连接':frozen?'已暂停，可继续下令':
-player.returning?'接近浮标，舵手正在转向':clearance(s)<14*metre?(player.helm.state.engaged?'接近浮标，请转舵':'接近浮标'):
 player.flood.total>=DeckFlood.danger?'进水危急，正在抢险！':
+near&&outward?(gap<2?'已到崖边':'前方峭壁')+' · 向'+(turn<0?'左':'右')+'转舵':
 notice.classList.contains('show')?notice.textContent:'';
 warn.hidden=!message;text(warn,message);
 }
@@ -47376,7 +47598,12 @@ function bounds(w,h){
 if(phase!=='live')return panels.bounds(w,h);
 const narrow=w<510||w<700&&h>510,short=h<=510;
 const frame={left:narrow?14:short?63:88,right:narrow?14:short?63:88,
-top:short?62:94,bottom:short?100:narrow&&player.helm.state.engaged?178:120};
+top:short?62:94,bottom:short?124:narrow&&player.helm.state.engaged?216:147};
+if(body.hasAttribute('data-fleet')&&d.range>260){
+frame.left=narrow?38:short?108:137;
+frame.right=narrow?38:short?82:108;
+frame.top+=22;
+}
 const menu=!$('tactical-more').hidden?$('tactical-more'):!$('helm').classList.contains('folded')?$('helm'):null;
 if(menu){
 const rect=menu.getBoundingClientRect();
@@ -47385,7 +47612,7 @@ frame.top=max(h<650?134:150,$('pvp-tools').getBoundingClientRect().bottom+4);
 frame.bottom=h-rect.top+7;
 }else{
 const radar=$('pvp-radar').getBoundingClientRect();
-frame.left=radar.right+6;
+frame.left=radar.right+20;
 frame.right=w-rect.left+10;
 if(rect.left<210){frame.top=radar.bottom+2;frame.left=radar.left;frame.bottom=76;}
 }
@@ -47404,7 +47631,7 @@ return phase==='live'&&!d.result;
 function input(turn){
 return link.game?link.advance(turn,duel.comparison):turn;
 }
-return {draw,tick,input,finish,bounds,loaded(){if(phase==='search')link.search();},get phase(){return phase}};
+return {markShips,lines:actors=>sailTags[0].hidden?lines(actors):[],draw,tick,input,finish,bounds,loaded(){if(phase==='search')link.search();},get phase(){return phase}};
 }
 return {launcher,rival,alignHull,soundtrack,create};
 })();
@@ -48380,7 +48607,7 @@ blendLayer.hidden=false;
 blendAnimation=blendLayer.animate([{opacity:1},{opacity:0}],{duration:300,easing:'ease-in-out'});
 blendAnimation.onfinish=()=>{blendLayer.hidden=true;blendAnimation=null;};
 }
-const world=StackShip.create(scene),tracks=DeckWake(scene),sea=deckWater(scene,tracks);
+const world=StackShip.create(scene),tracks=DeckWake(scene),sea=deckWater(scene,tracks,DeckSceneLab.scenario==='pvp');
 const dolphins=DeckDolphins.create(scene);
 const seabirds=DeckSeabirds.create(scene);
 const flooding=DeckFlood.create((x,y)=>StackShip.slice(y).beam(x));
@@ -48587,6 +48814,7 @@ const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
 return {x:(1+p.x)*w*.5,y:(1-p.y)*h*.5};
 };
 function fold(id,hidden){
+if(id==='helm'&&!hidden&&!$('tactical-more').hidden)$('tactical-close').click();
 if(id==='helm'&&!hidden&&(innerWidth<960||innerHeight<680)){
 $('debug').hidden=true;$('debug-toggle').setAttribute('aria-expanded','false');
 }
@@ -49107,13 +49335,13 @@ dots.count=n;dots.instanceMatrix.needsUpdate=true;
 }
 const tendingPilot=()=>!!tasks[7]?.dive?.cutter;
 function toggleHelm(){
+if(isPvp)return;
 if(tendingPilot())return flash('正在给舵手急救 · 包扎后才能掌舵');
 if(tasks[6]?.injured)return flash('船长正在等待救治 · 请让舵手掌舵');
 if(motion.state.fteOcean&&motion.state.fteStage!=='handover')return;
 if(flood.sinking||duel.locked()||combat.result)return;
 if(['approaching','berthing','anchoring'].includes(ports.state.phase))return flash('引航员正在自动停靠，请等待靠泊完成。');
 keys.clear();command.clear();
-if(duel.pvpInput?.('helm'))return;
 if(steering.engaged||steering.approaching){
 const cancel=steering.approaching;
 if(motion.state.fteOcean){if(!fte.handover())return;}
@@ -49179,7 +49407,7 @@ clock+=dt;
 duel.update(dt,turn);
 if(!engaged&&steering.engaged&&(w<960||h<620))fold('helm',true);
 if(!sinking&&flood.sinking){view('ship');keys.clear();command.clear();}
-if(!flood.sinking)talk.update(dt,sim.crew,tasks,modules,motion.state,wind.state,damage.state,flood,false,dt);
+
 }
 return;
 }
@@ -49461,7 +49689,7 @@ giantView.cameraFrame(w,h);
 const firingGun=!!(salvage.ticket?.kind==='surface'||salvage.aimPreview)&&mode==='ship';
 const cameraOwner=firingGun?'salvage':giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.cameraKey:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
 cameraDirector.commit(cameraOwner+':'+(islandShot?.id||false)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing',establish:shoreView.shot==='board',progress:shoreView.leadProgress});
-camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();
+camera.updateMatrixWorld();pvp?.markShips();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();
 portLessons.draw();krakenView.controls(w,h);krakenCrew.draw();
 giantView.controls(w,h);
 diveLadder.align(dive.state,camera,w,h,project);
@@ -49584,7 +49812,7 @@ function lockedDuty(){
 if(selected!==captain.id){flash('船员自主执行岗位；可以定位或跟随');return true}
 if(selected===7){flash(mate.name+'负责值舵 · 按 G 让船长接手');return true}
 if(selected!==6&&selected!==7&&(orders.state.phase!=='watch'||sim.crew[selected].captainOrder)){
-flash('正在执行命令 · 完成任务或取消战备后可移动');return true;
+flash('正在执行命令 · 任务完成并归岗后可移动');return true;
 }
 return false;
 }
@@ -49733,7 +49961,7 @@ view('0');selected=captain.id;follow=true;tilt=.88;
 flash(p.id==='sleep'?'船长前往自己的舱室休息':'船长前往甲板站岗');
 }else flash('当前紧急任务中，暂不能休息或站岗');
 }});
-const speechView=DeckSpeech.create({camera,obstacles:()=>[world.root,...raiders.map(r=>r.anchor)],
+const speechView=DeckSpeech.create({camera,obstacles:()=>isPvp?[world.root,duel.seats[1].anchor]:[world.root,...raiders.map(r=>r.anchor)],
 framing:()=>({world,sailors,mode,time:motion.state.time,cutter:motion.state.shipId==='cutter2',
 cruise:mode==='ship'&&!ports.state.docked&&!motion.state.fteOcean&&!combat.active&&!giant.active()&&!kraken.active()&&!follow&&!living.fishing.shot})});
 function stationDraw(){interactions.draw()}
@@ -49751,6 +49979,11 @@ mark.style.transform='translate('+Math.round((1+point.x)*w*.5-16)+'px,'+Math.rou
 }
 function drawSpeech(){
 scene.updateMatrixWorld(true);
+if(isPvp){
+const blocked=pvp?.phase!=='live'||mode!=='ship'||flood.sinking||!!combat.result||!!document.querySelector('dialog[open]');
+speechView.draw(blocked?[]:pvp.lines(sailors),blocked);
+return;
+}
 const lines=shore.busy&&!talk.busy?[]:talk.visible;
 const entries=lines.flatMap(e=>{
 if((e.kind==='incoming'||e.kind==='sighted'&&combat.active)&&$('debug').hidden)return [];
@@ -50237,7 +50470,7 @@ shore.state.port=null;shore.update(0);
 living.routine.state.meeting.phase='done';
 voyage.state.ships.length=0;
 duel.start();
-pvp=DeckPvpView.create({scene,duel,music,paint:paintHull,paused:()=>paused,pause:setPause,steering:()=>command.turn,
+pvp=DeckPvpView.create({scene,camera,duel,music,paint:paintHull,paused:()=>paused,pause:setPause,
 clear(){keys.clear();command.clear();}});
 battle.sync('ship');
 }else if(!preview)checkpoint.restore();
