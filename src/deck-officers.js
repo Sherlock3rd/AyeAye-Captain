@@ -16,7 +16,7 @@ const pivot=key=>key==='head'?12.25:key.startsWith('arm')?10:key.startsWith('leg
 
 // Join equal, exposed texels on a plane. Keep all six sides of each moving
 // piece independent, including the sides hidden by a neighbouring piece.
-function shell(key,cells,origin){
+function shell(key,cells,origin,pitch=unit){
  const positions=[],normals=[],colors=[],indices=[];
  const [ox,oy,oz]=origin||[0,pivot(key),0];
  for(let a=0;a<3;a++)for(const sign of [-1,1]){
@@ -41,7 +41,7 @@ function shell(key,cells,origin){
     const right=i===1||i===2,up=i>1,q=p.slice();
     if(right)q[u]+=w;
     if(up)q[v]+=h;
-    positions.push(q[0]*unit-ox,q[1]*unit-oy,q[2]*unit-oz);
+    positions.push(q[0]*pitch-ox,q[1]*pitch-oy,q[2]*pitch-oz);
     normals.push(a===0?sign:0,a===1?sign:0,a===2?sign:0);
     const at=k+out+(right?(w-1)*du:0)+(up?(h-1)*dv:0);
     const x=right?du:-du,y=up?dv:-dv;
@@ -602,5 +602,5 @@ function railYaw(c){
  const out=clamp01((c.x-118)/4),around=clamp01((c.x-132)/7);
  return (1-out+around)*PI/2-.12*around-.66*clamp01((c.x-171)/13);
 }
-return {owns,rig,tick,wheelArm,blocks,cutterPoint,cutterPilotYaw,wheelStep,railYaw,flight};
+return {owns,rig,tick,wheelArm,blocks,cutterPoint,cutterPilotYaw,wheelStep,railYaw,flight,stackGeometry:cells=>shell('',cells,[0,0,0],1)};
 })();

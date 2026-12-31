@@ -174,16 +174,7 @@ function draw(clock,dt){
    kit.ember.visible=kit.taper.visible=true;kit.ember.position.copy(right()).lerp(wick,Math.min(1,j.elapsed/.85));
    bar(kit.taper,right(),kit.ember.position);
   }
-  if(j.kind==='pet'){
-   const cat=j.companion,dx=cat.x-c.x,dz=cat.z-c.z;
-   if(!cat.moving&&Math.hypot(dx,dz)<=12){
-    bend(m,.4,.85);m.parts.armR.rotation.x=-2+.1*w;
-    const palm=right(),head=new THREE.Vector3(cat.x+Math.sin(cat.heading)*6,0,cat.z+Math.cos(cat.heading)*6);
-    m.root.rotation.y=Math.atan2(head.x-c.x,head.z-c.z)-Math.atan2(palm.x,palm.z);
-    const offset=palm.clone().applyAxisAngle(new THREE.Vector3(0,1,0),m.root.rotation.y),f=Math.min(1,j.elapsed);
-    m.root.position.x+=(head.x-offset.x-m.root.position.x)*f;m.root.position.z+=(head.z-offset.z-m.root.position.z)*f;
-   }
-  }
+  if(j.kind==='pet')DeckPetArt.stroke(m,c,j.companion,j.elapsed);
   if(j.kind==='captainWatch'){m.root.rotation.y=Math.PI/2+.55*Math.sin(clock*.6);m.parts.armR.rotation.x=-2.75;}
   if(j.kind==='meeting'){m.root.rotation.y=Math.atan2(310-c.x,-c.z);DeckPoses.gesture(m,id,clock,talk.active,c,sim.crew)}
   if(j.kind==='rest'){
