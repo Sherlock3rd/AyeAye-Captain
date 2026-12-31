@@ -44,10 +44,7 @@ const outlets=s.lamps.flatMap((l,i)=>[-1,1].map(side=>{
  return {lamp:i,material,transmission:transmission[material],g,pane,paneMaterial};
 }));
 const spillLights=[180,400].flatMap(x=>[-1,1].map(side=>{const light=new THREE.PointLight(0xffbf75,0,200,1.8);light.position.set(x,-12,side*62);return light}));
-const furniture=StackShip.group(world.levels[0].base);
-furniture.name='Rest rigging (no deck stools)';
-// The starboard hammock and the climbing lines pass directly in front
-// of the fishing camera. Give just those batches their own fade material.
+// Fade rigging that crosses the fishing camera during the walk.
 const foreground=[];
 function foregroundLine(mesh,x,radius){
  const normal=mesh.material,fade=normal.clone();
@@ -68,16 +65,6 @@ function clearFishingView(shot,dt){
   f.fade.opacity+=Math.sign(goal-f.fade.opacity)*Math.min(dt*5,Math.abs(goal-f.fade.opacity));
   f.mesh.material=f.fade.opacity<1?f.fade:f.normal;
  }
-}
-for(const spot of D.spots.filter(p=>p.pose==='net')){
- const t=DeckRest.target(spot);
- const mesh=StackShip.batch(furniture,p=>{
-  for(const x of [spot.x-14,spot.x+14]){p(x,t.z,0,1.5,1.5,48,'#896344');p.line([x,t.z,48],[x,t.z,32],.6,'#dcc18b')}
-  for(let x=spot.x-14;x<=spot.x+14;x+=3.5)p.line([x,t.z-6,32],[x,t.z+6,32],.5,'#d8bc83');
-  for(let z=t.z-6;z<=t.z+6;z+=3)p.line([spot.x-14,z,32],[spot.x+14,z,32],.5,'#d8bc83');
-  for(let y=3;y<=32;y+=3)p.line([spot.x-4,spot.z,y],[spot.x+4,spot.z,y],.6,'#d8bc83');
- });
- if(t.z>0)foregroundLine(mesh,spot.x,48);
 }
 // Low mast rest straps and the lookout platform are attached to their mast.
 const main=world.rig.children.find(o=>o.name==='Rigid mast 286');
@@ -108,7 +95,7 @@ function refresh(){
  const m=s.meeting;$('routine-overview').textContent='船灯 '+s.lamps.filter(l=>l.lit).length+'/'+s.lamps.length+' · 今日早会 '+({waiting:'尚未开始',gathering:'集合中',open:'等待决策',done:'已散会',deferred:'紧急任务延期'})[m.phase]+' · 治疗每次消耗酒 '+s.treatmentCost;
  $('routine-crew').replaceChildren();
  sim.crew.forEach(c=>{const n=s.needs[c.id],t=rescue.state.tasks[c.id],p=document.createElement('p');p.textContent=c.name+' · '+(n.sick?'生病':'健康')+' · 饥饿 '+Math.round(n.hunger)+' / 疲劳 '+Math.round(n.fatigue)+' · '+(t.action||'舵楼值守')+' — '+(t.reason||'');$('routine-crew').append(p)});
- $('rest-locations').textContent=D.spots.map(p=>p.name+'：'+({rail:'攀上护栏坐歇',net:'攀上绳网躺卧',ram:'爬到撞角休息',sit:'坐姿',lean:'倚靠',lie:'躺卧',hang:'悬索吊环',sleep:'舱内卧铺睡眠'})[p.pose]).join('；');
+ $('rest-locations').textContent=D.spots.map(p=>p.name+'：'+({rail:'攀上护栏坐歇',ram:'爬到撞角休息',sit:'坐姿',lean:'倚靠',lie:'躺卧',hang:'悬索吊环',sleep:'舱内卧铺睡眠'})[p.pose]).join('；');
  $('routine-events').textContent=s.events.join(' / ');
 }
 const swingRope=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3)),new THREE.LineBasicMaterial({color:0xdfbc80}));swingRope.frustumCulled=false;world.root.add(swingRope);
@@ -203,7 +190,6 @@ function draw(clock,dt){
    const r=DeckRest.sample(j);
    if(r){m.root.position.x=r.x;m.root.position.z=r.z;m.root.position.y+=r.height;m.root.rotation.y=r.yaw;
     if(r.climbing){m.parts.armL.rotation.x=-2.5+w*.35;m.parts.armR.rotation.x=-2.5-w*.35;m.parts.legL.rotation.x=w*.45;m.parts.legR.rotation.x=-w*.45;}
-    else if(j.pose==='net'){m.root.rotation.z=Math.PI/2;m.parts.armL.rotation.x=-1.8;m.parts.armR.rotation.x=-1.8;}
     else {m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5;m.parts.armL.rotation.x=-.6;m.parts.armR.rotation.x=-.4;}
    }
    if(j.pose==='sit'){m.parts.legL.rotation.x=m.parts.legR.rotation.x=-1.5*f;m.root.rotation.y=c.z>0?0:Math.PI;m.root.position.y+=1.4*f}

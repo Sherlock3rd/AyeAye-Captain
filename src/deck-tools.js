@@ -7,7 +7,7 @@ const wood='#894329',oak='#c07535',board='#e49b48',edge='#ffd998',
   iron='#243045',steel='#637186',shine='#ccd7d6',gold='#ffbd3d',
   cord='#f8d187',twine='#985433',dark='#432c32';
 const capstans=[
-  {id:'aft',x:170,z:6},{id:'main',x:293,z:18},{id:'fore',x:436,z:18}
+  {id:'aft',x:165,z:-27},{id:'main',x:293,z:18},{id:'fore',x:436,z:18}
 ];
 function makeCapstans(top){
   StackShip.batch(top,p=>{
@@ -26,6 +26,7 @@ function makeCapstans(top){
   });
   return capstans.map(station=>{
     const drum=StackShip.group(top);
+    drum.name='Brace drum '+station.id;
     drum.position.set(station.x,6,station.z);
     StackShip.batch(drum,p=>{
       p(0,0,0,7.2,5.5,1.2,iron);
@@ -136,6 +137,9 @@ function haul(gear,puppet,clock,station,crew){
   const rise=7-height,run=hypot(dx,dz)-reach;
   const {grip,line}=gear;
   grip.visible=line.visible=true;
+  // Give broad sleeves enough handle beyond both palms.
+  if(station.id==='aft'&&hands)grip.scale.x=Math.max(1,Math.abs(puppet.officer.hand(1).x)/5.2);
+  else grip.scale.x=1;
   grip.position.set(0,height,reach);
   line.position.set(0,height+rise*.5,reach+run*.5);
   line.scale.z=hypot(rise,run)+.5;

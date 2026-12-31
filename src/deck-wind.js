@@ -16,8 +16,14 @@ function polarSpeed(relative){
   return polar[i]+(polar[i+1]-polar[i])*(a-i);
 }
 function create(){
+  // The mizzen is worked from the clear port lane between the mast step
+  // and the hatch. At x=178 the full 27 units to port are walkable.
   const yards=[['main','主桅',286,18],['fore','前桅',429,19],['aft','后桅',163,6]]
     .map(([id,name,x,z])=>({id,name,x,z,deck:0,angle:base,target:base,span:0,unfinished:false}));
+  // This fitting belongs to the hull, not the saved wind state. Keep it
+  // out of checkpoint keys so loading an older voyage cannot delete it.
+  const mizzen=yards.find(y=>y.id==='aft');
+  Object.defineProperty(mizzen,'station',{value:{id:mizzen.id,deck:0,name:mizzen.name,x:178,z:-27}});
   const state={bearing:225,order:225,world:225,source:225,heading:0,knots:14,trim:1,drive:1,point:1,yards,
     revision:0,veer:0,load:1,leeway:0,weather:0};
   let time=0,off=false,lastTack=-1,lastShift=225;
@@ -92,7 +98,7 @@ function create(){
     return yard.unfinished?clamp(1-d/yard.span):1;
   }
   function jobs(){
-    return off?[]:yards.filter(y=>y.unfinished&&!y.broken).map(({id,x,z,name})=>
+    return off?[]:yards.filter(y=>y.unfinished&&!y.broken).map(y=>y.station||y).map(({id,x,z,name})=>
       ({id,x,z,deck:0,reason:bearingName(state.bearing)+'，转动'+name+'帆桁'}));
   }
   return {state,setDirection,update,pull,get jobs(){return jobs()}};

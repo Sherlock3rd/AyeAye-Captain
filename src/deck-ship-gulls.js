@@ -46,8 +46,7 @@ function hand(crew,sailors,tasks){
  for(const c of crew){
   if(!available(c,sailors[c.id],tasks[c.id]))continue;
   const {x,z}=sailors[c.id].root.position;
-  // The bow and quarter are open. Amidships the hammocks and the
-  // captain's fishing station can conceal the entire interaction.
+  // Prefer the open bow and quarter, away from the fishing station.
   const score=z*.7+min(120,abs(x-351))*.15+(tasks[c.id]?.kind==='eat'?18:0);
   if(score>weight){best=c.id;weight=score;}
  }

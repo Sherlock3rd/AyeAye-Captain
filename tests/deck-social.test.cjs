@@ -35,8 +35,25 @@ test('no event starts during medical rescue or hunger; paused encounters do not 
  const g=fixture();g.social.start('brawl');const state=JSON.stringify(g.social.state);g.social.update(0);assert.equal(JSON.stringify(g.social.state),state);
 });
 test('all outdoor rest poses ascend and return continuously; no outdoor stool pose remains',()=>{
- const outdoor=Routine.spots.filter(s=>s.deck===0);assert.ok(outdoor.every(s=>['rail','net','ram'].includes(s.pose)));
+ const outdoor=Routine.spots.filter(s=>s.deck===0);assert.equal(outdoor.length,6);
+ assert.deepEqual(new Set(outdoor.map(p=>p.pose)),new Set(['rail','ram']));
+ assert.equal(Rest.target({pose:'net',x:350,z:24}),null);
+ assert.ok(!Routine.spots.some(s=>s.deck===0&&s.x===350));
  for(const p of outdoor){const j={...p,landing:{x:p.x,z:p.z},elapsed:0};assert.equal(Rest.sample(j).height,0);j.elapsed=4;assert.ok(Rest.sample(j).height>0);j.elapsed=18;assert.equal(Rest.sample(j).height,0);assert.equal(Rest.sample(j).x,p.x);assert.equal(Rest.sample(j).z,p.z);}
+});
+test('rest overflow uses existing seats and cabins without blocking the aft brace station',()=>{
+ const f=fixture();f.run(.1);f.routine.state.needs.forEach(n=>n.fatigue=60);
+ const seen=new Set();
+ for(let step=0;step<120;step++){
+  f.run(.1);
+  const jobs=[...f.routine.jobs.values()].filter(j=>j.kind==='rest'&&!j.private);
+  assert.equal(new Set(jobs.map(j=>j.spot)).size,jobs.length);
+  for(const j of jobs){
+   seen.add(j.pose);assert.notEqual(j.pose,'net');
+   if(j.deck===0)assert.ok(Math.hypot(j.x-178,j.z+27)>16);
+  }
+ }
+ for(const pose of ['ram','rail','lie','lean'])assert.ok(seen.has(pose),pose);
 });
 test('an emergency assigned before routine cancellation still dismounts from the current rest point',()=>{
  const f=fixture();f.run(.1);f.routine.state.needs[4].fatigue=60;f.run(14);const j=f.routine.jobs.get(4);assert.equal(j.kind,'rest');assert.ok(j.elapsed>3);

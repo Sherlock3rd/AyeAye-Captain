@@ -1,67 +1,84 @@
-/* Deck zero. Keep the keys against the chart table, clear of the door
-   swing, the companionway and the captain's berth. Positions are in deck
-   space. A held instrument instead uses the player's local +Z forward. */
+/* Outdoor upright and string rack. Use the same local +Z axis for the
+   player's hands, the keyboard and the bench. */
 window.DeckInstruments=(()=>{
  'use strict';
  const {sin,cos,PI}=Math,{batch,group}=StackShip;
  const stations={
-  piano:{deck:0,x:108,z:10},
-  violin:{deck:0,x:151,z:-24},
-  guitar:{deck:0,x:151,z:-27}
+  piano:DeckRoutes.piano,
+  violin:{deck:0,x:316,z:16},
+  guitar:{deck:0,x:468,z:-16}
  };
  const ebony='#201927',walnut='#552938',cherry='#8c3e2b',amber='#d97331',
   maple='#f4b55b',brass='#cd843b',gold='#ffda81',ivory='#fff4ce',velvet='#1f5159';
- // The existing desk forms the key bed. Box in the lower case, leaving a
- // recessed foot space for the brass pedals and a shelf for the open book.
+ const pitch=.61;
+ // Offset of the palm centre above the lowest voiced fingertip on each rig.
+ const wristLift=[0,.12,.12,0,.19,.12,0,0,.34,0,.19,0,0,0,0,0];
  function upright(p){
-  p(0,21,0,24.8,6,7,walnut);
-  p(0,17.9,1,21,.4,5.9,velvet);
-  p(0,16,7,25.4,3.5,2.2,ebony);
-  p(0,14.16,8,25.6,.36,.32,brass);
-  for(const x of [-1.4,0,1.4]){
-   p(x,17.5,1,.5,.5,2.3,brass);
-   p(x,15.9,.72,.92,3.7,.52,gold);
+  // A short, stepped lid lets the aft shrouds clear the outside corners.
+  // The under-key area stays open for the knees and a side entrance.
+  p(0,12.67,0,18.6,5.8,8.9,walnut);
+  p(0,9.68,.45,17.6,.3,7.75,cherry);
+  for(let i=-3;i<=3;i++)p(i*2.38,9.49,1,2.19,.21,6.6,i%2?walnut:'#74362c');
+  p(0,10.2,.02,18.7,1.83,.78,ebony);
+  for(const x of [-1.28,0,1.28]){
+   p(x,9.25,.63,.42,1.5,.4,brass);
+   p(x,8.46,.55,.88,.95,.36,gold);
   }
-  p(0,23.5,9,25.6,9.5,11,walnut);
-  p(0,18.6,10.8,23,.55,8.45,velvet);
-  p(0,23.2,20,26,10.4,.46,brass);
-  p(0,23.2,20.46,26.4,10.8,1,ebony);
-  p(0,23.2,21.46,24.6,9.6,.23,cherry);
-  p(0,23.2,21.69,23.7,8.8,.21,walnut);
+  p(0,12.6,8.8,18.75,6.1,6.65,walnut);
+  p(0,12.6,15.45,18.55,6.6,.32,brass);
+  p(0,12.6,15.77,18.55,6.7,.52,ebony);
+  p(0,12.7,16.29,16,6.2,.33,cherry);
+  p(0,12.7,16.62,15.46,5.9,.19,walnut);
+  p(0,8.55,7.3,18.85,5.15,.99,ebony);
+  p(0,5.97,7.39,18.75,.18,.29,brass);
+  p(0,9.18,8.45,15.3,.46,.89,'#a33336');
   for(const s of [-1,1]){
-   p(s*12.1,21.3,0,1.5,12.1,7.1,walnut);
-   p(s*12,15.4,.5,1.2,1,6.5,cherry);
-   p(s*12,15.3,0,1.7,1.6,1.1,brass);
-   p(s*11.8,16.4,9,2.1,4.8,2.1,walnut);
-   p(s*11.8,16.4,11.1,2.1,4.8,.28,brass);
-   p(s*11.9,18.27,10.85,1.6,1.15,9.2,ebony);
-   p(s*11.9,17.56,11.1,.48,.33,8.1,brass);
-   for(const y of [11.45,18.85])p(s*11.9,17.65,y,1.8,.62,.64,gold);
-   for(const x of [6,10.5])p(s*x,18.25,12,.26,.32,6.4,brass);
-   for(const y of [12,18.2])p(s*8.25,18.22,y,4.7,.31,.27,brass);
-   // Paired sound holes.
-   for(let i=-1;i<=1;i++){
-    p(s*(8.25+i),18.27,13.1+Math.abs(i),.54,.37,4-2*Math.abs(i),ebony);
-   }
+   p(s*8.66,8.78,0,1.17,4.15,8.94,walnut);
+   p(s*8.66,7.19,.48,1.25,1.28,7.83,cherry);
+   for(const h of [0,7.85])p(s*8.66,7.19,h,1.42,1.36,.74,brass);
+   p(s*8.62,7.81,9.97,1.79,3.83,1.17,walnut);
+   p(s*8.62,7.81,11.14,1.79,3.83,.14,brass);
+   p(s*8.62,9.29,11.28,1.42,.9,4.17,ebony);
+   p(s*8.62,8.8,11.31,.52,.22,4.01,brass);
+   for(const x of [4.66,7.47])p(s*x,9.44,11.52,.22,.36,3.2,brass);
+   for(const y of [11.45,14.75])p(s*6.09,9.44,y,3.1,.36,.19,brass);
+   for(let i=-1;i<=1;i++)p(s*(6.07+i*.7),9.45,11.91+.45*Math.abs(i),.38,.29,2.55-.9*Math.abs(i),ebony);
   }
-  p(0,16.7,9.18,21.6,4.8,.87,ebony);
-  p(0,17.85,10.2,21.6,.58,.95,'#aa3132');
   for(let i=0;i<24;i++)if(i%7!==2&&i%7!==6)
-   p((i-11.5)*.848,16.9,10.54,.5,2.1,.65,ebony);
-  p(0,17.48,12,11.4,2.1,.63,brass);
-  p(0,18.05,12.63,10.5,.56,6.5,ebony);
+   p((i-11.5)*pitch,8.58,8.95,.36,1.55,.45,ebony);
+  // Gilded lip, folded score, red ribbon and two banks of ink strokes.
+  p(0,8.55,11.76,9.05,2.27,.44,brass);
+  p(0,9.15,12.2,8.76,.62,5.75,ebony);
   for(const s of [-1,1]){
-   p(s*2.5,17.65,12.72,4.9,.28,6.22,ivory);
-   p(s*2.5,17.46,17.9,2.8,.14,.3,cherry);
+   p(s*2.08,8.67,12.27,4,.34,5.34,ivory);
+   p(s*2.07,8.43,16.77,2.42,.16,.23,cherry);
    for(let j=0;j<4;j++){
-    p(s*2.5,17.45,13.6+j*.89,3.9,.15,.12,walnut);
-    p(s*(1.55+(j*2%3)),17.4,13.56+j*.89,.5,.18,.42,ebony);
+    p(s*2,8.43,13.1+j*.81,3.25,.15,.1,walnut);
+    p(s*(1.34+(j*2%3)*.7),8.37,13.02+j*.81,.44,.19,.32,ebony);
    }
   }
+  p(0,8.4,11.41,.26,.19,5.98,'#ac3424');
  }
- // Both necks point along local -X. Stepped bouts, dark ribs and a
- // lighter inlaid edge keep the wooden silhouettes legible at deck scale.
- function strings(p,fiddle){
+ function stool(p){
+  // Feet and brass shoes, a cross brace and a buttoned sea-green cushion.
+  for(const x of [-3.34,3.34])for(const z of [-2.6,.25]){
+   p(x,z,0,.94,.94,3.14,walnut);
+   p(x,z,0,1.06,1.06,.47,brass);
+   p(x,z,2.25,1.02,1.02,.32,brass);
+  }
+  for(const x of [-3.34,3.34])p(x,-1.15,1.03,.56,3,.47,cherry);
+  p(0,-1.14,1.03,6.72,.52,.47,walnut);
+  p(0,-1.14,2.73,8.38,4.25,.57,walnut);
+  p(0,-1.14,3.3,8.34,4.21,.16,gold);
+  p(0,-1.14,3.46,8.18,4.09,.52,velvet);
+  p(0,-1.14,3.98,7.59,3.7,.16,'#38756c');
+  for(const x of [-2.5,0,2.5])p(x,-1.14,4.14,.36,.36,.05,brass);
+ }
+ // The crew looks down +Z, so the player's left is +X. The bows and
+ // picks must be in the other hand. The art calls put(x,z,y,...) in
+ // stack coordinates; reflect the outline without reflecting its normals.
+ function strings(put,fiddle){
+  const p=(x,z,y,...args)=>put(-x,z,y,...args);
   const rows=fiddle?[1.22,1.84,1.95,1.6,1.15,1.36,2,2.23,1.97,1.34]:
    [1.6,2.46,2.66,2.41,2.12,2.26,2.97,3.35,3.5,3.24,2.54,1.72];
   const step=fiddle?.59:.73,top=fiddle?.55:.8,end=fiddle?-8.2:-11.2;
@@ -93,72 +110,216 @@ window.DeckInstruments=(()=>{
    p(2.42,top+.26,-1.12,.68,.41,2.24,walnut);
    for(let i=0;i<9;i++)p(end+.2+i*.86,top+.46,-.58,.12,.1,1.16,brass);
   }
-  const bridge=fiddle?1.96:2.45;
-  for(const y of [-.36,0,.36])p((end+bridge)/2,top+.72,y-.04,bridge-end,.09,.08,ivory);
- }
- // A rigid, straight sleeve would travel through the soundboard. Bend
- // around the lower bout, keeping this sailor's own sleeve and skin inks.
- function strummingArm(){
-  const rig=new THREE.Group(),color=new THREE.Color();
-  rig.name='Strumming arm';
-  const upper=batch(rig,p=>{
-   p(0,0,-.58,2.32,2.36,1.16,ivory);
-   p(0,0,-.54,2.43,2.47,.12,gold);
-  });
-  const lower=batch(rig,p=>{
-   p(0,0,-.6,2.14,2.16,.94,ivory);
-   p(0,0,.2,2.22,2.24,.18,gold);
-  });
-  const palm=batch(rig,p=>p(0,0,-.96,1.9,1.85,1.92,ivory));
-  let sleeve,visible,fit;
-  function take(m){
-   sleeve=m.parts.armR;
-   visible=sleeve.visible;sleeve.visible=false;
-   m.root.add(rig);
-   fit=DeckCrewShapes.profile(m.officer.id);
-   const palette=[fit.skin[3],fit.sleeve[4],fit.sleeve[3],fit.coat[4]];
-   for(const [mesh,inks] of [[upper,[2,3]],[lower,[2,1]],[palm,[0]]]){
-    inks.forEach((k,i)=>{
-     mesh.setColorAt(i,color.set(palette[k]));
-    });
-    mesh.instanceColor.needsUpdate=true;
+  // A raised nut and saddle physically support the strings at both ends.
+  p(end,top+.49,-.58,.24,.39,1.16,ivory);
+  p(fiddle?1.96:2.45,top+.49,-.53,.18,.41,1.06,ebony);
+  const bridge=fiddle?1.96:2.45,count=fiddle?4:6;
+  for(let i=0;i<count;i++){
+   const y=(i-(count-1)*.5)*(fiddle?.21:.173);
+   p((end+bridge)/2,top+.72,y-.036,bridge-end,.09,.072,i%2?ivory:gold);
+  }
+  if(fiddle){
+   // Chin rest and raised carved bridge behind the bow contact.
+   p(2,top+.43,-1.3,1.42,.26,1.05,walnut);
+   p(1.98,top+.55,-1.27,1.14,.18,.8,ebony);
+   p(-.04,top+.57,-.61,.18,.23,1.22,maple);
+   p(end-1.77,top,-.43,.87,.99,.86,maple);
+  }else{
+   for(let i=0;i<20;i++){
+    const a=2*PI*i/20;
+    p(-.6+1.34*cos(a),top+.42,1.34*sin(a)-.1,.23,.13,.2,i%2?walnut:ivory);
    }
+   p(.04,top+.28,-1.9,1.32,.15,.64,cherry);
+   p(.85,top+.28,-1.56,.63,.15,1.13,cherry);
   }
+ }
+ // Two separate elbows let the right hand pass over the soundboard
+ // while the other supports the neck from below. Both arms use the
+ // current sailor's inks. The walking rigs are restored on handoff.
+ function stringArms(violin,guitar,bow){
+  const T=THREE,color=new T.Color(),palm=new T.Vector3();
+  const bowFrame=new T.Quaternion().setFromEuler(new T.Euler(PI/2,0,-PI/2,'ZXY'));
+  const wrist=new T.Vector3(),stop=new T.Vector3(),contact=new T.Vector3(),elbow=new T.Vector3(),shoulder=new T.Vector3();
+  // Front clearance for each sculpt, including the scarf, coat and beard.
+  const shoulderPad=[1.11,.86,1.03,1.07,.92,.92,0,0,.97,.97,.92,.67,.67,.97,.52,.87];
+  const waistPad=[0,0,.17,0,.42,.77,0,0,0,.42,0,.22,.72,.32,0,.27];
+  let fit,neck,stroke;
+  function arm(label,grip){
+   const root=new T.Group(),panels=[];
+   root.name=label;
+   function paint(name,fn){
+    const inks=[];
+    const part=batch(root,p=>fn((x,z,y,w,d,h,ink)=>{
+     inks.push(ink);p(x,z,y,w,d,h,ivory);return inks.length-1;
+    }));
+    part.name=label+' · '+name;
+    panels.push({part,inks});return part;
+   }
+   const upper=paint('sleeve',p=>{
+    p(0,0,-.57,2.06,2.24,1.13,3);
+    p(0,0,-.43,2.35,2.08,.62,4);
+    p(0,0,-.29,2.42,2.15,.055,2);
+    p(0,0,.1,2.4,2.14,.085,5);
+   });
+   const lower=paint('cuff',p=>{
+    p(0,0,-.59,1.78,1.96,1.07,3);
+    p(0,0,-.46,2.08,1.95,.6,4);
+    p(0,0,.06,2.07,2.03,.17,2);
+    p(0,0,.15,2.12,2.1,.055,5);
+    p(0,0,.22,1.32,1.4,.36,0);
+   });
+   const hand=paint('grip',grip);
+   let sleeve,visible;
+   function take(m,side){
+    sleeve=side>0?m.parts.armR:m.parts.armL;
+    visible=sleeve.visible;sleeve.visible=false;
+    m.root.add(root);
+    const palette=[fit.skin[2],fit.skin[3],fit.sleeve[1],fit.sleeve[2],fit.sleeve[3],fit.coat[4],ivory,brass];
+    for(const {part,inks} of panels){
+     inks.forEach((k,i)=>part.setColorAt(i,color.set(palette[k])));
+     part.instanceColor.needsUpdate=true;
+    }
+   }
+   function release(){
+    sleeve.visible=visible;root.removeFromParent();
+   }
+   function pose(m,at,rotation,x,y,z){
+    hand.position.copy(at);hand.quaternion.copy(rotation);
+    shoulder.set(sleeve.userData.hingeX,fit.S*.35,0)
+     .applyQuaternion(m.parts.body.quaternion).add(m.parts.body.position);
+    elbow.set(x,y,z);
+    // The sleeve ends at the heel of the palm. Keep it clear of the
+    // curved sound box when the elbow folds in or the pick comes down.
+    if(sleeve===m.parts.armR)wrist.set(0,-.67,-.13);
+    else wrist.set(-.31,0,.23);
+    wrist.applyQuaternion(rotation).add(at);
+    DeckPoses.bar(upper,shoulder,elbow);DeckPoses.bar(lower,elbow,wrist);
+    // Keep the public hand anchor (including the animated deck shadow)
+    // tied to the new wrist while the straight sleeve is stowed.
+    sleeve.children[0].position.set(0,0,0);
+    sleeve.rotation.set(0,0,0);sleeve.scale.y=1;
+    sleeve.position.set(at.x-Math.sign(sleeve.userData.hingeX)*fit.wrist*.35,at.y+10-fit.palm*.35,at.z-.175);
+   }
+   return {take,pose,release,hand};
+  }
+  const fingertips=[],pad=new T.Matrix4();
+  const fretting=arm('Fretting arm',p=>{
+   // The thumb curls behind the neck and the pads come up in front.
+   p(0,0,-.61,1.78,1.36,.97,0);
+   p(.42,-.56,-.14,.57,.48,1.42,1);
+   for(let i=0;i<3;i++){
+    const x=(i-1)*.54;
+    p(x,.66,-.33,.44,.96,.58,1);
+    fingertips.push(p(x,1.12,-.26,.44,.37,1.68-i*.23,1));
+   }
+  });
+  const bowing=arm('Bowing arm',p=>{
+   p(.21,.38,-.74,1.73,.97,1.48,0);
+   p(-.12,-.3,-.72,.55,.76,.54,1);
+   for(let i=0;i<3;i++)p(i*.46-.5,-.31,.35-i*.04,.38,.88,.51,1);
+   p(.75,.1,-.64,.49,1.16,1.33,1);
+  });
+  const strumming=arm('Strumming arm',p=>{
+   p(-.17,.12,-.73,1.44,1.49,1.53,0);
+   for(let i=0;i<3;i++)p(.41,-.36,.19-i*.39,.65,.84,.32,1);
+   p(.54,.07,.29,.84,.72,.51,1);
+   p(.77,-.65,-.23,.49,.26,.47,7);
+   p(.88,-.83,-.21,.21,.18,.31,6);
+  });
   function release(){
-   if(!sleeve)return;
-   sleeve.visible=visible;sleeve=null;rig.removeFromParent();
+   if(stroke){neck.release();stroke.release();stroke=neck=null;}
   }
-  const shoulder=new THREE.Vector3(),elbow=new THREE.Vector3();
-  function draw(m,guitar,beat){
-   const hand=palm.position;
-   hand.set(.88,beat*1.16,2.83).applyQuaternion(guitar.quaternion).add(guitar.position);
-   palm.quaternion.copy(guitar.quaternion);
-   shoulder.set(sleeve.userData.hingeX,fit.S*.35,0).applyQuaternion(m.parts.body.quaternion).add(m.parts.body.position);
-   elbow.set(6.75,shoulder.y-1.1+.38*beat,6.55);
-   DeckPoses.bar(upper,shoulder,elbow);DeckPoses.bar(lower,elbow,hand);
-   // Keep the standard hand anchor for the animated deck shadow.
-   sleeve.rotation.set(0,0,0);
-   sleeve.position.set(hand.x-fit.wrist*.35,hand.y+10-fit.palm*.35,hand.z-.175);
+  function take(m,kind){
+   fit=DeckCrewShapes.profile(m.officer.id);
+   neck=fretting;stroke=kind==='violin'?bowing:strumming;
+   neck.take(m,1);stroke.take(m,-1);
   }
-  return {take,release,draw};
+  function place(v,obj){
+   return v.multiply(obj.scale).applyQuaternion(obj.quaternion).add(obj.position);
+  }
+  function pressStrings(instrument,time){
+   // One fingertip holds the note while the others lift to change pitch.
+   // Follow the soundboard's depth even on the smaller shoulder violin.
+   const hand=neck.hand;
+   hand.scale.z=instrument.scale.z;
+   for(let i=0;i<fingertips.length;i++){
+    hand.getMatrixAt(fingertips[i],pad);
+    pad.elements[14]=1.12+.16*Math.max(0,sin(time*10+i*2*PI/3));
+    hand.setMatrixAt(fingertips[i],pad);
+   }
+   hand.instanceMatrix.needsUpdate=true;
+  }
+  function draw(m,fiddle,time,sway){
+   const h=fit.S*.35,side=fit.hinge*.35;
+   const beat=sin(time*9.4),change=sin(time*3.34);
+   const {body,head}=m.parts;
+   DeckPoses.bend(m,fiddle?.029:.021);
+   head.rotation.set(fiddle?.034:.13+.047*beat,fiddle?.28:.18,fiddle?-.093:.03*sway);
+   body.rotation.z=.013*sway;
+   if(fiddle){
+    // Chamber the chin rest below the jaw. Local +X follows the neck,
+    // +Z is the soundboard normal. Slide the bow *along* its hair,
+    // perpendicular to the strings, without pivoting it through the plate.
+    violin.scale.setScalar(.86);
+    violin.position.set(1.75+.16*sway,h-.56,4.96+(fit.D-6)*.19+shoulderPad[m.officer.id]);
+    violin.rotation.set(-1.155,-1.06,.035+.02*sway,'YXZ');
+    place(stop.set(4.97+.33*change+.057*beat,-1.12,.37),violin);
+    neck.pose(m,stop,violin.quaternion,1.87,h-5.22,7.32+.17*change);
+    const travel=5.93+2.76*sin(5.7*time+.21*sin(2.85*time));
+    place(contact.set(.63,0,1.315),violin);
+    bow.quaternion.copy(violin.quaternion).multiply(bowFrame);
+    bow.position.set(travel,0,0).applyQuaternion(bow.quaternion).add(contact);
+    stroke.pose(m,bow.position,bow.quaternion,-side-1.81-.33*travel,h+.15-.25*travel,3.84+.22*travel);
+   }else{
+    // Align the pick over the rosette. The hand rolls back on upstrokes
+    // and the elbow leads the short arc, leaving clearance for the rim.
+    guitar.position.set(-1.06,h*.66+.38,4.14+(fit.D-6)*.36+waistPad[m.officer.id]);
+    guitar.rotation.set(-.06,-.058,.213+.018*sway);
+    place(stop.set(7.5+.55*change,-1.12,.62),guitar);
+    neck.pose(m,stop,guitar.quaternion,side+1.82,h-4.94,2.98+.13*change);
+    place(palm.set(-.31+.14*beat*beat,.08+1.54*beat,2.44),guitar);
+    stroke.pose(m,palm,guitar.quaternion,-side-2.98,h+.91+.34*beat,guitar.position.z+2.79);
+   }
+   pressStrings(fiddle?violin:guitar,time);
+  }
+  return {take,draw,release};
  }
  function create(world,sailors){
   const cabin=group(world.levels[0].cargo);
   cabin.name='Cabin concert';
   const piano=batch(cabin,upright);
   piano.name='Upright piano';
-  piano.position.x=stations.piano.x;
+  const bench=batch(cabin,stool);
+  bench.name='Piano bench';
   const keys=batch(cabin,p=>{
-   for(let i=0;i<25;i++)p((i-12)*.848,16.26,10.05,.793,3.6,.52,ivory);
+   for(let i=0;i<25;i++)p((i-12)*pitch,7.31,8.45,.568,3.6,.52,ivory);
   });
   keys.name='Piano keys';
-  keys.position.x=stations.piano.x;
+  for(const piece of [piano,keys,bench]){
+   piece.position.set(stations.piano.x,0,stations.piano.z);
+   piece.rotation.y=-PI/2;
+  }
+  // Short brass guides allow the stool to roll out of the aisle.
+  bench.position.x+=1.13;
+  bench.scale.set(.9,.98,.88);
+  const runners=batch(cabin,p=>{
+   for(const x of [162.92,165.45]){
+    p(x,39.25,.01,.4,17.72,.08,walnut);
+    p(x,39.25,.09,.16,17.68,.05,brass);
+   }
+  });
+  runners.name='Piano stool guides';
+  function slide(crew){
+   let f=0;
+   for(const c of crew)if(!c.ashore&&!c.portAway&&!c.dead)f=Math.max(f,DeckRoutes.pianoSlide(c));
+   bench.position.z=stations.piano.z+10.1*f;
+  }
   const keyPose=new THREE.Matrix4(),down=[-1,-1];
   function press(i,next){
    if(next===down[i])return;
    for(const k of [down[i],next])if(k>=0){
     keys.getMatrixAt(k,keyPose);
-    keyPose.elements[13]=10.31-(k===next?.25:0);
+    keyPose.elements[13]=8.71-(k===next?.25:0);
     keys.setMatrixAt(k,keyPose);
    }
    keys.instanceMatrix.needsUpdate=true;
@@ -188,17 +349,18 @@ window.DeckInstruments=(()=>{
   function hang(mesh,z,y){
    if(mesh.parent!==cabin)cabin.add(mesh);
    mesh.position.set(143.5,y,z);
-   mesh.rotation.set(0,PI/2,-PI/2,'YXZ');
+   mesh.rotation.set(0,PI/2,mesh===bow?-PI/2:PI/2,'YXZ');
   }
   function stow(){
+   violin.scale.setScalar(1);
    hang(violin,-19,8.3);
    hang(guitar,-27,8.25);
    hang(bow,-15.45,6);
   }
   stow();
   let holder=null,kind=null;
-  const strum=strummingArm();
-  const aim=new THREE.Vector3(),axis=new THREE.Vector3(1,0,0);
+  const strum=stringArms(violin,guitar,bow);
+  const aim=new THREE.Vector3();
   function draw(id,instrument,playing,time){
    const m=playing&&id!=null&&sailors[id];
    const active=m&&DeckCrewShapes.has(id)&&Object.hasOwn(stations,instrument)?m:null;
@@ -206,51 +368,63 @@ window.DeckInstruments=(()=>{
     strum.release();stow();press(0,-1);press(1,-1);
     holder=active;kind=active?instrument:null;
     if(kind==='violin')holder.root.add(violin,bow);
-    if(kind==='guitar'){holder.root.add(guitar);strum.take(holder)}
+    if(kind==='guitar')holder.root.add(guitar);
+    if(kind==='violin'||kind==='guitar')strum.take(holder,kind);
    }
    if(!active)return;
    const {armR,body}=m.parts;
    m.officer.carry=true;
    const sway=sin(time*2.8),beat=sin(time*9.4);
-   // Turn the scroll just clear of the mizzen step when bowing.
-   m.root.rotation.y=kind==='piano'?0:kind==='violin'?1.2:PI/2;
+   m.root.rotation.y=kind==='piano'?-PI/2:0;
    body.position.y=0;
    body.rotation.z=.017*sway;
    if(kind==='piano'){
-    DeckPoses.bend(m,.012*sway);
+    sit(m,1,sway);
     for(let i=0;i<2;i++){
      const side=i?1:-1,tap=i?beat:cos(time*8.6);
      const dx=side*(Math.abs(armR.userData.hingeX)+1.45)+.85*sin(time*(i?3.5:2.7)+i);
-     const key=12+Math.round(dx/.848);
-     m.officer.reach(side,aim.set(dx,11.64-.46*tap,5.52));
+     const extra=wristLift[id];
+     m.officer.reach(side,aim.set(dx,10.09+extra-.32*tap,6.2));
      const hand=DeckPoses.hand(m,id,side);
-     press(i,hand.y<11.54?key:-1);
+     const key=12+Math.round(hand.x/pitch);
+     press(i,hand.y<10.04+extra?key:-1);
     }
-   }else if(kind==='violin'){
-    const stroke=sin(time*5.7);
-    DeckPoses.bend(m,.042);
-    const height=DeckCrewShapes.profile(id).S*.35;
-    violin.position.set(-1.65,height-.38,7.39+.29*(height-11.2));
-    violin.rotation.set(-1.05,-.48,-.06,'YXZ');
-    aim.set(-4.95+.25*beat,.12,.75).applyQuaternion(violin.quaternion).add(violin.position);
-    m.officer.reach(-1,aim);
-    m.officer.reach(1,aim.set(4.5+1.45*stroke,height-.52+.4*stroke,5.56-.28*stroke));
-    bow.position.copy(DeckPoses.hand(m,id));
-    aim.set(.23,0,1.34).applyQuaternion(violin.quaternion).add(violin.position);
-    bow.quaternion.setFromUnitVectors(axis,aim.sub(bow.position).normalize().negate());
-   }else{
-    DeckPoses.bend(m,.035);
-    guitar.position.set(.56,6.49,4.51);
-    // Turn the neck inwards for a shorter reach, without moving the soundboard into the chest.
-    const fit=DeckCrewShapes.profile(id);
-    const yaw=Math.min(.17,.17+((fit.S-fit.palm)*.35-6.45)*.15);
-    guitar.rotation.set(.02,yaw,-.24+.018*sway);
-    aim.set(-6.1+.42*sin(time*3.7),0,.87).multiply(guitar.scale).applyQuaternion(guitar.quaternion).add(guitar.position);
-    m.officer.reach(-1,aim);
-    strum.draw(m,guitar,beat);
+   }else strum.draw(m,kind==='violin',time,sway);
+  }
+  function sit(m,k,sway){
+   m.root.rotation.y=-PI/2;
+   m.officer.seat=k;
+   const {body,head,legL,legR}=m.parts;
+   const lean=m.officer.id===3?.152:.019;
+   body.rotation.x=k*(lean+.01*sway);
+   body.position.y=-.8*k;
+   body.position.z=-.1-k*5*(lean-.019);
+   head.rotation.x=k*(.15+.05*sway);
+   legL.rotation.x=legR.rotation.x=-1.37*k;
+  }
+  function approach(m,c,t){
+   if(!DeckCrewShapes.has(m.officer.id))return;
+   const k=DeckRoutes.pianoSeat(c);
+   if(DeckRoutes.pianoLanding(c)){
+    // Side-step the narrow gap between the two ladder rails.
+    m.root.rotation.y=-PI/2;
+    m.officer.tuck=1;
+    m.officer.crossStep=c.z*.83;
+    m.parts.legL.rotation.x=m.parts.legR.rotation.x=0;
+    m.parts.armL.rotation.x=m.parts.armR.rotation.x=0;
+    m.parts.armL.rotation.z=-.08;m.parts.armR.rotation.z=.08;
+    m.parts.body.position.y=.16*Math.sin(c.z*1.66);
+    return;
+   }
+   if(k||c.x<171){
+    m.officer.tuck=Math.min(1,(171-c.x)/3);
+    sit(m,k,0);
+    const stride=sin(t*9)*(1-k);
+    m.parts.legL.rotation.x+=.12*stride;m.parts.legR.rotation.x-=.12*stride;
+    for(const side of [-1,1])m.officer.reach(side,aim.set(side*4.41,12.94-1.37*k,3.85+1.5*k));
    }
   }
-  return {draw};
+  return {draw,approach,slide};
  }
  return {stations,create};
 })();

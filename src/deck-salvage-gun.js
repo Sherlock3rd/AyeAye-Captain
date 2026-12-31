@@ -6,10 +6,20 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
  const brass='#ffc457',gold='#ffdf87',iron='#273142',bronze='#ae6330',wood='#693725',steel='#80aeaf',red='#be4234';
  const base=group(world.root),turret=group(base),barrel=group(turret),spool=group(turret),tip=group(barrel);
  base.name='Salvage · bow gun';base.userData.cutterKeep=true;
- turret.position.y=31;barrel.position.y=5;tip.position.x=40;spool.position.set(-12,0,0);
+ turret.position.y=31;barrel.position.y=5;tip.position.x=41;spool.position.set(-12,0,0);
  tip.name='Salvage · muzzle';
- // A saddle sits over the spar, clear of the rail even at quarter size.
- const mount=small=>small?{x:404,y:cutter.deck+15}:{x:530,y:world.levels[0].base.position.y+25};
+ // Carry the swivel on a reinforced continuation of the bowsprit. On
+ // Nemesis the timber ends at 600 but the jib stay reaches 612. A gun
+ // fitted halfway up the timber cannot fire a low shot through that stay.
+ const mount=small=>small?{x:435,y:cutter.deck+32}:{x:621,y:world.levels[0].base.position.y+65};
+ const extension=group(world.root);extension.userData.cutterKeep=true;
+ extension.name='Salvage · bow saddle';
+ batch(extension,p=>{
+  p.line([-22,0,-14],[0,0,-6],5,wood);
+  p.line([-22,0,-11],[0,0,-3],3,bronze);
+  p(-1,0,-7,9,8,6,iron);p(-1,0,-2,10,9,1,brass);
+  for(const x of [-16,-10])p(x,0,x*.4-7,2.5,6,7,brass);
+ });
  batch(base,p=>{
   p(0,0,-7,26,31,7,iron);p(0,0,-2,27,32,2,brass);
   for(const side of [-1,1]){
@@ -51,18 +61,7 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
  });
  const line=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6),lineMat,26);
  line.frustumCulled=false;line.name='Salvage · paid rope';rig.add(line);
- // Low fairleads on the near rail keep an astern tow outside the hull.
- // The line first pays out in the air. The crew belays it around these
- // blocks as the hook bites and releases each bend as the load passes.
- const fairleads=[0,1].map(i=>{
-  const parent=group(world.root);parent.name='Salvage · '+(i?'aft':'bow')+' fairlead';
-  parent.userData.cutterKeep=true;parent.visible=false;
-  batch(parent,p=>{
-   p(0,0,-4,8,9,8,iron);p(0,0,-2,9,11,4,brass);
-   p(0,-7,-5,5,16,4,bronze);p(0,-13,-14,5,5,12,wood);p(0,0,1,3,3,3,gold);
-  });
-  return {parent,world:new T.Vector3(),bend:new T.Vector3()};
- });
+ // A forward-only shot no longer pays the line out through aft fairleads.
  const pose=new T.Object3D(),axis=new T.Vector3(0,1,0),down=new T.Vector3(0,-1,0),travel=new T.Vector3();
  const X=new T.Vector3(1,0,0),target=new T.Vector3(),muzzle=new T.Vector3(),guide=new T.Vector3();
  const a=new T.Vector3(),b=new T.Vector3(),tangent=new T.Vector3(),bearing=new T.Vector3();
@@ -83,55 +82,57 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
   base.position.set(at.x,at.y,0);
   base.scale.setScalar(gunScale(small));
   rig.visible=show;line.count=0;
-  for(const lead of fairleads)lead.parent.visible=false;
+  extension.visible=show;extension.position.copy(base.position);
+  extension.scale.setScalar(small?.32:1);
+  hook.visible=!gunJob();
   if(show&&!gunJob()){
    turret.rotation.y=0;barrel.rotation.z=.37;barrel.position.x=0;spool.rotation.z=0;
    tip.getWorldPosition(hook.position);tip.getWorldQuaternion(hook.quaternion);
    hook.scale.setScalar(gunScale(small));
   }
  }
+ // In an oblique cast, a box can be safely *behind* the muzzle. A plane
+ // through the bow would teleport that load on frame one. Instead let
+ // the bridle travel in either open half-plane beside the rising beak.
+ // Only push it forward where its path actually sweeps through the bow.
+ function haul(job){
+  const location=DeckSalvage.position(job.r),p=DeckTactics.local(s,location);
+  const h=(location.heading-s.heading)*Math.PI/180;
+  const sling=job.items.length===2,first=job.items[0].slot?1:-1;
+  const radius=sling?26*Math.cos(.91):26,angle=sling?h:h+first*.91;
+  const dx=sling?-first*26*Math.sin(.91)*Math.sin(h):0;
+  const dz=sling?first*26*Math.sin(.91)*Math.cos(h):0;
+  const side=DeckTactics.local(job.launch,location).z<0?-1:1;
+  const pull=smooth((job.time-1.65)/(job.duration-1.65));
+  const at=mount(compact());
+  guide.set(at.x,at.y,0).applyMatrix4(world.root.matrixWorld);
+  const x=310+p.x+radius*Math.cos(angle),z=p.z+radius*Math.sin(angle);
+  const cz=z+(guide.z+side*15-z)*pull;
+  const stop=guide.x+40+Math.abs(dx);
+  const bow=310+(at.x-310)*world.root.scale.x;
+  const room=20+12*smooth((job.time-1.3)/.35);
+  const clear=(x,z)=>bow+room-x-.8*Math.abs(cz+z);
+  const cx=Math.max(x+(stop-x)*pull,clear(dx,dz),clear(-dx,-dz),bow-.55*Math.abs(cz));
+  return {cx,cz,dx,dz,pull,sling};
+ }
  function shot(job,loads){
   if(!loads.length)return;
   const age=job.time,cast=clamp((age-.5)/.8),tension=smooth((age-1.3)/.35);
-  const pull=smooth((age-1.65)/(job.duration-1.65)),rise=smooth((pull-.67)/.33);
+  const {cx,cz,dx,dz,pull,sling}=haul(job),rise=smooth((pull-.67)/.33);
   const small=compact(),size=gunScale(small);
-  const location=DeckSalvage.position(job.r);
-  const side=DeckTactics.local(job.launch,location).z<0?-1:1;
-  // Abeam or astern, a load follows the outside of the rail until the bow.
-  // Keep each strop on the same side as the hull changes heading.
-  if(Math.sin((location.heading-job.launch.heading)*Math.PI/180)>0)loads.reverse();
+  hook.visible=true;
   target.set(0,0,0);
   for(let i=0;i<loads.length;i++){
-   const obj=loads[i].obj,span=loads.length===1?0:(i?1:-1)*17;
-   const end=guide.set(small?429:552,small?cutter.deck+3:1,side*(64+span)).applyMatrix4(world.root.matrixWorld);
-   const px=obj.position.x+(end.x-obj.position.x)*pull;
-   const guard=((small?77:103)+span)*world.root.scale.z;
-   const aft=310-(small?150:310)*world.root.scale.x;
-   const flank=smooth((end.x-px)/85)*smooth((px-aft)/77);
-   const rawZ=obj.position.z+(end.z-obj.position.z)*pull;
-   const pz=rawZ+side*Math.max(0,guard-side*rawZ)*flank;
+   const {obj,eye,at}=loads[i],px=cx+(i?-dx:dx),pz=cz+(i?-dz:dz);
    const wave=DeckWaves.surface(s,px,pz)+5;
-   obj.position.set(px,wave+(end.y-wave)*rise,pz);
+   obj.position.set(px,wave+(guide.y-(small?36:52)-wave)*rise,pz);
    obj.rotation.x*=1-rise;obj.rotation.z*=1-rise;
-   loads[i].eye.getWorldPosition(loads[i].at);target.add(loads[i].at);
+   eye.getWorldPosition(at);target.add(at);
   }
-  target.multiplyScalar(1/loads.length);
-  target.y+=loads.length===1?12:23;
+  target.divideScalar(loads.length);
+  target.y+=sling?23:12;
   // Solve azimuth in ship space, including the brig's non-uniform scale.
-  world.root.worldToLocal(bearing.copy(target));
-  const nose=small?357:440,stern=small?227:98;
-  const bow=fairleads[0],aft=fairleads[1],towardAft=base.position.x-bearing.x;
-  const bowMix=smooth((nose+42-bearing.x)/65)*smooth((1.48-Math.abs(bearing.z)/Math.max(1,towardAft))/.57);
-  const aftMix=smooth((stern+32-bearing.x)/58)*smooth((141-Math.abs(bearing.z))/48);
-  for(const lead of fairleads){
-   const fore=lead===bow,block=lead.parent,x=fore?nose:stern;
-   const edge=small?cutter.beam(x):StackShip.slice(0).beam(x);
-   block.position.set(x,small?cutter.deck+14:fore?18:26,side*(edge+(fore?15:23)));
-   block.scale.set(small?.78:1,small?.78:1,(small?.78:1)*side);
-   block.getWorldPosition(lead.world);
-   block.visible=(fore?bowMix:aftMix)>.03;
-  }
-  base.worldToLocal(bearing.copy(target).lerp(bow.world,bowMix));bearing.y-=36;
+  base.worldToLocal(bearing.copy(target));bearing.y-=36;
   const ahead=Math.hypot(bearing.x,bearing.z);
   const aim=smooth(age/.48),lift=Math.atan2(bearing.y,Math.max(1,ahead));
   const elevation=Math.min(1.03,Math.max(.05,lift+.61));
@@ -148,19 +149,12 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
   hook.scale.setScalar(size);
   // Payout, then load. Short strops follow the rotating rings on the lids.
   const sag=Math.min(15,muzzle.distanceTo(hook.position)*.038)*(1-.84*tension);
-  const routed=smooth((cast-.35)/.65);
-  bow.bend.lerpVectors(muzzle,hook.position,.15).lerp(bow.world,bowMix*routed);
-  aft.bend.lerpVectors(bow.bend,hook.position,.68).lerp(aft.world,aftMix*routed);
   a.copy(muzzle);
-  function run(start,end,count){
-   const amount=sag*start.distanceTo(end)/Math.max(1,hook.position.distanceTo(muzzle));
-   for(let i=1;i<=count;i++){
-    const t=i/count;
-    b.lerpVectors(start,end,t);b.y-=amount*4*t*(1-t);
-    section(a,b);a.copy(b);
-   }
+  for(let i=1;i<=22;i++){
+   const t=i/22;
+   b.lerpVectors(muzzle,hook.position,t);b.y-=sag*4*t*(1-t);
+   section(a,b);a.copy(b);
   }
-  run(muzzle,bow.bend,4);run(bow.bend,aft.bend,10);run(aft.bend,hook.position,8);
   if(cast===1)for(const q of loads){
    a.copy(hook.position).addScaledVector(tangent,9*size);section(a,q.at,1.15);
   }
@@ -172,27 +166,48 @@ window.DeckSalvageGun=function(scene,world,cutter,motion,salvage){
  // catch behind the foremast, particularly on a portrait display.
  function angle(){
   const job=gunJob();
-  if(!job)return null;
+  if(!job)return salvage.aimPreview?0:null;
   // Keep the same camera side as the bow passes the prize.
   const p=DeckTactics.local(job.launch,DeckSalvage.position(job.r));
   const reach=p.x-(mount(compact()).x-310)*world.root.scale.x;
   // See the muzzle from ahead of the foremast. Keep some of the
   // near rail in view instead of looking straight down the bowsprit.
-  const side=reach*p.z>0?-1:1;
-  const turn=Math.min(1.04,Math.atan2(Math.abs(p.z),Math.abs(reach)));
-  return side>0?turn:Math.PI-turn;
+  // Clamp the viewpoint only, so the beak projects away from the line.
+  const heading=Math.min(1.16,Math.atan2(Math.abs(p.z),reach));
+  return p.z>0?Math.PI-heading:heading;
  }
  function framing(w,h,sin,cos,v,u){
-  const job=gunJob();if(!job)return null;
-  const p=DeckTactics.local(s,DeckSalvage.position(job.r)),small=compact();
-  const at=mount(small),x=310+(at.x-310)*world.root.scale.x,y=at.y+9*world.root.scale.y;
-  const back=1-smooth((job.time-1.65)/(job.duration-1.65))*.86;
-  const dx=(310+p.x-x)*back,dz=p.z*back;
-  const across=dx*cos-dz*sin,up=-(dx*sin+dz*cos)*v+(-65-y)*u;
+  const job=gunJob();
+  if(!job){
+   if(!salvage.aimPreview)return null;
+   // Leave the chart beside the manifest and expand it when the order
+   // is given. The ship's centre, muzzle and entire sector stay in view.
+   const r=DeckSalvage.gunRange,origin=DeckSalvage.gunOrigin(s);
+   const sheet=salvage.aimPreview.panel,portrait=w<h;
+   const bottomSheet=sheet&&sheet.left<54&&portrait;
+   const side=sheet&&!bottomSheet?w-sheet.left:portrait&&!sheet?51:0;
+   // Keep the sector inside the exposed sea, clear of the layer switcher,
+   // the top strip and the moving manifest on a portrait phone.
+   const top=portrait?(sheet?108:145):h<490?86:120;
+   const bottom=bottomSheet?sheet.top-9:h-(sheet&&h<490?21:h<490?80:101);
+   // Keep nearby prizes visible even while they are astern of the ship.
+   const p=DeckTactics.local(s,DeckSalvage.position(salvage.aimPreview.r));
+   const left=Math.max(-r*1.5,Math.min(-312,p.x-80)),right=Math.min(origin+1.5*r,Math.max(origin+r,p.x+80));
+   const halfZ=Math.min(1.5*r,Math.max(r*Math.sin(Math.min(90,DeckSalvage.gunHalf)*Math.PI/180),Math.abs(p.z)+70));
+   const fit=Math.min(Math.max(90,w-side-20)/(right-left+40),Math.max(88,bottom-top)/(2*halfZ*v+90));
+   return {x:310+(right+left)/2,y:-53,z:0,fit,dx:side/2,dy:bottom>top?(top+bottom-h)/2:0};
+  }
+  // Use the same moving bridle as the shot, including signed x. The
+  // camera must be able to see a prize which is abaft the gun.
+  const {cx,cz,pull}=haul(job),rise=smooth((pull-.67)/.33);
+  const dx=cx-guide.x,dz=cz-guide.z;
+  const y=guide.y+9*world.root.scale.y,water=DeckWaves.surface(s,cx,cz)+5;
+  const loadY=water+(guide.y-(compact()?36:52)-water)*rise;
+  const across=dx*cos-dz*sin,up=-(dx*sin+dz*cos)*v+(loadY-y)*u;
   const width=Math.abs(across)+260,height=Math.abs(up)+242;
-  const side=w>680?110:32,top=h<490?72:124,bottom=h<490?73:128;
+  const side=w>680?110:98,top=h<490?72:124,bottom=h<490?73:128;
   const fit=Math.max(.1,Math.min((w-side)/width,Math.max(110,h-top-bottom)/height,2.7));
-  return {x:x+dx*.5,y:(y-65)*.5+24,z:dz*.5,fit,dx:0,dy:(top-bottom)*.5};
+  return {x:guide.x+dx*.5,y:(y+loadY)*.5+24,z:guide.z+dz*.5,fit,dx:0,dy:(top-bottom)*.5};
  }
  return {setup,shot,framing,angle};
 };

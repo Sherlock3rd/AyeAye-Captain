@@ -97,6 +97,27 @@ function hydrate(target,source){
 function normalize(s){
  if(!valid(s))throw Error('invalid departure state');
  Roster.refreshCast(s.data.crew);
+ // An island checkpoint may still carry an autonomous walk to a retired
+ // net or a descent from it. IDs are reused, so identify the old geometry.
+ const {routine,rescue,crew}=s.data;
+ for(const c of crew){
+  const t=rescue.tasks[c.id];
+  const oldRest=t?.kind==='rest'&&t.deck===0&&t.x===350&&Math.abs(t.z)===24;
+  const comingDown=Array.isArray(routine.descents)&&routine.descents.some(d=>
+   d.id===c.id&&d.x===358&&Math.abs(d.z)===31&&d.landing);
+  if(!oldRest&&!comingDown)continue;
+  if(comingDown){
+   routine.descents=routine.descents.filter(d=>d.id!==c.id);
+   delete c.aerialReturn;
+  }
+  if(c.captainOrder||t?.injured||(!oldRest&&t?.kind!=='descend'))continue;
+  c.ordered=c.autonomousOrder=false;
+  // Finish an in-progress stair crossing before resuming the ordinary watch.
+  if(c.climbing&&c.path?.length)c.path.length=1;
+  else {c.path=[];c.moving=false;}
+  Object.assign(t,{kind:'patrol',working:false,reason:'岗位值守',action:'自主巡视',targetId:null,progress:0});
+  delete t.x;delete t.z;delete t.deck;
+ }
  s.data.motion.shipId=s.data.ships.current;
  Refit.normalize(s.data.ports,s.data.ships.current);
  Passage.relocate(s.data,Passage.byId(s.port));

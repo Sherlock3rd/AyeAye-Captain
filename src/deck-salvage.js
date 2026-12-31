@@ -6,8 +6,8 @@ const Goods=root.DeckGoods||(typeof require==='function'&&require('./deck-goods.
 const Grid=root.DeckStowage||(typeof require==='function'&&require('./deck-stowage.js'));
 const Cargo=root.DeckCargo||(typeof require==='function'&&require('./deck-cargo.js'));
 const Motion=root.DeckMotion||(typeof require==='function'&&require('./deck-motion.js'));
-// Work radii use the same ship-to-wreck measure as the chart. A gun
-// extends surface recovery only. Swimming always starts at a close anchorage.
+// Divers work from the anchorage. The swivel covers a cone measured
+// from the muzzle, not a radius around the middle of the hull.
 const range=.036*Motion.UNITS_PER_KNOT*3600,gunRange=.045*Motion.UNITS_PER_KNOT*3600;
 const limit=kind=>kind==='surface'?gunRange:range;
 const tables={
@@ -22,6 +22,33 @@ const roomNames={cargo:'货舱 · 货柜',captain:'船长室 · 首饰匣',gun:'
 const beasts={kraken:{table:'K',name:'克拉肯'},giant:{table:'J',name:'烬鳃巨鲨'}};
 const tier=i=>i===2?'cabin':'surface';
 const position=r=>r.wreck||r.flotsam;
+const gunHalf=110,rad=Math.PI/180;
+const gunOrigin=s=>s.shipId==='cutter2'?132:321*(s.shipScale?.[0]||1);
+function aim(s,r,slots){
+ const p=position(r),h=(s.heading||0)*rad,c=Math.cos(h),t=Math.sin(h);
+ const dn=p.north-s.north,de=p.east-s.east,origin=gunOrigin(s);
+ const x=dn*c+de*t,z=de*c-dn*t;
+ const picks=slots??remaining(r,'surface').map(q=>q.slot);
+ // Subtend the individual lid eyes. A two-crate order is indivisible.
+ const eyes=picks.map(i=>{
+  const a=(i?1:-1)*.91+p.heading*rad-h;
+  const dx=x+Math.cos(a)*26-origin,dz=z+Math.sin(a)*26;
+  return {x:dx,z:dz,angle:Math.atan2(dz,dx)/rad,distance:Math.hypot(dx,dz)};
+ });
+ const far=eyes.some(q=>q.distance>gunRange+1e-8);
+ const angle=Math.atan2(z,x-origin)/rad;
+ // Broadside and slightly aft casts are legal. Sweep the muzzle over the
+ // payout interval instead of clipping the arc to a forward half-plane.
+ const travel=Math.max(0,s.speed||0)*Motion.UNITS_PER_KNOT*1.3;
+ const small=s.shipId==='cutter2',bow=small?112:243*(s.shipScale?.[0]||1);
+ const flank=small?54:76*(s.shipScale?.[2]||1);
+ const ready=!!eyes.length&&!far&&eyes.every(q=>{
+  const along=Math.max(0,Math.min(travel,q.x));
+  return Math.abs(q.angle)<=gunHalf+1e-8&&Math.hypot(q.x-along,q.z)>=36&&
+   (origin+q.x>bow+22||Math.abs(q.z)>flank);
+ });
+ return {x,z,eyes,angle,side:z<0?-1:1,half:gunHalf,origin,range:gunRange,ready,far};
+}
 const validBeast=r=>{
  const p=r?.flotsam,kind=p?.kind;
  return !!p&&!r.wreck&&r.result==='defeated'&&Object.hasOwn(beasts,kind)&&
@@ -166,13 +193,16 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
  }
  // Surface range is a firing condition. Check against the gun's position
  // at launch until the tow finishes. A dive always uses today's anchorage.
- function reason(r,kind='surface'){
+ function reason(r,kind='surface',slots){
   if(!open(r))return '该残骸没有有效货单';
   if(!safe())return '请先安全脱战并回到航行状态';
   if(s.vortex)return '先驶离漩涡';
   if(kind==='surface'){
-   const launch=ticket?.kind==='surface'&&ticket.r===r?ticket.launch:s;
-   return dist(launch,r)>gunRange?'超出锚枪射程':'';
+   if(ticket?.kind==='surface'&&ticket.r===r)return '';
+   const target=aim(s,r,slots);
+   if(!target.ready)return target.far?'超出锚枪射程':'漂货在船首扇区外';
+   if(journal.gunBlocked?.(target))return '射线受阻';
+   return '';
   }
   if(dist(s,r)>range)return '请驶近潜水点';
   if(s.speed>=.7||!s.anchored||orders.state.anchor||!orders.planned().anchor||journal.state.target)return '请先停船下锚';
@@ -193,17 +223,27 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   const items=remaining(r,kind).filter(q=>slots.includes(q.slot));
   return items.length===slots.length&&!quote(cargo,items).miss.length?items:null;
  }
+ // A manoeuvre can span a meal. Requote after a watched stock change,
+ // but keep explicit rearrangements and stale holds as interruptions.
+ function cargoStamp(){return {revision:cargo.revision,entry:life.state.ledger?.[0]};}
+ function stale(work){
+  if(work.revision===cargo.revision)return false;
+  const entry=life.state.ledger?.[0];
+  if(work.kind!=='surface'||!entry||entry===work.entry)return true;
+  if(!selected(work.r,work.slots||work.items.map(q=>q.slot),work.kind))return true;
+  Object.assign(work,cargoStamp());return false;
+ }
  function steer(r,kind='surface',slots){
   if(!safe()||!open(r)||arrival||ticket||!remaining(r,kind).length||s.vortex)return false;
   const course=journal.state.target;
   if(kind==='surface'){
    slots=slots??remaining(r,kind).map(q=>q.slot);
-   if(dist(s,r)<=gunRange)return hoist(r,slots);
+   if(!reason(r,kind,slots))return hoist(r,slots);
    if(!selected(r,slots,kind))return false;
   }
   if(!journal.visitWreck(r,kind))return false;
   if(kind==='cabin'&&course&&!course.wreck)previous={...course};
-  arrival={r,kind,until:s.time+240,slots:slots?.slice(),revision:cargo.revision};
+  arrival={r,kind,until:s.time+240,slots:slots?.slice(),...cargoStamp()};
   return true;
  }
  function resume(){
@@ -219,18 +259,18 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   return !!orders.planned().sail||orders.issue('sail50');
  }
  function reserve(r,slots,kind){
-  if(ticket||arrival||reason(r,kind))return null;
+  if(ticket||arrival||reason(r,kind,slots))return null;
   const items=selected(r,slots,kind);
   if(!items)return null;
-  const launch=kind==='surface'?{north:s.north,east:s.east,heading:s.heading}:null;
-  return ticket={r,items,kind,launch,revision:cargo.revision,time:0,duration:launch?2+items.length:0};
+  const launch=kind==='surface'?{north:s.north,east:s.east,heading:s.heading,speed:s.speed,shipId:s.shipId,shipScale:s.shipScale?.slice()}:null;
+  return ticket={r,items,kind,launch,...cargoStamp(),time:0,duration:launch?2+items.length:0};
  }
  function deposit(job){
   if(!job||ticket!==job)return null;
-  const {r,items,kind,revision}=job,blocked=reason(r,kind);
+  const {r,items,kind}=job,blocked=reason(r,kind);
   ticket=null;
   if(blocked||!items.every(q=>remaining(r,kind).includes(q)))return null;
-  if(revision!==cargo.revision)return null;
+  if(stale(job))return null;
   const q=quote(cargo,items);
   if(q.miss.length||!cargo.receive(q.lines,'战后打捞 · '+r.salvage.name))return null;
   // No callbacks or asynchronous work between the whole-batch receipt and
@@ -267,8 +307,9 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
    if(journal.state.target&&journal.state.target.id!=='salvage-'+r.worldId){cancel('航向已更改。');return;}
    if(kind==='surface'){
     if(!journal.state.target){cancel('已取消靠近，未发射锚枪。');return;}
-    if(cargo.revision!==arrival.revision||!open(r)){cancel('货舱或清单已变化，请重新选货。');return;}
-    if(dist(s,r)<=gunRange){
+    if(!open(r)||stale(arrival)){cancel('货舱或清单已变化，请重新选货。');return;}
+    if(journal.gunOverride?.()){cancel('已交还船舵，未发射锚枪。');return;}
+    if(!reason(r,kind,arrival.slots)){
      const {slots}=arrival;
      journal.endGunRun();arrival=null;
      if(hoist(r,slots))emit('fired',{r});
@@ -293,6 +334,6 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
  return {note,monster,tick,list,restore,safe,combat,reason,steer,resume,hoist,diveSite,beginDive,returnDive,cancel,
   get previous(){return previous;},get arrival(){return arrival;},get ticket(){return ticket;},get version(){return version;}};
 }
-const api={create,position,dist,range,gunRange,limit,roomNames,valid,remaining,recoverable,unit,boxName,quote};
+const api={create,position,dist,range,gunRange,gunOrigin,gunHalf,aim,limit,roomNames,valid,remaining,recoverable,unit,boxName,quote};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckSalvage=api;
 })(typeof window==='undefined'?globalThis:window);

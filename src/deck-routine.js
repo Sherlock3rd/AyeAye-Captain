@@ -6,8 +6,8 @@ const Social=typeof module!=='undefined'&&module.exports?require('./deck-social.
 const Rest=typeof module!=='undefined'&&module.exports?require('./deck-rest.js'):root.DeckRest;
 const labels={cards:'甲板牌局',brawl:'甲板斗殴',romance:'背风处的悄悄话',light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船',pet:'陪船猫玩耍',captainWatch:'甲板站岗'};
 const spots=[
- ['艉舷护栏',0,180,-25,'rail'],['左舷护栏',0,235,-25,'rail'],['右舷护栏',0,235,25,'rail'],
- ['前舷护栏',0,465,25,'rail'],['左舷绳网',0,350,-24,'net'],['右舷绳网',0,350,24,'net'],
+ ['艉舷护栏',0,226,-25,'rail'],['左舷护栏',0,264,-25,'rail'],['右舷护栏',0,235,25,'rail'],
+ ['前舷护栏',0,465,25,'rail'],
  ['船首撞角',0,505,0,'ram'],
  ['左铺卧席',1,240,-10,'lie'],['右铺卧席',1,265,16,'lie'],['舱尾靠坐',1,155,10,'lean'],
  ['舱首卧席',1,445,10,'lie'],['背风护栏',0,485,-23,'rail'],['底舱安静角',2,345,12,'lean']
@@ -79,7 +79,7 @@ function create({life,sim,tasks,motion,flood,duel,orders,speak=()=>{},onCommand=
   for(const d of [...state.descents]){const c=sim.crew[d.id];d.elapsed+=dt;const u=Math.min(1,d.elapsed/d.duration),side=Math.min(1,u*4);d.height=d.startHeight*(1-(u*u*(3-2*u)));c.x=d.x+((d.landing?.x??d.mast)-d.x)*(d.landing?u:side);c.z=d.z+((d.landing?.z??2)-d.z)*(d.landing?u:side);c.path=[];c.moving=false;c.ordered=true;
    Object.assign(tasks[c.id],{kind:'descend',action:'沿索返回甲板',reason:'先安全落地再接受任务',working:true});
    if(u===1){
-    // Mast, rail and net dismounts all finish on the weather deck. A
+    // Mast, rail and bowsprit dismounts all finish on the weather deck. A
     // pre-empted order may still carry an intermediate stair elevation.
     c.deck=0;c.y=Routes.DECKS[0].y;c.climbing=false;
     delete c.aerialReturn;state.descents.splice(state.descents.indexOf(d),1);sim.release(c.id);Object.assign(tasks[c.id],{kind:'patrol',working:false});}

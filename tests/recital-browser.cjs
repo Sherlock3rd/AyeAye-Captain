@@ -40,7 +40,7 @@ const entry=process.env.DEMO_URL||require('url').pathToFileURL(path.resolve('dec
     if(!actor?.visible)return false;
     if(kind==='piano'){
      const keys=scene.getObjectByName('Piano keys');
-     return keys.instanceMatrix.array.some((v,i)=>i%16===13&&v<10.2);
+     return keys.instanceMatrix.array.some((v,i)=>i%16===13&&v<8.6);
     }
     const held=kind==='guitar'?['Guitar','Strumming arm']:['Violin','Bow'];
     return held.every(name=>actor.getObjectByName(name)?.visible);
@@ -57,7 +57,7 @@ const entry=process.env.DEMO_URL||require('url').pathToFileURL(path.resolve('dec
      await p.waitForFunction(()=>DeckDemo.music.player.levels[0]>0&&DeckDemo.music.player.levels[1]===0);
      assert.ok((await data()).progress>=first.progress);
      await p.waitForFunction(()=>DeckDemo.music.state.completed===1);
-     assert.equal((await data()).phase,'idle');console.log('full song ended');
+     assert.ok(['playing','walking'].includes((await data()).phase));console.log('full song ended and next performance assigned');
     }
    }else await click('#audio-toggle');
    await click('#music-stop');await p.waitForFunction(()=>DeckDemo.music.state.id===null);

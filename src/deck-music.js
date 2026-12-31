@@ -1,6 +1,6 @@
 /* The music button opens a non-modal shipboard menu. A checkmark allows
    voluntary performances. Tapping the name also requests the next tune. */
-window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
+window.DeckMusic=({sim,tasks,routine,locate,isFollowing,button,unlock,mute,audio})=>{
  const {names,kinds}=DeckRecital,key='ayeaye.recital.v1';
  let prefs={};
  try{prefs=JSON.parse(localStorage.getItem(key))||{}}catch{}
@@ -16,8 +16,8 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
  };
  panel.innerHTML='<header>船上演奏<button id="music-close" aria-label="收起演奏菜单">×</button></header>'+
   '<div class="music-status" role="status"></div><button id="music-find">跟随演奏者</button>'+
-  '<div class="music-hint">点选乐器邀请船员　勾选允许自发演奏</div>'+
-  kinds.map(k=>'<div class="music-row" data-key="'+k+'"><button data-play="'+k+'"><svg viewBox="0 0 28 28" aria-hidden="true">'+icons[k]+'</svg><b>'+names[k]+'</b><small>'+(k==='piano'?'船长室':'船长室门口')+'</small></button><label><input type="checkbox" data-auto="'+k+'" aria-label="允许自发演奏'+names[k]+'"></label></div>').join('')+
+  '<div class="music-hint">点奏可排下一曲　勾选乐器随机接奏</div>'+
+  kinds.map(k=>'<div class="music-row" data-key="'+k+'"><button data-play="'+k+'"><svg viewBox="0 0 28 28" aria-hidden="true">'+icons[k]+'</svg><b>'+names[k]+'</b><small>'+DeckRecital.locations[k]+'</small></button><label><input type="checkbox" data-auto="'+k+'" aria-label="允许自发演奏'+names[k]+'"></label></div>').join('')+
   kinds.map(k=>'<label class="music-sheet">'+names[k]+'曲<select id="music-'+(k==='piano'?'sheet':k)+'" data-score="'+k+'" aria-label="'+names[k]+'曲"></select></label>').join('')+
   '<div class="music-bar"><button id="music-stop">取消演奏</button><button id="music-mute"></button></div>'+
   '<details><summary>自选本地曲目<span> · 《The Crave》需导入音频</span></summary><div class="music-files"><select aria-label="演奏乐器">'+kinds.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select><button id="music-import">选曲并演奏</button></div><input type="file" accept="audio/*,.mp3,.wav,.m4a" hidden><small role="status">请选择可播放的音频，仅本次游戏使用，不上传文件。</small></details>';
@@ -29,7 +29,7 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
   button.setAttribute('aria-expanded',String(open));
   if(open){const rect=button.getBoundingClientRect();panel.style.setProperty('--music-top',Math.max(8,Math.min(rect.bottom+6,innerHeight-507))+'px');paint();}
  }
- let available=false;
+ let available=false,followInvite=null,watch=null;
  function paint(){
   if(panel.hidden)return;
   for(const k of kinds){
@@ -47,7 +47,7 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
  button.title='声音与船上演奏';button.setAttribute('aria-label',button.title);
  button.onclick=()=>{unlock().catch(()=>{});show(panel.hidden);};
  el('#music-close').onclick=()=>show(false);
- find.onclick=()=>{if(s.id!==null)locate(s.id);show(false);};
+ find.onclick=()=>{if(s.id!==null){watch=s.id;locate(s.id);}show(false);};
  el('#music-mute').onclick=()=>{mute();paint();};
  const file=el('input[type=file]'),hint=el('details small'),defaultHint=hint.textContent;
  function renderScores(){
@@ -96,9 +96,29 @@ window.DeckMusic=({sim,tasks,routine,locate,button,unlock,mute,audio})=>{
  document.addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape'){e.stopImmediatePropagation();show(false);button.focus();}},true);
  window.addEventListener('resize',()=>{if(!panel.hidden)show(true);});
  show(false);
- return {...recital,player,update(dt,env){
+ return {...recital,player,
+  // Only a direct rehearsal link asks for this. The normal menu still
+  // waits for the player to explicitly choose the follow camera.
+  preview(kind){
+   show(true);
+   el('[data-play="'+kind+'"]').addEventListener('click',()=>{
+    unlock().catch(()=>{});
+    followInvite=kind;
+   },{once:true});
+  },
+  update(dt,env){
   available=env.available;
-  recital.tick(dt,panel.hidden?env:{...env,calm:false});
+  recital.tick(dt,panel.hidden||s.kind||s.completed?env:{...env,calm:false});
+  if(watch!==null){
+   if(!isFollowing(watch)||s.id===null||s.boss)watch=null;
+   else if(watch!==s.id){watch=s.id;locate(s.id);}
+  }
+  if(followInvite){
+   if(panel.hidden||s.kind&&s.kind!==followInvite||!s.kind&&!s.pending)followInvite=null;
+   else if(s.kind===followInvite&&s.id!==null){
+    followInvite=null;watch=s.id;locate(s.id);show(false);
+   }
+  }
   if(!panel.hidden&&!button.getClientRects().length)show(false);
   paint();
  }};

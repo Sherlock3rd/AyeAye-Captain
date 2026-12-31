@@ -9,7 +9,7 @@ const {StackShip,DeckPerson,DeckPoses,DeckInstruments,DeckRoutes}=ctx;
 function setUp(){
  const world=StackShip.create(new THREE.Group());
  const sailors=Array.from({length:16},(_,id)=>DeckPerson(world.root,id));
- const {draw}=DeckInstruments.create(world,sailors);
+ const {draw,approach,slide}=DeckInstruments.create(world,sailors);
  const get=name=>world.root.getObjectByName(name);
  function play(id,kind,t){
   const m=sailors[id],s=DeckInstruments.stations[kind];
@@ -18,7 +18,7 @@ function setUp(){
   draw(id,kind,true,t);m.officer.finish();
   return m;
  }
- return {world,sailors,get,draw,play};
+ return {world,sailors,get,draw,play,approach,slide};
 }
 function bounds(mesh,obstacle){
  mesh.updateWorldMatrix(true,false);
@@ -38,19 +38,25 @@ function bounds(mesh,obstacle){
  return box;
 }
 
-test('The upright fits under the roof, away from the berth, and the rack leaves the full door swing clear',()=>{
+test('The deck upright and bench clear the helm steps, cabin wall, door swing and rack',()=>{
  const {world,get}=setUp();
  const cabin=get('Cabin concert'),piano=bounds(get('Upright piano'));
  assert.equal(cabin.parent,world.levels[0].cargo);
- assert.ok(piano.min.y===0&&piano.max.y<27&&piano.min.z>12&&piano.max.z<32);
- assert.ok(piano.min.x>94&&piano.max.x<137);
+ const bench=bounds(get('Piano bench'));
+ for(const b of [piano,bench]){
+  assert.ok(b.min.y===0&&b.min.z>24.1&&b.max.z<47);
+  assert.ok(b.min.x>142&&b.max.x<171);
+ }
+ assert.ok(bench.min.x>piano.max.x&&bench.max.y>4);
  const {piano:seat,violin,guitar}=DeckInstruments.stations;
- assert.equal(DeckRoutes.privateRoom(seat.deck,seat.x,seat.z),true);
+ assert.equal(DeckRoutes.privateRoom(seat.deck,seat.x,seat.z),false);
  for(const s of [violin,guitar]){
   assert.ok(!DeckRoutes.privateRoom(s.deck,s.x,s.z));
-  assert.ok(s.z>=DeckRoutes.DECKS[0].minZ&&s.z<-14);
+  assert.ok(s.deck===0&&Math.abs(s.z)>=15&&Math.abs(s.z)<=DeckRoutes.DECKS[0].maxZ);
+  for(const x of [163,210,248,286,340,352,392,429])assert.ok(Math.abs(s.x-x)>20);
  }
- const fixture=['String rack','Violin','Guitar','Bow'].map(name=>bounds(get(name)));
+ assert.ok(violin.x>286&&violin.x<340&&guitar.x>429&&guitar.x<500);
+ const fixture=['Upright piano','Piano bench','String rack','Violin','Guitar','Bow'].map(name=>bounds(get(name)));
  for(let i=0;i<=12;i++){
   world.door.rotation.y=Math.PI*.48*i/12;
   const door=bounds(world.door);
@@ -70,12 +76,14 @@ test('A walking player leaves the rack untouched. Transfer and cancellation rest
  assert.equal(guitar.parent,next.root);
  assert.equal(first.parts.armR.visible,true);
  play(1,'violin',2);
- assert.equal(next.parts.armR.visible,true);
+ assert.equal(next.parts.armR.visible,false);
+ assert.ok(get('Bowing arm'));
  assert.equal(guitar.parent,cabin);
  assert.equal(violin.parent,next.root);
  assert.equal(bow.parent,next.root);
  assert.ok(!get('Strumming arm'));
  draw(null,null,false,3);
+ assert.equal(next.parts.armR.visible,true);assert.ok(!get('Bowing arm'));
  for(const obj of [violin,bow,guitar])assert.equal(obj.parent,cabin);
  for(const id of [6,7,55]){
   draw(id,'guitar',true,3);
@@ -95,7 +103,9 @@ test('The keyboard follows both wrists and releases all keys, including after a 
    const a=keys.instanceMatrix.array;
    for(let k=0;k<keys.count;k++)if(a[16*k+13]<rest[16*k+13]){
     const palm=DeckPoses.hand(m,id,k<12?-1:1);
-    assert.ok(Math.abs((k-12)*.848-palm.x)<.45&&palm.z>=4.46&&palm.z<=8.06&&palm.y<11.55,'key contact '+id);
+    const height=a[k*16+13]+.26;
+    assert.ok(Math.abs((k-12)*.61-palm.x)<=.306&&Math.abs(palm.z-7.31)<=1.8,'wrist over key '+id);
+    assert.ok(palm.y>height&&palm.y-height<1.7,'palm over depressed key '+id);
     seen.add(k);
    }
   }
@@ -105,36 +115,38 @@ test('The keyboard follows both wrists and releases all keys, including after a 
  assert.deepEqual(keys.instanceMatrix.array,rest);
 });
 
-test('Every ordinary sailor bows and strums at the correct anchors without moving the feet or striking the door',()=>{
+test('Every sailor supports the neck with the left hand and bows or picks with the right without stepping',()=>{
  const {play,get,sailors,draw}=setUp();
  const bow=get('Bow'),violin=get('Violin'),guitar=get('Guitar');
- const mast=new THREE.Box3(new THREE.Vector3(159,6,-14),new THREE.Vector3(167,13,-6));
+ const local=(mesh,p)=>p.clone().sub(mesh.position).applyQuaternion(mesh.quaternion.clone().invert()).divide(mesh.scale);
  for(const [id,m] of sailors.entries()){
   if(id===6||id===7)continue;
-  const elbows=[];
-  for(let t=0;t<2;t+=.12){
-   play(id,'violin',t);
-   const finger=new THREE.Vector3(-4.95+.25*Math.sin(t*9.4),.12,.75)
-    .applyQuaternion(violin.quaternion).add(violin.position);
-   assert.ok(finger.distanceTo(DeckPoses.hand(m,id,-1))<.1,'violin fingerboard '+id);
-   const hand=DeckPoses.hand(m,id);
-   assert.ok(hand.distanceTo(bow.position)<1e-5);
-   assert.ok(bounds(bow,mast).max.z<-9&&bounds(violin,mast).max.z<-9);
-   const bridge=new THREE.Vector3(.23,0,1.34).applyQuaternion(violin.quaternion).add(violin.position);
-   const alongBow=bridge.sub(hand).applyQuaternion(bow.quaternion.clone().invert());
-   assert.ok(Math.hypot(alongBow.y,alongBow.z)<1e-5&&alongBow.x<0&&alongBow.x>-11.7);
-   play(id,'guitar',t);
-   const fret=new THREE.Vector3(-6.1+.42*Math.sin(t*3.7),0,.87)
-    .multiply(guitar.scale).applyQuaternion(guitar.quaternion).add(guitar.position);
-   assert.ok(fret.distanceTo(DeckPoses.hand(m,id,-1))<.1,'guitar fretboard '+id);
-   const handR=DeckPoses.hand(m,id);
-   const palm=get('Strumming arm').children.at(-1);
-   assert.ok(handR.distanceTo(palm.position)<1e-5);
-   elbows.push(handR.sub(guitar.position).applyQuaternion(guitar.quaternion.clone().invert()).y);
-   const {x,z}=DeckInstruments.stations.guitar;
+  const bowStroke=[],strum=[];
+  for(const kind of ['violin','guitar'])for(let i=0;i<48;i++){
+   play(id,kind,i/24);
+   const {x,z}=DeckInstruments.stations[kind];
    assert.deepEqual(m.root.position.toArray(),[x,0,z]);
+   assert.equal(m.root.rotation.y,0);
+   const left=DeckPoses.hand(m,id,1),right=DeckPoses.hand(m,id,-1);
+   assert.ok(left.distanceTo(get('Fretting arm · grip').position)<1e-5);
+   assert.ok(left.x>0&&left.x>right.x,'neck on the player’s left '+id);
+   const neck=local(kind==='violin'?violin:guitar,left);
+   assert.ok(Math.abs(neck.y+1.12)<1e-5);
+   if(kind==='violin'){
+    assert.ok(neck.x>4.5&&neck.x<5.4&&Math.abs(neck.z-.37)<1e-5,'violin fingerboard '+id);
+    assert.ok(right.distanceTo(bow.position)<1e-5&&right.distanceTo(get('Bowing arm · grip').position)<1e-5);
+    const contact=new THREE.Vector3(.63,0,1.315).multiply(violin.scale).applyQuaternion(violin.quaternion).add(violin.position);
+    const p=local(bow,contact);
+    assert.ok(Math.hypot(p.y,p.z)<1e-5&&p.x<-.85&&p.x>-11.5);
+    bowStroke.push(p.x);
+   }else{
+    assert.ok(neck.x>6.9&&neck.x<8.1&&Math.abs(neck.z-.62)<1e-5,'guitar fretboard '+id);
+    assert.ok(right.distanceTo(get('Strumming arm · grip').position)<1e-5);
+    strum.push(local(guitar,right).y);
+   }
   }
-  assert.ok(Math.min(...elbows)<-.9&&Math.max(...elbows)>.9);
+  assert.ok(Math.max(...bowStroke)-Math.min(...bowStroke)>5.4);
+  assert.ok(Math.min(...strum)<-1.4&&Math.max(...strum)>1.5);
   draw(null,null,false,2);
  }
 });
@@ -167,5 +179,37 @@ test('Every repair hammer, loading tray and ramrod follows the new wrists after 
    assert.ok(prop.visible&&prop.position.distanceTo(center)<1e-5,'loading '+id);
   }
   tasks[id]={};
+ }
+});
+
+test('All fourteen pianists sit with soles on the planks, hips on the cushion and no stool in the stairwell',()=>{
+ const {sailors,get,play,slide,draw}=setUp();
+ const bench=get('Piano bench'),deck=DeckInstruments.stations.piano;
+ slide([deck]);
+ const rest=bounds(bench),rear=rest.max.x;
+ assert.ok(rest.min.x>=deck.x&&rest.min.z>24.1&&rear<171);
+ for(const [id,m] of sailors.entries()){
+  if(id===6||id===7)continue;
+  const oldLeg=m.parts.legL.children[0].geometry;
+  play(id,'piano',.42);
+  assert.equal(m.officer.seat,1);
+  const feet=m.root.children.filter(child=>child.visible&&child.name.endsWith(' boot'));
+  assert.equal(feet.length,2);
+  for(const boot of feet){
+   const b=bounds(boot);
+   assert.ok(Math.abs(b.min.y)<1e-5&&b.max.x<rest.min.x,'boot meets floor clear of bench '+id);
+  }
+  for(const leg of [m.parts.legL,m.parts.legR]){
+   assert.ok(leg.rotation.x<-1.2);
+   const thigh=bounds(leg.children[0]);
+   assert.ok(thigh.min.x<rest.min.x&&thigh.max.x>rest.min.x);
+   assert.ok(thigh.min.y<rest.max.y+.6&&thigh.max.y>rest.max.y);
+  }
+  draw(null,null,false,0);
+  DeckPoses.reset(m);m.officer.display(1,false);m.officer.finish();
+  assert.equal(m.officer.seat,0);
+  assert.equal(m.parts.legL.children[0].geometry,oldLeg);
+  assert.ok(feet.every(boot=>!boot.visible));
+  assert.equal(m.parts.legL.scale.z,1);
  }
 });

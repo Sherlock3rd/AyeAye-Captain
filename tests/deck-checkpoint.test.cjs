@@ -1,6 +1,28 @@
 const {units}=require('../src/deck-goods.js');
 const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('../src/deck-checkpoint.js');
 function fixture(){return {ports:{docked:'a',phase:'moored',gold:100},ships:{current:'nemesis'},crew:Array.from({length:16},(_,id)=>({id})),motion:{north:0,east:0,anchored:true},flood:{sinking:false,water:[0,0,0,0,0]},modules:Array.from({length:30},(_,id)=>({id})),life:{stock:{food:10}},journal:{},passage:{stage:0,path:['a']},voyage:{ships:[]},fte:{stage:'depart'},rescue:{tasks:[]},systems:{},wind:{},steering:{},routine:{},damage:{fires:[]},fleetHistory:[]};}
+test('legacy rest net paths and descents are retired without cancelling an unrelated command or another rail',()=>{
+ const data=fixture();let raw,loaded;
+ const storage={setItem:(k,v)=>raw=v,getItem:()=>raw};
+ for(let i=0;i<4;i++){
+  Object.assign(data.crew[i],{deck:0,ordered:true,moving:true,autonomousOrder:true,path:[{x:350,z:24}]});
+  data.rescue.tasks.push({kind:i===2?'manual':'rest',targetId:4,deck:0,x:i===3?235:350,z:i===0?-24:24});
+ }
+ data.crew[1].aerialReturn=true;
+ data.rescue.tasks[1].kind='descend';
+ data.routine.descents=[{id:1,x:358,z:31,landing:{x:350,z:24}},{id:3,x:235,z:43,landing:{x:235,z:24}}];
+ // Seed a pre-change record directly so that the save path cannot sanitize it first.
+ raw=JSON.stringify({version:1,port:'a',savedAt:new Date().toISOString(),data});
+ const snapshot=raw;
+ assert.ok(C.create({storage,apply:d=>loaded=d}).restore());
+ assert.equal(raw,snapshot);
+ for(const id of [0,1]){
+  assert.equal(loaded.rescue.tasks[id].kind,'patrol');assert.equal(loaded.crew[id].ordered,false);
+  assert.deepEqual(loaded.crew[id].path,[]);assert.ok(!loaded.crew[id].aerialReturn);
+ }
+ assert.deepEqual(loaded.routine.descents.map(d=>d.id),[3]);
+ for(const id of [2,3])assert.deepEqual(loaded.rescue.tasks[id],data.rescue.tasks[id]);
+});
 test('a recovered pearl and its lead persist together without checkpointing an entire dive',()=>{
  const Life=require('../src/deck-life.js'),A=require('../src/deck-passage.js'),data=fixture();
  const pearl={id:0,key:'pearl',n:1},site=A.firstDive;

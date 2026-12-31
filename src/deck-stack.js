@@ -365,6 +365,51 @@ function fittings(p,gates){
   deckOrnament(p);
 }
 const inkColor='#221e32';
+// One moving batch, hinged at its port edge. The door faces +X, and
+// z runs along the leaf from the hinge to the latch, not the ship centre.
+function captainDoor(p){
+  const umber='#452427',bronze='#af6731',rim='#ffda88';
+  const grain=['#a8572a','#8c3b24','#b9612d','#964020'];
+  p(0,8,.23,.95,15.68,22.86,umber);
+  for(let i=0;i<8;i++){
+    const z=i*1.96+1.14;
+    p(0,z,.32,1.24,1.8,22.65,grain[i%4]);
+    p(.66,z-.67,3+i%3,.08,.18,3.9+i%2,'#d07d3b');
+  }
+  for(const z of [1.01,15])p(0,z,.26,1.47,1.45,22.76,'#66301f');
+  for(const y of [.42,10.56,21.7]){
+    p(0,8,y,1.56,15.45,1.21,'#6c301e');
+    p(0,8,y+.89,1.7,15.46,.31,bronze);
+  }
+  // Wrought-iron straps, tapered ends and bright bolt heads.
+  for(const y of [2.08,19.53]){
+    p(0,.28,y-.09,1.46,1.1,2.19,iron);
+    p(0,.28,y+.62,1.57,1.22,.59,gold);
+    p(.79,3.05,y+.24,.49,5.6,1.43,navy);
+    p(.8,6.17,y+.6,.45,1.52,.75,iron);
+    for(const z of [1.26,3.65,5.52])p(1.12,z,y+.71,.19,.58,.58,gold);
+  }
+  // Stepped brass portlight, inset glazing and a pair of reflected glints.
+  function port(x,size,c){
+    const mid=size*.5;
+    for(const [w,h] of [[size,mid],[size*.8,size*.8],[mid,size]])
+      p(0,8,16.11-h/2,x,w,h,c);
+  }
+  port(1.59,8.82,umber);
+  port(1.82,8.09,bronze);
+  port(2.04,7.33,rim);
+  port(2.21,6.02,teal);
+  port(2.38,5.28,'#306575');
+  p(0,8,15.2,2.48,4.1,1.49,'#62b1b1');
+  p(0,8.77,16.64,2.62,1.38,1.12,'#c3f2cc');
+  p(0,7.55,16.97,2.64,.54,.71,'#ecffdf');
+  // Escutcheon, lever, grip and keyhole.
+  p(0,13.29,7.53,1.58,2.02,4.04,navy);
+  p(0,13.29,9.33,2.19,1.72,1.76,brass);
+  p(0,13.29,9.58,2.95,1.03,1.18,gold);
+  p(1.65,12.34,9.75,.69,2.83,.8,rim);
+  p(0,13.29,8.26,1.8,.68,.65,gold);
+}
 function steeringWheel(parent){
   const wheel=group(parent),angles=[];
   wheel.position.set(126,43,-22);
@@ -534,7 +579,7 @@ function create(scene){
   });
   brokenHelm.visible=false;
   const door=group(levels[0].base);door.name='Captain cabin door';door.position.set(140,0,-8);
-  batch(door,p=>{for(let z=1;z<16;z+=2)p(0,z,0,1.4,1.8,23,'#795437');for(const y of [2,12,21])p(.9,8,y,1,14,1.2,'#c59758');p(1.5,13,10,2,1,2,'#e4be76');for(const z of [4,11])p(0,z,15,1.6,4,4,'#b1c5bd');});
+  batch(door,captainDoor);
   const anchor=group(levels[0].base);
   anchor.stock=batch(anchor,p=>anchorStock(p,1));
   anchor.stock.name='Starboard anchor';anchor.broken=false;

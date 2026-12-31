@@ -55,8 +55,8 @@ test('Idle answers expire if separated, injured, called away, or interrupted by 
   assert.ok(!s.talk.log.some(e=>e.kind==='reply'));
  }
 });
-test('All three rest poses have different approach, seated and return lines for every actor',()=>{
- for(const id of roster.keys())for(const pose of ['rail','net','ram']){
+test('Both outdoor rest poses have different approach, seated and return lines for every actor',()=>{
+ for(const id of roster.keys())for(const pose of ['rail','ram']){
   const spoken=[0,1,2].map(n=>DeckRest.line(id,{pose},n));
   assert.equal(new Set(spoken).size,3);assert.ok(spoken.every(t=>t&&!t.includes('undefined')));
  }

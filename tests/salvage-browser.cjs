@@ -37,6 +37,42 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
     if(mobile)await b.tap({timeout:15000});else await b.click({timeout:15000});
     await step(0);
    };
+   const castButton=async()=>await btn('steer').count()?'steer':'hoist';
+   const waitApproach=()=>ev(()=>{
+    const d=DeckDemo;
+    for(let i=0;i<96&&d.salvage.arrival;i++)d.advance(1);
+    return !d.salvage.arrival;
+   });
+   const cast=async()=>{
+    const action=await castButton();
+    const before=await ev(()=>DeckDemo.sailing.heading);
+    if(drill==='sailing')assert.equal(action,'hoist','original off-axis sailing case is inside 220 degrees');
+    if(drill==='giant')assert.equal(action,'steer','the original giant drops cargo directly astern');
+    await click(action);
+    if(action==='steer'){
+     assert.ok(await ev(()=>!!DeckDemo.salvage.arrival&&!DeckDemo.salvage.ticket));
+     await shot('turn');
+     await ev(()=>{
+      const d=DeckDemo;
+      for(let i=0;i<480&&d.salvage.arrival;i++)d.advance(.2);
+     });
+    }
+    const fired=await ev(()=>{
+     const t=DeckDemo.salvage.ticket;
+     if(!t)return null;
+     return {...DeckSalvage.aim(t.launch,t.r,t.items.map(q=>q.slot)),heading:t.launch.heading};
+    });
+    assert.ok(fired?.ready&&fired.half===110,JSON.stringify(fired));
+    const turn=Math.abs(((fired.heading-before+540)%360)-180);
+    if(action==='steer'){
+     assert.ok(turn>.1);
+     checks.push('automatic helm turn before the shot');
+    }else assert.ok(turn<.01,'a direct shot must not turn the helm');
+    if(drill==='sailing')assert.ok(fired.eyes.every(q=>Math.abs(q.angle)>55));
+    if(drill==='giant')assert.ok(fired.eyes.some(q=>Math.abs(q.angle)>90),'aft-side part of the arc');
+    console.log('launch',JSON.stringify({turn,action,eyes:fired.eyes.map(q=>q.angle)}));
+    checks.push('all selected lid eyes inside the bow sector');
+   };
    const state=()=>ev(()=>{
     const d=DeckDemo,a=d.salvage,v=d.dive.state;
     return {at:d.sailing.time,tab:document.querySelector('#salvage-panel[open] .sal-tabs button[aria-pressed=true]')?.textContent,
@@ -67,10 +103,10 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
     await shot('discovery');await click('#salvage-open');await shot('manifest');
     const first=initial.marks[0],monster=drill==='giant'||drill==='kraken';
     if(drill==='tight'){
-     assert.equal(initial.free,38);await click('fit');await click('hoist');await step(3.2);
+     assert.equal(initial.free,38);await click('fit');await cast();await step(3.2);
      const one=await state();assert.equal(one.free,36);assert.equal(one.stock.canvas,initial.stock.canvas);
      await click('more');await clickAfterScroll('layout');await shot('compact');await click('compact');
-     await click('hoist');await step(3.1);assert.equal((await state()).stock.canvas,initial.stock.canvas+1);
+     await cast();await step(3.1);assert.equal((await state()).stock.canvas,initial.stock.canvas+1);
      checks.push('fragmentation, partial order and explicit compaction');
     }else{
      if(monster){
@@ -78,17 +114,17 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
       assert.equal(await btn('cabin').count(),0);assert.equal(initial.histories.length,0);
       checks.push('monster surface only');
      }
-     assert.equal(await btn('steer').count(),0,'no surface stop');
+     assert.ok(await btn(await castButton()).isEnabled());
      if(moving)assert.ok(!initial.anchor&&initial.speed>.7&&initial.sail>0);
      if(drill==='sailing'){
       await click('cabin');assert.equal(await btn('dive').count(),0);assert.ok(await btn('steer').count());
       await click('surface');
      }
      if(!monster&&drill!=='bones'){
-      await click('hoist');await step(.45);await click('stop');
+      await click(await castButton());await step(.45);await click('stop');
       assert.deepEqual((await state()).marks[0][2],first[2]);checks.push('cancel and retry');
      }
-     await click('hoist');await step(.86);await shot('cast');
+     await cast();await step(.86);await shot('cast');
      await step(1.01);await shot('tow');
      const rig=await ev(()=>{
       const d=DeckDemo,s=d.world.root.parent;
@@ -111,17 +147,17 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
       assert.ok(held.speed>.7&&!held.anchor&&held.travel-initial.travel>10,JSON.stringify(held));
       assert.equal(held.sail,initial.sail);assert.equal(held.course,initial.course);
       assert.equal(await btn('resume').count(),0);
-      checks.push('collected while under sail, travelled '+(held.travel-initial.travel).toFixed(1)+' with no change of course or canvas');
+      checks.push('collected while under sail, travelled '+(held.travel-initial.travel).toFixed(1)+' without losing the destination or changing canvas');
      }
      if(drill==='sailing'){
       // Pass the second wreck under way, then explicitly order one crate.
       // Sailing back into range should fire on the first eligible tick.
       await click('more');await click('next');await click('pick-1');
-      for(let j=0;j<18&&!(await btn('steer').count());j++)await step(3);
+      for(let j=0;j<28&&(await state()).marks[1][1]<1250;j++)await step(3);
       const far=await state();console.log('outside range',far.marks,far.cards);
       assert.ok(far.marks[1][1]>874.8&&far.speed>0);
       await shot('beyond');await click('steer');
-      for(let j=0;j<96&&(await state()).locked;j++)await step(.8);
+      assert.ok(await waitApproach());
       const entered=await state();console.log('entered',entered.marks,entered.cards);
       assert.ok(entered.ticket==='surface'&&!entered.anchor&&entered.speed>0,JSON.stringify(entered));
       await shot('reacquire');await step(3.3);
@@ -132,7 +168,7 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
      }
      if(!monster&&drill!=='bones'&&drill!=='sailing'){
       await click('more');await shot('cabin');
-      if(await btn('steer').count()){await click('steer');await step(18);}
+      if(await btn('steer').count()){await click('steer');assert.ok(await waitApproach());}
       assert.ok(await btn('dive').count());
       await click('dive');await shot('outfit');await click('#dive-confirm');await step(4);
       const inside=await state();assert.equal(inside.phase,'swim',JSON.stringify(inside));assert.equal(inside.node.length,1);
@@ -145,9 +181,10 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
       assert.equal(ashore.stock.silk,initial.stock.silk+1);assert.deepEqual(ashore.registered,[]);
       assert.equal(ashore.money,initial.money);assert.deepEqual(ashore.marks[0][2],[]);
       await shot('board');await click('#dive-finish');checks.push('real swim, bag, boarding, no site or cash credit');
-      await click('#salvage-open');assert.equal(await btn('hoist').count(),1);
-      await click('cabin');assert.equal(await btn('steer').count(),1);
-      await click('steer');await step(37);const back=await state();
+      await click('#salvage-open');
+      if(!await btn('cabin').count()||await btn('list').count()>1)await click('next');
+      assert.ok(await btn(await castButton()).count());
+      await click('cabin');if(await btn('steer').count()){await click('steer');assert.ok(await waitApproach());}const back=await state();
       assert.ok(back.anchor&&!back.locked&&back.marks[1][1]<=699.84,JSON.stringify(back));
       checks.push('surface and cabin ranges, approach, anchor');
      }
@@ -155,7 +192,7 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
       const bones=drill==='bones',key=bones?'bell':'pearl',room=bones?'gun':'captain',i=bones?0:1;
       if(bones){
        assert.equal(initial.marks[0][0],'D');await click('more');
-       if(await btn('steer').count()){await click('steer');await step(18);}
+       if(await btn('steer').count()){await click('steer');assert.ok(await waitApproach());}
       }
       await click('dive');await click('#dive-confirm');await step(4);
       const dive=await state();assert.equal(dive.phase,'swim');assert.equal(dive.node.length,1);

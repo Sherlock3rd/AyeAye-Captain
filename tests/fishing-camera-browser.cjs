@@ -34,6 +34,7 @@ const src=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
    return {owner:d.cameraDirector.owner,visible:m.visible,walk:c.moving,cast:!!d.life.fish,
     center:at(new THREE.Vector3(x,y+9,z)),spot:at(new THREE.Vector3(c.x,-25,102)),captain:[x,y,z]};
   });
+  const rigOpacity=await p.evaluate(()=>DeckDemo.world.rig.children.find(o=>o.isLineSegments).material.opacity);
   await click('#captain-fish');await step(.12);await settled();
   assert.equal(await p.evaluate(()=>DeckDemo.seabirds.fish.visible),false,'keep the captain close-up clear');
   const start=await check();console.log('start',start);assert.ok(start.walk&&!start.cast);
@@ -61,8 +62,9 @@ const src=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
   await settled();await step(1.65);
   const cast=await check();assert.match(cast.owner,/^fishing:cast:/);
   assert.ok(Math.hypot(...cast.spot)<.012);
-  const nets=()=>p.evaluate(()=>DeckDemo.world.root.getObjectByName('Rest rigging (no deck stools)').children.map(m=>m.material.opacity));
-  assert.deepEqual((await nets()).map(x=>x<.1),[false,true]);
+  const clearRail=()=>p.evaluate(original=>!DeckDemo.world.root.getObjectByName('Rest rigging (no deck stools)')&&
+   !DeckRoutine.spots.some(p=>p.pose==='net')&&DeckDemo.world.rig.children.find(o=>o.isLineSegments).material.opacity===original,rigOpacity);
+  assert.ok(await clearRail(),'no raised nets at the float and the rigging has returned to its original opacity');
   await shot('float');await p.setViewportSize({width:390,height:844});await step(.1);await settled();
   const phone=await check();
   assert.ok(Math.abs(phone.center[0])<.75&&Math.abs(phone.spot[0])<.47,JSON.stringify(phone));
@@ -86,7 +88,7 @@ const src=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
   }
   await click('#quit-fish');await step(.1);await settled();
   assert.ok(await p.evaluate(()=>!DeckDemo.fishing.active&&DeckDemo.mode==='ship'));
-  assert.deepEqual(await nets(),[1,1]);
+  assert.ok(await clearRail(),'the rail stays clear after fishing');
   assert.deepEqual(errors,[]);console.log('captain centred on',checks,'steps, then cast',cast);
  }catch(e){await shot('error');console.log(errors);throw e;}
  finally{await browser.close();}

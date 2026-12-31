@@ -17,7 +17,7 @@ function harness(stock={timber:12,ammo:58}){
  const ship=(n=2,result='sunk',extra={})=>{
   const worldId=extra.id||'gate-'+n,foe={name:'赤隼号',ordinal:extra.ordinal,squad:extra.squad};
   const r={worldId,result,site:extra.site};
-  if(result==='sunk'&&!extra.noHull)r.wreck={north:extra.distance??100,east:0,heading:14,kind:extra.kind};
+  if(result==='sunk'&&!extra.noHull)r.wreck={north:extra.distance??560,east:0,heading:14,kind:extra.kind};
   if(!extra.detached)voyage.state.ships.push({id:worldId,status:'engaged'});
   duel.history.push(r);model.note(r,{foe,practice:!!extra.practice});return r;
  };
@@ -57,10 +57,11 @@ test('only the first flagship of the fixed shoal grants the bell, even on anothe
 test('distinct real-distance cutoffs on either side of the gun and dive radii',()=>{
  const h=harness(),a=h.arrive(),m=h.model;
  assert.equal(A.range,.036*5.4*3600);assert.equal(A.gunRange,.045*5.4*3600);
- for(const kind of ['surface','cabin']){
-  a.wreck.north=A.limit(kind);assert.equal(m.reason(a,kind),'');
-  a.wreck.north+=.001;assert.ok(m.reason(a,kind));
- }
+ a.wreck.north=A.range;assert.equal(m.reason(a,'cabin'),'');
+ a.wreck.north+=.001;assert.ok(m.reason(a,'cabin'));
+ a.wreck.heading=0;
+ a.wreck.north=A.gunOrigin(h.s)+Math.sqrt(A.gunRange**2-(26*Math.sin(.91))**2)-26*Math.cos(.91);
+ assert.equal(m.reason(a),'');a.wreck.north+=.001;assert.ok(m.reason(a));
  a.wreck.north=735;assert.equal(m.beginDive(m.diveSite(a)),null);assert.ok(m.hoist(a,[0]));
  m.cancel();a.wreck.north=600;
  h.s.speed=.7;assert.equal(m.reason(a),'');assert.ok(m.reason(a,'cabin'));
@@ -69,11 +70,75 @@ test('distinct real-distance cutoffs on either side of the gun and dive radii',(
  h.journal.state.target={id:'b'};assert.equal(m.reason(a),'');assert.ok(m.reason(a,'cabin'));assert.ok(m.steer(a,'cabin'));
  h.s.north=100;h.journal.state.target=null;h.step(1);assert.equal(m.arrival,null);assert.ok(m.resume());assert.equal(h.journal.state.target.id,'b');
 });
-test('the shot locks at the limit and follows the hull without cancelling the original route',()=>{
- const h=harness(),m=h.model,r=h.arrive(2,'sunk',{distance:A.gunRange});
+test('individual eyes, scaled bows and the cast travel all gate the gun sector',()=>{
+ const h=harness(),r=h.arrive(),s=h.s,m=h.model;
+ for(const [shipId,scale,origin] of [['nemesis',1,321],['brig',.8,321*.8],['cutter2',1,132]]){
+  Object.assign(s,{shipId,shipScale:[scale,1,1],speed:0,heading:90});
+  assert.equal(A.gunOrigin(s),origin);
+  const a=A.gunHalf*Math.PI/180;
+  Object.assign(r.wreck,{heading:90,east:origin+300*Math.cos(a)-26*Math.cos(.91),north:-300*Math.sin(a)});
+  assert.equal(m.reason(r,'surface',[1]),'');
+  assert.match(m.reason(r,'surface',[0]),/扇区/);
+  assert.equal(m.hoist(r,[0,1]),false);
+  r.wreck.north=0;r.wreck.east=origin+60;
+  assert.equal(m.reason(r),'');s.speed=14;
+  assert.equal(m.hoist(r,[0]),false,'crossing under the bow during the cast');
+  r.wreck.east=-300;
+  assert.equal(m.hoist(r,[1]),false,'no direct astern shot');
+ }
+});
+test('both beams and the extra twenty degrees aft fire without changing course',()=>{
+ const h=harness(),r=h.arrive(),m=h.model,s=h.s;
+ assert.equal(A.gunHalf,110);
+ const place=(degrees,radius)=>{
+  const a=degrees*Math.PI/180;
+  Object.assign(r.wreck,{heading:0,north:A.gunOrigin(s)+radius*Math.cos(a)-26*Math.cos(.91),
+   east:radius*Math.sin(a)+26*Math.sin(.91)});
+ };
+ s.speed=15;s.anchored=false;
+ for(const shipId of ['nemesis','cutter2']){
+  s.shipId=shipId;
+  for(const side of [1,-1]){
+   for(const deg of [90,105,110]){
+    place(side*deg,345);assert.ok(m.steer(r,'surface',[0]));
+    assert.equal(m.arrival,null);assert.equal(m.ticket.launch.heading,0);
+    assert.ok(Math.abs(A.aim(s,r,[0]).eyes[0].angle-side*deg)<1e-6);m.cancel();
+   }
+   place(side*110.01,345);assert.equal(m.hoist(r,[0]),false);
+   place(side*90,35);assert.equal(m.hoist(r,[0]),false,'inside muzzle sweep');
+   place(side*90,A.gunRange+.01);assert.match(m.reason(r,'surface',[0]),/射程/);
+  }
+ }
+});
+test('a selected astern crate waits for a clear turn, and crew meals do not cancel it',()=>{
+ const h=harness(),r=h.arrive(),s=h.s,m=h.model;
+ const route={id:'b'};
+ h.journal.endGunRun=()=>h.journal.state.target=route;
+ let blocked=true;
+ h.journal.gunBlocked=()=>blocked;
+ Object.assign(s,{heading:180,anchored:false,speed:6});
+ assert.ok(m.steer(r,'surface',[1]));h.step(2);assert.equal(m.ticket,null);
+ assert.ok(h.cargo.exchange({water:1},'首航补给'));
+ s.heading=70;h.step(2);assert.ok(m.arrival);assert.equal(m.ticket,null);
+ s.heading=0;h.step(2);assert.match(m.reason(r),/受阻/);assert.ok(m.arrival);
+ blocked=false;h.step(.2);
+ assert.deepEqual(m.ticket.items.map(q=>q.slot),[1]);assert.equal(h.journal.state.target,route);
+ assert.equal(m.ticket.launch.heading,0);assert.ok(h.cargo.exchange({water:-1},'饮水'));
+ h.step(3);assert.equal(h.cargo.count('ammo'),64);assert.equal(h.cargo.count('timber'),12);
+});
+test('manual helm takeover cancels automatic aim before any hook or credit',()=>{
+ const h=harness(),r=h.arrive(),m=h.model;h.s.heading=180;
+ h.journal.endGunRun=()=>h.journal.state.target=null;
+ h.journal.gunOverride=()=>true;
+ assert.ok(m.steer(r,'surface',[0]));h.s.heading=0;h.step(.05);
+ assert.equal(m.arrival,null);assert.equal(m.ticket,null);
+ h.step(8);assert.equal(h.cargo.count('timber'),12);
+});
+test('the shot locks near the limit and follows the hull without cancelling the original route',()=>{
+ const h=harness(),m=h.model,r=h.arrive(2,'sunk',{distance:A.gunOrigin(h.s)+A.gunRange-26});
  const course=h.journal.state.target={id:'b',north:-9000,east:1980};
  h.orders.issue=()=>assert.fail('Do not order the sails or anchor for a surface shot');
- Object.assign(h.s,{anchored:false,speed:16,sail:1,heading:181});
+ Object.assign(h.s,{anchored:false,speed:16,sail:1,heading:0});
  assert.equal(m.beginDive(m.diveSite(r)),null);
  assert.ok(m.hoist(r,[0]));h.step(.35);h.s.north=-33;
  h.s.heading=220;h.step(1.7);h.s.north=-240;
@@ -94,7 +159,7 @@ test('off-range order keeps selected slots and restores the original course with
  const saved=globalThis.DeckSalvage;globalThis.DeckSalvage=A;
  t.after(()=>{if(saved===undefined)delete globalThis.DeckSalvage;else globalThis.DeckSalvage=saved;});
  for(const action of ['reach','cancel','redirect','repack']){
-  const h=harness(),m=h.model,r=h.arrive(2,'sunk',{distance:A.gunRange+300});
+  const h=harness(),m=h.model,r=h.arrive(2,'sunk',{distance:A.gunOrigin(h.s)+A.gunRange+270});
   Object.assign(h.s,{anchored:false,speed:13,sail:1,heading:0,distance:0});
   h.voyage.state.region={id:'local'};h.orders.planned=()=>({sail:1,anchor:false});
   h.orders.issue=()=>assert.fail('No helm order should change the anchor or canvas');

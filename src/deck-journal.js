@@ -123,13 +123,27 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(!orders.planned().anchor)orders.issue('anchor');
   state.status='接近残骸，收帆下锚';
  }
+ // Sweep each selected hook path from the bow through mapped hazards.
+ function gunBlocked(target){
+  const s=motion.state,h=s.heading*Math.PI/180,c=Math.cos(h),t=Math.sin(h);
+  const nose={north:s.north+target.origin*c,east:s.east+target.origin*t};
+  return channel.reefs(s).some(rock=>{
+   const dn=rock.north-nose.north,de=rock.east-nose.east;
+   const x=dn*c+de*t,z=de*c-dn*t;
+   return target.eyes.some(q=>{
+    const u=Math.max(0,Math.min(1,(x*q.x+z*q.z)/(q.distance*q.distance)));
+    return Math.hypot(x-u*q.x,z-u*q.z)<=rock.r+12;
+   });
+  });
+ }
+ const gunOverride=()=>helm.state.engaged||helm.state.approaching;
  function wreckRestriction(r,kind){
   if(!(duel.history.includes(r)||Array.isArray(voyage.state.flotsam)&&voyage.state.flotsam.includes(r))||
      !root.DeckSalvage?.valid(r))return '打捞点不可用';
   const point=root.DeckSalvage.position(r);
   if(blocked())return blocked();
   if(api.passage?.required?.())return '请先完成当前委托航点';
-  if(orders.state.anchor)return '请等船锚操作完成';
+  if(orders.state.anchor&&!(kind==='surface'&&orders.state.anchor==='weigh'))return '请等船锚操作完成';
   if(distance(motion.state,point)<=root.DeckSalvage.limit(kind))return '';
   const edge=api.passage?.boundary?.sample(point);
   if(!api.passage?.active?.()||edge?.clearance<0)return '请先返回残骸所在航段';
@@ -140,8 +154,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   const reason=wreckRestriction(r,kind);
   if(reason){notify(reason);return false;}
   const point=root.DeckSalvage.position(r),surface=kind==='surface';
-  if(distance(motion.state,point)<=root.DeckSalvage.limit(kind)){
-   if(!surface)stopAtWreck();
+  if(!surface&&distance(motion.state,point)<=root.DeckSalvage.limit(kind)){
+   stopAtWreck();
    return true;
   }
   if(orders.planned().anchor&&!orders.issue('weigh'))return false;
@@ -180,7 +194,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   const d=distance(motion.state,state.target);
   if(state.target.wreck){
-   if(state.target.wreck==='surface')state.status='驶入锚枪射程';
+   if(state.target.wreck==='surface')state.status=state.target.clearCourse!=null?'拉开距离，准备转舵':
+    d>root.DeckSalvage.gunOrigin(motion.state)+root.DeckSalvage.gunRange?'驶入锚枪射程':'转向瞄准漂货';
    else if(d<=root.DeckSalvage.limit(state.target.wreck))stopAtWreck();
    else state.status='半帆驶向残骸';
    return;
@@ -220,10 +235,37 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(!life.change('cargo',-m.quantity,'A → B 运输交付')){notify('货物不足 10 箱，委托保留，补足后可再次交货。');return false}
   m.status='completed';m.completedDay=life.state.day;record('完成 A → B 运输委托，交付仓储货物 10 箱。','mission');notify('10 箱货物交接完毕，运输委托完成。');return true;
  }
+ // A close target inside the bowsprit's turning circle cannot be hit
+ // just by chasing its bearing. First make sea room on a fixed reach,
+ // then bring the bow round. Use normal helm, sail and channel physics.
+ function gunCourse(target,direct,wind){
+  const s=motion.state,d=distance(s,target),origin=root.DeckSalvage.gunOrigin(s);
+  // The swivel now reaches past both beams. An astern mark beyond the
+  // bow radius can be acquired by starting the turn immediately.
+  if(d<origin+36&&target.clearCourse==null){
+   const delta=((direct-s.heading+540)%360)-180;
+   let run=s.heading-(delta<0?-1:1)*Math.max(0,98-Math.abs(delta));
+   if(Number.isFinite(wind)&&Math.abs(((run-wind+900)%360)-180)<44){
+    const side=((direct-wind+540)%360)-180;
+    run=wind+(side>0?-65:65);
+   }
+   target.clearCourse=(run+360)%360;
+  }
+  if(target.clearCourse!=null){
+   if(d<origin+165)return target.clearCourse;
+   delete target.clearCourse;
+  }
+  if(d<origin+root.DeckSalvage.gunRange-45)return direct;
+  return null;
+ }
  function course(){
   if(!state.target||blocked()||motion.state.anchored)return null;
   const aim=api.passage?.ahead?.(state.target)||state.target;
   const direct=bearing(motion.state,aim),wind=motion.state.wind?.world;
+  if(state.target.wreck==='surface'&&aim===state.target){
+   const heading=gunCourse(state.target,direct,wind);
+   if(heading!=null)return heading;
+  }
   // Once the mark passes abeam, finish coasting through the arrival zone.
   // A bearing to a point a few centimetres astern can flip by 180 degrees.
   const heading=motion.state.heading;
@@ -252,7 +294,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   }
   tack=0;return direct;
  }
- const api={state,points:routePoints,record,pages,restore,select,visitWreck,endGunRun,wreckRestriction,cancel,update,course,deliver,distance:()=>state.target?(api.passage?.remaining?.(state.target)??distance(motion.state,state.target)):null};return api;
+ const api={state,points:routePoints,record,pages,restore,select,visitWreck,endGunRun,gunBlocked,gunOverride,wreckRestriction,cancel,update,course,deliver,distance:()=>state.target?(api.passage?.remaining?.(state.target)??distance(motion.state,state.target)):null};return api;
 }
 const api={create,points,distance,bearing};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckJournal=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -179,7 +179,9 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     // and try another crew member, including one already occupying the berth.
     const before=checkBerth?{...c}:null;
     const inCabin=j.deck===1&&j.x<176&&j.z<-5;
-    const berth=sim.order(c.id,j.deck,j.x,inCabin?-4:j.z);
+    // The mizzen has a dedicated station. A normal reservation can offset
+    // the hauler by 16 units into the companionway or onto the mast step.
+    const berth=sim.order(c.id,j.deck,j.x,inCabin?-4:j.z,{berth:j.kind==='trim'&&j.id==='aft'});
     if (checkBerth && !atHole(berth,j)) {
       Object.assign(c,before);
       return false;
@@ -238,7 +240,9 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     }
     function sailsAndWatches() {
       if (wind && !flood.sinking) {
-        const lines=[...new Map(wind.jobs.map(j=>[j.id,{...j,kind:'trim'}])).values()];
+        const hauling=agents.some(a=>a.ui.kind==='sail'&&a.ui.yardId==='aft');
+        const lines=[...new Map(wind.jobs.map(j=>[j.id,{...j,kind:'trim'}])).values()]
+          .filter(j=>!hauling||j.id!=='aft');
         const retained=j=>Number([...free].some(a=>same(a,j)));
         lines.sort((a,b)=>retained(b)-retained(a)).slice(0,2).forEach(dispatch);
       }
@@ -315,11 +319,12 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       resume(a); nextDecision=now;
       return;
     }
-    const close=j.kind==='patch'?atHole(c,j):
+    const close=j.kind==='trim'&&j.id==='aft'?c.deck===0&&distance(c,j)<3.1:
+      j.kind==='patch'?atHole(c,j):
       c.deck===j.deck && (j.kind==='retreat' || distance(c,j)<=(j.kind==='rescue'?33:25));
     if (c.moving || !close) {
       if (!c.moving && j.kind!=='patch' && now-j.lastOrder>1.5) {
-        sim.order(c.id,j.deck,j.x,j.kind==='trim'?j.z:-j.z);
+        sim.order(c.id,j.deck,j.x,j.kind==='trim'?j.z:-j.z,{berth:j.kind==='trim'&&j.id==='aft'});
         a.path=c.path; j.lastOrder=now;
       }
       return;

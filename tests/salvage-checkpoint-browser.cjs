@@ -28,7 +28,11 @@ const dir=path.resolve(process.env.SALVAGE_OUT||'artifacts/salvage');fs.mkdirSyn
   await boot('after');
   const first=await p.evaluate(()=>{
    const d=DeckDemo,m=d.salvage,r=m.list()[0],start=d.cargo.count('timber');
-   m.hoist(r,[0]);d.advance(3.2);
+   // Keep this checkpoint fixture at anchor, with the first find
+   // inside both the bow cone and the diving radius.
+   Object.assign(r.wreck,DeckTactics.offset(d.sailing,580,-140));
+   if(!m.hoist(r,[0]))throw Error('cannot cast inside bow sector');
+   d.advance(3.2);
    const sample={fleet:d.battleHistory,hold:d.cargo.hold,days:d.journal.state.days,serial:d.voyage.serial,start};
    if(!d.dive.launchWreck(m.diveSite(r)))throw Error('cannot enter cabin');
    return sample;

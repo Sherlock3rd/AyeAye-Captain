@@ -105,3 +105,26 @@
 #salvage-panel.sal-firing #salvage-foot button{padding-inline:6px;font-size:13px}}
 #salvage-panel.sal-firing .sal-progress{min-width:0}
 #salvage-panel.sal-firing .sal-progress progress{max-width:100%;min-width:0}
+
+/* The selected cargo must share the screen with the bow's firing arc. */
+@media (max-width:660px) and (orientation:portrait){
+ #salvage-panel.sal-aim{max-height:calc(100dvh - clamp(224px,40dvh,318px))}
+}
+@media (max-height:740px) and (orientation:portrait){
+ #salvage-panel.sal-aim .sal-head{padding-block:1px}
+ #salvage-panel.sal-aim #salvage-body{padding:4px 10px 0}
+ #salvage-panel.sal-aim .sal-tabs{margin:3px 0;padding:1px}
+ #salvage-panel.sal-aim .sal-items{gap:4px}
+ #salvage-panel.sal-aim .sal-line{padding:4px 8px;gap:8px}
+ #salvage-panel.sal-aim .sal-title strong{font-size:16px}
+ #salvage-panel.sal-aim .sal-img{width:34px;height:36px}
+ #salvage-panel.sal-aim .sal-img .sal-art{width:32px;height:32px}
+ #salvage-panel.sal-aim #salvage-foot{gap:4px;padding:6px 10px max(7px,env(safe-area-inset-bottom))}
+}
+@media (max-width:610px) and (orientation:landscape){
+ #salvage-panel.sal-aim{width:67vw}
+}
+@media (max-width:660px){
+ /* These background controls are inert while the modal manifest is open. */
+ body:has(#salvage-panel.sal-aim[open]) :is(#scene-exit,#layers,#harbor-badge,#notice){visibility:hidden}
+}

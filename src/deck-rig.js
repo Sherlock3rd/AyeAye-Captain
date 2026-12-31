@@ -65,7 +65,10 @@ window.deckRig = function(parent,group,batch){
       p(...tip,4,4,3.5,gold);
       brace(x,tip,[x,-10,y+17]);brace(x,tip,[x-32,s*42,10]);
       brace(x,at(x,y,w*.45*s),[x-9,-10,y+14]);
-      if(y<140&&s===1)brace(x,tip,[x+7,x===163?6:18,7]);
+      // Lead the mizzen from the port tip straight onto the drum. A
+      // starboard lead would sweep across the stairs and through the mast.
+      if(x===163&&y<140&&s===-1)brace(x,tip,[165,-27,7]);
+      if(x!==163&&y<140&&s===1)brace(x,tip,[x+7,18,7]);
     }
   });
   for(const [x,h] of mastList){

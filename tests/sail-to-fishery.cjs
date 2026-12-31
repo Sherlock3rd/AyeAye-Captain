@@ -10,7 +10,16 @@ module.exports=async function sailToFishery(page,tick,budget){
   assert.ok(!state.sinking,'the fishing crew must reach the anchorage afloat');
   if(state.arrived)return;
   if(state.shark){
+   // The shark ignores the evade button while paused, even though
+   // manual test steps still advance the simulation. Resume just for
+   // the order and preserve the clock for the anchorage lesson.
+   const paused=await page.evaluate(()=>DeckDemo.paused);
+   if(paused)await page.locator('#giant-pause').click({timeout:15000});
+   assert.equal(await page.evaluate(()=>DeckDemo.paused),false);
    await page.locator('#giant-evade').click({timeout:15000});
+   assert.ok(await page.evaluate(()=>DeckDemo.giant.state.wasEvading),'the shark accepted the evade order');
+   if(paused)await page.locator('#giant-pause').click({timeout:15000});
+   assert.equal(await page.evaluate(()=>DeckDemo.paused),paused,'restore voyage clock');
    for(let n=0;n<18&&await page.evaluate(()=>DeckDemo.giant.active());n++){
     await tick(2);elapsed+=2;
    }

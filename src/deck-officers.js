@@ -239,7 +239,8 @@ function rig(parent,id){
  }
  const smooth=t=>{const a=max(0,min(1,t));return a*a*(3-2*a)};
  function display(clock,free){
-  officer.seat=0;
+  officer.seat=0;officer.tuck=0;officer.crossStep=null;
+  parts.legL.position.x=parts.legR.position.x=0;
   meshes.armL.position.set(0,0,0);meshes.armR.position.set(0,0,0);
   if(fit){
    const breathe=sin(clock*1.6+id),look=sin(clock*.81+id);
@@ -380,13 +381,31 @@ function rig(parent,id){
  // its uphill edge. Separate the ankle only for this pose: a single
  // straight swinging leg would drive the toe through the next plank.
  const boots={};
- function step(key,flight){
-  const leg=parts[key],foot=boot[key];
+ function detachedBoot(key){
+  const foot=boot[key];
   if(!boots[key]){
    const shoe=boots[key]=new T.Mesh(foot.shoe,material);
    shoe.name=meshes[key].name+' boot';parent.add(shoe);
   }
-  const shoe=boots[key],{progress,run,rise,down,count}=flight;
+  const shoe=boots[key];
+  shoe.visible=true;meshes[key].geometry=foot.upper;
+  return shoe;
+ }
+ // Bend at both hip and knee. Keep the sailor's own boots on the planks
+ // while the hips travel back over the stool.
+ function seatedLeg(key,k){
+  const leg=parts[key],shoe=detachedBoot(key),a=leg.rotation.x;
+  leg.position.y=6+parts.body.position.y;
+  leg.scale.y=1-.21*k;
+  leg.scale.z=1-.37*k;
+  const length=3.32*leg.scale.y;
+  const knee=leg.position.y-length*cos(a);
+  shoe.position.set(0,0,-length*sin(a));
+  shoe.scale.set(1,Math.max(1,(knee+.18)/2.8),1-.21*k);
+ }
+ function step(key,flight){
+  const leg=parts[key],foot=boot[key];
+  const shoe=detachedBoot(key),{progress,run,rise,down,count}=flight;
   const k=Math.floor(progress),t=progress-k;
   const swinging=(k%2===0)===(key==='legL');
   const index=swinging?k-1+2*smooth(t/.76):k;
@@ -398,8 +417,7 @@ function rig(parent,id){
   }
   const edge=down>0?-foot.back:foot.front;
   const z=down*((index-progress)*run+.33+edge*.9);
-  shoe.visible=true;shoe.position.set(0,y,z);shoe.scale.z=.9;
-  meshes[key].geometry=foot.upper;
+  shoe.position.set(0,y,z);shoe.scale.set(1,1,.9);
   leg.position.y=6+parts.body.position.y;
   const height=max(.52,leg.position.y-y-2.28);
   leg.position.z=parts.body.position.z;
@@ -416,6 +434,7 @@ function rig(parent,id){
    step('legL',flight);step('legR',flight);
   }else if(boots.legL?.visible){
    for(const key of ['legL','legR']){
+    parts[key].scale.z=1;
     meshes[key].geometry=geometry[key];boots[key].visible=false;parts[key].position.z=0;
    }
   }
@@ -425,14 +444,16 @@ function rig(parent,id){
   const left=parts.legL.rotation.x-lean,right=parts.legR.rotation.x-lean;
   if(fit){
    const stride=min(1,max(abs(left),abs(right)));
+   const tuck=max(officer.seat,officer.tuck||0);
    if(parts.skirt){
+    parts.skirt.scale.y=1-tuck*.68;
     parts.skirt.scale.z=1+stride*.19;
     parts.skirt.rotation.z=(left-right)*.052;
     parts.skirt.rotation.x=water?.16:0;
    }
    if(parts.coat){
     parts.coat.rotation.x=min(.88,max(0,left,right)*(water?1.25:1.02));
-    parts.coat.scale.y=stairs?.81:1;
+    parts.coat.scale.y=stairs?.81:1-tuck*.83;
    }
    if(parts.apron){
     parts.apron.rotation.x=-min(.39,max(0,-left,-right)*.68);
@@ -464,12 +485,26 @@ function rig(parent,id){
   }
  }
  function finish({walking=false,climbing=false,water=false,rescue=false,stairs=null,slope=null}={}){
-  ascend(stairs);
-  if(officer.seat)parts.body.position.y*=1-officer.seat;
-  if((walking||slope)&&!stairs){
+  const bench=fit&&officer.seat>0&&!stairs;
+  if(bench){
+   seatedLeg('legL',officer.seat);seatedLeg('legR',officer.seat);
+  }else{
+   ascend(stairs);
+   if(officer.seat)parts.body.position.y*=1-officer.seat;
+  }
+  if((walking||slope)&&!stairs&&!bench){
    parts.body.position.y*=.28;
    const limit=climbing?.69:.59;
    stride(parts.legL,boot.legL,limit,slope);stride(parts.legR,boot.legR,limit,slope);
+   if(officer.crossStep!=null){
+    // Alternate the planted shoe through the tight gap by the helm steps.
+    for(const side of [-1,1]){
+     const leg=side<0?parts.legL:parts.legR;
+     const phase=officer.crossStep+(side<0?PI:0);
+     leg.position.x=.8*sin(phase);
+     leg.scale.y-=.065*max(0,cos(phase));
+    }
+   }
   }
   if(!rescue){
    sleeve(-1,water);sleeve(1,water);

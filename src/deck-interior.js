@@ -88,11 +88,51 @@ window.deckFurnish = function deckFurnish(add) {
   bed(110,-22,teal,brass);
   bench(108,22,25,12,9);put(108,22,9,20,10,1,ivory);
   put(91,0,0,6,22,17,timber);put(95,0,16,3,20,1,honey);
-  // Front wall leaves a twelve-unit doorway on the centerline.
-  for(const z of [-26,26])put(139,z,0,3,34,25,timber);
-  for(const z of [-9,9]){put(141,z,0,4,2,24,honey);put(141,z,1,4.4,2.4,2,brass);}
-  put(141,0,24,5,22,2,honey);put(141,0,26,4,26,1,brass);
-  for(const z of [-26,26])for(const y of [3,21])put(141,z,y,1,31,1,honey);
+  // Solid stern bulkhead behind the slats. Keep both faces in the same
+  // wall batches as the doorway so cutting into the cabin hides the trim.
+  for(const side of [-1,1]){
+    const board=(z,y,d,h,x,w,c)=>put(x,side*z,y,w,d,h,c);
+    board(26,0,34,27,139,2.32,'#3f2422');
+    const strakes=['#975533','#84432d','#ac5e32','#995030'];
+    for(let row=0;row<8;row++){
+      const y=.15+row*3.32;
+      board(26,y,33.96,3.17,139,2.68,strakes[(row+(side>0?2:0))%4]);
+      // Short lengths of exposed grain catch light under the roof.
+      board(17+(row*11)%20,y+.45+(row%2),5+row%5,.31,140.39,.10,'#bf7341');
+    }
+    for(const z of [12.45,33.66,41.26]){
+      board(z,0,1.72,26.95,139,3.6,timber);
+      board(z-.49,.08,.36,26.78,140.92,.24,oak);
+      for(const y of [2.3,21.45])board(z,y,2.03,1.22,139,4,iron);
+    }
+    for(const y of [3,21,25.5]){
+      board(26.88,y,31.5,.61,139,4.55,'#633421');
+      board(26.88,y+.61,31.5,.42,139,4.98,y===25.5?brass:honey);
+    }
+    // A dark rebate behind the hinge keeps the leaf free to swing.
+    board(9.39,0,2.96,23.65,138.37,1.52,'#482823');
+    board(10.42,0,2.14,23.6,140.04,3.14,'#552b1e');
+    board(10.47,.3,1.43,22.72,141.75,.44,'#b56933');
+    board(9.84,.3,.32,22.72,142.07,.2,honey);
+    for(const y of [.17,20.6]){
+      board(10.48,y,2.26,2,140.08,4.34,shadow);
+      board(10.48,y+1.37,2.38,.59,140.08,4.58,honey);
+      board(10.48,y+.33,.72,.7,142.34,.28,brass);
+    }
+  }
+  // Gilded lintel and stepped brass compass above the centre line.
+  put(139.6,0,23.32,4.25,22.6,3.68,'#442626');
+  put(139.65,0,23.5,4.75,22.92,.55,honey);
+  put(139.65,0,26.12,4.8,23.45,.85,brass);
+  put(142,0,24.06,.36,21.32,1.99,shadow);
+  for(const side of [-1,1]){
+    put(142.32,side*6.4,24.84,.29,6.32,.4,honey);
+    put(142.55,side*2.32,24.58,.52,1.3,.9,brass);
+  }
+  for(const [width,base,height,c] of [[3.72,23.56,3.1,shadow],[2.3,23.34,3.78,shadow],
+    [2.73,24.61,.89,honey],[1.48,24.04,2.12,honey],[.7,23.42,3.36,brass]])
+    put(c===shadow?142.34:142.75,0,base,c===shadow ? .46 : .42,width,height,c);
+  put(143.12,0,24.71,.34,.72,.7,ivory);
   deck=1;
   bench(145,-24,28,12,9);put(145,-24,9,23,10,1,ivory);
   // Former lower private room becomes a public chart desk.

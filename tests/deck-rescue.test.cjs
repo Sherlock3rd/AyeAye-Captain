@@ -169,7 +169,7 @@ test('manual orders interrupt trimming, paused or sinking ships cannot pull, and
   const wind={jobs:[
     {id:'main',x:286,deck:0,z:18,reason:'转主帆'},
     {id:'fore',x:429,deck:0,z:19,reason:'转前帆'},
-    {id:'aft',x:163,deck:0,z:6,reason:'转后帆'}
+    {id:'aft',x:178,deck:0,z:-27,reason:'转后帆'}
   ],pull(id,dt){
     const worker=tasks.findIndex(t=>t.kind==='trim' && t.targetId===id);
     const c=people[worker],rope=this.jobs.find(j=>j.id===id);

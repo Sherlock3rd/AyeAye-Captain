@@ -45,9 +45,46 @@ function aroundCapstan(at,steps){
   return result;
 }
 
+// Recess between the outer helm stair stringer (z=24) and the shrouds.
+// A pianist walks past the stool, turns sideways and sits back. The same
+// waypoints in reverse keep an interrupted trip out of the stool and steps.
+const piano=Object.freeze({deck:0,x:162,z:34.1});
+const landing=176.7,sideLane=33.13,stand=161.5;
+const pianoLanding=p=>p.deck===0&&p.x===landing&&p.z>0&&p.z<sideLane;
+const byPiano=p=>p.deck===0&&p.z>=sideLane-1e-6&&p.x<=landing+.01&&p.x>=stand-.01;
+function pianoSeat(p){
+  if(!byPiano(p)||p.z<piano.z-1e-6)return 0;
+  const t=Math.max(0,Math.min(1,(p.x-stand)/(piano.x-stand)));
+  return t*t*(3-2*t);
+}
+// The bench runs athwartships. Park it outboard while passing alongside,
+// then bring it under the player's hips during the final half-step.
+function pianoSlide(p){
+  if(!byPiano(p))return 0;
+  const f=Math.min(1,(landing-p.x)/5,1-pianoSeat(p));
+  return f*f*(3-2*f);
+}
+function pianoExit(p){
+  const steps=[];
+  if(p.z>sideLane){
+    if(p.x>stand)steps.push(point(0,stand,piano.z));
+    steps.push(point(0,stand,sideLane));
+  }
+  if(p.x<landing)steps.push(point(0,landing,sideLane));
+  steps.push(point(0,landing));
+  return steps;
+}
 // Move along x only on the central aisle. Repeated orders on a stair approach
 // may continue straight to the landing instead of turning back to the aisle.
 function acrossDeck(at,to,capstan=false) {
+  if(byPiano(at)){
+    const back=pianoExit(at);
+    return [...back,...acrossDeck(back.at(-1),to,capstan)];
+  }
+  if(byPiano(to)){
+    const path=pianoExit(to).reverse();
+    return [...acrossDeck(at,path[0],capstan),...path.slice(1),to];
+  }
   const inside=p=>privateRoom(p.deck,p.x,p.z);
   if(inside(at)&&!inside(to))return [point(0,134,0),point(0,145,0),...acrossDeck(point(0,145,0),to,capstan)];
   if(!inside(at)&&inside(to))return [...acrossDeck(at,point(0,145,0),capstan),point(0,134,0),to];
@@ -358,6 +395,12 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
           if (!c.moving) continue;
         }
         let to=c.path[0],speed=c.ordered?WALK:26;
+        if(c.deck===0&&c.x===landing&&to.x===landing&&c.z!==to.z)speed=21;
+        if(byPiano(c)&&byPiano(to)){
+          if(c.z>sideLane&&to.z>sideLane)speed=.95;
+          else if(c.z!==to.z)speed=2.75;
+          else speed=16;
+        }
         const pace=sim.roomPace;
         if(pace){
           if(c.y!==to.y){
@@ -391,10 +434,10 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
       }
     }
   }
-  const sim={crew,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+  const sim={crew,byPiano,pianoLanding,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
   return sim;
 }
-const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter};
+const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter,piano,byPiano,pianoLanding,pianoSeat,pianoSlide};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.DeckRoutes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

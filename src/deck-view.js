@@ -491,7 +491,8 @@ function cameraFrame(dt,snap){
     }
     lv.hull.forEach((m,j)=>m.visible=i===2||(!(split&&spread>3)&&(!(section||stairPeek&&i===k)||(c>0?j===0:j===1))));
   }
-  const cabinOpen=fishingWalk?DeckRoutes.privateRoom(captain.deck,captain.x,captain.z):
+  const recitalClose=follow&&tracked.deck===0&&!!tracked.recital;
+  const cabinOpen=recitalClose?false:fishingWalk?DeckRoutes.privateRoom(captain.deck,captain.x,captain.z):
     (!boat||follow&&DeckRoutes.privateRoom(tracked.deck,tracked.x,tracked.z))&&!(tracked.deck===-1&&(follow||steering.engaged));
   world.levels[0].base.getObjectByName('Captain cabin roof').visible=!cabinOpen;
   world.wheel.visible=!cabinOpen;
@@ -963,7 +964,7 @@ function frame(dt,snap=false){
   world.root.position.y+=pose.heave;
   world.root.updateMatrixWorld(true);inverseRoot.copy(world.root.matrixWorld).invert();
   world.trim(s);
-  const atDoor=sim.crew.some(c=>(c.id===6||c.recital==='piano'||c.path.some(p=>p.deck===0&&p.x===134))&&c.deck===0&&abs(c.x-139)<22&&abs(c.z)<10);world.door.rotation.y+=((atDoor?Math.PI*.48:0)-world.door.rotation.y)*(1-exp(-dt*6));
+  const atDoor=sim.crew.some(c=>(c.id===6||c.path.some(p=>p.deck===0&&p.x===134))&&c.deck===0&&abs(c.x-139)<22&&abs(c.z)<10);world.door.rotation.y+=((atDoor?Math.PI*.48:0)-world.door.rotation.y)*(1-exp(-dt*6));
   DeckPhysics.step(rudderPhysics,systems.parts.rudder.hp,systems.parts.rudder.progress,step);
   world.rudder.visible=mode==='ship';
   world.rudder.rotation.z=rudderPhysics.angle*.65;
@@ -1008,6 +1009,7 @@ function frame(dt,snap=false){
   }
   for(const c of sim.crew){const b=document.querySelector('#team [data-id="'+c.id+'"]');if(b)b.disabled=!!c.ashore;}
   if(s.fteOcean)fte.sitPose(sailors[6]);
+  band.slide(sim.crew);
   band.draw(music.state.id,music.state.kind,music.state.phase==='playing',clock);
   hud.draw();portView.draw();islandsView.draw(mode,fte.harborShips());sitesView.draw(mode);
   cutter.draw(s);
@@ -1019,6 +1021,9 @@ function frame(dt,snap=false){
    if(m.officer){
     const c=sim.crew[i];
     const walking=c.moving&&!tasks[i]?.injured&&!dive.active();
+    if(!c.dead&&!tasks[i]?.injured&&!c.ashore&&s.shipId!=='cutter2'&&(c.moving||c.recital==='piano'&&music.state.id!==i)&&(DeckRoutes.byPiano(c)||DeckRoutes.pianoLanding(c))){
+      band.approach(m,c,clock);
+    }
     m.officer.finish({walking,climbing:c.climbing,stairs:walking&&c.climbing&&s.shipId!=='cutter2'?DeckOfficers.flight(c,spread):null});
    }
    const sh=m.shadow,{x,y,z}=m.root.position,small=s.shipId==='cutter2';
@@ -1032,7 +1037,7 @@ function frame(dt,snap=false){
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
   krakenView.cameraFrame(w,h);
   giantView.cameraFrame(w,h);
-  const firingGun=salvage.ticket?.kind==='surface'&&mode==='ship';
+  const firingGun=!!(salvage.ticket?.kind==='surface'||salvage.aimPreview)&&mode==='ship';
   const cameraOwner=firingGun?'salvage':giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   const islandShot=s.anchored&&mode==='ship'&&!follow&&journal.passage?.siteHere()?.islet;
   cameraDirector.commit(cameraOwner+':'+Boolean(islandShot)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
@@ -1231,11 +1236,13 @@ const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,fla
 const living=DeckLifeView({life,sim,helm,motion,orders,rescue,damage,modules,flood,duel,world,sailors,scene,flash,talk,camera,view,getMode:()=>mode,isCloseView,focusCards,clearInput:()=>{keys.clear();command.clear()}});
 const hud=DeckHud({ports,life,living,sim,motion,helm,rescue,duel,channel,flood,voyage,journal,orders,fold,select,flash,clearInput(){keys.clear();command.clear()}});
 const music=DeckMusic({sim,tasks,routine:living.routine,button:DeckAudio.button,
- unlock:DeckAudio.unlock,mute:DeckAudio.mute,audio:DeckAudio.state,
+ unlock:DeckAudio.unlock,mute:DeckAudio.mute,audio:DeckAudio.state,isFollowing:id=>follow&&selected===id,
  locate(id){
   if(duel.locked()||combat.result)return;
   select(id,true);if(!follow)setFollow();
-  [yaw,tilt]=music.state.kind==='piano'?[2.32,.69]:[1.84,.53];zoom=1;cameraRevision++;
+  [yaw,tilt]=music.state.kind==='piano'?[.87,.76]:[music.state.kind==='guitar'?-.23:.25,.43];
+  zoom=music.state.kind==='piano'?(w<h?1.88:1.46):(w<h?3.23:h<480?1.58:2.35);
+  cameraRevision++;
  }});
 const portView=DeckPortsView({ports,life,motion,journal,sim,rescue,showCargo:hud.showCargo,clearInput(){keys.clear();command.clear()}});
 const shore=DeckShore.create({ports,sim,rescue,onCommand:DeckAudio.command,canSpeak:()=>!talk.busy,
@@ -1794,6 +1801,7 @@ DeckLoading.ready().then(()=>{
   if(DeckSceneLab.scenario){
     if(DeckSceneLab.scenario==='strait'&&encounterURL.get('night')==='1')zoom=.68;
     DeckSceneLab.start(DeckDemo,battle,voyage,damage,duel);
+    if(DeckSceneLab.scenario==='route'&&DeckRecital.kinds.includes(encounterURL.get('recital')))music.preview(encounterURL.get('recital'));
     // Only direct rehearsal links start zoomed in. Set the initial
     // framing once and leave the player's camera controls untouched.
     if(gullShot&&DeckSceneLab.scenario==='fish'){
