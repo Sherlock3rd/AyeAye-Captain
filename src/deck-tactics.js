@@ -433,7 +433,9 @@ function advanceFoe(dt,d,s,w,channel){
   // Check the actual wind-feasible course. Replacing the course after
   // clearance can steer straight back into the hull we just avoided.
   const desired=attack&&!f.warning&&polarSpeed(w.world-order.heading)<=.31?sailCourse(w.world,order.heading,f.heading):order.heading;
-  const traffic=avoidTraffic(f,desired,ships,attack);
+  // A pursuer can turn into the escaping ship's stern even while the
+  // centres are diverging. Predict both keels as on a normal gun pass.
+  const traffic=avoidTraffic(f,desired,ships,attack||d.tactic==='evade');
   const heading=traffic.course,canvas=min(order.canvas,traffic.canvas);
   const course=attack?heading:sailCourse(w.world,heading,f.heading);
   f.course=channel?channel.foe(f,course,w):course;

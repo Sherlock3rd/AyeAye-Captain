@@ -238,6 +238,22 @@ test('Holding, ramming and evading use different manoeuvres and fire discipline'
   assert.equal(e.d.fired,0);
 });
 
+test('a pursuer clears a turning stern during evasion and resumes pursuit in open water',()=>{
+ const {s,d}=battle('duel'),f=d.foe;
+ Object.assign(s,{north:420,east:-130,heading:0,speed:8,turnRate:12});
+ Object.assign(f,{north:0,east:0,heading:0,speed:12,rate:0,course:0});
+ Object.assign(d,{elapsed:18,changed:1,tactic:'evade'});
+ const wind={world:170,knots:20};
+ T.advanceFoe(.05,d,s,wind);
+ assert.equal(f.avoidingShip,true);
+ assert.ok(f.rate>0);
+ s.east=-1200;
+ T.advanceFoe(.05,d,s,wind);
+ assert.equal(f.avoidingShip,false);
+ assert.equal(f.intent,'拦截');
+ assert.ok(!d.result);
+});
+
 test('an evasion with a plotted mark steers past an incoming bow and keeps making progress',()=>{
  const s={north:0,east:0,heading:0,targetSail:1,speed:14},mark={north:6300,east:0};
  for(const east of [130,-130,590]){
