@@ -40,6 +40,11 @@ async function run(browser,hour,route){
  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
+  // Step the simulation ourselves, independent of frame timing and machine load.
+  await page.addInitScript(()=>{
+   const native=requestAnimationFrame.bind(window);
+   window.requestAnimationFrame=cb=>cb.name==='loop'?0:native(cb);
+  });
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.DeckDemo);
   await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
