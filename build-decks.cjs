@@ -36,7 +36,7 @@ const output=read('src/decks.html')
   .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte','deck-dialogue-window','deck-meeting','deck-tutorial','deck-fish-mission','deck-galley','deck-kraken','deck-kraken-crew','deck-giant','deck-combat','deck-dive','deck-cargo','deck-market','deck-dive-gear','deck-dive-first','deck-expeditions','deck-scene-lab','deck-icons','deck-art-direction','deck-stall','deck-refit','deck-paint','deck-tavern','deck-music','deck-salvage','deck-port-lessons','deck-pvp','deck-title','deck-title-crew','deck-settings'].map(s=>read('src/'+s+'.css')).join('\n'))
   .replace('<!--SETTINGS-->',()=>read('src/deck-settings.html'))
   .replace('<!--TITLE-->',()=>read('src/deck-title.html').replace('/*TITLE_IMAGE*/',()=>media('ink/first-light.webp','image/webp')))
-  .replace('/*LOADING_CODE*/',()=>shipImages+read('src/deck-loading.js'))
+  .replace('/*LOADING_CODE*/',()=>read('src/deck-touch.js')+'\n'+shipImages+read('src/deck-loading.js'))
   .replace('/*THREE*/',()=>read('vendor/three.min.js'))
   .replace('/*CODE*/',()=>scripts.map(s=>(prelude[s]||'')+read('src/'+s+'.js')).join('\n;\n'))
   .replace('</body>',()=>'<!--\n'+read('vendor/THREE-LICENSE.txt')+'\n-->\n</body>');
