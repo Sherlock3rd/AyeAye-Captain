@@ -138,7 +138,7 @@ function create(scene,world,tracks){
   }
   function rock(s,q){
     // Islands already have a continuous shared landscape. Collision geometry is not scenery.
-    if(q.id?.startsWith('island-')||q.kind==='lighthouse')return;
+    if(q.id?.startsWith('island-')||q.kind==='lighthouse'||q.kind==='float')return;
     const p=local(s,q);
     if(abs(p.x)>1900||abs(p.z)>1850)return;
     stats.reefs++;

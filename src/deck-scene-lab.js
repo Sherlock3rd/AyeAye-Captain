@@ -412,7 +412,9 @@ function start(d,battle,voyage,damage,fleet){
    r.update();d.advance(1);
    if(query.get('view')==='ship')return;
   }
-  d.advance(.05);$('map-open').click();
+  d.advance(.05);
+  if(port.boat&&query.get('view')==='ship')return;
+  $('map-open').click();
   if(query.get('overview')==='1')$('chart-overview').click();
   return;
  }

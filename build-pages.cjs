@@ -10,17 +10,30 @@ const editions={
 };
 const extension={'image/webp':'webp','image/png':'png','audio/mpeg':'mp3'};
 const assets=/data:(image\/webp|image\/png|audio\/mpeg);base64,([A-Za-z0-9+/]+=*)/g;
-// Drop standalone line comments from the shipped scripts only. Parse JS
+// Drop indentation and standalone line comments from shipped scripts. Parse JS
 // so that URLs, template contents, regular expressions and line boundaries
 // survive verbatim. Keep license notices and block comments.
 function compact(js){
  const {parse}=require('acorn');
- const out=[];let tail=0;
- parse(js,{ecmaVersion:'latest',onComment(block,text,start,end){
-  if(block||/copyright|license|@preserve|^!/i.test(text))return;
-  const line=js.lastIndexOf('\n',start-1)+1;
-  if(!js.slice(line,start).trim()){out.push(js.slice(tail,line));tail=end;}
- }});
+ const out=[];let tail=0,previous=0;
+ function omit(start,end){out.push(js.slice(tail,start));tail=end;}
+ parse(js,{ecmaVersion:'latest',
+  onToken({start,end}){
+   // Only whitespace skipped by Acorn is eligible. Spaces before a
+   // backtick or an interpolation may be the end of a shader literal.
+   if(start>previous+1&&(js[start-1]===' '||js[start-1]==='\t')){
+    const line=js.lastIndexOf('\n',start-1)+1;
+    if(line>previous&&/^[ \t]+$/.test(js.slice(line,start)))omit(line,start);
+   }
+   previous=end;
+  },
+  onComment(block,text,start,end){
+   previous=end;
+   if(block||/copyright|license|@preserve|^!/i.test(text))return;
+   const line=js.lastIndexOf('\n',start-1)+1;
+   if(!js.slice(line,start).trim())omit(line,end);
+  }
+ });
  return out.join('')+js.slice(tail);
 }
 function render(name,source,put){
@@ -97,4 +110,4 @@ function build(){
  console.log(list.length,'files for Pages');
 }
 if(require.main===module)build();
-module.exports={editions,render};
+module.exports={editions,render,compact};

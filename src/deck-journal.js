@@ -102,7 +102,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
    const reason=passage.restriction(point);
    if(reason){notify(reason);return false;}
   }
-  if(channel.reefs(point).some(r=>distance(point,r)<r.r+270)){notify('目标离礁石太近，请选一处开阔水面。');return false}
+  const obstruction=channel.reefs(point).find(r=>distance(point,r)<r.r+270);
+  if(obstruction){notify(obstruction.kind==='float'?'目标离浮码头太近，请选一处开阔水面。':'目标离礁石太近，请选一处开阔水面。');return false}
   if(flood.sinking){notify('船体正在下沉，无法开始导航。');return false}
   if(harborMode){if(ports&&!ports.authorizeNavigation(point))return false;}
   if(passage?.commit&&!passage.commit(point))return false;
@@ -147,7 +148,8 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
   if(distance(motion.state,point)<=root.DeckSalvage.limit(kind))return '';
   const edge=api.passage?.boundary?.sample(point);
   if(!api.passage?.active?.()||edge?.clearance<0)return '请先返回残骸所在航段';
-  if(channel.reefs(point).some(q=>distance(point,q)<q.r+270))return '残骸靠近礁石，请手动驶近';
+  const obstruction=channel.reefs(point).find(q=>distance(point,q)<q.r+270);
+  if(obstruction)return obstruction.kind==='float'?'残骸靠近浮码头，请手动驶近':'残骸靠近礁石，请手动驶近';
   return '';
  }
  function visitWreck(r,kind){
@@ -184,7 +186,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
    if(previous&&Number.isFinite(state.startDistance))previous.miles=Math.max(0,motion.state.distance-state.startDistance);
    day=life.state.day;state.startDistance=motion.state.distance;
   }
-  if(channel.state.contacts>lastContacts){record('船体触礁，检查船壳与进水！','danger');lastContacts=channel.state.contacts}
+  if(channel.state.contacts>lastContacts){record(channel.state.lastContact?.startsWith('float-')?'船体撞上浮码头，检查船壳与进水！':'船体触礁，检查船壳与进水！','danger');lastContacts=channel.state.contacts}
   if(flood.sinking&&!lastSinking)record('进水失控，船体正在下沉！','danger');lastSinking=flood.sinking;
   for(const result of duel.history){if(result.salvageBattle)continue;const key=result.worldId||result; if(!seenResults.has(key)){seenResults.add(key);record('海战结束：'+((root.DeckDuel?.results||{})[result.result]||result.result)+'。','battle',result.worldId)}}
   if(!state.target)return;

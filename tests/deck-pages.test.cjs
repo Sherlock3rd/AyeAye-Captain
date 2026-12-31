@@ -1,6 +1,24 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
-const {editions,render}=require('../build-pages.cjs');
+const {editions,render,compact}=require('../build-pages.cjs');
+
+test('Pages removes only code indentation, preserving shader whitespace, license comments and line breaks',()=>{
+ const code=[
+  '/*! license */',
+  '  // development note',
+  '  function show(x){',
+  '    const shader=`',
+  '      // shader comment',
+  '      vec3 c = ${x};',
+  '    `;',
+  '    const marker=/https?:\\/\\//;',
+  '    return',
+  '    shader;',
+  '  }'
+ ].join('\n');
+ const out=compact(code);
+ assert.equal(out,code.replace('  // development note','').replace(/^  (?=function|})|^    (?=const|return|shader)/gm,''));
+});
 
 test('Pages shares 43 illustrations and isolates the voyage cover, meeting atlases and nine new stall portraits',()=>{
  const {portraits}=require('../src/deck-stall.js');

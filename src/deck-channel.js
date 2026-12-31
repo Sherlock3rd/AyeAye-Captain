@@ -11,7 +11,7 @@ function create(onSpeak=()=>{}){
   let extra=null,next=0;
   const cache=new Map();
   const state={reefs:[],avoiding:false,avoidingEdge:false,distance:null,hazard:null,side:0,contact:false,
-    passed:0,contacts:0,nearest:Infinity,enemyAvoiding:false,reason:''};
+    passed:0,contacts:0,lastContact:null,nearest:Infinity,enemyAvoiding:false,reason:''};
   const fixed=[
     {north:1920,east:26,r:52,id:'shelf'},
     {north:-265,east:232,r:35,id:'spit'},
@@ -41,12 +41,20 @@ function create(onSpeak=()=>{}){
   function reset(){
     clear(own);extra=null;
     Object.assign(state,{avoiding:false,avoidingEdge:false,contact:false,side:0,enemyAvoiding:false,hazard:null,
-      distance:null,reason:'',nearest:Infinity,passed:0,contacts:0});
+      distance:null,reason:'',nearest:Infinity,passed:0,contacts:0,lastContact:null});
   }
   function ahead(s){
     clear(own);
     extra={...offset(s,747,16),r:58,id:'exercise'+(++next)};
     state.reefs=reefs(s);
+  }
+  // Keep the normal lookout priorities and use a contextual readback
+  // for the floating works, which are neither reefs nor harbour walls.
+  function report(rock,event){
+    if(rock.kind!=='float')return onSpeak(7,event);
+    const text=event==='reef'?'浮码头在前头，我把船头让开。':
+      event==='pastReef'?'过了浮码头，转回原航向。':'蹭上浮码头了！快看看船壳！';
+    onSpeak(7,event,text);
   }
   function steer(p,base,w,a,auto,brig=false){
     const rocks=reefs(p);
@@ -98,8 +106,8 @@ function create(onSpeak=()=>{}){
       const safe=(a.rock.r+hull+119);
       const sweepWidth=length+safe+(watchTower(a.rock)?lead:0);
       if(a.sweep?q.x< -length-80||abs(q.z)>sweepWidth:q.x< -95||abs(q.z)>safe){
+        if(!brig){state.passed++;report(a.rock,'pastReef')}
         a.rock=null;
-        if(!brig){state.passed++;onSpeak(7,'pastReef')}
       }
     }
     if(!auto)a.rock=null;
@@ -107,7 +115,7 @@ function create(onSpeak=()=>{}){
       const side=turn>0?-1:1,q=local(p,sweep);
       a.sweep=true;a.rock=sweep;a.base=p.heading;a.resume=base;a.side=side;
       a.course=norm(p.heading+side*clamp((sweep.r+hull+110-abs(q.z))*.23,0,41));
-      if(!brig)onSpeak(7,'reef');
+      if(!brig)report(a.rock,'reef');
     }else if(best&&auto&&!a.rock){
       const q=local(reference,best);
       const side=q.z>=0?-1:1;
@@ -119,15 +127,15 @@ function create(onSpeak=()=>{}){
       a.side=abs(q.z)<60&&preferred<.35&&opposite>.56?-side:side;
       a.base=base;a.resume=base;a.rock=best;a.sweep=false;
       a.course=norm(base+a.side*angle);
-      if(!brig)onSpeak(7,'reef');
+      if(!brig)report(a.rock,'reef');
     }
     if(!brig){
       state.avoiding=!!a.rock;
       state.hazard=a.rock||best;
       state.side=a.rock?a.side:0;
       state.distance=state.hazard?hypot(p.north-state.hazard.north,p.east-state.hazard.east)/T.metre:null;
-      const lamp=state.hazard?.kind==='lighthouse';
-      state.reason=state.avoiding?(lamp?'绕开灯塔':'自动绕礁')+' · '+(a.side<0?'左转':'右转'):state.hazard?(lamp?'前方有灯塔':'前方有礁石'):'';
+      const lamp=state.hazard?.kind==='lighthouse',pier=state.hazard?.kind==='float';
+      state.reason=state.avoiding?(pier?'绕开浮码头':lamp?'绕开灯塔':'自动绕礁')+' · '+(a.side<0?'左转':'右转'):state.hazard?(pier?'前方有浮码头':lamp?'前方有灯塔':'前方有礁石'):'';
     }else state.enemyAvoiding=!!a.rock;
     // A lee turn around a tower can lead straight into the wind.
     // Hold the chosen side until the sweep clears, even after the bank
@@ -164,7 +172,7 @@ function create(onSpeak=()=>{}){
       for(let i=1;i<=steps;i++){
         const q={north:previous.north+(p.north-previous.north)*i/steps,east:previous.east+(p.east-previous.east)*i/steps,heading:previous.heading+turn*i/steps};
         const hit=geometry.shipHits(q,0,lightHull)[0];
-        if(hit?.startsWith('light-')){
+        if(hit?.startsWith('light-')||hit?.startsWith('float-')){
           // Clip a long sweep at first contact. On ordinary physics steps
           // keep the wheel moving and slide around the circular foundation
           // below, rather than locking the ship in its previous heading.
@@ -173,19 +181,19 @@ function create(onSpeak=()=>{}){
         }
         if(hit){
           impact={speed:p.speed,side:1,x:310,rock:hit};Object.assign(p,last,{speed:0});collision=true;
-          if(!brig&&!a.contact){state.contacts++;onSpeak(7,'shoal');}break;
+          if(!brig&&!a.contact){state.contacts++;state.lastContact=hit;onSpeak(7,'shoal');}break;
         }last=q;
       }
     }
     for(const rock of reefs(p)){
-      const lamp=rock.kind==='lighthouse'&&!!lightHull;
-      const l=lamp?lightHull[0]:brig?121:181,hull=lamp?lightHull[1]:brig?43:60;
+      const fixedHull=(rock.kind==='lighthouse'||rock.kind==='float')&&!!lightHull;
+      const l=fixedHull?lightHull[0]:brig?121:181,hull=fixedHull?lightHull[1]:brig?43:60;
       const q=local(p,rock),rx=q.x-clamp(q.x,-l,l),distance=hypot(rx,q.z);
       const r=hull+rock.r;
       if(distance>=r){
         // The separation sliver must not re-arm damage on a zero-length
         // simulation step while the bow still rests against the stones.
-        if(lamp&&a.contact&&distance<r+.1)collision=true;
+        if(fixedHull&&a.contact&&distance<r+.1)collision=true;
         continue;
       }
       const factor=distance>0?(r+.001)/distance-1:0;
@@ -199,7 +207,7 @@ function create(onSpeak=()=>{}){
       if(!a.contact){
         impact={speed:p.speed,side:q.z<0?-1:1,x:310+clamp(q.x,-l,l),rock:rock.id};
         p.speed*=.37;
-        if(!brig){state.contacts++;onSpeak(7,'shoal')}
+        if(!brig){state.contacts++;state.lastContact=rock.id;report(rock,'shoal')}
       }
       collision=true;
     }

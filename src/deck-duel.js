@@ -577,7 +577,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         f.hull.impact(contact.x,contact.z<0?-1:1,impact.speed);
         event('碰撞警报：两船发生撞击，船壳受损！',true);
       }
-      if(reef&&reef.speed>.7){f.hull.impact(reef.x-310,reef.side,reef.speed);event('敌舰触礁，船壳受损');}
+      if(reef&&reef.speed>.7){f.hull.impact(reef.x-310,reef.side,reef.speed);event(reef.rock?.startsWith('float-')?'敌舰撞上浮码头，船壳受损':'敌舰触礁，船壳受损');}
       measure();
       if(d.tactic==='board'&&d.range<=23&&abs(d.x)<metre*14&&d.off<36&&
         abs(delta(f.heading,s.heading))<49&&abs(s.speed-f.speed)<4.6&&

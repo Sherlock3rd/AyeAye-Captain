@@ -160,7 +160,7 @@ fs.mkdirSync(out,{recursive:true});
   await page.goto(finish.href,{waitUntil:'domcontentloaded',timeout:120000});
   await panel.waitFor({timeout:90000});await $('#game-loading').waitFor({state:'hidden',timeout:90000});
   const last=$('[data-route="island-17"]');
-  assert.equal(await last.getAttribute('aria-label'),'拉夫坦路-传说中的大秘宝');
+  assert.equal(await last.getAttribute('aria-label'),'拉夫坦路-传说中的大秘宝 · 船厂 · 落锚获得风纹帆布 +3');
   for(const [w,h] of [[568,320],[320,568]]){
    await resize(w,h);await last.focus();await settle();
    const v=await rect();assert.match(v.hover,/拉夫坦路-传说中的大秘宝.*危险航段/);

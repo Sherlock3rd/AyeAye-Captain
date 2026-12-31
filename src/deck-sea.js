@@ -11,6 +11,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   coasts.wrapS=T.RepeatWrapping;coasts.magFilter=coasts.minFilter=T.LinearFilter;coasts.needsUpdate=true;
   const u={
     sharkBend:{value:0},shark:{value:new T.Vector4()},sharkMotion:{value:new T.Vector4(0,0,0,0)},breakers:{value:Array.from({length:7},()=>new T.Vector4())},
+    landing:{value:new T.Vector4()},dockLayout:{value:new T.Vector4()},shops:{value:Array.from({length:4},()=>new T.Vector4())},
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
     stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
@@ -100,7 +101,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform float stormShade;
       uniform float clock,drift,run,rough,wake,curve,daylight,mirror;uniform vec2 hullScale;
       uniform sampler2D coast;
-      uniform vec4 bays[5];
+      uniform vec4 bays[5],landing,shops[4];
+      uniform vec4 dockLayout;
       uniform vec4 lampSpill[8];
       uniform vec4 track,vortex;
       uniform vec4 riseOrigin[3],riseTime[3];
@@ -304,6 +306,32 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
          float wash=(1.-smoothstep(1.,10.,abs(d-8.-4.*sin(t*1.7+angle*26.))))*.93;
          float surge=(1.-smoothstep(1.,6.,abs(d-32.-7.*cos(t*1.13+angle*14.))))*.57;
          sea=mix(sea,vec3(.9,1.,.95),max(wash,surge)*smoothstep(.32,.79,rip));
+        }
+        // The small moored craft have no wake. Apply contact shadow and
+        // a broken waterline here so swells cannot clip a flat decal.
+        if(dot(landing.zw,landing.zw)>.5 && distance(q,landing.xy)<510.){
+          vec2 p=mat2(landing.z,landing.w,-landing.w,landing.z)*(q-landing.xy);
+          float edge=800.,jitter=3.*(rip-.5)+1.7*ocean.x;
+          for(int i=0;i<4;i++){
+            vec4 b=shops[i];if(b.w==0.)break;
+            vec2 d=(p-b.xy)/b.w;
+            float k=sqrt(1.-b.z*b.z);
+            d=mat2(k,b.z,-b.z,k)*d;
+            edge=min(edge,(length(vec2(d.x*.36,d.y))-31.)*b.w);
+          }
+          vec2 pier=abs(p-vec2(dockLayout.z,3.))-vec2(174.,14.);
+          edge=min(edge,max(pier.x,pier.y));
+          if(dockLayout.w>0.){
+            vec2 point=p-dockLayout.xy;
+            vec2 a=abs(point-vec2(-128.,0.))-vec2(26.,120.);
+            vec2 b=abs(point-vec2(90.,0.))-vec2(64.,120.);
+            vec2 bridge=abs(point-vec2(-38.,-99.))-vec2(64.,22.);
+            edge=min(edge,min(max(a.x,a.y),min(max(b.x,b.y),max(bridge.x,bridge.y))));
+          }
+          sea=mix(sea,abyss*.45,.76*(1.-smoothstep(-2.,31.,edge+jitter)));
+          float teeth=smoothstep(.38,.71,rip+.12*sin(t*2.+p.x*.14));
+          float rim=1.-smoothstep(.7,4.6,abs(edge+jitter-3.));
+          sea=mix(sea,foamTint,.54*teeth*rim);
         }
         vec2 originalQ=q;q=(q-vec2(310.,0.))/hullScale+vec2(310.,0.);
         float side=abs(q.y);
@@ -552,6 +580,25 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       for(const [x,z]of lights){
         const N=n+sign*x,E=e+sign*z;
         spills.push([310+N*c+E*sn,E*c-N*sn,dim,138]);
+      }
+    }
+    const at=!inspect&&nearest.find(v=>!v.q.port);
+    const dock=at&&DeckWorld.waterfronts.find(p=>p.id===at.q.id);
+    u.landing.value.set(0,0,0,0);
+    if(dock){
+      const a=dock.angle+bearing,c=Math.cos(a),s=Math.sin(a);
+      const x=310+at.n*Math.cos(bearing)+at.e*Math.sin(bearing)+dock.front*s;
+      const z=at.e*Math.cos(bearing)-at.n*Math.sin(bearing)+dock.front*c;
+      u.landing.value.set(x,z,c,s);
+      u.shops.value.forEach((v,i)=>{
+        const boat=dock.boats[i];
+        if(boat)v.set(boat[0],boat[1],Math.sin(boat[2]),boat[3]);else v.set(0,0,0,0);
+      });
+      u.dockLayout.value.set(dock.yard?.x??0,dock.yard?.z??0,dock.marketX,dock.yard?1:0);
+      if(u.daylight.value<.62){
+        const glow=(i,j)=>spills.push([x+i*c+j*s,z-i*s+j*c,1.45*(.62-u.daylight.value),102]);
+        for(const k of [-149,149])glow(dock.marketX+k,-5);
+        if(dock.yard)for(const i of [-128,90])glow(dock.yard.x+i,dock.yard.z+96);
       }
     }
     u.lampSpill.value.forEach((v,i)=>v.fromArray(spills[i]||[0,0,0,1]));

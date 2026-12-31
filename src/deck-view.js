@@ -220,7 +220,7 @@ $('aboard').textContent=sim.crew.filter(c=>!c.ashore).length+' 人';
 manifest(0);
 let kraken,krakenView,giant,giantView;
 let w,h,viewportChanged=false,clock=0,selected=captain.id,mode='ship',follow=false,paused=false,cardCamera=null;
-let cameraRevision=0;
+let cameraRevision=0,islandShot=null,islandYaw=.49;
 let inspectingGalley=false;
 let yaw=.49,tilt=.52,zoom=1,panX=0,panY=0,spread=0;
 let camX=321,camY=45,camZ=0,scale=1,pitch=tilt;
@@ -295,7 +295,7 @@ function view(next){
 }
 function reset(){
   if(cardCamera){living.routine.social.leaveCaptain();focusCards(false)}
-  cameraRevision++;yaw=.49;tilt=mode==='ship'?.52:mode==='cut'?.42:.83;
+  cameraRevision++;islandYaw=yaw=.49;tilt=mode==='ship'?.52:mode==='cut'?.42:.83;
   zoom=1;panX=panY=0;follow=false;updateHud();
 }
 function select(id,locate=false){
@@ -466,12 +466,29 @@ function cameraFrame(dt,snap){
   const close=crewShot(),gunView=close&&combat.foe.observeCrew==='guns';
   // Look along the shrouds so the near edge of the sail clears both breeches.
   const recoveryYaw=mode==='ship'?salvageView.angle():null;
-  const angle=recoveryYaw??(pursuit?pursuit.yaw:yaw*(1-sideOn)+(close?close*(DeckWind.delta(motion.state.heading,combat.foe.heading)*PI/180-(gunView?.49:.15)-yaw):0));
+  // Frame the real service models while moored. An orbit gesture still
+  // rotates the shot, and zooming to deck scale hands back the normal view.
+  const trading=mode==='ship'&&!follow&&zoom<1.65&&!ports.state.docked&&motion.state.anchored&&
+    !cardCamera&&!living.fishing.shot&&immersion==null&&recoveryYaw==null&&ports.canTrade()&&ports.market();
+  const shot=trading?.boat?islandsView.mooring(trading.id):null;
+  const back=shot?clamp((1.65-zoom)/.65,0,1):0;
+  if(shot&&islandShot?.id!==shot.id)islandYaw=yaw;
+  if(!shot&&islandShot)clearDockCursor();
+  islandShot=shot;
+  let marketYaw=yaw;
+  if(shot){
+    const rel=Math.atan2(-shot.x,-shot.z)-shot.angle;
+    const offset=Math.atan2(sin(rel),cos(rel));
+    const slant=w>h?(offset>.28?-1:1)*(h<=500?.81:.67):0;
+    const turn=shot.angle+clamp(offset+slant,-.84,.84)-islandYaw;
+    marketYaw+=Math.atan2(sin(turn),cos(turn))*back;
+  }
+  const angle=recoveryYaw??(pursuit?pursuit.yaw:marketYaw*(1-sideOn)+(close?close*(DeckWind.delta(motion.state.heading,combat.foe.heading)*PI/180-(gunView?.49:.15)-yaw):0));
   // At a shallow angle the submerged hull can pass behind our own
   // sails. Follow the descent from higher up while both ships are in view.
   const sinking=battle.fleet&&!follow&&combat.active?combat.foe?.sink||0:0;
   const watch=sinking*sinking*(3-2*sinking)*clamp((4-(combat.after||0))/1.5,0,1);
-  const elevation=recoveryYaw!==null?.74:pursuit?pursuit.pitch:pitch*(1-sideOn)+.075*sideOn+close*((gunView?.68:.81)-pitch)+watch*max(0,1.1-pitch);
+  const elevation=recoveryYaw!==null?.74:pursuit?pursuit.pitch:clamp(pitch+back*(w>h?.04:.22),.14,1.38)*(1-sideOn)+.075*sideOn+close*((gunView?.68:.81)-pitch)+watch*max(0,1.1-pitch);
   const s=sin(angle),c=cos(angle),v=sin(elevation),u=cos(elevation);
   const wide=w>h,small=h<=490;
   const helmOpen=!$('helm').classList.contains('folded');
@@ -529,27 +546,9 @@ function cameraFrame(dt,snap){
   if(compactHull&&boat&&!follow){
     framing={x:310,y:8,z:0,fit:Math.max(.25,Math.min(spaceX/304,spaceY/251)),dx:0,dy:7};
   }
-  // A small anchorage has no quay cutaway. At rest, show the captain
-  // both the ship and the shore that owns the trading boat. Project the
-  // shoreline using the actual heading, camera tilt and available screen.
-  // Zooming in returns the focus to the crew without overriding gestures.
-  const mooring=boat&&!follow&&motion.state.anchored&&journal.passage?.siteHere();
-  if(mooring?.islet&&zoom<1.65){
-    const island=DeckWorld.islands.find(q=>q.id===mooring.id),a=motion.state.heading*PI/180;
-    const n=island.north-motion.state.north,e=island.east-motion.state.east;
-    const x=n*cos(a)+e*sin(a),z=e*cos(a)-n*sin(a),r=island.r;
-    const across=x*c-z*s,up=-(x*s+z*c)*v;
-    const hull=compactHull?134:300;
-    const x0=min(-hull,across-r*.43),x1=max(hull,across+r*.43);
-    const y0=min(-135,up-r*.36),y1=max(compactHull?132:256,up+r*.44);
-    const fitX=max(210,w-(reserve?right+left+28:56))/(x1-x0);
-    const fitY=max(174,h-(small?144:221))/(y1-y0);
-    const back=clamp((1.65-zoom)/.65,0,1);
-    const centre=(x0+x1)*.5*back,height=(y0+y1)*.5*back;
-    const framingFit=framing?.fit||fit;
-    framing={x:310+centre*c-height*s*v,y:height*u+(1-back)*46,z:-centre*s-height*c*v,
-      fit:framingFit+back*(min(framingFit,fitX,fitY)-framingFit),
-      dx:reserve?(right-left)*.5:0,dy:small?2:24};
+  if(shot){
+    framing=islandsView.frame(shot,{w,h,c,s,u,v,compact:compactHull,fit:framing?.fit||fit,back,
+      left:reserve?left+16:wide&&!small?20:48,right:reserve?right+16:wide?20:67});
   }
   if(motion.state.fteOcean){
     const beat=motion.state.fteStage,quiet=['rail','chat'].includes(beat),chase=!quiet&&!['intro','helm','handover'].includes(beat),portrait=w<700;
@@ -935,7 +934,7 @@ function simulate(step,readingDt){
       if(hit&&hit.speed>.7){
         const part=modules.filter(m=>m.side===hit.side&&m.band===1).sort((a,b)=>abs(a.x-hit.x)-abs(b.x-hit.x))[0];
         if(part)damage.hit(hit.side,part,hit.speed>3.5?2:1);
-        flash(hit.rock?.startsWith('light-')?'撞上灯塔基座，检查船壳与进水！':'触礁警报：船壳受损，立即检查进水！',true);
+        flash(hit.rock?.startsWith('float-')?'撞上浮码头，检查船壳与进水！':hit.rock?.startsWith('light-')?'撞上灯塔基座，检查船壳与进水！':'触礁警报：船壳受损，立即检查进水！',true);
       }
     }
     current.update(s);
@@ -1077,8 +1076,7 @@ function frame(dt,snap=false){
   giantView.cameraFrame(w,h);
   const firingGun=!!(salvage.ticket?.kind==='surface'||salvage.aimPreview)&&mode==='ship';
   const cameraOwner=firingGun?'salvage':giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.cameraKey:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
-  const islandShot=s.anchored&&mode==='ship'&&!follow&&journal.passage?.siteHere()?.islet;
-  cameraDirector.commit(cameraOwner+':'+Boolean(islandShot)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing',establish:shoreView.shot==='board',progress:shoreView.leadProgress});
+  cameraDirector.commit(cameraOwner+':'+(islandShot?.id||false)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing',establish:shoreView.shot==='board',progress:shoreView.leadProgress});
   camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();
   portLessons.draw();krakenView.controls(w,h);krakenCrew.draw();
   giantView.controls(w,h);
@@ -1132,6 +1130,17 @@ function hit(x,y){
   }
   return hits.sort((a,b)=>abs(a.z)-abs(b.z))[0];
 }
+// hit() sets the camera ray. Give the deck priority and forward visible
+// dock taps to the actual actions, including their tutorial and access gates.
+function dockAction(){
+  if(!islandShot||ports.market()?.id!==islandShot.id||document.querySelector('dialog[open]'))return null;
+  const key=islandsView.serviceAt(islandShot,ray,cutter.root.visible?cutter.root:world.root);
+  const action=key&&$({market:'harbor-badge',yard:'shipyard-open',contracts:'boat-expeditions'}[key]);
+  return action&&!action.hidden&&!action.disabled?action:null;
+}
+function clearDockCursor(){
+  if(stage.style.cursor==='pointer'){stage.style.cursor='';stage.removeAttribute('title');}
+}
 function tap(x,y,resident){
   if(isPvp)return;
   if(giantView?.tap(x,y))return;
@@ -1165,7 +1174,7 @@ function tap(x,y,resident){
   }
   if(best){select(best.id);return}
   const at=hit(x,y);
-  if(!at)return;
+  if(!at){dockAction()?.click();return;}
   if(lockedDuty())return;
   if(selected===captain.id&&tendingPilot())return flash('正在给舵手急救');
   if(selected===captain.id&&tasks[6]?.injured)return flash('船长正等待救治');
@@ -1412,7 +1421,9 @@ function zoomAt(f,mx,my){
   const ox=mx-w/2,oy=my-h/2,k=1/s0-1/s1;
   panX=clamp(panX+ox*k,-280,280);panY=clamp(panY-oy*k,-205,205);zoom=next;
 }
+stage.onpointerleave=clearDockCursor;
 stage.onpointerdown=e=>{
+  clearDockCursor();
   if(fixedShot()||fte.automatic()&&!ports.state.docked)return;
   try{stage.setPointerCapture(e.pointerId)}catch{}
   const touch=e.pointerType==='touch';
@@ -1421,7 +1432,15 @@ stage.onpointerdown=e=>{
   if(touches().length>=2){touchLock=true;pinch=pinchState();if(follow){follow=false;zoom=1}}
 };
 stage.onpointermove=e=>{
-  const p=pointers.get(e.pointerId);if(!p)return;
+  const p=pointers.get(e.pointerId);
+  if(!p){
+    if(e.pointerType==='mouse'&&islandShot){
+      const action=!hit(e.clientX,e.clientY)&&dockAction();
+      if(action){stage.style.cursor='pointer';stage.title=action.textContent;}
+      else clearDockCursor();
+    }
+    return;
+  }
   const x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y;
   if(Math.hypot(x-p.sx,y-p.sy)>4)p.moved=true;
   if(!p.moved||kraken.active()||giant.active()||fixedShot()){return}

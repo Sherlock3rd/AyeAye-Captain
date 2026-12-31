@@ -228,6 +228,35 @@ const islands=[
  ...innerShores
 ];
 const anchorages=[...waypoints,...islets];
+// Workboats and floating slips sit just outside the sand, on the side
+// facing the anchorage. Local +z points out to sea. The view, the pilot
+// and hull contact all use these same moorings, even before a first visit.
+function waterfront(i){
+ const p=anchorages.find(q=>q.id===i.id);
+ // At the five inside bends, moor along the sheltered shoulder to
+ // preserve a full ship's turning circle on the surveyed centreline.
+ const offset={wreck:-20,moon:-15,tails:15,firs:15,fangs:20}[i.feature]||0;
+ const angle=Math.atan2(p.north-i.north,p.east-i.east)+offset*Math.PI/180;
+ const c=Math.cos(angle),s=Math.sin(angle),front=i.r+(p.islet?132:162);
+ const boats=p.shipyard?
+  [[-310,-58,-.16,.96],[-110,-64,.18,.90],[-202,78,.11,1.08]]:
+  [[-119,-73,-.17,1.04],[98,-76,.13,.99],[-95,77,.15,.93],[118,73,-.12,1.02]];
+ const yard=p.shipyard?{x:196,z:0}:null,centre=yard?-206:0;
+ // Slide the pier towards the yard so the commission pennant and the
+ // striped awning behind it have separate silhouettes on arrival.
+ const marketX=centre+(yard?32:0);
+ const board=p.islet?null:{x:marketX+147,z:9};
+ // Overlapping pairs cover both rows and the planks between them.
+ // A separate circle per launch leaves a narrow gap across the pier.
+ const footprints=[-1,1].map(k=>[centre+k*(yard?92:105),0,154]);
+ if(yard)for(const x of [-81,81])footprints.push([yard.x+x,yard.z,154]);
+ const floats=footprints.map(([x,z,r],index)=>({
+  id:'float-'+p.id+'-'+index,kind:'float',port:p.id,r,
+  north:i.north+x*c+(front+z)*s,east:i.east-x*s+(front+z)*c
+ }));
+ return {id:p.id,angle,front,boats,marketX,board,yard,floats};
+}
+const waterfronts=islands.filter(i=>!i.port).map(waterfront);
 const reefs=[];
 for(const [x,y] of [[4850,11200],[17700,-15100],[34400,15700],[46400,-16500],[142400+firstExtra,15700],[163300+firstExtra,-16300],[265500+bothExtra,13400],[280800+bothExtra,-12900]]){
  for(let i=0;i<3;i++){
@@ -299,6 +328,10 @@ let lights=[];
 function registerLighthouses(list){lights=list;}
 function obstacles(near){
  const list=[...islands,...reefs];
+ for(const {floats}of waterfronts){
+  const p=floats[0];
+  if(!near||Math.abs(near.north-p.north)<3500&&Math.abs(near.east-p.east)<3500)list.push(...floats);
+ }
  for(const q of lights)if(!near||Math.abs(near.north-q.north)<2800&&Math.abs(near.east-q.east)<2800)list.push(q);
  return list;
 }
@@ -358,5 +391,5 @@ function ground(i,x,z){
  return base+i.r*ridge*fold*(1-smooth((k-.53)/.34));
 }
 const harborRadius=1500,inHarbor=p=>ports.some(q=>dist(p,q)<=harborRadius);
-const api={seas,seaProfile,seaRadius,seaBoundary,islets,anchorages,previewMoorings,previewStops,archived,previous,shoals,firstTrack,former,routeScale,chartPoint,landmarks,lane,project,ports,waypoints,roadsteads,islands,reefs,targets,regions,environment,obstacles,registerLighthouses,dist,landSeed,terrain,terrainBearing,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
+const api={waterfronts,seas,seaProfile,seaRadius,seaBoundary,islets,anchorages,previewMoorings,previewStops,archived,previous,shoals,firstTrack,former,routeScale,chartPoint,landmarks,lane,project,ports,waypoints,roadsteads,islands,reefs,targets,regions,environment,obstacles,registerLighthouses,dist,landSeed,terrain,terrainBearing,coast,ground,harborRadius,inHarbor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWorld=api;
 })(typeof window==='undefined'?globalThis:window);

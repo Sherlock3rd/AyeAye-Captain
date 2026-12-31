@@ -133,7 +133,7 @@ function shipHits(p,margin=0,lights=lightHull(p)){
  for(const rock of W.obstacles(p)){
   const n=rock.north-p.north,e=rock.east-p.east,limit=rock.r+241+margin;
   if(Math.abs(n)>limit||Math.abs(e)>limit)continue;
-  const x=n*c+e*s,z=e*c-n*s,[l,r]=rock.kind==='lighthouse'?lights:hulls.nemesis;
+  const x=n*c+e*s,z=e*c-n*s,[l,r]=(rock.kind==='lighthouse'||rock.kind==='float')?lights:hulls.nemesis;
   if(Math.hypot(x-clamp(x,-l,l),z)<rock.r+r+margin)hits.push(rock.id);
  }
  for(const port of W.ports){if(W.dist(p,port)>1600)continue;for(const box of layout(port.id).surfaces.filter(s=>!s.gangway)){

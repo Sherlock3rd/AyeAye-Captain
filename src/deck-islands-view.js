@@ -42,6 +42,19 @@
  }
  // Reuse a single falloff map for every quayside lamp and halo.
  const texture=DeckIslandsView.lightFalloff();
+ // Reuse the town lamp falloff. Halos follow the glass on each heaving
+ // hull and never enlarge its tap target.
+ const amber=new T.SpriteMaterial({map:texture,color:'#ffcd77',transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+ function floatLights(group){
+  const bulbs=[];
+  group.traverse(m=>{if(m.userData.lanterns)bulbs.push(m)});
+  const matrix=new T.Matrix4();
+  for(const m of bulbs)for(let i=0;i<m.count;i++){
+   const halo=new T.Sprite(amber);m.getMatrixAt(i,matrix);
+   halo.position.setFromMatrixPosition(matrix);halo.scale.setScalar(69);
+   halo.raycast=()=>{};m.parent.add(halo);
+  }
+ }
  function lantern(g,x,y,z,r=65,light=false){
   const material=new T.MeshLambertMaterial({color:'#ffe1a0',emissive:'#ffb74e',emissiveIntensity:0});
   const bulb=new T.Mesh(new T.BoxGeometry(7,10,7),material);bulb.position.set(x,y,z);g.add(bulb);
@@ -91,7 +104,7 @@
  function reveal(entry){entry.open=true;entry.roof.visible=false;entry.canopy.visible=false;entry.walls.scale.y=.18;}
  function resetRoofs(port){for(const b of buildings)if(!port||b.port===port){b.open=false;b.roof.visible=true;b.canopy.visible=true;b.walls.scale.y=1;}}
  for(const island of DeckWorld.islands){const g=new T.Group();g.name=island.name;scene.add(g);const entry={g,island};entries.push(entry);
-  if(!island.port){terrain(g,island);entry.plants=DeckScenery.habitat(g,island);continue;}
+  if(!island.port){terrain(g,island);entry.plants=DeckScenery.habitat(g,island);entry.waterfront=DeckScenery.waterfront(g,island);floatLights(entry.waterfront.g);continue;}
   const p=DeckWorld.ports.find(p=>p.id===island.port),town=new T.Group();g.add(town);entry.town=town;if(p.id==='b')town.rotation.y=Math.PI;
   terrain(town,island);
   const layout=DeckHarborGeometry.layout(p.id);entry.collision=layout;
@@ -130,14 +143,14 @@
  }
  function draw(mode,occupied=[]){
   const s=motion.state,night=Math.max(0,Math.min(1,(.62-(s.daylight??1))/.48)),a=s.heading*Math.PI/180;
-  DeckScenery.night(night);
+  DeckScenery.night(night);amber.visible=night>0;amber.opacity=night*.93;
   for(const light of beacons)light.draw(s);
   for(const l of lamps){
    l.bulb.material.emissiveIntensity=night*1.9;l.pool.visible=l.halo.visible=night>0;
    l.pool.material.opacity=night*.79;l.halo.material.opacity=night;
    if(l.point)l.point.intensity=night*1.8;
   }
-  for(const {g,island,plants,gangways=[]}of entries){
+  for(const {g,island,plants,waterfront,gangways=[]}of entries){
    for(const ramp of gangways){
     const q=ramp.userData.collider,berth=occupied.find(b=>b.port===island.port&&b.x===q.x);
     ramp.visible=!!berth;
@@ -157,9 +170,81 @@
     if(cascade){cascade.clock.value=s.time;cascade.light.value=.24+.76*(s.daylight??1);}
    }
    g.position.set(310+n*Math.cos(a)+e*Math.sin(a),0,e*Math.cos(a)-n*Math.sin(a));g.rotation.y=a;
+   if(g.visible&&waterfront)waterfront.draw(s);
   }
  }
- return {draw,entries,buildings,lamps,beacons,reveal,resetRoofs};
+ // Resolve the same anchorage as commerce, including the two free seas.
+ // Measure it in ship space before draw() moves the island groups this frame.
+ function mooring(id){
+  const entry=entries.find(e=>e.waterfront&&e.island.id===id);
+  if(!entry)return null;
+  const {waterfront:water,island}=entry,s=motion.state,a=s.heading*Math.PI/180;
+  const n=island.north-s.north,e=island.east-s.east;
+  const angle=water.plan.angle+a,front=water.plan.front;
+  const x=n*Math.cos(a)+e*Math.sin(a)+front*Math.sin(angle);
+  const z=e*Math.cos(a)-n*Math.sin(a)+front*Math.cos(angle);
+  return {water,id,x,z,angle,front};
+ }
+ function frame({water,x,z,angle,front},{w,h,c,s,u,v,left,right,compact,fit,back}){
+  // Fit the full floating installation, both ends of the player's hull
+  // and a slice of land. Never let a tall peak shrink the working area.
+  const hull=compact?145:295,beam=compact?49:89;
+  const half=hull*Math.abs(c)+beam*Math.abs(s);
+  const reach=hull*Math.abs(s)+beam*Math.abs(c);
+  let x0=Infinity,x1=-Infinity,y0=-78*u-reach*v,y1=(compact?143:246)*u+reach*v;
+  const across=x*c-z*s,up=-(x*s+z*c)*v;
+  const ca=Math.cos(angle),sa=Math.sin(angle),dx=ca*c+sa*s,dz=sa*c-ca*s;
+  const include=(i,j,low,high)=>{
+   const ax=across+i*dx+j*dz,ay=up+v*(i*dz-j*dx);
+   x0=Math.min(x0,ax);x1=Math.max(x1,ax);
+   y0=Math.min(y0,ay+low*u);y1=Math.max(y1,ay+high*u);
+  };
+  for(const [i,j,,size]of water.plan.boats){
+   for(const k of [-1,1])for(const t of [-1,1])include(i+99*k*size,j+46*t*size,-78,43);
+  }
+  if(water.board)include(water.plan.board.x,water.plan.board.z,-70,54);
+  if(water.yard){
+   for(const i of [40,352])for(const j of [-125,125])include(i,j,-78,55);
+   include(333,28,-72,142);
+  }
+  const dockL=x0,dockR=x1;
+  x0=Math.min(x0,-half);x1=Math.max(x1,half);
+  include(0,-front*.70,-72,70);
+  // In landscape on phones the actions and chart occupy the middle
+  // of the upper half. Keep the working waterfront to one side of them.
+  const short=w>=520&&h<=500;
+  const top=short?107:w<h?214:179,bottom=short?69:w<h?104:78;
+  const fitX=Math.max(170,w-left-right)/(x1-x0),fitY=Math.max(130,h-top-bottom)/(y1-y0);
+  const centre=(x0+x1)*.5*back,height=(y0+y1)*.5*back;
+  let size=Math.min(fit,fitX,fitY),shift=(right-left)*.5;
+  if(short){
+   const margin=123;
+   size=Math.min(size,(w/2-margin-(across>0?right:left))/(dockR-dockL));
+   const aim=(across>0?(dockL-centre)*size-margin:(dockR-centre)*size+margin);
+   shift=Math.max((x1-centre)*size-w/2+right,Math.min((x0-centre)*size+w/2-left,aim))*back;
+  }
+  return {x:310+centre*c-height*s*v,y:height*u+(1-back)*46,z:-centre*s-height*c*v,
+   fit:fit+back*(size-fit),
+   dx:shift,dy:(top-bottom)*.5*back};
+ }
+ function serviceAt({water},ray,ship){
+  // Test the model, not a screen rectangle. The beach and the player's
+  // rig can hide a mooring as the camera orbits.
+  if(!water.g.visible||!water.g.parent.visible)return null;
+  const visible=hit=>{
+   for(let p=hit.object;p;p=p.parent)if(!p.visible)return false;
+   return true;
+  };
+  const first=ray.intersectObject(water.g,true).find(visible);
+  if(!first)return null;
+  let part=first.object;
+  while(part&&!part.userData.service)part=part.parent;
+  if(!part)return null;
+  const covers=model=>ray.intersectObject(model,true).some(h=>h.distance<first.distance&&visible(h));
+  if(covers(ship)||water.g.parent.children.some(o=>o!==water.g&&covers(o)))return null;
+  return part.userData.service;
+ }
+ return {draw,entries,mooring,frame,serviceAt,buildings,lamps,beacons,reveal,resetRoofs};
 };
 
 // The same moving lens lights harbour entrances and offshore gates. Project

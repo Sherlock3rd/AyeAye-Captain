@@ -51,7 +51,7 @@ function assembly(parent,name){
   const tint=new T.Color();
   for(const [shape,list]of batches){
    const m=new T.InstancedMesh(geometries[shape==='glass'?'box':shape],shape==='glass'?glass:material,list.length);
-   m.name=name+' · '+shape;
+   m.name=name+' · '+shape;if(shape==='glass')m.userData.lanterns=true;
    list.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,tint.set(c))});
    m.computeBoundingSphere();g.add(m);
   }
@@ -225,39 +225,8 @@ function landmark(a,island,ground,seed,rand){
    if(redRock)rock(a,x+12,z+19,y-19,R*.91,h*.62,j+seed,false);
   }
  }
- // Place a skiff and striped stall on the beach facing each anchorage.
- // Keep the props inside the existing collision envelope of the island.
  if(island.islet){
-  const anchor=DeckWorld.islets.find(p=>p.id===island.id);
-  const bearing=Math.atan2(anchor.east-island.east,anchor.north-island.north);
-  let angle=bearing,score=Infinity;
-  for(let i=-9;i<=9;i++){
-   const t=bearing+i*.05,w=r*DeckWorld.coast(island,t),low=w-36;
-   const slope=abs(ground(low*cos(t),low*sin(t))-ground((low-12)*cos(t),(low-12)*sin(t)));
-   const rank=abs(i)*.32+slope+Math.max(0,w+40-r);
-   if(rank<score){angle=t;score=rank;}
-  }
-  const ink=island.seaId==='azure'?'#167c85':'#904c72';
-  const edge=r*DeckWorld.coast(island,angle),base=Math.min(r-32,edge+9);
-  const x=cos(angle),z=sin(angle),P=(d,t=0)=>[d*x-t*z,d*z+t*x];
-  const [sx,sz]=P(base);
-  mooredSkiff(a,sx,sz,2,-angle-PI/2,ink,1.14);
-  const [tx,tz]=P(edge-61),y=ground(tx,tz)+13;
-  a.box(tx,y,tz,56,5,80,oak,-angle);
-  for(const side of [-1,1])for(const end of [-1,1]){
-   const [u,v]=P(edge-61+side*22,end*33),floor=Math.min(ground(u,v),y)-9;
-   a.post(u,floor,v,3,y-floor+33,timber);
-  }
-  for(let j=-3;j<=3;j++){
-   const [u,v]=P(edge-61,j*12);
-   a.box(u,y+35,v,66,5,12.2,j%2?ink:'#ffebb0',-angle);
-  }
-  const [px,pz]=P(edge-80,30);
-  pennant(px,y+36,pz,53,ink);
-  for(let j=-1;j<=1;j++){
-   const [u,v]=P(edge-49,19*j);
-   a.box(u,y+9,v,14,14,16,['#bd7843','#875433','#e6a34c'][j+1],-angle);
-  }
+  const angle=PI/2-DeckWorld.waterfronts.find(q=>q.id===island.id).angle;
   if(feature==='amethyst'||feature==='ember'||feature==='thunder'){
    const [cx,,cz]=highest();
    const palette=feature==='amethyst'?['#6e597f','#b89ad7','#8064a9']:feature==='ember'?['#99442f','#dc7a3a','#85362a']:['#44475a','#626776','#848497'];
@@ -374,46 +343,310 @@ function escarpment(a){
   for(const d of [-1,1])a.place('stone',x+d*r*.92,y-3,z-2,14,26,12,'#798270',x*d);
  }
 }
-// A roofed slip on piles, with the open gable and the crane facing the
-// anchorage. Keep the whole platform inside the island's collision radius.
-function shipyard(parent,island,p){
- const face=Math.atan2(p.east-island.east,p.north-island.north);
- const scale=min(1.18,island.r/340);
- let angle=face,dist=0,best=Infinity;
- for(let i=-8;i<=8;i++){
-  const t=face+i*.055,edge=island.r*DeckWorld.coast(island,t);
-  const d=min(island.r-112*scale,edge-29*scale);
-  const score=abs(i)+max(0,island.r*.56-d)+max(0,edge-d-74*scale);
-  if(score<best){angle=t;dist=d;best=score;}
+// The outlying market shares its timber, lanterns and awning colours with
+// the two towns. Make the hull and the individual shop fittings once per
+// style. A cloned workboat can ride the waves independently of its pier.
+const floatModels=new Map();
+function afloat(parent,key,make){
+ if(!floatModels.has(key))floatModels.set(key,make());
+ const model=floatModels.get(key).clone();
+ parent.add(model);return model;
+}
+const pitchBrown='#4e3026',cream='#fff0b8',copper='#da853e',teal='#226269';
+function pennon(a,x,y,z,h,tint){
+ a.post(x,y,z,2.1,h,timber);a.post(x,y+h-1,z,3.7,4,gold);
+ for(let j=0;j<7;j++){
+  a.box(x+3+j*5.8,y+h-12+sin(j*.69)*2,z+sin(j*.93)*2,6.1,20-j*2.5,2,j===1?cream:tint);
  }
- const a=assembly(parent,'shipyard'),teal='#226269',copper='#d8803c';
- a.g.userData.port=p.id;a.g.position.set(dist*cos(angle),6,dist*sin(angle));
- a.g.rotation.y=PI/2-angle;a.g.scale.setScalar(scale);
- // Main deck, slip rails, bright edge caps and the ribs of a hull under repair.
- for(let i=-9;i<=9;i++)a.box(0,0,i*9,166,5,8.8,i%3?oak:'#9c6034');
- for(const x of [-75,-6,75])for(const z of [-72,0,72]){
-  a.post(x,-114,z,4,124,timber);a.post(x,9,z,4.5,3,sand);
+}
+function cask(a,x,y,z,r=9){
+ a.post(x,y,z,r,2.5*r,oak);a.post(x,y+r*.92,z,r*1.06,r*.68,'#c38847');
+ for(const k of [.25,2])a.post(x,y+r*k,z,r*1.05,r*.26,iron);
+ a.post(x,y+2.49*r,z,r*.86,1,sand);
+}
+function crate(a,x,y,z,size=18){
+ a.box(x,y+size/2,z,size,size,size,'#a35f32');
+ for(const k of [-.39,.39])a.box(x+size*k,y+size/2,z,2.4,size+1,size+1.4,sand);
+ a.box(x,y+size*.5,z+size*.53,size*1.18,2,1,sand,0,.81);
+}
+function artisan(a,x,y,z,apron){
+ for(const k of [-1,1]){
+  a.box(x+k*2.3,y+4,z,3.8,8,5,iron);
+  a.box(x+k*5.3,y+11,z+1,3.4,7,4,cream,0,0,-.38);
+  a.box(x+k*5.3,y+9,z+3,3,3,3,'#cf834c');
  }
- for(const x of [-41,-13])a.box(x,4,0,4,4,144,iron);
- mooredSkiff(a,-27,16,14,PI/2,teal,1.32);
- for(const side of [-1,1]){
-  const x=-27+side*43;
-  for(const z of [-63,-25,14,53]){
-   a.box(x,34,z,6,66,6,timber);a.box(x,53,z,7,8,7,sand);
-   a.beam([x,40,z],[x-side*17,66,z],4,oak);
+ a.box(x,y+11,z,8.2,9,6,apron);
+ a.box(x,y+18,z,7,7,6.5,'#eaa568');
+ a.box(x,y+20,z-2,7.3,5,3,pitchBrown);
+ for(const k of [-1,1])a.box(x+k*1.7,y+19,z+3.35,1,1.5,.6,pitchBrown);
+ a.box(x,y+15,z,8.5,2,7,cream);
+ a.post(x,y+21,z,7,1.6,sand);a.post(x,y+22,z,4.6,1.5,apron);a.post(x,y+23,z,4.4,3,oak);
+}
+// Sheer, flared sides and a pointed stem. Keep the painted strake continuous
+// around the bow, with a narrow gold rubbing strip at the gunwale.
+function launchHull(accent){
+ const xyz=[],rgb=[],tint=new T.Color();
+ function panel(a,b,c,d,col){
+  tint.set(col);
+  for(const p of [a,b,d,b,c,d]){xyz.push(...p);rgb.push(tint.r,tint.g,tint.b);}
+ }
+ const sections=[[-90,13,10],[-76,24,5],[-52,31,1],[-22,34,0],[19,34,0],[50,30,2],[75,20,7],[93,2,16]];
+ const layers=[[-17,.54,pitchBrown],[-5,.84,'#974529'],[3,.94,timber],[9,.99,accent],[16,1,pitchBrown],[19,1.04,sand],[22,1.04]];
+ const point=([x,rise,h],side,[y,k])=>[x*(.82+.18*k),y+h*max(0,(y+5)/27),rise*k*side];
+ for(let j=1;j<sections.length;j++){
+  const rear=sections[j-1],bow=sections[j];
+  for(let k=1;k<layers.length;k++){
+   const lo=layers[k-1],hi=layers[k];
+   for(const s of [-1,1])panel(point(rear,s,lo),point(bow,s,lo),point(bow,s,hi),point(rear,s,hi),lo[2]);
+   const cap=j===1?rear:j===sections.length-1?bow:null;
+   if(cap)panel(point(cap,-1,lo),point(cap,1,lo),point(cap,1,hi),point(cap,-1,hi),lo[2]);
   }
-  a.box(x,64,-6,8,7,128,oak);
-  a.box(-27+side*26,78,-6,62,6,140,side>0?teal:'#348589',0,-side*.48);
-  a.beam([-27,94,65],[-27+side*55,66,65],5,sand);
+  const lip=layers.at(-1),edge=[22,.91],deck=[15,.9];
+  for(const s of [-1,1]){
+   panel(point(rear,s,lip),point(bow,s,lip),point(bow,s,edge),point(rear,s,edge),gold);
+   panel(point(rear,s,edge),point(bow,s,edge),point(bow,s,deck),point(rear,s,deck),timber);
+  }
+  panel(point(rear,-1,deck),point(bow,-1,deck),point(bow,1,deck),point(rear,1,deck),j%2?oak:'#c68747');
  }
- a.box(-27,93,-6,7,6,146,copper);a.box(-27,66,55,94,6,5,sand);
- // Block and tackle above the timber stack. A pennant marks the service.
- for(const z of [-42,-24,-6])for(let j=0;j<3;j++)a.box(53,8+j*8,z,39,7,15,j%2?sand:oak);
- a.post(52,0,32,6,105,timber);a.post(52,101,32,7,5,gold);
- a.beam([52,70,32],[32,70,90],6,oak);a.beam([52,39,32],[35,70,81],5,timber);
- a.beam([52,101,32],[32,70,90],2,iron);a.beam([32,70,90],[32,33,90],2,iron);
- a.box(32,34,90,6,9,6,gold);a.box(68,95,32,29,15,2,red);a.box(68,95,33.2,6,14,1,sand);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
+ const hull=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));
+ hull.name='Painted merchant hull';return hull;
+}
+function cloth(a,x,y,z,len,tint){
+ a.place('post',x,y,z,5.7,len,5.7,tint,0,PI/2);
+ for(const k of [-1,1])a.place('post',x+k*(len/2-3),y,z,6,2.5,6,cream,0,PI/2);
+}
+function merchant(accent,stock){
+ const a=assembly(new T.Group(),'trade-boat');
+ a.g.add(launchHull(accent));
+ for(const side of [-1,1]){
+  for(const x of [-48,27]){
+   a.post(x,15,side*26,2.4,43,timber);a.post(x,46,side*26,2.8,5,gold);
+   a.beam([x,24,side*29],[x,12,side*36],1.2,sand);
+   a.place('stone',x,10,side*36,5,8,4.5,cream);
+  }
+  a.box(-11,56,side*28,101,3,3,timber);
+  a.beam([-84,27,side*13],[-52,90,0],1.15,sand);
+  a.beam([41,70,0],[78,32,side*11],1.05,sand);
+ }
+ a.box(-10,66,0,103,3,3,timber);a.post(41,65,0,2.6,7,gold);
+ a.beam([-52,91,0],[41,70,0],1.3,sand);
+ // Curved canvas with a scalloped valance, matching the striped port stalls.
+ for(let k=-3;k<=3;k++){
+  const x=k*14-10,col=k%2===0?cream:accent;
+  for(const side of [-1,1]){
+   a.box(x,65,side*9,14.25,2.7,19,col,0,0,side*.21);
+   a.box(x,58,side*27,14.25,2.7,21,col,0,0,side*.52);
+   a.box(x,50,side*36,14,8,2,col);
+   a.box(x,46,side*36,10,3,2,col);
+  }
+ }
+ a.beam([78,14,0],[97,43,0],5,timber);a.box(95,42,0,7,5,7,gold);
+ a.post(-78,21,0,2.4,17,pitchBrown);a.box(-78,34,0,3,4,30,sand);
+ pennon(a,-52,16,0,88,accent);
+ a.place('glass',34,45,27,9,12,9,'#ffeb93');a.post(34,51,27,6,3,iron);
+ a.box(-10,20,20,70,9,12,timber);a.box(-10,26,20,72,2,14,sand);
+ for(let i=0;i<3;i++){
+  const x=-33+i*23;
+  a.box(x,28,20,21,3,14,oak);
+  if(stock===3)cloth(a,x,35,20,19,['#95325e','#de7739','#176b75'][i]);
+  else if(stock===1){
+   for(const z of [17,24]){
+    a.post(x,30,z,3.5,11,['#337273','#635072','#3c7145'][i]);
+    a.post(x,41,z,2.2,3,sand);
+   }
+  }else for(let k=0;k<5;k++){
+   const f=stock===2;
+   a.place('stone',x-6+(k%3)*6,32+Math.floor(k/3)*3,18+Math.floor(k/3)*5,
+    f?2.8:3.9,f?2.5:4,f?6:4,f?(k%2?'#85c8cb':'#e4ece0'):['#a8cd48','#ffbd29','#ed5938'][i],f?-.38:k);
+  }
+ }
+ artisan(a,-68,19,12,accent);cask(a,-64,19,-9,8);
+ if(stock===0){crate(a,50,18,-7,21);crate(a,54,19,11,15);}
+ if(stock===1){cask(a,54,18,6,10);cask(a,42,17,-11,9);}
+ if(stock===3){
+  cloth(a,53,24,-7,29,teal);cloth(a,53,24,7,29,red);cloth(a,53,34,0,29,'#9c5287');
+ }
+ if(stock===2){
+  crate(a,48,17,-5,22);
+  for(let j=0;j<3;j++)a.box(48,41+4*j,-5,22,4,18,[red,cream,teal][j]);
+ }
  return a.finish();
+}
+function pontoon(a,x,z,w,d){
+ // The deck sits on dark timber caissons, not on piles buried in the beach.
+ a.box(x,0,z,w-3,24,d-3,pitchBrown);
+ for(const side of [-1,1]){
+  a.box(x,8,z+side*(d/2-2),w,5,6,oak);
+  a.box(x+side*(w/2-2),9,z,5,4,d,oak);
+  for(const end of [-1,1]){
+   const u=x+side*(w/2-6),v=z+end*(d/2-6);
+   a.post(u,-6,v,5,32,timber);a.post(u,23,v,5.5,4,sand);
+  }
+ }
+ const planks=Math.ceil(max(w,d)/10);
+ for(let i=0;i<planks;i++){
+  const t=(i+.5)/planks-.5;
+  a.box(x+(w>d?w*t:0),13,z+(w>d?0:d*t),w>d?w/planks-.45:w,4,w>d?d:d/planks-.45,
+   ['#cf9155','#c18649','#ad6e40','#c48247'][i%4]);
+ }
+}
+function postings(){
+ const a=assembly(new T.Group(),'contract-board');
+ for(const side of [-1,1]){
+  a.post(side*19,13,0,3,74,timber);
+  a.post(side*19,82,0,4,6,gold);
+ }
+ a.box(0,59,0,54,43,6,pitchBrown);
+ a.box(0,58,3,48,37,3,oak);
+ a.box(0,82,0,62,5,14,red);a.box(0,85,0,55,3,11,gold);
+ for(const [x,y,t]of [[-10,60,.13],[10,56,-.08]]){
+  a.box(x,y,5.5,18,26,1.4,cream,0,t);
+  for(let j=-1;j<2;j++)a.box(x,y+3*j+1,6.6,12,1.4,1,timber,0,t);
+ }
+ a.box(13,49,7,6,6,2,red,0,.74);
+ pennon(a,19,87,0,28,red);
+ return a.finish();
+}
+function marketPier(plan){
+ const a=assembly(new T.Group(),'market-pier'),mid=plan.marketX;
+ pontoon(a,mid,3,346,29);
+ for(const side of [-1,1]){
+  const x=mid+149*side;
+  lantern(a,x,15,-5);crate(a,x-26*side,15,4,16);
+  cask(a,x-47*side,15,3,7);
+ }
+ for(const [x,z,angle,k] of plan.boats)for(const side of [-1,1]){
+  const u=side*67*k,v=-Math.sign(z)*19*k;
+  const q=x+u*cos(angle)+v*sin(angle),r=z+v*cos(angle)-u*sin(angle);
+  const peg=max(mid-164,min(mid+164,q-side*24));
+  a.post(peg,15,4,2,8,iron);
+  a.beam([peg,22,4],[q,25*k,r],1.2,sand);
+ }
+ return a.finish();
+}
+function shipyard(){
+ const a=assembly(new T.Group(),'shipyard');
+ // A U-shaped floating dry dock, open towards the arriving ship.
+ pontoon(a,-128,0,52,242);pontoon(a,90,0,128,242);
+ pontoon(a,-38,-99,128,44);
+ for(const x of [-144,-112,39,140])lantern(a,x,15,96);
+ for(const x of [-128,40])for(const z of [-53,-1,51,103]){
+  a.post(x,15,z,4,17,iron);a.post(x,31,z,6,3,gold);
+ }
+ for(const z of [-62,12,77]){
+  a.box(-38,10,z,142,8,9,iron);
+  for(const s of [-1,1])a.beam([-38+s*59,17,z],[-38+s*25,35,z],6,timber);
+ }
+ // A second vessel in frame. The open ribs and exposed keel identify the
+ // slip even when the painted boats are hidden by the canopy on the quay.
+ a.box(-38,19,8,13,10,177,pitchBrown);
+ a.beam([-38,17,76],[-38,88,111],9,timber);
+ a.box(-38,88,111,13,5,12,gold);
+ for(let j=-4;j<=4;j++){
+  const z=9+j*20,b=1-.45*(j/4)**2,f=8*(j/4)**2;
+  a.box(-38,29+f*.5,z,54*b,13+f,20.5,timber);
+  for(const s of [-1,1]){
+   const u=r=>-38+s*r*b;
+   a.box(u(28),41+f,z,10,16,20.5,j%2?'#a5552e':oak);
+   a.box(u(33),49+f,z,10,5,20.5,cream);
+   a.beam([-38,29,z],[u(28),43+f,z],6,oak);
+   a.beam([u(28),43+f,z],[u(45),76+f,z],6,'#edb365');
+   if(j!==4){
+    const next=(j+1)/4;
+    a.beam([u(44),74+f,z],[-38+s*44*(1-.45*next*next),74+next*next*8,z+20],5,timber);
+   }
+  }
+ }
+ // Open joinery shed with teal tiled gables and a copper ridge.
+ for(const side of [-1,1]){
+  const x=91+side*46;
+  for(const z of [-105,-61,-16]){
+   a.post(x,15,z,5,72,timber);a.post(x,66,z,5.7,6,sand);
+   a.beam([x,56,z],[x-side*25,83,z],5,oak);
+  }
+  a.box(x,84,-61,8,7,104,oak);
+  for(let j=0;j<5;j++){
+   const dx=6+j*12;
+   a.box(91+side*dx,111-dx*.5,-61,15,5,115,j%2?'#2b7b81':teal,0,-side*.465);
+  }
+  for(const z of [-117,-5])a.beam([91,114,z],[91+side*61,82,z],6,sand);
+ }
+ a.box(91,116,-61,8,7,121,copper);a.box(91,83,-16,99,8,6,sand);
+ a.box(91,93,-13,21,21,5,teal,0,.785);
+ a.box(91,92,-9,3,17,4,gold,0,-.75);a.box(87,98,-9,13,6,4,cream,0,-.75);
+ for(const x of [60,96,121])cask(a,x,15,-77,10);
+ a.box(91,36,-29,68,5,22,oak);
+ for(const x of [63,119])a.box(x,25,-29,6,21,15,pitchBrown);
+ // Cantilever, braces, sheaves and a slung timber over the open well.
+ const mast=99,reach=-39;
+ for(const x of [mast-22,mast+22]){
+  a.beam([x,15,28],[mast,131,28],10,timber);
+  a.box(x,23,28,16,13,18,iron);
+ }
+ a.post(mast,16,28,8,156,oak);
+ for(const y of [65,123,158])a.post(mast,y,28,9.6,7,iron);
+ a.beam([mast+28,119,28],[reach,154,58],10,'#e6a643');
+ a.beam([mast,72,28],[22,139,41],8,timber);
+ a.beam([mast+25,120,28],[mast,172,28],3,iron);
+ a.beam([mast,172,28],[reach,155,58],2.5,iron);
+ a.place('drum',reach,155,58,10,11,10,iron,0,0,PI/2);
+ a.place('drum',reach,155,58,6,13,6,gold,0,0,PI/2);
+ for(const k of [-1,1]){
+  a.beam([reach+8*k,154,58],[reach+3*k,114,58],1.7,pitchBrown);
+  a.beam([reach,111,58],[reach+k*28,94,58],2.1,iron);
+ }
+ a.box(reach,114,58,12,14,10,gold);a.box(reach,94,58,80,8,10,'#dc9b4f');
+ for(const j of [-1,1])a.box(reach+j*28,94,58,3,10,12,iron);
+ pennon(a,mast,169,28,34,red);
+ for(let j=0;j<3;j++)for(let i=0;i<3-j;i++)a.box(96,20+j*9,72+i*11+j*5,74,8.5,10,j%2?oak:'#eca756');
+ for(const x of [75,117])a.box(x,31,82,4,34,32,iron);
+ artisan(a,-118,15,27,teal);artisan(a,51,15,12,red);
+ crate(a,-130,15,-67,22);cask(a,-129,15,-41);
+ return a.finish();
+}
+function waterfront(parent,island){
+ const plan=DeckWorld.waterfronts.find(q=>q.id===island.id);
+ const g=new T.Group(),market=new T.Group();
+ g.name='Roadstead · '+island.name;parent.add(g);g.add(market);
+ g.rotation.y=plan.angle;
+ g.position.set(plan.front*sin(plan.angle),DeckWaves.mean,plan.front*cos(plan.angle));
+ market.name='floating-market';market.userData.port=plan.id;market.userData.service='market';
+ const seed=DeckWorld.landSeed(island),palette=island.seaId==='azure'?
+  ['#167c85','#c95235','#e09129','#4472a2']:['#bc4933','#238477','#dc8b23','#904c72'];
+ const boats=plan.boats.map(([x,z,angle,k],i)=>{
+  const accent=palette[(i+seed)%palette.length],stock=i;
+  const hull=afloat(market,accent+stock,()=>merchant(accent,stock));
+  hull.position.set(x,0,z);hull.rotation.order='YXZ';hull.rotation.y=angle;hull.scale.setScalar(k);
+  return hull;
+ });
+ const pier=afloat(market,'pier'+boats.length,()=>marketPier(plan));
+ const board=plan.board?afloat(pier,'board',postings):null;
+ if(board){
+  board.position.set(plan.board.x,0,plan.board.z);
+  board.userData.port=plan.id;board.userData.service='contracts';
+ }
+ const yard=plan.yard?afloat(g,'yard',shipyard):null;
+ if(yard){
+  yard.position.set(plan.yard.x,0,plan.yard.z);
+  yard.userData.port=plan.id;yard.userData.service='yard';
+ }
+ const pieces=[...boats,pier];if(yard)pieces.push(yard);
+ function draw(s){
+  // One water grid sample per mooring. The local coordinates stay fixed,
+  // so the lookout, ray tests and painted waterline agree across headings.
+  const angle=parent.rotation.y+plan.angle,c=cos(angle),b=sin(angle);
+  const ox=parent.position.x+plan.front*b,oz=parent.position.z+plan.front*c;
+  g.visible=hypot(ox-310,oz)<5700;
+  if(!g.visible)return;
+  for(const model of pieces){
+   const {x,z}=model.position;
+   const y=DeckWaves.surface(s,ox+x*c+z*b,oz+z*c-x*b);
+   model.position.y=Number.isFinite(y)?y-DeckWaves.mean:0;
+  }
+ }
+ return {g,plan,market,boats,yard,board,draw};
 }
 function habitat(parent,island,layout){
  const kind=DeckWorld.terrain(island),seed=DeckWorld.landSeed(island),warm=['grove','cay','crescent','lagoon'].includes(kind)&&!['firs','cedar'].includes(island.feature);
@@ -423,9 +656,6 @@ function habitat(parent,island,layout){
  if(island.feature==='red-rock'||island.feature==='ember')a.rockPalette=['#c65832','#aa482e','#d27249','#a14d35'];
  const rand=k=>random(k+seed*79.3),port=!!island.port;
  const radius=island.r;
- const yard=DeckWorld.roadsteads.find(p=>p.shipyard&&p.id===island.id);
- const works=yard?shipyard(parent,island,yard):null;
- const onSlip=(x,z)=>works&&hypot(x-works.position.x,z-works.position.z)<104*works.scale.x;
  if(port)DeckSeabirds.roost(a.g,[0,0,layout.quayZ+76],seed,true);
  const points=[];
  const lush=['firs','palms','green','return','cedar','vine','twins'].includes(island.feature);
@@ -439,7 +669,7 @@ function habitat(parent,island,layout){
    if(z>-220&&abs(x)<(warm?330:238))continue;
    if(layout.solids.some(q=>Math.abs(x-q.x)<q.w/2+23&&Math.abs(z-q.z)<q.d/2+22))continue;
   }
-  if(y<-60||onSlip(x,z))continue;
+  if(y<-60)continue;
   const slope=hypot(ground(x+6,z)-y,ground(x,z+6)-y)/6;
   const size=rand(i*7+2),h=(port?45:30)+size*(port?54:36);
   if(kind==='twin'&&abs(z)<radius*.105&&abs(x)<radius*.35)continue;
@@ -458,7 +688,7 @@ function habitat(parent,island,layout){
   const count=kind==='twin'?0:kind==='cay'||kind==='grove'?3:kind==='crescent'?5:7;
   for(let i=0;i<count;i++){
    const x=(rand(i+520)-.5)*radius*.86,z=(rand(i+560)-(kind==='crescent'?.74:.56))*radius*.65;
-   if(onSlip(x,z)||ground(x,z)<-53||kind==='peak'&&hypot(x,z)<radius*.18)continue;
+   if(ground(x,z)<-53||kind==='peak'&&hypot(x,z)<radius*.18)continue;
    const h=kind==='cay'?20:kind==='grove'?35:radius*(.11+rand(i+570)*.18);
    rock(a,x,z,ground(x,z)-12,h*.62,h,i+seed*4,warm);
   }
@@ -862,5 +1092,5 @@ function pack(group){
  for(const [key,arr]of [['position',positions],['normal',normals],['color',colors]])shape.setAttribute(key,new T.Float32BufferAttribute(arr,3));
  const joined=new T.Mesh(shape,new T.MeshLambertMaterial({vertexColors:true}));joined.name=group.name+' · fittings';group.add(joined);
 }
-return {habitat,district,docks,facade,assembly,pack,night(t){glass.emissiveIntensity=t*1.65}};
+return {habitat,waterfront,district,docks,facade,assembly,pack,night(t){glass.emissiveIntensity=t*1.65}};
 })();
