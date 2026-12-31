@@ -1,7 +1,7 @@
-/* Real tactical buttons and physical impact. The one fixture change is
-   emptying the player's shot locker, to rule out a gunnery finish. */
+/* Check that a disarmed skeleton hull stays afloat and a physical ram
+   still works after boarding is retired. Set a broadside crossing for
+   the unattended ship, then let the actual helm and collision code run. */
 const {rehearsal}=require('./support/skeleton-browser.cjs');
-const {counters}=require('../src/deck-duel.js');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const out=path.resolve(process.env.SKELETON_CHECK||'artifacts/skeleton-ship/check');
 fs.mkdirSync(out,{recursive:true});
@@ -21,22 +21,19 @@ fs.mkdirSync(out,{recursive:true});
  try{
   await open();await to(5.15);
   await page.locator('#tactical-toggle').click();
-  assert.match(await page.locator('#board').textContent(),/接舷清敌/);
-  await command('board');
-  let lastRound=-1,cleared;
-  for(let i=0;i<96;i++){
-   await page.evaluate(()=>DeckDemo.advance(1));
-   const q=await get();
-   assert.ok(!q.result);
-   if(q.abandoned){cleared=q;await shot('abandoned');break}
-   if(q.melee&&!q.melee[2]&&q.melee[1]!==lastRound){
-    lastRound=q.melee[1];await shot('round'+lastRound);
-    await command(counters[q.melee[0]]);
-   }
-  }
+  assert.equal(await page.locator('#board,#boarding,[data-order=hold],[data-order=standDown]').count(),0);
+  await page.locator('#tactical-close').click();
+  await page.evaluate(()=>{
+   const d=DeckDemo;
+   for(const member of d.duel.foe.crew){member.hp=0;member.dead=true}
+   const s=d.sailing,T=DeckTactics;
+   Object.assign(d.duel.foe,T.offset(s,48*T.metre,0),{speed:0,rate:0,heading:T.norm(s.heading+90)});
+   d.advance(.1);
+  });
+  const cleared=await get();await shot('abandoned');
   assert.ok(cleared&&cleared.dead===8&&!cleared.melee&&cleared.phase==='sailing');
   assert.equal(cleared.water,0);assert.equal(cleared.holes,0);assert.equal(cleared.fired,0);
-  console.log('Boarded',JSON.stringify(cleared));
+  console.log('Cleared',JSON.stringify(cleared));
   const removed=await page.evaluate(()=>{
    const d=DeckDemo,ammo=d.life.stock.ammo;
    return ammo>0&&d.cargo.exchange({ammo:-ammo},'演练移出炮弹')&&d.life.stock.ammo===0;
@@ -60,7 +57,7 @@ fs.mkdirSync(out,{recursive:true});
    if(q.t-cleared.t>95&&!contact)break;
   }
   fs.writeFileSync(path.join(out,'board.json'),JSON.stringify(log,null,2));
-  assert.ok(contact&&log.some(q=>q.runup)&&log.some(q=>q.range>42),'Failed to gain way after releasing the gangways');
+  assert.ok(contact&&log.some(q=>q.range>42),'Unable to ram the hull after the crew fell');
   assert.ok(heel&&log.some(q=>q.sink>.65&&!q.result));
   assert.equal(finish?.result,'sunk');assert.equal(finish.sink,1);
   assert.deepEqual(errors,[]);

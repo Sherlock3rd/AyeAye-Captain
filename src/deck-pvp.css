@@ -17,18 +17,21 @@ body.captain-hud #pvp-window{
   border:0;background:#0e2b36;overflow:hidden;visibility:visible!important;pointer-events:auto!important
 }
 #pvp-window iframe{display:block;width:100%;height:100%;border:0}
-body.captain-hud[data-pvp]>:not(#stage,#shade,#game-loading,#failure,#pvp-hud,#pvp-confirm,#pilot-strip,#helm,#maneuvers){
+body.captain-hud[data-pvp]>:not(#stage,#shade,#game-loading,#failure,#pvp-hud,#pvp-confirm,#pilot-strip,#helm,#maneuvers,#crew-speech){
   display:none!important
 }
 body.captain-hud[data-pvp]:not([data-pvp=live])>:is(#pilot-strip,#helm,#maneuvers),
 body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-hud :is(#pvp-pause,#pvp-radar,#pvp-alert,#pvp-tools),
 body.captain-hud[data-pvp] #helm-menu :is(#lighting-commands,#morning-open,#nm,#ship-status,#order-progress),
 body.captain-hud[data-pvp][data-wheel] #helm-menu .legend:has(#rudder),
-body.captain-hud[data-pvp] #maneuvers :is([data-order=board],[data-order=evade],#prepare-battle,#switch-foe),
+body.captain-hud[data-pvp] #maneuvers :is([data-order=evade],[data-order=ram],#prepare-battle,#switch-foe),
+body.captain-hud[data-pvp] :is(#steer,#handover,#tactical-more .row:has(#switch-foe)),
+body.captain-hud[data-pvp]:not([data-pvp=live]) #crew-speech,
 body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-score,
 body.captain-hud[data-pvp=end] #pvp-exit{display:none!important}
 body[data-pvp]:not([data-pvp=live]) #stage{pointer-events:none}
-body.captain-hud[data-pvp] #maneuvers .tactical-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.captain-hud[data-pvp][data-duel][data-wheel]>#maneuvers .tactical-grid,
+body.captain-hud[data-pvp][data-duel]>#maneuvers .tactical-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Keep the selected manoeuvre legible while the captain is still speaking. */
 body.captain-hud[data-pvp] #maneuvers .tactical-grid button[data-order][aria-pressed=true]{
   color:#fff8df;border-color:#ffe8a7;
@@ -120,7 +123,7 @@ body[data-pvp]{
   --pvp-orders:0px;
   --pvp-tools:72px;
   --pvp-lane:calc(100vw - var(--pvp-left) - var(--pvp-right));
-  --pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - var(--pvp-orders) - 102px);
+  --pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - var(--pvp-orders) - 145px);
 }
 #pvp-score>div.critical span{color:#ffce74;font-weight:700}
 #pvp-score>div.critical i{background:#854027}
@@ -151,7 +154,7 @@ body.captain-hud[data-pvp][data-duel] #helm:not(.folded){
 body.captain-hud[data-pvp] #helm #helm-menu{margin:0;max-height:none;overflow:visible}
 body.captain-hud[data-pvp=live][data-duel] #pilot-strip:not([hidden]){
   position:fixed;inset:auto auto var(--pvp-bottom) var(--pvp-left);transform:none;
-  display:grid!important;grid-template-columns:1fr 1.65fr 1fr 1fr;align-items:center;gap:5px;
+  display:grid!important;grid-template-columns:1fr 1.65fr 1fr;align-items:center;gap:5px;
   width:min(466px,calc(var(--pvp-lane)*.52 - 5px));max-width:none;
   padding:6px;margin:0;box-sizing:border-box;visibility:visible;pointer-events:auto;z-index:16;
   border:1px solid var(--fleet-metal);border-radius:5px;box-shadow:var(--fleet-frame);
@@ -182,7 +185,6 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
   padding:11px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
 }
 body.captain-hud[data-pvp] #maneuvers #instruction{display:none}
-body.captain-hud[data-pvp] #maneuvers #range-choice{position:static;width:100%;inset:auto;transform:none;align-items:center}
 body.captain-hud[data-pvp] #maneuvers #salvo-mode{align-items:center}
 body.captain-hud[data-pvp] #maneuvers #tactical-more button{height:40px}
 body.captain-hud[data-pvp] #maneuvers #captain-mode{color:var(--fleet-aqua)}
@@ -192,7 +194,7 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded),#tactical-more:not([hidden])) 
   body.captain-hud[data-pvp] #pilot-strip button svg{display:none}
   body.captain-hud[data-pvp] #pilot-strip small{font-size:10px}
   body.captain-hud[data-pvp] #pilot-strip strong{font-size:11px}
-  body.captain-hud[data-pvp][data-duel] #pilot-strip:not([hidden]){grid-template-columns:1fr 1.94fr 1fr 1fr;gap:3px;padding:4px}
+  body.captain-hud[data-pvp][data-duel] #pilot-strip:not([hidden]){grid-template-columns:1fr 1.75fr 1fr;gap:3px;padding:4px}
   body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){font-size:11px;padding:3px 6px;min-height:22px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid{padding:4px;gap:4px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button{height:44px;gap:3px;font-size:14px}
@@ -213,11 +215,10 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded),#tactical-more:not([hidden])) 
   body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
     width:100%;padding:8px;display:grid;grid-template-columns:1fr 1fr;column-gap:6px;align-items:center
   }
-  body[data-pvp] #tactical-more>.legend,body[data-pvp] #tactical-guns,
-  body[data-pvp] #tactical-more:not(:has(#range-choice:not([hidden]))) .row:has(#board){grid-column:1/-1}
+  body[data-pvp] #tactical-more>.legend,body[data-pvp] #tactical-guns{grid-column:1/-1}
   body[data-pvp] #tactical-more #battery>.legend{margin:4px 0 0}
   body[data-pvp] #tactical-more .row{margin-top:4px}
-  body.captain-hud[data-pvp][data-duel] #helm:not(.folded){top:auto;bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 92px)}
+  body.captain-hud[data-pvp][data-duel] #helm:not(.folded){top:auto;bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 137px)}
   body.captain-hud[data-pvp] #maneuvers #tactical-more button{height:36px;gap:3px;font-size:13px}
   #pvp-score i{height:5px}
 }
@@ -234,46 +235,84 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded),#tactical-more:not([hidden])) 
   #pvp-radar{width:78px}
   #pvp-alert{padding:4px 8px;font-size:12px;max-width:calc(100vw - 220px);white-space:normal}
   body[data-pvp] #pvp-tools{gap:5px}
-  body[data-pvp] #pvp-tools button{height:44px;width:48px;padding-inline:1px}
+  body[data-pvp] #pvp-tools button{height:42px;min-height:40px;width:48px;padding-inline:1px}
   body[data-pvp] #pvp-tools :is(img,svg){width:20px;height:20px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button{height:40px;font-size:13px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button svg{display:none}
   body.captain-hud[data-pvp] #helm .row button{min-height:32px}
   body.captain-hud[data-pvp] #helm-menu .row{margin-top:4px}
 }
-/* Short landscape screens use two columns to retain both batteries
-   and range control. Never shift the held port / starboard buttons. */
 @media(min-width:510px) and (max-height:510px){
-  body[data-pvp]{--pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - 86px)}
+  body[data-pvp]{--pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - 126px)}
 }
 @media(max-height:640px){
-  body[data-pvp] #tactical-more>.legend,
-  body[data-pvp] #tactical-more:not(:has(#range-choice:not([hidden]))) .row:has(#board){grid-column:1}
-  body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
-    display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:9px;
-    align-items:center;align-content:start;padding:5px 8px
-  }
-  body[data-pvp] #tactical-more>.legend{display:block;text-align:center}
-  body[data-pvp] #tactical-more #captain-mode{display:block;font-size:12px}
-  body[data-pvp] #tactical-more #range-choice{margin:4px 0 0}
-  body[data-pvp] #tactical-guns{grid-column:2;grid-row:1/5}
-  body[data-pvp] #tactical-more #battery>.legend{margin:0;line-height:14px}
   body[data-pvp] #tactical-more .row{margin-top:2px}
   body.captain-hud[data-pvp] #maneuvers #tactical-more button{font-size:12px;padding:0 3px;height:31px;gap:3px}
 }
-@media(max-height:510px) and (min-width:510px) and (max-width:700px){
-  body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
-    width:clamp(282px,55vw,364px);grid-template-columns:98px minmax(0,1fr);column-gap:6px;padding-inline:6px
-  }
-  body[data-pvp] #tactical-more #range-choice{gap:2px;font-size:11px}
-  body.captain-hud[data-pvp] #maneuvers #tactical-more .row button{font-size:11px}
+/* Match controls share a single north-up rose. The arrow points downwind. */
+body.captain-hud[data-pvp] #pilot-strip #handover{display:none!important}
+body.captain-hud[data-pvp] #maneuvers #battle-feed:has(#round-meter:not([hidden])){padding-bottom:8px}
+body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
+body.captain-hud[data-pvp] #maneuvers #tactical-more #reload{font-size:12px}
+#pvp-radar{text-align:center;font-variant-numeric:tabular-nums}
+#pvp-radar #pvp-range{margin-top:2px;padding:2px 0;border:1px solid #ac936e99;white-space:nowrap}
+#pvp-radar.near #pvp-range{background:#8f3726;color:#fff5d2;border-color:#ffa778}
+#pvp-weather{margin-top:4px;padding:4px 0;border-radius:4px;border:1px solid #9ec9c071;
+ background:linear-gradient(145deg,#103445ef,#0c2634f7);color:#ffe09c;font:700 13px/1.4 system-ui,sans-serif}
+#pvp-weather small{display:block;color:#d1f8ee;font-size:12px;font-weight:500}
+#pvp-radar #pvp-wind{white-space:nowrap}
+@media(max-width:700px),(max-height:510px){
+ #pvp-weather,#pvp-weather small{font-size:11px}
+ #pvp-weather{padding:2px 0;margin-top:3px}
+ body.captain-hud[data-pvp] #maneuvers .tactical-grid #salvo-trigger:disabled{font-size:11px;padding:0}
 }
-@media(max-height:640px) and (max-width:420px){
-  body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
-    grid-template-columns:99px minmax(0,1fr);column-gap:5px;padding:8px 5px
-  }
-  body.captain-hud[data-pvp] #maneuvers #tactical-more button{height:35px}
-  body.captain-hud[data-pvp] #maneuvers #tactical-more button :is(img,svg){display:none}
-  body[data-pvp] #tactical-more #range-choice{gap:2px;font-size:11px}
-  body[data-pvp] #tactical-more #auto-fire{font-size:11px}
+@media(max-height:640px){
+ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){display:block;width:min(310px,calc(var(--pvp-lane) - var(--pvp-tools)))}
+ body.captain-hud[data-pvp] #maneuvers #tactical-more>.legend{display:flex}
+ body.captain-hud[data-pvp] #maneuvers #tactical-more #battery>.legend{font-size:11px;margin:0}
+ body.captain-hud[data-pvp] #maneuvers #tactical-guns{margin:0}
+}
+@media(max-height:350px){
+ #pvp-radar svg{width:66px;margin:auto}
+ #pvp-radar #pvp-range{font-size:10px}
+ #pvp-weather{font-size:10px;line-height:1.2}
+}
+
+body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more>.legend{
+ display:flex;align-items:center;justify-content:space-between;gap:3px;margin:0
+}
+body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-close{height:31px;padding-inline:9px}
+body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #reload{text-align:left}
+@media(max-height:510px){
+ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){padding:5px 7px}
+ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more button{height:32px}
+ body.captain-hud[data-pvp][data-duel]>#maneuvers #ammo-rack button{height:31px}
+ body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){font-size:11px}
+}
+
+#pvp-self-tag,#pvp-foe-tag{
+ position:fixed;top:0;left:0;pointer-events:none;z-index:-1;
+ padding:2px 6px;background:#0c2937f0;color:#eaf7fd;border:1px solid var(--pin);border-radius:4px;
+ font:700 11px system-ui,sans-serif;box-shadow:0 1px 4px #051c28b3
+}
+#pvp-self-tag{--pin:#5feaff}
+#pvp-foe-tag{--pin:#ff926e}
+#pvp-self-tag:after,#pvp-foe-tag:after{
+ content:"";position:absolute;top:100%;left:calc(50% - 5px);border:5px solid transparent;border-top:7px solid var(--pin)
+}
+@media(min-width:510px) and (max-height:350px){
+ body[data-pvp] #pvp-tools{gap:3px}
+ body.captain-hud[data-pvp] #pvp-tools button{height:38px;min-height:38px}
+ body.captain-hud[data-pvp][data-duel] #helm:not(.folded){padding:4px 6px;max-height:calc(100dvh - 190px)}
+ body.captain-hud[data-pvp][data-duel] #helm #helm-menu .row{margin-top:3px}
+ body.captain-hud[data-pvp][data-duel] #helm #helm-menu .row button{height:32px;min-height:32px}
+ body.captain-hud[data-pvp][data-duel] #helm #helm-menu .legend{margin:0;font-size:11px}
+ body.captain-hud[data-pvp][data-duel] #helm #helm-menu>div:first-child{display:none}
+}
+
+@media(min-width:510px) and (max-height:510px){
+ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #battery:not([hidden]){
+   display:grid;grid-template-columns:3fr 1fr;gap:3px;align-items:center
+ }
+ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more .row{gap:3px}
 }

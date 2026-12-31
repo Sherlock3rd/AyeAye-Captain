@@ -102,12 +102,12 @@ function layout(){
       <div class="pv-heading-group">
        <div id="pvp-kicker">${fillet('<b>1 V 1</b>')}</div>
        <div class="pv-heading">${leaf}<h1 id="pvp-heading" tabindex="-1">海上对决</h1>${leaf}</div>
-       <p id="pvp-reason">在浮标圈内击沉对手</p>
+       <p id="pvp-reason">峡谷海域 · 击沉对手获胜</p>
       </div>
       ${sides('<div class="pv-versus"><b>VS</b></div>')}
       <div id="pvp-orders-help">
        <div>${icon('Helm')}<span><b>船长掌舵</b>${matchMedia('(pointer:coarse)').matches?'按住左右舵转向':'按住 A / D 转向'}</span></div>
-       <div>${icon('Cannon')}<span><b>自动开炮</b>用侧舷对准敌舰</span></div>
+       <div>${icon('Cannon')}<span><b>侧舷开炮</b>船首可直接冲撞</span></div>
       </div>
       <div id="pvp-queue-info">
        <div id="pvp-search-bar" role="progressbar" aria-label="等待对手" aria-valuemin="0" aria-valuemax="30" hidden><i></i></div>
@@ -151,7 +151,7 @@ function mount(hud,duel){
  function search(active,reason){
    $('pvp-heading').textContent=active?'正在匹配':'海上对决';
    const waiting=online?'正在寻找其他玩家':location.pathname==='/pvp-room.html'?'等待房间内的另一位船长':'等待同一浏览器中的另一位船长';
-   status(reason||(active?waiting:'在浮标圈内击沉对手'));
+   status(reason||(active?waiting:'峡谷海域 · 击沉对手获胜'));
    playerLabel(active?'等待对手':'对手 · 红帆');
    versus.innerHTML=active?'<b id="pvp-wait">00:00</b>':'<b>VS</b>';
    bar.hidden=!active;

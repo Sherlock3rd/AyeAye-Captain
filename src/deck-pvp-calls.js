@@ -1,0 +1,70 @@
+/* Match chatter is a view of the fight, never an input to either crew.
+   Keep the speaker once a visible deckhand has delivered the first word. */
+window.DeckPvpCalls=function(duel){
+ 'use strict';
+ const voices=duel.seats.map((side,i)=>({
+   side,i,serial:0,next:i?4:.45,until:0,seen:{},speaker:null,cursor:0
+ }));
+ function line(v,t){
+   const {side,i}=v,d=side.duel.state,s=side.motion.state,p=side.orders.state,
+     {fires,breaches}=side.damage.state,old=v.seen;
+   const near=DeckPvp.clearance(s)<DeckTactics.metre*115;
+   const beam=d.side<0?'左舷':'右舷';
+   const ready=d.silent&&side.orders.progress(d.side)===1&&DeckDuel.inRange(d,p.ammo)&&p.stations.some(g=>g.ready&&side.duel.canFire(g));
+   const sky=duel.weather;
+   const now={near,fires,breaches,ready,rams:d.rams,hits:d.hits,fired:d.fired,
+     ammo:p.ammo,silent:d.silent,front:sky.since};
+   const urgent=near&&!old.near?'快转舵！山没学过让路。':
+     fires>old.fires?'着火了！谁点的全熟？':
+     breaches>old.breaches?'快堵漏，海水来入职了！':
+     d.rams>old.rams?'撞上了！船首先握了个手。':
+     d.silent!==old.silent&&old.ammo?(d.silent?'听令开火，扳机在憋气！':'自由开火，炮管要发言！'):
+     old.ammo&&old.ammo!==p.ammo?({fireball:'换燃烧弹，送点人间烟火！',chain:'装链弹，给桅杆理个发！',solid:'换实心弹，专治嘴硬！'})[p.ammo]:
+     ready&&!old.ready?beam+'装好了，等您开口！':
+     sky.since>old.front?'风转了！看风向，别看我。':'';
+   v.seen=now;
+   if(urgent)v.pending={text:urgent,at:t};
+   if(t<v.until+.42||t<v.next&&!v.pending)return;
+   let text=v.pending&&t-v.pending.at<4?v.pending.text:'';
+   v.pending=null;
+   if(!text&&t<v.next)return;
+   if(!text){
+     if(!v.serial)text=i?'看准蓝帆，别打到山！':'红帆在前，炮班跑起来！';
+     else if(d.hits>old.hits)text='命中！对面多了个窗。';
+     else if(near)text='崖壁就在边上，先回舵！';
+     else if(fires)text='水桶跟上，船还没熟！';
+     else if(breaches)text='木板来一块，海又挤进来了！';
+     else if(ready)text=beam+'待命，手指都站直了！';
+     else{
+       const cues=[d.range>100?'还差点射程，炮弹不会游泳。':beam+'留给它，炮口别害羞！',
+         sky.rain>.3?'甲板打滑，别演鱼雷！':'看准风向，帆可不吃喊声。',
+         d.range<45?'贴近了，火枪手报名！':'船首对准了，撞也算打招呼！',
+         d.silent?'船长不说话，炮弹不下班。':'装填别停，对面没请假！'];
+       text=cues[(v.cursor++ + i*2)%cues.length];
+     }
+   }
+   v.text=text;v.speaker=null;v.serial++;v.start=t;v.until=t+3.25;v.next=t+7.4;
+ }
+ return function lines(ours){
+   const t=duel.state.elapsed,out=[];
+   for(const v of voices){
+     const {i,side}=v;
+     if(side.flood.sinking)continue;
+     line(v,t);
+     if(t>=v.until)continue;
+     // Keep one line in a narrow battle view. Neither hull parrots the other.
+     if(i&&out.length&&(v.text===voices[0].text||innerHeight<500||innerWidth<640))continue;
+     const actors=i?side.sailors:ours;
+     for(let j=0;j<actors.length;j++){
+       const id=(v.serial*3+j)%actors.length,c=side.crew[id],actor=actors[id];
+       if(v.speaker!==null&&id!==v.speaker||!actor.root.visible||c.dead||c.deck>0||side.rescue.state.tasks[id]?.injured)continue;
+       const at=(x,y)=>actor.parts.body.localToWorld(new THREE.Vector3(x,y,0));
+       out.push({key:'pvp-'+i+'-'+id,call:'side-'+i,spoken:()=>{v.speaker=id},id,name:'船员',
+         kind:'pvp',text:v.text,age:t-v.start,remaining:v.until-t,serial:v.serial,
+         color:i?'#ffad91':'#91deff',priority:i?1:2,owner:actor.root,
+         head:at(0,24),samples:[at(0,19),at(-3,16),at(3,16)]});
+     }
+   }
+   return out;
+ };
+};

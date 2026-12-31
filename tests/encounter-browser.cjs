@@ -32,7 +32,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    assert.ok(await page.locator('#maneuvers [data-order=engage].fte-target').count());
    assert.ok(!await page.locator('#board').isVisible());
    await shot('guide-'+width);
-   await page.locator('#tactical-toggle').click();assert.ok(await page.locator('#board').isVisible());await shot('orders-'+width);
+   await page.locator('#tactical-toggle').click();assert.ok(await page.locator('#combat').isVisible());assert.equal(await page.locator('#board,[data-order=hold]').count(),0);await shot('orders-'+width);
    await page.locator('#tactical-toggle').click();
   }
   await page.setViewportSize({width:1440,height:900});

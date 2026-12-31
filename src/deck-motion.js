@@ -42,7 +42,7 @@
       s.cross=move(s.cross,s.environment?.cross??(s.sea===3?1:0),dt*(s.environment?.25:.47));
       s.packet=move(s.packet,s.sea===5?1:0,dt*.72);
       const r=s.roughness=move(s.roughness,s.environment?.roughness??[0,.5,1,.67,.45+.55*s.squall,.73][s.sea],dt*.25);
-      if(s.wind){
+      if(s.wind&&!s.arenaSea){
         // Long swells rotate slowly with the prevailing wind. Keep phase
         // continuous across north as the wind veers through the bow.
         const diff=((s.wind.world??s.wind.bearing)-225)*PI/180-s.windTurn;

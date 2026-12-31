@@ -139,14 +139,20 @@ window.DeckSpeech=(()=>{
     if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
     if(mats.some(m=>m.visible&&m.depthWrite&&(!m.transparent||m.opacity>=.9)))meshes.push(o);
    });
-   const occupied=[];
+   const occupied=[],spoken=new Set();
    const panels=[...document.querySelectorAll('#notice.show,#layers,#helm-toggle,#audio-toggle,#debug-toggle,#game-settings,#ship-interactions button:not([hidden]),dialog[open],.management-panel:not([hidden]),#debug:not([hidden]),#helm:not(.folded),#bottom-nav,#view-dock,#monitor:not(.folded),#gold-resource,#navigation-bar,#navigation-target:not([hidden]),#galley-guide:not([hidden]),#topline,#battle:not([hidden]),#social-cards:not([hidden])')]
     .filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect());
+   if(document.body.dataset.pvp){
+    for(const e of document.querySelectorAll('#pvp-score,#pvp-tools,#pvp-radar,#pvp-alert,#pvp-exit,#pvp-pause,#maneuvers,#tactical-more,#pilot-strip')){
+     if(!e.hidden&&e.checkVisibility())panels.push(e.getBoundingClientRect());
+    }
+   }
    const back=document.getElementById('scene-exit')?.getBoundingClientRect();
    const dock=document.getElementById('view-dock')?.getBoundingClientRect();
    if(back?.width)panels.push(back);
    for(const e of entries.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||b.priority-a.priority||a.serial-b.serial)){
     if(shown.length>=limit)break;
+    if(e.call&&spoken.has(e.call))continue;
     if(e.owner&&!visible(e.owner))continue;
     const p=project(e.head);
     if(p.z < -1||p.z>1||p.x<10||p.x>innerWidth-10||p.y<12||p.y>innerHeight-16)continue;
@@ -182,6 +188,7 @@ window.DeckSpeech=(()=>{
     }
     state.last=p;state.backWidth=back?.width;state.clearSince=null;
     animate(n,serial,e.age,e.remaining);
+    if(e.call){spoken.add(e.call);e.spoken()}
     used.add(e.key);occupied.push(box);
     shown.push({key:e.key,id:e.id,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}});
    }

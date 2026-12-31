@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const url=new URL(process.env.GAME_URL||require('node:url').pathToFileURL(path.resolve('decks.html')));
 fs.mkdirSync('artifacts',{recursive:true});
 const errors=[],tested=[];
-const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','dive-skeleton','rescue','shark','breath','ladder','strait','encounter','ram','board','battle','salvage','skeleton','shoal','kraken','giant','current'];
+const cards=['office','chart','route','delivery','wreck','ruin','outfit','harvest','trench','outfitter','fish','dive-skeleton','rescue','shark','breath','ladder','strait','encounter','ram','battle','salvage','skeleton','shoal','kraken','giant','current'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:900}});
@@ -145,7 +145,7 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
   await search.press('Escape');assert.equal(await search.inputValue(),'');
   assert.ok(await page.locator('#lab-list').isVisible());
   for(const key of cards){
-   const back=['office','ruin','harvest','fish','encounter','board'].includes(key);
+   const back=['office','ruin','harvest','fish','encounter'].includes(key);
    const east=['chart','delivery','battle','kraken'].includes(key);
    const origin=back?'island-4':east?'island-17':'a',link=back?'a>island-4':east?'island-16>island-17':'a>b';
    await page.locator('#lab-from').selectOption(origin);
@@ -255,8 +255,7 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
     await step(2);assert.equal((await read()).tactic,'ram');
     for(let i=0;i<24&&!(await read()).rams;i++)await step(2);
     assert.ok((await read()).rams>0,'bow made contact');
-   }else if(key==='board'){
-    await step(2);const s=await read();assert.ok(s.tactic==='board'||['grapple','boarding'].includes(s.phase),JSON.stringify(s));
+
    }else if(key==='salvage'){
     await step(11);
     assert.equal(await f.evaluate(()=>DeckDemo.salvage.list().length),2);

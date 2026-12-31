@@ -1,5 +1,5 @@
 // Orthographic sea. Geometry, foam and lighting share the hull's local coordinates.
-window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
+window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
   const T=THREE;
   // One radial texture row per island keeps shoals on the same coastline
   // as the chart and the ground, including the reversed eastern port.
@@ -15,7 +15,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
     stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
-    track:{value:new T.Vector4()},curve:{value:0},vortex:{value:new T.Vector4()},
+    track:{value:new T.Vector4()},cliff:{value:new T.Vector3()},curve:{value:0},vortex:{value:new T.Vector4()},
     riseOrigin:{value:Array.from({length:3},()=>new T.Vector4())},
     riseTime:{value:Array.from({length:3},()=>new T.Vector4(-1,0,0,0))},
     lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
@@ -105,6 +105,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
       uniform vec4 dockLayout;
       uniform vec4 lampSpill[8];
       uniform vec4 track,vortex;
+      uniform vec3 cliff;
       uniform vec4 riseOrigin[3],riseTime[3];
       varying vec4 displacement;
       uniform vec2 lairAxis;
@@ -286,6 +287,15 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
           sea=mix(sea,foamTint,.49*chop*stormShade);
         }
 
+        if(cliff.z>0.){
+          float gap=cliff.z-distance(world-vec2(310.,0.),cliff.xy);
+          float bar=gap+27.*(rip-.5)+7.*sin(world.x*.037+world.y*.022);
+          float bank=1.-smoothstep(45.,470.,bar);
+          sea=mix(sea,vec3(.095,.616,.58),bank*(.56-.21*stormShade));
+          float breaker=.5+.5*sin(bar*.075+t*1.24);
+          float surf=(1.-smoothstep(12.,257.,bar))*smoothstep(.55,.93,breaker*.59+rip*.56);
+          sea=mix(sea,foamTint,surf*.88);
+        }
         // A shallow jade shelf darkens over submerged stone. Thin parallel
         // fronts wash in on the beach but leave open shipping lanes clear.
         for(int i=0;i<5;i++){
@@ -487,6 +497,28 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
           sea=mix(sea,vec3(.04,.64,.58),wall*.63);
           sea=mix(sea,foamTint,froth*(.43+.52*smoothstep(.35,.66,rip)));
         }
+        // At chart scale a single pixel can span an entire crest. Fade
+        // to long, world-anchored swells and the plateau outside the rim.
+        if(cliff.z>0.){
+          vec2 shore=world-cliff.xy-vec2(310.,0.);
+          float inland=length(shore)-cliff.z;
+          float afar=smoothstep(3.,31.,footprint);
+          if(inland>220.){
+            vec2 strata=R*shore*.00044;
+            float slope=field(strata)+.38*field(S*strata*3.7);
+            float bench=floor(slope*6.)/6.;
+            vec3 ground=mix(vec3(.30,.205,.18),vec3(.65,.431,.274),bench);
+            ground=mix(ground,vec3(.218,.275,.217),.41*smoothstep(.65,.76,slope));
+            sea=mix(ground,vec3(.255,.30,.295),.6*smoothstep(3000.,22000.,inland));
+          }else if(afar>0.){
+            float wash=field(R*shore*.00064+vec2(.012,-.009)*t);
+            float textureWave=field(S*shore*.0048+vec2(.035,.045)*t+wash);
+            vec3 offshore=mix(vec3(.024,.151,.203),vec3(.038,.42,.47),wash*.74+textureWave*.26);
+            offshore+=vec3(.036,.165,.121)*(1.-smoothstep(80.,1240.,-inland));
+            offshore=mix(offshore,vec3(.51,.76,.71),.6*(1.-smoothstep(32.,142.,-inland)));
+            sea=mix(sea,offshore,afar*.96);
+          }
+        }
         sea*=.26+.74*daylight;
         for(int i=0;i<8;i++){
           vec4 lamp=lampSpill[i];
@@ -500,12 +532,16 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
   });
   // One grid with a fine patch around the vessel. The outer rings are sparse
   // because low camera angles can see several thousand units away.
-  const grid=new T.PlaneGeometry(2,2,DeckWaves.width,DeckWaves.depth);
+  // Two captains on opposite rims can be over 22,000 units apart.
+  // Keep every physical sample, adding only the distant chart margins.
+  const extend=a=>arena?[-400000,-30000,...a,30000,400000]:a;
+  const xs=extend(DeckWaves.xs),zs=extend(DeckWaves.zs);
+  const grid=new T.PlaneGeometry(2,2,xs.length-1,zs.length-1);
   const points=grid.getAttribute('position');
   const gains=new T.BufferAttribute(new Float32Array(points.count*4),4);
   for(let i=0;i<points.count;i++){
-    const row=DeckWaves.width+1;
-    const x=DeckWaves.xs[i%row],z=DeckWaves.zs[Math.floor(i/row)];
+    const row=xs.length;
+    const x=xs[i%row],z=zs[Math.floor(i/row)];
     points.setXY(i,x,-z);gains.setXYZW(i,...DeckWaves.filter(x,z));
   }
   grid.setAttribute('spectralGain',gains);
@@ -568,6 +604,10 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     }
     else u.vortex.value.z=0;
     const bearing=state.heading*Math.PI/180;
+    if(state.arenaSea){
+      const a=DeckPvp.arena;
+      u.cliff.value.set(a.north,a.east,a.radius);
+    }else u.cliff.value.z=0;
     u.track.value.set(state.north,state.east,Math.cos(bearing),Math.sin(bearing));
     const nearest=state.fteOcean?[]:islands.map((q,i)=>({q,i,n:q.north-state.north,e:q.east-state.east}))
       .filter(v=>Math.hypot(v.n,v.e)<v.q.r+2900).sort((a,b)=>Math.hypot(a.n,a.e)-a.q.r-Math.hypot(b.n,b.e)+b.q.r);
@@ -611,7 +651,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene)){
     u.last=state.time;
     u.drift.value=state.travel;
     const rain=(state.rain||0)+(1-(state.rain||0))*(state.giantWeather?.rain||0);
-    u.stormShade.value=state.giantWeather?.shade||0;
+    u.stormShade.value=state.arenaSea?state.rain*.7:state.giantWeather?.shade||0;
     u.rough.value=spec.r;
     u.waterMass.value.set(state.environment?.jade||0,state.environment?.silver||0,rain);
     u.run.value=DeckWaterline.wakePower(state.speed);

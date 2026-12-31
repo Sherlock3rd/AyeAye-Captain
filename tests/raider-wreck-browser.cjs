@@ -68,10 +68,15 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    const d=DeckDemo,s=d.sailing,f=d.duel.foe,scene=d.world.root.parent;
    const wasSinking=f.flood.sinking&&!f.sunk;
    d.advance(9);
-   const ended=d.duel.result,original={north:f.north,east:f.east,heading:f.heading};
+   // A won encounter returns to sailing immediately. Its final result
+   // lives on the recorded ship, even after the active target is cleared.
+   const ended=d.battleHistory.at(-1)?.result,original={north:f.north,east:f.east,heading:f.heading};
    d.advance(8);
    const inactive=!d.duel.active;
    const visible=()=>scene.children.filter(o=>o.name==='Enemy wreck'&&o.visible);
+   // The ship resumes its passage automatically after a win. Look
+   // from beside the wreck before testing the distant and reverse views.
+   Object.assign(s,DeckTactics.offset(original,-80,-280));d.advance(0);
    const ashore=visible().length;
    Object.assign(s,DeckTactics.offset(original,24000,24000));d.advance(0);
    const distant=visible().length;
@@ -114,8 +119,8 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    Object.assign(f,DeckTactics.offset(d.sailing,-200,-370),{heading:d.sailing.heading,speed:0});
    Object.assign(d.sailing,{speed:0,sail:0,targetSail:0,anchored:true});
    for(let i=0;i<5;i++)f.hull.hit(-1,2,i,2);
-   for(let i=0;i<55&&!d.duel.result;i++)d.advance(1);
-   document.getElementById('leave').click();d.advance(.25);
+   for(let i=0;i<55&&d.duel.active;i++)d.advance(1);
+   d.advance(.25);
    return {...next,after:wrecks().length,ended:!d.duel.active};
   });
   console.log(again);await shot('two-wrecks');

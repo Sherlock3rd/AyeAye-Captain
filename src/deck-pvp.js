@@ -5,9 +5,47 @@
 const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
 const Duel=root.DeckDuel||(typeof require==='function'&&require('./deck-duel.js'));
 const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
+const Gunnery=root.DeckGunnery||(typeof require==='function'&&require('./deck-gunnery.js'));
 const {abs,cos,sin,hypot,max,round}=Math;
 const {metre,rad,local,bearing,clamp}=T;
-const arena=Object.freeze({north:-80000,east:-80000,radius:560*metre});
+const arena=Object.freeze({north:-80000,east:-80000,radius:1120*metre});
+// The weather stream never consumes a shot roll. Only simulated match
+// time advances it, including when the two clients have different FPS.
+function weather(seed){
+  const roll=Gunnery.source((seed^0x73a11b59)>>>0);
+  const skies=[['晴',0,.98],['多云',0,.82],['阵雨',.5,.72],['暴雨',.91,.61]];
+  function front(old){
+    const type=old?(old.type+1+Math.floor(roll()*3))%4:Math.floor(roll()*4);
+    const source=old?T.norm(old.source+(roll()<.5?-1:1)*(36+roll()*100)):roll()*360;
+    const tier=old?(old.tier+1+Math.floor(roll()*2))%3:Math.floor(roll()*3);
+    const roughness=.22+tier*.27+roll()*.16;
+    return {type,tier,source,roughness,wind:12+type*2+roll()*7,cross:roll()*.65,
+      rain:skies[type][1],light:skies[type][2],duration:108+Math.floor(roll()*25)};
+  }
+  let current=front(),previous=current,at=0;
+  const state={};
+  function advance(t){
+    while(t>=at+current.duration){at+=current.duration;previous=current;current=front(previous);}
+    const x=clamp((t-at)/18,0,1),u=x*x*(3-2*x);
+    const turn=T.norm(current.source-previous.source+180)-180;
+    state.source=T.norm(previous.source+turn*u);
+    for(const k of ['wind','roughness','cross','rain','light'])state[k]=previous[k]+(current[k]-previous[k])*u;
+    state.jade=.18+.32*state.light;state.silver=.5*(1-state.light);
+    state.name=skies[current.type][0];
+    state.waves=state.roughness<.45?'小浪':state.roughness<.72?'中浪':'大浪';
+    state.since=at;state.next=at+current.duration;
+    return state;
+  }
+  advance(0);
+  return {advance,state};
+}
+// A single swell frame for both hulls. Rotating the wave origin about the
+// centre every time the breeze shifted used to fling waves past the outer rim.
+function seaPosition(s){
+  const n=s.north-arena.north,e=s.east-arena.east;
+  s.waveX=n*cos(s.windTurn)+e*sin(s.windTurn);
+  s.waveZ=e*cos(s.windTurn)-n*sin(s.windTurn);
+}
 const limit=arena.radius-306; // Includes the bowsprit, even when side-on.
 const distance=s=>hypot(s.north-arena.north,s.east-arena.east);
 const clearance=s=>limit-distance(s);
@@ -85,6 +123,15 @@ function create(blue,red){
   const log=createLog(seats);
   const seed=/^\d{1,10}$/.test(blue.seed??'')?Number(blue.seed)>>>0:Math.floor(Math.random()*4294967296);
   let played=false,started=false,lastCollision=-10,players=false,order=seats,gameSeed=seed;
+  let climate=weather(seed);
+  function primeSea(side){
+    const s=side.motion.state,sky=climate.state,w=side.wind.state;
+    Object.assign(s,{arenaSea:true,sea:1,environment:sky,daylight:sky.light,roughness:sky.roughness,
+      rain:sky.rain,cross:sky.cross,windTurn:sky.source*rad,wind:w,travel:0,weatherTime:0,seaTimeOffset:0});
+    Object.assign(w,{source:sky.source,world:sky.source,heading:s.heading,knots:sky.wind,
+      order:T.norm(sky.source-s.heading),bearing:T.norm(sky.source-s.heading)});
+    seaPosition(s);
+  }
   for(const [i,side] of seats.entries()){
     side.contact={name:i?'红帆':'蓝帆 · 船长',kind:'player',shipId:'nemesis',
       modules:side.modules,crew:side.crew,gear:side.systems.parts,flood:side.flood,flash:0};
@@ -120,10 +167,10 @@ function create(blue,red){
       Object.assign(s,{north:arena.north+offset,east:arena.east,
         shipId:'nemesis',shipMasts:['aft','main','fore'],shipScale:[1,1,1],shipSpeed:1,gear:side.systems.parts,
         speed:9,sail:1,targetSail:1,anchored:false,docked:false,harborHold:false,heading,turnRate:0,
-        time:0,daylight:1,sea:0,windTurn:0,waveX:offset,waveZ:0});
+        time:0});
       Object.assign(helm.state,{owner:7,heading,course:heading,rate:0,rudder:0,engaged:false,approaching:false});
       if(side===blue)helm.startAtWheel();
-      wind.setDirection(90);
+      primeSea(side);
       refresh(side);
     }
     blue.duel.pair(red.contact);red.duel.pair(blue.contact);
@@ -136,10 +183,12 @@ function create(blue,red){
       // The UI always shows one's own ship in blue. Physics, collision
       // priority and shot rolls use the same seat order on both screens.
       players=true;order=game.index?[red,blue]:seats;gameSeed=game.seed>>>0;
+      climate=weather(gameSeed);
       red.contact.name='红帆 · 玩家';
       for(const [i,side] of order.entries()){
         const heading=i?180:0,offset=(i?120:-120)*metre;
-        Object.assign(side.motion.state,{north:arena.north+offset,waveX:offset,heading});
+        Object.assign(side.motion.state,{north:arena.north+offset,heading});
+        primeSea(side);
         Object.assign(side.helm.state,{heading,course:heading});
         side.helm.startAtWheel();refresh(side);
       }
@@ -167,6 +216,7 @@ function create(blue,red){
     const target=course(side,closing?180:goal);
     helm.update(dt,input,s,flood.sinking,target);
     s.heading=helm.state.heading;s.turnRate=helm.state.rate;
+    s.daylight=climate.state.light;
     wind.update(dt,s,flood.sinking);
     motion.update(dt,drive*(side.returning?1:duel.state.throttle),wind.state);
     constrain(s);
@@ -193,7 +243,7 @@ function create(blue,red){
     const sinking=blue.flood.sinking||red.flood.sinking;
     // Resolve both bow contacts before changing either speed. A ship still
     // rolling over displaces its opponent, but can no longer take a ram.
-    const strikes=order.map(({duel:{state:q},motion},i)=>!sinking&&q.tactic==='ram'&&
+    const strikes=order.map(({duel:{state:q},motion,helm},i)=>!sinking&&(helm.state.engaged||q.tactic==='ram')&&
       q.elapsed-q.lastRam>=7&&T.ramContact(motion.state,order[1-i].motion.state,181));
     for(const [i,hit] of strikes.entries())if(hit){ram(order[i],order[1-i],hit);lastCollision=d.elapsed;}
     for(let pass=0;pass<3;pass++){
@@ -225,28 +275,22 @@ function create(blue,red){
   }
   function apply(side,keys){
     for(const key of keys){
-      if(key==='helm'){
-        const h=side.helm;
-        if(side.rescue.state.tasks[6]?.injured||side.rescue.state.tasks[7]?.dive?.cutter)continue;
-        if(h.state.engaged||h.state.approaching)h.release();
-        else h.approach();
-      }else if(key==='closer'||key==='farther'){
-        side.duel.setRange(side.duel.state.hold+(key==='closer'?-10:10));
-      }else side.orders.issue(key);
+      if(!['helm','closer','farther','hold','ram','standDown','board'].includes(key))side.orders.issue(key);
     }
   }
   function comparison(){
     return order.map(side=>{
       const s=side.motion.state,q=side.duel.state;
       return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
-        side.life.state.stock.timber,q.hits,q.fired,q.rams,q.hold,side.helm.state.owner,
+        side.life.state.stock.timber,q.hits,q.fired,q.rams,side.helm.state.owner,
         side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
     }).join('|');
   }
   function update(dt,input=0){
     if(!started||d.result||!(dt>0&&Number.isFinite(dt)))return;
+    if(players&&(!input||typeof input!=='object'))return;
+    climate.advance(blue.motion.state.time+dt);
     if(players){
-      if(!input||typeof input!=='object')return;
       apply(blue,input.oursKeys);apply(red,input.theirKeys);
       steer(blue,dt,input.ours);steer(red,dt,input.theirs);
     }else{
@@ -260,8 +304,7 @@ function create(blue,red){
     for(const side of order){
       const {motion,flood,flooding,orders,damage,wind,rescue,modules}=side,s=motion.state;
       // Both ships sample one world-space swell, including boundary pushes.
-      const n=s.north-arena.north,e=s.east-arena.east;
-      s.waveX=n*cos(s.windTurn)+e*sin(s.windTurn);s.waveZ=e*cos(s.windTurn)-n*sin(s.windTurn);
+      seaPosition(s);
       const was=flood.sinking;
       flooding.update(dt,s);
       if(!was&&flood.sinking)damage.extinguish();
@@ -314,8 +357,9 @@ function create(blue,red){
   // The surrounding UI reads a fleet, but this match can never recruit,
   // switch targets, resume a voyage, or settle salvage.
   return {...blue.duel,all:[blue.duel],active:0,history,log,seats,start,begin,update,after,comparison,
+    get weather(){return climate.state},
     reset(){},continueVoyage(){},spawn:()=>false,encounterAt:()=>false,select:()=>false};
 }
-const api={create,arena,clearance,constrain,course,buoyancy,sinkResult};
+const api={create,arena,clearance,constrain,course,buoyancy,sinkResult,weather,seaPosition};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPvp=api;
 })(typeof window==='undefined'?globalThis:window);

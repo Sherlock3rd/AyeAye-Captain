@@ -255,7 +255,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
    const title=make('h4','enemy-name-'+i,'',row);
    title.textContent=(f.name||'敌船')+' '+(f.ordinal||i+1)+' · '+(f.station?.role||'单舰')+' · '+f.speed.toFixed(1)+' 节';
    const paused=result?'战斗结束':f.flood.sinking?'船体下沉':f.abandoned?'无人操舵':
-    phase==='rising'?'正在出水':d.locked()?'接舷中':null;
+    phase==='rising'?'正在出水':null;
    const helm=make('p','enemy-helm-'+i,'',row),guns=make('p','enemy-fire-'+i,'',row);
    helm.textContent='操舵 → '+(paused||f.maneuver?.node||f.intent)+' · '+(paused?'暂停机动':f.maneuver?.reason||'等待接敌');
    const side=f.gunSide===-1?'左舷':f.gunSide===1?'右舷':'';
@@ -280,7 +280,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   if(weather.dataset.sky!==symbol)weather.dataset.sky=symbol;
   weather.textContent=DeckMotion.profiles[sea]+' · '+voyage.state.region.name;weather.title='天气与海况';
   const open=!$('monitor').classList.contains('folded');preview.setAttribute('aria-expanded',open);preview.setAttribute('aria-label',open?'收起船舱预览':'展开船舱预览');preview.title=(open?'收起':'展开')+'船舱预览（M）';
-  $('prepare-battle').hidden=!duel.state.active||!!duel.state.result;
+  $('prepare-battle').hidden=!duel.state.active||!!duel.state.result||orders.planned().battle;
   $('tactical-toggle').disabled=motion.state.fteStage==='battle';
   $('maneuvers').hidden=!duel.state.active||!!duel.state.result||duel.locked();
   $('lighting-state').textContent=({on:'开灯',off:'关灯',auto:'自动'})[r.state.lighting];

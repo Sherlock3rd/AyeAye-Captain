@@ -61,11 +61,12 @@ function create(f,s){
   const heavy=speed>3.5;
   return hit(side,heavy?2:1,sectionAt(x),heavy?2:1,x);
  }
- function ignite(side,section,deck=0){
-  if(!Fire.canLight(fires,state,side,deck,section))return false;
-  fires.push({side,section,deck,x:columns[section],z:side*20,age:0});
+ function ignite(side,section,deck=0,hot=false){
+  const ok=Fire.canLight(fires,state,side,deck,section);
+  if(ok)fires.push({side,section,deck,x:columns[section],z:side*20,age:0});
+  if(hot&&!Fire.wet(state,deck,section))Fire.heat(fires,side,deck,section);
   f.fire=fires.length;
-  return true;
+  return ok;
  }
  function extinguish(fire){
   const i=fires.indexOf(fire);

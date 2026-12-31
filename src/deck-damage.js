@@ -355,8 +355,9 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
     if(!kindle(320,-22,2,2,true))return null;
     paintFire();return fires[fires.length-1].id;
   }
-  function ignite(module){
+  function ignite(module,hot=false){
     const ok=module?burnPart(module):kindle(350,28,0,3)||spreadFire();
+    if(hot&&module&&!Fire.wet(flood,module.band,module.section))Fire.heat(fires,module.side,module.band,module.section);
     if(ok)paintFire();
     return ok;
   }

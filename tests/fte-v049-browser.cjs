@@ -99,7 +99,7 @@ assert.ok(working,'captain visibly worked the sail');assert.equal(await stage(),
 await dismiss();const escapeOrder=page.locator('body > #maneuvers [data-order="evade"].fte-target');
 await escapeOrder.waitFor();
 assert.deepEqual(await page.locator('#maneuvers .tactical-grid button:visible').evaluateAll(bs=>bs.map(b=>[b.textContent,b.disabled])),
- [['交战',true],['撞击',true],['避战',false],['战术',true]]);
+ [['交战',true],['冲撞',true],['避战',false],['战术',true]]);
 for(const id of ['#combat','#helm-toggle','#encounter-coach','#tactical-more'])assert.ok(await page.locator(id).isHidden(),id);
 await shot('escape-order');
 assert.ok(await page.evaluate(()=>DeckDemo.paused));await escapeOrder.click();

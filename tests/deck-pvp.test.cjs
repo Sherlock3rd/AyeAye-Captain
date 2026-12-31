@@ -9,7 +9,7 @@ function run(pair,seconds,check=()=>{}){
     check(pair);
   }
 }
-test('the entire flagship stays inside the buoy ring, even under a manual helm',()=>{
+test('the entire flagship stays inside the canyon, even under a manual helm',()=>{
   for(let heading=0;heading<360;heading+=5){
     const s={...T.offset({...P.arena,heading},P.arena.radius*1.4,0),heading,speed:15};
     assert.ok(P.constrain(s));
@@ -40,9 +40,9 @@ test('same player-class gunner can hit the aft mast and full length stern of a s
   assert.ok(!G.lands({...q,playerTarget:false,part:'hull'},{x:200,z:40}));
   assert.ok(!G.lands(q,{x:0,z:aim.lateral}));
 });
-test('the captain starts at the wheel on a reciprocal 240 m approach, with a working handover',()=>{
+test('the captain starts at the wheel on a reciprocal 240 m approach, in a 2240 m canyon',()=>{
   const pair=match(),[a,b]=pair.seats,h=a.helm.state;
-  assert.equal(P.arena.radius,560*T.metre);
+  assert.equal(P.arena.radius,1120*T.metre);
   assert.ok(Math.abs(pair.state.range-240)<1e-6);
   assert.deepEqual(pair.seats.map(s=>s.motion.state.heading),[0,180]);
   assert.ok(pair.seats.every(s=>s.motion.state.speed>0&&s.duel.state.x>0&&Math.abs(s.duel.state.z)<1e-6));
@@ -56,9 +56,8 @@ test('the captain starts at the wheel on a reciprocal 240 m approach, with a wor
   assert.equal(h.owner,6);assert.equal(b.helm.state.owner,7);
   pair.update(.2,1);
   assert.ok(h.rudder>0&&h.heading>0);
-  a.helm.release();run(pair,1.5);
-  assert.equal(h.owner,7);
-  assert.ok(a.helm.approach());run(pair,2);
+  assert.ok(P.clearance(a.motion.state)>950*T.metre);
+  assert.equal(a.orders.issue('ram'),false);
   assert.equal(h.owner,6);assert.equal(h.engaged,true);
 });
 test('both seats engage immediately and a first-frame ceasefire survives the opening order',()=>{
@@ -171,11 +170,11 @@ test('each ship has two independent broadside reload clocks',()=>{
   assert.equal(blue.duel.state.reload,blue.batteries[side]);
   assert.equal(red.duel.state.reload,red.batteries[other]);
 });
-test('a player can order a ram and both hulls are constrained after a collision',()=>{
+test('a manual captain rams directly and both hulls are constrained after a collision',()=>{
   const pair=match(171),[blue,red]=pair.seats;
-  run(pair,2);assert.ok(blue.orders.issue('ram'));
+  run(pair,2);assert.equal(blue.orders.issue('ram'),false);
   run(pair,2);
-  assert.equal(pair.state.tactic,'ram');
+  assert.equal(pair.state.tactic,'engage');
   // A head-on contact near the perimeter exercises both the real bow
   // test and the separation step, without relying on a particular AI turn.
   const origin=P.arena.north+P.arena.radius-306;
@@ -185,10 +184,10 @@ test('a player can order a ram and both hulls are constrained after a collision'
   });
   assert.ok(pair.state.rams>=1);assert.ok(red.damage.state.breaches+red.damage.state.patched>0);
 });
-test('ram keeps a free broadside, checks arc, range and cooldown, and honours a later ceasefire',()=>{
+test('manual manoeuvres keep a free broadside, checks arc, range and cooldown, and honours a later ceasefire',()=>{
   const pair=match(171),[a]=pair.seats,q=pair.state;
-  run(pair,2);assert.ok(a.orders.issue('ram'));run(pair,3);
-  assert.equal(q.auto,true);assert.equal(q.tactic,'ram');assert.equal(a.helm.state.owner,6);
+  run(pair,2);assert.equal(a.orders.issue('ram'),false);run(pair,3);
+  assert.equal(q.auto,true);assert.equal(q.tactic,'engage');assert.equal(a.helm.state.owner,6);
   const gun={side:q.side,ammo:'solid'},saved={range:q.range,off:q.off};
   q.off=0;assert.equal(a.duel.canFire(gun),false);
   q.off=90;q.range=35;assert.equal(a.duel.canFire(gun),false);
@@ -196,11 +195,11 @@ test('ram keeps a free broadside, checks arc, range and cooldown, and honours a 
   assert.equal(a.duel.canFire({...gun,side:-q.side}),false);
   Object.assign(q,saved);
   while(!q.fired&&q.elapsed<35)pair.update(dt);
-  assert.ok(q.fired>0);assert.equal(q.tactic,'ram');
+  assert.ok(q.fired>0);assert.equal(q.tactic,'engage');
   assert.equal(q.shots.length,q.fired);assert.equal(a.life.state.stock.ammo,160-q.fired);
   assert.ok(a.batteries[q.side]>0);assert.equal(a.duel.canFire({side:q.side,ammo:'solid'}),false);
   assert.ok(a.orders.issue('silent'));run(pair,2);assert.equal(q.auto,false);
-  const fired=q.fired;assert.ok(a.orders.issue('ram'));run(pair,2);
+  const fired=q.fired;assert.equal(a.orders.issue('ram'),false);run(pair,2);
   assert.equal(q.auto,false);assert.equal(q.fired,fired);
 });
 test('buoyancy maps the actual flood threshold, with recovery up to confirmation',()=>{

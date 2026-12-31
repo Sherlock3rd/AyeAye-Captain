@@ -56,7 +56,9 @@ function params(s){
   if(!c){c={data:new Float32Array(4*bands.length),front:new Float32Array(2)};cache.set(s,c)}
   const energy=s.roughness+(1-s.roughness)*(s.giantWeather?.swell||0);
   const t=time(s);
-  if(c.t===t&&c.r===energy&&c.d===s.travel&&c.heading===s.heading)return c;
+  if(c.t===t&&c.r===energy&&c.d===s.travel&&c.heading===s.heading&&
+    c.wx===s.waveX&&c.wz===s.waveZ&&c.turn===s.windTurn&&c.cross===s.cross)return c;
+  c.wx=s.waveX;c.wz=s.waveZ;c.turn=s.windTurn;c.cross=s.cross;
   c.heading=s.heading;
   const r=c.r=energy;
   c.t=t;c.d=s.travel;c.amp=amplitude(r);

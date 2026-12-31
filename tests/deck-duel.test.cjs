@@ -3,7 +3,7 @@ const {battle}=require('./support/deck-battle.cjs');
 const T=require('../src/deck-tactics.js');
 const Guns=require('../src/deck-guns.js');
 const W=require('../src/deck-wind.js');
-const {counters,guns,arc}=require('../src/deck-duel.js');
+const {guns,arc}=require('../src/deck-duel.js');
 const close=(a,b,e=.001)=>assert.ok(Math.abs(a-b)<e,a+' does not match '+b);
 const near=(a,b,e=.001)=>close(W.delta(a,b),0,e);
 const idle=o=>!o.pending&&!o.queue.length;
@@ -119,11 +119,9 @@ test('The voice queue precedes manoeuvre. A silent broadside leads the moving br
   assert.equal(voices[0][0],6);assert.equal(voices[1][0],7);
   assert.ok(voices[1][2]-voices[0][2]>=1);
   issue('both');assert.ok(until(()=>idle(o)&&o.loaded===8));
-  let atLaunch;
-  assert.ok(issue('volley'));assert.ok(until(()=>{
-    if(d.shots.length)return true;
-    atLaunch={...d.foe};return false;
-  }));
+  const atLaunch={...d.foe};
+  assert.ok(issue('volley'));assert.equal(o.pending,null);
+  assert.equal(d.shots[0].age,0,'a loaded, held broadside fires on the click');
   assert.equal(d.shots.length,4);assert.equal(d.fired,4);assert.equal(d.foe.breaches,0);assert.ok(!('hp' in d.foe));
   assert.equal(o.stations.filter(g=>g.ammo&&g.side===1).length,4);
   assert.equal(new Set(d.shots.map(q=>q.gun)).size,4);
@@ -163,19 +161,14 @@ test('Wrong side, bow-on and out-of-range orders never waste a loaded round',()=
   d.off=0;d.range=guns.solid.range+1;assert.equal(b.duel.canFire(g),false);
   Object.assign(d,actual);
   issue('port');assert.ok(until(()=>d.hits>0));
-  issue('standDown');
-  // This encounter can end while a pump hand is still walking back.
-  // The battle fixture freezes at the result, unlike the sailing watch.
-  if(!until(()=>o.phase==='watch')){
-    assert.equal(d.result,'lost');
-    for(let i=0;i<150&&o.phase!=='watch';i++){
-      b.sim.update(.1);b.rescue.update(.1,b.modules,b.flood,b.damage);b.orders.update(.1);
-    }
+  assert.equal(issue('standDown'),false);
+  assert.ok(o.battle&&o.manualSide&&d.auto);
+  assert.ok(until(()=>!!d.result,140));
+  b.duel.reset();assert.ok(issue('standDown',{afterBattle:true}));
+  for(let i=0;i<300&&o.phase!=='watch';i++){
+    b.sim.update(.1);b.rescue.update(.1,b.modules,b.flood,b.damage);b.orders.update(.1);
   }
-  assert.equal(o.phase,'watch');
-  assert.equal(d.tactic,null);assert.equal(d.auto,false);
-  assert.equal(o.manualSide,false);
-  const fired=d.fired;b.run(4);assert.equal(d.fired,fired);
+  assert.equal(o.phase,'watch');assert.equal(o.manualSide,false);
 });
 
 test('Normal battle uses actual crew and hull damage, then freezes the result at several frame rates',()=>{
@@ -221,16 +214,17 @@ test('Chain aims high, slows the brig, then burning shot sets a persistent deck 
   b.run(2);assert.ok(d.foe.fires.some(p=>p.age>1));assert.equal(d.foe.flood.total,0);
 });
 
-test('Holding, ramming and evading use different manoeuvres and fire discipline',()=>{
-  const b=battle('practice'),{issue,d,duel,until}=b;
-  duel.setRange(300);assert.equal(d.hold,90);duel.setRange(2);assert.equal(d.hold,40);
-  duel.setRange(70);issue('hold');issue('silent');
-  assert.ok(until(()=>Math.abs(d.range-70)<1,60),b.status().join(' '));
+test('A ramming course honours a ceasefire, evasion and a fresh order',()=>{
+  const b=battle('practice'),{issue,d,until}=b;
+  assert.equal(issue('hold'),false);
+  issue('engage');issue('silent');
+  assert.ok(until(()=>d.tactic==='engage'&&d.elapsed>6));
   assert.equal(issue('chase'),false);assert.ok(issue('ram'));
   assert.ok(until(()=>d.tactic==='ram',4));assert.equal(d.auto,false);assert.equal(d.fired,0);
   assert.ok(until(()=>d.rams===1,100),b.status().join(' '));
   assert.ok(d.foe.breaches>0&&d.foe.flood.total>0);
-  assert.equal(d.tactic,'engage');assert.equal(d.auto,true);assert.equal(issue('ram'),false);
+  assert.equal(d.tactic,'engage');assert.equal(d.auto,false);assert.equal(d.silent,true);
+  assert.equal(issue('ram'),false);assert.ok(issue('autoFire'));assert.equal(d.auto,true);
   b.run(3);assert.equal(d.rams,1);
   const e=battle('duel');e.issue('evade');
   assert.ok(e.until(()=>e.d.result,60));assert.equal(e.d.result,'escape');
@@ -271,10 +265,11 @@ test('an evasion with a plotted mark steers past an incoming bow and keeps makin
 test('Manual helm commands have priority, and an anchor or furled sails cannot be overridden by a manoeuvre',()=>{
   const b=battle('practice'),{issue,helm,h,d,s,until}=b;
   helm.approach();assert.ok(until(()=>h.engaged));
-  issue('ram');b.run(3,1);
-  assert.ok(h.rate>5);assert.equal(d.course,null);assert.equal(d.tactic,'ram');
+  assert.equal(issue('ram'),false);b.run(3,1);
+  assert.ok(h.rate>5);assert.equal(d.course,null);assert.equal(d.tactic,null);
   const heading=h.heading;b.run(.4);assert.ok(h.heading>heading);
-  helm.release();assert.ok(until(()=>h.owner===7&&d.course!=null));
+  helm.release();assert.ok(until(()=>h.owner===7));
+  assert.ok(issue('ram'));assert.ok(until(()=>d.tactic==='ram'&&d.course!=null));
   issue('anchor');assert.ok(until(()=>s.anchored&&s.speed===0));
   assert.equal(d.course,null);const pos=[s.north,s.east];b.run(2);
   assert.deepEqual([s.north,s.east],pos);
@@ -283,37 +278,19 @@ test('Manual helm commands have priority, and an anchor or furled sails cannot b
   assert.equal(s.speed,0);assert.equal(d.course,null);
 });
 
-test('Grapple depends on closing and matching, then only mustered hands can fight',()=>{
-  const b=battle(),{d,o,issue,until}=b;
-  issue('board');b.run(5);assert.equal(d.phase,'sailing');assert.ok(d.range>23);
-  assert.ok(until(()=>d.phase==='grapple'));assert.ok(d.range<=23);
-  assert.equal(issue('volley'),false);assert.equal(issue('assault'),false);
-  assert.ok(until(()=>d.phase==='boarding'));assert.ok(o.stationed>=2);
-  const count=d.fired,enemy=d.incoming;
-  assert.equal(issue('cover'),false);
-  while(!d.result){
-    const {round,enemy}=d.melee;
-    assert.ok(issue(counters[enemy]));
-    assert.equal(issue('guard'),false);
-    assert.equal(d.melee.choice,null);
-    assert.ok(until(()=>d.melee.choice,2));
-    assert.equal(issue('assault'),false);
-    assert.ok(until(()=>d.result||d.melee.round>round,7));
-    assert.ok(round<=5);
+test('a close pass stays in gunnery even when stale boarding or distance orders arrive',()=>{
+  const b=battle('near'),{d,duel,issue,until}=b;
+  assert.ok(d.range<23);
+  for(const k of ['board','castOff','guard','assault','flank','hold']){
+    assert.equal(issue(k),false,k);assert.equal(duel.execute(k),false,k);
   }
-  assert.equal(d.result,'captured');assert.equal(d.melee.red,0);
-  assert.equal(d.fired,count);assert.equal(d.incoming,enemy);
+  assert.ok(issue('engage'));
+  assert.ok(until(()=>d.fired>0));
+  assert.equal(d.melee,null);assert.equal(duel.locked(),false);assert.equal(d.phase,'sailing');
+  assert.equal(d.tactic,'engage');
 });
 
-test('Losing the deck, breaking away, being disabled and spawning a new target are distinct outcomes',()=>{
-  const defeat=battle('near');defeat.issue('board');defeat.run(35);
-  assert.equal(defeat.d.result,null);assert.ok(defeat.d.melee.blue>0);assert.ok(defeat.sim.crew.some(c=>!c.dead));
-  const retreat=battle('near');retreat.issue('board');
-  assert.ok(retreat.until(()=>retreat.d.phase==='boarding'));
-  assert.ok(retreat.issue('castOff'));retreat.run(2);
-  assert.equal(retreat.d.phase,'sailing');assert.equal(retreat.d.tactic,'evade');
-  assert.equal(retreat.d.melee,null);
-  assert.ok(retreat.until(()=>retreat.d.result,95));assert.equal(retreat.d.result,'escape');
+test('A disabled crew can lose the ship and a later encounter resets its own target',()=>{
   const lost=battle('duel',.1,35);lost.rescue.setEnabled(false);lost.run(200);
   assert.equal(lost.d.result,'wreck');
   assert.ok(lost.flood.sunk);

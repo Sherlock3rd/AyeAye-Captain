@@ -24,7 +24,7 @@ function chance(skill,distance,limit,roughness=0,rate=0,off=0){
   const range=clamp(distance/limit,0,1),swing=clamp(Math.abs(rate)/19,0,1);
   return clamp(.48+.0053*clamp(skill,0,100)-.26*range**1.45-.13*roughness-.08*swing-.04*off/42,.18,.97);
 }
-function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules,playerTarget=!ours}){
+function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules,rigging,playerTarget=!ours}){
   const chanceOfHit=chance(ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,distance,limit,roughness,rate,off);
   // The gunner and the target may both belong to player-class ships.
   const roll=random(),ship=playerTarget?0:1,b=beam[ship],length=half[ship];
@@ -38,10 +38,12 @@ function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modul
     const lateral=edge<.45?side*b*.55:(edge<.75?1:-1)*side*(b+gap);
     return {...base,column,lateral,y:-72,band:0,part:'miss',section:null};
   }
-  const where=random(),mast=ammo==='chain'?.77:ammo==='fireball'?.24:.14;
+  const where=random(),mast=ammo==='chain'?.86:ammo==='fireball'?.24:.14;
   const wheel=ammo==='chain'?.06:ammo==='fireball'?.05:.10;
   if(where<mast){
-    const keys=Object.keys(masts[ship]),part=keys[pick(keys.length)];
+    const keys=Object.keys(masts[ship]);
+    const standing=ammo==='chain'?keys.filter(k=>rigging?.[k]?.hp!==0):keys;
+    const choice=standing.length?standing:keys,part=choice[pick(choice.length)];
     const column=masts[ship][part],lateral=playerTarget?-10:0;
     const height=(playerTarget?{aft:166,main:241,fore:195}:{main:160,fore:129})[part];
     return {...base,part,column,lateral,y:33+random()*(height-53),band:0,section:null};
@@ -64,7 +66,10 @@ function lands(q,p){
   const i=q.ours&&!q.playerTarget?1:0;
   if(q.part==='miss')return false;
   if(q.part==='rudder')return Math.abs(p.x-stern[i])<=28&&Math.abs(p.z)<34;
-  if(q.part!=='hull')return Math.abs(p.x-masts[i][q.part])<32&&Math.abs(p.z-q.aim.lateral)<50;
+  if(q.part!=='hull'){
+    const sweep=q.ammo==='chain'?14:0;
+    return Math.abs(p.x-masts[i][q.part])<32+sweep&&Math.abs(p.z-q.aim.lateral)<50+sweep;
+  }
   return Math.abs(p.x)<half[i]&&Math.abs(p.z)<beam[i]+15;
 }
 const api={source,chance,aim,lands,label,positions,enemy};

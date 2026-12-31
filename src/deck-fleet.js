@@ -53,7 +53,7 @@ window.DeckFleet={create(options){
  all.push(make());
  const state=new Proxy({}, {get:(_,key)=>all[active].state[key],set:(_,key,v)=>(all[active].state[key]=v,true),ownKeys:()=>Reflect.ownKeys(all[active].state),getOwnPropertyDescriptor:(_,key)=>Object.hasOwn(all[active].state,key)?{enumerable:true,configurable:true,value:all[active].state[key]}:undefined});
  const api={state,all,history,get active(){return active},
-  battery,launch,
+  battery,launch,cooldown:side=>batteries[side],
   canFire(g){return !state.active||!!target(g)},
   permit(key,p){
    if(key==='volley'&&state.active)return o.stations.some(g=>g.ready&&target(g));
@@ -84,7 +84,13 @@ window.DeckFleet={create(options){
    return true;
   },
   spawn(){if(all.filter(d=>d.state.active).length>=3)return false;let d=all.find((d,i)=>i!==active&&!d.state.active);if(!d){d=make();all.push(d)}d.start('duel');const i=all.indexOf(d);const pos=DeckTactics.offset(options.motion.state,1000+i*400,(i%2?1:-1)*(1700+i*300));Object.assign(d.state.foe,pos);Object.assign(d.state,DeckTactics.relative(options.motion.state,d.state.foe));options.onEvent?.('瞭望员警报：远处又有敌舰正在接近！');return true},
-  select(i){if(!all[i]?.state.active||all[i].state.result||all[active].locked()||all[i].locked())return false;all[active].state.auto=false;all[active].state.tactic=null;sharedOrders.cancelQueue();active=i;return true},
+  select(i){
+   if(!all[i]?.state.active||all[i].state.result||all[active].locked()||all[i].locked())return false;
+   const silent=state.silent;
+   all[active].state.auto=false;all[active].state.tactic=null;sharedOrders.cancelQueue();
+   active=i;state.silent=silent;if(silent)state.auto=false;
+   return true;
+  },
   update(dt){
    if(!(dt>0&&Number.isFinite(dt)))return;
    for(const side of [-1,1])batteries[side]=Math.max(0,batteries[side]-dt);
@@ -169,14 +175,13 @@ window.DeckFleet={create(options){
     const next=all.findIndex(available),order=tactic||selected.foe?.nextOrder;
     const remaining=next>=0?next:all.findIndex(d=>d.state.active&&!d.state.result);
     if(remaining>=0&&api.select(remaining)){
-     if(order==='hold')api.setRange(selected.hold);
-     if(['engage','hold','evade'].includes(order)&&state.tactic!==order)api.execute(order);
+     if(['engage','evade'].includes(order)&&state.tactic!==order)api.execute(order);
      state.auto=free;
     }
    }
    fireControl(dt);
   }
  };
- for(const key of ['execute','plan','locked','standDown','setRange','chance'])api[key]=(...args)=>all[active][key](...args);
+ for(const key of ['execute','plan','locked','standDown','chance'])api[key]=(...args)=>all[active][key](...args);
  sharedOrders.connect(api);return api;
 }};

@@ -5,10 +5,9 @@
 const canvas={sail0:0,sail50:.5,sail100:1};
 const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
 const sides={port:'左舷',starboard:'右舷',both:'双舷'};
-const maneuvers={engage:'交战',ram:'撞击',evade:'避战逃离',hold:'保持距离',board:'接舷',castOff:'割索撤离',
-  assault:'强攻',guard:'格挡',flank:'迂回',autoFire:'自由开火',silent:'听令开火'};
+const maneuvers={engage:'交战',ram:'冲撞',evade:'避战逃离',autoFire:'自由开火',silent:'听令开火'};
 const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',weigh:'起锚',
-  ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
+  ready:'战斗准备',standDown:'收炮归岗',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
 const Routes=root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'));
@@ -39,7 +38,6 @@ const shelters=[
 const points=shelters.map((items,deck)=>items.map(([x,z])=>({x,z,deck})));
 const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
-const rails=[219,244,269,310,348,384,150,175,293,329,366,426,451,479];
 const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
 function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
@@ -83,9 +81,9 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   // Project the end of the voice queue for menus. A quick sequence like
   // ready → chain → port is legal before the first line finishes.
   function project(s,key){
-    if(['engage','hold','ram','board'].includes(key)){
+    if(['engage','ram'].includes(key)){
       s.battle=true;
-      if(s.phase!=='cover'||key==='engage'||key==='board')s.phase='ready';
+      if(s.phase!=='cover'||key==='engage')s.phase='ready';
     }else if(Object.hasOwn(canvas,key))s.sail=canvas[key];
     else if(key==='anchor'||key==='weigh')s.anchor=key==='anchor';
     else if(key==='standDown'){s.battle=false;s.phase='standDown'}
@@ -134,6 +132,21 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       onSpeak(6,key);onCommand(key);state.summary=summarize();return true;
     }
     if(key==='volley'&&p.phase==='cover')return false;
+    // Once the gunners are holding fire the captain is pulling the
+    // lanyards. Don't wait through another voice line and miss the arc.
+    if(duel?.state.active&&(key==='silent'||key==='autoFire')){
+      // Fire discipline is independent of the voice queue. A ceasefire
+      // also applies to a muster or ammo change that is still in progress.
+      if(!duel.execute(key,p))return false;
+      onCommand(key);return true;
+    }
+    if(duel?.state.active&&!state.pending&&!state.queue.length){
+      if(key==='volley'&&duel.state.silent){
+        const shots=volley();
+        if(!shots.length)return false;
+        onCommand(key);onVolley(shots);onSpeak(shots[0].id,key);return true;
+      }
+    }
     // A later manual furl, even a repeat, supersedes an autopilot stop.
     if(Object.hasOwn(canvas,key))sailRevision++;
     state.queue.push(key);
@@ -162,10 +175,9 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function dispatch(key){
     if(Object.hasOwn(maneuvers,key)){
       if(!duel?.execute(key))return;
-      const automatic=['engage','hold','ram'].includes(key)&&!state.manualSide;
-      if(automatic)state.side=autoSide();
-      if(automatic||['engage','hold','ram','board'].includes(key)&&
-        (!state.battle||state.phase==='cover'&&['engage','board'].includes(key)))form('ready');
+      const manoeuvre=key==='engage'||key==='ram';
+      if(manoeuvre&&!state.manualSide)state.side=autoSide();
+      if(manoeuvre)form('ready');
     }else if(Object.hasOwn(canvas,key)){
       state.sail=key;state.sailProgress=0;
       sail={key,id:null};
@@ -202,7 +214,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
          work[id]?.path!==hands[id].path)continue;
       if(!pay('ammo',-1,'发射'+ammunition[ammo]))continue;
       shots.push({id,side,x,deck,ammo,key:g.key,post:g.post});
-      g.ammo=null;g.ready=false;
+      g.ammo=null;g.ready=false;g.loading=0;
       work[id].progress=0;
     }
     if(shots.length){
@@ -354,17 +366,6 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(hidden)state.covered++;
     show(i,p,'cover',hidden?'已隐蔽':'就近隐蔽','停止装填，利用最近的掩体','cover',job.progress,false);
   }
-  // Rail assignments are real deck jobs. Injured hands and those busy
-  // fighting fires or leaks cannot simultaneously take part in a boarding.
-  function muster(i,dt){
-    const side=duel.state.side,p={deck:0,x:rails[i>7?i-2:i],z:side*24};
-    const job=take(i,'muster/'+side,p);
-    if(arrived(i,job,dt,side))job.progress=Math.min(1,job.progress+dt);
-    const ready=job.progress===1;
-    tasks[i].weapon=i%3===0?'musket':'cutlass';
-    if(ready)state.stationed++;
-    show(i,p,'boarding',ready?'接舷迎战':'赶往舷边',(side<0?'左舷':'右舷')+' · 备好钩索','board',job.progress,ready);
-  }
   // With a full complement every gun has its own gunner. Keep the crew
   // already at the breech and fill vacancies by skill and walking distance.
   // A skeleton watch shares a paired post on the same deck.
@@ -433,6 +434,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
         if(!formation.loaded){formation.loaded=true;onSpeak(i,'loaded')}
       }
     }
+    g.loading=g.ammo===state.ammo?1:at?job.progress:0;
     // A gunner primes each side in person. Once both are loaded the
     // paired firing lanyards can be pulled from either post on this deck.
     for(const pair of guns){
@@ -470,14 +472,13 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       job=work[i]={tag:'return',path:c.path,p:c.path.at(-1)||c};
     }
     if(c.moving){
-      show(i,job.p,'standDown','返回岗位','取消战备，恢复值守','standDown',.5,false);
+      show(i,job.p,'standDown','返回岗位','收炮完毕，恢复值守','standDown',.5,false);
     }else{
       returning.delete(i);forget(i);
     }
   }
   function summarize(){
     if(state.pending)return '船长发令 · '+labels[state.pending];
-    if(duel?.locked())return '舷边集结 '+state.stationed+'/'+count;
     if(state.anchor)return labels[state.anchor]+(state.anchor==='weigh'?' · '+state.anchorCrew+' 人':'')+' · '+Math.floor(state.anchorProgress*100)+'%';
     if(state.sail)return labels[state.sail]+' · '+Math.floor(state.sailProgress*100)+'%';
     if(state.phase==='cover')return '隐蔽 '+state.covered+'/'+count+' · 停火';
@@ -489,7 +490,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   // of a route, a gun station or an emergency job.
   function standby(c,t){
     if(c.deck!==0||c.dead||c.shipReserve||c.moving||c.climbing||!idle(c.id)||t.transport)return false;
-    if(t.kind==='smallarms'||t.kind==='boarding')return t.working&&t.weapon==='musket';
+    if(t.kind==='smallarms')return t.working&&t.weapon==='musket';
     if(t.kind==='battle')return !t.working&&t.progress===1&&work[c.id]?.tag.startsWith('powder/');
     return !c.captainOrder&&!c.autonomousOrder&&!t.working&&['manual','patrol','idle'].includes(t.kind);
   }
@@ -549,7 +550,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     speak();
     // Ordinary watch is entirely owned by the original patrol controller.
-    if(duel?.state.active&&duel.state.auto&&!state.manualSide&&state.phase==='ready'&&
+    if(duel?.state.active&&(duel.state.auto||duel.state.silent)&&!state.manualSide&&state.phase==='ready'&&
        !duel.locked()&&!state.pending&&!state.queue.length){
       const battery=duel.battery?.()||(duel.state.off<55?autoSide():state.side);
       if(state.side!==battery)form(battery);
@@ -562,7 +563,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     state.loaded=state.stationed=state.covered=state.blocked=0;
     for(const g of state.stations){
-      g.ready=false;g.blocked=gunBlocked(g);
+      g.ready=false;g.loading=0;g.blocked=gunBlocked(g);
       if(g.blocked){g.ammo=null;state.blocked++}
     }
     anchorWork(free,dt);sailWork(free,dt);
@@ -577,8 +578,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       if(lead!=null)acknowledge(formation,lead);
     }
     for(const i of free){
-      if(duel?.locked())muster(i,dt);
-      else if(state.phase==='cover')cover(i,dt);
+      if(state.phase==='cover')cover(i,dt);
       else if(state.phase==='ready')prepare(i,dt);
       else if(returning.has(i))standDown(i,dt);
       else forget(i,true);
@@ -592,7 +592,14 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function cancelQueue(){
     state.pending=null;state.queue.length=0;delay=reply=0;
   }
-  return {state,issue,planned,volley,muskets,lowerMuskets,update,reset,cancelQueue,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
+  function progress(side,ammo=state.ammo){
+    const guns=state.stations.filter(g=>g.side===side&&!g.blocked);
+    if(!guns.length||ammo!==state.ammo||state.phase!=='ready')return 0;
+    const load=guns.reduce((v,g)=>v+(g.ready?1:g.loading||0),0)/guns.length;
+    const remaining=duel?.cooldown?.(side)??(side===duel?.state.side?duel.state.reload:0);
+    return Math.min(load,Math.max(0,1-(remaining||0)/4.5));
+  }
+  return {state,issue,planned,volley,muskets,lowerMuskets,update,reset,cancelQueue,progress,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
 }
 const api={create,labels,maneuvers,anchorCenter,anchorPoint,fallTime,haulWork};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;

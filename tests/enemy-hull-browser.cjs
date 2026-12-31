@@ -49,7 +49,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
      await p.setViewportSize({width,height});await tick(.01);
      const visible=await p.evaluate(()=>{
       const box=id=>document.getElementById(id).getBoundingClientRect(),r=box('debug');
-      if(['debug-toggle','navigation-target'].map(box).some(b=>b.width&&b.left<r.right&&b.right>r.left&&b.bottom>r.top&&b.top<r.bottom))return false;
+      if(['debug-toggle','navigation-target','maneuvers'].map(box).some(b=>b.width&&b.left<r.right&&b.right>r.left&&b.bottom>r.top&&b.top<r.bottom))return false;
       return ['target-name','enemy-state','foe-flood','foe-section','distance'].every(id=>{
       const el=document.getElementById(id),r=el.getBoundingClientRect();
       return r.width>0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=Math.min(innerHeight,box('debug').bottom)&&el.scrollWidth<=el.clientWidth+1&&

@@ -30,6 +30,8 @@ fs.mkdirSync(artifacts,{recursive:true});
       return images.length>=7&&images.every(i=>i.complete&&i.naturalWidth>1000);
     }));
     const pictures=await sel('figure img').count();assert.ok(pictures>=13);
+    assert.equal(await tab.getByRole('heading',{name:/峡谷海战.*PvP/}).count(),1);
+    assert.ok((await sel('body').innerText()).includes('听令开火'));
     for(const text of ['双港实景','船厂改造','外岛总览','船体与破浪']){
       const target=await sel('nav a').filter({hasText:text}).getAttribute('href');
       assert.ok(await sel(target).count(),text);
@@ -70,8 +72,13 @@ fs.mkdirSync(artifacts,{recursive:true});
       await tab.screenshot({path:path.join(artifacts,(base?'live':'duel')+'-manual-'+width+'.png')});
     }
     await sel('nav a').first().click({timeout:50000});
-    await tab.waitForFunction(()=>window.DeckDemo?.stats.triangles>0);
+    await sel('#deck-title[data-ready=true]').waitFor({timeout:90000});
     assert.equal(tab.url(),game);
+    if(await sel('#welcome-confirm').isVisible())await sel('#welcome-confirm').click();
+    await sel('#title-new').click();
+    await sel('input[name=gender][value=male]').check();
+    await sel('#title-confirm').click();
+    await tab.waitForFunction(()=>window.DeckDemo?.stats.triangles>0,null,{timeout:90000});
     assert.equal(await tab.evaluate(()=>DeckDemo.sim.crew.length),16);
     // A new player begins at the wheel. Enter the independent harbour
     // sandbox before checking menus that only exist after landing.

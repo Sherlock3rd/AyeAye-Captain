@@ -85,7 +85,7 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     assert.ok(start.spray.streaks>0&&start.spray.windLength<=9.1&&start.spray.trail>5&&start.spray.debris>0);
     await click('#encounter');await wait(()=>DeckDemo.duel.active);
     await elapse(.7);
-    await hittable(['[data-order="engage"]','[data-order="evade"]','#board','#encounter','#pilot']);
+    await hittable(['[data-order="engage"]','[data-order="evade"]','[data-order=ram]','#encounter','#pilot']);
     await capture('sighting');
     await order('engage');
     await wait(()=>DeckDemo.speech?.kind==='engage'&&DeckDemo.speech.id===6&&!DeckDemo.duel.tactic);
@@ -113,44 +113,37 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
     assert.ok(await page.locator('#battle').isHidden());
     await key('b');await page.locator('#battle').waitFor({state:'visible'});
   }
-  async function boarding(mobile){
-    await reboot(mobile?phone:desktop);
-    await speed(2);
-    const hit=mobile?tap:click;
-    await hit('#encounter');
-    if(mobile){
-      await page.waitForTimeout(600);
-      await hittable(['#encounter','#debug-toggle','#helm-toggle','[data-order="chase"]','#board']);
-      await hit('[data-order="hold"]');await wait(()=>DeckDemo.duel.tactic==='hold');
-      await hit('#farther');assert.equal(await page.evaluate(()=>DeckDemo.duel.hold),78);
-      await capture('phone');
-      await hit('#helm-toggle');await hittable(['#pilot','[data-order="chain"]','#helm-toggle']);
-      await hit('#helm-toggle');
-      await hit('#debug-toggle');await hit('[data-spawn="near"]');
-    }else{
-      await hit('[data-order="chase"]');
-      await wait(()=>DeckDemo.duel.tactic==='chase'&&DeckDemo.duel.range<51);
-      assert.equal(await page.evaluate(()=>DeckDemo.duel.fired),0);
-      await capture('chase');await hit('#board');
-    }
-    await wait(()=>DeckDemo.duel.phase==='grapple',null,45000);
-    await capture(mobile?'tap-hook':'hook');
-    await wait(()=>DeckDemo.duel.phase==='boarding');
-    await pauseCheck();
-    const plays={assault:'guard',guard:'flank',flank:'assault'};
-    for(let i=1;i<=6;i++){
-      await wait(n=>!DeckDemo.duel.active||DeckDemo.duel.result||DeckDemo.duel.melee?.round===n,i);
-      if(await page.evaluate(()=>!DeckDemo.duel.active||!!DeckDemo.duel.result))break;
-      const enemy=await page.evaluate(()=>DeckDemo.duel.melee.enemy),k=plays[enemy];
-      await hittable(['[data-order="'+k+'"]','[data-order="castOff"]']);
-      await hit('[data-order="'+k+'"]');
-      await wait(k=>!DeckDemo.duel.active||DeckDemo.duel.melee?.choice===k,k);
-      if(i===1||i===2)await capture((mobile?'tap-':'')+'clash'+i);
-    }
-    const won=await capture(mobile?'tap-capture':'capture');
-    assert.equal(won.result,'captured');assert.equal(won.melee,null);
-    assert.ok(await page.locator('#duel-result').isHidden());await wait(()=>!DeckDemo.duel.active);
-    assert.ok(await page.locator('#encounter').isEnabled());
+  async function fireOrders(mobile){
+    const hit=mobile?tap:click,url=new URL(home);
+    url.searchParams.set('sandbox','1');url.searchParams.set('scene','battle');url.searchParams.set('drill','guns');
+    await page.setViewportSize(mobile?phone:desktop);
+    await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
+    await wait(()=>window.DeckDemo&&document.getElementById('game-loading').hidden);
+    await hittable(['#tactical-toggle','#engage-order','[data-order="ram"]']);
+    await hit('#tactical-toggle');await hit('#combat');
+    assert.equal(await page.locator('#tactical-toggle').getAttribute('data-fire'),'');
+    assert.equal(await page.locator('#board,#boarding,[data-order=hold],[data-order=standDown]').count(),0);
+    await hit('#tactical-close');await hit('#engage-order');
+    assert.equal(await page.locator('#auto-fire').innerText(),'自由开火');
+    await hit('#tactical-toggle');
+    assert.equal(await page.locator('#auto-fire').innerText(),'听令开火');
+    assert.equal(await page.locator('#tactical-toggle').getAttribute('aria-expanded'),'true');
+    assert.ok(await page.locator('#engage-order').isHidden());
+    await hittable(['#tactical-close','[data-order="chain"]','#salvo-trigger']);
+    await hit('[data-order="chain"]');await hit('#tactical-close');
+    await hittable(['#tactical-toggle','[data-order="chain"]','#salvo-trigger']);
+    await wait(()=>DeckDemo.orders.ammo==='chain'&&+document.getElementById('load-port').getAttribute('aria-valuenow')>0);
+    await shot(mobile?'phone-reload':'reload');
+    await wait(()=>!document.getElementById('salvo-trigger').disabled);
+    assert.equal(await page.evaluate(()=>DeckDemo.duel.fired),0);
+    await hit('#salvo-trigger');
+    await wait(()=>DeckDemo.duel.fired>0);
+    await hit('#tactical-toggle');
+    assert.ok(await page.evaluate(()=>DeckDemo.duel.auto&&!DeckDemo.duel.silent));
+    assert.equal(await page.locator('#auto-fire').innerText(),'自由开火');
+    await hittable(['#tactical-close','#engage-order','[data-order="ram"]']);
+    await shot(mobile?'phone-free':'free');
+    report.sessions.push({mobile,shots:await page.evaluate(()=>DeckDemo.duel.fired)});
   }
   async function risks(){
     await reboot();
@@ -228,8 +221,8 @@ if(process.env.CHROME_PATH||process.platform==='win32')launch.executablePath=pro
   try{
     const group=process.argv[2];
     if(!group||group==='naval')await naval();
-    if(!group||group==='board')await boarding(false);
-    if(!group||group==='touch')await boarding(true);
+    if(!group||group==='controls')await fireOrders(false);
+    if(!group||group==='touch')await fireOrders(true);
     if(!group||group==='risks')await risks();
     if(!group||group==='gear')await equipment();
     assert.deepEqual(report.errors,[]);assert.deepEqual(report.network,[]);

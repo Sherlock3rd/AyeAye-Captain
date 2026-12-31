@@ -32,7 +32,6 @@ const sections=[
  ['海战与海况',[
   ['encounter','首次遇敌','瞭望警报与交战教学','hudSpy'],
   ['ram','撞角冲锋','转舵、接敌和冲撞','hudShip'],
-  ['board','接舷战','登船与防御','hudBlades'],
   ['battle','火炮与抢修','检验敌船损管','hudCannon'],
   ['salvage','战后打捞','起捞漂货或下潜搜舱','hudWreck'],
   ['skeleton','骷髅船突袭','破浪出水，击沉敌船','hudWreck'],
@@ -489,14 +488,14 @@ function start(d,battle,voyage,damage,fleet){
   // A rehearsal starts at sea, without crossing a weather boundary.
   d.voyage.region=DeckWorld.environment(s.north,s.east,s.time).region;
   battle.start('skeleton');
- }else if(['ram','board','battle'].includes(scenario)){
+ }else if(['ram','battle'].includes(scenario)){
   const close=scenario==='battle'&&query.get('drill')==='crew';
   const gunnery=scenario==='battle'&&query.get('drill')==='guns';
   const victory=scenario==='battle'&&query.get('drill')==='victory';
   const crossfire=scenario==='battle'&&query.get('drill')==='crossfire';
   const fire=scenario==='battle'&&query.get('drill')==='fire';
   const seabed=scenario==='battle'&&(victory||query.get('drill')==='seabed');
-  battle.start(seabed||fire?'practice':({ram:'far',board:'near',battle:'duel'})[scenario],false,close||gunnery||crossfire||fire);
+  battle.start(seabed||fire?'practice':({ram:'far',battle:'duel'})[scenario],false,close||gunnery||crossfire||fire);
   const foe=d.duel.foe;
   foe.planks=6+2*e.danger;
   if(scenario==='battle'){

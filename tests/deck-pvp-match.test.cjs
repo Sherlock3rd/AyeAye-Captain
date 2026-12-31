@@ -58,12 +58,12 @@ test('two simultaneous pairs do not share input and the odd player stays in queu
  const first=active[0],other=active.find(p=>p!==first&&p.link.game.seed===first.link.game.seed);
  assert.ok(other);
  const checksum=()=>'*';
- first.link.command('ram');
+ first.link.command('fireball');
  for(const p of active)assert.equal(p.link.advance(p===first?1:0,checksum),null);
  room.flush();
  for(const p of active){
    const input=p.link.advance(0,checksum);
-   assert.deepEqual(input.theirKeys,p===other?['ram']:[]);
+   assert.deepEqual(input.theirKeys,p===other?['fireball']:[]);
    assert.equal(input.theirs,p===other?1:0);
  }
  const solo=players.find(p=>!p.link.game);
@@ -103,12 +103,19 @@ test('two different local seeds reproduce opposite sides of a complete player ma
  }
  assert.deepEqual(right.seats.map(s=>s.motion.state.heading),[180,0]);
  assert.equal(left.comparison(),right.comparison());
- for(let i=0;i<4500&&!left.state.result;i++){
+ for(let i=0;i<9000&&!left.state.result;i++){
    if(i===30)a.link.command('chain');
    if(i===90)a.link.command('solid');
-   if(i===111){a.link.command('helm');a.link.command('engage');}
-   if(i===120){b.link.command('helm');b.link.command('ram');}
-   const input=(p,j)=>p.link.advance(j===0?(i<60?-1:0):(i<120?1:0),pairs[j].comparison);
+   if(i===111)a.link.command('engage');
+   if(i===120)b.link.command('both');
+   // Each client uses its own helm and the shared sighting. Close
+   // first, then turn to expose starboard.
+   const input=(p,j)=>{
+     const q=pairs[j].state,s=pairs[j].seats[0].motion.state;
+     const goal=Math.max(0,Math.min(115,(93-q.range)*2.35));
+     const error=((q.angle-goal+540)%360)-180-s.turnRate*1.15;
+     return p.link.advance(Math.abs(error)<4?0:Math.sign(error),pairs[j].comparison);
+   };
    let one=input(a,0),two=input(b,1);room.flush();
    one??=input(a,0);two??=input(b,1);room.flush();
    assert.ok(one&&two);

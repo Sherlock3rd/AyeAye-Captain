@@ -98,7 +98,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     }
     setup=preset;oldPhase='';clearInput();command.debug(false);
     release();reveal();
-    if(preset==='near')command.issue('board');
+    if(preset==='near')command.issue('engage');
     if(preset==='far')command.issue('ram');
     draw('ship');
   }
@@ -113,14 +113,18 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   for(const b of document.querySelectorAll('[data-spawn]'))b.onclick=()=>start(b.dataset.spawn,true);
   $('reset-duel').onclick=()=>start(setup,true);
   $('leave').onclick=()=>{duel.continueVoyage();resume();draw('ship')};
-  $('closer').onclick=()=>duel.pvpInput?.('closer')||duel.setRange(d.hold-10);
-  $('farther').onclick=()=>duel.pvpInput?.('farther')||duel.setRange(d.hold+10);
   function expand(open){
     $('tactical-toggle').setAttribute('aria-expanded',String(open));
-    $('tactical-toggle').lastElementChild.textContent=open?'收起':'战术';
+    if(!$('tactical-toggle').dataset.fire)text('auto-fire',open?'收起':'战术');
     $('tactical-more').hidden=!open;
   }
-  $('tactical-toggle').onclick=()=>expand($('tactical-more').hidden);
+  $('tactical-close').onclick=()=>expand(false);
+  $('tactical-toggle').onclick=()=>{
+    const key=$('tactical-toggle').dataset.fire;
+    if(!key)return expand($('tactical-more').hidden);
+    command.issue(key);
+    expand(true);
+  };
   // Showing the order and executing it must use the same eligibility rule.
   // A second hull may already exist below the sea before the player sees it.
   function nextTarget(){
@@ -134,10 +138,9 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     return -1;
   }
   $('switch-foe').onclick=()=>{
-    const next=nextTarget(),tactic=d.tactic||d.foe?.nextOrder,hold=d.hold,free=d.auto;
+    const next=nextTarget(),tactic=d.tactic||d.foe?.nextOrder,free=d.auto;
     if(next<0||!duel.select(next))return;
-    if(tactic==='hold')duel.setRange(hold);
-    if(['engage','hold','evade'].includes(tactic))duel.execute(tactic);
+    if(['engage','evade'].includes(tactic))duel.execute(tactic);
     d.auto=free;
   };
   function sync(mode){
@@ -184,10 +187,9 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       $('battle').hidden=!live||!debug;
       $('battle-feed').hidden=!live;
       if(!live){expand(false);$('switch-foe').hidden=true}
-      $('boarding').hidden=!clash||!!d.result;
       $('duel-result').hidden=!defeat;
       $('encounter').disabled=!!d.result||clash;
-      const button=!d.active?'遭遇战':clash?'接舷中':fleet?'回本船':'看全局';
+      const button=!d.active?'遭遇战':fleet?'回本船':'看全局';
       $('encounter').lastElementChild.textContent=button;
       $('encounter').title=d.active?button:'遭遇赤隼号，进入双船对战';
       bridge.dock();
@@ -196,23 +198,20 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   function situation(){
     if(o.pending)return '船长发令 · '+labels[o.pending];
     if(d.pvp&&h.approaching)return '船长前往舵轮';
-    if(h.engaged&&!d.pvp)return '手动打舵 · 按 G 恢复机动';
+    if(h.engaged&&!d.pvp&&!o.battle)return '手动打舵 · 按 G 恢复机动';
     if(!d.tactic)return '选择机动 · 交战会自动开炮';
     if(s.anchored||!s.targetSail)return s.anchored?'船锚已下 · 下令起锚':'帆面已收 · 下令升帆';
     if(d.tactic==='evade')return d.escape?'脱离倒计时 '+ceil(3-d.escape)+' 秒':'脱离至 '+rangeLabel(91)+' · 坚持 3 秒';
     if(o.phase==='cover')return '正在隐蔽 · 选作战舷恢复装填';
-    if(d.tactic==='board')return d.range>23?'停火靠拢 · '+rangeLabel(23)+'内准备搭钩':
-      abs(d.x)>DeckTactics.metre*14||d.off>=36?'错开船尾 · 等待并航':'稳住船速 · 等待搭钩';
     if(d.tactic==='ram'&&!d.pvp)return d.ramRunup?'拉开距离 · 准备冲撞':d.ramTack?'迎风转舵 · 寻找撞击角度':'撞角冲锋 · '+s.speed.toFixed(1)+' 节';
     if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard')&&!o.stations.some(duel.canFire))return '炮组在对侧 · 请切换作战舷';
     if(d.pvp){
-      if(!d.auto)return '听令开火';
-      if(d.tactic==='hold'&&h.engaged)return '交舵后保持距离';
-      if(d.tactic==='ram'&&d.off>DeckDuel.arc)return h.engaged?'用船首撞击':'正在冲撞';
+      const beam=d.side<0?'左舷':'右舷';
       if(d.range>DeckDuel.guns[o.ammo].range)return '射程外';
       if(d.off>DeckDuel.arc)return '等待转入射界';
-      if(d.reload>0)return '装填 '+ceil(d.reload)+' 秒';
-      return d.tactic==='ram'?'撞击 · 自由开火':'自由开火';
+      const progress=Math.floor(orders.progress(d.side)*100);
+      if(o.stations.some(g=>g.ready&&duel.canFire(g)))return beam+(d.auto?'瞄准中':'可开火');
+      return beam+'装填 '+progress+'%';
     }
     if(d.auto)return (o.side==='both'?'双舷迎敌':o.manualSide?'指定作战舷':'自动换舷')+' · 自由开火';
     return '等待船长下令齐射';
@@ -231,29 +230,15 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       text('final-score',round(d.elapsed)+' 秒 · 命中 '+d.hits+' / '+d.fired+' · 我舰破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%');
       return;
     }
-    if(duel.locked()){
-      const m=d.melee;
-      text('round',m?'交锋  ·  第 '+m.round+' 轮':'搭钩 · 集结 '+o.stationed+' / '+o.count);
-      text('duel-blue','我方 '+(m?.blue??100));text('duel-red','敌方 '+(m?.red??100));
-      fill('blue-morale',m?.blue??100);fill('red-morale',m?.red??100);
-      text('challenge',!m?d.grapple<1?'收紧钩索，准备放下跳板':'等待水手登上甲板':
-        '敌方'+labels[m.enemy]+'　'+(m.choice?'我方'+labels[m.choice]:o.pending?'正在传令':'请选择应对')+'　'+m.left.toFixed(1)+' 秒');
-      fill('time-left',m?m.left/5.5*100:d.grapple*100);
-      text('exchange',m?m.report+' · 参战 '+o.stationed+' 人':'抢修与救护优先，其他人赶往舷边');
-      return;
-    }
+
     $('switch-foe').hidden=nextTarget()<0;
     if(!$('battle').hidden)drawTarget(f,rising);
     text('captain-mode',h.engaged?(d.pvp?'船长掌舵':'手动掌舵'):d.tactic?labels[d.tactic]:'等待命令');
-    $('range-choice').hidden=d.tactic!=='hold';
-    text('hold-range',d.pvp?d.hold+' 米':'目标 '+rangeLabel(d.hold));
-    $('closer').disabled=d.hold<=40;$('farther').disabled=d.hold>=90;
-    $('board').lastElementChild.textContent=d.tactic==='board'?'接舷靠拢中':bones?'接舷清敌':'接舷夺船';
     const guidance=rising&&!d.tactic?'可先下令交战或避战':situation();
     text('instruction',guidance);
-    const dry=life.state.stock.ammo<1&&!['ram','evade','board'].includes(d.tactic);
+    const dry=life.state.stock.ammo<1&&!['ram','evade'].includes(d.tactic);
     const feed=$('battle-feed'),debug=!$('battle').hidden;
-    const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':bones?'炮弹耗尽 · 可撞击或避战':'炮弹耗尽 · 可撞击、接舷或避战'):debug&&d.notice>0?d.lastEvent:guidance;
+    const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':'炮弹耗尽 · 可冲撞或避战'):debug&&d.notice>0?d.lastEvent:guidance;
     const {fires,burned,breaches}=damage.state;
     const score=d.pvp?'炮弹 '+life.state.stock.ammo+' · 木材 '+life.state.stock.timber+' · 破口 '+breaches:
       '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';

@@ -14,6 +14,8 @@ const snap=p=>p.evaluate(()=>{
  const d=DeckDemo,s=d.duel,f=d.pvp.opponent;
  return {phase:d.pvp.phase,kind:document.getElementById('pvp-kind').innerText,
   elapsed:s.elapsed,result:s.result,history:d.battleHistory.length,owner:d.steering.owner,
+  sky:[d.sailing.environment.name,d.sailing.environment.waves,d.sailing.environment.source],
+  turn:[s.angle,s.range,d.sailing.turnRate],silent:[s.silent,f.duel.state.silent],
   tactic:s.tactic,selected:!!document.querySelector('[data-order=engage].active[aria-pressed=true]'),
   rifles:[s.smallarms.length,f.duel.state.smallarms.length],
   shots:[s.fired,s.incoming],hits:[s.hits,s.taken],ammo:[d.orders.ammo,f.orders.state.ammo],
@@ -79,6 +81,12 @@ const snap=p=>p.evaluate(()=>{
    assert.deepEqual(initial.map(s=>s.heading[0]).sort((x,y)=>x-y),[0,180]);
    assert.ok(initial.every(s=>s.owner===6&&!s.pause));
    assert.ok(initial.every(s=>s.tactic==='engage'&&s.selected));
+   assert.deepEqual(initial[0].sky,initial[1].sky);
+   await both(async p=>{
+     assert.ok(await p.locator('#handover').isHidden());
+     assert.ok(await p.locator('[data-order=ram]').isHidden());
+     assert.equal(await p.locator('#auto-fire').innerText(),'自由开火');
+   });
    await both(p=>p.waitForFunction(()=>DeckDemo.duel.elapsed>0&&
      document.getElementById('pvp-alert').textContent!=='正在等待对手恢复连接',null,{timeout:15000}));
    await a.keyboard.down('a');await b.keyboard.down('d');
@@ -88,13 +96,19 @@ const snap=p=>p.evaluate(()=>{
    assert.ok(helm[0].rudder[0]<0&&helm[0].rudder[1]>0&&helm[1].rudder[0]>0&&helm[1].rudder[1]<0);
    await a.keyboard.up('a');await b.keyboard.up('d');
    await a.locator('#tactical-toggle').click();await a.locator('[data-order=chain]').click();
-   await b.locator('#handover').click();await b.locator('[data-order=ram]').click();
-   await a.waitForFunction(()=>DeckDemo.pvp.phase!=='live'||DeckDemo.orders.ammo==='chain'&&!DeckDemo.pvp.opponent.helm.state.engaged);
-   await b.waitForFunction(()=>DeckDemo.pvp.phase!=='live'||DeckDemo.pvp.opponent.orders.state.ammo==='chain');
+   await b.locator('[data-order=fireball]').click();
+   await both(p=>p.waitForFunction(()=>{
+     const d=DeckDemo;
+     return d.pvp.phase!=='live'||[d.orders.ammo,d.pvp.opponent.orders.state.ammo].sort().join()==='chain,fireball'&&
+       [d.duel,d.pvp.opponent.duel.state].some(q=>q.silent);
+   }));
    const orders=await log('orders');
-   assert.equal(orders[0].ammo[0],'chain');assert.equal(orders[1].ammo[1],'chain');
-   await a.locator('[data-order=solid]').click();await a.locator('#tactical-toggle').click();await a.locator('#handover').click();
-   await a.locator('[data-order=engage]').click();
+   assert.deepEqual(orders[0].ammo,['chain','fireball']);assert.deepEqual(orders[1].ammo,['fireball','chain']);
+   assert.deepEqual(orders[0].silent,[true,false]);assert.deepEqual(orders[1].silent,[false,true]);
+   assert.ok(await a.locator('#tactical-more').isVisible());
+   await a.locator('#tactical-toggle').click();await a.locator('#tactical-close').click();
+   await both(p=>p.locator('[data-order=solid]').click());
+   await both(p=>p.waitForFunction(()=>!DeckDemo.duel.silent&&!DeckDemo.pvp.opponent.duel.state.silent));
    await shot('04-sailing');await shot('04-secondary',b);
    if(process.env.LEAVE){
      await a.locator('#pvp-exit').click();await a.locator('#pvp-quit').click();
@@ -103,12 +117,28 @@ const snap=p=>p.evaluate(()=>{
      await shot('05-left',b);
      assert.equal(await b.locator('#pvp-start').innerText(),'重新匹配');
    }else{
-     for(let i=0;i<140&&!(await snap(a)).result;i++){
-       await a.waitForTimeout(2200);
-       const x=await log('run-'+i);
-       assert.ok(x.every(s=>s.phase!=='drop'));
-       if(i===6)await shot('05-volley');
+     // Keep both captains at the wheel. Approach and then show the gun
+     // deck using the same A/D input a player would use.
+     const held=['',''];
+     for(let i=0;i<1650;i++){
+       const states=await both(snap);
+       if(states.some(s=>s.result))break;
+       assert.ok(states.every(s=>s.phase!=='drop'&&s.owner===6));
+       await both(async(p,j)=>{
+         const [angle,range,rate]=states[j].turn;
+         const goal=Math.max(0,Math.min(115,(93-range)*2.35));
+         const error=(angle-goal+540)%360-180-rate*1.15;
+         const key=Math.abs(error)<4?'':error>0?'d':'a';
+         if(held[j]===key)return;
+         if(held[j])await p.keyboard.up(held[j]);
+         if(key)await p.keyboard.down(key);
+         held[j]=key;
+       });
+       if(i%25===0)await log('run-'+i);
+       if(i===80)await shot('05-volley');
+       await a.waitForTimeout(195);
      }
+     await both(async(p,j)=>{if(held[j])await p.keyboard.up(held[j])});
      await both(p=>phase(p,'end'));const final=await log('finish');
      assert.ok(final.every(s=>s.history===1&&s.phase==='end'&&!s.sound));
      assert.deepEqual(final[0].shots,[...final[1].shots].reverse());

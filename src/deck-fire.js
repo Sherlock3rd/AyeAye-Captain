@@ -12,6 +12,15 @@ function progress(before,dt,speed,at){
 }
 const live=p=>p.cool==null;
 const side=p=>p.side??Math.sign(p.z);
+// An incendiary leaves hot pitch behind. Give only the impacted bay a head
+// start. Crossing the actual thresholds stays in advance(), even on a repeat.
+function heat(fires,s,deck,section){
+ const p=fires.find(f=>live(f)&&!f.contained&&side(f)===s&&f.deck===deck&&f.section===section);
+ if(!p)return;
+ const spread=p.spread??p.age,burn=p.burn??p.age;
+ if(spread<spreadAt)p.spread=Math.max(spread,Math.min(spreadAt-.5,spread+4));
+ if(burn<breachAt)p.burn=Math.max(burn,Math.min(breachAt-.5,burn+4));
+}
 // The same fill profile drives the visible water surfaces. Ignore numerical
 // traces below the pump threshold diffusing across several bulkheads.
 function fill(deck,v){
@@ -83,7 +92,7 @@ function nearby(crew,fires){
 function exposure(burn,dt,exposed){
  return Math.max(0,(burn||0)+dt*(exposed?1:-2));
 }
-const api={fill,wet,canLight,douse,advance,nearby,exposure,burnSeconds,limit,spreadAt,breachAt,acrossAt};
+const api={fill,wet,canLight,heat,douse,advance,nearby,exposure,burnSeconds,limit,spreadAt,breachAt,acrossAt};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckFire=api;
 })(typeof window==='undefined'?globalThis:window);

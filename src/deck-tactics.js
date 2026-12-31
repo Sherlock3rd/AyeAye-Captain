@@ -42,25 +42,6 @@ function sailCourse(wind,goal,heading){
 function sailSpeed(s,w,heading){
   return enemyMax*weather(s,w)*polarSpeed(w.world-heading);
 }
-// Match the target's velocity along the rail before closing across the
-// wind. Maximising our speed into the wind alone can leave us sailing
-// parallel, just beyond hook range, with no lateral closing speed.
-function intercept(wind,s,f,dn,de,top,fallback){
-  const distance=hypot(dn,de);
-  if(distance<1||top<.1)return fallback;
-  const n=dn/distance,e=de/distance;
-  const vn=f.speed*cos(f.heading*rad),ve=f.speed*sin(f.heading*rad);
-  let high=-Infinity,heading=fallback;
-  for(let a=0;a<360;a+=2){
-    const speed=top*polarSpeed(wind-a);
-    if(speed<top*.29)continue;
-    const x=speed*cos(a*rad)-vn,z=speed*sin(a*rad)-ve;
-    const closing=x*n+z*e,across=abs(x*e-z*n);
-    const score=closing-across*.91-abs(delta(a,s.heading))*.004;
-    if(score>high){high=score;heading=a}
-  }
-  return high>0?heading:fallback;
-}
 const minRamSpeed=1.5;
 // Lead the exposed part of the moving keel. The last few metres use momentum
 // even when the final turn takes the sails into the eye of the wind.
@@ -122,7 +103,7 @@ function ramContact(s,f,keel=121){
   // centre of the ship does not. Resolve it against the moving timber.
   // An overlap while the bow is swinging away is not another hit.
   const swing=(s.turnRate||0)*rad*length/knot;
-  const vx=s.speed*c-swing*t-f.speed,vz=s.speed*t+swing*c-(f.rate||0)*rad*x/knot;
+  const vx=s.speed*c-swing*t-f.speed,vz=s.speed*t+swing*c-(f.rate||f.turnRate||0)*rad*x/knot;
   const closing=-(dx*vx+q.z*vz)/max(.001,distance);
   const speed=min(s.speed-f.speed*c,closing);
   if(speed<1||dx*c+q.z*t>0)return;
@@ -214,35 +195,19 @@ function guidance(d,s,w,h,propulsion,mark){
   }
   // Aim for a point abeam of the *moving* target, not its present centre.
   // Feed-forward matches speed. The correction dies out at the chosen range.
-  const range={engage:42,board:12,hold:d.hold}[goal];
+  const range=42;
   const alongside=local(f,s);
-  const closing=goal==='board';
   // Turning off a bank can put us on the other beam. Do not steer
   // through the brig to recover the old station when the bank clears.
-  if((closing||f.avoidingEdge)&&abs(alongside.z)>metre*11)d.flank=alongside.z>0?-1:1;
+  if(f.avoidingEdge&&abs(alongside.z)>metre*11)d.flank=alongside.z>0?-1:1;
   const rendezvous=offset(f,0,-d.flank*metre*range);
   const dn=rendezvous.north-s.north,de=rendezvous.east-s.east;
-  const turn=closing?.022:.014;
+  const turn=.014;
   const vn=f.speed*cos(f.heading*rad)+dn*turn,ve=f.speed*sin(f.heading*rad)+de*turn;
   let requested=hypot(vn,ve);
   const desired=bearing(vn,ve);
   d.course=sailCourse(w.world,desired,s.heading);
   const top=ownMax*s.sail**.78*propulsion*weather(s,w);
-  if(closing&&requested>top*polarSpeed(w.world-desired)&&
-     abs(delta(w.world,desired))<86){
-    d.course=intercept(w.world,s,f,dn,de,top,d.course);
-  }
-  if(closing&&d.range<41&&abs(delta(d.course,f.heading))<98){
-    // Ease the last turn before the two bows cross. Match longitudinal
-    // speed separately so collision separation cannot push the brig ahead.
-    const maxAngle=clamp((d.range-range)*1.25,9,42);
-    const angle=clamp(delta(d.course,f.heading),-maxAngle,maxAngle);
-    const parallel=norm(f.heading+angle);
-    if(polarSpeed(w.world-parallel)>.32){
-      d.course=parallel;
-      requested=max(.45,(f.speed-alongside.x*.019)/cos(angle*rad));
-    }
-  }
   if(goal==='engage'&&!d.practice&&d.range<119&&!f.flood.sinking){
     const bearingOnCourse=delta(s.heading+d.angle,d.course)*d.side;
     if(d.off>28||abs(bearingOnCourse-90)>32)
@@ -371,13 +336,12 @@ function maneuver(d,s,w,view,toUs){
   if(f.brokeOff)return order('返航','尾追已失去射界',norm(toUs+155),.59);
   if((f.flood.total>.38||f.fire>=3)&&d.tactic!=='evade')
     return order('脱离',f.flood.total>.38?'进水严重':'火势失控',bestCourse(w.world,toUs+180,f.heading),1);
-  const attack=!['board','ram','evade'].includes(d.tactic);
-  const pursuit=dist>(d.tactic==='hold'?max(82,d.hold+6):82)||d.tactic==='evade'&&d.elapsed-d.changed>9;
+  const attack=!['ram','evade'].includes(d.tactic);
+  const pursuit=dist>82||d.tactic==='evade'&&d.elapsed-d.changed>9;
   const target=offset(s,s.speed*knot*clamp(dist/8,2,8),0);
   const approach=sailCourse(w.world,bearing(target.north-f.north,target.east-f.east),f.heading);
   if(!attack){
     if(pursuit)return order('拦截','预判目标航向',approach,1);
-    if(d.tactic==='board')return order('迎击','防备接舷',d.line,clamp(.34+(dist-23)*.008,.34,.58));
     if(d.tactic==='ram')return order('迎击','避开撞角',d.line,dist<18&&view.x>0?.4:.72);
     return order('列舷','保持追击射界',d.line,.86);
   }
@@ -429,7 +393,7 @@ function advanceFoe(dt,d,s,w,channel){
   if(d.tactic!=='evade')f.brokeOff=false;
   if(f.sternChase>13)f.brokeOff=true;
   const order=maneuver(d,s,w,view,toUs),attack=order.attack;
-  const ships=(f.traffic||[s]).filter(p=>p!==s||!['board','ram'].includes(d.tactic));
+  const ships=(f.traffic||[s]).filter(p=>p!==s||d.tactic!=='ram');
   // Check the actual wind-feasible course. Replacing the course after
   // clearance can steer straight back into the hull we just avoided.
   const desired=attack&&!f.warning&&polarSpeed(w.world-order.heading)<=.31?sailCourse(w.world,order.heading,f.heading):order.heading;

@@ -29,7 +29,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await p.keyboard.press('1');assert.equal(await p.evaluate(()=>DeckDemo.mode),'2');await p.keyboard.press('4');
   assert.equal(await p.locator('#monitor-canvas').isVisible(),false);await p.locator('#preview-open').click();await panelsClear();await shot('desktop');report.checks.push('bottom navigation and four layer mappings');
   await p.locator('#warehouse-open').click();
-  assert.match(await p.locator('#hold-cap').innerText(),/800/);assert.ok(await p.locator('[data-kind="box"]').count()>=5);
+  const cells=await p.evaluate(()=>DeckDemo.life.hold.bins.main.length);
+  assert.ok(cells>0);assert.ok((await p.locator('#hold-cap').innerText()).endsWith(' / '+cells));
+  assert.ok(await p.locator('[data-kind="box"]').count()>=5);
   await shot('warehouse');await p.locator('#warehouse-close').click();
   assert.equal(await p.locator('#gold-resource [data-resource]').count(),6);
   await p.evaluate(()=>{DeckDemo.life.stock.food=1;DeckDemo.life.stock.water=0});
@@ -73,8 +75,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.deepEqual(await commands.evaluateAll(bs=>bs.map(b=>b.dataset.order)),['engage','ram','evade']);
   assert.ok(!await p.locator('#battery').isVisible());await p.locator('[data-order="engage"]').click();await shot('battle');
   await p.setViewportSize({width:390,height:844});await shot('mobile-battle');
-  await p.locator('#tactical-toggle').click();await p.locator('#board').waitFor({state:'visible'});await shot('mobile-command');
-  await p.locator('#tactical-toggle').click();assert.ok(!await p.locator('#board').isVisible());
+  await p.locator('#tactical-toggle').click();await p.locator('#tactical-close').waitFor({state:'visible'});await shot('mobile-command');
+  await p.locator('#tactical-close').click();assert.ok(!await p.locator('#tactical-more').isVisible());
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   report.checks.push('compact tactical commands replace the navigation dock only in battle and expand on demand');
   assert.deepEqual(errors,[]);report.ok=true;

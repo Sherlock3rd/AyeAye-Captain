@@ -33,13 +33,111 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   };
   $('pilot').onclick=$('handover').onclick=toggleHelm;
   function issue(key){
-    if(duel.pvpInput?.(key))return;
-    if(!orders.issue(key))return flash(flood.sinking?'船体正在下沉':duel.locked()?'正在接舷交锋':
+    if(duel.pvpInput?.(key)){
+      if(key==='silent'||key==='autoFire'){
+        requested={silent:key==='silent',until:duel.state.elapsed+.8};
+        draw();
+      }
+      return;
+    }
+    if(!orders.issue(key))return flash(flood.sinking?'船体正在下沉':
       key==='volley'?'当前没有能击中敌舰的炮位':'请先让炮组进入战斗岗位');
     if(isPaused())flash('继续航行后执行 · '+labels[key]);
     draw();
   }
   for(const b of buttons)b.onclick=()=>issue(b.dataset.order);
+  $('tactical-toggle').addEventListener('click',()=>{
+    if(!$('helm').classList.contains('folded'))fold('helm',true);
+  },true);
+  // A remote commitment arrives on the next shared input frame. Only
+  // preview the new label locally, never pre-fire or consume a round.
+  let requested=null;
+  function batteryPanel(d,p){
+    const trigger=$('salvo-trigger'),engage=$('engage-order'),mode=$('tactical-toggle');
+    const live=d.active&&!d.result&&!duel.locked(),grid=engage.parentNode;
+    if(requested&&(!live||d.silent===requested.silent||d.elapsed>=requested.until))requested=null;
+    // Muster by itself leaves the guns at the ready. Show the switch as
+    // soon as the first attack is ordered, even during its spoken lead-in.
+    const attacking=key=>key==='engage'||key==='ram';
+    const armed=live&&p.battle&&s.fteStage!=='battle'&&
+      (d.auto||d.silent||attacking(o.pending)||o.queue.some(attacking));
+    const manual=armed&&(requested?.silent??d.silent);
+    const name=manual?'听令开火':'自由开火';
+    const next=manual?'autoFire':'silent';
+    const key=armed?next:'';
+    if(mode.dataset.fire!==key)mode.dataset.fire=key;
+    const opened=!$('tactical-more').hidden;
+    text('auto-fire',armed?name:opened?'收起':'战术');
+    const title=armed?'当前'+name+'，点击切换为'+labels[next]+'并展开战术':opened?'收起战术':'展开战术';
+    if(mode.title!==title){mode.title=title;mode.setAttribute('aria-label',title)}
+    text('tactic-label',armed?(manual?'手动齐射':'炮手自动齐射'):'机动与炮术');
+    const flag=armed?(manual?'silent':'auto'):'';
+    if($('tactical-more').dataset.fire!==flag)$('tactical-more').dataset.fire=flag;
+    $('salvo-mode').hidden=!live||!p.battle||s.fteStage==='battle';
+    if(manual){
+      if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
+      engage.hidden=true;
+      trigger.hidden=false;
+      trigger.disabled||=!!requested||!!o.pending||!!o.queue.length||!life.state.stock.ammo;
+    }else{
+      if(trigger.parentNode===grid)$('defense-row').append(trigger);
+      text('salvo-trigger','齐射');
+      if(armed)trigger.hidden=true;
+    }
+    const rail=$('round-meter');
+    rail.hidden=!live||!p.battle||p.phase!=='ready';
+    const chosen=p.side==='both'?d.side:p.side==='port'?-1:1;
+    const percent=side=>Math.floor(100*orders.progress(side,p.ammo));
+    const progress=rail.hidden?0:percent(chosen);
+    if(!rail.hidden){
+      for(const sign of [-1,1]){
+        const el=$(sign<0?'load-port':'load-starboard');
+        el.hidden=p.side!=='both'&&chosen!==sign;
+        const value=percent(sign);
+        if(el.getAttribute('aria-valuenow')!==String(value)){
+          el.style.setProperty('--round',value+'%');
+          el.setAttribute('aria-valuenow',value);
+        }
+      }
+      const summary=(chosen<0?'左舷':'右舷')+' · '+labels[p.ammo]+' '+progress+'%';
+      rail.title=summary;
+      text('reload',summary);
+    }
+    if(rail.hidden)text('reload',p.phase==='cover'?'隐蔽中':'装弹');
+    $('ammo-rack').style.setProperty('--round',progress+'%');
+    if(manual){
+      const why=!life.state.stock.ammo?'弹尽':p.phase==='cover'?'隐蔽':p.ammo!==o.ammo?'换弹':
+        o.pending||o.queue.length?'传令':d.range>DeckDuel.guns[o.ammo].range?'射程外':
+        d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':progress===100?'待命':progress+'%';
+      text('salvo-trigger',trigger.disabled?'开火 · '+why:'开火');
+      trigger.title=trigger.disabled?why:'齐射 · 发射当前射界内已装好的火炮';
+      trigger.style.setProperty('--round',progress+'%');
+    }
+  }
+ // Browsers often omit a click for a second finger. Recognise a deliberate
+  // tap on the same command, without disturbing the wheel's pointer capture.
+  const taps=new Map();
+  let handled=null;
+  document.addEventListener('pointerdown',e=>{
+    handled=null;
+    if(e.pointerType!=='touch'||e.isPrimary||!pressed.size||!duel.state.active)return;
+    const button=e.target.closest('#maneuvers button,#helm button,#pvp-tools button');
+    if(!button||button.disabled)return;
+    taps.set(e.pointerId,button);
+  },true);
+  document.addEventListener('pointerup',e=>{
+    const button=taps.get(e.pointerId);taps.delete(e.pointerId);
+    if(!button||!button.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
+    handled={button,id:e.pointerId};
+    button.click();
+  },true);
+  document.addEventListener('pointercancel',e=>taps.delete(e.pointerId),true);
+  addEventListener('blur',()=>taps.clear());
+  document.addEventListener('click',e=>{
+    if(handled&&e.isTrusted&&e.pointerId===handled.id&&handled.button.contains(e.target)){
+      handled=null;e.preventDefault();e.stopImmediatePropagation();
+    }
+  },true);
   for(const b of turns){
     b.onpointerdown=e=>{
       if(e.button!==0||!h.engaged||isPaused())return;
@@ -54,7 +152,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     if(!h.engaged||isPaused())pressed.clear();
     $('bow').setAttribute('transform','rotate('+h.heading+' 30 30)');
     text('heading',compass[round(a/45)%8]+' '+String(a).padStart(3,'0')+'°');
-    text('watch',flood.sinking?'已弃舵':duel.locked()?'接舷 · 已收舵':h.engaged?'船长 · 手动掌舵':h.approaching?'船长前往舵楼':
+    text('watch',flood.sinking?'已弃舵':h.engaged?'船长 · 手动掌舵':h.approaching?'船长前往舵楼':
       h.owner===7?(window.DeckCrewNames?.name(7)||'吉布斯')+' · '+(d.course!=null?labels[d.tactic]:'自动掌舵'):'舵手交接中');
     const relative=abs(DeckWind.delta(w.bearing,0));
     const angle=innerWidth<1120||innerHeight<740?' '+round(w.bearing)%360+'°':'';
@@ -66,7 +164,8 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     $('tiller').style.setProperty('--tiller',50+h.rudder*1.38+'%');
     const touchPilot=d.pvp&&touch.matches;
     text('pilot',h.engaged?(touchPilot?'交舵':'交舵 G'):h.approaching?'取消前往舵轮':touchPilot?'接掌舵轮':'接掌舵轮  G');
-    $('pilot').disabled=flood.sinking||duel.locked()||!!d.result;
+    $('pilot').disabled=!!d.pvp||flood.sinking||duel.locked()||!!d.result;
+    $('handover').disabled=$('handover').hidden=!!d.pvp;
     const manual=h.engaged&&!duel.locked()&&!d.result;
     $('pilot-strip').hidden=!manual;
     if(manual){
@@ -78,13 +177,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
       b.disabled=!manual||isPaused();
       b.classList.toggle('active',direction(b)*h.rudder>1);
     }
-    $('combat').dataset.order=p.battle?'standDown':'ready';
-    text('combat',p.battle?'取消战斗准备':'全员战斗准备');
     $('battery').hidden=!p.battle;
-    $('salvo-mode').hidden=!d.active;
-    $('auto-fire').dataset.order=d.auto?'silent':'autoFire';
-    text('auto-fire',d.auto?'切换听令开火':'切换自由开火');
-    text('reload',d.reload>0?'冷却 '+d.reload.toFixed(1)+'s':d.auto?'自动齐射':'手动齐射');
     text('loaded',o.blocked?'受损 '+o.blocked+' · 待射 '+o.loaded:'待射 '+o.loaded+' / '+(o.stations.length||DeckGuns.battery(p.side).length));
     text('anchor-state',o.anchor==='weigh'?'起锚 · '+o.anchorCrew+' 人':o.anchor?'下锚中':s.anchored?'已抛锚':'已起锚');
     for(const b of buttons){
@@ -98,13 +191,14 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
       b.disabled=flood.sinking||!duel.permit(k,p)||k==='volley'&&(!o.loaded||p.phase!=='ready'||p.side!==o.side||p.ammo!==o.ammo)||
         k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor||['volley','autoFire'].includes(k)&&life.state.stock.ammo<1;
       // Keep the primary buttons in place while the ram is recovering.
-      const recovering=k==='ram'&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
+      const recovering=k==='ram'&&!h.engaged&&!d.pvp&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
       b.hidden=b.disabled&&!recovering;
       if(k==='ram'){
-        const label=recovering?'撞击 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'撞击';
+        const label=recovering?'冲撞 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'冲撞';
         if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
       }
     }
+    batteryPanel(d,p);
     text('order-progress',(o.pending?'船长发令 · '+labels[o.pending]:o.summary)+(o.queue.length?' · 排队 '+o.queue.length:''));
     $('pilot').hidden=$('pilot').disabled;
     text('ship-status','裂板 '+damage.state.cracks+' · 破口 '+damage.state.breaches+' · 积水 '+round(flood.total*100)+'%'+

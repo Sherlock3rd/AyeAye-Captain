@@ -193,14 +193,11 @@ test('the same routed crew patch wet planks, work the pumps, fight fire and repa
  assert.ok(b.until(()=>f.gear.fore.hp===100,35));
 });
 
-test('wiping the boarding party releases the lines but grants no capture, water or victory',()=>{
+test('a cleared skeleton deck grants no capture, water or victory',()=>{
  const b=battle('skeleton',.05,171),{d}=b,f=d.foe;
- b.run(5.1);assert.ok(b.issue('board'));assert.ok(b.until(()=>d.phase==='boarding',45));
- for(let i=0;i<5&&d.melee;i++){
-  const {enemy,round}=d.melee;
-  assert.ok(b.issue(D.counters[enemy]));
-  assert.ok(b.until(()=>!d.melee||d.melee.round>round,8));
- }
+ b.run(5.1);assert.equal(b.issue('board'),false);assert.ok(b.issue('engage'));b.run(2);
+ for(const c of f.crew){c.dead=true;c.hp=0}
+ b.run(.1);
  assert.equal(f.crew.filter(p=>p.dead).length,8);
  assert.equal(d.phase,'sailing');assert.ok(f.abandoned&&!b.duel.locked());assert.equal(d.melee,null);
  assert.equal(f.flood.total,0);assert.equal(d.result,null);assert.ok(!b.issue('board'));
@@ -213,9 +210,10 @@ test('wiping the boarding party releases the lines but grants no capture, water 
  assert.ok(wreck.modules.some(m=>m.band===2)&&!wreck.crew&&!wreck.traffic);
 });
 
-test('a real musket hit on the last skeleton breaks off the approach without capturing',()=>{
+test('a real musket hit on the last skeleton stops the crew without capturing',()=>{
  const b=battle('skeleton',.05,171),{d}=b,f=d.foe;
- b.run(5.1);assert.ok(b.issue('board'));
+ b.run(5.1);assert.equal(b.issue('board'),false);assert.ok(b.issue('engage'));
+ Object.assign(f,T.offset(b.s,0,-26*T.metre),{speed:b.s.speed,heading:b.s.heading});
  // Leave one exposed gunner within one musket hit of defeat. The range, approach,
  // weapon station, shot and abandonment all run through normal orders.
  const gunner=f.crew.find(p=>p.id<4&&p.deck===0);
@@ -224,7 +222,7 @@ test('a real musket hit on the last skeleton breaks off the approach without cap
  assert.ok(b.until(()=>d.smallarms.length>0,40));
  assert.equal(d.smallarms[0].target,'骷髅船');
  assert.equal(gunner.hp,0);assert.ok(f.crew.every(c=>c.dead));
- assert.ok(f.abandoned&&d.auto&&!d.melee);assert.equal(d.tactic,'engage');
+ assert.ok(b.until(()=>f.abandoned&&d.auto,2));assert.equal(d.melee,null);assert.equal(d.tactic,'engage');
  assert.equal(d.result,null);assert.equal(f.flood.total,0);assert.equal(d.fired,0);
 });
 
@@ -232,10 +230,9 @@ test('a stalled bow against an unmanned hull breaks contact and physically rams 
  for(const step of [.1,.05]){
   const b=battle('skeleton',step,171),{d}=b,f=d.foe;
   b.run(5.1);
-  // Isolate this manoeuvre. Real boarding and the last musket kill are
-  // covered above. No damage or momentum is assigned to either hull.
+  // Hold all gunfire to isolate the collision and run-up.
   for(const c of f.crew){c.dead=true;c.hp=0}
-  b.run(.1);assert.ok(f.abandoned&&b.issue('ram'));
+  b.run(.1);assert.ok(f.abandoned&&b.issue('ram'));assert.ok(b.issue('silent'));
   assert.ok(b.until(()=>d.ramRunup,75),b.status().join(' '));
   assert.equal(d.fired,0);assert.equal(d.rams,0);assert.equal(f.flood.total,0);
   assert.ok(b.until(()=>d.rams===1,80),b.status().join(' '));

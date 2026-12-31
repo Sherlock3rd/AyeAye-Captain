@@ -19,7 +19,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.doesNotMatch(await page.locator('#battle-feed').innerText(),/敌炮|敌舰瞄准|已封堵|补板|骷髅船列队/);
  };
  async function tactics(open){
-  await click('#tactical-toggle');await step(0);
+  await click(open?'#tactical-toggle':'#tactical-close');await step(0);
   assert.equal(await page.locator('#tactical-toggle').getAttribute('aria-expanded'),String(open));
   assert.equal(await page.locator('#tactical-more #switch-foe').isVisible(),open);
   await noIntel();
@@ -136,7 +136,7 @@ fs.mkdirSync(out,{recursive:true});
    if(n<3){
     await click('#tactical-toggle');await step(0);
     assert.equal(await page.locator('#switch-foe').isVisible(),n===1);
-    await noIntel();await click('#tactical-toggle');
+    await noIntel();await click('#tactical-close');
    }
   }
   await snap('complete');assert.ok(await page.locator('#leave').isHidden());await step(.5);
@@ -235,7 +235,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.ok(await page.locator('#switch-foe').isHidden());
   assert.ok(await page.locator('#switch-foe').locator('..').isHidden());
   assert.ok(await page.locator('#order-aim').isHidden());
-  assert.ok(await page.locator('#board').isVisible());await noIntel();
+  assert.equal(await page.locator('#board,[data-order=hold]').count(),0);assert.ok(await page.locator('#tactical-close').isVisible());await noIntel();
   await snap('no-other-target');
   console.log('No target button or empty row for submerged or sinking alternatives.');
   assert.deepEqual(errors,[]);
