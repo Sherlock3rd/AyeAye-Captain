@@ -145,10 +145,10 @@ async function harbor(browser){
  await tick(35);
  for(const [id,place,ask]of [[100,'board','expeditions'],[101,'market','refill'],[102,'crew','rumor'],[103,'yard','quote'],[104,'story','routes']]){
   await click('#shore-go-'+place);await tick(35);
-  await check('port',place,id,place==='crew'||place==='market');
+  await check('port',place,id,['crew','market','story'].includes(place));
   const expectedChoices={
    board:['expeditions','leave'],market:['service','refill','leave'],
-   crew:['drink','rumor'],yard:['service','paint','quote'],story:['weather','routes','departure']
+   crew:['drink','rumor'],yard:['service','paint','quote'],story:['routes','departure','leave']
   };
   assert.deepEqual(await page.locator('#port-choices button').evaluateAll(nodes=>nodes.map(n=>n.id)),expectedChoices[place].map(k=>k==='drink'?'tavern-drink':'port-choice-'+k));
   const before=await page.evaluate(()=>DeckDemo.ports.state.gold);
@@ -169,14 +169,20 @@ async function harbor(browser){
    assert.ok(await page.locator('#port-choice-round').isDisabled());
    assert.equal(await page.locator('#port-choice-service,#contract-candidates').count(),0);
    await click('#port-choice-rumor');await check('port',place+'-return',id);
-  }else if(place!=='story'){
+  }else if(place==='story'){
+   assert.match(await page.locator('#port-npc-line').textContent(),/铁湾港.*双灯海峡/);
+   await click('#port-choice-departure');await check('port','story-departure',id);
+   assert.match(await page.locator('#port-npc-line').textContent(),/起锚.*领航员/);
+   assert.equal(await page.locator('#port-choice-leave').innerText(),'离开');
+  }else{
    await click('#port-choice-service');
    assert.equal(await visible('.dialogue-port'),false);
    assert.ok(await visible('#port-content'));
    assert.equal(await page.evaluate(()=>DeckDialogueWindow.spoken()),null);
    await click('#port-service-back');await check('port',place+'-return',id);
   }
-  await click(place==='market'?'#port-choice-leave':'#port-close');
+  await click(place==='market'||place==='story'?'#port-choice-leave':'#port-close');
+  assert.equal(await page.locator('#port-panel[open]').count(),0,place);
  }
  for(let id=100;id<=106;id++){
   // With the old residents menu gone, target the person on the island.

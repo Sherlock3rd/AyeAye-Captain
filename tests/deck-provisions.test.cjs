@@ -30,8 +30,60 @@ function fixture(){
   move(n);assert.equal(chart.current().id,n.id);
  };
  const stock=()=>[store.food,store.water];
- return {sim,life,ports,chart,stock,land,move,next,p:life.provisions};
+ return {sim,life,ports,chart,stock,land,move,next,motion,sailing,p:life.provisions};
 }
+
+test('a berth covers meals and whole watches even away from the market, without a charge on departure',()=>{
+ const {life,ports,p,stock,sailing}=fixture();
+ ports.locationGate=()=>false;
+ for(const id of ['a','b']){
+  ports.state.docked=id;
+  assert.ok(p.atIsland());
+  assert.ok(p.meal(0));assert.ok(p.meal(0,true));
+  life.update(86400/life.state.scale);
+  assert.deepEqual(stock(),[32,40]);
+ }
+ assert.equal(life.state.day,3);assert.equal(life.state.clean,38);
+ sailing();assert.equal(p.atIsland(),false);
+ life.update(1);assert.deepEqual(stock(),[32,40]);
+ life.update(21600/life.state.scale);assert.deepEqual(stock(),[28,36]);
+});
+
+test('outer islands cover meals only when anchored and stopped, without spending issued packs',()=>{
+ const {life,p,stock,motion,next,land,move}=fixture();
+ const green=next('green');land(green);
+ const a=motion.state;
+ a.anchored=false;assert.equal(p.atIsland(),false);
+ a.anchored=true;a.speed=1;assert.equal(p.atIsland(),false);
+ a.speed=0;assert.ok(p.atIsland());
+ const before=stock(),mess={...life.state.mess};
+ for(let i=0;i<28;i++)assert.ok(p.meal(i,true));
+ assert.deepEqual(life.state.mess,mess);assert.deepEqual(stock(),before);
+ life.update(86400/life.state.scale);assert.deepEqual(stock(),before);
+ assert.ok(p.meal(0,true));assert.deepEqual(stock(),before);
+ a.anchored=false;assert.ok(p.meal(0,true));assert.deepEqual(stock(),[21,29]);
+ a.anchored=true;move(A.point(green,World.ports[0],.5));
+ assert.equal(p.atIsland(),false);
+ assert.ok(p.meal(0,true));assert.deepEqual(stock(),[20,28]);
+});
+
+test('a stop inside either open sea preserves the active voyage allowance across meals and days',()=>{
+ for(const e of A.crossings){
+  const {life,p,chart,stock,motion,sailing,move}=fixture();
+  sailing();chart.state.path=[e.from.id];chart.state.stage=e.from.stage;
+  const islet=e.islands[0];
+  assert.ok(chart.commit(islet));
+  move(islet);motion.state.anchored=true;chart.update();
+  assert.ok(p.atIsland());
+  const before=stock(),bill={...chart.state.leg.stores};
+  for(let i=0;i<28;i++)assert.ok(p.meal(i,true));
+  life.update(86400/life.state.scale);chart.update();
+  assert.deepEqual(chart.state.leg.stores,bill);
+  assert.deepEqual(stock(),before);
+  motion.state.anchored=false;assert.ok(p.meal(0,true));
+  assert.equal(chart.state.leg.stores.meals,bill.meals+1);
+ }
+});
 
 test('the standard load covers three ordinary or two long legs across the actual chart',()=>{
  const {ports,stock,life,sim,chart}=fixture();
@@ -97,7 +149,7 @@ test('course changes, fishing stops and backtracking do not duplicate charges',(
 
 test('two crew share a pack and the meal is included in the crossing independently of timing',()=>{
  for(const t of [0,.27,.52,.8]){
-  const {next,p,stock,chart,move,land,life}=fixture();
+  const {next,p,stock,chart,move,land,life,sailing}=fixture();
   const green=next('green');
   move(A.point(chart.current(),green,t));
   const before=stock();
@@ -107,6 +159,8 @@ test('two crew share a pack and the meal is included in the crossing independent
   assert.deepEqual(stock(),[22,30]); // +2 water on first arrival
   assert.equal(life.state.mess.left,3);
   assert.equal(P.validMess(life.state),true);
+  assert.ok(p.meal(0,true));assert.equal(life.state.mess.left,3);
+  sailing(); // Leave the anchorage before using the issued packs.
   for(let i=0;i<6;i++)assert.ok(p.meal(i,true));
   assert.deepEqual(stock(),[22,30]);
   assert.ok(p.meal(6,true));assert.deepEqual(stock(),[21,29]);
@@ -115,8 +169,9 @@ test('two crew share a pack and the meal is included in the crossing independent
 
 test('already issued meals at landfall end at the next watch or new departure',()=>{
  for(const mode of ['time','departure']){
-  const {land,next,p,stock,life}=fixture();
+  const {land,next,p,stock,life,sailing}=fixture();
   land(next('green'));assert.equal(life.state.mess.left,10);
+  sailing();
   assert.ok(p.meal(0,true));assert.deepEqual(stock(),[22,30]);
   if(mode==='time')life.state.seconds+=21600;
   else next('gull');
@@ -137,7 +192,7 @@ test('three island hops deplete ordinary rations even with first-arrival gifts, 
 });
 
 test('low stores never go negative, extra meals and production draw from actual cargo',()=>{
- const {next,land,p,stock,life,ports}=fixture();
+ const {next,land,p,stock,life,ports,sailing}=fixture();
  const dest=next('b');
  for(let i=0;i<28;i++)assert.ok(p.meal(i,true));
  assert.deepEqual(stock(),[18,26]);assert.deepEqual(p.remaining(),{food:0,water:0});
@@ -145,6 +200,8 @@ test('low stores never go negative, extra meals and production draw from actual 
  assert.ok(life.change('water',-21,'cargo'));assert.ok(life.change('food',-17,'cargo'));
  assert.equal(ports.endurance({food:10}).regular,0);assert.equal(ports.endurance({food:10,water:10}).regular,1);
  const back=next('a');assert.equal(ports.endurance().short,true);land(back);
+ assert.ok(p.meal(0,true));assert.ok(p.meal(2,true));assert.equal(life.state.mess.left,1);
+ sailing();
  assert.deepEqual(stock(),[0,0]);assert.ok(p.meal(0,true));assert.ok(p.meal(1,true));
  assert.equal(p.meal(2,true),false);assert.deepEqual(stock(),[0,0]);
 });

@@ -10,10 +10,9 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   market:{intro:'来客每三天换一批，需要补给随时来找我。',choices:[['service','摆摊'],['refill','完全补给'],['leave','离开']]},
   board:{intro:'契约上的封蜡还热着。告诉我，你想带着船员赚哪一笔？',choices:[['expeditions','这趟有哪些航道委托？'],['deliver','交付委托，领取报酬']]},
   yard:{intro:'船长，今天想加固船板，还是给船换身新漆？要修船的话，我先替你算算工钱。',choices:[['service','船只改造'],['paint','船身涂装'],['quote','查看维修报价']]},
-  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['weather','现在海上天气怎样？'],['routes','请教附近航路'],['departure','怎样安全离港？']]}
+  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['routes','请教附近航路'],['departure','怎样安全离港？'],['leave','离开']]}
  };
  function facts(key){
-  if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'这阵风还没定下来')+'。海上天气会变化，出发前再看一眼风向。';
   if(key==='routes')return '去铁湾港要穿过双灯海峡。靠岛才能换航道。经过合潮岛和汇风岛，再往前就是开阔水面。横渡澄蓝海、暮光海，过了风暴角再去拉夫坦路。';
   return '人齐了才能起锚。要是那帮醉鬼还赖在岸上，我就替你再喊一嗓子。出了栈桥，领航员会带你们绕过浅滩。';
  }

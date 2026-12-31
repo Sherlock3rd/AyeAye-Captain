@@ -67,7 +67,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   }else if(tab==='yard'){
    if(conversations.service==='paint'){paintView.render();return;}
    refitView.render(safe);
-  }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
+  }else card('灯塔守望','与守灯人交谈，可了解附近航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
   if(p)button($('port-actions'),'召回登船 · 起锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {if(ports.canDock())button($('port-actions'),'自动停靠',()=>{panel.close();clearInput();ports.dock()},false,'port-dock');button($('port-actions'),'查看航线',navigate);}
  }

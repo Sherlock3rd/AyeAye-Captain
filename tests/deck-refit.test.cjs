@@ -156,6 +156,8 @@ test('a kitchen upgrade accelerates the real lunch shift and still consumes ingr
  function lunch(n){
   const {levels,state,life,sim,motion,orders,duel,flood}=fixture();
   state.gold=5000;levels('galley',n);life.state.seconds=11*3600;
+  Object.assign(state,{docked:null,phase:'sailing'});
+  Object.assign(motion.state,{docked:false,anchored:false});
   assert.ok(life.cargo.transfer('pantry:1',12,'galley'));
   const rescue=Rescue.create(sim,null,life.change);
   const r=Routine.create({life,sim,motion,orders,duel,flood,tasks:rescue.state.tasks,random:()=>.99});

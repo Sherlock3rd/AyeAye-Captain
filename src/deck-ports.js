@@ -140,10 +140,15 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   const r=journal.passage,e=r?.active();
   return Trade.boats.find(p=>(!r||(!e?!p.islet:p===e.from||p===e.to||e.islands?.includes(p)))&&W.dist(p,motion.state)<=p.r)||null;
  }
+ // Shore services can be closed while the ship is still berthed.
+ function atIsland(){
+  const a=motion.state;
+  return !!state.docked||!!(a.anchored&&a.speed<.2&&!busyAnchor()&&current());
+ }
+ life.provisions?.setIslandStay(atIsland);
  function access(){
   if(state.docked)return state.phase==='moored'&&safe()&&service('market');
-  const a=motion.state;
-  return !!current()&&a.anchored&&a.speed<.2&&!busyAnchor()&&!combat()&&!a.vortex&&!flood.sinking;
+  return atIsland()&&!combat()&&!motion.state.vortex&&!flood.sinking;
  }
  const {inspect,...commerce}=Trade.create({state,life,current,access,log,bad,random});
  function accept(id){if(state.docked!=="a")return bad("请在晨潮港接取东行委托，铁湾港可交付和备货返航。");if(!service('board'))return bad('请船长前往委托所。');if(!safe())return bad('请在安全港接取委托。');if(state.missions.some(m=>m.id===id))return bad('这份委托已经接取。');const o=offers.find(q=>q.id===id);if(!o)return false;state.missions.push(commission(o,state.docked,++state.serial,life.state.catchSerial||0));syncHunt();return log('接取委托：'+o.name+'。','mission');}

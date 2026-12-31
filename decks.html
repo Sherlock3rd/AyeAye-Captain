@@ -9377,7 +9377,7 @@ function estimate(stock,count,remaining=null){
   (remaining?'本程后':'')+(low?'粮水不足一趟':regular===long?'约 '+regular+' 趟':'普通 '+regular+' 趟 · 长途 '+long+' 趟');
  const need=b=>'熟食 '+b.food+'、淡水 '+b.water;
  const detail=!count?label:(remaining?'本程还需'+need(remaining)+'。':'')+
-  count+' 人用餐，普通航程需'+need(normal)+'，长途需'+need(far)+'。久泊、加餐和制作会额外消耗。';
+  count+' 人用餐，普通航程需'+need(normal)+'，长途需'+need(far)+'。靠港或靠岛停稳落锚后，日常用餐不消耗船上粮水。海上停锚、加餐和制作仍会消耗。';
  return {regular,long,normal,far,free,remaining,short,label,low,detail};
 }
 const watchTime=6*3600;
@@ -9389,8 +9389,9 @@ function validMess(s){
 function create(s,cargo){
  // The chart owns the current leg and its issued packs. A stop at an
  // island within an open sea persists the same leg and its ration steps.
- let readLeg=()=>null;
+ let readLeg=()=>null,atIsland=()=>false;
  const connect=get=>{readLeg=get;};
+ const setIslandStay=get=>{atIsland=get;};
  const clock=()=>s.day*86400+s.seconds;
  function prepare(leg,count,distance,previous){
   const budget=required(count,distance);
@@ -9420,6 +9421,7 @@ function create(s,cargo){
   if(left)s.mess={left,until:clock()+watchTime};
  }
  function meal(seated,commit=false){
+  if(atIsland())return true; // Keep both issued packs and cargo intact during a stay.
   if(seated%2===1)return true; // second serving of an already opened pack
   const bill=readLeg()?.stores;
   if(!bill&&s.mess?.left>0&&clock()<s.mess.until){
@@ -9438,7 +9440,7 @@ function create(s,cargo){
   const b=readLeg()?.stores;
   return b?{food:Math.max(0,b.food-b.paidFood),water:Math.max(0,b.water-b.paidWater)}:null;
  }
- return {connect,prepare,issue,arrive,meal,remaining};
+ return {connect,setIslandStay,atIsland:()=>atIsland(),prepare,issue,arrive,meal,remaining};
 }
 const api={create,full,watch,hands,extra,required,estimate,longDistance,illnessChance,validMess};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckProvisions=api;
@@ -14973,10 +14975,15 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   const r=journal.passage,e=r?.active();
   return Trade.boats.find(p=>(!r||(!e?!p.islet:p===e.from||p===e.to||e.islands?.includes(p)))&&W.dist(p,motion.state)<=p.r)||null;
  }
+ // Shore services can be closed while the ship is still berthed.
+ function atIsland(){
+  const a=motion.state;
+  return !!state.docked||!!(a.anchored&&a.speed<.2&&!busyAnchor()&&current());
+ }
+ life.provisions?.setIslandStay(atIsland);
  function access(){
   if(state.docked)return state.phase==='moored'&&safe()&&service('market');
-  const a=motion.state;
-  return !!current()&&a.anchored&&a.speed<.2&&!busyAnchor()&&!combat()&&!a.vortex&&!flood.sinking;
+  return atIsland()&&!combat()&&!motion.state.vortex&&!flood.sinking;
  }
  const {inspect,...commerce}=Trade.create({state,life,current,access,log,bad,random});
  function accept(id){if(state.docked!=="a")return bad("请在晨潮港接取东行委托，铁湾港可交付和备货返航。");if(!service('board'))return bad('请船长前往委托所。');if(!safe())return bad('请在安全港接取委托。');if(state.missions.some(m=>m.id===id))return bad('这份委托已经接取。');const o=offers.find(q=>q.id===id);if(!o)return false;state.missions.push(commission(o,state.docked,++state.serial,life.state.catchSerial||0));syncHunt();return log('接取委托：'+o.name+'。','mission');}
@@ -16773,10 +16780,9 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   market:{intro:'来客每三天换一批，需要补给随时来找我。',choices:[['service','摆摊'],['refill','完全补给'],['leave','离开']]},
   board:{intro:'契约上的封蜡还热着。告诉我，你想带着船员赚哪一笔？',choices:[['expeditions','这趟有哪些航道委托？'],['deliver','交付委托，领取报酬']]},
   yard:{intro:'船长，今天想加固船板，还是给船换身新漆？要修船的话，我先替你算算工钱。',choices:[['service','船只改造'],['paint','船身涂装'],['quote','查看维修报价']]},
-  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['weather','现在海上天气怎样？'],['routes','请教附近航路'],['departure','怎样安全离港？']]}
+  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['routes','请教附近航路'],['departure','怎样安全离港？'],['leave','离开']]}
  };
  function facts(key){
-  if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'这阵风还没定下来')+'。海上天气会变化，出发前再看一眼风向。';
   if(key==='routes')return '去铁湾港要穿过双灯海峡。靠岛才能换航道。经过合潮岛和汇风岛，再往前就是开阔水面。横渡澄蓝海、暮光海，过了风暴角再去拉夫坦路。';
   return '人齐了才能起锚。要是那帮醉鬼还赖在岸上，我就替你再喊一嗓子。出了栈桥，领航员会带你们绕过浅滩。';
  }
@@ -17513,7 +17519,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   }else if(tab==='yard'){
    if(conversations.service==='paint'){paintView.render();return;}
    refitView.render(safe);
-  }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
+  }else card('灯塔守望','与守灯人交谈，可了解附近航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
   if(p)button($('port-actions'),'召回登船 · 起锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {if(ports.canDock())button($('port-actions'),'自动停靠',()=>{panel.close();clearInput();ports.dock()},false,'port-dock');button($('port-actions'),'查看航线',navigate);}
  }
@@ -17720,7 +17726,11 @@ function create({random=Math.random}={}){
   cargo.advance(dt*s.scale);
   s.seconds+=dt*s.scale;s.consumed+=dt*s.scale;
   while(s.seconds>=86400){s.seconds-=86400;s.day++}
-  while(s.consumed>=21600){s.consumed-=21600;if(!s.managedNeeds)for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');s.clean=Math.max(0,s.clean-4)}
+  while(s.consumed>=21600){
+   s.consumed-=21600;
+   if(!s.managedNeeds&&!provisions.atIsland())for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');
+   s.clean=Math.max(0,s.clean-4);
+  }
   const f=s.fish;if(f&&!f.done){
    f.age+=dt;
    if(f.phase==='cast'&&f.age>=1.5){f.phase='waiting';f.result='观察水下鱼影，等待浮漂下沉'}
@@ -18049,7 +18059,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   }
   return null;
  }
- const canCook=()=>life.cargo.kitchen().ready;
+ const canCook=()=>!life.provisions.atIsland()&&life.cargo.kitchen().ready;
  const quietWater=()=>motion.state.speed<.2&&!combat();
  const canAngle=()=>quietWater()&&motion.state.anchored&&!orders.state.anchor&&orders.state.pending!=='weigh'&&!orders.state.queue?.includes('weigh');
  function staffFishing(candidates){
@@ -38927,7 +38937,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
     (need?'<strong class="short">缺'+need+'</strong>':'<strong>充足</strong>')+'</div>';
   }).join('');
   routes.innerHTML='<div class="hold-route-title"><b>'+heading+'</b><span>'+hands+' 人用餐 · 日薪 '+wages+' 金币</span></div>'+
-   '<div class="hold-route-list">'+details+'</div><p>两人共用一份口粮，沿途用餐计入配给。久泊、加餐和制作会额外消耗。</p>';
+   '<div class="hold-route-list">'+details+'</div><p>两人共用一份口粮，沿途用餐计入配给。靠港或靠岛停稳落锚后，日常用餐不消耗船上粮水。海上停锚、加餐和制作仍会消耗。</p>';
  }
  rangeButton.onclick=()=>toggleRoutes(routes.hidden);
  $('stock-list').onclick=e=>{const row=e.target.closest('[data-stock]');if(row)onStock(row.dataset.stock);};
@@ -39092,11 +39102,12 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const chef=sim.crew.find(p=>!p.ashore&&(p.profession||p.role)==='cook');
   const away=!chef||chef.portAway,meal=c.kitchen(),onDuty=chef&&living.routine.jobs.get(chef.id)?.kind==='cook';
   const done=living.routine.state.daily?.work;
-  const status=chef?.portAway?'在岸上':chef&&living.routine.state.needs[chef.id].sick?'生病休养':onDuty?'正在备餐':done?.dinner?'今日已备晚餐':done?.lunch?'等待晚餐':'午晚餐自动备餐';
+  const staying=life.provisions.atIsland();
+  const status=staying?'靠岛停留，暂停备餐':chef?.portAway?'在岸上':chef&&living.routine.state.needs[chef.id].sick?'生病休养':onDuty?'正在备餐':done?.dinner?'今日已备晚餐':done?.lunch?'等待晚餐':'午晚餐自动备餐';
   const heading=!chef?'船上没有厨师长':'厨师长 '+chef.name+' · '+status;
   const next=meal.id?title(meal.id)+' × '+meal.n+' ＋ 水箱淡水 1 份 → 熟食 2 份':'鲜鱼 2 尾或其他食材 1 份，水箱供水';
   const label=$('galley-note');
-  label.classList.toggle('waiting',!!away||!meal.ready);
+  label.classList.toggle('waiting',staying||!!away||!meal.ready);
   stamp(label.firstElementChild,heading);
   stamp(label.lastElementChild,meal.ready?'按序取料 · '+next:meal.error+' · '+next);
  }
@@ -39323,7 +39334,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const where=held?'厨师长留用':g.illegal?(inside?'暗格保护':'明仓 · 查收风险'):G.groups[g.group];
   const supply=G.supplies.includes(id)&&id!=='bait'?H.supplies(id,s.stock,diners(),galleyPlan()):null;
   const estimate=id==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':supply?.hours!=null&&supply.count?
-   '普通航程约需 '+ports.endurance().normal[id]+' 份，停泊可供 '+supply.remaining:supply?.remaining||'';
+   '普通航程约需 '+ports.endurance().normal[id]+' 份，海上停锚可供 '+supply.remaining:supply?.remaining||'';
   el.innerHTML='<div class="hold-info">'+icon(id)+'<div><h3>'+title(id)+'</h3><span class="'+(g.illegal&&!inside?'short':'')+'">'+where+' · 全船 '+c.count(id)+g.unit+'</span></div>'+
    '<button data-do="quotes" title="参考基价，点此翻看已打听的市场消息">'+icon('gold')+g.base+'</button></div>'+
    '<p>'+(held?'留给厨师长的食材，不会被卖出或用于制作。':g.note)+(estimate?' '+estimate+'。':'')+'</p>'+
@@ -39422,7 +39433,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    const provision=count&&(k==='food'||k==='water');
    const trips=provision?Math.max(0,Math.floor(range.free[k]/range.normal[k])):null;
    row.dataset.level=provision&&v.count?(trips?'ok':'low'):v.level;
-   row.title=labels[k]+' · '+(provision?range.detail+' 停泊可供 '+v.remaining:k==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':v.remaining);
+   row.title=labels[k]+' · '+(provision?range.detail+' 海上停锚可供 '+v.remaining:k==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':v.remaining);
    row.classList.toggle('chosen',focusId===k);
    stamp(row.cells[1],v.count);
    stamp(row.cells[2],v.count===0?'用尽':provision?trips?'约 '+trips+' 趟':'不足 1 趟':k==='raw'?'留用 '+c.reserved(k):v.hours!==null?v.hours>=24?(v.hours/24).toFixed(1)+'天':Math.floor(v.hours)+'时':G.get(k).unit);

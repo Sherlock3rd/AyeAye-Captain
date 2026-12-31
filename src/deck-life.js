@@ -14,7 +14,11 @@ function create({random=Math.random}={}){
   cargo.advance(dt*s.scale);
   s.seconds+=dt*s.scale;s.consumed+=dt*s.scale;
   while(s.seconds>=86400){s.seconds-=86400;s.day++}
-  while(s.consumed>=21600){s.consumed-=21600;if(!s.managedNeeds)for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');s.clean=Math.max(0,s.clean-4)}
+  while(s.consumed>=21600){
+   s.consumed-=21600;
+   if(!s.managedNeeds&&!provisions.atIsland())for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');
+   s.clean=Math.max(0,s.clean-4);
+  }
   const f=s.fish;if(f&&!f.done){
    f.age+=dt;
    if(f.phase==='cast'&&f.age>=1.5){f.phase='waiting';f.result='观察水下鱼影，等待浮漂下沉'}

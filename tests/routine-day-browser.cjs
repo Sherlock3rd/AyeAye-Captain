@@ -1,4 +1,4 @@
-// One shipboard day at the normal clock rate. Drive the same simulation
+// One day at an island, then one offshore. Drive the same simulation
 // ticks as the game, with external encounters and accidental injuries off.
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -25,9 +25,22 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
   Object.assign(report,await page.evaluate(()=>{
    const d=DeckDemo,repeated=[],seen={},models={},coverage=new Set(),gaps=[];
    const leg=d.journal.passage.state.leg;
-   leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;
-   // Start the day after the first-visit water supply at the anchorage.
+   leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=leg.giant=false;
+   // Take a baseline after landfall gifts and the completed passage charge.
    d.advance(310);
+   const island=d.journal.passage.current();
+   if(!island.boat||!d.ports.canTrade())throw Error('not anchored at the island');
+   const stores=()=>[d.life.stock.food,d.life.stock.water,d.cargo.reserved('raw')];
+   const stay={island:island.name,before:stores()};
+   d.life.scale=120;
+   d.advance(360);d.advance(359.99);
+   stay.after=stores();stay.meals=structuredClone(d.routine.daily.meals);
+   stay.work=Object.keys(d.routine.daily.work);
+   // Drop anchor outside the island radius, before committing to a new leg.
+   const sea=DeckPassage.point(island,DeckWorld.ports[0],(island.r+200)/DeckWorld.dist(island,DeckWorld.ports[0]));
+   Object.assign(d.sailing,{north:sea.north,east:sea.east});
+   if(d.ports.canTrade())throw Error('still inside the anchorage');
+   d.advance(.05); // Cross midnight by a full tick, avoiding clock rounding.
    const initial={...d.life.stock},reserved=d.cargo.reserved('raw');
    const hands=d.sim.crew.filter(c=>!c.ashore&&c.id!==6&&c.id!==7).map(c=>c.id);
    function prop(name,id){
@@ -40,7 +53,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    d.life.scale=120;
    const baseDay=d.life.day;
    for(let i=0;i<180;i++){
-    d.advance(i===179?3.99:4);
+    d.advance(i===179?3.95:4);
     const h=d.life.seconds/3600,day=d.routine.daily,watch=d.sim.crew.filter(c=>c.lookoutDuty);
     if(watch.length!==1)gaps.push({h,watch:watch.map(c=>c.id)});
     const slots=new Set();
@@ -66,11 +79,16 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
     }
     if(d.rescue.tasks.some(t=>t.kind==='patrol'))coverage.add('patrol');
    }
-   return {baseDay,hours:d.life.seconds/3600,hands,initial,final:d.life.stock,daily:d.routine.daily,reserved:[reserved,d.cargo.reserved('raw')],
+   return {stay,baseDay,hours:d.life.seconds/3600,hands,initial,final:d.life.stock,daily:d.routine.daily,reserved:[reserved,d.cargo.reserved('raw')],
     coverage:[...coverage],repeated,gaps,models,contacts:d.navigation.contacts,
     needs:d.routine.needs.map(n=>({id:n.id,hunger:n.hunger,fatigue:n.fatigue}))};
   }));
   const {daily,hands,initial,final,models}=report;
+  assert.deepEqual(report.stay.before,report.stay.after);
+  for(const meal of ['lunch','dinner']){
+   assert.ok(!report.stay.work.includes(meal));
+   assert.deepEqual([...report.stay.meals[meal]].sort((a,b)=>a-b),hands);
+  }
   assert.equal(daily.day,report.baseDay);assert.ok(report.hours>23.99);
   assert.equal(hands.length,14);
   assert.deepEqual(report.errors,[]);assert.equal(report.contacts,0);
@@ -92,7 +110,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
   assert.ok(report.needs.every(n=>n.hunger<65));assert.equal(report.needs[7].fatigue,0);
   assert.equal(final.food,initial.food+4-hands.length);assert.equal(final.water,initial.water-2-hands.length);
   report.ok=true;
-  console.log('one day, two watches, six duties, '+2*hands.length+' meals, telescope and ledger visible');
+  console.log(report.stay.island,report.stay.before,report.stay.after,'then offshore, two watches, six duties, '+2*hands.length+' meals, telescope and ledger visible');
  }catch(e){report.failure=e.stack;throw e}
  finally{fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(report,null,2));await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

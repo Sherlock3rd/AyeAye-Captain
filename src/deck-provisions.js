@@ -23,7 +23,7 @@ function estimate(stock,count,remaining=null){
   (remaining?'本程后':'')+(low?'粮水不足一趟':regular===long?'约 '+regular+' 趟':'普通 '+regular+' 趟 · 长途 '+long+' 趟');
  const need=b=>'熟食 '+b.food+'、淡水 '+b.water;
  const detail=!count?label:(remaining?'本程还需'+need(remaining)+'。':'')+
-  count+' 人用餐，普通航程需'+need(normal)+'，长途需'+need(far)+'。久泊、加餐和制作会额外消耗。';
+  count+' 人用餐，普通航程需'+need(normal)+'，长途需'+need(far)+'。靠港或靠岛停稳落锚后，日常用餐不消耗船上粮水。海上停锚、加餐和制作仍会消耗。';
  return {regular,long,normal,far,free,remaining,short,label,low,detail};
 }
 const watchTime=6*3600;
@@ -35,8 +35,9 @@ function validMess(s){
 function create(s,cargo){
  // The chart owns the current leg and its issued packs. A stop at an
  // island within an open sea persists the same leg and its ration steps.
- let readLeg=()=>null;
+ let readLeg=()=>null,atIsland=()=>false;
  const connect=get=>{readLeg=get;};
+ const setIslandStay=get=>{atIsland=get;};
  const clock=()=>s.day*86400+s.seconds;
  function prepare(leg,count,distance,previous){
   const budget=required(count,distance);
@@ -66,6 +67,7 @@ function create(s,cargo){
   if(left)s.mess={left,until:clock()+watchTime};
  }
  function meal(seated,commit=false){
+  if(atIsland())return true; // Keep both issued packs and cargo intact during a stay.
   if(seated%2===1)return true; // second serving of an already opened pack
   const bill=readLeg()?.stores;
   if(!bill&&s.mess?.left>0&&clock()<s.mess.until){
@@ -84,7 +86,7 @@ function create(s,cargo){
   const b=readLeg()?.stores;
   return b?{food:Math.max(0,b.food-b.paidFood),water:Math.max(0,b.water-b.paidWater)}:null;
  }
- return {connect,prepare,issue,arrive,meal,remaining};
+ return {connect,setIslandStay,atIsland:()=>atIsland(),prepare,issue,arrive,meal,remaining};
 }
 const api={create,full,watch,hands,extra,required,estimate,longDistance,illnessChance,validMess};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckProvisions=api;

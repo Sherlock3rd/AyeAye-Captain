@@ -15,7 +15,11 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
     assert.equal(await page.locator('#port-choices button').count(),key==='board'||key==='crew'?2:3);assert.ok(await page.locator('#port-conversation .dialogue-scenery img').evaluate(async i=>{await i.decode();return i.complete&&i.naturalWidth>=1000;}));assert.ok((await page.locator('#port-speaker-name').textContent()).length>3);
     if(key==='crew'){
      const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,f:DeckDemo.routine.needs[0].fatigue}));await page.evaluate(()=>{DeckDemo.routine.needs.forEach(n=>n.hunger=80);DeckDemo.portView.render();});await page.locator('#port-choice-round').click();assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-60);assert.equal(await page.evaluate(()=>DeckDemo.routine.needs[0].fatigue),Math.max(0,before.f-8));assert.ok(await page.locator('#port-choice-round').isDisabled());await page.locator('#port-choice-rumor').click();assert.match(await page.locator('#tavern-work').textContent(),/尚未打听/);assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before.gold-60);
-    }else if(key==='story'){await page.locator('#port-choice-routes').click();assert.match(await page.locator('#port-npc-line').textContent(),/铁湾港.*双灯海峡/);await page.locator('#port-choice-weather').click();assert.match(await page.locator('#port-npc-line').textContent(),/此刻观测/);}
+    }else if(key==='story'){
+     assert.deepEqual(await page.locator('#port-choices button').evaluateAll(nodes=>nodes.map(n=>n.id)),['port-choice-routes','port-choice-departure','port-choice-leave']);
+     await page.locator('#port-choice-routes').click();assert.match(await page.locator('#port-npc-line').textContent(),/铁湾港.*双灯海峡/);
+     await page.locator('#port-choice-departure').click();assert.match(await page.locator('#port-npc-line').textContent(),/起锚.*领航员/);
+    }
     else if(key==='board'){
      await page.locator('#port-choice-expeditions').click();assert.ok(await page.locator('#expedition-board').isVisible());
      await page.locator('#survey-close').click();
@@ -26,7 +30,10 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
     // Modal preserves the last displayed camera matrix exactly.
     const before=await page.evaluate(()=>DeckDemo.camera.matrixWorld.elements.slice());await page.waitForTimeout(250);assert.deepEqual(await page.evaluate(()=>DeckDemo.camera.matrixWorld.elements.slice()),before);
     if(port==='a'){await shot(key);}
-    await close();
+    if(key==='story'){
+     await page.locator('#port-choices').getByRole('button',{name:'离开',exact:true}).click();
+     assert.equal(await page.locator('#port-panel[open]').count(),0,port+' keeper leave');
+    }else await close();
    }
   }report.checks.push('两港全部五类建筑：立绘加载、NPC、按地点显示选项、对白反馈、请客扣款和疲劳、重复禁用、弹窗镜头锁定');
   for(const size of [{width:390,height:844},{width:320,height:568},{width:844,height:390}]){

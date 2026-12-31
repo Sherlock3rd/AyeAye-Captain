@@ -63,21 +63,25 @@ async function run(browser,hour,route){
     const node=chart.next().find(n=>(n.feature||n.id)===dest);
     if(!node||!d.journal.select(node))throw Error('Route unavailable: '+dest);
     const leg=chart.state.leg;
-    leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=false;
+    d.voyage.skeletonWait=1100; // Independent of the route's patrols.
+    leg.spawned=DeckPassage.link(leg.id).enemies;leg.kraken=leg.giant=false;
     let landed=false;
-    // Check for departure readiness every two game minutes. A 25-second
-    // step can leave the ship at anchor for 50 game minutes, long enough
-    // to bill an extra meal before we start the next leg.
-    for(let i=0;i<1000;i++){
-     d.advance(1);
+    // Advance in batches offshore and check every two game minutes near port.
+    for(let elapsed=0;elapsed<1000;){
+     const distance=DeckWorld.dist(d.sailing,node);
+     const step=distance>5000?40:distance>1300?10:1;
+     d.advance(step);elapsed+=step;
      if(!node.boat&&!d.ports.state.docked&&d.ports.state.phase==='sailing'&&d.ports.canDock())d.ports.dock();
      if(chart.current().id===node.id&&d.sailing.anchored&&
         (node.boat?!d.orders.anchor&&d.ports.canTrade():d.ports.state.phase==='moored')){
       landed=true;break;
      }
     }
-    if(!landed)throw Error('Failed to dock at '+dest+' '+chart.state.notice);
-    stops.push(snap());
+    if(!landed)throw Error('Failed to dock at '+dest+' '+chart.state.notice+' '+JSON.stringify({
+     phase:d.ports.state.phase,distance:DeckWorld.dist(d.sailing,node),speed:d.sailing.speed,
+     anchored:d.sailing.anchored,giant:d.giant.active(),target:d.journal.state.target?.id,status:d.journal.state.status
+    }));
+    stops.push({...snap(),meals:leg.stores.meals});
    }
    return {stops,notice:chart.state.notice,wages:d.ports.dailyWages()};
   },{hour,route});
@@ -85,14 +89,26 @@ async function run(browser,hour,route){
   assert.deepEqual(errors,[]);
   assert.equal(wages,79);
   assert.deepEqual([stops[0].food,stops[0].water,stops[0].range],[32,40,3]);
+  const islands=route[0]==='green';
   for(const [i,s] of stops.entries()){
    assert.equal(s.gold,900-(s.day-1)*wages);
-   if(i<route.length)assert.ok(s.range>=1,JSON.stringify(stops));
+   if(islands&&i){
+    // A noon departure can cross both lunch and dinner on the first leg.
+    // Every first visit gives two water, independent of the time at anchor.
+    const prev=stops[i-1];
+    assert.ok(s.meals<=14);
+    assert.equal(s.food,Math.max(0,prev.food-Math.max(10,s.meals)));
+    assert.equal(s.water,Math.max(0,prev.water-Math.max(12,s.meals))+2);
+    assert.equal(s.range,Math.floor(Math.min(s.food/10,s.water/12)));
+   }else if(i<route.length)assert.ok(s.range>=1,JSON.stringify(stops));
   }
   const last=stops.at(-1);
   assert.equal(last.range,0,JSON.stringify(stops));
   assert.match(notice,/粮水不足一趟/);
-  assert.ok(last.food>0&&last.water>0,'no missed ration on the last leg');
+  if(islands&&hour===12){
+   assert.equal(stops[1].meals,14);
+   assert.deepEqual([stops[2].range,last.food,last.water],[0,0,8]);
+  }else assert.ok(last.food>0&&last.water>0,'no missed ration on the last leg');
   assert.ok(last.food<=8&&last.water<=12);
   console.log(hour+'h',stops.map(s=>s.island+' '+s.food+'/'+s.water).join(' -> '));
  }finally{await page.close();}

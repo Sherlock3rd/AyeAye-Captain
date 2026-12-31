@@ -91,6 +91,24 @@ test('interrupted tasks retry in their window and a pause or rewound clock canno
  assert.equal(life.state.stock.food,27);
 });
 
+test('mooring interrupts preparation, covers lunch and allows normal dinner service after departure',()=>{
+ const {life,r,run}=voyage({hour:11});
+ life.state.scale=0;r.social.state.enabled=false;
+ r.state.needs.forEach(n=>n.fatigue=n.hunger=0);
+ let staying=false;
+ life.provisions.setIslandStay(()=>staying);
+ const stores=()=>['raw','food','water'].map(k=>life.state.stock[k]);
+ run(8);assert.ok([...r.jobs.values()].some(j=>j.kind==='cook'&&j.elapsed>0));
+ staying=true;run(30);
+ assert.ok(![...r.jobs.values()].some(j=>j.kind==='cook'));
+ life.state.seconds=12.8*3600;run(60);
+ assert.equal(r.state.daily.meals.lunch.length,14);
+ assert.ok(!r.state.daily.work.lunch);assert.deepEqual(stores(),[12,32,40]);
+ staying=false;life.state.seconds=18.8*3600;run(75);
+ assert.ok(r.state.daily.work.dinner);assert.equal(r.state.daily.meals.dinner.length,14);
+ assert.deepEqual(stores(),[10,27,32]);
+});
+
 test('empty stores do not complete meals or cooking and replenishing stores permits a retry',()=>{
  const {life,r,run}=voyage({hour:12.75});life.state.scale=0;r.social.state.enabled=false;
  life.state.stock.water=0;run(40);

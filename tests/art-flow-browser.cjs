@@ -35,7 +35,7 @@ try{
   if(port==='b'){await page.evaluate(()=>{const d=DeckDemo;d.ports.state.docked='b';d.journal.passage.depart('b');Object.assign(d.sailing,{north:DeckWorld.ports[1].north,east:DeckWorld.ports[1].east});d.advance(35)});}
   for(const key of ['board','market','crew','yard','story']){
    await page.evaluate(key=>{DeckDemo.shore.go(key);DeckDemo.advance(35)},key);
-   assert.ok(await page.locator('#port-conversation').isVisible());assert.ok(await page.locator('#port-content').isHidden());assert.equal(await page.locator('#port-content button').count(),0);assert.equal(await page.locator('#port-choices button').count(),key==='board'||key==='crew'?2:key==='yard'?4:3);
+   assert.ok(await page.locator('#port-conversation').isVisible());assert.ok(await page.locator('#port-content').isHidden());assert.equal(await page.locator('#port-content button').count(),0);assert.equal(await page.locator('#port-choices button').count(),key==='board'||key==='crew'?2:3);
    if(key==='board'){
     await page.locator('#port-choice-expeditions').click();
     assert.ok(await page.locator('#expedition-board').isVisible());
@@ -50,8 +50,13 @@ try{
     await page.locator('#port-choice-service').click();assert.ok(await page.locator('#port-conversation').isHidden());assert.ok(await page.locator('#port-content').isVisible());
     if(key==='market'){await page.evaluate(()=>{DeckDemo.life.stock.food=1;DeckDemo.ports.state.gold=2000;DeckDemo.portView.render()});await require('./stall-visit.cjs')(page,'sailor',false);await page.locator('[data-good=food]').first().click();await page.locator('#trade-auto').click();await page.locator('#cart-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.life.stock.food),65);}
     await page.locator('#port-service-back').click();assert.ok(await page.locator('#port-content').isHidden());await page.locator('#port-choice-service').click();await page.keyboard.press('Escape');assert.ok(await page.locator('#port-conversation').isVisible());
-   }else {await page.locator('#port-choice-weather').click();assert.match(await page.locator('#port-npc-line').textContent(),/此刻观测/);}
-   await page.locator(key==='board'||key==='market'?'#port-choice-leave':'#port-close').click();
+   }else{
+    assert.deepEqual(await page.locator('#port-choices button').allTextContents(),['请教附近航路','怎样安全离港？','离开']);
+    await page.locator('#port-choice-departure').click();
+    assert.match(await page.locator('#port-npc-line').textContent(),/起锚.*领航员/);
+   }
+   await page.locator(['board','market','story'].includes(key)?'#port-choice-leave':'#port-close').click();
+   assert.equal(await page.locator('#port-panel[open]').count(),0,port+' '+key);
   }
  }report.checks.push('两港五建筑先对话后服务、返回、Escape、真实购物和酒馆原画');
  for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){await page.setViewportSize(size);await page.evaluate(()=>{DeckDemo.shore.go('crew');DeckDemo.advance(35)});await page.locator('#port-choice-rumor').click();assert.ok(await page.locator('#port-content').isHidden());await page.screenshot({path:'artifacts/v049-art-mobile-'+size.width+'.png'});assert.equal(await page.locator('#port-choice-service,#contract-candidates').count(),0);await page.locator('#tavern-drink').click();assert.ok(await page.locator('#port-choice-round').isVisible());assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.locator('#port-close').click();}

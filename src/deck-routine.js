@@ -163,7 +163,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   }
   return null;
  }
- const canCook=()=>life.cargo.kitchen().ready;
+ const canCook=()=>!life.provisions.atIsland()&&life.cargo.kitchen().ready;
  const quietWater=()=>motion.state.speed<.2&&!combat();
  const canAngle=()=>quietWater()&&motion.state.anchored&&!orders.state.anchor&&orders.state.pending!=='weigh'&&!orders.state.queue?.includes('weigh');
  function staffFishing(candidates){
