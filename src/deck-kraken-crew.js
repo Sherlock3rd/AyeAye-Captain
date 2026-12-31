@@ -222,7 +222,7 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
   crewState();state.reactions=[];
   if(world.root.visible)for(const c of sim.crew){
    const m=sailors[c.id];
-   if(m?.root.visible&&free(c)&&!c.climbing&&(!c.ordered||jobs.get(c.id)?.path===c.path))pose(c,m);
+   if(m?.root.visible&&tasks[c.id]?.rifleYaw==null&&free(c)&&!c.climbing&&(!c.ordered||jobs.get(c.id)?.path===c.path))pose(c,m);
   }
   drawBubble();
  }

@@ -14,6 +14,8 @@ const snap=p=>p.evaluate(()=>{
  const d=DeckDemo,s=d.duel,f=d.pvp.opponent;
  return {phase:d.pvp.phase,kind:document.getElementById('pvp-kind').innerText,
   elapsed:s.elapsed,result:s.result,history:d.battleHistory.length,owner:d.steering.owner,
+  tactic:s.tactic,selected:!!document.querySelector('[data-order=engage].active[aria-pressed=true]'),
+  rifles:[s.smallarms.length,f.duel.state.smallarms.length],
   shots:[s.fired,s.incoming],hits:[s.hits,s.taken],ammo:[d.orders.ammo,f.orders.state.ammo],
   rudder:[d.steering.rudder,f.helm.state.rudder],heading:[d.sailing.heading,f.motion.state.heading],
   pos:[d.sailing,f.motion.state].map(o=>[o.north,o.east]),hp:[d.flood.total,f.flood.total],
@@ -76,6 +78,7 @@ const snap=p=>p.evaluate(()=>{
    const initial=await log('opening');
    assert.deepEqual(initial.map(s=>s.heading[0]).sort((x,y)=>x-y),[0,180]);
    assert.ok(initial.every(s=>s.owner===6&&!s.pause));
+   assert.ok(initial.every(s=>s.tactic==='engage'&&s.selected));
    await a.keyboard.down('a');await b.keyboard.down('d');
    await both(p=>p.waitForFunction(()=>DeckDemo.pvp.phase!=='live'||
      Math.abs(DeckDemo.steering.rudder)>10&&Math.abs(DeckDemo.pvp.opponent.helm.state.rudder)>10));

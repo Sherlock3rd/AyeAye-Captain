@@ -61,10 +61,11 @@ test('the captain starts at the wheel on a reciprocal 240 m approach, with a wor
   assert.ok(a.helm.approach());run(pair,2);
   assert.equal(h.owner,6);assert.equal(h.engaged,true);
 });
-test('both fire switches start on auto and a first-frame ceasefire survives the opening order',()=>{
+test('both seats engage immediately and a first-frame ceasefire survives the opening order',()=>{
   const pair=match(3),[a,b]=pair.seats;
   for(const side of [a,b]){
     assert.equal(side.duel.state.auto,true);
+    assert.equal(side.duel.state.tactic,'engage');
     assert.equal(side.orders.state.pending,'engage');
     assert.equal(side.duel.state.fired,0);
   }

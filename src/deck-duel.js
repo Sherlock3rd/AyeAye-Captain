@@ -43,7 +43,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     for(const q of d.shots||[])if(q.ours)onResolve(false,true);
     Object.assign(d,{active:false,phase:'idle',result:null,tactic:null,course:null,escapeCourse:null,
       worldId:null,recorded:false,endedAt:null,hold:68,flank:-1,side:-1,range:0,angle:0,off:90,x:0,z:0,throttle:1,foe:null,
-      elapsed:0,lastCollision:-10,changed:0,after:0,practice:false,auto:false,reload:0,shots:[],effects:[],history:[],
+      elapsed:0,lastCollision:-10,changed:0,after:0,practice:false,auto:false,silent:false,reload:0,shots:[],effects:[],history:[],
       rams:0,ramTack:null,ramRunup:null,runAfter:0,lastRam:-20,
       fired:0,hits:0,incoming:0,taken:0,bursts:0,escape:0,grapple:0,lockTime:0,
       melee:null,lastEvent:'',notice:0,records:[],smallarms:[],musketFire:[],seed:null});
@@ -63,6 +63,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   function pair(contact,sharedSeed=seed){
     reset();
     random=Gunnery.source(sharedSeed);
+    rifleRoll=Gunnery.source(sharedSeed^0x16a9);
     Object.assign(d,{active:true,pvp:true,phase:'sailing',seed:sharedSeed,foe:contact,line:contact.heading});
     measure();
   }
@@ -121,7 +122,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function standDown(){
     if(!d.active)return;
-    d.auto=false;
+    d.auto=false;d.silent=true;
     if(d.tactic!=='evade'){
       d.tactic=d.course=null;d.throttle=1;
       if(!h.engaged)h.course=h.heading;
@@ -145,7 +146,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       event('钩索已收回 · 全船撤离');
     }else if(locked())return false;
     if(key==='autoFire'||key==='silent'){
-      d.auto=key==='autoFire';
+      d.auto=key==='autoFire';d.silent=key==='silent';
       onSpeak(7,key);return true;
     }
     if(key!=='castOff'&&!tactics.includes(key))return false;
@@ -154,6 +155,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     d.foe.sternChase=0;d.foe.brokeOff=false;
     // Ramming in the arena changes the course, not the fire order.
     if(!peer||key!=='ram')d.auto=key==='engage'||key==='hold';
+    if(d.auto||key==='board')d.silent=false;
     d.flank=local(d.foe,s).z>0?-1:1;
     onSpeak(7,key);
     if(h.engaged&&peer){
@@ -456,14 +458,21 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       ax:gunner.x,az:gunner.z,bx:target.x,bz:target.z});
     root.DeckAudio?.naval('musket',offset(ours?s:d.foe,gunner.x-(ours?310:0),gunner.z));
   }
+  function onDeck(hands,tasks,phase){
+    if(phase==='cover')return [];
+    return hands.filter(c=>{
+      const t=tasks[c.id];
+      return c.id!==6&&c.id!==7&&!c.recital&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&
+        !c.lookoutDuty&&!c.aerialReturn&&c.deck===0&&t&&!t.injured&&!t.transport&&t.kind!=='cover';
+    });
+  }
+  function rifleHit(target){
+    return rifleRoll()<clamp(.72-.01*d.range-(target.moving?.13:0)-.09*s.roughness,.15,.7);
+  }
   function enemyMuskets(dt){
     const f=d.foe;
     if(d.practice||f.abandoned||f.brokeOff||d.phase!=='sailing')return;
-    const exposed=crew.filter(c=>{
-      const t=rescue.state.tasks[c.id];
-      return !c.recital&&c.id!==6&&c.id!==7&&!c.ashore&&!c.dead&&c.deck===0&&t&&!t.injured&&
-        t.kind!=='cover'&&o.phase!=='cover';
-    });
+    const exposed=onDeck(crew,rescue.state.tasks,o.phase);
     for(const p of f.crew){
       if(p.node!=='musket'||p.dead||p.injured||p.moving||p.weaponReload||
           !exposed.length||d.range>35||relative(f,s).off>60){
@@ -476,7 +485,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       p.aimTime+=dt;
       if(p.aimTime<1.15+p.objective*1.55)continue;
       p.aimTime=0;p.shotFlash=.22;p.weaponReload=6;p.action='火枪射击';f.rifleShots++;
-      const hit=rifleRoll()<clamp(.72-.01*d.range-(target.moving?.13:0)-.09*s.roughness,.15,.7);
+      const hit=rifleHit(target);
       musket(false,p,target,hit);
       if(hit){
         f.rifleHits++;
@@ -486,15 +495,33 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       }
     }
   }
-  function smallArms(dt){
-    enemyMuskets(dt);
-    for(const c of crew){const t=rescue.state.tasks[c.id];if(!t)continue;t.shotFlash=max(0,(t.shotFlash||0)-dt);t.weaponReload=max(0,(t.weaponReload||0)-dt);
-      if(c.ashore||c.dead||t.injured||c.moving||!t.working||t.weapon!=='musket'||!['smallarms','boarding'].includes(t.kind)||t.weaponReload||d.range>35||d.off>60||o.phase==='cover')continue;
-      t.weaponReload=6;t.shotFlash=.2;t.action='火枪射击';d.foe.reload+=.25;
-      const victim=hurtEnemy(8,local(d.foe,offset(s,c.x-310,c.z)).x,true);
-      if(victim)musket(true,c,victim,true);
-      d.smallarms.unshift({id:c.id,time:d.elapsed,target:d.foe.name||'敌船',effect:'压制装填'});d.smallarms.length=min(30,d.smallarms.length);
-    }
+  function fireMuskets(wounds){
+    const f=d.foe;
+    if(!d.active||ended()||d.phase==='rising'||f.abandoned||f.flood.sinking||flood.sinking)return;
+    const exposed=peer&&onDeck(peer.crew,peer.rescue.state.tasks,peer.orders.state.phase);
+    if(peer&&!exposed.length)return;
+    orders.muskets(d,c=>{
+      const x=local(f,offset(s,c.x-310,c.z)).x;
+      let victim,hit=true;
+      if(peer){
+        if(!exposed.length)return;
+        victim=exposed.reduce((a,b)=>abs(a.x-310-x)<=abs(b.x-310-x)?a:b);
+        hit=rifleHit(victim);
+        if(hit){
+          wounds.push({side:peer,id:victim.id});
+          exposed.splice(exposed.indexOf(victim),1);
+        }
+      }else{
+        victim=hurtEnemy(8,x,true);
+        if(!victim)return;
+        f.reload+=.25;
+      }
+      musket(true,c,victim,hit);
+      d.smallarms.unshift({id:c.id,time:d.elapsed,target:f.name||'敌船',effect:peer?(hit?'击伤敌员':'未命中'):'压制装填'});
+      d.smallarms.length=min(30,d.smallarms.length);
+      return local(s,offset(f,victim.x-(peer?310:0),victim.z));
+    });
+    if(!peer&&enemyDead())clearDeck();
   }
   function strikeRam(hit){
     const f=d.foe,section=EnemyHull.sectionAt(hit.x);
@@ -597,8 +624,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       return;
     }
     if(!f.abandoned){
-      smallArms(dt);
-      if(enemyDead()){clearDeck();if(ended())return;}
+      enemyMuskets(dt);
+      if(!batteries)fireMuskets();
+      if(!f.abandoned&&!ended()&&enemyDead())clearDeck();
+      if(ended())return;
     }
     if(flood.sunk)return finish('wreck');
     if(allDead())return finish('overrun');
@@ -609,7 +638,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(d.escape>=3||d.range>157&&!f.squad?.engaged)finish(d.tactic==='evade'?'escape':'lost');
   }
   function setRange(m){if(Number.isFinite(m))d.hold=clamp(m,40,90)}
-  const api={state:d,start,pair,reset,execute,plan,permit,launch,canFire,freeFire,update,locked,standDown,setRange,chance};
+  const api={state:d,start,pair,reset,execute,plan,permit,launch,canFire,freeFire,fireMuskets,update,locked,standDown,setRange,chance};
   orders.connect(api);
   return api;
 }

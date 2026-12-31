@@ -889,11 +889,11 @@ function simulate(step,readingDt){
       current.update(s);flooding.update(step,s);damage.update(step);
       giant.state.flooding=flood.total;giant.state.flow=flood.rate;giant.state.patients=tasks.filter(t=>t.injured).length;
       if(flood.sinking){
-       giant.overwhelm();giantCrew.reset();
+       orders.lowerMuskets();giant.overwhelm();giantCrew.reset();
        if(flood.sunk)giant.sunk();
        return;
       }
-      rescue.update(step,modules,flood,damage,wind);orders.update(step);
+      rescue.update(step,modules,flood,damage,wind);orders.update(step,giant.rifleTarget());
       return;
     }
     if(giant.state.practice&&giant.state.result){
@@ -908,15 +908,15 @@ function simulate(step,readingDt){
     }
     if(kraken.active()){
       kraken.update(step);krakenCrew.update(step);krakenView.sea();
-      if(['lift','tear','lost'].includes(kraken.state.phase))return;
+      if(['lift','tear','lost'].includes(kraken.state.phase)){orders.lowerMuskets();return;}
       // The whirlpool drags the ship. The helm holds its bearing and the
       // crew continue to patch the exact boards struck by the tentacles.
       clock+=step;living.routine.advanceDescents(step);sim.update(step);wind.update(step,s,false);
       motion.update(step,systems.drive*damage.state.speedFactor*.16,wind.state);
       channel.separate(s);current.update(s);flooding.update(step,s);
       damage.update(step);kraken.state.flooding=flood.total;
-      if(flood.sinking&&kraken.overwhelm())return;
-      rescue.update(step,modules,flood,damage,wind);orders.update(step);
+      if(flood.sinking&&kraken.overwhelm()){orders.lowerMuskets();return;}
+      rescue.update(step,modules,flood,damage,wind);orders.update(step,kraken.rifleTarget());
       return;
     }
     ports.update(step);
@@ -1066,6 +1066,7 @@ function frame(dt,snap=false){
   for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering,s.shipId==='cutter2'?cutter.wheel:null);
   salvo.draw(step,mode);
   if(isPvp)pvp?.draw(step,mode,raider);
+  else if((giant.active()||kraken.active())&&!combat.active)raider.drawSupport(orders.state.musketFire,mode);
   else duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
   living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);petView.draw(mode);
   if(!combat.active&&!flood.sinking&&!kraken.active())for(const c of sim.crew){

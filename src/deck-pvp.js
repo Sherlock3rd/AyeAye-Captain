@@ -149,9 +149,9 @@ function create(blue,red){
     }else red.contact.name='红帆 · AI';
     log.record(0);
     for(const side of seats){
-      // The fire order is already in effect when the controls unlock.
+      // The tactic and fire order are live when the controls unlock.
       // Crew movement and loading still follow the spoken command.
-      side.duel.state.auto=true;
+      Object.assign(side.duel.state,{tactic:'engage',auto:true});
       side.orders.issue('engage');
     }
     return true;
@@ -239,7 +239,8 @@ function create(blue,red){
     return order.map(side=>{
       const s=side.motion.state,q=side.duel.state;
       return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
-        side.life.state.stock.timber,q.hits,q.fired,q.rams,q.hold,side.helm.state.owner].join(',');
+        side.life.state.stock.timber,q.hits,q.fired,q.rams,q.hold,side.helm.state.owner,
+        side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
     }).join('|');
   }
   function update(dt,input=0){
@@ -290,6 +291,11 @@ function create(blue,red){
     }
     for(const side of order)side.duel.update(dt);
     if(!blue.flood.sinking&&!red.flood.sinking){
+      // Both crews can return fire on this tick. Resolve injuries only
+      // after both seats have chosen their shots, in shared seat order.
+      const wounds=[];
+      for(const side of order)side.duel.fireMuskets(wounds);
+      for(const {side,id} of wounds)side.rescue.wound(id,'火枪负伤，等待包扎');
       for(const side of order)side.duel.freeFire(dt,side.duel.state.auto);
     }
     log.record(d.elapsed);

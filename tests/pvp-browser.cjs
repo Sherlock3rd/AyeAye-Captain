@@ -147,6 +147,8 @@ async function start(p){
  await advance(p,3.5);
  const opening=await snapshot(p);
  assert.equal(opening.phase,'live');assert.equal(opening.owner,6);assert.equal(opening.auto,true);
+ assert.equal(await p.locator('[data-order=engage].active').getAttribute('aria-pressed'),'true');
+ assert.equal(await p.locator('[data-order=ram]').getAttribute('aria-pressed'),'false');
  assert.ok(opening.offscreen&&!opening.overview&&opening.range<240);
  await usable(p,['#handover','[data-turn="-1"]','[data-turn="1"]','#pvp-sound']);
  await usable(p,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','[data-order=engage]','[data-order=ram]']);

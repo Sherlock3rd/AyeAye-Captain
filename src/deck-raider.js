@@ -472,9 +472,12 @@ function create(scene,world,sailors){
         box(u.x-10*(1-a.medical),u.y+.4,u.z+.5,20*a.medical,3.9,4,0x7fffd0);
       }
     }
-    for(const q of d.musketFire||[]){
-      const time=q.age,source=q.ours?ours(q.ax,q.az,13):deck(q.ax,q.az,boat.floor(q.ax)+12);
-      const target=q.ours?deck(q.bx,q.bz,boat.floor(q.bx)+10):ours(q.bx,q.bz,11);
+    tracers(d.musketFire,ours,(x,z,y)=>deck(x,z,boat.floor(x)+y-1));
+  }
+  function tracers(shots,ours,deck){
+    for(const q of shots||[]){
+      const time=q.age,source=(q.ours?ours:deck)(q.ax,q.az,13);
+      const target=(q.ours?deck:ours)(q.bx,q.bz,q.by??11);
       if(!q.hit)target.y+=22;
       const direction=target.clone().sub(source).normalize();
       source.addScaledVector(direction,24);
@@ -631,16 +634,32 @@ function create(scene,world,sailors){
     }
     drawClouds(d,s);
   }
-  function drawClouds(d,s,other){
+  function drawSupport(shots,mode){
+    anchor.visible=false;speechHeads.clear();n=0;ordnance.begin();ordnance.end();
+    if(mode==='ship'&&shots.length)tracers(shots,
+      (x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(world.root.matrixWorld),
+      (x,z,y)=>new T.Vector3(x,y,z));
+    updateMesh();
+  }
+  function drawClouds(d,s,other,rival){
     if(other){
       ordnance.begin();n=0;
       clouds(other,s);
+      if(rival&&(d.musketFire.length||other.musketFire.length)){
+        const at=root=>(x,z,y)=>new T.Vector3(x,y,z).applyMatrix4(root.matrixWorld);
+        const blue=at(world.root),red=at(rival);
+        tracers(d.musketFire,blue,red);
+        tracers(other.musketFire,red,blue);
+      }
     }
     clouds(d,s);ordnance.end();
+    updateMesh();
+  }
+  function updateMesh(){
     mesh.count=n;mesh.visible=!!n;
     if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
   }
-  return {draw,drawClouds,anchor,speechHeads,get boat(){return boat}};
+  return {draw,drawClouds,drawSupport,anchor,speechHeads,get boat(){return boat}};
 }
 return {create,brig,wrecks};
 })();

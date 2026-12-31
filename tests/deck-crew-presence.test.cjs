@@ -4,10 +4,13 @@ const Routine=require('../src/deck-routine.js'),Life=require('../src/deck-life.j
 test('default readiness mans one battery and keeps both small-arms and cannon crews',()=>{
  const b=battle(null,.08);b.issue('ready');assert.ok(b.until(()=>b.o.loaded===4&&b.o.stationed>=10,70));
  assert.equal(b.o.stations.length,4);assert.equal(new Set(b.o.stations.map(g=>g.side)).size,1);
- assert.ok(b.rescue.state.tasks.some(t=>t.kind==='smallarms'&&t.weapon==='musket'));
- assert.ok(b.rescue.state.tasks.some(t=>t.kind==='smallarms'&&t.weapon==='cutlass'));
+ const rails=()=>b.rescue.state.tasks.filter(t=>t.kind==='smallarms');
+ assert.equal(rails().length,8);
+ assert.ok(rails().every(t=>t.weapon==='musket'));
  b.issue('port');assert.ok(b.until(()=>b.o.loaded===4&&b.o.stations.every(g=>g.side===-1),60));
- b.issue('both');assert.ok(b.until(()=>b.o.loaded===8,60));
+ b.issue('both');assert.ok(b.until(()=>b.o.loaded===8&&b.o.stationed===14,60));
+ assert.equal(rails().length,4);
+ assert.ok(rails().every(t=>t.weapon==='musket'));
 });
 test('wounded crew move continuously to medical care and cannot heal without rum',()=>{
  const b=battle(null,.05),life=Life.create();life.state.stock.rum=0;

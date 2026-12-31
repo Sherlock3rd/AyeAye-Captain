@@ -423,6 +423,10 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
   if(k.phase==='tail')return point(p,-336+offset*.15,12,-k.side*17);
   return null;
  }
+ function rifleTarget(){
+  const p=firing()&&intercept();
+  return p&&p.y>-60?p:null;
+ }
  function selectAmmo(ammo){
   if(!Object.hasOwn(rounds,ammo)||!firing())return false;
   if(k.ammo===ammo)return true;
@@ -828,7 +832,7 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
    tick(step);dt-=step;sea(step);
   }
  }
- return {state:k,active,start,natural,update,rig,shipPose,solution,selectAmmo,ram,evade,canEvade,firing,left,pct,overwhelm,sunk,battery};
+ return {state:k,active,start,natural,update,rig,shipPose,solution,rifleTarget,selectAmmo,ram,evade,canEvade,firing,left,pct,overwhelm,sunk,battery};
 }
 const api={create,weather,surge,breach,choiceSeconds,tailTip,tell,landing,rounds,effect,point,bow,contact,clearWater,shipPoint,tip,wound,radius,timing,required,reload,escapeSeconds,chance,needed,collisions,broadside,minimumStock,firingLine};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGiant=api;

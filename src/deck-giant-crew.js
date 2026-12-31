@@ -111,7 +111,7 @@ window.DeckGiantCrew=function(options){
   }
   if(k.run?.hit){celebrate(t-k.run.hit.elapsed);return;}
   const id=state.speaker;
-  if(id==null||id===7||!free(sim.crew[id]))return;
+   if(id==null||id===7||tasks[id]?.rifleYaw!=null||!free(sim.crew[id]))return;
   const arms=sailors[id].parts;
   arms.armL.rotation.x=-2.43+.23*Math.sin(11*t);arms.armL.rotation.z=.27;
  }

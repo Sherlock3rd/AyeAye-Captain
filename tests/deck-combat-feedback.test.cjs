@@ -9,7 +9,7 @@ function group(n=1){
  const ctx=fixture(),clears=[],orders=[],flood={sinking:false,sunk:false};
  const motion={state:{time:20,north:7,east:4,heading:95,targetSail:.5}};
  ctx.DeckDuel={create:()=>({state:{active:true,foe:{flood:{},hull:{wreck:()=>({north:8,east:10})}}},
-  update(){},locked:()=>false,standDown(){},start(){return true}})};
+  update(){},fireMuskets(){},locked:()=>false,standDown(){},start(){return true}})};
  ctx.DeckTactics={relative:()=>({}),separate:()=>false};
  const fleet=ctx.DeckFleet.create({motion,flood,
   orders:{state:{battle:true},connect(){},cancelQueue(){},issue(key,opts){orders.push([key,opts.afterBattle])}},

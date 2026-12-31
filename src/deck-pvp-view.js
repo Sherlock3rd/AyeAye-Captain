@@ -131,6 +131,7 @@ function rival(scene,clearance,observer){
  const side={anchor,world,motion,wind,helm,crew:sim.crew,sim,life,flooding,modules,flood,damage,rescue,orders,systems,
    muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrix)};
  const sailors=sim.crew.map(c=>DeckPerson(world.root,c.id)),duty=DeckDuty.create(world,sailors),tools=DeckTools.create(world,sailors);
+ const presence=DeckCrewPresence({world,sailors,sim,rescue,duel:{get state(){return side.duel.state}}});
  for(const level of world.levels.slice(1)){
    level.cargo.visible=false;
    if(level.stairs)level.stairs.visible=false;
@@ -173,6 +174,7 @@ function rival(scene,clearance,observer){
    }
    tools.draw(m.time,sim.crew,tasks,modules,wind.state,mode);
    duty.draw(m.time,sim.crew,tasks,orders.state,m);
+   presence.draw(m.time);
    fx.draw(dt,modules,flood,m,mode);
  };
  return side;
@@ -340,7 +342,7 @@ function create({scene,duel,music,paint,clear,paused,pause,steering}){
    const s=player.motion.state;
    if(!d.active)return;
    ring(s,mode);bot.draw(s,mode,dt);
-   raider.drawClouds(d,s,foe);
+   raider.drawClouds(d,s,foe,bot.world.root);
    // Keep bearings readable when the two 50 m hulls pass within a few
    // pixels at this chart scale. Fan the pins out along their actual line.
    const markers=players.map(([,,side])=>{

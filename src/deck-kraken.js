@@ -105,6 +105,11 @@ function create({motion,modules,random=Math.random,muzzle,canUse=()=>true,onStri
   state.lastFire={gun:gun.key,arm:a.id,at:state.clock};
   a.queued++;state.pending=null;onFire(gun,shot);return true;
  }
+ function rifleTarget(){
+  if(state.scripted||state.phase!=='fight')return null;
+  const a=[state.arms[state.selected],state.arms[state.attacker],...state.arms].find(arm=>arm?.hp>0);
+  return a?{x:a.x,z:a.z,y:18}:null;
+ }
  function target(id){
   const arm=state.arms[id];
   if(state.phase!=='fight'||!arm||arm.hp<=arm.queued)return false;
@@ -199,7 +204,7 @@ function create({motion,modules,random=Math.random,muzzle,canUse=()=>true,onStri
   leg.krakenSeen=true;return true;
  }
  function progress(){return clamp(state.time/(({warning,rise:rising,lift,tear,retreat,fight:limit})[state.phase]||1));}
- return {state,start,target,load,update,natural,progress,active,stop,overwhelm};
+ return {state,start,target,rifleTarget,load,update,natural,progress,active,stop,overwhelm};
 }
 const api={create,limit,interval,telegraph,reloadTime,warning,rising,lift,tear,retreat};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckKraken=api;

@@ -17,6 +17,21 @@ function crossfire(lanes=[-57,56]){
  b.states=b.duel.all.map(e=>e.state);
  return b;
 }
+test('one reload per deckhand across a fleet, preferring the selected enemy',()=>{
+ const b=crossfire([-28,28]);
+ // Keep this drill clear of the channel rocks, which displace the hulls.
+ Object.assign(b.s,{north:-80000,east:-80000});
+ b.states.forEach((q,i)=>Object.assign(q.foe,T.offset(b.s,0,(i?28:-28)*T.metre)));
+ assert.ok(b.duel.select(1));
+ b.step();
+ const [first,last]=b.states;
+ assert.ok(b.states.every(q=>q.range<35));
+ assert.ok(last.smallarms.length>0);assert.equal(first.smallarms.length,0);
+ const id=last.smallarms[0].id;
+ assert.ok(b.duel.select(0));b.run(4);
+ assert.ok(b.rescue.state.tasks[id].weaponReload>1.9);
+ assert.ok(!first.smallarms.some(s=>s.id===id));
+});
 test('free fire mans both beams, fires two real salvos and charges only fired rounds',()=>{
  const b=crossfire();assert.ok(b.issue('engage'));
  assert.ok(b.until(()=>b.states.every(q=>q.fired),16),JSON.stringify(b.states.map(q=>[q.fired,q.range,q.off,b.o.side])));

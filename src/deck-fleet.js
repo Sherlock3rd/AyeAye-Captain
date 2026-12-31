@@ -119,8 +119,12 @@ window.DeckFleet={create(options){
    }
    const traffic=[options.motion.state,...sailing.map(d=>d.state.foe)];
    for(const f of traffic.slice(1))Object.defineProperty(f,'traffic',{value:traffic,writable:true,configurable:true,enumerable:false});
+   for(const d of all)if(d.state.active)d.update(dt);
+   // Give the selected hull first refusal. A hand reloads once per shot
+   // regardless of how many other ships are passing the same rail.
+   if(selected.active&&!selected.result)all[active].fireMuskets();
+   for(const d of all)if(d!==all[active]&&available(d))d.fireMuskets();
    for(const d of all)if(d.state.active){
-    d.update(dt);
     const q=d.state;
     if(q===selected&&!q.result&&q.foe.flood.sinking){
      // The sinking model stays in focus until it reaches the seabed.

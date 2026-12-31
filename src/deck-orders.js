@@ -72,11 +72,12 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     sail=anchor=formation=null;
     Object.assign(state,{pending:null,queue:[],sail:null,anchor:null,sailProgress:0,anchorProgress:0,anchorCrew:0,anchorHands:[],
       phase:'watch',count,battle:false,ammo:'solid',side:'starboard',manualSide:false,loaded:0,stationed:0,covered:0,
-      blocked:0,summary:'日常值守',stations:[]});
+      blocked:0,summary:'日常值守',stations:[],musketFire:[]});
   }
   clear();
   function reset(){
     clear();abandoned=false;
+    for(const t of tasks){t.weaponReload=t.shotFlash=0;t.rifleYaw=null;}
     motion.setAnchor(false);
   }
   // Project the end of the voice queue for menus. A quick sequence like
@@ -392,10 +393,9 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(count>=8&&slot>=2){
       const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1),p={deck:0,x:[150,187,270,310,365,455,480,220][slot-2],z:side*24};
       const job=take(i,'smallarms/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
-      const weapon=slot<4?'musket':'cutlass';
       if(at){state.stationed++;job.progress=1;}
-      tasks[i].weapon=weapon;
-      show(i,p,'smallarms',at?(weapon==='musket'?'火枪警戒':'近战警戒'):'前往迎敌舷',weapon==='musket'?'目标接近后瞄准射击':'守住舷边，接舷时拔刀','smallarms',job.progress,at);return;
+      tasks[i].weapon='musket';
+      show(i,p,'smallarms',at?'火枪警戒':'前往迎敌舷','目标接近后瞄准射击','smallarms',job.progress,at);return;
     }
     const [deck,x,z]=magazines[slot];
     const side=count>=8?(state.side==='port'?-1:state.side==='starboard'?1:Math.sign(z)):state.side==='both'?(slot?-1:1):state.side==='port'?-1:1;
@@ -485,8 +485,54 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(state.battle)return sides[state.side]+' · 待射 '+state.loaded+'/'+state.stations.length+(state.blocked?' · 受损 '+state.blocked:'');
     return motion.state.anchored?'锚泊值守':'日常值守';
   }
-  function update(dt){
+  // Resolve this after all crew assignments. A rifle never takes ownership
+  // of a route, a gun station or an emergency job.
+  function standby(c,t){
+    if(c.deck!==0||c.dead||c.shipReserve||c.moving||c.climbing||!idle(c.id)||t.transport)return false;
+    if(t.kind==='smallarms'||t.kind==='boarding')return t.working&&t.weapon==='musket';
+    if(t.kind==='battle')return !t.working&&t.progress===1&&work[c.id]?.tag.startsWith('powder/');
+    return !c.captainOrder&&!c.autonomousOrder&&!t.working&&['manual','patrol','idle'].includes(t.kind);
+  }
+  function muskets(mark,shoot){
+    if(flood.sinking||state.phase==='cover'||state.phase==='standDown'||duel?.state.active&&duel.state.silent||
+       mark.range>35||mark.off>60)return;
+    for(const c of staff){
+      const t=tasks[c.id];
+      if(t.rifleYaw!=null||!standby(c,t))continue;
+      const target=t.weaponReload?mark:shoot(c);
+      if(!target)continue;
+      t.rifleYaw=Math.atan2(target.x+310-c.x,target.z-c.z);
+      if(!t.weaponReload){t.weaponReload=6;t.shotFlash=.2;}
+      if(t.shotFlash>0)t.action='火枪射击';
+    }
+  }
+  // The exposed part of a monster draws supporting fire. Only its existing
+  // cannon controller can break an arm or repel an attack.
+  function support(mark){
+    const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js')),s=motion.state;
+    const aim=T.relative(s,T.offset(s,mark.x,mark.z));
+    muskets(aim,c=>{
+      state.musketFire.push({ours:true,hit:true,age:0,gunner:c.id,ax:c.x,az:c.z,bx:310+mark.x,bz:mark.z,by:mark.y});
+      root.DeckAudio?.naval('musket',T.offset(s,c.x-310,c.z));
+      return mark;
+    });
+  }
+  function lowerMuskets(){
+    for(const t of tasks)t.rifleYaw=null;
+    state.musketFire.length=0;
+  }
+  function update(dt,mark=null){
     if(!Number.isFinite(dt)||dt<=0)return;
+    if(state.musketFire.length){
+      for(const q of state.musketFire)q.age+=dt;
+      state.musketFire=state.musketFire.filter(q=>q.age<1.05);
+    }
+    // One clock per hand, even when three enemy ships are in range.
+    for(const t of tasks){
+      t.rifleYaw=null;
+      if(t.shotFlash)t.shotFlash=Math.max(0,t.shotFlash-dt);
+      if(t.weaponReload)t.weaponReload=Math.max(0,t.weaponReload-dt);
+    }
     if(flood.sinking){
       if(!abandoned)clear();
       abandoned=true;state.summary='撤离炮位';return;
@@ -540,12 +586,13 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(state.phase==='standDown'&&!returning.size){
       state.phase='watch';state.stations=[];state.blocked=0;formation=null;
     }
+    if(mark)support(mark);
     state.summary=summarize();
   }
   function cancelQueue(){
     state.pending=null;state.queue.length=0;delay=reply=0;
   }
-  return {state,issue,planned,volley,update,reset,cancelQueue,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
+  return {state,issue,planned,volley,muskets,lowerMuskets,update,reset,cancelQueue,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
 }
 const api={create,labels,maneuvers,anchorCenter,anchorPoint,fallTime,haulWork};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;
