@@ -969,3 +969,19 @@ test('an older five-crate save preserves every item even if the chef chest has t
   assert.ok(c.finishMeal(chef));verify(life);
  }
 });
+
+test('the restock signal is an actual last cooked batch, not an empty bin or a blocked stove',()=>{
+ const {life,c}=fixture(),s=life.state,notices=[];
+ c.onLastMeal=()=>notices.push([c.kitchen().batches,c.count('food')]);
+ clearGalley(c);assert.equal(c.finishMeal(chef),false);assert.deepEqual(notices,[]);
+ s.stock.raw=5;
+ assert.ok(c.transfer(addr(c,'raw','pantry'),5,'galley'));
+ assert.equal(c.kitchen().batches,2);
+ const start=c.count('food');
+ assert.ok(c.finishMeal(chef));assert.deepEqual(notices,[]);
+ s.stock.water=0;assert.equal(c.finishMeal(chef),false);assert.deepEqual(notices,[]);
+ s.stock.water=2;assert.equal(c.finishMeal({...chef,portAway:true}),false);assert.deepEqual(notices,[]);
+ assert.ok(c.finishMeal(chef));assert.equal(c.reserved('raw'),1);
+ assert.deepEqual(notices,[[0,start+4*Goods.get('raw').foodValue]]);
+ assert.equal(c.finishMeal(chef),false);assert.equal(notices.length,1);
+});

@@ -23,10 +23,10 @@ const ashore=`
 我认得船头那盏灯，这就来。 星禾，看我手势！往这儿跑！ 灯塔上还缺守夜的吗？ 你想回去？那怎么老朝船上看？
 `.trim().split('\n').map(line=>line.split(' '));
 const residentNames={
- a:['米拉','老珀','伊芙','罗恩','阿灯','诺拉','阿洛'],
- b:['赛拉','铜胡子','蒂雅','赫克','守灯人','林恩','凯恩']
+ a:['米拉','老珀','伊芙',null,'阿灯','诺拉','阿洛'],
+ b:['赛拉','铜胡子','蒂雅',null,'守灯人','林恩','凯恩']
 };
-const indoor=key=>['board','market','crew','yard','story'].includes(key)?key+'Inside':key,serviceKey=key=>key.replace(/Inside$/,'');
+const indoor=key=>['board','market','crew','story'].includes(key)?key+'Inside':key,serviceKey=key=>key.replace(/Inside$/,'');
 function route(from,to){const q=[[from]],seen=new Set([from]);while(q.length){const p=q.shift(),last=p.at(-1);if(last===to)return p.slice(1);for(const e of edges){const n=e[0]===last?e[1]:e[1]===last?e[0]:null;if(n&&!seen.has(n)){seen.add(n);q.push([...p,n]);}}}return [];}
 function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{},onExit=()=>{},onTalk=()=>{},canSpeak=()=>true}){
  const {duration,beat}=(root.DeckTalk||require('./deck-talk.js')).timing;
@@ -68,9 +68,9 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   ['crewFront',-175,73,-116,86],
   ['square',-78,102,-22,81],
   ['storyFront',35,-8,68,-72],
-  ['yardBend',107,40,57,34],
-  ['yardTurn',228,87,252,92],
-  ['yardFront',293,85,287,119],
+  ['eastBend',107,40,57,34],
+  ['eastTurn',228,87,252,92],
+  ['eastWalk',293,85,287,119],
   ['marketFront',184,244,149,266],
   ['marketFront',111,257,88,239],
   ['promenade',24,220,9,185],
@@ -160,7 +160,8 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
    for(const a of state.actors.slice(6,8))Object.assign(a,escortPoint(a,'ship'),{heading:Math.PI});
   }
   const names=residentNames[state.port];
-  state.residents=['board','market','crew','yard','story','square','dock'].map((node,i)=>Object.assign(actor(100+i,node,'resident'),{name:names[i],home:node,role:['委托官','商贩','酒馆老板','船匠','灯塔守望者','岛民','码头工'][i],stationary:i<5,wait:5+i*2,x:nodes[node].x+20,z:nodes[node].z+10}));for(const r of state.residents)if(indoor(r.home)!==r.home){r.node=indoor(r.home);r.x=nodes[r.home].x+(r.home==='crew'?-42:0);r.z=nodes[r.home].z+(r.home==='crew'?-57:-68);r.heading=r.home==='crew'?Math.PI/2:0;r.action=({board:'整理委托账册',market:'清点货架',crew:'擦拭吧台',yard:'打磨船板',story:'整理航海图'})[r.home];}
+  // Keep dialogue and portrait IDs stable after moving the shipwright offshore.
+  state.residents=['board','market','crew',null,'story','square','dock'].flatMap((node,i)=>node?[Object.assign(actor(100+i,node,'resident'),{name:names[i],home:node,role:['委托官','商贩','酒馆老板',null,'灯塔守望者','岛民','码头工'][i],stationary:i<5,wait:5+i*2,x:nodes[node].x+20,z:nodes[node].z+10})]:[]);for(const r of state.residents)if(indoor(r.home)!==r.home){r.node=indoor(r.home);r.x=nodes[r.home].x+(r.home==='crew'?-42:0);r.z=nodes[r.home].z+(r.home==='crew'?-57:-68);r.heading=r.home==='crew'?Math.PI/2:0;r.action=({board:'整理委托账册',market:'清点货架',crew:'擦拭吧台',yard:'打磨船板',story:'整理航海图'})[r.home];}
   if(state.escort&&state.port==='a')stationVeterans();
   if(!readyToSail)go('dock');
   else for(const a of state.actors){a.kind='aboard';a.action='在船上待命';}
@@ -188,7 +189,11 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   const office=stage==='world'&&to==='board'&&a.node==='dock';
   const ship=stage==='depart'&&to==='ship'&&a.node==='boardInside';
   if(!pair&&!office&&!ship)return;
-  state.walkIn={to,elapsed:0,lead:office?.22:.62,cut:false};
+  // The office is already framed before its sign can be tapped.
+  // Hold both feet and the walking animation until the new view settles.
+  const pan=office?.16:1.6;
+  state.walkIn={to,elapsed:0,pan,lead:pan+.28,cut:false};
+  for(const a of state.actors.slice(6,pair?8:7))a.moving=false;
  }
  function advanceWalkIn(dt){
   const trip=state.walkIn;
@@ -200,21 +205,21 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   // Each start is measured along the existing path, just outside the
   // destination shot. Do not skip a service, a door or the boarding ramp.
   const [from,next,remaining]={
-   crew:['square','crewFront',null],dock:['pier','dock',300],
-   board:['dock','pier',115],ship:['dock','gangway',365]
+   crew:['square','crewFront',118],dock:['pier','dock',221],
+   board:['dock','pier',115],ship:['dock','gangway',306]
   }[to];
   const marks=walkers.map(a=>{
    const index=a.path.indexOf(next);
-   if(index<0||a.path[index-1]!==from||!a.moving)return null;
+   if(index<0||(index?a.path[index-1]:a.node)!==from)return null;
    const point=k=>walkers.length===2?escortPoint(a,k):nodes[k];
    const p=point(from),q=point(next),dx=q.x-p.x,dz=q.z-p.z;
-   const k=remaining==null?0:1-remaining/Math.hypot(dx,dz);
+   const k=1-remaining/Math.hypot(dx,dz);
    const pos={x:p.x+dx*k,z:p.z+dz*k};
    if(k<0||!G.walkable(state.port,pos))return null;
    // The office turn is on the pier itself. Stop at that junction
    // instead of passing it, walking ten units back and turning again.
    const path=a.path.slice(to==='board'?index+1:index);
-   return {...pos,node:from,path,heading:Math.atan2(dx,dz)};
+   return {...pos,node:from,path,moving:true,heading:Math.atan2(dx,dz)};
   });
   if(marks.some(m=>!m)){state.walkIn=null;return;}
   walkers.forEach((a,i)=>Object.assign(a,marks[i]));
@@ -229,10 +234,10 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   if(talkId==null)startWalkIn(to);
   return true;
  }
- function arrive(a,key){if(a.id===6)state.walkIn=null;key=serviceKey(key);a.moving=false;a.wait=14+random(a)*24;if(key==='ship'){if(a.id<100)sim.crew[a.id].portAway=false;a.action='已回船待命';}else if(a.id===6){a.action='抵达'+locations[key]?.name;state.service=key;if(state.talking!=null){const r=state.residents.find(r=>r.id===state.talking);if(r)a.action='等候'+r.name;}else if(key!=='dock'){if(state.escort)state.pendingService=key;else onArrive(key);}}else{a.kind=a.id>=100?'resident':'leisure';a.action=key==='market'?'采购鲜果':key==='crew'?'酒馆歇脚':key==='story'?'灯塔观海':key==='board'?'阅读委托账册':key==='yard'?'观摩船匠修船':'码头散步';const host=state.residents.find(r=>r.home===key);a.heading=host?Math.atan2(host.x-a.x,host.z-a.z):random(a)*Math.PI*2;}}
+ function arrive(a,key){if(a.id===6)state.walkIn=null;key=serviceKey(key);a.moving=false;a.wait=14+random(a)*24;if(key==='ship'){if(a.id<100)sim.crew[a.id].portAway=false;a.action='已回船待命';}else if(a.id===6){a.action='抵达'+locations[key]?.name;state.service=key;if(state.talking!=null){const r=state.residents.find(r=>r.id===state.talking);if(r)a.action='等候'+r.name;}else if(key!=='dock'){if(state.escort)state.pendingService=key;else onArrive(key);}}else{a.kind=a.id>=100?'resident':'leisure';a.action=key==='market'?'采购鲜果':key==='crew'?'酒馆歇脚':key==='story'?'灯塔观海':key==='board'?'阅读委托账册':'码头散步';const host=state.residents.find(r=>r.home===key);a.heading=host?Math.atan2(host.x-a.x,host.z-a.z):random(a)*Math.PI*2;}}
  function canUse(key){const a=state.actors[6];return !!state.port&&!state.recalling&&ports.safe()&&a&&!a.moving&&serviceKey(a.node)===key;}
  function converse(id){const r=state.residents.find(r=>r.id===id);if(!r)return false;const key=locations[r.home]?r.home:'dock';if(!r.stationary)reroute(r,key);return go(key,id);}
- function dialogue(r){const other=state.port==='a'?'铁湾港':'晨潮港';return {title:r.name+' · '+r.role,lines:['欢迎来到'+ports.port().name+'，船长。',({board:'委托板上有捕鱼、运人、运货和清剿海盗的活。先备足补给，再接适合船员的航程。',market:'淡水、食物和木材都在集市。留点金币发工资，船员才有心情出海。',crew:'海上的人也要歇口气。给大伙儿叫轮酒，还是听听邻岛的行情？',yard:'船壳、帆装和水泵都能检查。带伤出海可不划算。',story:'港口灯火入夜就亮。旧航海图的故事还没开始，眼下先把船照料好。',square:'我常去'+other+'走商。海峡外可不太平，遇上敌船要先脱离交战才能靠港。',dock:'港口周围是安全水域。召回岸上船员，收妥船锚后，再给舵手下航向。'})[r.home]],service:locations[r.home]&&r.home!=='dock'?r.home:null};}
+ function dialogue(r){const other=state.port==='a'?'铁湾港':'晨潮港';return {title:r.name+' · '+r.role,lines:['欢迎来到'+ports.port().name+'，船长。',({board:'委托板上有捕鱼、运人、运货和清剿海盗的活。先备足补给，再接适合船员的航程。',market:'淡水、食物和木材都在集市。留点金币发工资，船员才有心情出海。',crew:'海上的人也要歇口气。给大伙儿叫轮酒，还是听听邻岛的行情？',story:'港口灯火入夜就亮。旧航海图的故事还没开始，眼下先把船照料好。',square:'我常去'+other+'走商。海峡外可不太平，遇上敌船要先脱离交战才能靠港。',dock:'港口周围是安全水域。召回岸上船员，收妥船锚后，再给舵手下航向。'})[r.home]],service:locations[r.home]&&r.home!=='dock'?r.home:null};}
  function recall(){
   if(!state.port||!ports.safe()||state.urgent)return false;
   const urgent=state.recalling;state.recalling=true;state.urgent=urgent;state.conversations=[];state.service=null;state.talking=null;
@@ -396,10 +401,11 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   if(!ports.state.docked){if(state.port){for(const c of sim.crew)c.portAway=false;state.port=null;state.walkIn=null;state.speech=null;state.conversations=[];state.recallSpeech=[];onExit();}return;}
   if(state.port!==ports.state.docked){state.welcome=null;enter(readyToSail);}state.clock+=dt;state.readingTime+=readingDt;
   if(state.speech&&state.readingTime>=state.speech.until)state.speech=null;
-  const paired=walkTogether(dt);
+  const waiting=state.walkIn&&!state.walkIn.cut;
+  const paired=waiting?state.escort:walkTogether(dt);
   for(const a of state.actors){const c=sim.crew[a.id],t=rescue.state.tasks[c.id];if(c.recital){c.portAway=false;a.action='留船演奏';continue;}if(a.welcome){welcomeWalk(a,dt);continue;}if(a.veteran){if(!a.muster)stroll(a,dt);continue;}if(c.ashore||t?.injured){c.portAway=false;a.moving=false;a.path=[];a.action=c.shipReserve?'留港待命':c.ashore?'已解雇':'留船接受治疗';continue;}
    if(guards.has(a.id)&&!a.path.length){if(t?.working&&!['patrol','bridge','harbor'].includes(t.kind)){a.kind='emergency';a.action=t.action;continue;}if(!state.recalling&&!c.moving){a.wait-=dt;if(a.wait<=0){a.watch=((a.watch||0)+1)%3;a.wait=5+random(a)*14;const stops=a.id===3?[[1,320,0],[1,365,12],[1,290,0]]:a.id===1?[[2,250,0],[0,440,20],[1,210,-8]]:[[0,200,20],[0,390,-20],[0,290,0]];sim.order?.(c.id,...stops[a.watch]);}}a.kind='guard';a.action=a.id===1?'留船 · 巡查舱底与缆绳':a.id===3?'留船 · 照看医务舱':'留船 · 巡视甲板';if(t){t.action=a.action;t.reason='靠泊留守：巡查 → 检查 → 歇脚';}continue;}
-   if(a.path.length){c.portAway=true;if(!paired||a.id!==6&&a.id!==7)walk(a,dt);}else if(!state.firstDeparture&&!state.readyToSail&&a.id!==6&&!(state.escort&&a.id===7)&&!state.recalling){a.wait-=dt;if(a.wait<=0&&state.conversations[0]?.a!==a.id){const spots=['market','crew','story','board','yard','dock'].filter(k=>k!==serviceKey(a.node)),dest=spots[Math.floor(random(a)*spots.length)];assign(a,dest);a.action='前往'+locations[dest].name;}}
+   if(a.path.length){c.portAway=true;if(!(waiting&&a.id===6)&&(!paired||a.id!==6&&a.id!==7))walk(a,dt);}else if(!state.firstDeparture&&!state.readyToSail&&a.id!==6&&!(state.escort&&a.id===7)&&!state.recalling){a.wait-=dt;if(a.wait<=0&&state.conversations[0]?.a!==a.id){const spots=['market','crew','story','board','dock'].filter(k=>k!==serviceKey(a.node)),dest=spots[Math.floor(random(a)*spots.length)];assign(a,dest);a.action='前往'+locations[dest].name;}}
    if(t&&c.portAway){t.action=a.action;t.reason=state.recalling?(state.urgent?'船长催促 · 加速返船':'召回返船'):a.id===6?'船长地点交互':a.moving?'沿路散步':'岸上休息';}
   }
   advanceWalkIn(dt);

@@ -241,8 +241,7 @@ function mount({clear}){
 function start(d,battle,voyage,damage,fleet){
  // A direct local preview uses the normal merchant, chest and contract
  // controls with one short trip's supplies missing. Never read a save here.
- // Only the sandbox uses these example levels and supplies. Walk to the
- // actual shipwright and open the same service a normal visit would use.
+ // The rehearsal uses the first free-route anchorage and the real yard service.
  if(scenario==='refit'){
   const scale=d.life.scale,ps=d.ports.state;
   d.life.scale=0;d.routine.meeting.phase='done';d.advance(22);
@@ -259,7 +258,12 @@ function start(d,battle,voyage,damage,fleet){
    Object.assign(ps.upgradesByShip.brig8,{sails:1,fire:1});
    d.life.scale=scale;d.shipView.open();return;
   }
-  d.shore.go('yard');d.advance(38);d.life.scale=scale;
+  const p=DeckWorld.roadsteads.find(p=>p.stage===2),path=trail(p);
+  Object.assign(d.journal.passage.state,{path,stage:p.stage,leg:null,visits:Object.fromEntries(path.map(id=>[id,true]))});
+  Object.assign(ps,{docked:null,phase:'sailing',berth:null});
+  Object.assign(d.sailing,{north:p.north,east:p.east,docked:false,anchored:true,harborHold:false,speed:0,sail:0,targetSail:0});
+  d.advance(.1);d.life.scale=scale;
+  d.portView.openYard();
   $(query.get('place')==='paint'?'port-choice-paint':'port-choice-service').click();
   if(query.get('place')==='fire')$('port-content').querySelector('[data-refit-key=fire]')?.click();
   return;

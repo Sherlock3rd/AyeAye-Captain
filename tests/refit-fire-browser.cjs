@@ -22,13 +22,15 @@ const report={errors:[],runs:[]};
    if(level===6)for(let n=3;n<6;n++)await tap('#refit-upgrade');
    const rates=await p.evaluate(()=>[DeckDemo.ports.state.upgrades.fire,DeckDemo.damage.fireGuard,DeckDemo.damage.burnGuard]);
    assert.deepEqual(rates,[level,6*level/100,8*level/100]);
-   await tap('#port-close');await tap('#shore-recall');
+   await tap('#port-close');
+   // The free-route yard is at anchor. The crew never went ashore here.
+   await l('[data-order=weigh]').evaluate(b=>b.click());
    const spread=8/(1-rates[1]),hole=12/(1-rates[2]),across=16/(1-rates[1]);
    const moments=[...new Set([spread-.02,spread+.02,hole-.02,hole+.02,across-.02,across+.02,12.1])].sort((a,b)=>a-b);
    const result=await p.evaluate(times=>{
     const d=DeckDemo;d.life.scale=0;d.routine.fallChance=d.routine.illnessChance=0;
     d.advance(105);
-    if(d.ports.state.docked)throw Error('still docked');
+    if(d.ports.state.docked||d.sailing.anchored||d.ports.shipyard())throw Error('still at the yard');
     d.rescue.enabled=false;
     document.getElementById('ignite').click();
     let prior=0;

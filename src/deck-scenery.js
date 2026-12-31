@@ -374,6 +374,47 @@ function escarpment(a){
   for(const d of [-1,1])a.place('stone',x+d*r*.92,y-3,z-2,14,26,12,'#798270',x*d);
  }
 }
+// A roofed slip on piles, with the open gable and the crane facing the
+// anchorage. Keep the whole platform inside the island's collision radius.
+function shipyard(parent,island,p){
+ const face=Math.atan2(p.east-island.east,p.north-island.north);
+ const scale=min(1.18,island.r/340);
+ let angle=face,dist=0,best=Infinity;
+ for(let i=-8;i<=8;i++){
+  const t=face+i*.055,edge=island.r*DeckWorld.coast(island,t);
+  const d=min(island.r-112*scale,edge-29*scale);
+  const score=abs(i)+max(0,island.r*.56-d)+max(0,edge-d-74*scale);
+  if(score<best){angle=t;dist=d;best=score;}
+ }
+ const a=assembly(parent,'shipyard'),teal='#226269',copper='#d8803c';
+ a.g.userData.port=p.id;a.g.position.set(dist*cos(angle),6,dist*sin(angle));
+ a.g.rotation.y=PI/2-angle;a.g.scale.setScalar(scale);
+ // Main deck, slip rails, bright edge caps and the ribs of a hull under repair.
+ for(let i=-9;i<=9;i++)a.box(0,0,i*9,166,5,8.8,i%3?oak:'#9c6034');
+ for(const x of [-75,-6,75])for(const z of [-72,0,72]){
+  a.post(x,-114,z,4,124,timber);a.post(x,9,z,4.5,3,sand);
+ }
+ for(const x of [-41,-13])a.box(x,4,0,4,4,144,iron);
+ mooredSkiff(a,-27,16,14,PI/2,teal,1.32);
+ for(const side of [-1,1]){
+  const x=-27+side*43;
+  for(const z of [-63,-25,14,53]){
+   a.box(x,34,z,6,66,6,timber);a.box(x,53,z,7,8,7,sand);
+   a.beam([x,40,z],[x-side*17,66,z],4,oak);
+  }
+  a.box(x,64,-6,8,7,128,oak);
+  a.box(-27+side*26,78,-6,62,6,140,side>0?teal:'#348589',0,-side*.48);
+  a.beam([-27,94,65],[-27+side*55,66,65],5,sand);
+ }
+ a.box(-27,93,-6,7,6,146,copper);a.box(-27,66,55,94,6,5,sand);
+ // Block and tackle above the timber stack. A pennant marks the service.
+ for(const z of [-42,-24,-6])for(let j=0;j<3;j++)a.box(53,8+j*8,z,39,7,15,j%2?sand:oak);
+ a.post(52,0,32,6,105,timber);a.post(52,101,32,7,5,gold);
+ a.beam([52,70,32],[32,70,90],6,oak);a.beam([52,39,32],[35,70,81],5,timber);
+ a.beam([52,101,32],[32,70,90],2,iron);a.beam([32,70,90],[32,33,90],2,iron);
+ a.box(32,34,90,6,9,6,gold);a.box(68,95,32,29,15,2,red);a.box(68,95,33.2,6,14,1,sand);
+ return a.finish();
+}
 function habitat(parent,island,layout){
  const kind=DeckWorld.terrain(island),seed=DeckWorld.landSeed(island),warm=['grove','cay','crescent','lagoon'].includes(kind)&&!['firs','cedar'].includes(island.feature);
  const a=assembly(parent,'grounded-vegetation'),ground=(x,z)=>DeckWorld.ground(island,x,z);
@@ -382,6 +423,9 @@ function habitat(parent,island,layout){
  if(island.feature==='red-rock'||island.feature==='ember')a.rockPalette=['#c65832','#aa482e','#d27249','#a14d35'];
  const rand=k=>random(k+seed*79.3),port=!!island.port;
  const radius=island.r;
+ const yard=DeckWorld.roadsteads.find(p=>p.shipyard&&p.id===island.id);
+ const works=yard?shipyard(parent,island,yard):null;
+ const onSlip=(x,z)=>works&&hypot(x-works.position.x,z-works.position.z)<104*works.scale.x;
  if(port)DeckSeabirds.roost(a.g,[0,0,layout.quayZ+76],seed,true);
  const points=[];
  const lush=['firs','palms','green','return','cedar','vine','twins'].includes(island.feature);
@@ -395,7 +439,7 @@ function habitat(parent,island,layout){
    if(z>-220&&abs(x)<(warm?330:238))continue;
    if(layout.solids.some(q=>Math.abs(x-q.x)<q.w/2+23&&Math.abs(z-q.z)<q.d/2+22))continue;
   }
-  if(y<-60)continue;
+  if(y<-60||onSlip(x,z))continue;
   const slope=hypot(ground(x+6,z)-y,ground(x,z+6)-y)/6;
   const size=rand(i*7+2),h=(port?45:30)+size*(port?54:36);
   if(kind==='twin'&&abs(z)<radius*.105&&abs(x)<radius*.35)continue;
@@ -414,7 +458,7 @@ function habitat(parent,island,layout){
   const count=kind==='twin'?0:kind==='cay'||kind==='grove'?3:kind==='crescent'?5:7;
   for(let i=0;i<count;i++){
    const x=(rand(i+520)-.5)*radius*.86,z=(rand(i+560)-(kind==='crescent'?.74:.56))*radius*.65;
-   if(ground(x,z)<-53||kind==='peak'&&hypot(x,z)<radius*.18)continue;
+   if(onSlip(x,z)||ground(x,z)<-53||kind==='peak'&&hypot(x,z)<radius*.18)continue;
    const h=kind==='cay'?20:kind==='grove'?35:radius*(.11+rand(i+570)*.18);
    rock(a,x,z,ground(x,z)-12,h*.62,h,i+seed*4,warm);
   }
@@ -777,16 +821,10 @@ function facade(entry,color){
   }
   a.box(0,h+17,45,4,28,4,sand);
   for(const y of [h+2,h+12])a.box(0,y,45,w*.57,2,3,sand);
-  if(id==='crew'||id==='yard'){
+  if(id==='crew'){
    const x=-w*.32;
    a.box(x,h+17,-16,13,49,14,'#874831');a.box(x,h+42,-16,17,5,18,'#f9cf91');
    for(let j=0;j<4;j++)a.box(x,h+15+j*6,-16,14,1,15,'#c77c47');
-  }
-  if(id==='yard'){
-   for(const side of [-1,1]){
-    a.beam([side*38,h+7,43],[side*22,h+41,36],3,oak);
-    a.beam([side*22,h+41,36],[0,h+32,44],2,sand);
-   }
   }
   if(id==='board'){
    a.post(0,h+30,0,13,14,'#ebca88');a.post(0,h+44,0,16,15,color,'cone');

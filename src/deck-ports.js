@@ -190,7 +190,9 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   if(!reserve&&m.spawned<want&&W.ports.every(p=>W.dist(p,motion.state)>800))spawnOne(m);
  }
  function ready(id){const m=findMission(id);if(!m||m.status!=='active')return false;return m.id==='fish'?!salvageDue()&&m.caught>=3:m.id==='pirates'?m.defeated.length>=3:state.docked==='b';}
- function deliver(id){if(!service('board'))return bad('请船长前往委托所交付。');const m=findMission(id);if(!safe()||!m||!ready(m.id)||state.docked!=='b'||(journal.passage&&journal.passage.current().id!=='b'))return bad('请先完成任务目标，再到铁湾港委托所交付。');state.gold+=m.reward;state.completed.push({...m,status:'completed',day:life.state.day});state.missions.splice(state.missions.indexOf(m),1);syncHunt();return log('委托完成：'+m.name+'，领取 '+m.reward+' 金币。','mission');}
+ function deliver(id){if(!service('board'))return bad('请船长前往委托所交付。');const m=findMission(id);if(!safe()||!m||!ready(m.id)||state.docked!=='b'||(journal.passage&&journal.passage.current().id!=='b'))return bad('请先完成任务目标，再到铁湾港委托所交付。');state.gold+=m.reward;state.completed.push({...m,status:'completed',day:life.state.day});state.missions.splice(state.missions.indexOf(m),1);syncHunt();
+  if(m.id==='fish'&&m.firstSalvage)api.onFirstReceipt?.();
+  return log('委托完成：'+m.name+'，领取 '+m.reward+' 金币。','mission');}
  const tavern=Tavern.create({state,sim,life,rescue,log,bad,
   access:()=>safe()&&!motion.state.fteActive&&service('crew')});
  function personnelCheck(id,hire){if(!crewChanges)return '本航程的船员名单已固定。';if(!service('crew'))return '请船长前往水手酒馆。';const c=sim.crew[id];if(!safe())return '请在安全港办理人事变更。';if(!c||Boolean(c.ashore)!==hire)return '此人员状态已变化，请重新选择。';if([6,7].includes(id))return '船长与舵手为固定岗位，不可解雇。';if(c.shipReserve)return '该船员保留契约，本航次留港待命。';if(hire&&sim.crew.filter(p=>!p.ashore).length>=(api.maxCrew||16))return '当前船只编制已满，请先调整出航编制。';if(hire&&state.gold<120)return '招募需要 120 金币，当前金币不足。';if(!hire&&(state.wages?.owed[id]||0)>0)return '请先结清该船员欠薪。';if(!hire&&sim.crew.filter(p=>!p.ashore).length<=(api.minCrew||6))return '当前船只至少保留 '+(api.minCrew||6)+' 人，不能继续解雇。';if(!hire&&(rescue.state.tasks[id]?.injured||rescue.state.transports?.some(t=>t.patient===id||t.helpers.includes(id))||c.recital||c.aerialReturn||c.lookoutDuty||c.captainOrder))return '请先让伤员、值守和作业人员安全归岗。';return '';}
@@ -198,14 +200,29 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
  function batchCheck(ids){if(motion.state.fteActive&&(motion.state.fteStage!=='recruit'||sim.crew.filter(c=>!c.ashore).length+(ids?.length||0)>8))return '请按当前教学招募至八人，首航后可自由招募。';if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return '请选择不重复的候补船员。';for(const id of ids){const error=personnelCheck(id,true);if(error)return error;}if(sim.crew.filter(c=>!c.ashore).length+ids.length>(api.maxCrew||16))return '所选人数超过出航编制。';if(state.gold<ids.length*120)return '金币不足，整批不会签约。';return '';}
  function recruitBatch(ids){const reason=batchCheck(ids);if(reason)return bad(reason);if(motion.state.fteActive&&motion.state.fteStage!=='recruit')return bad('请先完成当前教学。');for(const id of ids)personnel(id,true);return log('已批量招募 '+ids.length+' 人，支出 '+ids.length*120+' 金币。');}
  function repairCost(){return Math.ceil(damage.state.repairCost+Object.values(systems.parts).reduce((a,p)=>a+(100-p.hp)*.5,0)+(flood.total||0)*200);}
- function repair(){if(!service('yard'))return bad('请船长前往修船工坊。');const cost=repairCost();if(!safe()||!cost||state.gold<cost)return bad(cost?'维修资金不足或当前不在安全港。':'船体及设备完好，无需维修。');state.gold-=cost;damage.repair();systems.reset();flooding.reset();return log('船厂修复船壳、桅杆、船舵并排空积水，花费 '+cost+' 金币。');}
- function yardAccess(){
-  if(motion.state.fteActive)return '首航教学结束后开放改造。';
-  if(!port()||!safe()||state.phase!=='moored')return '请先在港口安全系泊。';
-  if(!service('yard'))return '请船长前往修船工坊。';
-  return '';
+ function shipyard(){
+  if(state.docked||motion.state.docked||motion.state.fteActive||!access())return null;
+  const p=current(),r=journal.passage;
+  // A trading radius can overlap a route before the leg has settled.
+  if(!p?.shipyard||r&&(r.state.leg||r.current()?.id!==p.id))return null;
+  return p;
  }
- const yard=Refit.create({state,motion,sim,damage,systems,flood,access:yardAccess,log,bad});
+ const yardAccess=()=>shipyard()?'':'请在有船厂的外岛停稳下锚。';
+ function yardLog(...args){
+  const ok=log(...args);
+  const place=shipyard();
+  if(ok&&place)api.afterYard?.(place.id);
+  return ok;
+ }
+ function repair(){
+  const blocked=yardAccess();
+  if(blocked)return bad(blocked);
+  const cost=repairCost();
+  if(!cost||state.gold<cost)return bad(cost?'维修资金不足。':'船体及设备完好，无需维修。');
+  state.gold-=cost;damage.repair();systems.reset();flooding.reset();
+  return yardLog('船厂修复船壳、桅杆、船舵并排空积水，花费 '+cost+' 金币。');
+ }
+ const yard=Refit.create({state,motion,sim,damage,systems,flood,access:yardAccess,log:yardLog,bad});
  yard.applyRefit();
  const wages=state.wages={lastDay:life.state.day,owed:{},ledger:[],paid:0};
  function wage(c){return c.id===6?0:(c.id===7?7:({cook:6,medic:8,carpenter:7,lookout:6}[Roster.profession(c)]||4));}
@@ -230,7 +247,7 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   });
  }
  const diveGear=DiveGear.create({state,access,log,bad});
- api={diveGear,diners,endurance,provisionRoutes,contracts,crewChanges,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,tavern,buyRound:tavern.buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,repairCost,repair,...yard,offers};
+ api={diveGear,diners,endurance,provisionRoutes,contracts,crewChanges,batchCheck,recruitBatch,inBattle:combat,sinking:()=>flood.sinking,tavern,buyRound:tavern.buyRound,personnelCheck,wage,dailyWages,debt,payWages,state,port,nearest,safe,canDock,dock,leave,authorizeNavigation,cancelApproach,...commerce,accept,abandon,update,ready,deliver,personnel,shipyard,repairCost,repair,...yard,offers};
  if(journal.state?.harborMode){
   journal.passage=Passage.create({motion,ports:api,life,journal,voyage,orders,random,notify});
   api.expeditions=Expeditions.create({ports:api,passage:journal.passage,life,motion,journal,notify,

@@ -5,6 +5,11 @@ const Motion=require('../src/deck-motion.js'),Flood=require('../src/deck-flood.j
 const Refit=require('../src/deck-refit.js'),Checkpoint=require('../src/deck-checkpoint.js');
 const Routes=require('../src/deck-routes.js'),Roster=require('../src/deck-roster.js');
 const Routine=require('../src/deck-routine.js'),Rescue=require('../src/deck-rescue.js');
+const world=require('../src/deck-world.js');
+function berth(state,motion,p=world.roadsteads.find(n=>n.stage===2)){
+ Object.assign(state,{docked:p.boat?null:p.id,phase:p.boat?'sailing':'moored'});
+ Object.assign(motion.state,{docked:!p.boat,anchored:true,north:p.north,east:p.east,speed:0});
+}
 function fixture(){
  const motion=Motion.create(),life=Life.create(),flooding=Flood.create(()=>40);
  const flood=flooding.state,sim=Routes.create(Roster.fresh().crew);
@@ -15,6 +20,7 @@ function fixture(){
  const duel={all:[],history:[]},orders={state:{queue:[],battle:false},reset(){}},voyage={state:{}};
  const ports=Ports.create({life,motion,flood,flooding,sim,systems,damage,journal,orders,duel,voyage});
  const state=ports.state,inspect=key=>ports.refit().items.find(q=>q.key===key);
+ berth(state,motion);
  function levels(key,n){for(let i=0;i<n;i++)assert.equal(ports.upgrade(key,i),true,state.message)}
  return {ports,state,inspect,levels,motion,life,flood,sim,systems,damage,duel,logs,orders};
 }
@@ -91,9 +97,10 @@ test('a stale quote, missing second ingredient, spent gold or unavailable yard c
  deny();state.materials.steel=1;
  deny('hull',3);deny('__proto__');deny('constructor');deny('sails',1);deny('hull','4');
  state.gold=899;deny();state.gold=900;
- ports.locationGate=()=>false;deny();ports.locationGate=k=>k==='yard';
- state.phase='weighing';deny();state.phase='moored';
- state.docked=null;deny();state.docked='b';
+ motion.state.anchored=false;deny();motion.state.anchored=true;
+ state.phase='weighing';deny();state.phase='sailing';
+ for(const p of world.ports){berth(state,motion,p);deny();}
+ berth(state,motion);
  motion.state.fteActive=true;deny();motion.state.fteActive=false;
  duel.all=[{state:{active:true}}];deny();duel.all=[];
  flood.sinking=true;deny();flood.sinking=false;
@@ -188,6 +195,7 @@ test('legacy and new departure records hydrate full ledgers and reject malformed
  }});
  state.gold=13000;levels('sails',3);levels('pumps',1);levels('masts',2);levels('hull',2);levels('fire',3);
  state.materials.steel=4;state.materials.ironwood=5;
+ berth(state,motion,world.ports[0]);
  assert.ok(load().save('a'));
  const raw=memory.get(Checkpoint.KEY),snapshot=JSON.parse(raw);
  state.gold=0;state.upgrades.hull=0;state.upgrades.fire=0;state.materials.steel=0;ports.applyRefit();
@@ -285,7 +293,11 @@ test('switching among owned ships applies only the selected grades and preserves
  }});
  state.gold=500000;
  state.materials={ironwood:30,steel:30,sailcloth:30};
- const equip=id=>assert.ok(ships.equip(id,ships.suggest(id)),ships.state.message);
+ const equip=id=>{
+  berth(state,motion,world.ports[0]);
+  assert.ok(ships.equip(id,ships.suggest(id)),ships.state.message);
+  berth(state,motion);
+ };
  const rows=state.upgradesByShip;
  const all=()=>structuredClone([state.gold,state.materials,rows]);
  assert.deepEqual(Object.keys(rows),['nemesis','brig8','cutter2']);
@@ -294,6 +306,7 @@ test('switching among owned ships applies only the selected grades and preserves
  for(const q of ports.refit().items)f.levels(q.key,2);
  const original=structuredClone(state.upgrades);
  assert.equal(ports.refitCount('nemesis'),23);
+ berth(state,motion,world.ports[0]);
  assert.ok(ships.buy('brig8'));assert.ok(ships.buy('cutter2'));
  assert.equal(ships.current().id,'nemesis');
  assert.deepEqual(state.upgrades,original);
@@ -354,12 +367,12 @@ test('paint is free, vessel-specific and blocked outside the current shipwright'
  const {state,ports,motion}=fixture(),before=ledger(state),changes=[];
  ports.bindPaint((id,colors)=>changes.push([id,{...colors}]));
  const draft={hull:'#915532',trim:'#0011ff',deck:'#aacc88',masts:'#00ccee',sails:'#ffffff'};
- ports.locationGate=()=>false;
+ motion.state.anchored=false;
  assert.equal(ports.paintShip('nemesis',draft),false);
- ports.locationGate=key=>key==='yard';
+ motion.state.anchored=true;
  motion.state.fteActive=true;assert.equal(ports.paintShip('nemesis',draft),false);
  motion.state.fteActive=false;state.phase='weighing';assert.equal(ports.paintShip('nemesis',draft),false);
- state.phase='moored';
+ state.phase='sailing';
  for(const dirty of [null,[],{sails:'red'},{flag:'#556677'},{hull:'#abcdef00'},{deck:1}]){
   assert.equal(ports.paintShip('nemesis',dirty),false);
  }
@@ -420,4 +433,34 @@ test('each stock gradient, motif, and sail mark round trips, including legacy so
  assert.equal(paint.pack(paint.expand('#b78412')),'#b78412');
  assert.equal(paint.pack({base:'#ffeedd',ink:'#000000',scope:'main'}),'#ffeedd');
  assert.equal(paint.pack({}),undefined);
+});
+
+test('every free third landfall and later main island has a shipwright, never either quay or a side islet',()=>{
+ const {ports,state,motion,damage,orders}=fixture();
+ const serviceCalls=[];
+ ports.afterYard=id=>serviceCalls.push(id);
+ damage.state.repairCost=30;
+ const originals=ledger(state),paint=structuredClone(state.paintByShip);
+ function blocked(){
+  assert.equal(ports.shipyard(),null);
+  assert.equal(ports.repair(),false);assert.equal(ports.upgrade('sails'),false);
+  assert.equal(ports.paintShip('nemesis',{hull:'#123456'}),false);
+  assert.deepEqual(ledger(state),originals);assert.deepEqual(state.paintByShip,paint);
+  assert.equal(damage.state.repairCost,30);assert.equal(serviceCalls.length,0);
+ }
+ for(const p of [...world.ports,...world.islets,...world.roadsteads.filter(p=>p.stage<2)]){
+  berth(state,motion,p);blocked();
+ }
+ assert.deepEqual(world.roadsteads.filter(p=>p.stage===2).map(p=>p.name).sort(),['沉钟岛','断帆岛','灰鸥岛'].sort());
+ for(const p of world.roadsteads.filter(p=>p.stage>=2)){
+  berth(state,motion,p);assert.equal(ports.shipyard()?.id,p.id,p.name);assert.equal(ports.paintAccess(),'');
+ }
+ const p=world.roadsteads.find(p=>p.stage===2);
+ berth(state,motion,p);motion.state.speed=.2;blocked();motion.state.speed=0;
+ motion.state.anchored=false;blocked();motion.state.anchored=true;
+ orders.state.queue.push('weigh');blocked();orders.state.queue.length=0;
+ motion.state.vortex=true;blocked();motion.state.vortex=false;
+ assert.equal(ports.repair(),true);assert.equal(ports.repair(),false);
+ assert.ok(ports.upgrade('sails'));assert.ok(ports.paintShip('nemesis',{hull:'#123456'}));
+ assert.deepEqual(serviceCalls,[p.id,p.id,p.id]);
 });

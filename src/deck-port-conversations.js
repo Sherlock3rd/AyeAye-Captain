@@ -63,12 +63,12 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
  function reset(){current=null;reply='';service=false;bill=null;estimate=null;tavern.reset();$('port-panel').removeAttribute('data-tavern');}
  function render(tab,safe,enterMarket=false){
   $('port-panel').removeAttribute('data-tavern');
-  const shore=readShore(),p=ports.port(),def=definitions[tab];root.hidden=!p||!def;if(root.hidden){reset();$('port-content').hidden=false;$('port-service-back').hidden=true;$('port-actions').hidden=false;$('port-feedback').hidden=false;return;}
+  const shore=readShore(),p=tab==='yard'?ports.shipyard():ports.port(),def=definitions[tab];root.hidden=!p||!def;if(root.hidden){reset();$('port-content').hidden=false;$('port-service-back').hidden=true;$('port-actions').hidden=false;$('port-feedback').hidden=false;return;}
   const identity=p.id+':'+tab;if(identity!==current){reset();current=identity;}
   if(enterMarket&&tab==='market'&&safe){bill=null;service=true;}
   root.hidden=service; $('port-content').hidden=!service; $('port-service-back').hidden=!service; $('port-actions').hidden=!service; $('port-feedback').hidden=!service;
   if(service)return;
-  const resident=shore?.state.residents.find(r=>r.home===tab),fte=window.DeckDemo?.fte;
+  const resident=tab==='yard'?{id:103,name:'罗恩',role:'造船师'}:shore?.state.residents.find(r=>r.home===tab),fte=window.DeckDemo?.fte;
   const isStage=key=>fte?.state.stage===key;
   if(tab==='crew'&&!fte?.active()){
    tavern.show({root,ports,resident,contracts(){
@@ -83,13 +83,15 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
     isStage('tavern')&&tab==='crew'?DeckFirstStory.text.inn:
     isStage('world')&&tab==='board'?DeckFirstStory.text.office:
     isStage('crew')&&tab==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':def.intro;
-  const place=shore.locations[tab].name;
+  const place=tab==='yard'?'船厂':shore.locations[tab].name;
   DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,
    art:DeckPortArt[tab],artAlt:place,
    page:fte?.active()?'':ports.state.gold+' 金币',
    id:resident?.id??100,name:resident?resident.name+' · '+resident.role:place,text:bill?reply+quoteLine(bill):reply||greeting});
   const choices=$('port-choices');
   let options=def.choices;
+  if(tab==='market'&&['supply','stall'].includes(fte?.state.portTrade))
+   options=[['refill','一键补给'],['service','摆摊'],['leave','离开']];
   if(tab==='yard'&&estimate){
    const {cost}=estimate;
    options=cost&&cost<=ports.state.gold?[['repair','确认维修 · '+cost+' 金币'],['cancel','暂不维修']]:[['cancel','返回工坊']];
@@ -112,7 +114,7 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
     if(!b.isConnected||!$('port-panel').open)return;
     if(id==='leave'){$('port-panel').close();return;}
     if(id==='cancel'){back();return;}
-    if(!ports.safe()||!readShore()?.canUse(tab))return;
+    if(tab==='yard'?!ports.shipyard():!ports.safe()||!readShore()?.canUse(tab))return;
     if(id==='expeditions'||id==='deliver'){DeckDemo.portView.surveys.open(id==='deliver'?'pay':'');return;}
     if(id==='world'){fte.worldIntro();return;}if(id==='reunion'){fte.reunion();return;}if(id==='inheritance'){fte.inherit();return;}
     if(id==='paint'){paint();return;}

@@ -183,7 +183,7 @@ function create({ports,panel,refresh,paint}){
   for(const bay of items.filter(i=>i.unit==='bay'))part(watertight,bay);
   const caption=add(view,'div','refit-heading refit-ship-label');
   add(caption,'b','','整船强化');
-  add(caption,'span','',DeckSceneLab.fleet?'仅本船生效，换回保留':'仅本船生效，离港保存');
+  add(caption,'span','',DeckSceneLab.fleet?'仅本船生效，换回保留':'改造仅对当前船只生效');
   const ship=group(view,'refit-systems','整船强化');
   for(const system of items.filter(i=>i.unit==='ship'))part(ship,system);
   select(items.find(i=>i.key===active)||items[0]);

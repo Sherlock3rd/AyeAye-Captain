@@ -10,7 +10,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
   await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';});await tick(35);await page.waitForTimeout(1800);
   for(const port of ['a','b']){
    if(port==='b'){await page.evaluate(()=>{const d=DeckDemo;d.ports.state.docked='b';d.journal.passage.depart('b');d.shore.state.port=null;Object.assign(d.sailing,{north:DeckWorld.ports[1].north,east:DeckWorld.ports[1].east});});await tick(35);await page.waitForTimeout(1800);}
-   for(const key of ['board','market','crew','yard','story']){
+   for(const key of ['board','market','crew','story']){
     await page.locator('#shore-go-'+key).click();await tick(35);assert.ok(await page.locator('#port-panel').isVisible(),port+key);
     assert.equal(await page.locator('#port-choices button').count(),key==='board'||key==='crew'?2:3);assert.ok(await page.locator('#port-conversation .dialogue-scenery img').evaluate(async i=>{await i.decode();return i.complete&&i.naturalWidth>=1000;}));assert.ok((await page.locator('#port-speaker-name').textContent()).length>3);
     if(key==='crew'){
@@ -26,7 +26,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
     }else if(key==='market'){
      await page.locator('#port-choice-refill').click();assert.ok(await page.locator('#port-choice-cancel').isVisible());
      await page.locator('#port-choice-cancel').click();
-    }else{await page.locator('#port-choice-quote').click();assert.ok((await page.locator('#port-npc-line').textContent()).length>20);}
+    }
     // Modal preserves the last displayed camera matrix exactly.
     const before=await page.evaluate(()=>DeckDemo.camera.matrixWorld.elements.slice());await page.waitForTimeout(250);assert.deepEqual(await page.evaluate(()=>DeckDemo.camera.matrixWorld.elements.slice()),before);
     if(port==='a'){await shot(key);}

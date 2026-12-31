@@ -29,6 +29,11 @@ for(const dt of [1/60,1/30,.05,.1,.13]){
     shore.update(0);
     assert.deepEqual(s.walkIn,before,'pausing must not consume a cut');
     shore.update(seconds);elapsed+=dt;
+    if(s.walkIn&&!s.walkIn.cut){
+     assert.ok(actors.every((a,i)=>!a.moving&&distance(a,prev[i])===0),'stay still until the destination is clear');
+     if(stage!=='world')assert.ok(s.walkIn.pan>=1.5);
+     assert.ok(s.walkIn.lead-s.walkIn.pan>=.25);
+    }
     const jumped=actors.map((a,i)=>distance(a,prev[i])>190*seconds+.001);
     if(jumped.some(Boolean)){
      jumps++;assert.ok(jumped.every(Boolean));

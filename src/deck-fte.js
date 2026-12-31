@@ -304,7 +304,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
     return ['#port-choice-service','#accept-fish'];
    }
    const place=step==='tavern'?'crew':'board';
-   if(shore.state.actors[6]?.moving||window.DeckDemo.cameraDirector.transitioning)return;
+   if(shore.state.walkIn||shore.state.actors[6]?.moving||window.DeckDemo.cameraDirector.transitioning)return;
    if(window.DeckDemo.shoreView.shot==='board')return ['#shore-go-board'];
    return ['#shore-go-'+place,'#shore-camera'];
   }
@@ -324,7 +324,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   const step=state.stage;
   if(['intro','rail','chat','weather','cruise','pull','escape','kraken','approach','landing','returnDock','transfer','welcome'].includes(step))return true;
   if(step==='handover'&&!helm.state.engaged||state.committed)return true;
-  if(['tavern','world','mission'].includes(step)&&(shore.state.actors[6]?.moving||shore.state.pendingService))return true;
+  if(['tavern','world','mission'].includes(step)&&(shore.state.walkIn||shore.state.actors[6]?.moving||shore.state.pendingService))return true;
   return step==='depart'&&(shore.state.urgent||!ports.state.docked&&ports.state.phase!=='awaiting');
  }
  function draw(force=false){
@@ -341,7 +341,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
    if(!panel.hidden)panel.hidden=true;
    guide.clear();return;
   }
-  const walking=shore.state.actors[6]?.moving;
+  const walking=shore.state.walkIn||shore.state.actors[6]?.moving;
   let target=info[0],extra='';
   if(step==='escape')extra=Math.max(0,state.countdown).toFixed(1)+' 秒 · '+s.speed.toFixed(1)+' 节';
   if(step==='transfer')extra=Math.round(transferProgress()*100)+'%';

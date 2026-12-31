@@ -12,7 +12,7 @@ const Fairway=root.DeckFairway||(typeof require==='function'&&require('./deck-fa
 const iron=lane(14700,7100);
 const ports=[
  {id:'a',name:'晨潮港',stage:0,north:0,east:0,islandNorth:0,islandEast:-1050,r:720,color:'#e4c790',roof:'#409ca0',subtitle:'背风湾 / 补给与启航'},
- {id:'b',name:'铁湾港',stage:1,...iron,islandNorth:iron.north,islandEast:iron.east+750,r:470,color:'#b9aba0',roof:'#b8664e',subtitle:'东部商路 / 船厂与远航'}
+ {id:'b',name:'铁湾港',stage:1,...iron,islandNorth:iron.north,islandEast:iron.east+750,r:470,color:'#b9aba0',roof:'#b8664e',subtitle:'东部商路 / 集市与远航'}
 ];
 // Preserve terrain seeds and trading IDs across geography revisions.
 const features=['tails 燕尾岛','shell 贝壳洲','palms 棕榈岛','fangs 双牙岛','green 绿脊岛','turtle 龟背岛','moon 月湾岛','wreck 断帆岛','gull 灰鸥岛','watch 望潮岛','red-rock 赤岩岛','firs 雾松岛','anchor 小锚岛','bell 沉钟岛','crown 碎冠岛','pipes 风笛岛','black-tower 黑塔岛','return 拉夫坦路-传说中的大秘宝',
@@ -214,7 +214,7 @@ const eastings=[
  178450+firstExtra,seas[1].x-27200*seaWidth,seas[1].x+27200*seaWidth,255900+bothExtra
 ];
 const shores=previewShores.map(([stage,id,,y,r],i)=>[stage,id,eastings[i],y,r]);
-const roadsteads=shores.map(([stage,i,x,y])=>({...features[i],gateway:i>=18,stage,...lane(x,y),boat:true,r:850}));
+const roadsteads=shores.map(([stage,i,x,y])=>({...features[i],gateway:i>=18,stage,shipyard:stage>=2,...lane(x,y),boat:true,r:850}));
 const waypoints=[...ports,...roadsteads];
 // Set the shore back from the fairway on the open side of its anchorage.
 const shoreAngles={4:-40,7:-30,1:-55,0:75,5:-45,11:-5,3:10,9:-25,12:-10,18:147,19:-12,20:20,21:-24,22:138,23:-9,24:3,25:-156};

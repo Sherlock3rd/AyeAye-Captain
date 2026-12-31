@@ -1078,8 +1078,9 @@ function frame(dt,snap=false){
   const firingGun=!!(salvage.ticket?.kind==='surface'||salvage.aimPreview)&&mode==='ship';
   const cameraOwner=firingGun?'salvage':giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.cameraKey:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   const islandShot=s.anchored&&mode==='ship'&&!follow&&journal.passage?.siteHere()?.islet;
-  cameraDirector.commit(cameraOwner+':'+Boolean(islandShot)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing',progress:shoreView.leadProgress});
-  camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
+  cameraDirector.commit(cameraOwner+':'+Boolean(islandShot)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing',establish:shoreView.shot==='board',progress:shoreView.leadProgress});
+  camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();
+  portLessons.draw();krakenView.controls(w,h);krakenCrew.draw();
   giantView.controls(w,h);
   diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
@@ -1800,7 +1801,13 @@ const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setIte
   const here=journal.passage.siteHere();
   flash('已回到'+(here?.islet?here:journal.passage.current()).name+'，恢复上次停泊的存档。');
  }});
+const portLessons=DeckPortLessons({fte,ports,portView,shore,life,checkpoint,
+ enabled:!preview,busy:()=>galley.active()||fishMission.guiding||encounterLesson.holding()||ports.inBattle()||
+   kraken.active()||giant.active()||dive.active()||dive.preparing||flood.sinking||cardCamera||
+   living.fishing.stats.active||salvage.ticket||!$('morning-box').hidden});
 ports.beforeLeave=()=>preview||checkpoint.save(ports.state.docked);
+// The outer islands have no departure dialog. Save successful yard work at this anchorage.
+ports.afterYard=id=>preview||checkpoint.save(id);
 let recovering=false;
 function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();command.clear();DeckTitle.recover();}
 $('restart').textContent='返回上次出航点';$('restart').onclick=recoverDeparture;
@@ -1819,7 +1826,7 @@ else if(!DeckSceneLab.scenario){
  if(practice||giantPractice)practiceStart();else previewPassage();
 }
 if(!fte.atSea())DeckLoading.ship(ships.current().id,ships.current().name);
-window.DeckDemo={pvp:pvp&&{get phase(){return pvp.phase},arena:DeckPvp.arena,opponent:duel.seats[1]},music,salvage,salvageView,seabirds,giant,giantView,giantCrew,dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>!isPvp&&voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={pvp:pvp&&{get phase(){return pvp.phase},arena:DeckPvp.arena,opponent:duel.seats[1]},music,salvage,salvageView,seabirds,giant,giantView,giantCrew,dive,sitesView,checkpoint,portLessons,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>!isPvp&&voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},cargo:life.cargo,journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},

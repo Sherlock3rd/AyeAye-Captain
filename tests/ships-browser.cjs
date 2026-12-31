@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
+const berth=require('./shipyard-berth.cjs');
 fs.mkdirSync('artifacts',{recursive:true});
 const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync(exe)?exe:undefined,args:['--enable-unsafe-swiftshader']});
@@ -48,11 +49,11 @@ try{
  await page.locator('#ship-close').click();
  for(const [id,count]of [['brig8',8],['cutter2',2]]){
   await start();await page.setViewportSize({width:1440,height:900});
-  await page.locator('#shore-go-yard').click();await page.evaluate(()=>DeckDemo.advance(45));
+  await page.evaluate(berth,'island-13');await page.locator('#shipyard-open').click();
   await page.locator('#port-choice-service').click();await page.locator('[data-refit-key=mainDeck]').click();
   await page.locator('#refit-upgrade').click();await page.locator('#port-close').click();
   const deck=()=>page.evaluate(()=>[DeckDemo.ports.state.upgrades.mainDeck,DeckDemo.sim.roomPace?.(0,260)??1]);
-  assert.deepEqual(await deck(),[1,1.06]);await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="'+id+'"]').click();
+  assert.deepEqual(await deck(),[1,1.06]);await page.evaluate(berth,'a');await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="'+id+'"]').click();
   const before=await page.evaluate(()=>({gold:DeckDemo.ports.state.gold,wages:DeckDemo.ports.dailyWages(),stock:{...DeckDemo.life.stock}}));
   await page.locator('#ship-buy').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'nemesis');
   const paid=await page.evaluate(()=>DeckDemo.ports.state.gold);assert.equal(paid,before.gold-(id==='brig8'?600:300));
@@ -66,7 +67,7 @@ try{
   const voyage=await page.evaluate(()=>{
     const d=DeckDemo,legs=[];
     // Iron Bay is now the first waypoint. Sail out through the first open
-    // sea to the first dangerous waters and retrace that trail to the yard.
+    // sea to the first dangerous waters and retrace that trail to the port.
     const route=['b','bell','palms','confluence','whitesail','dawntide','channel','tails','firs'];
     for(const i of [...route,...route.slice(0,-1).reverse()]){
       const dest=DeckPassage.nodes.find(p=>(p.feature||p.id)===i);
@@ -98,15 +99,15 @@ try{
   await page.locator('#harbor-badge').click();const arrival=await page.evaluate(()=>{const d=DeckDemo;for(let i=0;i<50&&!d.ports.state.docked;i++)d.advance(10);return {port:d.ports.state.docked,phase:d.ports.state.phase,anchor:d.sailing.anchored};});assert.equal(arrival.port,'b',id+JSON.stringify(arrival));assert.equal(arrival.anchor,true);await page.evaluate(()=>DeckDemo.advance(25));
   assert.equal(voyage.encounters.length,id==='brig8'?1:0);
   if(await page.evaluate(()=>DeckDemo.ports.repairCost()>0)){
-   await page.locator('#shore-go-yard').click();
-   await page.evaluate(()=>DeckDemo.advance(35));
+   assert.equal(await page.locator('#shore-go-yard').count(),0);
+   await page.evaluate(berth,'island-13');await page.locator('#shipyard-open').click();
    const [cost,gold]=await page.evaluate(()=>[DeckDemo.ports.repairCost(),DeckDemo.ports.state.gold]);
    await page.locator('#port-choice-quote').click();
    assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),gold);
    await page.locator('#port-choice-repair').click();
    assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),gold-cost);
    assert.equal(await page.evaluate(()=>DeckDemo.ports.repairCost()),0);
-   await page.locator('#port-close').click();
+   await page.locator('#port-close').click();await page.evaluate(berth,'b');
   }
   const ready=await health();assert.equal(ready.check,'',JSON.stringify(ready));assert.deepEqual(await deck(),[0,1]);
   await page.locator('#shore-ship-overview').click();await page.locator('[data-ship="nemesis"]').click();assert.equal(await page.locator('[data-embark]:checked').count(),16);await page.locator('#ship-equip').click();await page.locator('#ship-confirm').click();assert.equal(await page.evaluate(()=>DeckDemo.sim.crew.filter(c=>!c.ashore).length),16);assert.deepEqual(await deck(),[1,1.06]);report.ships.push({id,count,departure,voyage,arrival,restored:16});

@@ -75,6 +75,7 @@
     "test:giant:voyage": "node tests/giant-voyage.cjs",
     "test:kraken": "node --test tests/deck-kraken.test.cjs && node tests/kraken-browser.cjs",
     "test:fte": "node tests/fte-v049-browser.cjs",
+    "test:port-lessons": "node tests/port-lessons-browser.cjs",
     "test:fte-island": "node tests/fte-island-browser.cjs",
     "test:harbor-departure": "node --test tests/deck-harbor-departure.test.cjs && node tests/fte-v044-browser.cjs",
     "test:checkpoint": "node --test tests/deck-checkpoint.test.cjs && node tests/checkpoint-v046-browser.cjs && npm run test:fte",

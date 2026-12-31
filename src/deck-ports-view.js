@@ -8,7 +8,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
  const refitView=DeckRefitView.create({ports,panel,refresh:()=>render(),paint:()=>conversations.paint()});
  const paintView=DeckPaintView.create({ports,panel});
  $('port-service-back').onclick=()=>{conversations.back();panel.scrollTop=0};
- const tabs={board:'委托所',market:'集市',...(ports.crewChanges?{crew:'水手酒馆'}:{}),yard:'船厂',story:'港口传闻'};let tab='board',shore=null;
+ const tabs={board:'委托所',market:'集市',...(ports.crewChanges?{crew:'水手酒馆'}:{}),story:'港口传闻'};let tab='board',shore=null;
  for(const [id,label]of Object.entries(tabs)){const b=make('button','port-tab-'+id,$('port-tabs'),label);b.onclick=()=>{if(shore&&ports.state.docked){panel.close();shore.go(id);return;}tab=id;render()};}
  function button(parent,text,action,disabled=false,id,refresh=render){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;if(id)b.id=id;b.onclick=()=>{action();refresh()};parent.append(b);return b;}
  function card(title,text,parent=$('port-content')){const c=make('section','',parent);c.className='port-card';make('h3','',c,title);make('p','',c,text);return c;}
@@ -47,11 +47,18 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
  }
  function render(enterMarket=false){
   if(tab==='crew'&&!ports.crewChanges&&!ports.port())tab='board';
-  const s=ports.state,p=ports.port(),safe=ports.safe()&&(!shore||shore.canUse(tab));$('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
-  $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
+  const inYard=tab==='yard',s=ports.state,p=inYard?ports.shipyard():ports.port();
+  if(inYard&&!p){panel.close();return;}
+  const safe=inYard||ports.safe()&&(!shore||shore.canUse(tab));
+  $('port-tabs').hidden=!!p;$('port-title').textContent=p?p.name:'航海事务';$('port-subtitle').textContent=inYard?'船只改造、维修与涂装':p?p.subtitle:'靠近港口码头、减速后可申请靠泊';
+  $('port-overview').textContent=s.gold+' 金币 · 在船 '+sim.crew.filter(c=>!c.ashore).length+'/16 人 · '+(inYard?'已下锚':p?'已系泊':'航行中');$('port-feedback').textContent=s.message;
   for(const id of Object.keys(tabs))$('port-tab-'+id).setAttribute('aria-pressed',String(tab===id));$('port-content').classList.remove('personnel-content');$('port-content').replaceChildren();$('port-actions').replaceChildren();
   conversations.render(tab,safe,enterMarket);
   if(panel.hasAttribute('data-market')&&(tab!=='market'||p&&!conversations.service||!ports.canTrade()))marketView.exit();
+  if(!panel.hasAttribute('data-market')){
+   $('port-close').textContent=inYard?'离开船厂 ×':'返回港口 ×';
+   $('port-close').setAttribute('aria-label',inYard?'离开船厂':'关闭港口');
+  }
   panel.dataset.page=panel.hasAttribute('data-tavern')?'tavern':p&&!conversations.service?'dialogue':'service';
   panel.toggleAttribute('data-refit',tab==='yard'&&panel.dataset.page==='service');
   panel.toggleAttribute('data-paint',tab==='yard'&&conversations.service==='paint');
@@ -66,7 +73,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
    DeckPersonnel.contracts($('port-content'),{sim,ports,rescue,safe:()=>ports.safe()&&(!shore||shore.canUse('crew')),onOverview(){panel.close();$('routine-open').click()}});
   }else if(tab==='yard'){
    if(conversations.service==='paint'){paintView.render();return;}
-   refitView.render(safe);
+   refitView.render(safe);return;
   }else card('灯塔守望','与守灯人交谈，可了解附近航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
   if(p)button($('port-actions'),'召回登船 · 起锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {if(ports.canDock())button($('port-actions'),'自动停靠',()=>{panel.close();clearInput();ports.dock()},false,'port-dock');button($('port-actions'),'查看航线',navigate);}
@@ -77,12 +84,23 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   if(!panel.open)panel.showModal();
   panel.scrollTop=0;return true;
  }
- open.onclick=()=>{clearInput();if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}conversations.reset();render();panel.showModal()};$('port-close').onclick=()=>panel.close();panel.addEventListener('close',()=>{if(!panel.open){conversations.reset();if(panel.hasAttribute('data-market'))marketView.exit();}});
+ open.onclick=()=>{clearInput();if(tab==='yard')tab='board';if(shore&&ports.state.docked&&!shore.canUse(tab)){shore.go(tab);return;}conversations.reset();render();panel.showModal()};$('port-close').onclick=()=>panel.close();panel.addEventListener('close',()=>{if(!panel.open){conversations.reset();if(panel.hasAttribute('data-market'))marketView.exit();}});
  panel.addEventListener('cancel',e=>{if(conversations.service||conversations.confirming){e.preventDefault();conversations.back();panel.scrollTop=0;}});
  const badge=make('button','harbor-badge',document.body);badge.onclick=()=>{clearInput();if(ports.market()?.boat&&openMarket())return;if(ports.state.phase==='awaiting')$('map-open').click();else ports.dock()};
  const surveys=DeckExpeditionsView({ports,journal,clearInput,showContracts,refreshPort(){if(panel.open)render();}});
+ const yard=make('button','shipyard-open',$('anchorage-actions'),'船厂');
+ yard.hidden=true;yard.title='船只改造、维修与涂装';
+ function openYard(){
+  if(!ports.shipyard())return false;
+  clearInput();conversations.reset();tab='yard';render();
+  if(!panel.open)panel.showModal();
+  return true;
+ }
+ yard.onclick=openYard;
  function draw(){
   updateBadge();surveys.draw();
+  yard.hidden=!ports.shipyard();
+  if(yard.hidden&&tab==='yard'&&panel.open)panel.close();
   if(panel.open&&panel.hasAttribute('data-market'))marketView.tick();
  }
  function updateBadge(){
@@ -90,12 +108,12 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   const phase=ports.state.phase,working=['approaching','berthing','anchoring','weighing'].includes(phase);
   const boat=phase==='sailing'&&ports.market();
   if(boat?.boat&&ports.canTrade()){
-   badge.hidden=false;badge.disabled=false;badge.textContent='与'+boat.name+'商艇交易';badge.title='摆摊接待顾客，或完全补给';return;
+   badge.hidden=false;badge.disabled=false;badge.textContent=ports.shipyard()?'商艇交易':'与'+boat.name+'商艇交易';badge.title='摆摊接待顾客，或完全补给';return;
   }
   badge.hidden=!!ports.state.docked||(!working&&phase!=='awaiting'&&!ports.canDock());badge.disabled=working;
   badge.textContent=({approaching:'自动停靠 · 收帆接管中',berthing:'自动停靠 · 靠齐泊位',anchoring:'正在抛锚 · 落定后下船',weighing:'绞盘收锚中',awaiting:'船锚已收妥 · 选择航行地点'})[phase]||'停靠 · '+ports.nearest().name;
   badge.title=phase==='awaiting'?'打开海图，下达航向':'点击后由引航员自动收帆、靠泊和抛锚';
  }
 
- return {draw,render,panel,surveys,openMarket,openCrew(){if(!ports.crewChanges)return false;tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){conversations.reset();tab=key;render();if(!panel.open)panel.showModal()}};
+ return {draw,render,panel,surveys,openMarket,openYard,get tab(){return tab},get service(){return conversations.service},get confirming(){return conversations.confirming},openCrew(){if(!ports.crewChanges)return false;tab='crew';open.click()},open:()=>open.click(),missionText,bindShore(s){shore=s;ports.locationGate=key=>s.canUse(key)},atLocation(key){if(key==='yard')return openYard();conversations.reset();tab=key;render();if(!panel.open)panel.showModal()}};
 };

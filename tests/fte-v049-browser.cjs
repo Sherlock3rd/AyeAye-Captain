@@ -239,7 +239,7 @@ await sign.waitFor();await page.waitForFunction(()=>!DeckDemo.cameraDirector.tra
 const rect=await sign.boundingBox();await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
 await page.mouse.down();await page.waitForTimeout(120);
 const down=await sign.boundingBox();assert.ok(Math.hypot(rect.x-down.x,rect.y-down.y)<.6,'island button stays under pointer');
-await page.mouse.up();await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});await tick(1);
+await page.mouse.up();await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});await tick(2.1);
 const startDrag=await page.evaluate(()=>{
  for(let y=150;y<innerHeight-180;y+=35)for(let x=50;x<innerWidth-70;x+=35)if(document.elementFromPoint(x,y)?.id==='stage')return {x,y};
 });
@@ -247,7 +247,7 @@ const orbit=()=>page.evaluate(()=>({...DeckDemo.shoreView.orbit}));
 const beforeTurn=await orbit();
 await page.mouse.move(startDrag.x,startDrag.y);await page.mouse.down();await page.mouse.move(startDrag.x+42,startDrag.y+14,{steps:4});await page.mouse.up();
 const free=await orbit();assert.ok(Math.abs(free.yaw-beforeTurn.yaw)>.15,'can rotate during escort');
-await tick(1.15);assert.deepEqual(await orbit(),free,'crew walking does not reclaim camera');assert.ok(await page.evaluate(()=>{const [a,b]=DeckDemo.shore.state.actors.slice(6,8);return a.moving&&b.moving&&a.destination===b.destination&&Math.hypot(a.x-b.x,a.z-b.z)<30}));await page.waitForTimeout(600);await shot('escort');await tick(2.8);assert.ok(await page.evaluate(()=>DeckDemo.shore.state.actors[7].node==='crewInside'));await page.locator('#port-choice-inheritance').click();assert.equal(await stage(),'giftCG');await shot('gift');await finishCG();assert.equal(await stage(),'returnDock');
+await tick(1.15);assert.deepEqual(await orbit(),free,'crew walking does not reclaim camera');assert.ok(await page.evaluate(()=>{const [a,b]=DeckDemo.shore.state.actors.slice(6,8);return a.moving&&b.moving&&a.destination===b.destination&&Math.hypot(a.x-b.x,a.z-b.z)<30}));await page.waitForTimeout(600);await shot('escort');await tick(1.7);assert.ok(await page.evaluate(()=>DeckDemo.shore.state.actors[7].node==='crewInside'));await page.locator('#port-choice-inheritance').click();assert.equal(await stage(),'giftCG');await shot('gift');await finishCG();assert.equal(await stage(),'returnDock');
 assert.equal(await page.evaluate(()=>DeckDemo.ships.state.current),'cutter2');assert.equal(await page.evaluate(()=>DeckDemo.ships.state.owned.filter(x=>x==='nemesis').length),1);
 await tick(4.95);assert.equal(await stage(),'switch');await dismiss();await page.waitForTimeout(1800);await shot('harbor');
 assert.deepEqual(await orbit(),free,'camera choice survives the return to the dock');

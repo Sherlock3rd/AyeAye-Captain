@@ -152,7 +152,15 @@ test('both harbour towers and the signal pier sweep in daylight, brighten after 
  assert.ok(view.beacons.every((b,i)=>b.pivot.visible&&b.material.uniforms.brightness.value>daylight[i]));
  s.time+=2;view.draw('ship');assert.notEqual(view.beacons[0].pivot.rotation.y,y);
  s.daylight=1;view.draw('ship');assert.deepEqual(view.beacons.map(b=>b.material.uniforms.brightness.value),daylight);
- assert.equal(view.buildings.length,10);assert.equal(view.beacons.length,3);
+ assert.equal(view.buildings.length,8);
+ assert.ok(view.buildings.every(b=>b.id!=='yard'));
+ for(const {g,island} of view.entries){
+  const works=g.getObjectByName('shipyard');
+  const place=env.DeckWorld.roadsteads.find(p=>p.id===island.id);
+  assert.equal(!!works,!!place&&place.stage>=2,island.name);
+  if(works)assert.ok(works.children.length&&works.userData.port===place.id);
+ }
+ assert.equal(view.beacons.length,3);
 });
 
 test('All 38 outer islands clear every connected lane and the outer reef chains',()=>{
