@@ -721,7 +721,11 @@ function create(s,{provisionGalley=false}={}){
   if(!remove(bins,id,n,['galley'])||!remove(bins,'water',1,['cask'])||!load(bins,'food',output))
    return fail('备餐条件已变化，未扣除食材');
   const cost=basis(id)*n+basis('water');
-  return apply(bins,{[id]:-n,water:-1,food:output},'厨师长备餐',{food:cost/output});
+  const ok=apply(bins,{[id]:-n,water:-1,food:output},'厨师长备餐',{food:cost/output});
+  // Only an actual cooked batch can empty the chef's usable supply.
+  // Moving goods, running out of water or failing to store a meal cannot.
+  if(ok&&!kitchen().batches)cargo.onLastMeal?.();
+  return ok;
  }
  function makeBait(){
   const ingredient=available('raw')?'raw':'food';
@@ -743,10 +747,11 @@ function create(s,{provisionGalley=false}={}){
   }
   return fail('该商品不能直接使用');
  }
- return {count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,previewCompact,exchange,forecast,packOrder,receive,tradeTable,packSale,dispatch,
+ const cargo={count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,previewCompact,exchange,forecast,packOrder,receive,tradeTable,packSale,dispatch,
   owner:(i,key='main')=>(maps[key]?.[i]||0)-1,can:(changes,placement)=>!!plan(changes,placement),
   restore,start,advance,collect,risk,confiscate,kitchen,finishMeal,makeBait,use,openTreasure,
   get hold(){return s.hold},get revision(){return revision},get reason(){return reason}};
+ return cargo;
 }
 const api={create,initial,legacyStock,migrate,valid,GRID_VERSION,MAIN,COLS,ROWS,boxes,stations,recipes,isChef,perMeal,binFor,used,equipment,span,layout};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCargo=api;

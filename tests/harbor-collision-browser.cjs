@@ -2,19 +2,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']}),page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],report={legs:[]};page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(process.env.HARBOR_URL||require('url').pathToFileURL(path.resolve('decks.html')).href);await page.waitForFunction(()=>window.DeckDemo);
+  await page.goto(process.env.HARBOR_URL||require('url').pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1&seed=35');await page.waitForFunction(()=>window.DeckDemo);
   await page.evaluate(()=>{const d=DeckDemo;d.voyage.chance=0;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done';d.routine.needs.forEach(n=>n.hunger=n.fatigue=0);d.social.state.enabled=false;d.advance(30);});
   await page.waitForTimeout(2700);await page.screenshot({path:'artifacts/v030-harbor-a.png'});
-  for(const key of ['board','market','crew','yard','story']){await page.locator('#shore-go-'+key).click();await page.evaluate(()=>DeckDemo.advance(30));assert.ok(await page.evaluate(key=>DeckDemo.shore.canUse(key),key));if(await page.locator('#port-panel').isVisible())await page.locator('#port-close').click();}
-  await page.evaluate(()=>Object.assign(DeckDemo.shoreView.orbit,{panX:230,panZ:30,zoom:3.5,tilt:.65}));await page.waitForTimeout(600);await page.screenshot({path:'artifacts/v030-yard-close.png'});
+  for(const key of ['board','market','crew','story']){await page.locator('#shore-go-'+key).click();await page.evaluate(()=>DeckDemo.advance(30));assert.ok(await page.evaluate(key=>DeckDemo.shore.canUse(key),key));if(await page.locator('#port-panel').isVisible())await page.locator(key==='crew'?'#port-close':'#port-choice-leave').click();}
+  await page.evaluate(()=>Object.assign(DeckDemo.shoreView.orbit,{panX:230,panZ:30,zoom:3.5,tilt:.65}));await page.waitForTimeout(600);await page.screenshot({path:'artifacts/v030-east-walk.png'});
   for(const id of ['b']){
    await page.locator('#shore-recall').click();await page.evaluate(()=>DeckDemo.advance(100));assert.equal(await page.evaluate(()=>DeckDemo.ports.state.phase),'awaiting');
-   await page.evaluate(()=>{const d=DeckDemo;for(const i of [1,2,3]){
-    if(!d.journal.select(DeckPassage.stages[i][0]))throw Error('cannot choose '+i);
-    for(let k=0;k<24&&d.journal.state.target;k++)d.advance(15);
-    if(d.journal.passage.state.stage!==i||d.navigation.contacts)throw Error('failed leg '+i);
-  }});
+   await page.evaluate(()=>{const d=DeckDemo;d.voyage.skeletonWait=600;});
   assert.ok(await page.evaluate(id=>DeckDemo.journal.select(DeckWorld.ports.find(p=>p.id===id)),id));
+   await page.evaluate(()=>{const r=DeckDemo.journal.passage;Object.assign(r.state.leg,{spawned:r.active().enemies,kraken:false,giant:false});});
    let done=false,samples=0;
    for(let n=0;n<60;n++){
     const data=await page.evaluate(id=>{const d=DeckDemo;let reversed=0,hits=0,samples=0;const original=d.ports.update;

@@ -52,6 +52,9 @@ body #expedition-board #survey-contracts :is([id^=accept-],[id^=port-deliver]):e
 body #expedition-board #survey-route-note .survey-jump{margin-left:12px;min-height:32px;padding:4px 10px;color:var(--gold);font-size:inherit}
 #anchorage-actions.trading{position:fixed;z-index:6;left:50%;top:80px;transform:translateX(-50%);display:flex;justify-content:center;gap:6px}
 #anchorage-actions.trading #harbor-badge,#anchorage-actions.trading #boat-expeditions{position:static;max-width:none;transform:none;inset:auto;font-size:13px;padding:7px 15px;border-radius:5px;min-height:38px}
+#anchorage-actions.trading #shipyard-open{position:static;min-width:64px;min-height:38px;padding:6px 13px;border-radius:5px;border:1px solid #f1cc88;color:#fff1c3;font-weight:bold;background:linear-gradient(#2d635f,#163f44);box-shadow:0 2px 5px #00191d88}
+#anchorage-actions.trading:has(#shipyard-open:not([hidden])){white-space:nowrap}
+#shipyard-open[hidden],body:is(.in-harbor,.fishing-mode,[data-diving],[data-duel],[data-clash],[data-kraken]) #shipyard-open,
 #boat-expeditions[hidden],body:is(.in-harbor,.fishing-mode,[data-diving],[data-duel],[data-clash],[data-kraken]) #boat-expeditions{display:none!important}
 .journal-survey{padding:14px;border:1px solid #97744b;border-radius:4px;margin:9px 0;color:#ffce8d}
 .journal-survey p{margin:5px 0 9px;color:#e4eadb;font-size:14px}

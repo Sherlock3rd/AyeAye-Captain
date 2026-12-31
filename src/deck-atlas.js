@@ -708,7 +708,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    if(progress)b.dataset.exploration=progress.full?'complete':'partial';
    const supplies=DeckRefitSupplies.hint(p);
    b.setAttribute('aria-label',(kind?kind+' · ':'')+p.name+(p.islet&&r.state.visits[p.id]?' · 已到访':'')+(progress?' · '+progress.label:'')+
-    (supplies?' · 落锚获得'+supplies:'')+
+    (p.shipyard?' · 船厂':'')+(supplies?' · 落锚获得'+supplies:'')+
     (jobs.ready(p.id)?' · 委托可交付':assigned?' · 已接委托':''));
    b.style.left=x/width*100+'%';b.style.top=y/height*100+'%';
    b.className=p.islet?'site islet':p.kind?'site':'isle';b.onclick=()=>choose(p);
@@ -740,7 +740,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    label+(progress?' · '+progress.label:'')+danger;
   const supplies=localFinds&&!selected?'':DeckRefitSupplies.hint(p);
   const delivery=supplies?' · '+(selected?'':p.stage>stage?'东行':'返航')+'落锚获得'+supplies:'';
-  $('chart-target').textContent=performance.now()<until?warning:summary+delivery;
+  $('chart-target').textContent=performance.now()<until?warning:summary+(selected&&p.shipyard?' · 船厂':'')+delivery;
   $('chart-weather').textContent=f.weather+' · '+f.wind+' 节';
   $('chart-leg').textContent=view.overview?A.nodes.length+islets.length+' 座岛 · '+A.links.length+' 条航道 · '+basins.length+' 片海域':
    sea&&(!lead||lead.sea)?sea.name+' · 到访 '+sea.islands.filter(p=>r.state.visits[p.id]).length+'/'+sea.islands.length:

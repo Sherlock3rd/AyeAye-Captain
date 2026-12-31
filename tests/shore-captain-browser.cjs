@@ -51,7 +51,7 @@ function inspect(){
   await p.evaluate(()=>{if(!DeckDemo.paused)document.getElementById('pause').click()});
   await tap('#debug-toggle');await tap('#fte-skip-island');await tap('#fte-briefing-next');
   await p.locator('#shore-go-crew.fte-target').waitFor();
-  await check('quay');await tap('#shore-go-crew');await tick(2);
+  await check('quay');await tap('#shore-go-crew');await tick(3.3);
   await check('walk',false,true);await tick(23);
   await tap('#port-choice-inheritance');await next('giftCG');await tick(30);
   await tap('#fte-briefing-next');await tap('#shore-transfer');await tick(6.2);
@@ -63,7 +63,7 @@ function inspect(){
   for(const [width,height]of [[320,568],[390,844],[568,320],[668,375],[844,390]]){
    await p.setViewportSize({width,height});
    await p.waitForFunction(w=>innerWidth===w&&document.querySelector('#stage').clientWidth===w,width);
-   await tick(0);const r=await check('office-'+width);assert.equal(r.signs.length,5);
+   await tick(0);const r=await check('office-'+width);assert.equal(r.signs.length,4);
    if(width===320)assert.ok((await p.locator('#shore-go-story').boundingBox()).y<r.head[1]);
   }
   await p.evaluate(()=>{const v=DeckDemo.shoreView;v.magnify(3.5);v.pan(-1800,1200);DeckDemo.advance(0)});

@@ -2,10 +2,10 @@
 (function(root){
 'use strict';
 const W=root.DeckWorld||(typeof require==='function'&&require('./deck-world.js'));
-const names={dock:'登船栈桥',board:'委托所',market:'补给集市',crew:'水手酒馆',yard:'修船工坊',story:'灯塔与传闻'};
+const names={dock:'登船栈桥',board:'委托所',market:'补给集市',crew:'水手酒馆',story:'灯塔与传闻'};
 const sites={
- a:{dock:[0,830],board:[-128,256],market:[174,205],crew:[-212,-10],yard:[279,36],story:[68,-146]},
- b:{dock:[0,530],board:[-103,228],market:[118,186],crew:[-174,33],yard:[204,9],story:[-31,-129]}
+ a:{dock:[0,830],board:[-128,256],market:[174,205],crew:[-212,-10],story:[68,-146]},
+ b:{dock:[0,530],board:[-103,228],market:[118,186],crew:[-174,33],story:[-31,-129]}
 };
 function places(id){return Object.fromEntries(Object.entries(sites[id]).map(([k,[x,z]])=>[k,{name:names[k],x,z}]))}
 const locations=places('a');
@@ -16,18 +16,19 @@ function layout(id){
  const locations=places(id),east=id==='b';
  const nodes={ship:{x:0,z:shipZ},gangway:{x:0,z:shipZ-80},pier:{x:0,z:300},square:{x:0,z:100},...locations,dock:{...locations.dock,z:quayZ}};
  const edges=[['ship','gangway'],['gangway','dock'],['dock','pier'],['pier','promenade']];
- for(const id of ['board','market','crew','story','yard']){nodes[id+'Front']={x:nodes[id].x,z:nodes[id].z+70};edges.push([id==='board'?'boardTurn':id==='yard'?'yardTurn':id==='market'?'promenade':'square',id+'Front'],[id+'Front',id]);}
+ for(const id of ['board','market','crew','story']){nodes[id+'Front']={x:nodes[id].x,z:nodes[id].z+70};edges.push([id==='board'?'boardTurn':id==='market'?'promenade':'square',id+'Front'],[id+'Front',id]);}
  nodes.boardTurn={x:0,z:310};edges.push(['pier','boardTurn']);
  nodes.promenade={x:0,z:240};
- nodes.yardBend=east?{x:57,z:28}:{x:91,z:41};
- nodes.yardTurn=east?{x:195,z:66}:{x:258,z:90};
- edges.push(['square','promenade'],['square','yardBend'],['yardBend','yardTurn']);
+ nodes.eastBend=east?{x:57,z:28}:{x:91,z:41};
+ nodes.eastTurn=east?{x:195,z:66}:{x:258,z:90};
+ nodes.eastWalk=east?{x:204,z:79}:{x:279,z:106};
+ edges.push(['square','promenade'],['square','eastBend'],['eastBend','eastTurn'],['eastTurn','eastWalk']);
  const solids=[],add=(id,kind,x,z,w,d,h,color)=>solids.push({id,kind,x,z,w,d,h,color});
- for(const [id,q]of Object.entries(locations))if(id!=='dock')add(id,id==='story'?'tower':'house',q.x,q.z-44,id==='crew'?106:id==='yard'?112:id==='story'?60:82,id==='story'?60:70,id==='story'?154:id==='crew'?105:85);
+ for(const [id,q]of Object.entries(locations))if(id!=='dock')add(id,id==='story'?'tower':'house',q.x,q.z-44,id==='crew'?106:id==='story'?60:82,id==='story'?60:70,id==='story'?154:id==='crew'?105:85);
  for(const b of solids.filter(s=>['house','tower'].includes(s.kind))){
   nodes[b.id+'Inside']={x:b.x,z:b.z+19};edges.push([b.id,b.id+'Inside']);
   b.colliders=[{x:b.x,z:b.z-33,w:b.w,d:4},{x:b.x-b.w/2+2,z:b.z,w:4,d:70},{x:b.x+b.w/2-2,z:b.z,w:4,d:70},...[-1,1].map(side=>({x:b.x+side*(b.w/4+6),z:b.z+33,w:b.w/2-12,d:4}))];
-  const furniture=b.id==='crew'?[[-22,0,26,17],[22,5,26,17],[18,-23,50,12],[-26,-26,25,9],[33,21,20,17]]:b.id==='board'?[[0,-2,44,16],[-25,-25,25,9],[-22,13,12,12]]:b.id==='story'?[[0,-5,26,16]]:b.id==='market'?[[0,-4,52,18],[-24,-25,25,9],[20,-25,25,9],[-24,20,18,15],[24,20,18,15]]:[[10,-3,63,20],[-32,-26,25,9],[-44,0,9,52],[38,20,13,12]];
+  const furniture=b.id==='crew'?[[-22,0,26,17],[22,5,26,17],[18,-23,50,12],[-26,-26,25,9],[33,21,20,17]]:b.id==='board'?[[0,-2,44,16],[-25,-25,25,9],[-22,13,12,12]]:b.id==='story'?[[0,-5,26,16]]:[[0,-4,52,18],[-24,-25,25,9],[20,-25,25,9],[-24,20,18,15],[24,20,18,15]];
   b.colliders.push(...furniture.map(([x,z,w,d])=>({x:b.x+x,z:b.z+z,w,d})));
  }
  for(const b of [...solids].filter(s=>s.kind==='house'))for(const sign of [-1,1])add(b.id+'-post-'+sign,'post',b.x+sign*b.w/2,locations[b.id].z+12,3,3,34,'#70583f');

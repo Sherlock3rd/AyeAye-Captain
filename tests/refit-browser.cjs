@@ -4,6 +4,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
+const berth=require('./shipyard-berth.cjs');
 const out='artifacts/refit',base=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
 fs.mkdirSync(out,{recursive:true});
 const report={screens:[],checks:[],errors:[]};
@@ -56,7 +57,7 @@ const report={screens:[],checks:[],errors:[]};
   assert.ok((await l('#port-feedback').innerText()).includes(q.name));
  }
  const service=async()=>{
-  await press('#shore-go-yard');await p.evaluate(()=>DeckDemo.advance(42));await press('#port-choice-service');
+  await p.evaluate(berth,'island-13');await press('#shipyard-open');await press('#port-choice-service');
   await l('#refit-detail').waitFor();
  };
  try{
@@ -108,7 +109,7 @@ const report={screens:[],checks:[],errors:[]};
   await launch(false,'?sandbox=1&seed=327');
   await p.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.routine.meeting.phase='done';d.advance(22)});
   assert.ok(await p.evaluate(()=>!DeckDemo.ports.upgrade('sails')));
-  await service();await shot('normal');
+  await service();await shot('normal');await press('#port-close');await p.evaluate(berth,'a');
   const original=await ledger();assert.equal(original.gold,900);
   assert.deepEqual(Object.values(original.materials),[0,0,0]);
   // Recovery from a real historical departure containing only the two legacy grades.
@@ -129,12 +130,13 @@ const report={screens:[],checks:[],errors:[]};
   await choose('bay3');await buy('bay3');
   await choose('fire');await buy('fire');
   const paid=await ledger();
-  await press('#port-close');await press('#shore-recall');await p.evaluate(()=>DeckDemo.advance(95));
+  await press('#port-close');
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem(DeckCheckpoint.KEY)).port),'island-13');
   assert.equal(await p.evaluate(()=>DeckDemo.ports.state.docked),null);
   await p.reload({waitUntil:'domcontentloaded',timeout:120000});await wait();assert.deepEqual(await ledger(),paid);
-  assert.deepEqual(await p.evaluate(()=>{const d=DeckDemo;return [d.ports.state.docked,d.damage.hullGuard,d.sim.roomPace(0,250),d.sim.roomWork('infirmary'),d.flood.bayGuard[3]]}),['a',.4,1.06,1.1,.08]);
+  assert.deepEqual(await p.evaluate(()=>{const d=DeckDemo;return [d.ports.state.docked,d.damage.hullGuard,d.sim.roomPace(0,250),d.sim.roomWork('infirmary'),d.flood.bayGuard[3]]}),[null,.4,1.06,1.1,.08]);
   assert.deepEqual(await p.evaluate(()=>[DeckDemo.damage.fireGuard,DeckDemo.damage.burnGuard]),[.06,.08]);
-  status('real service, legacy grades and automatic departure save/reload');
+  status('real service, legacy grades and automatic outer anchorage save/reload');
   const fleet=()=>p.evaluate(()=>structuredClone(DeckDemo.ports.state.upgradesByShip));
   const effects=()=>p.evaluate(()=>{
    const d=DeckDemo;return [d.ships.current().id,d.damage.hullGuard,d.damage.fireGuard,d.damage.burnGuard,
@@ -143,6 +145,7 @@ const report={screens:[],checks:[],errors:[]};
   const flagship=['nemesis',.4,.06,.08,.12,.2,.08,1.06,1.1];
   const empty=id=>[id,0,0,0,0,0,0,1,1];
   async function switchTo(id,price,count,expected){
+   await p.evaluate(berth,'a');
    await p.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.routine.illnessChance=d.routine.fallChance=0;d.advance(25)});
    const grades=await fleet(),{gold,materials}=await ledger(),before=await effects();
    // Normal departure saves still need compatibility coverage. The ship
@@ -168,7 +171,7 @@ const report={screens:[],checks:[],errors:[]};
   async function inspectShip(id){
    await service();await choose('mainDeck');await shot((await p.evaluate(()=>navigator.maxTouchPoints))?'touch-'+id:id);
    assert.equal(await l('.refit-plan').getAttribute('data-vessel'),id);
-   assert.match(await l('.refit-ship-label').innerText(),/仅本船生效，(离港保存|换回保留)/);
+   assert.match(await l('.refit-ship-label').innerText(),/改造仅对当前船只生效|仅本船生效，换回保留/);
    assert.equal(await l('[data-refit-key]').count(),id==='cutter2'?13:23);
    const current=(await ledger()).upgrades;
    const buttons=await l('[data-refit-key]').evaluateAll(es=>es.map(b=>[b.dataset.refitKey,b.querySelector('.refit-level').textContent]));

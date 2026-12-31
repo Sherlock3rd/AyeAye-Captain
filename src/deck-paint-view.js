@@ -195,7 +195,7 @@ function create({ports,panel}){
     return ['base','end','pattern','ink','mark','scope'].some(f=>a[f]!==b[f]);
    });
    apply.disabled=!dirty||!!ports.paintAccess();
-   $('paint-status').textContent=message||(dirty?'预览中，返回将放弃更改。':'免费涂装，仅本船生效，离港保存。');
+   $('paint-status').textContent=message||(dirty?'预览中，返回将放弃更改。':'免费涂装，仅对当前船只生效。');
    preview.update(draft,view);
   }
   custom.oninput=()=>edit({base:custom.value,end:mode==='fade'?end.value:null});
@@ -211,7 +211,7 @@ function create({ports,panel}){
   apply.onclick=()=>{
    if(!panel.open||!apply.isConnected||apply.disabled)return;
    const ok=ports.paintShip(shipId,draft);
-   sync(ok?'涂装已应用，离港时保存。':ports.state.message);
+   sync(ok?'涂装已应用。':ports.state.message);
   };
   show();
  }

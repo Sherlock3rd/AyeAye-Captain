@@ -122,7 +122,6 @@ window.DeckFishMission=function({fte,diveReady,motion,life,living,orders,ports,s
    else drawMeter(m);
   }
   if(!ok){if(owned){guide.clear();owned=false;}return;}
-  owned=true;
   let target;
   if(salvage==='pending'){
    if(onShallow()){
@@ -139,7 +138,9 @@ window.DeckFishMission=function({fte,diveReady,motion,life,living,orders,ports,s
    else if(!s.anchored&&m.anchorTold)target=[$('helm').classList.contains('folded')?'#helm-toggle':'[data-order="anchor"]'];
    else if(s.anchored&&m.invited&&!m.captainCaught)target=['#captain-fish'];
   }else if(salvage==='done'&&!local)target=route();
-  guide.point(target);
+  if(target)guide.point(target);
+  else if(owned)guide.clear();
+  owned=!!target;
  }
- return {draw,tick,camera};
+ return {draw,tick,camera,get guiding(){return owned}};
 };

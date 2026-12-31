@@ -109,6 +109,7 @@ async function firstJob(p){
   await p.screenshot({path:path.join(out,'office-'+width+'.png')});
  }
  await tap('#shore-go-board');await tick(.3);
+ assert.equal(await p.evaluate(()=>DeckDemo.shoreView.shot),'walk');await tick(.25);
  assert.equal(await p.evaluate(()=>DeckDemo.shoreView.shot),'free');
  await p.keyboard.press('ArrowRight');assert.notDeepEqual(await orbit(),before);
  await tick(30);

@@ -53,9 +53,9 @@
  }
  function building(g,id,p){
   const q=DeckHarborGeometry.layout(p.id).locations[id],z=q.z-44;
-  const tile=({crew:p.id==='a'?'#146699':'#c35133',board:p.id==='a'?'#ba4d32':p.roof,market:'#ce693c',yard:p.id==='a'?'#245967':'#79473a',story:'#b83e31'})[id];
+  const tile=({crew:p.id==='a'?'#146699':'#c35133',board:p.id==='a'?'#ba4d32':p.roof,market:'#ce693c',story:'#b83e31'})[id];
 
-  const w=id==='crew'?106:id==='yard'?112:id==='story'?60:82,h=id==='crew'?67:47,color={board:'#d9bc86',market:'#d2ad76',crew:'#c6a17c',yard:'#958979',story:'#e2d9b5'}[id];
+  const w=id==='crew'?106:id==='story'?60:82,h=id==='crew'?67:47,color={board:'#d9bc86',market:'#d2ad76',crew:'#c6a17c',story:'#e2d9b5'}[id];
   const house=new T.Group(),roof=new T.Group(),walls=new T.Group(),inside=new T.Group();house.name='house-'+p.id+'-'+id;house.position.set(q.x,2,z);g.add(house);house.add(walls,roof,inside);roof.name='roof';inside.name='interior-'+id;
   const entry={id,port:p.id,house,roof,walls,inside,open:false,w,h};buildings.push(entry);house.userData.building=entry;house.userData.collider=DeckHarborGeometry.layout(p.id).solids.find(s=>s.id===id);
   box(inside,0,0,0,w,3,70,'#ad8255');for(let k=-3;k<=3;k++)box(inside,0,1.7,k*10,w,0.3,.6,'#7c5b3f');
@@ -74,7 +74,6 @@
   if(id==='crew'){box(inside,-25,2,0,33,1,42,'#a05c4c');table(-22,0);stool(-22,17);stool(-22,-17);table(22,5);stool(22,22);box(inside,18,14,-23,50,28,12,'#654731');shelf(-26,-26);box(inside,33,4,21,20,6,17,'#5f4941');box(inside,33,8,21,18,3,15,'#c9b894');}
   if(id==='board'){table(0,-2,44,16);box(inside,-7,16,-8,15,1,12,'#f0dba5');box(inside,13,18,-9,7,5,8,'#476e76');stool(-22,13);shelf(-25,-25);box(inside,26,20,-29,18,28,2,'#a7845d');for(let k=0;k<3;k++)box(inside,21+k*5,22,-27,4,8,1,'#efdaa5');}
   if(id==='market'){table(0,-4,52,18);for(let k=-2;k<=2;k++){box(inside,k*10,18,-4,9,5,12,'#bf985f');mesh(inside,new T.SphereGeometry(3,6,4),k%2?'#c96845':'#bfc969',k*10,22,-4);}shelf(-24,-25);shelf(20,-25);for(const x of [-24,24])box(inside,x,8,20,18,16,15,'#a37d4d');}
-  if(id==='yard'){table(10,-3,63,20);box(inside,8,17,-7,36,3,6,'#d3b27e');box(inside,-12,19,-7,5,5,12,'#4e5e5c');shelf(-32,-26);for(let k=0;k<4;k++)box(inside,-44,6,-18+k*12,9,10,10,'#ab8658');box(inside,38,15,20,13,30,12,'#50616a');}
   if(id==='story'){roof.clear();mesh(roof,new T.CylinderGeometry(19,28,69,10),'#e2d9b5',0,79,0);mesh(roof,new T.CylinderGeometry(21,21,21,8),'#ffe6a1',0,121,0);mesh(roof,new T.ConeGeometry(33,22,8),p.roof,0,143,0);table(0,-5,26,16);box(inside,0,16,-5,20,1,12,'#ead5a2');lantern(roof,0,123,0,90,true);beacon(roof,0,123,0,1230,p.id==='a'?0:-.32);lantern(inside,-16,26,-20,35,false);}
   DeckScenery.facade(entry,tile);
   entry.canopy=new T.Group();g.add(entry.canopy);
@@ -118,7 +117,7 @@
    box(g,s.x,26,s.z,5,52,5,s.color);lantern(g,s.x,50,s.z,88,s.id==='lamp-0');
    mesh(g,new T.ConeGeometry(9,6,6),'#51594c',s.x,60,s.z);
   }
-  for(const id of ['board','market','crew','yard','story'])building(town,id,p);
+  for(const id of ['board','market','crew','story'])building(town,id,p);
   const signal=layout.solids.find(q=>q.kind==='signal');
   if(signal){lantern(town,signal.x,105,signal.z,124);beacon(town,signal.x,105,signal.z,830,.48);}
   for(const x of (p.id==='a'?[-644,-564,-350,-184,139]:[-129,129])){

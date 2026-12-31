@@ -631,7 +631,7 @@ function create({motion,ports,life,journal,voyage,orders,random=Math.random,noti
    const water=openSea();
    const hint=water?' · '+water.sea.name+'可点选水面或驶往'+other(water).name:
     n.feature==='stormgate'?' · 前方为危险航段，请整备弹药':'';
-   record(reached+hint+(gains.length?' · '+gains.join(' '):'')+(ports.endurance?.().low?' · 粮水不足一趟，请向商艇补给':' · 可与商船交易'),'arrival',reached+'。');
+   record(reached+(n.shipyard?' · 岛上有船厂':'')+hint+(gains.length?' · '+gains.join(' '):'')+(ports.endurance?.().low?' · 粮水不足一趟，请向商艇补给':' · 可与商船交易'),'arrival',reached+'。');
    if(!motion.state.anchored)orders?.issue('anchor');
    state.saveAt=n.id;
    if(Supplies.hint(n)){supplyStop=n;settleSupplies();}

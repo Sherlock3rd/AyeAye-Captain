@@ -61,7 +61,7 @@ body[data-fte-stage=rail] #helm,body[data-fte-stage=chat] #helm,body[data-fte-st
 @media(max-height:490px){#fte-caption{font-size:13px;bottom:58px;padding:6px 12px}}
 
 /* Keep the performance, speech and the debug entry during automated beats. */
-body.fte-auto>:not(#stage,#shore-camera,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#fte-enemy-speech,#kraken-ui,dialog,svg,script,style),
+body.fte-auto>:not(#stage,#shore-camera,#shore-destination,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#fte-enemy-speech,#kraken-ui,dialog,svg,script,style),
 body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#fte-enemy-speech,#kraken-ui,#helm,#maneuvers,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
 body[data-fte-stage=helm] :is(#helm,#handover),body[data-fte-stage=handover] :is(#helm,[data-turn]),
 body[data-kraken=story] #kraken-ui :is(.kraken-bar,#kraken-pause,#kraken-status){visibility:hidden!important;pointer-events:none!important}

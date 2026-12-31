@@ -82,7 +82,7 @@ async function open(browser,mode){
     const c=document.createElement('canvas');c.width=64;c.height=96;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,64,96);
     const rgba=ctx.getImageData(0,0,64,96).data;let clear=0,ink=0;for(let i=3;i<rgba.length;i+=4){if(rgba[i]<8)clear++;if(rgba[i]>200)ink++;}
     const scene=$('.dialogue-scenery img');
-    const place=['board','market','crew','yard','story','harbor','harbor'][+el.dataset.actorId-100];
+    const place=['board','market','crew',null,'story','harbor','harbor'][+el.dataset.actorId-100];
     const backdrop=el.matches('.dialogue-port,.dialogue-shore')?
       scene?.getAttribute('src')===DeckPortArt[place]&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
       el.matches('.dialogue-event')?scene?.getAttribute('src')===DeckPortArt.deck&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
@@ -143,12 +143,12 @@ async function harbor(browser){
  const visible=q=>page.locator(q).isVisible();
  await page.evaluate(()=>{const d=DeckDemo;d.life.scale=0;d.voyage.chance=0;d.routine.illnessChance=d.routine.fallChance=0;d.routine.meeting.phase='done'});
  await tick(35);
- for(const [id,place,ask]of [[100,'board','expeditions'],[101,'market','refill'],[102,'crew','rumor'],[103,'yard','quote'],[104,'story','routes']]){
+ for(const [id,place,ask]of [[100,'board','expeditions'],[101,'market','refill'],[102,'crew','rumor'],[104,'story','routes']]){
   await click('#shore-go-'+place);await tick(35);
   await check('port',place,id,['crew','market','story'].includes(place));
   const expectedChoices={
    board:['expeditions','leave'],market:['service','refill','leave'],
-   crew:['drink','rumor'],yard:['service','paint','quote'],story:['routes','departure','leave']
+   crew:['drink','rumor'],story:['routes','departure','leave']
   };
   assert.deepEqual(await page.locator('#port-choices button').evaluateAll(nodes=>nodes.map(n=>n.id)),expectedChoices[place].map(k=>k==='drink'?'tavern-drink':'port-choice-'+k));
   const before=await page.evaluate(()=>DeckDemo.ports.state.gold);
@@ -160,7 +160,7 @@ async function harbor(browser){
    await click('#port-choice-leave');continue;
   }
   await check('port',place+'-reply',id,place==='market');
-  if(place==='market'||place==='yard'){
+  if(place==='market'){
    await click('#port-choice-cancel');
    assert.equal(await page.evaluate(()=>DeckDemo.ports.state.gold),before);
   }
@@ -184,7 +184,7 @@ async function harbor(browser){
   await click(place==='market'||place==='story'?'#port-choice-leave':'#port-close');
   assert.equal(await page.locator('#port-panel[open]').count(),0,place);
  }
- for(let id=100;id<=106;id++){
+ for(const id of [100,101,102,104,105,106]){
   // With the old residents menu gone, target the person on the island.
   await page.evaluate(id=>{
    const d=DeckDemo,r=d.shore.state.residents.find(r=>r.id===id);
@@ -201,11 +201,11 @@ async function harbor(browser){
   await page.mouse.click(...pos);
   assert.equal(await page.evaluate(()=>DeckDemo.shore.state.talking),id,'island resident '+id);
   await tick(40);
-  await check('shore','resident-'+id,id,id===103||id===106);
-  if(id===103){
+  await check('shore','resident-'+id,id,id===104||id===106);
+  if(id===104){
    await click('#shore-talk-lines');assert.ok(await visible('#shore-dialogue'));
    await click('#shore-talk-service');await tick(15);await check('port','resident-service',id);
-   await click('#port-close');
+   await click('#port-choice-leave');
   }else if(id===106)await click('#shore-talk-lines');
   else await click('#shore-talk-close');
   assert.equal(await page.locator('dialog[open]').count(),0);

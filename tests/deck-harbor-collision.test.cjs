@@ -1,7 +1,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const G=require('../src/deck-harbor-geometry.js'),W=require('../src/deck-world.js'),P=require('../src/deck-berthing.js'),S=require('../src/deck-shore.js');
 test('all harbor buildings have grounded, non-overlapping solid footprints',()=>{
- for(const port of W.ports){const l=G.layout(port.id),island=W.islands.find(i=>i.port===port.id),houses=l.solids.filter(s=>['house','tower'].includes(s.kind));assert.equal(houses.length,5);
+ for(const port of W.ports){const l=G.layout(port.id),island=W.islands.find(i=>i.port===port.id),houses=l.solids.filter(s=>['house','tower'].includes(s.kind));assert.equal(houses.length,4);
+  assert.equal(l.locations.yard,undefined);assert.equal(l.nodes.yardInside,undefined);
+  assert.ok(!l.solids.some(b=>b.id.startsWith('yard')));
   for(const b of houses){for(const wall of b.colliders.slice(0,5))assert.equal(G.walkable(port.id,wall),false);for(const x of [-1,1])for(const z of [-1,1])assert.ok(W.ground(island,b.x+x*b.w/2,b.z+z*b.d/2)>1.4,b.id+' foundation');for(const q of houses)if(q!==b)assert.ok(Math.abs(q.x-b.x)>=(q.w+b.w)/2+10||Math.abs(q.z-b.z)>=(q.d+b.d)/2+10,b.id+' overlaps '+q.id);}
  }
 });
@@ -14,7 +16,7 @@ test('swept character movement cannot tunnel through walls, props or off the sho
 test('ten minutes of shore activity and all services remain reachable with solid collisions',()=>{
  for(const id of ['a','b']){const sim={crew:Array.from({length:16},(_,id)=>({id})),order(){}},rescue={state:{tasks:sim.crew.map(()=>({}))}},ports={state:{docked:id},safe:()=>true,leave(){this.state.docked=null}},arrived=[],shore=S.create({sim,rescue,ports,onArrive:id=>arrived.push(id)});
   for(let i=0;i<12000;i++){shore.update(.05);for(const a of [...shore.state.actors,...shore.state.residents])assert.ok(G.walkable(id,a),id+' actor '+a.id+' '+a.node);}
-  for(const key of ['board','market','crew','yard','story']){shore.go(key);for(let i=0;i<700;i++)shore.update(.05);assert.ok(shore.canUse(key),key);}
+  assert.equal(shore.go('yard'),false);for(const key of ['board','market','crew','story']){shore.go(key);for(let i=0;i<700;i++)shore.update(.05);assert.ok(shore.canUse(key),key);}
   shore.recall();for(let i=0;i<2000&&ports.state.docked;i++)shore.update(.05);assert.equal(ports.state.docked,null);assert.ok(sim.crew.every(c=>!c.portAway));
  }
 });

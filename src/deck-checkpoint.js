@@ -196,7 +196,9 @@ function create({storage,capture,apply,notify=()=>{}}){
    latest=next;return true;
   }catch(e){notify('收获已入舱，未能写入出航存档。请到下一港保存进度。');return false;}
  }
- return {save,restore,rememberSalvage,completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),completeChart:()=>completeLesson('chartDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
+ return {save,restore,rememberSalvage,
+  completeYard:()=>completeLesson('yardDone'),completeRestock:()=>completeLesson('restockDone'),
+  completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),completeChart:()=>completeLesson('chartDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
 }
 const api={KEY,CATCH_KEY,LEGACY_HOLD_KEY,resetAccount,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
 })(typeof window==='undefined'?globalThis:window);

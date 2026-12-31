@@ -8,7 +8,10 @@ const report={runs:[],errors:[]};
 function frame(step){
  const d=DeckDemo,s=d.shore.state;
  d.advance(step);
- const trip=s.walkIn;
+ const trip=s.walkIn,sign=document.getElementById('shore-destination');
+ const label=sign.getBoundingClientRect();
+ const readable=getComputedStyle(sign).visibility==='visible'&&label.width>0&&label.height>0&&
+  label.left>=0&&label.right<=innerWidth&&label.top>=0&&label.bottom<=innerHeight;
  const body=id=>{
   const a=s.actors[id],m=d.shoreView.puppets[id].root;
   m.updateWorldMatrix(true,true);
@@ -28,9 +31,10 @@ function frame(step){
    outside:min.x>1||max.x< -1||min.y>1||max.y< -1};
  };
  return {stage:d.fte.state.stage,to:trip?.to,cut:trip?.cut,shot:d.shoreView.shot,
+  name:readable?sign.textContent:undefined,
   caption:!!document.querySelector('#shore-recall-line:not([hidden])'),
   tagged:!document.querySelector('#shore-captain-marker').hidden,
-  camera:d.cameraDirector.transitioning,people:(s.escort?[6,7]:[6]).map(body)};
+  camera:d.cameraDirector.transitioning,pose:[...d.camera.position.toArray(),d.camera.top],people:(s.escort?[6,7]:[6]).map(body)};
 }
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
@@ -55,20 +59,29 @@ function frame(step){
    };
    async function leg(to){
     const board=to==='board';
-    const before=await p.evaluate(frame,board?.2:.6);
+    const midway=await p.evaluate(frame,board?.08:.8);
+    const settled=await p.evaluate(frame,board?.12:.85);
+    const before=await p.evaluate(frame,board?.2:.20);
+    assert.ok(midway.camera&&!settled.camera);
+    if(!board)assert.ok(Math.hypot(...midway.pose.map((n,i)=>n-settled.pose[i]))>35);
+    assert.deepEqual(midway.people.map(a=>[a.x,a.z]),before.people.map(a=>[a.x,a.z]));
+    assert.ok(before.people.every(a=>!a.moving));
+    assert.ok(settled.pose.every((n,i)=>Math.abs(before.pose[i]-n)<.001));
     const after=await p.evaluate(frame,.05);
-    const info={to,before,after};run.legs.push(info);
+    const info={to,midway,settled,before,after};run.legs.push(info);
     console.log(size,to,JSON.stringify({before:before.people.map(a=>a.bounds),after:after.people.map(a=>a.bounds)}));
     await shot(to+'-cut');
     assert.ok(before.to===to&&!before.cut&&after.cut&&after.to===to,JSON.stringify(info));
     for(const f of [before,after]){
+     assert.equal(f.name,({crew:'水手酒馆',dock:'登船栈桥',board:'委托所',ship:'登船栈桥 · 回船'})[to]);
      assert.ok(!f.camera&&!f.tagged&&f.people.every(a=>a.visible&&a.outside),JSON.stringify(f));
     }
     info.middle=await p.evaluate(frame,1.4);
+    assert.equal(info.middle.name,undefined);
     await shot(to+'-walk');
     assert.ok(info.middle.people.every(a=>a.visible&&a.moving&&!a.outside),JSON.stringify(info.middle));
-    const elapsed=board?1.65:2.05;
-    const rest=to==='ship'?1.1:to==='dock'?1.6:2.15;
+    const elapsed=board?1.85:3.30;
+    const rest=board?2.15:.96;
     info.last=await p.evaluate(frame,rest);await shot(to+'-last');
     await tick(4.99-elapsed-rest);
     info.end=await p.evaluate(()=>{
