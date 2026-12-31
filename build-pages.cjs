@@ -98,7 +98,23 @@ function render(name,source,put){
  }
  return html;
 }
+// Opt in with --classic-title=<full commit>. Restrict the override to the
+// four existing menu sources. Never copy a previously generated game.
+function pageGame(ref){
+ if(!/^[a-f0-9]{40}$/.test(ref))throw Error('Expected a full classic title commit');
+ const {execFileSync}=require('node:child_process');
+ const {assemble}=require('./build-decks.cjs');
+ const html=assemble(file=>execFileSync('git',['show',ref+':'+file],{
+  cwd:__dirname,encoding:'utf8',windowsHide:true
+ }));
+ if(/DeckProfileView|id="settings-profile"|id="title-profile"/.test(html))
+  throw Error('The selected title still requires a player profile');
+ console.log('Using classic title and settings from',ref);
+ return html;
+}
 function build(){
+ const classic=process.argv.slice(2).find(arg=>arg.startsWith('--classic-title'));
+ if(classic&&!classic.startsWith('--classic-title='))throw Error('Use --classic-title=<full commit>');
  const dir=path.join(__dirname,'artifacts','pages');
  fs.mkdirSync(path.join(dir,'media'),{recursive:true});
  const files=new Set();
@@ -107,7 +123,9 @@ function build(){
   fs.writeFileSync(path.join(dir,name),data);files.add(name);
  }
  for(const [input,name]of Object.entries(editions)){
-  const html=render(name,fs.readFileSync(path.join(__dirname,input),'utf8'),save);
+  const source=input==='decks.html'&&classic?pageGame(classic.slice('--classic-title='.length)):
+   fs.readFileSync(path.join(__dirname,input),'utf8');
+  const html=render(name,source,save);
   save(name,html);console.log(name,Buffer.byteLength(html),'bytes');
  }
  // Publish only this manifest. A previous edition may have obsolete files.

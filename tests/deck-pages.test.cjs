@@ -2,6 +2,19 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const {editions,render,compact}=require('../build-pages.cjs');
 
+test('a classic title build replaces only the four menu sources and omits profile dependencies',()=>{
+ const {assemble}=require('../build-decks.cjs');
+ const files=[];
+ const game=assemble(file=>{
+  files.push(file);
+  return file.endsWith('.html')?'<section>'+file+'</section>':'/* '+file+' */';
+ });
+ assert.deepEqual(files.sort(),['src/deck-settings.html','src/deck-settings.js','src/deck-title.html','src/deck-title.js']);
+ for(const file of files)assert.ok(game.includes(file));
+ assert.ok(!game.includes('DeckProfileView')&&!game.includes('window.DeckProfile='));
+ assert.ok(game.includes(fs.readFileSync(path.join(__dirname,'../src/deck-pvp.js'),'utf8')));
+});
+
 test('Pages removes only code indentation, preserving shader whitespace, license comments and line breaks',()=>{
  const code=[
   '/*! license */',

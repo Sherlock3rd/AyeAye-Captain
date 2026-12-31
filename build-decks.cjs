@@ -33,13 +33,23 @@ const scripts=['deck-first-story','deck-ships','deck-ships-view','deck-character
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
   'deck-gunnery','deck-vessel-pose','deck-enemy-hull','deck-skeleton','deck-skeleton-water','deck-duel','deck-fleet','deck-raider-damage','deck-skeleton-view','deck-raider','deck-fishing-view','deck-meeting','deck-routine-view','deck-social-view','deck-life-view',
   'deck-voyage','deck-journal','deck-journal-view','deck-cat-rest','deck-pet-art','deck-pets','deck-crew-presence','deck-bridge','deck-command','deck-battle','deck-hud-data','deck-icons','deck-cargo-art','deck-item-drag','deck-dive-gear-view','deck-stall-view','deck-tavern-view','deck-market-view','deck-cargo-view','deck-hud','deck-interactions','deck-camera-director','deck-tutorial','deck-fte-chase','deck-kraken','deck-kraken-model','deck-kraken-view','deck-kraken-crew','deck-giant-course','deck-giant','deck-giant-model','deck-giant-crew','deck-giant-view','deck-fte','deck-fish-mission','deck-galley','deck-cutter','deck-checkpoint','deck-recital','deck-music','deck-instruments','deck-audio','deck-fish-leaps','deck-sites-view','deck-dive-combat','deck-dive-companion','deck-dive','deck-dive-ladder','deck-dive-figures','deck-dive-landmark','deck-dive-reef','deck-dive-cabin','deck-dive-enemies','deck-dive-world','deck-dive-puzzle','deck-dive-scene','deck-dive-view','deck-salvage','deck-salvage-gun','deck-salvage-sea','deck-salvage-view','deck-salvage-demo','deck-port-lessons','deck-pvp','deck-pvp-cloud','deck-pvp-match','deck-pvp-panels','deck-pvp-view','deck-crew-names','deck-title-saves','deck-manual-saves','deck-profile','deck-profile-view','deck-settings','deck-title-crew','deck-title','deck-view'];
-const output=read('src/decks.html')
-  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte','deck-dialogue-window','deck-meeting','deck-tutorial','deck-fish-mission','deck-galley','deck-kraken','deck-kraken-crew','deck-giant','deck-combat','deck-dive','deck-cargo','deck-market','deck-dive-gear','deck-dive-first','deck-expeditions','deck-scene-lab','deck-icons','deck-art-direction','deck-stall','deck-refit','deck-paint','deck-tavern','deck-music','deck-salvage','deck-port-lessons','deck-pvp','deck-pvp-panels','deck-title','deck-title-crew','deck-settings','deck-profile'].map(s=>read('src/'+s+'.css')).join('\n'))
-  .replace('<!--SETTINGS-->',()=>read('src/deck-settings.html'))
-  .replace('<!--TITLE-->',()=>read('src/deck-title.html').replace('/*TITLE_IMAGE*/',()=>media('ink/first-light.webp','image/webp')))
+// A Pages release can keep the last public title and settings while the
+// profile screens are under review. Gameplay and assets always use this tree.
+function assemble(classicTitle){
+ const enabled=name=>!classicTitle||!['deck-profile','deck-profile-view'].includes(name);
+ const part=file=>classicTitle&&/^src\/deck-(?:title|settings)\.(?:html|js)$/.test(file)?classicTitle(file):read(file);
+ return read('src/decks.html')
+  .replace('/*CSS*/',()=>['decks','deck-bridge','deck-command','deck-battle','deck-hud','deck-adventure','deck-management','deck-navigation','deck-instruments','deck-interactions','deck-journal','deck-speech','deck-ports','deck-personnel','deck-port-conversations','deck-atlas','deck-character-art','deck-ships','deck-fte','deck-dialogue-window','deck-meeting','deck-tutorial','deck-fish-mission','deck-galley','deck-kraken','deck-kraken-crew','deck-giant','deck-combat','deck-dive','deck-cargo','deck-market','deck-dive-gear','deck-dive-first','deck-expeditions','deck-scene-lab','deck-icons','deck-art-direction','deck-stall','deck-refit','deck-paint','deck-tavern','deck-music','deck-salvage','deck-port-lessons','deck-pvp','deck-pvp-panels','deck-title','deck-title-crew','deck-settings','deck-profile'].filter(enabled).map(s=>read('src/'+s+'.css')).join('\n'))
+  .replace('<!--SETTINGS-->',()=>part('src/deck-settings.html'))
+  .replace('<!--TITLE-->',()=>part('src/deck-title.html').replace('/*TITLE_IMAGE*/',()=>media('ink/first-light.webp','image/webp')))
   .replace('/*LOADING_CODE*/',()=>read('src/deck-touch.js')+'\n'+shipImages+read('src/deck-loading.js'))
   .replace('/*THREE*/',()=>read('vendor/three.min.js')+'\n;'+read('vendor/peerjs-1.5.5.min.js'))
-  .replace('/*CODE*/',()=>scripts.map(s=>(prelude[s]||'')+read('src/'+s+'.js')).join('\n;\n'))
+  .replace('/*CODE*/',()=>scripts.filter(enabled).map(s=>(prelude[s]||'')+part('src/'+s+'.js')).join('\n;\n'))
   .replace('</body>',()=>'<!--\n'+read('vendor/THREE-LICENSE.txt')+'\n-->\n</body>');
-fs.writeFileSync(path.join(__dirname,'decks.html'),output);
-console.log('decks.html',Buffer.byteLength(output),'bytes');
+}
+if(require.main===module){
+ const output=assemble();
+ fs.writeFileSync(path.join(__dirname,'decks.html'),output);
+ console.log('decks.html',Buffer.byteLength(output),'bytes');
+}
+module.exports={assemble};
