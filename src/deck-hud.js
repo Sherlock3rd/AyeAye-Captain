@@ -228,7 +228,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  // safe tools live and ignore scripted clicks on unavailable controls too.
  $('debug').addEventListener('click',event=>{
   if(!(motion.state.fteActive||ports.state.docked))return;
-  if(event.target.closest('#debug-title,#pause,#help,#speech-options,#sim-rate,#behavior-open,#reset-account,#scene-debug-open,#fte-skip-island'))return;
+  if(event.target.closest('#debug-title,#pause,#help,#speech-options,#sim-rate,#behavior-open,#reset-account,#scene-debug-open,#pvp-open,#fte-skip-island'))return;
   event.preventDefault();event.stopImmediatePropagation();
  },true);
  const behaviorPanel=make('dialog','behavior-panel','');workspace(behaviorPanel,'行为树调试','当前执行节点 / 触发原因 / 工作进度');

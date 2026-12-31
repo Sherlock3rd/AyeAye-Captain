@@ -62,9 +62,9 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   }
   // One shot for the entire arrival. Ship time survives a target switch.
   function reveal(){
-    started=true;overview=false;
+    started=true;overview=!!d.pvp;
     const f=d.foe,last=f.squad?.entries?.at(-1)?.at||0;
-    revealUntil=s.time+(f.kind==='skeleton'?DeckSkeleton.land+last+.35:2.8);
+    revealUntil=d.pvp?0:s.time+(f.kind==='skeleton'?DeckSkeleton.land+last+.35:2.8);
     focus(false);
   }
   function release(restore=true){
@@ -159,7 +159,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     oldPhase=d.phase;
     const fleet=d.active&&!d.result&&!s.fteOcean&&!flood.sinking&&(overview||revealUntil>0||clash)&&mode==='ship';
     const debug=!$('debug').hidden;
-    const defeat=d.result==='wreck'||d.result==='overrun';
+    const defeat=!d.pvp&&(d.result==='wreck'||d.result==='overrun');
     const key=[fleet,overview,d.active,h.engaged,clash,d.result,mode,debug,s.fteOcean,flood.sinking].join(',');
     if(key!==query){
       query=key;
@@ -188,7 +188,8 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   }
   function situation(){
     if(o.pending)return '船长发令 · '+labels[o.pending];
-    if(h.engaged)return '手动打舵 · 按 G 恢复机动';
+    if(d.pvp&&h.approaching)return '船长前往舵轮';
+    if(h.engaged)return d.pvp?'船长掌舵':'手动打舵 · 按 G 恢复机动';
     if(!d.tactic)return '选择机动 · 交战会自动开炮';
     if(s.anchored||!s.targetSail)return s.anchored?'船锚已下 · 下令起锚':'帆面已收 · 下令升帆';
     if(d.tactic==='evade')return d.escape?'脱离倒计时 '+ceil(3-d.escape)+' 秒':'脱离至 '+rangeLabel(91)+' · 坚持 3 秒';
@@ -197,6 +198,11 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       abs(d.x)>DeckTactics.metre*14||d.off>=36?'错开船尾 · 等待并航':'稳住船速 · 等待搭钩';
     if(d.tactic==='ram')return d.ramRunup?'拉开距离 · 准备冲撞':d.ramTack?'迎风转舵 · 寻找撞击角度':'撞角冲锋 · '+s.speed.toFixed(1)+' 节';
     if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard')&&!o.stations.some(duel.canFire))return '炮组在对侧 · 请切换作战舷';
+    if(d.pvp&&d.auto){
+      if(d.range>DeckDuel.guns[o.ammo].range)return '正在接近 · 射程外';
+      if(d.off>DeckDuel.arc)return '等待转入射界';
+      if(d.reload>0)return '装填中 · '+ceil(d.reload)+' 秒';
+    }
     if(d.auto)return (o.side==='both'?'双舷迎敌':o.manualSide?'指定作战舷':'自动换舷')+' · 自由开火';
     return '等待船长下令齐射';
   }
@@ -229,16 +235,17 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     if(!$('battle').hidden)drawTarget(f,rising);
     text('captain-mode',h.engaged?'手动掌舵':d.tactic?labels[d.tactic]:'等待命令');
     $('range-choice').hidden=d.tactic!=='hold';
-    text('hold-range','目标 '+rangeLabel(d.hold));
+    text('hold-range',d.pvp?d.hold+' 米':'目标 '+rangeLabel(d.hold));
     $('closer').disabled=d.hold<=40;$('farther').disabled=d.hold>=90;
     $('board').lastElementChild.textContent=d.tactic==='board'?'接舷靠拢中':bones?'接舷清敌':'接舷夺船';
     const guidance=rising&&!d.tactic?'可先下令交战或避战':situation();
     text('instruction',guidance);
     const dry=life.state.stock.ammo<1&&!['ram','evade','board'].includes(d.tactic);
     const feed=$('battle-feed'),debug=!$('battle').hidden;
-    const detail=dry?(bones?'炮弹耗尽 · 可撞击或避战':'炮弹耗尽 · 可撞击、接舷或避战'):debug&&d.notice>0?d.lastEvent:guidance;
+    const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':bones?'炮弹耗尽 · 可撞击或避战':'炮弹耗尽 · 可撞击、接舷或避战'):debug&&d.notice>0?d.lastEvent:guidance;
     const {fires,burned,breaches}=damage.state;
-    const score='我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
+    const score=d.pvp?'炮弹 '+life.state.stock.ammo+' · 木材 '+life.state.stock.timber+' · 破口 '+breaches:
+      '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
     const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');
     const instruction=!dry&&!debug&&risk?risk:detail;
     if(feed.firstElementChild.textContent!==score)feed.firstElementChild.textContent=score;

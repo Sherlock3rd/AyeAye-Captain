@@ -629,11 +629,18 @@ function create(scene,world,sailors){
         box(v.x+cos(i*4)*12-u*(below?5:27),v.y+u*(below?22:95),v.z+sin(i)*9,w,w*1.36,w,c,i,u,i+u);
       }
     }
+    drawClouds(d,s);
+  }
+  function drawClouds(d,s,other){
+    if(other){
+      ordnance.begin();n=0;
+      clouds(other,s);
+    }
     clouds(d,s);ordnance.end();
     mesh.count=n;mesh.visible=!!n;
     if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
   }
-  return {draw,anchor,speechHeads,get boat(){return boat}};
+  return {draw,drawClouds,anchor,speechHeads,get boat(){return boat}};
 }
 return {create,brig,wrecks};
 })();

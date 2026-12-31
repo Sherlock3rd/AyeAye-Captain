@@ -93,7 +93,7 @@ function mount({clear}){
  const inert={get visible(){return false;}};
  if(preview){
   $('reset-account').hidden=true;$('practice-kraken').hidden=true;
-  if(window.top===window){
+  if(window.top===window&&scenario!=='pvp'){
    const back=document.createElement('button');back.id='scene-exit';back.type='button';back.setAttribute('aria-label','返回游戏');
    back.innerHTML='<span aria-hidden="true">‹</span><span>返回游戏</span>';
    back.onclick=()=>{const url=new URL(location.href);url.search='';url.hash='';location.replace(url.href);};
@@ -102,6 +102,7 @@ function mount({clear}){
   return inert;
  }
  $('debug-menu').prepend(button);
+ const pvp=DeckPvpView.launcher(clear);
  const lab=document.createElement('dialog');lab.id='scene-lab';lab.setAttribute('aria-labelledby','lab-title');
  lab.innerHTML=`<div id="lab-bar"><button id="lab-leave">‹ 返回调试台</button><strong id="lab-title">玩法调试</strong>
    <button id="lab-change" hidden>换场景</button><button id="lab-replay" hidden>重来</button></div>
@@ -233,7 +234,7 @@ function mount({clear}){
  $('lab-replay').onclick=()=>play(current,mark);$('lab-change').onclick=select;$('lab-leave').onclick=leave;
  lab.oncancel=event=>{event.preventDefault();if(current)select();else leave();};
  button.onclick=show;$('practice-kraken').onclick=()=>play('kraken');
- return {show,play,leave,get visible(){return lab.open;}};
+ return {show,play,leave,get visible(){return lab.open||pvp.open;}};
 }
 // Only the isolated document runs this function. A backward route uses
 // a real outbound trail so all regular route locks and pilot checks apply.

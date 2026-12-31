@@ -31,6 +31,7 @@
     "test:poses": "node tests/voices-poses-browser.cjs",
     "test:skeleton": "node --test tests/deck-skeleton.test.cjs tests/deck-skeleton-water.test.cjs && node tests/skeleton-browser.cjs && node tests/skeleton-boarding-browser.cjs && node tests/skeleton-fleet-browser.cjs",
     "test:combat-drills": "node tests/combat-drills-browser.cjs",
+    "test:pvp": "node tests/pvp-browser.cjs",
     "test:duel": "node tests/enemy-hull-browser.cjs && node tests/raider-wreck-browser.cjs",
     "test:crew-day": "node tests/routine-day-browser.cjs",
     "test:wake": "node tests/wake-speed-browser.cjs",

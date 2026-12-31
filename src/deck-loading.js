@@ -1,12 +1,18 @@
 window.DeckLoading=(()=>{
  const panel=document.getElementById('game-loading'),label=document.getElementById('loading-label');let generation=0;
- const prologue=!new URLSearchParams(location.search).has('sandbox');
+ const query=new URLSearchParams(location.search),prologue=!query.has('sandbox'),arena=!prologue&&query.get('scene')==='pvp';
  const cover=panel.querySelector('img');
  function ship(id,title){
   panel.classList.remove('preparing-sea');
   if(cover.dataset.loadingShip!==id){
    cover.dataset.loadingShip=id;cover.src=DeckShipImages[id];
    cover.alt=(title||'双人小船')+' · 启航';
+  }
+  if(arena){
+   panel.querySelector('small').textContent='NEMESIS / PvP';
+   label.textContent='正在准备对战海域…';
+   panel.querySelector('p:last-child').textContent='蓝帆对红帆，击沉对方的船。';
+   return;
   }
   panel.querySelector('small').textContent=title?title+' / 东行航程':'序航 / 船长与吉布斯';
  }
@@ -34,7 +40,7 @@ window.DeckLoading=(()=>{
   }
   const picture=decode(cover).then(async()=>{
    if(token!==generation)return;
-   label.textContent='船只与港口已就绪';
+   label.textContent=arena?'双方舰船已就绪':'船只与港口已就绪';
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    await wait(1120);
   });

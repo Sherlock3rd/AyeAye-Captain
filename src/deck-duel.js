@@ -34,7 +34,7 @@ function predict(s,dt){
 }
 const shotSide=p=>p.side<0?'左舷':'右舷';
 function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,crew,systems,seed,
-  onSpeak=()=>{},onEvent=()=>{},onLaunch=()=>{},onResolve=()=>{},muzzle,batteries}){
+  onSpeak=()=>{},onEvent=()=>{},onLaunch=()=>{},onResolve=()=>{},muzzle,batteries,peer}){
   const s=motion.state,h=helm.state,w=wind.state,o=orders.state;
   const d={};
   let serial=0,warning=false,waiting=0,choice=null,random,rifleRoll,enemyParts;
@@ -57,8 +57,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function measure(){Object.assign(d,relative(s,d.foe))}
   const allDead=()=>crew.length>0&&crew.every(c=>c.dead===true||rescue.state.tasks[c.id]?.dead===true);
+  // A peer owns a full player simulation. Only the fire solution and the
+  // captain's commands belong to this object. Match resolution and movement
+  // run once for the pair, never through the patrol AI.
+  function pair(contact){
+    reset();
+    random=Gunnery.source(seed);
+    Object.assign(d,{active:true,pvp:true,phase:'sailing',seed,foe:contact,line:contact.heading});
+    measure();
+  }
   function start(preset='duel',name=preset==='skeleton'?Skeleton.name:'赤隼号',entry){
-    if(flood.sunk||allDead())return false;
+    if(peer||flood.sunk||allDead())return false;
     reset();
     const practice=preset==='practice',close=preset==='near',far=preset==='far';
     d.seed=seed!=null&&/^\d{1,10}$/.test(seed)?Number(seed)>>>0:Math.floor(Math.random()*4294967296);
@@ -99,6 +108,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       ['castOff','autoFire','silent'].includes(key);
     if(!d.active)return !special;
     if(ended())return false;
+    if(peer&&['board','evade','castOff'].includes(key))return false;
     if(d.phase==='rising'&&['ram','board','volley'].includes(key))return false;
     if(key==='board'&&(d.foe.abandoned||d.foe.flood.sinking))return false;
     if(key==='ram')return !locked()&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam>=7&&!d.foe.flood.sinking;
@@ -119,6 +129,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function execute(key){
     if(!d.active||ended())return false;
+    if(peer&&!permit(key,o))return false;
     if(d.foe.kind==='skeleton'&&(key==='board'||key==='ram')&&!permit(key,o))return false;
     if(Object.hasOwn(counters,key)){
       if(d.phase!=='boarding'||d.melee.choice)return false;
@@ -156,7 +167,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     return d.course;
   }
   function canFire(g){
-    return !d.active||(!ended()&&d.phase==='sailing'&&!d.foe.flood.sinking&&
+    return !d.active||(!ended()&&(!peer||!flood.sinking)&&d.phase==='sailing'&&!d.foe.flood.sinking&&
       (batteries?batteries[g.side]:d.reload)<=0&&
       g.side===d.side&&inRange(d,g.ammo||o.ammo));
   }
@@ -177,7 +188,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const shooter=ours?crew[g.id]:Gunnery.enemy[g.gunner];
     const aim=Gunnery.aim({ours,ammo,side:other.side,crew:shooter,distance:d.range,
       limit:cal.range,roughness:s.roughness,rate:ours?h.rate:d.foe.rate,
-      off:ours?d.off:relative(d.foe,s).off,random,modules});
+      off:ours?d.off:relative(d.foe,s).off,random,modules:peer?.modules||modules,playerTarget:!!peer||!ours});
     const predicted=predict(target,t);
     const {column,lateral,band,part}=aim;
     let y=aim.y;
@@ -185,12 +196,13 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       // Hull plates are in the model's frame. Aim at the projected plate,
       // not the pre-trim height or the same height on a different vessel.
       const sy=ours||s.shipId==='cutter2'?1:s.shipScale?.[1]??1;
-      const plate=ours&&ammo!=='fireball'?d.foe.modules.find(m=>m.section===aim.section&&m.band===band):null;
-      y=((plate?.y??y)+50)*sy-50+Waves.liftFor(ours?'raider':s.shipId);
+      const plate=ours&&!peer&&ammo!=='fireball'?d.foe.modules.find(m=>m.section===aim.section&&m.band===band):null;
+      y=((plate?.y??y)+50)*sy-50+Waves.liftFor(ours&&!peer?'raider':s.shipId);
     }
     const end=offset(predicted,column,lateral);
     const q={start,end,y0:rendered?.y??from.y,y,ours,ammo,id:seq,age:0,duration:t,band,part,
       lift:cal.lift*(.7+t*.35),index,burst,side:g.side,gun:g.key,aim};
+    if(peer){q.playerTarget=true;peer.duel.state.incoming++;}
     d.shots.push(q);
     root.DeckAudio?.naval('cannon',{...start,y:q.y0});
     if(ours)d.fired++;else d.incoming++;
@@ -266,13 +278,14 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     const side=p.z<0?-1:1;
     const point=water||q.end,part=hit?q.part:'miss';
     let y=q.y;
-    const section=clamp(Math.round((p.x+(q.ours?130:162))/(q.ours?65:78)),0,4);
+    const patrol=q.ours&&!peer;
+    const section=clamp(Math.round((p.x+(patrol?130:162))/(patrol?65:78)),0,4);
     const place=part==='hull'?Gunnery.positions[section]:Gunnery.label[part];
     d.records.unshift({ours:q.ours,id:q.id,burst:q.burst,ammo:q.ammo,gun:q.gun,hit,place,part,band:q.band,
       shooter:q.aim.shooter,name:q.aim.name,skill:q.aim.skill,chance:q.aim.chance,roll:q.aim.roll});
     if(d.records.length>40)d.records.pop();
     if(hit&&part!=='hull'){
-      const targetSystems=q.ours?enemyParts:systems;
+      const targetSystems=patrol?enemyParts:peer?.systems||systems;
       targetSystems.damage(part,q.ammo==='chain'?100:q.ammo==='solid'?64:48);
       if(!q.ours)event('我舰'+place+(targetSystems.parts[part].hp?'受损':'损毁')+' · 需要抢修',true);
     }
@@ -280,8 +293,8 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     // in a burst is only used to group injury checks and spoken warnings.
     const grade=q.ammo==='solid'?2:1;
     if(q.ours)onResolve(hit,false);
-    if(hit&&q.ours){
-      d.hits++;
+    if(hit&&q.ours)d.hits++;
+    if(hit&&patrol){
       const k=q.ammo;
       f.flash=.44;
       f.rig=enemyParts.drive*100;f.rudder=enemyParts.steer*100;
@@ -291,16 +304,17 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       }
       if(k==='fireball')f.hull.ignite(side,section,q.band);
     }else if(hit){
-      const m=modules.find(m=>m.side===side&&m.section===section&&m.band===q.band);
-      d.taken++;
-      if(m&&q.ammo==='fireball')damage.ignite(m);
+      const m=(peer?.modules||modules).find(m=>m.side===side&&m.section===section&&m.band===q.band);
+      const targetDamage=peer?.damage||damage;
+      (peer?.duel.state||d).taken++;
+      if(m&&q.ammo==='fireball')targetDamage.ignite(m);
       if(m&&part==='hull'){
         // The nearest structural panel takes the damage. Keep the burst
         // at the final projectile coordinate, even across a panel seam.
         const lead=q.index===0;
-        damage.hit(side,m,grade);
-        if(lead&&q.burst%2===0)rescue.impact(m);
-        if(lead){
+        targetDamage.hit(side,m,grade);
+        if(lead&&q.burst%2===0)(peer?.rescue||rescue).impact(m);
+        if(lead&&!peer){
           const effect=q.ammo==='fireball'?'甲板起火':m.grade===1?
             (grade===2?'加固船板挡下重击 · 出现裂纹':'船板受损'):q.band===2?'水下破口':'船板击穿';
           event(shotSide({side})+'中弹 · '+effect);
@@ -333,6 +347,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(arrived){
       event(strikes?'命中 '+strikes+' / '+arrived+' · '+[...parts].join('、'):'未命中 · 炮弹落海');
     }
+    if(peer)return;
     if(f.flood.sinking||flood.sunk||allDead()||locked())return;
     returnFire(dt);
     // A fleet chooses one target per beam after all hulls have moved.
@@ -509,6 +524,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     f.flash=max(0,f.flash-dt);
     if(ended()){d.after+=dt;measure();return}
     d.elapsed+=dt;d.notice=max(0,d.notice-dt);
+    if(peer){
+      measure();fireControl(dt);
+      return;
+    }
     if(flood.sunk)return finish('wreck');
     if(allDead())return finish('overrun');
     if(d.phase==='rising'){
@@ -586,7 +605,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     if(d.escape>=3||d.range>157&&!f.squad?.engaged)finish(d.tactic==='evade'?'escape':'lost');
   }
   function setRange(m){if(Number.isFinite(m))d.hold=clamp(m,40,90)}
-  const api={state:d,start,reset,execute,plan,permit,launch,canFire,freeFire,update,locked,standDown,setRange,chance};
+  const api={state:d,start,pair,reset,execute,plan,permit,launch,canFire,freeFire,update,locked,standDown,setRange,chance};
   orders.connect(api);
   return api;
 }

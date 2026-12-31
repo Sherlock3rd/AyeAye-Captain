@@ -133,7 +133,8 @@ const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,wo
 function celebrate(){
   if(!flood.sinking&&!flood.sunk&&talk.celebrate(sim.crew))DeckAudio.cheer();
 }
-const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,
+const isPvp=DeckSceneLab.scenario==='pvp';
+const battleOptions={motion,helm,wind,orders,damage,flood,rescue,modules,channel,
   onSpeak(id,kind,...args){
     if(kind==='sighted')return talk.stopCheer();
     if(kind==='victory'||kind==='incoming'&&$('debug').hidden)return;
@@ -143,7 +144,11 @@ const duel=DeckFleet.create({motion,helm,wind,orders,damage,flood,rescue,modules
   onClear(won){battle.resume();if(won)celebrate()},onEvent:flash,
   systems,crew:sim.crew,seed:new URLSearchParams(location.search).get('seed'),
   onLaunch:salvo.track,onResolve:salvo.resolve,
-  muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)});
+  muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrixWorld)};
+const duel=isPvp?DeckPvp.create({...battleOptions,life,sim,flooding,onClear:celebrate,
+    align:s=>DeckPvpView.alignHull(world.root,flooding.pose(s),pivot)},
+    DeckPvpView.rival(scene,clearance,motion.state)):
+  DeckFleet.create(battleOptions);
 function patrolVisible(p,margin=600){
  const s=motion.state,a=s.heading*Math.PI/180,n=p.north-s.north,e=p.east-s.east;
  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -327,7 +332,7 @@ function setPause(){
   $('pause').querySelector('use').setAttribute('href',paused?'#i-play':'#i-pause');
   $('pause').setAttribute('aria-label',paused?'继续':'暂停');
   $('pause').classList.toggle('active',paused);
-  flash(paused?'已暂停，可继续下令':'继续航行');
+  if(!isPvp)flash(paused?'已暂停，可继续下令':'继续航行');
 }
 let hudKey='';
 function updateHud(){
@@ -391,8 +396,10 @@ function fleetFraming(s,c,v,u){
     clear?($('scene-exit')?54:30):compact?194:varMargin()+248;
   const right=finished||clash?16:portrait?(ambush?58:10):compact?14:
     $('helm').classList.contains('folded')?30:varMargin()+238;
-  const top=portrait?(clash||finished?82:ambush&&!clear?242:ambush?146:182):h<490?(pack?91:ambush?104:54):104;
-  const reserve=finished?185:clash?(h<490?122:200):portrait?(ambush?min(153,h*.2):214):h<490?(pack?115:ambush?90:51):159;
+  const top=isPvp?(h<490?58:92):portrait?(clash||finished?82:ambush&&!clear?242:ambush?146:182):h<490?(pack?91:ambush?104:54):104;
+  const matchBottom=isPvp?(pvp?.phase==='ready'?max(85,h-$('pvp-card').getBoundingClientRect().top+18):
+    h<490?(steering.engaged?168:101):portrait?210:steering.engaged?208:147):0;
+  const reserve=isPvp?matchBottom:finished?185:clash?(h<490?122:200):portrait?(ambush?min(153,h*.2):214):h<490?(pack?115:ambush?90:51):159;
   const picking=!$('tactical-more').hidden&&!$('switch-foe').hidden;
   const bottom=picking?max(reserve,min(h*.51,$('maneuvers').offsetHeight+26)):reserve;
   const x0=310+combat.x*.5,y0=clash?-8:44,z0=combat.z*.5;
@@ -426,7 +433,9 @@ function fleetFraming(s,c,v,u){
        const lift=encounter.phase==='rising'?clamp((DeckSkeleton.land-encounter.elapsed)/1.16,0,1):0;
        const foe=encounter.foe;
        const depth=foe.sink>0?foe.pose.heave:0;
-       for(const [x,y,z] of [[-163,25,34],[-157,-72,34],[173,-72,39],[219,26,4],[-46,163,55],[78,130,55]]){
+       const outline=isPvp?[[-235,-73,52],[210,-73,52],[298,62,0],[-158,184,49],[-18,236,43],[121,194,56]]:
+         [[-163,25,34],[-157,-72,34],[173,-72,39],[219,26,4],[-46,163,55],[78,130,55]];
+       for(const [x,y,z] of outline){
         point(310+rel.x+x*cos(a)-side*z*sin(a),depth+y+(y>0?lift*(x>0?91:69):0),rel.z+x*sin(a)+side*z*cos(a));
        }
       }
@@ -557,7 +566,7 @@ function cameraFrame(dt,snap){
   if(motion.state.fteStage==='approach'){
     framing={x:338,y:-10,z:-95,fit:min((w-28)/540,max(h*.6,h-170)/378),dx:0,dy:0};
   }
-  if((battle.fleet||close)&&!follow&&!kraken.active()&&!motion.state.fteOcean)framing=fleetFraming(s,c,v,u);
+  if((battle.fleet||close||isPvp&&flood.sinking)&&!follow&&!kraken.active()&&!motion.state.fteOcean)framing=fleetFraming(s,c,v,u);
   if(close&&framing){
     const deck=gunView?{x:310+combat.x,y:-31,z:combat.z+23,dx:w>720?-35:0,dy:0,
       fit:min(w/(w>720?303:204),max(120,h-192)/139)}:
@@ -598,6 +607,14 @@ function cameraFrame(dt,snap){
   }
   const gunShot=mode==='ship'&&salvageView.framing(w,h,s,c,v,u);
   if(gunShot)framing=gunShot;
+  if(isPvp&&combat.result){
+    const winner=combat.result==='wreck'?combat.foe:motion.state;
+    const rel=DeckTactics.local(motion.state,winner),a=(winner.heading-motion.state.heading)*PI/180;
+    const deckWidth=555*abs(cos(angle+a))+164*abs(sin(angle+a));
+    const deckHeight=320*u+(526*abs(sin(angle+a))+145*abs(cos(angle+a)))*v;
+    const bottom=h<510?106:260;
+    framing={x:310+rel.x,y:51,z:rel.z,fit:min((w-50)/deckWidth,max(150,h-96-bottom)/deckHeight),dx:0,dy:(88-bottom)/2};
+  }
   const base=framing?framing.fit:follow?min(w/164,h/115):fit;
   const chosen=visualFeet(tracked).applyMatrix4(world.root.matrixWorld);
   const nextX=framing?framing.x:follow?chosen.x:boat?322:310;
@@ -731,7 +748,7 @@ function toggleHelm(){
   }else{
     select(captain.id,true);
     if(!follow&&mode!=='ship'&&mode!=='0')view('cut');
-    if(helm.approach()){DeckAudio.command('helm');flash('船长前往艉楼 · 到舵轮旁接手');}
+    if(helm.approach()){DeckAudio.command('helm');if(!isPvp)flash('船长前往艉楼 · 到舵轮旁接手');}
   }
   updateHud();
 }
@@ -768,7 +785,24 @@ function advance(step,readingDt=step){
   advanceWorld(step,readingDt);
   for(const i of [6,7])DeckOfficers.tick(sailors[i],offDuty(i),readingDt);
 }
+let arenaRemainder=0;
 function advanceWorld(step,readingDt){
+  if(isPvp){
+    // A replay seed must survive slow displays, resize and fast-forward.
+    arenaRemainder+=step;
+    const dt=1/30;
+    while(arenaRemainder+1e-9>=dt){
+      arenaRemainder-=dt;
+      if(!pvp?.tick(dt))continue;
+      const sinking=flood.sinking,engaged=steering.engaged;
+      clock+=dt;
+      duel.update(dt,sinking?0:walk(dt));
+      if(!engaged&&steering.engaged&&(w<960||h<620))fold('helm',true);
+      if(!sinking&&flood.sinking){view('ship');keys.clear();command.clear();}
+      if(!flood.sinking)talk.update(dt,sim.crew,tasks,modules,motion.state,wind.state,damage.state,flood,false,dt);
+    }
+    return;
+  }
   if((salvage.ticket||salvage.arrival)&&!salvage.safe())salvage.cancel('作业中断，未取走的货物仍留在原处。');
   if(dive.preparing)return;
   if(dive.active()){
@@ -995,7 +1029,8 @@ function frame(dt,snap=false){
   s.helmOwner=steering.owner;s.helmRudder=steering.rudder;
   for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering,s.shipId==='cutter2'?cutter.wheel:null);
   salvo.draw(step,mode);
-  duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
+  if(isPvp)pvp?.draw(step,mode,raider);
+  else duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
   living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);petView.draw(mode);
   if(!combat.active&&!flood.sinking&&!kraken.active())for(const c of sim.crew){
     const t=talk.cheerAge(c.id),actor=sailors[c.id],job=tasks[c.id];
@@ -1097,6 +1132,7 @@ function hit(x,y){
   return hits.sort((a,b)=>abs(a.z)-abs(b.z))[0];
 }
 function tap(x,y,resident){
+  if(isPvp)return;
   if(giantView?.tap(x,y))return;
   if(fte.automatic())return;
   if(krakenView?.tap(x,y)||['approach','landing'].includes(motion.state.fteStage))return;
@@ -1768,12 +1804,22 @@ ports.beforeLeave=()=>preview||checkpoint.save(ports.state.docked);
 let recovering=false;
 function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();command.clear();DeckTitle.recover();}
 $('restart').textContent='返回上次出航点';$('restart').onclick=recoverDeparture;
-if(!preview)checkpoint.restore();
+let pvp=null;
+if(isPvp){
+  Object.assign(ports.state,{docked:null,phase:'sailing',berth:null});
+  shore.state.port=null;shore.update(0);
+  living.routine.state.meeting.phase='done';
+  voyage.state.ships.length=0;
+  duel.start();
+  pvp=DeckPvpView.create({scene,duel,paint:paintHull,paused:()=>paused,pause:setPause,
+    clear(){keys.clear();command.clear();}});
+  battle.sync('ship');
+}else if(!preview)checkpoint.restore();
 else if(!DeckSceneLab.scenario){
  if(practice||giantPractice)practiceStart();else previewPassage();
 }
 if(!fte.atSea())DeckLoading.ship(ships.current().id,ships.current().name);
-window.DeckDemo={music,salvage,salvageView,seabirds,giant,giantView,giantCrew,dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
+window.DeckDemo={pvp:pvp&&{get phase(){return pvp.phase},arena:DeckPvp.arena,opponent:duel.seats[1]},music,salvage,salvageView,seabirds,giant,giantView,giantCrew,dive,sitesView,checkpoint,dolphins,galley:galley.state,kraken,krakenView,krakenCrew,cutter,fte,ships,shipView,world,sim,view,cameraDirector,ports,portView,shore,shoreView,islandsView,advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>600)throw Error('seconds must be between 0 and 600');for(let t=0;t<seconds;t+=.05)advance(Math.min(.05,seconds-t));frame(0,true)},spawnEnemy:()=>!isPvp&&voyage.spawn(true),get pets(){return pets.cats},get orbit(){return {x:camX,y:camY,z:camZ}},get voyage(){return voyage.state},project:p=>project(feet(p)),get interior(){return {roof:world.levels[0].base.getObjectByName('Captain cabin roof').visible,door:world.door.visible,walls:world.levels.map(l=>l.walls.map(({side,mesh})=>({side,cut:mesh.material.clippingPlanes.length>0}))) }},pick:(x,y)=>hit(x,y),get mode(){return mode},get selection(){return selected},
   get life(){return life.state},cargo:life.cargo,journal,get fleet(){return duel.all.map(d=>d.state)},get living(){return [...living.jobs.entries()]},
   get social(){return living.routine.social},get routine(){return living.routine.state},get routineJobs(){return [...living.routine.jobs.entries()]},
   get fishing(){return living.fishing.stats},
@@ -1788,7 +1834,7 @@ window.DeckDemo={music,salvage,salvageView,seabirds,giant,giantView,giantCrew,di
   get sailing(){return motion.state},get damage(){return damage.state},
   get flood(){return flood},get modules(){return modules},get rescue(){return rescue.state},
   get wind(){return wind.state},get speech(){return talk.active},get speechVisible(){return speechView.shown},say:(id,kind,text)=>talk.speak(id,kind,text),clearSpeech:()=>talk.cancel(),get log(){return talk.log},
-  get capstan(){return {angle:world.capstan.rotation.y,position:world.capstan.position.toArray()}},get paused(){return paused||sceneLab.visible},get pose(){return {yaw,tilt,zoom,scale,spread,follow,panX,panY}},get camera(){return camera},get stats(){return renderer.info.render}};
+  get capstan(){return {angle:world.capstan.rotation.y,position:world.capstan.position.toArray()}},get paused(){return paused||sceneLab.visible||!!(isPvp&&$('pvp-confirm').open)},get pose(){return {yaw,tilt,zoom,scale,spread,follow,panX,panY}},get camera(){return camera},get stats(){return renderer.info.render}};
 let prev=performance.now(),contextLost=false;
 stage.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;$('failure').hidden=false;$('failure').textContent='画面资源已暂停，正在恢复；也可刷新页面重试。';});
 stage.addEventListener('webglcontextrestored',()=>{contextLost=false;prev=performance.now();resize();$('failure').hidden=true;});
@@ -1803,6 +1849,7 @@ function loop(now){
 frame(0,true);requestAnimationFrame(loop);
 DeckLoading.ready().then(()=>{
   fte.begin();
+  if(isPvp)return;
   if(DeckSceneLab.scenario){
     if(DeckSceneLab.scenario==='strait'&&encounterURL.get('night')==='1')zoom=.68;
     DeckSceneLab.start(DeckDemo,battle,voyage,damage,duel);

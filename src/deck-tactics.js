@@ -112,10 +112,10 @@ function ramCourse(d,s,w,propulsion){
 }
 // The metal point is narrower and longer than the ordinary hull capsule.
 // Test the actual bow against the finite enemy keel before hull separation.
-function ramContact(s,f){
+function ramContact(s,f,keel=121){
   if(s.shipId==='cutter2'||s.anchored||s.speed<minRamSpeed)return;
   const length=270*(s.shipScale?.[0]||1),bow=offset(s,length,0),q=local(f,bow);
-  const x=clamp(q.x,-121,121),dx=q.x-x,distance=hypot(dx,q.z);
+  const x=clamp(q.x,-keel,keel),dx=q.x-x,distance=hypot(dx,q.z);
   if(distance>49)return;
   const a=(s.heading-f.heading)*rad,c=cos(a),t=sin(a);
   // At the end of a turn the metal tip has a lateral velocity that the
@@ -465,9 +465,8 @@ function advanceFoe(dt,d,s,w,channel){
 }
 // Closest points on two finite keel segments. The hulls stay separated
 // even across the bow, where a centre-to-centre circle gives a false hit.
-function separate(p,f,l=181,beam=103){
+function separate(p,f,l=181,beam=103,m=121){
   const a=local(p,f),da=(f.heading-p.heading)*rad,c=cos(da),t=sin(da);
-  const m=121;
   if(hypot(a.x,a.z)>l+m+beam)return;
   let best=Infinity,bx=0,bz=0;
   function sample(u,v){
