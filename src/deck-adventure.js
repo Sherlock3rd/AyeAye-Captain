@@ -1,6 +1,7 @@
 /* Content and deterministic rules for daily cards and the catch journal. */
 (function(root){
 'use strict';
+const Goods=root.DeckGoods||(typeof require==='function'&&require('./deck-goods.js'));
 const plans=[
  {id:'rations',name:'热饭暖心',art:'feast',who:2,text:'船长，给大家加一餐吧。锅底那层脆的，今晚也归值夜的！',effect:'每 4 名用餐船员共用 1 份熟食 · 饥饿 −25'},
  {id:'rest',name:'轮班休整',art:'rest',who:13,text:'船长，后班有三双靴子在打晃。让我重排一更，别叫人栽下海。',effect:'全员疲劳 −20'},
@@ -67,16 +68,21 @@ const speciesRows=[
  ['蓝星海星','star',.05,.5,8,30,'#6ea9d0','五条腕足舒展如星。'],
  ['珍珠贝','shell',.1,1.6,8,28,'#e2c6c1','贝壳内侧泛起珍珠般的光。'],
  ['螺旋海螺','shell',.2,2.4,12,38,'#ccaa88','螺旋壳上有细密的潮汐纹路。'],
- ['琥珀漂瓶','bottle',.2,1.2,18,32,'#b8ad65','密封瓶漂过远海，可回收为货物。'],
+ ['琥珀漂瓶','bottle',.2,1.2,18,32,'#b8ad65','漂过远海的密封瓶，收藏家愿意出价。'],
  ['旧船长靴','boot',.3,2,22,38,'#886b55','沉重的旧靴，会引来善意的哄笑。'],
- ['漂流木箱','box',2,12,25,65,'#b18754','湿漉漉的木箱，里面还有可用物料。'],
+ ['漂流木箱','box',2,12,25,65,'#b18754','湿漉漉的木箱，晾干后还可以出售。'],
  ['铜纹罗盘','relic',.1,.8,8,18,'#d7b56d','沾满海水的旧罗盘，收藏价值胜过重量。'],
  ['珊瑚枝','coral',.1,1.5,12,40,'#e49a93','脱落的珊瑚枝，被洋流带到船边。'],
- ['沉银宝匣','treasure',1,8,15,45,'#e7c565','银光从匣缝透出，船员忍不住围上来。']
+ ['沉银宝匣','treasure',1,8,15,45,'#e7c565','匣扣已松，在货舱点击「使用」即可取出金币。']
 ];
-const species=speciesRows.map(([name,shape,minKg,maxKg,minCm,maxCm,color,text],i)=>({id:'catch-'+String(i+1).padStart(2,'0'),name,shape,minKg,maxKg,minCm,maxCm,color,text,kind:i<24?'fish':i===25?'junk':i===26?'salvage':i===29?'treasure':'relic',reward:i<24?{raw:2}:i===25?{timber:1}:i===26?{timber:4}:i===29?{cargo:5}:{cargo:2}}));
-const names={raw:'鲜食',food:'熟食',water:'淡水',rum:'酒',cargo:'货物',timber:'修材',ammo:'炮弹',morale:'生活士气'};
-function effects(e){return Object.entries(e).map(([k,n])=>names[k]+' '+(n>0?'+':'')+n).join(' · ')||'维持现状'}
+const species=speciesRows.map(([name,shape,minKg,maxKg,minCm,maxCm,color,text],i)=>{
+ const id='catch-'+String(i+1).padStart(2,'0');
+ return {id,name,shape,minKg,maxKg,minCm,maxCm,color,text,
+  kind:i<24?'fish':i===25?'junk':i===26?'salvage':i===29?'treasure':'relic',
+  reward:i<24?{raw:2}:{[id]:1}};
+});
+const names={raw:'鲜鱼',food:'熟食',water:'淡水',rum:'酒',cargo:'货物',timber:'修材',ammo:'炮弹',morale:'生活士气'};
+function effects(e){return Object.entries(e).map(([k,n])=>(names[k]||Goods.get(k)?.name||k)+' '+(n>0?'+':'')+n).join(' · ')||'维持现状'}
 function shuffled(list,random=Math.random){const out=[...list];for(let i=out.length-1;i>0;i--){const j=Math.min(i,Math.floor(random()*(i+1)));[out[i],out[j]]=[out[j],out[i]]}return out}
 function canPay(stock,e){return Object.entries(e).every(([k,n])=>k==='morale'||Number.isFinite(stock[k])&&Number.isFinite(n)&&stock[k]+n>=0)}
 function canApply(life,e){

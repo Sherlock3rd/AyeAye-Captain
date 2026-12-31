@@ -45,15 +45,15 @@ function fill(c){
  assert.ok(c.exchange({ring:n},'装满主仓'));assert.equal(Cargo.used(c.bin('main')),400);
 }
 test('catalogue contains 100 new goods beyond seven stores, with 6 groups and stable fields',()=>{
- const trade=Goods.list.filter(g=>!g.store);
- assert.equal(trade.length,100);assert.equal(Goods.list.length,107);
- assert.equal(new Set(Goods.list.map(g=>g.name)).size,107);
- assert.equal(new Set(Goods.list.map(g=>g.id)).size,107);
+ const trade=Goods.list.filter(g=>!g.store&&!g.source);
+ assert.equal(trade.length,100);assert.equal(Goods.list.filter(g=>!g.source).length,107);
+ assert.equal(new Set(Goods.list.map(g=>g.name)).size,Goods.list.length);
+ assert.equal(new Set(Goods.list.map(g=>g.id)).size,Goods.list.length);
  for(const g of Goods.list){
   assert.equal(g,Goods.get(g.id));assert.ok(g.note&&g.name&&g.shape&&g.tone);
   for(const n of [g.w,g.h,g.stack,g.base])assert.ok(Number.isInteger(n)&&n>0);
   assert.equal(g.illegal,g.group==='illicit');assert.ok(Goods.groups[g.group]);
-  const area=g.w*g.h,expected=area<=2?'small':area<=6?'medium':'large';
+  const area=g.w*g.h,expected=g.source?'special':area<=2?'small':area<=6?'medium':'large';
   assert.ok(area<=8&&g.w<=4&&g.h<=4,g.id);
   assert.equal(g.tag,expected,g.id);assert.equal(g.stack,1,g.id);
   const caps={food:64,raw:64,rum:64,water:64,bait:64,ammo:64,timber:16};
@@ -229,12 +229,12 @@ test('a full hold blocks purchases, collection and barter without charging or de
  assert.ok(p.trade('rum',64));verify(life);
 });
 
-test('37 limited counters offer the whole collection, with no same-day round-trip profits',()=>{
+test('37 limited counters offer all ordinary goods, with no same-day round-trip profits',()=>{
  assert.equal(Trade.boats.length,35);assert.equal(Trade.places.length,37);
  assert.deepEqual(Trade.places,World.anchorages);
  assert.equal(Trade.MAX_KINDS,10);
  const sales=Trade.places.map(p=>Trade.catalogue(p.id));
- assert.deepEqual(new Set(sales.flat()),new Set(Goods.list.map(g=>g.id)));
+ assert.deepEqual(new Set(sales.flat()),new Set(Goods.list.filter(g=>!g.source).map(g=>g.id)));
  assert.equal(new Set(sales.map(s=>[...s].sort().join(','))).size,Trade.places.length);
  for(const keys of sales){
   assert.ok(keys.length>0&&keys.length<=10);
@@ -753,7 +753,7 @@ test('all supply totals can pass the old ship caps, while per-object capacities 
 // identical to today's. The outside crates and anchor positions are not.
 function v3Hold(c){
  const hold=json(c.hold),main=hold.bins.main=Array(800).fill(null);
- hold.gridVersion=3;
+ hold.gridVersion=3;hold.bins.galley.fill(null); // Old ships were commissioned without galley provisions.
  for(const [i,box] of [[0,'pantry'],[7,'cask'],[12,'lumber'],[20,'powder'],[26,'secret'],[31,'galley']])main[i]={box};
  main[37]={id:'rum',value:12};
  for(const i of [38,78,117,119,157,172,174,176,178,186,188,190,192,194,196,198,200,202,204,206])
@@ -818,8 +818,12 @@ test('the v2 grid upgrades into independent objects once and retains anchored pa
  assert.deepEqual(loaded.life.hold,upgraded);
 });
 const chef={role:'cook',name:'老黄',id:2};
+function clearGalley(c){
+ for(const [i,item] of c.bin('galley').entries())if(item)assert.ok(c.discard('galley:'+i));
+}
 test('only explicit ingredients in the 6×4 cooking chest can become meals, never from a backpack action',()=>{
  const {life,c,ports:p}=fixture(),s=life.state;
+ clearGalley(c);
  assert.equal(c.cook,undefined);assert.equal(life.cook,undefined);
  assert.deepEqual(Cargo.span({box:'galley'}),{w:4,h:2});
  assert.equal(Grid.grid('galley').w,6);assert.equal(Grid.grid('galley').h,4);
@@ -857,6 +861,7 @@ test('only explicit ingredients in the 6×4 cooking chest can become meals, neve
 });
 test('the reserved portion survives sales, bait, brewing, catches and refills until explicitly reclaimed',()=>{
  const {life,c,ports:p}=fixture(),s=life.state;
+ clearGalley(c);
  s.stock.raw=10;assert.ok(c.transfer(addr(c,'raw','pantry'),10,'galley'));
  assert.ok(c.exchange({raw:2},'捕捞'));assert.equal(c.available('raw'),2);
  assert.equal(p.tradeLimit('raw',true),2);assert.equal(p.tradeLimit('raw',true,{from:'galley:0'}),0);
@@ -875,6 +880,7 @@ test('the reserved portion survives sales, bait, brewing, catches and refills un
 });
 test('no water in its cask, a full galley or lack of output space never spends the ingredients',()=>{
  const {life,c}=fixture(),s=life.state;
+ clearGalley(c);
  s.stock.raw=2;assert.ok(c.transfer(addr(c,'raw','pantry'),2,'galley'));
  assert.ok(c.transfer('cask:0',40));
  assert.equal(s.stock.water,40);assert.equal(c.kitchen().error,'水箱缺淡水');

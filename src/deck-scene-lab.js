@@ -281,6 +281,17 @@ function start(d,battle,voyage,damage,fleet){
    Object.assign(d.steering,{heading:0,course:0,engaged:false,approaching:false});
    d.advance(.1);d.life.scale=scale;return;
   }
+  if(place==='haul'){
+   // Isolated samples to try both routes: keep a chest or trade it, and
+   // open the fishing coffer without having to finish a battle first.
+   const items=['captainChest','pilotChest','coralChest','krakenArm',
+    'catch-25','catch-26','catch-27','catch-28','catch-29','catch-30','sharkMeat'];
+   d.cargo.receive(items.map((id,i)=>({id,n:1,placement:{to:'main:'+(205+(i%5)*3+Math.floor(i/5)*75)}})),'试航货样');
+   d.shore.go('market');d.advance(38);
+   const fair=d.ports.stall,seller=fair.status().list.find(g=>g.sellsKey);
+   if(seller)fair.select(seller.key);
+   $('port-choice-service').click();d.life.scale=scale;return;
+  }
   Object.assign(d.life.stock,{food:22,water:28,ammo:144});
   if(place==='tavern'){
    d.routine.needs.forEach(n=>{n.fatigue=36;n.hunger=16;});
@@ -563,5 +574,11 @@ function start(d,battle,voyage,damage,fleet){
   s.heading=DeckTactics.norm(heading+Math.sign(side)*62);d.steering.heading=d.steering.course=s.heading;
  }else d.journal.select(to);
 }
-return {mount,preview,scenario,plan,start,fleet:preview&&scenario==='refit'&&query.get('place')==='fleet'};
+// Rehearsals control the draw only. The real hook, hold and settlement
+// paths are shared with regular play. No scenario query affects a voyage.
+const catchDraw=scenario==='fish'&&query.get('drill')==='coffer'?()=>.99:undefined;
+let haulIndex=0;
+const salvageDraw=scenario!=='salvage'||!query.has('drill')?undefined:
+ query.get('drill')==='treasure'?()=>(haulIndex++===0 ? .8 : .62):()=>0;
+return {mount,preview,scenario,plan,start,catchDraw,salvageDraw,fleet:preview&&scenario==='refit'&&query.get('place')==='fleet'};
 })();

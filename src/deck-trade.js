@@ -156,6 +156,8 @@ function conditions(id,day=1){
 }
 function price(id,key,day=1,sell=false){
  const g=G.get(key),m=conditions(id,day);if(!g||!m||(!sell&&!offers(id,key)))return null;
+ // Use the same market and day for the sealed chest and each of its contents.
+ if(sell&&g.prizes)return Math.round(.8*g.prizes.reduce((sum,k)=>sum+price(id,k,day,true),0));
  // Preserve the familiar opening provision prices and inexpensive rescue bait.
  if(g.store||key==='bait'){
   const shift=id==='a'?1:id==='b'?(key==='cargo'?1.5:key==='timber'?.85:1.12):
@@ -166,6 +168,10 @@ function price(id,key,day=1,sell=false){
  const origin=g.group===m.local?.81:g.group===m.demand?1.25:1;
  const supply=g.group===m.surplus?.74:g.group===m.scarce?1.39:1;
  const variation=.93+((index[key]*17+m.seed*31+day*7)%15)/100;
+ // Monster cuts sell as rare whole items. Ordinary food gluts and
+ // shortages affect only one fifth of the price. Guest terms still apply.
+ const market=origin*supply*variation;
+ if(sell&&g.source==='salvage'&&g.foodValue)return Math.round(g.base*(1+(market-1)/5));
  const buy=Math.max(2,Math.ceil(g.base*origin*supply*variation));
  return sell?Math.floor(buy*(g.illegal?.78:.84)):buy;
 }
@@ -316,10 +322,13 @@ function create({state:s,life,current,access,log,bad,random}){
   for(const line of lines){
    const {id,n,origin,unit}=line||{},g=G.get(id);
    if(!g||!Number.isSafeInteger(n)||n<1)return reject('商品或数量无效');
-   if(origin!==p.id||!offers(p.id,id))return reject('交易地点或在售商品已变');
-   const now=quote(id);
+   // A stall has already matched the visitor, lot ID and remaining quantity.
+   // Personal wares are never available on the port's public counter.
+   const personal=!checkFunds&&g.source==='visitor';
+   if(origin!==p.id||!personal&&!offers(p.id,id))return reject('交易地点或在售商品已变');
+   const now=personal?g.base:quote(id);
    if(unit!==now)return reject(g.name+'的价格已变，请重新选购');
-   const remaining=s.markets[p.id][id]-(changes[id]||0),cap=g.capacity||1;
+   const remaining=(personal?1:s.markets[p.id][id])-(changes[id]||0),cap=g.capacity||1;
    if(n>remaining)return reject(g.name+'余货不足');
    // A previously staged tail can stay on the bill if a full item is
    // removed. Its size must still match the one actual remainder.

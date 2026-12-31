@@ -26,7 +26,8 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
  const where=r=>direction(r)+' · '+label(r);
  const itemName=q=>G.get(q.id).name;
  const itemInfo=q=>itemName(q)+' × '+A.unit(q);
- const textList=r=>left(r)?'海面 '+A.remaining(r,'surface').length+(r.flotsam?'　海怪漂货':'　舱内 '+A.remaining(r,'cabin').length):'已搜清';
+ const source=r=>r.result==='captured'?'俘获漂货':r.flotsam?'海怪漂货':'残骸';
+ const textList=r=>left(r)?'海面 '+A.remaining(r,'surface').length+(r.flotsam?'　'+source(r):'　舱内 '+A.remaining(r,'cabin').length):'已搜清';
  const check=(r,t)=>A.remaining(r,t).map(q=>q.slot);
  function sync(){
   if(ver===S.version)return;
@@ -88,7 +89,7 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   const disable=occupied()||records.length<2;
   const plate=sel.worldId.split('-')[1];
   return `<div class="sal-title">${button('prev','‹','sal-step',disable)}
-   <div><strong>${esc(sel.salvage.name)}</strong><small>${sel.flotsam?'海怪漂货':'残骸'} #${plate}　<span id="salvage-range">${where(sel)}</span></small></div>
+   <div><strong>${esc(sel.salvage.name)}</strong><small>${source(sel)} #${plate}　<span id="salvage-range">${where(sel)}</span></small></div>
    ${button('next','›','sal-step',disable)}</div>`;
  }
  function row(q,plan){
@@ -98,7 +99,9 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
     A.boxName(target.key)+(target.merge?' · 并入现有补给':target.rot?' · 旋转放入':' · '+g.w+' × '+g.h+' 格'):
     on?'缺少连续 '+g.w+' × '+g.h+' 格':'暂留海面';
   const dim=q.taken||cabin||occupied();
-  const detail=cabin?A.roomNames[q.room]:(g.capacity?'当前 '+C.count(q.id)+' '+g.unit:g.note);
+  const detail=cabin?A.roomNames[q.room]:g.prizes?'可整箱出售，或用 1 把宝箱钥匙开锁':
+    g.source==='salvage'&&g.foodValue?'可做 '+g.foodValue+' 份熟食 · 基价 '+g.base+' 金':
+    g.source==='salvage'?'可出售 · 参考价 '+g.base+' 金币':g.capacity?'当前 '+C.count(q.id)+' '+g.unit:g.note;
   return `<button class="sal-line ${on&&!q.taken?'on':''} ${q.taken?'done':''}" data-act="pick-${q.slot}"
     ${cabin?'':'aria-pressed="'+(on&&!q.taken)+'"'} ${dim?'disabled':''}>
     <span class="sal-img">${image(q.id)}</span><span class="sal-what"><b>${itemName(q)} <em>${A.unit(q)}</em></b>
@@ -320,7 +323,8 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   hudFocus=job?.r||fresh[0]||nearest(live)[0];
   hud.hidden=!job&&!fresh.length&&distance(hudFocus)>1600;
   if(hud.hidden)return;
-  const title=job?(S.arrival?.kind==='surface'?'自动瞄准':S.arrival?'正在靠近':'打捞中')+' · 查看':fresh.length?(fresh[0].flotsam?'发现海怪漂货 · 查看':'发现 '+fresh.length+' 处残骸 · 查看'):
+  const title=job?(S.arrival?.kind==='surface'?'自动瞄准':S.arrival?'正在靠近':'打捞中')+' · 查看':
+   fresh.length?(fresh.length===1?'发现'+source(fresh[0])+' · 查看':'发现 '+fresh.length+' 处战利品 · 查看'):
    A.remaining(hudFocus,'surface').length&&!S.reason(hudFocus)?'战后打捞 · 已对准':'战后打捞 · '+live.length+' 处';
   if(hud.dataset.title!==title){
    hud.dataset.title=title;hud.classList.toggle('fresh',!!fresh.length);

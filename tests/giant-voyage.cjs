@@ -62,7 +62,9 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
        progress:r.progress(),bites:k.bites.length,hits:k.bites,injuries:k.hurt,water:k.flooding,landings:k.landings,remaining:d.journal.state.target?.id};
       if(last!==k.phase)break;
      }
-     return {afterFight,phase:k.phase,seen:!!legRef.giantSeen,spot:seenAt,active:k.active,progress:r.progress(),at:r.current().id,
+     const haul=d.salvage.list().filter(q=>q.worldId==='giant-'+legRef.serial)
+      .flatMap(q=>q.salvage.slots.map(s=>s.id));
+     return {afterFight,haul,phase:k.phase,seen:!!legRef.giantSeen,spot:seenAt,active:k.active,progress:r.progress(),at:r.current().id,
       target:r.state.leg?.id,spent:k.spent,ammo:d.life.stock.ammo,result:k.result,speed:k.run?.hit?.speed,kraken:d.kraken.state.phase,
       contacts:d.navigation.contacts,sunk:d.flood.sinking,sail:d.sailing.targetSail};
     },key);
@@ -74,6 +76,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
    log.push({...first,status});
    assert.ok(!status.sunk);assert.equal(status.at,first.to);assert.equal(status.contacts,0);assert.equal(status.kraken,'idle');
    assert.equal(status.seen,key!=='green');
+   assert.deepEqual(status.haul,key==='gull'?['pearl','sharkMeat']:[]);
    if(key!=='green'){
     const f=status.afterFight;assert.ok(f);assert.equal(f.remaining,first.to);
     assert.ok(status.spot>=.19&&status.spot<.49);assert.ok(f.progress>status.spot&&f.travel>340);

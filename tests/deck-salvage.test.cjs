@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const A=require('../src/deck-salvage.js'),Cargo=require('../src/deck-cargo.js');
 const G=require('../src/deck-stowage.js'),Dive=require('../src/deck-dive.js');
-function harness(stock={timber:12,ammo:58}){
+function harness(stock={timber:12,ammo:58},random=()=>0){
  const life={state:{day:1,ledger:[],stock:{...stock},seconds:3600}};
  life.cargo=Cargo.create(life.state);
  const duel={all:[],history:[]},voyage={state:{ships:[]}},motion={state:{north:0,east:0,heading:0,speed:0,anchored:true,time:0}};
@@ -12,10 +12,10 @@ function harness(stock={timber:12,ammo:58}){
   select(t){this.state.target=t;return true;}};
  const orders={state:{},planned:()=>({anchor:motion.state.anchored,sail:0}),issue:(id)=>{if(id==='anchor')motion.state.anchored=true;return true;}};
  let enabled=true;
- const model=A.create({duel,voyage,life,motion,ports,flood,journal,orders,zone:'skeleton-sea',enabled:()=>enabled,
+ const model=A.create({duel,voyage,life,motion,ports,flood,journal,orders,zone:'skeleton-sea',random,enabled:()=>enabled,
   emit:(type,p)=>notices.push([type,p])});
  const ship=(n=2,result='sunk',extra={})=>{
-  const worldId=extra.id||'gate-'+n,foe={name:'赤隼号',ordinal:extra.ordinal,squad:extra.squad};
+  const worldId=extra.id||'gate-'+n,foe={name:'赤隼号',ordinal:extra.ordinal,squad:extra.squad,...extra.position};
   const r={worldId,result,site:extra.site};
   if(result==='sunk'&&!extra.noHull)r.wreck={north:extra.distance??560,east:0,heading:14,kind:extra.kind};
   if(!extra.detached)voyage.state.ships.push({id:worldId,status:'engaged'});
@@ -26,7 +26,7 @@ function harness(stock={timber:12,ammo:58}){
  return {model,duel,voyage,life,cargo:life.cargo,s:motion.state,orders,ports,flood,journal,notices,step,ship,arrive,
   enable:e=>enabled=e};
 }
-test('only sunk voyage hulls qualify, including mixed outcomes. Group waits for later hulls',()=>{
+test('missing capture coordinates produce no claim and the group waits for later hulls',()=>{
  const h=harness(),m=h.model;
  h.duel.all.push({state:{active:true}});
  const a=h.ship(2),b=h.ship(3,'captured'),c=h.ship(4,'lost'),e=h.ship(5,'escape');
@@ -53,6 +53,64 @@ test('only the first flagship of the fixed shoal grants the bell, even on anothe
  h.step(.05);h.arrive(7,'sunk',{...extra,ordinal:1});
  assert.deepEqual(h.model.list().map(r=>r.salvage.table),['C','C','D','C']);
  assert.equal(h.model.diveSite(h.duel.history[2]).prize.key,'bell');
+});
+test('each new ship victory rolls once, one quarter carry a chest, old surface and cabin claims remain stable',()=>{
+ const outcomes=new Set(),chests=new Set();
+ for(const result of ['sunk','captured']){
+  let boxes=0;
+  for(let i=0;i<12;i++){
+   let calls=0;
+   const h=harness({},()=>{calls++;return (i+.5)/12;});
+   const r=h.arrive(6,result,{position:{north:560,east:20,heading:14}});
+   const m=h.model,c=h.cargo;
+   assert.equal(calls,1);assert.equal(r.salvage.v,2);assert.equal(r.salvage.roll,i);
+   assert.equal(A.valid(r),true);assert.equal(A.remaining(r,'surface').length,2);
+   assert.equal(A.remaining(r,'cabin').length,result==='sunk'?1:0);
+   if(result==='sunk')assert.equal(m.diveSite(r).prize.key,'silk');
+   else{assert.equal(r.wreck,undefined);assert.equal(m.diveSite(r),null);}
+   const [one,two]=A.remaining(r,'surface'),before=[c.count(one.id),c.count(two.id)];
+   outcomes.add(one.id);outcomes.add(two.id);
+   if(two.id.endsWith('Chest')){boxes++;chests.add(two.id);}
+   const bad=structuredClone(r);bad.salvage.roll=(i+1)%12;assert.equal(A.valid(bad),false);
+   bad.salvage.roll=-1;assert.equal(A.valid(bad),false);
+   const old=structuredClone(r);h.duel.history[0]=old;m.restore();
+   assert.equal(m.hoist(r,[0]),false);assert.equal(m.hoist(old,[0,1]),true);h.step(4);
+   assert.deepEqual([c.count(one.id),c.count(two.id)],[before[0]+one.n,before[1]+two.n]);
+   m.restore();assert.equal(m.hoist(old,[0,1]),false);assert.equal(calls,1);
+   assert.ok(Cargo.valid(c.hold,h.life.state.stock));assert.equal(h.ports.state.gold,37);
+  }
+  assert.equal(boxes,3);
+ }
+ for(const id of ['cargo','porcelain','rice','tideBrooch','sunMedal','giltSextant'])assert.ok(outcomes.has(id),id);
+ assert.equal(chests.size,3);
+});
+test('a legacy wreck and already collected Kraken shrimp stay unchanged when loaded',()=>{
+ const h=harness(),r=h.arrive();
+ r.salvage.v=1;delete r.salvage.roll;
+ assert.ok(h.model.monster('kraken',{result:'escaped',alive:0},{north:20,east:90}));
+ const k=h.voyage.state.flotsam[0];
+ assert.equal(k.salvage.slots[1].id,'krakenArm');
+ k.salvage.v=1;Object.assign(k.salvage.slots[1],{id:'shrimp',taken:true,bin:'pantry'});
+ const before=structuredClone([r,k]);h.model.restore();
+ assert.deepEqual(h.model.list(),before);assert.equal(h.model.hoist(k,[1]),false);
+ assert.equal(h.cargo.count('krakenArm'),0);
+});
+test('loading an old shark victory keeps its original fish and never replaces it with steak',()=>{
+ const h=harness(),where={north:550,east:60};
+ assert.ok(h.model.monster('giant',{result:'defeated',run:{hit:where}},where));
+ const r=h.voyage.state.flotsam[0];
+ r.salvage.v=1;r.salvage.slots[1].id='raw';h.model.restore();
+ assert.deepEqual(h.model.list(),[r]);assert.ok(h.model.hoist(r,[1]));h.step(4);
+ assert.equal(h.cargo.count('raw'),1);assert.equal(h.cargo.count('sharkMeat'),0);
+ h.model.restore();assert.equal(h.model.hoist(r,[1]),false);
+});
+test('a lost engagement, practice and escape grant no captured freight or second chance',()=>{
+ let calls=0;const h=harness({},()=>{calls++;return .99;});
+ const extra={position:{north:2,east:3,heading:4}};
+ h.arrive(1,'escape',extra);h.arrive(2,'lost',extra);h.arrive(3,'captured',{...extra,practice:true});
+ assert.equal(calls,0);
+ const won=h.ship(4,'captured',extra);h.arrive(5,'wreck');
+ assert.deepEqual(h.model.list(),[]);assert.ok(!won.flotsam&&!won.salvage);
 });
 test('distinct real-distance cutoffs on either side of the gun and dive radii',()=>{
  const h=harness(),a=h.arrive(),m=h.model;
@@ -285,7 +343,12 @@ test('monster victories only, no synthetic hull, no cabin, no double claim on th
   assert.equal(m.diveSite(r),null);assert.equal(m.beginDive({prize:{worldId:r.worldId}}),null);
   assert.ok(m.hoist(r,[0,1]));h.step(4);assert.equal(A.remaining(r).length,0);
   assert.equal(m.monster(kind,k,where),false);assert.match(h.journal.state.days[0].events[0].text,/2 \/ 2/);
-  if(kind==='kraken')assert.equal(r.salvage.slots[0].bin,'main');
+  if(kind==='kraken'){
+   assert.equal(r.salvage.slots[0].bin,'main');assert.equal(h.cargo.count('krakenArm'),1);
+   assert.equal(h.cargo.count('shrimp'),0);
+  }else{
+   assert.equal(h.cargo.count('sharkMeat'),1);assert.equal(h.cargo.count('raw'),0);
+  }
   h.voyage.state.flotsam=structuredClone(h.voyage.state.flotsam);m.restore();
   assert.equal(m.monster(kind,k,where),false);assert.equal(m.hoist(m.list()[0],[0]),false);
  }

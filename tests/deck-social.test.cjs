@@ -28,7 +28,9 @@ test('battle and replaced work stop encounters, release reservations and cannot 
 });
 test('brawl chooses exactly one nonfatal rescue casualty and romance ends without gameplay penalties',()=>{
  const f=fixture();f.social.start('brawl');f.run(38);assert.equal(f.wounds.length,1);assert.ok([4,10].includes(f.wounds[0].id));assert.equal(f.social.state.last.loser,f.wounds[0].id);
- const g=fixture();const stock=JSON.stringify(g.life.state.stock);g.social.start('romance');g.run(50);assert.equal(g.social.state.active,null);assert.equal(g.wounds.length,0);assert.equal(JSON.stringify(g.life.state.stock),stock);assert.ok(g.lines.length>=4);
+ const g=fixture(); // Isolate romance from the cook's scheduled midday meal.
+ for(const [i,a] of g.life.cargo.bin('galley').entries())if(a)assert.ok(g.life.cargo.discard('galley:'+i));
+ const stock=JSON.stringify(g.life.state.stock);g.social.start('romance');g.run(50);assert.equal(g.social.state.active,null);assert.equal(g.wounds.length,0);assert.equal(JSON.stringify(g.life.state.stock),stock);assert.ok(g.lines.length>=4);
 });
 test('no event starts during medical rescue or hunger; paused encounters do not advance',()=>{
  const f=fixture();f.tasks[1].injured=true;assert.equal(f.social.start('cards'),false);f.tasks[1].injured=false;f.routine.state.needs.forEach(n=>n.hunger=90);assert.equal(f.social.start('cards'),false);

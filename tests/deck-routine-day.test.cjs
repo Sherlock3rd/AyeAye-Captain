@@ -168,6 +168,7 @@ test('the chef waits for permission, cancels when food is reclaimed, then uses t
  const {life,r,run,sim}=voyage({hour:11});const c=life.cargo;
  life.state.scale=0;r.social.state.enabled=false;
  r.state.needs.forEach(n=>n.fatigue=n.hunger=0);
+ for(const [i,a] of c.bin('galley').entries())if(a&&a.id!=='raw')assert.ok(c.discard('galley:'+i));
  assert.ok(c.transfer('galley:0',12,'pantry'));
  run(30);
  assert.equal(c.reserved('raw'),0);assert.ok(!r.state.daily.work.lunch);

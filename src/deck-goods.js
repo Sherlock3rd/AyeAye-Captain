@@ -24,13 +24,20 @@ const packaging=[
 ];
 const dimensions=new Map();
 for(const [w,h,ids] of packaging)for(const id of ids.split(' '))dimensions.set(id,[w,h]);
+// Food value is the actual number of prepared portions per ingredient.
+// Only ingredients with a positive value can be given to the ship's cook.
+const foodValues=Object.freeze({
+ raw:1,barley:3,grapes:2,cabbage:3,tomato:2,orange:2,apple:2,potato:2,carrot:2,onion:2,corn:3,
+ rice:5,flour:4,loaf:3,cheese:6,saltfish:5,bacon:7,egg:3,coconut:4,shrimp:4,kelp:2,
+ krakenArm:64,sharkMeat:40
+});
 const list=[];
 function add(group,rows,store=false){
  for(const [id,name,base,stockBase,art,note] of rows){
   const [shape,tone]=art.split('.');
   const [w,h]=dimensions.get(id)||[2,2],tag=tagFor(w,h);
   const contents=Object.hasOwn(portions,id)?{capacity:id==='timber'?16:64,unit:portions[id]}:{unit:'件'};
-  list.push(Object.freeze({id,name,base,stockBase,tag,stack:1,...contents,w,h,group,shape,tone,note,store,illegal:group==='illicit'}));
+  list.push(Object.freeze({id,name,base,stockBase,tag,foodValue:foodValues[id]||0,stack:1,...contents,w,h,group,shape,tone,note,store,illegal:group==='illicit'}));
  }
 }
 add('food',[
@@ -158,6 +165,34 @@ add('daily',[
  ['bedding','羊毛毯',22,10,'cloth.blue','温暖而蓬松，在外海风暴季格外抢手。'],
  ['comb','贝壳梳',14,14,'comb.coral','灰鸥岛的细齿梳，水手回家常带的手信。']
 ]);
+// These goods only enter the hold via a haul, a visitor or an opened chest.
+// Keeping them after the existing catalogue preserves all older price indices.
+function special(id,name,group,base,w,h,shape,tone,note,source='salvage',extra={}){
+ list.push(Object.freeze({id,name,group,base,w,h,shape,tone,note,source,tag:'special',unit:'件',
+  stack:1,stockBase:0,store:false,illegal:false,foodValue:foodValues[id]||0,
+  ...extra}));
+}
+special('chestKey','宝箱钥匙','daily',18,1,1,'key','gold','通用铜钥匙。选择货舱里的宝箱即可开锁，开一箱消耗一把。','visitor');
+special('krakenArm','克拉肯腕足','food',260,2,2,'arm','violet','克拉肯最粗壮的腕足。可整件卖给收食物的客人，或交给厨师长。');
+special('sharkMeat','巨鲨肉','food',180,2,2,'steak','rose','烬鳃巨鲨背脊上的厚切鱼排。可整件卖给收食物的客人，或交给厨师长。');
+special('sunMedal','日轮金章','lux',147,2,2,'medal','gold','旧舰队授予远洋船长的纯金勋章。可卖给收购奢侈品的客人。');
+special('giltSextant','鎏金六分仪','lux',178,3,2,'sextant','amber','黄铜弧尺嵌着金丝，刻度仍清晰可辨。收藏家愿出高价。');
+special('tideBrooch','潮汐胸针','lux',164,2,2,'brooch','teal','海蓝宝石镶在贝壳形金托上。可卖给收购奢侈品的客人。');
+function chest(id,name,tone,prizes){
+ const value=prizes.reduce((sum,key)=>sum+list.find(g=>g.id===key).base,0);
+ special(id,name,'lux',Math.round(value*.8),2,2,'chest',tone,
+  '可整箱卖给收购奢侈品的客人，约值箱内货物的八成。部分商会和黑市来客出售宝箱钥匙。','salvage',{prizes:Object.freeze(prizes)});
+}
+chest('captainChest','船长宝箱','gold',['sunMedal','ruby']);
+chest('pilotChest','领航宝箱','blue',['giltSextant','pearl']);
+chest('coralChest','珊瑚宝箱','coral',['tideBrooch','jade']);
+// The six non-fish journal entries use their original icon and identifier.
+special('catch-25','琥珀漂瓶','lux',32,1,2,'bottle','amber','瓶里卷着一张褪色的海图。收藏家愿意买下整只瓶子。','fishing');
+special('catch-26','旧船长靴','daily',9,2,2,'boots','brown','皮面虽旧，鞋底还钉着一圈铜钉。能卖给收日用品的客人。','fishing');
+special('catch-27','漂流木箱','daily',26,2,2,'box','brown','箱板浸透了海盐，擦干后还能装货。可以整件出售。','fishing');
+special('catch-28','铜纹罗盘','lux',85,2,2,'compass','gold','铜壳上的航线刻得极细，指针还稳稳朝北。可卖给收藏家。','fishing');
+special('catch-29','珊瑚枝','lux',56,2,2,'coral','coral','被洋流送到船边的一枝红珊瑚，珠宝匠喜欢这抹颜色。','fishing');
+special('catch-30','沉银宝匣','lux',110,2,2,'chest','silver','匣扣一按就开。可以直接取出金币，也能整匣出售，无需钥匙。','fishing',{coins:100});
 const items=Object.freeze(Object.fromEntries(list.map(i=>[i.id,i])));
 const get=id=>typeof id==='string'&&Object.hasOwn(items,id)?items[id]:null;
 const units=cell=>cell?.id?(cell.value??1):0;

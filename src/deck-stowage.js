@@ -8,14 +8,13 @@ const COLS=25,ROWS=16,MAIN=COLS*ROWS;
 const crate=Object.freeze({w:4,h:2});
 // A galley reservation is explicit. Only primary ingredients qualify, so the
 // chef can't turn seeds, seasoning, cooked rations or captain's bait into meals.
-const ingredients=Object.freeze('raw barley grapes cabbage tomato orange apple potato carrot onion corn rice flour loaf cheese saltfish bacon egg coconut shrimp kelp'.split(' '));
 const boxes={
  pantry:{name:'食物箱',w:7,h:5,accept:g=>g.group==='food',hint:'食材、熟食和船长鱼饵'},
  cask:{name:'水箱',w:5,h:6,accept:g=>g.id==='water',hint:'只装船用淡水'},
  lumber:{name:'木材箱',w:8,h:4,accept:g=>g.id==='timber',hint:'只装木材与修复材料'},
  powder:{name:'弹药箱',w:6,h:5,accept:g=>g.id==='ammo',hint:'只装舰炮炮弹'},
  secret:{name:'违禁品箱',w:5,h:4,accept:g=>g.illegal,hint:'箱内私货可躲过海关查验'},
- galley:{name:'烹饪材料箱',w:6,h:4,accept:g=>ingredients.includes(g.id),hint:'厨师长按格位顺序取料，淡水由水箱供应'}
+ galley:{name:'烹饪材料箱',w:6,h:4,accept:g=>g.foodValue>0,hint:'厨师长按格位顺序取料，淡水由水箱供应'}
 };
 for(const box of Object.values(boxes)){
  Object.assign(box,{outer:crate,size:box.w*box.h,tag:'special',stack:1});

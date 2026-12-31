@@ -46,6 +46,12 @@ window.DeckTavernView=(()=>{
  function quotes(key,ports,life,guest=null){
   const day=life.state.day,local=live(ports,day),known=ports.tavern.known();
   if(local&&!guest&&document.querySelector('#port-panel[data-market][open]'))guest=ports.stall.status().active;
+  // Personal stock belongs only to the guest at the table. A purchased
+  // letter for a different island never promises that another seller has it.
+  if(local&&guest?.sellsKey){
+   const fair=ports.stall.status(),key=fair.active?.key===guest.key&&fair.lots.find(l=>l.id==='chestKey');
+   if(key)Object.assign(local.goods.chestKey,{ask:key.price,left:key.n});
+  }
   let panel=$('cargo-prices');
   if(!panel){panel=document.createElement('dialog');panel.id='cargo-prices';document.body.append(panel);}
   panel.className='news-book';panel.setAttribute('aria-labelledby','quotes-title');

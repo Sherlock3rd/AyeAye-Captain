@@ -54,6 +54,7 @@ async function run(browser,hour,route){
    d.life.seconds=hour*3600;d.life.scale=120;
    const snap=()=>({
     island:chart.current().name,food:d.life.stock.food,water:d.life.stock.water,
+    portions:d.cargo.kitchen().total,pots:d.cargo.kitchen().batches,
     day:d.life.day,gold:d.ports.state.gold,range:d.ports.endurance().regular
    });
    const stops=[snap()];
@@ -92,13 +93,19 @@ async function run(browser,hour,route){
   const islands=route[0]==='green';
   for(const [i,s] of stops.entries()){
    assert.equal(s.gold,900-(s.day-1)*wages);
+   // The three provisioned ingredients are used in order (2, 3, 5).
+   // Account for cooked food and one water per pot separately from passage costs.
+   assert.equal(s.portions,[0,5,8,10][s.pots]);
+   if(i)assert.ok(s.pots<=stops[i-1].pots);
+   else assert.equal(s.pots,3);
    if(islands&&i){
     // A noon departure can cross both lunch and dinner on the first leg.
     // Every first visit gives two water, independent of the time at anchor.
     const prev=stops[i-1];
     assert.ok(s.meals<=14);
-    assert.equal(s.food,Math.max(0,prev.food-Math.max(10,s.meals)));
-    assert.equal(s.water,Math.max(0,prev.water-Math.max(12,s.meals))+2);
+    const cooked=prev.portions-s.portions,pots=prev.pots-s.pots;
+    assert.equal(s.food,prev.food+cooked-Math.max(10,s.meals));
+    assert.equal(s.water,prev.water-pots-Math.max(12,s.meals)+2);
     assert.equal(s.range,Math.floor(Math.min(s.food/10,s.water/12)));
    }else if(i<route.length)assert.ok(s.range>=1,JSON.stringify(stops));
   }
@@ -107,9 +114,10 @@ async function run(browser,hour,route){
   assert.match(notice,/粮水不足一趟/);
   if(islands&&hour===12){
    assert.equal(stops[1].meals,14);
-   assert.deepEqual([stops[2].range,last.food,last.water],[0,0,8]);
-  }else assert.ok(last.food>0&&last.water>0,'no missed ration on the last leg');
-  assert.ok(last.food<=8&&last.water<=12);
+   assert.deepEqual([stops[2].range,last.food,last.water,last.pots],[1,8,5,0]);
+  }
+  assert.ok(last.food>0&&last.water>0,'no missed ration on the last leg');
+  assert.ok(last.food-(10-last.portions)<=8&&last.water+(3-last.pots)<=12);
   console.log(hour+'h',stops.map(s=>s.island+' '+s.food+'/'+s.water).join(' -> '));
  }finally{await page.close();}
 }

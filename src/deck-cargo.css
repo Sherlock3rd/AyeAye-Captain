@@ -131,7 +131,7 @@ body.captain-hud :is(dialog.cargo-window,dialog#port-panel[data-market],dialog#c
 .hold-empty .cargo-pixel{width:56px;margin:auto}
 .hold-stack-actions,.hold-item-size{flex-wrap:wrap;margin-top:10px}
 .hold-item-size{font-size:12px;color:#cbcebe;justify-content:space-between}
-.hold-item-size strong{font-size:14px;color:#a5ebce}
+#cargo-selected .hold-item-size strong{font:inherit;font-weight:700;font-size:14px;line-height:1.4;color:#a5ebce}
 .hold-stack-actions button{flex:auto}
 .hold-drawer{position:absolute;inset:0;z-index:8;overflow:auto;background:#172630;padding:0 16px 12px}
 .hold-drawer .hold-label{position:sticky;top:0;background:#172630;padding:12px 0;border-bottom:1px solid #967647}
@@ -475,6 +475,10 @@ body.captain-hud #life-panel #stock-list tr[data-level=empty] td{color:#ff857c}
 #galley-note strong{font-size:14px;color:var(--sea)}
 #galley-note.waiting{border-left-color:#e8b170}
 #galley-note.waiting strong{color:var(--vellum)}
+#cargo-selected .meal-yield,#galley-pick button small{display:block;font:inherit;color:var(--sea);font-weight:bold;line-height:1.5}
+#cargo-selected .meal-yield{font-size:15px;margin-bottom:3px}
+#galley-pick button small{font-size:11px;white-space:nowrap}
+#life-panel [data-bin=galley] .hold-cell:not(.compact) b{padding:2px 4px;border-radius:3px;background:#10242ce6;color:#ffe4a5}
 #galley-pick h3{font-size:16px;color:var(--vellum);margin:0}
 #life-panel #galley-pick p{margin:5px 0 10px}
 #galley-pick>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:auto;max-height:176px;scrollbar-width:thin}

@@ -122,13 +122,19 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  function show(id){
   if(panel.open)return;
   clearInput();drawer.hidden=true;crafting=false;allRecipes=false;closeSearch();toggleRoutes(false);
-  if(Object.hasOwn(C.boxes,id))reveal(id);
+  const recent=!id&&life.takeCatch();
+  if(recent){
+   open=recent.addr.startsWith('main:')?'pantry':recent.addr.split(':')[0];
+   select(recent.addr);
+  }else if(Object.hasOwn(C.boxes,id))reveal(id);
   else if(id||c.count('bait'))find(id||'bait');else reveal('pantry','bait');
-  if(id&&G.get(id)?.illegal&&selection.startsWith('main:'))message('本批私货在明仓，点「藏入暗格」防止被查收。');
+  if(recent)message('已选中刚钓到的'+title(recent.id)+'。');
+  else if(id&&G.get(id)?.illegal&&selection.startsWith('main:'))message('本批私货在明仓，点「藏入暗格」防止被查收。');
   else if(!s.stock.bait)message('船长鱼饵用尽。点「制作」补充鱼饵，船员仍能垂钓。',true);
   else message();
   render(true);panel.showModal();panel.scrollTop=0;
   scroller.scrollLeft=scroller.scrollTop=0;centerSelection();
+  if(recent&&G.get(recent.id).source==='fishing')inspect();
  }
  $('warehouse-open').onclick=()=>show();
  hud.onclick=()=>{
@@ -152,7 +158,15 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   render(true);return ok;
  }
  function inspect(){
-  if(innerWidth<=860||innerHeight<560)$('hold-open').scrollIntoView({block:'nearest'});
+  if(innerWidth>860&&innerHeight>=560)return;
+  $('hold-open').scrollIntoView({block:'nearest'});
+  // A sticky receipt can obscure the final row on phones. Keep the actual
+  // item action in sight without changing the selected slot or moving cargo.
+  const action=$('cargo-selected').querySelector('[data-do=unlock], [data-do=reserve], [data-do=reclaim]');
+  if(action&&!crafting){
+   const below=action.getBoundingClientRect().bottom-$('hold-status').parentElement.getBoundingClientRect().top;
+   if(below>0)panel.scrollTop+=below+12;
+  }
  }
  function onStock(id){find(id);message();render(true);inspect();}
  const routes=$('hold-routes'),rangeButton=$('cargo-endurance');
@@ -341,11 +355,11 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const staying=life.provisions.atIsland();
   const status=staying?'靠岛停留，暂停备餐':chef?.portAway?'在岸上':chef&&living.routine.state.needs[chef.id].sick?'生病休养':onDuty?'正在备餐':done?.dinner?'今日已备晚餐':done?.lunch?'等待晚餐':'午晚餐自动备餐';
   const heading=!chef?'船上没有厨师长':'厨师长 '+chef.name+' · '+status;
-  const next=meal.id?title(meal.id)+' × '+meal.n+' ＋ 水箱淡水 1 份 → 熟食 2 份':'鲜鱼 2 尾或其他食材 1 份，水箱供水';
+  const next=meal.id?'下一锅 '+title(meal.id)+' ×'+meal.n+' ＋ 1 份淡水 → '+meal.output+' 份熟食':'1 点食物值可做 1 份熟食，每锅用 1 份淡水';
   const label=$('galley-note');
   label.classList.toggle('waiting',staying||!!away||!meal.ready);
-  stamp(label.firstElementChild,heading);
-  stamp(label.lastElementChild,meal.ready?'按序取料 · '+next:meal.error+' · '+next);
+  stamp(label.firstElementChild,(meal.total?'食材共可做 '+meal.total+' 份熟食 · ':'')+heading);
+  stamp(label.lastElementChild,meal.ready?next:meal.error+' · '+next);
  }
  function drawInterior(){
   const box=C.boxes[open],el=$('hold-interior');
@@ -379,8 +393,11 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
     b.classList.toggle('compact',w<2||h<2);
     b.dataset.tag=G.get(id)?.tag||'';
     const label=cell?title(id)+(cell.value?' · '+G.contents(G.get(id),cell.value):'')+' · '+G.tags[b.dataset.tag]+' · '+size(cell)+' 格':'空格，第 '+(Math.floor(i/box.w)+1)+' 行第 '+(i%box.w+1)+' 列';
-    b.setAttribute('aria-label',label);b.title=label;
-    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span>'+(cell.value?'<b>'+cell.value+'</b>':''):'<i></i>';
+    const value=cell&&G.get(id).foodValue,portions=value&&open==='galley'&&!cell.value?value+'份':'';
+    b.title=label+(value?' · 食物值 '+value+'，每锅可做 '+(value*C.perMeal(id))+' 份熟食':'');
+    b.setAttribute('aria-label',b.title);
+    const tag=cell?.value||portions;
+    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span>'+(tag?'<b>'+tag+'</b>':''):'<i></i>';
    }
    b.setAttribute('aria-pressed',String(b.dataset.slot===selection));
   });
@@ -428,7 +445,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    select(addr);message(a.value?'点空格取消选择。点同类补给合并，多出的留在原位。':'点空格取消选择。拖动或点「移位」调整位置。');
   }else{select();message();}
   render(true);
-  if(a&&addr.startsWith('main:'))inspect();
+  if(a&&(addr.startsWith('main:')||G.get(a.id)?.foodValue))inspect();
  }
  const gesture=DeckItemDrag.attach(panel,{
   source(e){
@@ -546,9 +563,9 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   for(const key of ['pantry','main'])c.bin(key).forEach((a,i)=>{
    if(!a?.id||!C.boxes.galley.accept(G.get(a.id)))return;
    const item=title(a.id)+(a.value?' · '+G.contents(G.get(a.id),a.value):''),addr=key+':'+i;
-   stacks.push('<button data-ingredient="'+addr+'" title="'+(key==='main'?'主仓':'食物箱')+' · '+item+'">'+icon(a.id)+'<span>'+item+'</span></button>');
+   stacks.push('<button data-ingredient="'+addr+'" title="'+(key==='main'?'主仓':'食物箱')+' · '+item+'">'+icon(a.id)+'<span>'+item+'<small>每锅 '+(G.get(a.id).foodValue*C.perMeal(a.id))+' 份熟食</small></span></button>');
   });
-  return '<div id="galley-pick"><h3>可放入的食材</h3><p>整件食材交给厨师长，随时可以取回。</p><div>'+
+  return '<div id="galley-pick"><h3>可放入的食材</h3><p>1 点食物值做 1 份熟食。每锅另用 1 份淡水。</p><div>'+
    (stacks.join('')||'<small>暂无可放入的食材。可去钓鱼、种菜或到集市购买。</small>')+'</div></div>';
  }
  function detail(){
@@ -565,23 +582,26 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const action=inside?'取出到主仓':g.illegal?'藏入暗格':'装入'+title(destination);
   const held=selection.startsWith('galley:');
   const reserve=C.boxes.galley.accept(g)&&!held;
+  const yieldText=g.foodValue?'食物值 '+g.foodValue+(id==='raw'?' / 尾 · 每锅 2 尾':'')+' → '+(C.perMeal(id)*g.foodValue)+' 份熟食'+
+   (g.source==='salvage'?' · 基价 '+g.base+' 金':''):'';
+  const unlock=g.coins?'使用 · 取出 '+g.coins+' 金币':g.prizes?(c.count('chestKey')?'开箱 · 消耗 1 把钥匙':'开箱 · 缺少钥匙'):'';
   const use=id==='soap'?'刷洗 · 清洁 +15':id==='kit'||id==='tonic'?'照料病员':'';
   const selected=a?.id===id;
   const where=held?'厨师长留用':g.illegal?(inside?'暗格保护':'明仓 · 查收风险'):G.groups[g.group];
   const supply=G.supplies.includes(id)&&id!=='bait'?H.supplies(id,s.stock,diners(),galleyPlan()):null;
-  const estimate=id==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':supply?.hours!=null&&supply.count?
+  const estimate=held?'':id==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':supply?.hours!=null&&supply.count?
    '普通航程约需 '+ports.endurance().normal[id]+' 份，海上停锚可供 '+supply.remaining:supply?.remaining||'';
   el.innerHTML='<div class="hold-info">'+icon(id)+'<div><h3>'+title(id)+'</h3><span class="'+(g.illegal&&!inside?'short':'')+'">'+where+' · 全船 '+c.count(id)+g.unit+'</span></div>'+
    '<button data-do="quotes" title="参考基价，点此翻看已打听的市场消息">'+icon('gold')+g.base+'</button></div>'+
-   '<p>'+(held?'留给厨师长的食材，不会被卖出或用于制作。':g.note)+(estimate?' '+estimate+'。':'')+'</p>'+
+   '<p>'+(yieldText?'<strong class="meal-yield">'+yieldText+'</strong>':'')+(held?'已留给厨师长，取回后可出售。':g.note)+(estimate?' '+estimate+'。':'')+'</p>'+
    (selected?'<div class="hold-item-size"><span>'+G.tags[g.tag]+' · '+size(a)+' 格</span>'+
      (g.capacity?'<strong>余量 '+G.contents(g,a.value)+'</strong>':'')+'</div><div class="hold-stack-actions">'+
      (armed?btn('discard','确认丢弃'+(a.value?' '+a.value+g.unit:'这件物品'),'hold-alert')+btn('cancel','取消'):
       (reserve?btn('reserve','放入烹饪材料箱','hold-primary'):held?btn('reclaim','退回食物箱','hold-primary'):'')+
-      (open==='galley'&&!moving?
+      (open==='galley'&&(held||reserve)&&!moving?
        (held?btn('transfer','取出到主仓')+btn('move','移位')+(g.w!==g.h?btn('rotate','旋转'):''):'')+btn('ingredients',held?'添加食材':'重新挑选'):
-       (destination?btn('transfer',action,reserve?'':'hold-primary'):'')+(use?btn('use',use,'hold-gold'):'')+btn('move',moving?'取消移位':'移位')+(g.w!==g.h?btn('rotate','旋转'):'')+btn('arm','丢弃','danger')))+'</div>':
-      '<p class="hold-hint">暂无库存 · 可在集市进货</p>');
+       (unlock?btn('unlock',unlock,'hold-gold'):'')+(destination?btn('transfer',action,reserve?'':'hold-primary'):'')+(use?btn('use',use,'hold-gold'):'')+btn('move',moving?'取消移位':'移位')+(g.w!==g.h?btn('rotate','旋转'):'')+btn('arm','丢弃','danger')))+'</div>':
+      '<p class="hold-hint">'+(g.source==='salvage'?'可从战后打捞或宝箱中获得':g.source==='fishing'?'可由船长钓得':g.source==='visitor'?'可向部分商会或黑市客人购买':'暂无库存 · 可在集市进货')+'</p>');
  }
  function drawLog(){
   $('stock-log').innerHTML=s.ledger.map(r=>'<div><span>第 '+r.day+' 日 '+String(r.hour).padStart(2,'0')+' 时</span><b>'+esc(r.why)+'</b><span>'+esc(title(r.key)||'物资')+'</span><em class="'+(r.n<0?'short':'')+'">'+(r.n>0?'+':'')+r.n+'</em></div>').join('')||'<p>还没有收支记录。</p>';
@@ -638,6 +658,14 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   if(action==='discard'){
    const ok=c.discard(selection);if(ok)select();
    return respond(ok,'已丢弃所选货物');
+  }
+  if(action==='unlock'){
+   const loot=c.openTreasure(selection,ports.state);
+   if(!loot)return respond(false);
+   select(loot.placements?.[0].to);
+   respond(true,'打开'+title(id)+'，获得 '+(loot.coins?loot.coins+' 金币':loot.items.map(title).join('、')));
+   if(loot.items)centerSelection();
+   return;
   }
   if(action==='use'){
    const ok=c.use(id,living.routine.state.needs);if(ok)find(id);

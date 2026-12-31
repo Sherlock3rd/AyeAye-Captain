@@ -18,6 +18,29 @@ const tables={
  K:[['ink',1],['shrimp',1]],
  J:[['pearl',1],['raw',1]]
 };
+// Only a new victory draws. One of twelve equally likely rows is saved
+// per ship. The last three carry a locked chest (3 / 12 = 25%).
+// A null row retains the vessel's usual surface stores.
+const hauls=[
+ null,
+ [['cargo',1],['cotton',1]], [['rice',1],['wine',1]],
+ [['rope',1],['cinnamon',1]], [['coffee',1],['tonic',1]], [['saltfish',1],['porcelain',1]],
+ [['canvas',1],['sunMedal',1]], [['paper',1],['giltSextant',1]], [['silk',1],['tideBrooch',1]],
+ [['cargo',1],['captainChest',1]], [['timber',4],['pilotChest',1]], [['bandage',1],['coralChest',1]]
+];
+function rows(m,adrift){
+ const old=tables[m.table];
+ if(m.v===1)return old;
+ if(['K','J'].includes(m.table))return [old[0],[m.table==='K'?'krakenArm':'sharkMeat',1]];
+ if(!Number.isInteger(m.roll)||m.roll<0||m.roll>=hauls.length)return null;
+ const surface=hauls[m.roll]||old.slice(0,2);
+ return adrift?surface:[...surface,old[2]];
+}
+function fill(m,adrift){
+ m.slots=rows(m,adrift).map(([id,n,room,fixture],slot)=>
+  ({slot,tier:tier(slot),id,n,...(room?{room,fixture}:{}),taken:false}));
+ return m;
+}
 const roomNames={cargo:'货舱 · 货柜',captain:'船长室 · 首饰匣',gun:'炮舱 · 暗格'};
 const beasts={kraken:{table:'K',name:'克拉肯'},giant:{table:'J',name:'烬鳃巨鲨'}};
 const tier=i=>i===2?'cabin':'surface';
@@ -59,27 +82,32 @@ const validBeast=r=>{
 const validId=id=>typeof id==='string'&&/^(gate|patrol)-[1-9]\d{0,12}$/.test(id);
 const validWreck=r=>r?.result==='sunk'&&validId(r.worldId)&&r.wreck&&
  [r.wreck.north,r.wreck.east,r.wreck.heading].every(Number.isFinite);
+const validCapture=r=>r?.result==='captured'&&validId(r.worldId)&&!r.wreck&&r.flotsam?.kind==='captured'&&
+ [r.flotsam.north,r.flotsam.east,r.flotsam.heading].every(Number.isFinite);
 const remaining=(r,kind)=>r.salvage.slots.filter(q=>!q.taken&&(!kind||q.tier===kind));
 const dist=(s,r)=>Math.hypot(s.north-position(r).north,s.east-position(r).east);
 const unit=q=>q.n+' '+Goods.get(q.id).unit;
 const boxName=key=>key==='main'?'主仓':Grid.boxes[key].name;
-function manifest(r,foe,group,rare){
- const bones=r.wreck.kind==='skeleton';
+function manifest(r,foe,group,rare,random){
+ const bones=r.wreck?.kind==='skeleton';
  const table=bones?(rare?'D':'C'):Number(r.worldId.split('-')[1])%2?'B':'A';
  const name=(foe.name||'沉船').slice(0,40)+(foe.squad?.count>1?' · '+foe.ordinal+' 号舰':'');
- return {v:1,battleId:group,name,table,slots:tables[table].map(([id,n,room,fixture],slot)=>
-  ({slot,tier:tier(slot),id,n,...(room?{room,fixture}:{}),taken:false}))};
+ const roll=Math.floor(random()*hauls.length);
+ return fill({v:2,battleId:group,name,table,roll},!!r.flotsam);
 }
 // A damaged or older entry never becomes a fresh roll. Keep its geometry and
 // the rest of the voyage readable. Validate all fields used to load a prize.
 function valid(r){
  const m=r?.salvage;
- const monster=validBeast(r);
- if(!monster&&(!validWreck(r)||r.flotsam||!validId(m?.battleId)||!['A','B','C','D'].includes(m?.table))||
-  m?.v!==1||typeof m.name!=='string'||!m.name||m.name.length>60||
-  !Object.hasOwn(tables,m.table)||!Array.isArray(m.slots)||m.slots.length!==tables[m.table].length||
-  (r.wreck?.kind==='skeleton')!==['C','D'].includes(m.table))return false;
- return tables[m.table].every(([id,n,room,fixture],slot)=>{
+ if(!m||![1,2].includes(m.v)||typeof m.name!=='string'||!m.name||m.name.length>60||
+   !Object.hasOwn(tables,m.table)||!Array.isArray(m.slots))return false;
+ if(!validBeast(r)){
+  if(!(validWreck(r)&&!r.flotsam||m.v===2&&validCapture(r))||
+   !validId(m.battleId)||!['A','B','C','D'].includes(m.table)||
+   (r.wreck?.kind==='skeleton')!==['C','D'].includes(m.table))return false;
+ }
+ const expected=rows(m,!!r.flotsam);
+ return !!expected&&m.slots.length===expected.length&&expected.every(([id,n,room,fixture],slot)=>{
   const q=m.slots[slot],g=Goods.get(id);
   return q?.slot===slot&&q.tier===tier(slot)&&q.id===id&&q.n===n&&n<=(g.capacity||1)&&
     q.room===room&&q.fixture===fixture&&typeof q.taken==='boolean'&&
@@ -113,7 +141,7 @@ function quote(cargo,items,base=cargo.hold.bins){
  }
  return {bins,fit,miss,lines,places,used:Grid.used(bins.main)-Grid.used(base.main)};
 }
-function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone,exclusive=()=>false,emit=()=>{}}){
+function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone,random=Math.random,exclusive=()=>false,emit=()=>{}}){
  const s=motion.state,history=duel.history,cargo=life.cargo;
  let previous=null,cache=[],length=-1,pending=[],ticket=null,arrival=null,version=0;
  const drift=()=>Array.isArray(voyage.state.flotsam)?voyage.state.flotsam:[];
@@ -132,15 +160,21 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   return enabled()&&!combat()&&!s.docked&&ports.state.phase==='sailing'&&!s.fteOcean&&!flood.sinking&&!flood.sunk&&!exclusive();
  }
  function note(record,q){
-  if(!enabled()||q.practice||s.fteOcean||!validId(record.worldId)||!q.foe||
+  if(!enabled()||q.practice||s.fteOcean||record.salvageBattle||!validId(record.worldId)||!q.foe||
      !voyage.state.ships.some(v=>v.id===record.worldId&&v.status==='engaged')||
      history.some(r=>r!==record&&r.worldId===record.worldId))return;
   const battleId=pending[0]?.worldId||record.worldId;
   record.salvageBattle=battleId;pending.push(record);
-  if(!validWreck(record))return;
+  // A boarded ship has no sunken hull to dive into. Its loose freight
+  // drifts at the point of capture, with the same chance of a chest.
+  if(record.result==='captured'&&!record.wreck){
+   const {north,east,heading}=q.foe;
+   if(![north,east,heading].every(Number.isFinite))return;
+   record.flotsam={kind:'captured',north,east,heading};
+  }else if(!validWreck(record))return;
   const rare=!!zone&&record.site===zone&&q.foe.ordinal===1&&q.foe.squad?.count===3&&
       !history.some(r=>r.salvage?.table==='D');
-  record.salvage=manifest(record,q.foe,battleId,rare);
+  record.salvage=manifest(record,q.foe,battleId,rare,random);
  }
  // Sea monsters do not count as ships for contracts. Capture one surface
  // find per encounter leg and keep it with the same voyage checkpoint.
@@ -153,7 +187,7 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   const {table,name}=beasts[kind],id=kind+'-'+leg.serial;
   if(drift().some(r=>r?.worldId===id))return false;
   const r={worldId:id,result:'defeated',flotsam:{kind,leg:leg.serial,north:where?.north,east:where?.east,heading:s.heading},
-   salvage:{v:1,battleId:id,name,table,slots:tables[table].map(([id,n],slot)=>({slot,tier:'surface',id,n,taken:false}))}};
+   salvage:fill({v:2,battleId:id,name,table},true)};
   if(!valid(r))return false;
   (voyage.state.flotsam??=[]).push(r);reload();
   const event=journal.state.days.find(d=>d.day===life.state.day)?.events.at(-1);
@@ -185,7 +219,7 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
  function finish(){
   const group=pending;pending=[];
   const defeat=flood.sinking||flood.sunk||group.some(r=>['wreck','overrun'].includes(r.result));
-  if(defeat)for(const r of group)delete r.salvage;
+  if(defeat)for(const r of group){delete r.salvage;delete r.flotsam;}
   reload();
   report(group[0].worldId);
   const newWrecks=group.filter(r=>cache.includes(r));

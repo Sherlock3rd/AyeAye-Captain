@@ -54,16 +54,16 @@ async function play(browser,touch=false){
   });
   assert.equal(grid.n,400);assert.ok(Math.abs(grid.aspect-25/16)<.01);
   assert.deepEqual(grid.crates,['pantry','cask','lumber','powder','secret','galley'].map(k=>[k,4,2]));
-  check(await value(()=>new Set(DeckGoods.list.map(g=>DeckCargoArt.src(g.id))).size===107),'all 107 catalogue icons distinct');
+  check(await value(()=>new Set(DeckGoods.list.map(g=>DeckCargoArt.src(g.id))).size===DeckGoods.list.length),'all catalogue icons distinct');
   await shot('warehouse');
   const original=await value(()=>DeckDemo.life.hold);
   await click('#hold-find');await p.locator('#hold-query').fill('熟食');
   assert.equal(await p.locator('#hold-found').innerText(),'1 / 1');
   await p.locator('#hold-query').fill('食物');
-  assert.match(await p.locator('#hold-found').innerText(),/^1 \/ 1[56]$/);
+  assert.match(await p.locator('#hold-found').innerText(),/^1 \/ 1[89]$/);
   assert.ok(await p.locator('#hold-grid [data-item=pantry].hold-match').isVisible());
   assert.equal(await p.locator('#bin-grid .hold-match').count(),15);
-  await click('#hold-next');assert.match(await p.locator('#hold-found').innerText(),/^2 \/ 1[56]$/);
+  await click('#hold-next');assert.match(await p.locator('#hold-found').innerText(),/^2 \/ 1[89]$/);
   await p.locator('#hold-query').fill('不存在');assert.equal(await p.locator('#hold-found').innerText(),'无匹配');
   await p.locator('#hold-query').fill('酒水');assert.ok(await p.locator('#hold-grid [data-item=rum].hold-match').isVisible());
   await p.locator('#hold-query').fill('船长鱼饵');assert.equal(await p.locator('#cargo-selected h3').innerText(),'船长鱼饵');
@@ -108,7 +108,9 @@ async function play(browser,touch=false){
   await click('#hold-grid [data-item=galley]');
   await fits('#bin-grid','#galley-note','#galley-pick');
   assert.equal(await p.locator('#galley-pick [data-ingredient]').count(),10);
-  assert.doesNotMatch(await p.locator('#galley-pick').innerText(),/鱼饵|熟食|菜种/);
+  const choices=await p.locator('#galley-pick [data-ingredient]').allTextContents();
+  assert.doesNotMatch(choices.join('\n'),/鱼饵|^熟食|菜种/m);
+  assert.match(await p.locator('#galley-note').innerText(),/10 份熟食/);
   await click('[data-ingredient="pantry:1"]');await cancelAt('galley:0');
   await click('[data-ingredient="pantry:1"]');
   await click('[data-do=reserve]');
@@ -188,7 +190,7 @@ async function play(browser,touch=false){
      valid:keys.every(key=>Object.hasOwn(stock,key))&&lots.length===cells.length&&cells.every((b,i)=>{
       const g=DeckGoods.get(b.dataset.good);
       const rect=b.querySelector('.offer-shape').getBoundingClientRect();
-      return keys.includes(g.id)&&lots[i].id===g.id&&lots[i].lot===b.dataset.lot&&b.title.includes(g.w+'×'+g.h+' 格')&&
+      return (keys.includes(g.id)||g.id==='chestKey'&&DeckDemo.ports.stall.status().active.sellsKey)&&lots[i].id===g.id&&lots[i].lot===b.dataset.lot&&b.title.includes(g.w+'×'+g.h+' 格')&&
        rect.width>0&&Math.abs(rect.width/rect.height-g.w/g.h)<.01&&rect.width<=b.clientWidth+1&&
        rect.width<=grid.width*g.w/25*1.45+1&&rect.height<=grid.height*g.h/16*1.45+1;
      })};

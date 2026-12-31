@@ -321,9 +321,14 @@ function valid(hold,stock){
   Object.entries(hold.jobs).every(([k,j])=>j&&Object.hasOwn(recipes,j.id)&&recipes[j.id].at===k&&Number.isFinite(j.left)&&j.left>=0&&j.left<=recipes[j.id].minutes*60&&Number.isFinite(j.cost)&&j.cost>=0)&&
   Object.entries(hold.basis).every(([k,v])=>G.get(k)&&Number.isFinite(v)&&v>=0);
 }
-function create(s){
+function create(s,{provisionGalley=false}={}){
  const original=s.stock;
  s.hold=initial(original);
+ // New voyages only. Leave the first two rows for the captain's next order.
+ if(provisionGalley){
+  const start=boxes.galley.w*2;
+  ['potato','corn','saltfish'].forEach((id,i)=>{s.hold.bins.galley[start+2*i]=item(id,1);});
+ }
  let counts=totals(s.hold.bins),revision=0,reason='',maps=mapsOf(s.hold.bins);
  const spaces=new Map();
  const count=id=>counts[id]||0,fail=message=>{reason=message;return false;};
@@ -515,6 +520,27 @@ function create(s){
   const plan=packOrder(lines);
   return !!plan&&apply(plan.bins,plan.changes,why,prices);
  }
+ // Unseal exactly the selected object. All prizes must fit after freeing
+ // that chest and one key. No intermediate inventory is ever committed.
+ function openTreasure(addr,purse){
+  const bins=copy(s.hold.bins),src=slot(bins,addr,maps),g=G.get(src?.cell?.id);
+  if(!g?.coins&&!g?.prizes)return fail('请先选中要开启的宝物');
+  src.bin[src.index]=null;
+  const changes={[g.id]:-1},why='开启'+g.name;
+  if(g.coins){
+   if(!Number.isSafeInteger(purse?.gold)||!Number.isSafeInteger(purse.gold+g.coins))return fail('金币余额异常，未开启宝匣');
+   if(!apply(bins,changes,why+'，获得 '+g.coins+' 金币',{}))return false;
+   purse.gold+=g.coins;
+   return {coins:g.coins};
+  }
+  if(!remove(bins,'chestKey',1))return fail('缺少宝箱钥匙，可向部分商会或黑市客人购买');
+  const plan=packOrder(g.prizes.map(id=>({id,n:1})),bins);
+  if(!plan)return fail('连续仓格不足，宝箱和钥匙均已保留');
+  const cost=basis(g.id)+basis('chestKey'),total=g.prizes.reduce((v,id)=>v+G.get(id).base,0);
+  const prices=Object.fromEntries(g.prizes.map(id=>[id,cost*G.get(id).base/total]));
+  if(!apply(plan.bins,{...changes,chestKey:-1,...plan.changes},why,prices))return false;
+  return {items:g.prizes,placements:plan.placements};
+ }
  function exchange(changes,why,prices={},placement){
   return apply(plan(changes,placement),changes,why,prices);
  }
@@ -672,28 +698,30 @@ function create(s){
   if(assessed===revision)return meal;
   assessed=revision;
   const rations=totals({galley:bin('galley')});
-  const batches=Object.entries(rations).reduce((sum,[key,n])=>sum+Math.floor(n/perMeal(key)),0);
+  let batches=0,total=0;
+  for(const [key,q] of Object.entries(rations)){
+   const pots=Math.floor(q/perMeal(key));
+   batches+=pots;total+=pots*perMeal(key)*G.get(key).foodValue;
+  }
   const water=bin('cask').reduce((sum,a)=>sum+units(a),0);
   const cell=bin('galley').find(a=>a&&rations[a.id]>=perMeal(a.id));
-  const id=cell?.id,n=id?perMeal(id):0;
+  const id=cell?.id,n=id?perMeal(id):0,output=id?n*G.get(id).foodValue:0;
   let error='';
   if(!id)error=used(bin('galley'))?'鲜鱼还差 1 尾':'等待放入食材';
   else if(!water)error='水箱缺淡水';
-  else if(!hasRoom('food',2))error='熟食仓位不足';
-  meal=Object.freeze({id,n,batches,water,error,ready:!error});
+  else if(!hasRoom('food',output))error='熟食仓位不足';
+  meal=Object.freeze({id,n,batches,total,output,water,error,ready:!error});
   return meal;
  }
  function finishMeal(chef){
   if(!isChef(chef))return fail('只有在船的厨师长可以掌勺');
-  const {id,n,error}=kitchen();
+  const {id,n,output,error}=kitchen();
   if(error)return fail(error);
   const bins=copy(s.hold.bins);
-  if(!remove(bins,id,n,['galley'])||!remove(bins,'water',1,['cask'])||!load(bins,'food',2))
+  if(!remove(bins,id,n,['galley'])||!remove(bins,'water',1,['cask'])||!load(bins,'food',output))
    return fail('备餐条件已变化，未扣除食材');
   const cost=basis(id)*n+basis('water');
-  s.hold.basis.food=(basis('food')*count('food')+cost)/(count('food')+2);
-  for(const [key,delta] of [[id,-n],['water',-1],['food',2]])record(key,delta,'厨师长备餐');
-  return commit(bins);
+  return apply(bins,{[id]:-n,water:-1,food:output},'厨师长备餐',{food:cost/output});
  }
  function makeBait(){
   const ingredient=available('raw')?'raw':'food';
@@ -717,7 +745,7 @@ function create(s){
  }
  return {count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,previewCompact,exchange,forecast,packOrder,receive,tradeTable,packSale,dispatch,
   owner:(i,key='main')=>(maps[key]?.[i]||0)-1,can:(changes,placement)=>!!plan(changes,placement),
-  restore,start,advance,collect,risk,confiscate,kitchen,finishMeal,makeBait,use,
+  restore,start,advance,collect,risk,confiscate,kitchen,finishMeal,makeBait,use,openTreasure,
   get hold(){return s.hold},get revision(){return revision},get reason(){return reason}};
 }
 const api={create,initial,legacyStock,migrate,valid,GRID_VERSION,MAIN,COLS,ROWS,boxes,stations,recipes,isChef,perMeal,binFor,used,equipment,span,layout};

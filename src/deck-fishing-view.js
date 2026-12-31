@@ -78,7 +78,7 @@ function draw(clock,dt){
  const n=Object.keys(s.collection).length;bookButton.textContent='鱼获图鉴 · '+n+'/30';if(!active)return;
  const f=s.fish,c=sim.crew[6];group.visible=!!f;caption.hidden=!f;
  if(!f){$('fish-meter').hidden=progress.hidden=true;return;}
- caption.textContent=f.phase==='landed'?'鱼获登船 · '+(f.record.first?'图鉴新发现':f.record.weight||f.record.length?'打破纪录':'收入仓库'):f.phase==='fight'?'看准鱼的挣扎，稳住收线张力':'船边垂钓 · 观察浮漂与鱼影';
+ caption.textContent=f.phase==='landed'?f.receipt:f.phase==='fight'?'看准鱼的挣扎，稳住收线张力':'船边垂钓 · 观察浮漂与鱼影';
  const d=A.species.find(v=>v.id===f.catch.id);meshFor(d);
  const cast=Math.min(1,f.age/1.5),fighting=f.phase==='fight',landed=f.phase==='landed';
  if(landed&&lastFish!==f){lastFish=f;save();audience(d);result.innerHTML=DeckArt.specimen(d)+'<p>'+(RARE.has(d.id)?'<span class="rare-tag">稀有</span> ':'')+d.text+'<br>'+ (f.record.first?'首次发现已记入图鉴。':f.record.weight||f.record.length?'已更新重量或尺寸纪录。':'本次尺寸已计入捕获统计。')+'</p>';}

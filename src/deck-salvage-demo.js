@@ -4,7 +4,7 @@ window.DeckSalvageDemo=function(d,voyage,fleet,leg,drill){
  'use strict';
  if(!DeckSceneLab.preview||DeckSceneLab.scenario!=='salvage')return;
  const s=d.sailing,tight=drill==='tight',bones=drill==='bones',sailing=drill==='sailing';
- const after=drill==='after'||tight||bones||sailing;
+ const after=drill==='after'||drill==='treasure'||tight||bones||sailing;
  const cruise=()=>Object.assign(s,{sail:.5,targetSail:.5,speed:5,anchored:false});
  d.fte.state.encounterDone=true;
  leg.giantSeen=true;

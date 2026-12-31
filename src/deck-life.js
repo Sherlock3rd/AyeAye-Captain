@@ -7,8 +7,35 @@ const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js
 function create({random=Math.random}={}){
  const s={seconds:8*3600,day:1,scale:120,stock:{...P.full,cargo:20},ledger:[],clean:70,collection:{},fish:null,consumed:0};
  function caught(fish=true,source='captain'){s.catchSerial=(s.catchSerial||0)+1;(s.catchEvents??=[]).push({serial:s.catchSerial,fish,source,...s.location});if(s.catchEvents.length>100)s.catchEvents.shift();}
- const cargo=Cargo.create(s),provisions=P.create(s,cargo);
+ const cargo=Cargo.create(s,{provisionGalley:true}),provisions=P.create(s,cargo);
  function change(key,n,why){return cargo.exchange({[key]:n},why);}
+ // The journal records the specimen even if only part of the catch fits.
+ // Remember the receiving slot for the next visit, without persisting a UI cursor.
+ let recent=null;
+ function takeCatch(){
+  const item=recent;recent=null;
+  return item&&cargo.location(item.addr)?.id===item.id?item:null;
+ }
+ function land(f){
+  const d=A.species.find(v=>v.id===f.catch.id),fish=d.kind==='fish';
+  f.reeling=false;f.done=true;f.phase='landed';caught(fish);
+  f.record=A.record(s.collection,f.catch,s.day);
+  const id=fish?'raw':d.id,n=d.reward[id],amount=Math.min(n,cargo.room(id));
+  const before=cargo.hold.bins,got=amount&&change(id,amount,'船长钓鱼 · '+d.name)?amount:0;
+  recent=null;
+  if(got){
+   const places=[];
+   for(const key of ['pantry','main']){
+    const i=cargo.bin(key).findIndex((a,j)=>a?.id===id&&(!before[key][j]||a.value>before[key][j].value));
+    if(i<0)continue;
+    places.push(key==='main'?'主仓':'食物箱');
+    recent??={id,addr:key+':'+i};
+   }
+   f.receipt=(fish?'鲜鱼 +'+got+' 尾':d.name+' ×1')+' → '+places.join('、')+(got<n?' · 另有 1 尾未装下':'');
+  }else f.receipt='仓位不足，'+(fish?'鲜鱼':d.name)+'未入舱';
+  const credit=fish?f.receipt:got?'已入主仓':'仓位不足，未入舱';
+  f.result=d.name+' · '+f.catch.kg+' kg · '+f.catch.cm+' cm · '+credit;
+ }
  function update(dt,crew=16){
   if(!(dt>0&&Number.isFinite(dt)))return;
   cargo.advance(dt*s.scale);
@@ -29,7 +56,7 @@ function create({random=Math.random}={}){
     f.progress=Math.max(0,Math.min(1,f.progress+dt*(f.reeling&&f.tension>.12&&f.tension<.88?.19:-.035)));
     f.stress=f.tension>.94||f.tension<.02?f.stress+dt:Math.max(0,f.stress-dt);
     f.result=f.tension>.82?'鱼线绷紧！松开缓一缓':f.tension<.15?'鱼线松了，按住收线':'按住收线 · 松开卸力 · 保持张力在绿色区';
-    if(f.progress>=1){f.reeling=false;const d=A.species.find(v=>v.id===f.catch.id);f.done=true;f.phase='landed';caught(d.kind==='fish');f.record=A.record(s.collection,f.catch,s.day);const gained={},full=[];for(const [k,n] of Object.entries(d.reward)){const actual=Math.min(n,cargo.room(k));if(actual){change(k,actual,'船长钓鱼');gained[k]=actual;}if(actual<n)full.push(names[k]+'满仓');}f.result=d.name+' · '+f.catch.kg+' kg · '+f.catch.cm+' cm · '+A.effects(gained)+(full.length?' · '+full.join(' / ')+'，超出部分未入库':'')+(f.record.first?' · 首次发现':f.record.weight||f.record.length?' · 新纪录':'');}
+    if(f.progress>=1)land(f);
     else if(f.stress>=1.2||f.age>50){f.done=true;f.phase='escaped';f.result=f.tension>.94?'鱼线断了，下次试着松手卸力':'鱼脱钩了，下次稳住张力'}
    }
   }
@@ -50,7 +77,7 @@ function create({random=Math.random}={}){
   // A real catch counts towards the commission even if stores just filled up.
   change('raw',1,'船员钓鱼');caught(true,'crew');return true;
  }
- return {state:s,cargo,provisions,crewCast,crewCatch,change,update,cast,reel,setReeling,isChef,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
+ return {state:s,cargo,provisions,crewCast,crewCatch,takeCatch,change,update,cast,reel,setReeling,isChef,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
 }
 const api={create,names};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckLife=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -146,7 +146,10 @@ function merchandise(guest,place,cycle,catalogue,offerItem){
   const lot=guest.key+'/'+id+'/'+(reserved[id]||0);
   lots.push({...row,lot});reserved[id]=(reserved[id]||0)+row.n;
  }
- const limit=Math.max(guest.pieces,baskets[groups.indexOf(g)].length);
+ // One of the regular guild / black-market sellers carries a personal key
+ // each fair. Reserve the slot before filling with repeats. No port stock.
+ const bringsKey=!guest.returning&&guest.group===(seedOf(place,cycle)%2?'guild':'underworld');
+ const limit=Math.min(bringsKey?9:10,Math.max(guest.pieces,baskets[groups.indexOf(g)].length));
  const distinct=limit>4?limit-1:limit;
  // A repeated good is a separate piece with its own lot ID and contents.
  // If the port has only one item left, the visitor comes just to shop.
@@ -155,6 +158,10 @@ function merchandise(guest,place,cycle,catalogue,offerItem){
   const before=lots.length;
   for(const id of unique){if(lots.length>=limit)break;add(id);}
   if(lots.length===before)break;
+ }
+ if(bringsKey&&lots.length>=2){
+  const id='chestKey',unit=G.get(id).base;
+  lots.push({id,n:1,unit,cost:unit,left:1,origin:place,lot:guest.key+'/'+id+'/0'});
  }
  return lots.length<2?[]:lots;
 }
@@ -222,7 +229,7 @@ function create({state:s,life,current,access,catalogue,offerItem,quoteSale,quote
    if(!g.carries)return g;
    const stock=merchandise(g,set.place,t.cycle,catalogue,offerItem);
    if(i===0)lots=stock.map(l=>({...l,price:ask(g,l)}));
-   return {...g,carries:stock.length>0,pieces:stock.length};
+   return {...g,carries:stock.length>0,pieces:stock.length,sellsKey:stock.some(l=>l.id==='chestKey')};
   });
   const active=list[0]||null,carriers=list.filter(g=>g.carries).length;
   return {...t,capacity:set?.capacity||0,active,lots,list,count:list.length,carriers,onlyBuyers:list.length-carriers};

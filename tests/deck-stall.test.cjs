@@ -45,7 +45,7 @@ test('each harbour has a finite, deterministic queue for three game days',()=>{
  assert.deepEqual(stall.status().list.filter(g=>g.group==='wanderer').map(g=>g.carries).sort(),[false,true]);
  assert.ok(stall.status().list.every(g=>!a.list.some(before=>before.key===g.key)));
 });
-test('all 37 markets remain connected to their catalogues, all 107 goods have customers',()=>{
+test('all 37 markets remain connected to their catalogues, both special and ordinary goods have customers',()=>{
  assert.equal(Trade.places.length,37);
  const {state,stall,api,port}=fixture(),accepted=new Set(),available=new Set();
  for(const p of Trade.places){
@@ -57,7 +57,9 @@ test('all 37 markets remain connected to their catalogues, all 107 goods have cu
    const {lots}=stall.status(),used={};
    assert.ok(lots.length>=2&&lots.length<=10);assert.equal(lots.length,guest.pieces);
    for(const row of lots){
-    const {id,n,unit}=row;assert.equal(unit,api.price(id));
+    const {id,n,unit}=row;
+    if(id==='chestKey'){assert.ok(guest.sellsKey);assert.equal(n,1);assert.equal(unit,G.get(id).base);continue;}
+    assert.equal(unit,api.price(id));
     assert.equal(n,api.offerItem(id,used[id]||0).n);
     used[id]=(used[id]||0)+n;
     inventory.add(id);available.add(id);
@@ -67,7 +69,7 @@ test('all 37 markets remain connected to their catalogues, all 107 goods have cu
   assert.deepEqual(inventory,new Set(Trade.catalogue(p.id)),p.id);
   assert.equal(list.length,10);assert.ok(Stall.valid(state.stall),p.id);
  }
- assert.equal(available.size,G.list.length);
+ assert.equal(available.size,G.list.filter(g=>!g.source).length);
  for(const item of G.list)assert.ok(accepted.has(item.group));
 });
 test('a customer pays only for matching goods, with a single faction award',()=>{

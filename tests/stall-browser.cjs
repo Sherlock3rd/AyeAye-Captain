@@ -108,7 +108,7 @@ fs.mkdirSync(dir,{recursive:true});
   }
   await check('book');await tap('#stall-book [data-book-close]');
   await menu('guild',false);
-  assert.equal(await loc('[data-good]').count(),5);
+  assert.equal(await loc('[data-good]:not([data-good=chestKey])').count(),5);
   assert.equal(await loc('[data-good=timber]').count(),2);
   await shot('seller');
   const before=await state();

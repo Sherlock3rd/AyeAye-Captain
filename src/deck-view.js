@@ -39,7 +39,7 @@ const seabirds=DeckSeabirds.create(scene);
 const flooding=DeckFlood.create((x,y)=>StackShip.slice(y).beam(x));
 const {modules,state:flood}=flooding;
 const motion=DeckMotion.create(),wind=DeckWind.create(),talk=DeckTalk.create(DeckLines);
-const life=DeckLife.create();
+const life=DeckLife.create({random:DeckSceneLab.catchDraw});
 const damage=DeckDamage.create(scene,world,modules,(x,z)=>DeckWaves.surface(motion.state,x,z),flood);
 const pivot=new T.Vector3(310,-50,0),inverseRoot=new T.Matrix4();
 const keys=new Set(),localRay=new T.Ray(),normal=new T.Vector3(0,0,1);
@@ -1684,6 +1684,7 @@ const galley=DeckGalley({fte,motion,ports,damage,monitor,living,orders,kraken,fl
 const sitesView=DeckSitesView(scene,motion,journal);
 const diveLadder=DeckDiveLadder({world,sailors,sim,motion,cutter,rescue,routine:living.routine});
 const salvage=DeckSalvage.create({duel,voyage,life,motion,ports,journal,orders,flood,
+ random:DeckSceneLab.salvageDraw,
  enabled:()=>!preview||DeckSceneLab.scenario==='salvage',zone:DeckPassage.zone.id,
  exclusive:()=>fte.active()||galley.active()||giant.active()||kraken.active()||!!cardCamera||
    living.fishing.stats.active||encounterLesson.holding(),

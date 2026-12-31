@@ -54,9 +54,9 @@ window.DeckStallView=(()=>{
   }
   function list(){
    return status.list.map((g,i)=>`<button data-guest="${g.key}" data-group="${g.group}" aria-pressed="${!i}"
-    title="${g.faction} · ${g.name} · 收购${needs(g)}，预算 ${g.budget} 金 · ${g.carries?'带货 '+g.pieces+' 件':'只收货'}">
+    title="${g.faction} · ${g.name} · 收购${needs(g)}，预算 ${g.budget} 金 · ${g.carries?'带货 '+g.pieces+' 件'+(g.sellsKey?'，有宝箱钥匙':''):'只收货'}">
     ${portrait(g,'guest-token')}<span><b>${g.name}</b><small>${g.faction} · ${g.returning?'回头客':g.rep.penalty?g.rep.title:'Lv.'+g.rep.level}</small></span>
-    <em class="${g.carries?'brings':'wants'}">${g.carries?'带货 '+g.pieces:'只收货'}</em></button>`).join('');
+    <em class="${g.carries?'brings':'wants'}">${g.sellsKey?'售钥匙':g.carries?'带货 '+g.pieces:'只收货'}</em></button>`).join('');
   }
   function queue(){
    open('queue','候客名单 · '+status.count+' 位',`<p class="queue-copy">带货 ${status.carriers} 位　只收货 ${status.onlyBuyers} 位　·　下批约 ${status.remaining}后到</p>
