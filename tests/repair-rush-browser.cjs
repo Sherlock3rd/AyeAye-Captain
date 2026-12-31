@@ -17,6 +17,8 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
    document.querySelector('#engage-order').click();
    d.advance(1.7);d.clearSpeech();
   });
+  assert.ok(await p.locator('#full-speed-order').isHidden());
+  await p.keyboard.press('y');assert.equal(await p.evaluate(()=>DeckDemo.duel.fullSpeed),undefined);
   const rush=p.locator('#rush-order'),shot=key=>p.screenshot({path:path.resolve(__dirname,'../artifacts/rush-'+(mobile?'mobile-':'')+key+'.png')});
   if(mobile){
    await p.locator('#tactical-toggle').tap();
@@ -44,7 +46,14 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
   // browser, the combat stat can differ from the legacy aim field.
   if(!mobile)await p.keyboard.press('k');
   assert.ok(await p.evaluate(()=>DeckDemo.duel.silent));
-  await p.locator('#ammo-rack [data-order=fireball]').click();
+  if(mobile)await p.locator('#ammo-rack [data-order=fireball]').tap();
+  else{
+   for(const [key,ammo] of [['o','chain'],['u','solid'],['i','fireball']]){
+    await p.keyboard.press(key);await step(1.8);
+    assert.equal(await p.evaluate(()=>DeckDemo.orders.ammo),ammo);
+    assert.ok(await p.locator('#tactical-more').isHidden());
+   }
+  }
   const ready=await p.evaluate(()=>{
    const d=DeckDemo,button=document.getElementById('salvo-trigger');
    for(let n=0;n<120&&button.disabled;n++)d.advance(.25);

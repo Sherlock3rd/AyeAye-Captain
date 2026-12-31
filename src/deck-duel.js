@@ -103,12 +103,13 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       ['escape','lost'].includes(result)?'clearSea':'defeat');
   }
   function permit(key,p){
+    if(key==='fullSpeed')return !!peer&&!!d.fullSpeed&&d.active&&!ended()&&!flood.sinking;
     if(['hold','board','assault','guard','flank','castOff'].includes(key))return false;
     if(d.active&&key==='standDown')return false;
     const special=tactics.includes(key)||['autoFire','silent'].includes(key);
     if(!d.active)return !special;
     if(ended())return false;
-    if(peer&&['evade'].includes(key))return false;
+    if(peer&&['evade','port','starboard','both'].includes(key))return false;
     if(key==='ram'&&h.engaged)return false;
     if(d.phase==='rising'&&['ram','volley'].includes(key))return false;
     if(key==='ram')return !locked()&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam>=7&&!d.foe.flood.sinking;

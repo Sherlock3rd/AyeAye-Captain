@@ -162,7 +162,9 @@ body.captain-hud>#maneuvers #salvo-trigger:disabled:before{display:none}
 body.captain-hud>#maneuvers .tactical-grid:has(>#salvo-trigger){
  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)
 }
+#ammo-rack kbd{display:none}
 @media(min-width:960px) and (pointer:fine){
+ body.captain-hud>#maneuvers #ammo-rack kbd{display:inline-block;font:bold 12px system-ui;border:1px solid currentColor;border-radius:3px;padding:1px 4px}
  body.captain-hud>#maneuvers .tactical-grid #salvo-trigger::before,
  body.captain-hud>#maneuvers #tactical-toggle[data-fire]:not([data-fire=""])::before{
   content:attr(aria-keyshortcuts);display:inline-block;background:none;filter:none;

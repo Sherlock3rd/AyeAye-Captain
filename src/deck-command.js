@@ -48,11 +48,37 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   }
   for(const b of buttons)b.onclick=()=>issue(b.dataset.order);
   $('tactical-toggle').addEventListener('click',()=>{
-    if(!$('helm').classList.contains('folded'))fold('helm',true);
+    if(!duel.state.pvp&&!$('helm').classList.contains('folded'))fold('helm',true);
   },true);
   // A remote commitment arrives on the next shared input frame. Only
   // preview the new label locally, never pre-fire or consume a round.
   let requested=null;
+  function arenaSkill(b,timer,small,automatic=false){
+    if(!timer)return;
+    const key=b.dataset.order,repair=key==='rush',active=timer.left>0;
+    const label=labels[key],short=repair?'维修':'全速';
+    const blocked=!repair&&(s.anchored||!s.targetSail);
+    b.disabled||=timer.cooldown>0||blocked;
+    // The number always counts down from 60. Only the underline tracks
+    // the brief boost, so expiry never changes a 1s reading back to 50s.
+    if(active){
+      const remaining=Math.ceil(100*timer.left/timer.duration)+'%';
+      if(b.style.getPropertyValue('--remaining')!==remaining)b.style.setProperty('--remaining',remaining);
+    }
+    const note=timer.cooldown>0?(small?'':'冷却 ')+Math.ceil(timer.cooldown)+'s':
+      blocked?(s.anchored?'需起锚':'需升帆'):automatic?'自动':'';
+    const caption=active?short+'中':!small?label:note?short:label.slice(0,2)+'\n'+label.slice(2);
+    if(!b.firstElementChild){
+      const title=document.createElement('span');
+      title.append(document.createElement('span'),document.createElement('small'));
+      b.replaceChildren(title);
+    }
+    const title=b.firstElementChild;
+    if(title.firstChild.textContent!==caption)title.firstChild.textContent=caption;
+    if(title.lastChild.textContent!==note)title.lastChild.textContent=note;
+    const name=label+(active?'生效中，':'')+(timer.cooldown>0&&small?'冷却 ':'')+note;
+    if(b.getAttribute('aria-label')!==name)b.setAttribute('aria-label',name);
+  }
   function batteryPanel(d,p){
     const trigger=$('salvo-trigger'),engage=$('engage-order'),mode=$('tactical-toggle');
     const live=d.active&&!d.result&&!duel.locked(),grid=engage.parentNode;
@@ -69,16 +95,24 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     if(mode.dataset.fire!==key)mode.dataset.fire=key;
     const opened=!$('tactical-more').hidden;
     text('auto-fire',armed?name:opened?'收起':'战术');
-    const title=armed?'当前'+name+'，按 K 切换为'+labels[next]+'，点击同时展开战术':opened?'收起战术':'展开战术';
+    const title=armed?'当前'+name+'，点击或按 K 切换为'+labels[next]+(d.pvp?'':'，点击同时展开战术'):opened?'收起战术':'展开战术';
     if(mode.title!==title){mode.title=title;mode.setAttribute('aria-label',title)}
     text('tactic-label',armed?(manual?'手动齐射':'炮手自动齐射'):'机动与炮术');
     const flag=armed?(manual?'silent':'auto'):'';
     if($('tactical-more').dataset.fire!==flag)$('tactical-more').dataset.fire=flag;
     $('salvo-mode').hidden=!live||!p.battle||s.fteStage==='battle';
-    // Keep a single command and cooldown when switching between mouse and touch layouts.
-    const room=desktop.matches&&(!d.pvp||innerHeight>510);
-    const rush=$('rush-order'),bar=room&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
-    if(rush.parentNode!==bar)bar.append(rush);
+    // PvP keeps its skills beside the firing controls. No drawer or
+    // command relocation when changing fire discipline or orientation.
+    const rush=$('rush-order'),speed=$('full-speed-order');
+    const small=d.pvp&&DeckPvpView.compactControls.matches;
+    if(d.pvp){
+      if(rush.parentNode!==grid)grid.append(rush,speed);
+      arenaSkill(rush,o.rush,small,!manual);
+      arenaSkill(speed,d.fullSpeed,small);
+    }else{
+      const bar=desktop.matches&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
+      if(rush.parentNode!==bar)bar.append(rush);
+    }
     if(armed){
       if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
       if(manual)engage.hidden=true;
@@ -113,8 +147,8 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     if(armed){
       const why=!life.state.stock.ammo?'弹尽':p.ammo!==o.ammo?'换弹':
         o.pending||o.queue.length?'传令':d.range>DeckDuel.guns[o.ammo].range?'射程外':
-        d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':d.reload>0?'冷却 '+Math.ceil(d.reload)+'s':progress===100?'待命':progress+'%';
-      text('salvo-trigger',trigger.disabled?'开火\n'+why:'开火');
+        d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':d.reload>0?(small?'':'冷却 ')+Math.ceil(d.reload)+'s':progress===100?'待命':progress+'%';
+      text('salvo-trigger',!manual?'自动':trigger.disabled?'开火\n'+why:'开火');
       trigger.title='开火 J · '+(trigger.disabled?why:'立即发射射界内已装好的火炮，保持开火方式');
       trigger.style.setProperty('--round',progress+'%');
     }
@@ -187,8 +221,9 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     text('anchor-state',o.anchor==='weigh'?'起锚 · '+o.anchorCrew+' 人':o.anchor?'下锚中':s.anchored?'已抛锚':'已起锚');
     for(const b of buttons){
       const k=b.dataset.order;
+      const skill=k==='rush'?o.rush:k==='fullSpeed'?d.fullSpeed:null;
       const selected=b.dataset.sail!==undefined?+b.dataset.sail===s.targetSail:
-        k===p.ammo||k===p.side||k==='rush'&&o.rush.left>0||
+        k===p.ammo||k===p.side||skill?.left>0||
         k===d.tactic||k===d.melee?.choice;
       b.classList.toggle('active',selected);
       if(b.getAttribute('aria-pressed')!==String(selected))b.setAttribute('aria-pressed',selected);
@@ -197,13 +232,11 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
         k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor||['volley','autoFire'].includes(k)&&life.state.stock.ammo<1;
       // Keep the primary buttons in place while the ram is recovering.
       const recovering=k==='ram'&&!h.engaged&&!d.pvp&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
-      b.hidden=b.disabled&&!recovering;
-      if(k==='rush'){
-        const {left,cooldown}=o.rush;
-        b.disabled||=cooldown>0;
-        // The effect timer lives in the battle feed. Keep one continuous
-        // cooldown here, including the first ten seconds of repair.
-        text(b.id,cooldown>0?(left>0?'维修中':'高速维修')+'\n冷却 '+Math.ceil(cooldown)+'s':'高速维修');
+      b.hidden=(d.pvp?k==='engage':k==='fullSpeed')||(b.disabled&&!recovering);
+      if(k==='rush'&&!d.pvp){
+        b.disabled||=skill.cooldown>0;
+        const caption=skill.left>0?'维修中':labels[k];
+        text(b.id,caption+(skill.cooldown>0?'\n冷却 '+Math.ceil(skill.cooldown)+'s':''));
       }
       if(k==='ram'){
         const label=recovering?'冲撞 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'冲撞';

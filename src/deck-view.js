@@ -1566,11 +1566,15 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ'||e.code==='KeyE')stairs(e.code==='KeyQ'?1:-1);
   if(e.code==='KeyM')$('monitor-toggle').click();
   if(e.code==='KeyH')$('helm-toggle').click();
-  if(['KeyJ','KeyK','KeyT'].includes(e.code)&&combat.active&&!combat.result&&!$('salvo-mode').hidden&&
+  if(['KeyJ','KeyK','KeyT','KeyU','KeyI','KeyO','KeyY'].includes(e.code)&&combat.active&&!combat.result&&!$('salvo-mode').hidden&&
      !e.target.closest?.('input,textarea,select,[contenteditable]')){
     const mode=$('tactical-toggle');
     e.preventDefault();
-    if(e.code==='KeyT')$('rush-order').click();
+    const ammo=$('ammo-rack').querySelector('[aria-keyshortcuts="'+e.code.slice(3)+'"]');
+    if(ammo){
+      if(!ammo.classList.contains('active'))ammo.click();
+    }else if(e.code==='KeyT')$('rush-order').click();
+    else if(e.code==='KeyY'){if(combat.pvp)$('full-speed-order').click()}
     else if(mode.dataset.fire&&!mode.disabled){
       if(e.code==='KeyJ')$('salvo-trigger').click();
       else command.issue(mode.dataset.fire);

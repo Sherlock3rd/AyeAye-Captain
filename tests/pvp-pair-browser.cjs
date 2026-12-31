@@ -16,7 +16,7 @@ const snap=p=>p.evaluate(()=>{
   elapsed:s.elapsed,result:s.result,history:d.battleHistory.length,owner:d.steering.owner,
   sky:[d.sailing.environment.name,d.sailing.environment.waves,d.sailing.environment.source],
   turn:[s.angle,s.range,d.sailing.turnRate],silent:[s.silent,f.duel.state.silent],
-  tactic:s.tactic,selected:!!document.querySelector('[data-order=engage].active[aria-pressed=true]'),
+  tactic:s.tactic,auto:s.auto,
   rifles:[s.smallarms.length,f.duel.state.smallarms.length],
   shots:[s.fired,s.incoming],hits:[s.hits,s.taken],ammo:[d.orders.ammo,f.orders.state.ammo],
   rudder:[d.steering.rudder,f.helm.state.rudder],heading:[d.sailing.heading,f.motion.state.heading],
@@ -80,9 +80,11 @@ const snap=p=>p.evaluate(()=>{
    const initial=await log('opening');
    assert.deepEqual(initial.map(s=>s.heading[0]).sort((x,y)=>x-y),[0,180]);
    assert.ok(initial.every(s=>s.owner===6&&!s.pause));
-   assert.ok(initial.every(s=>s.tactic==='engage'&&s.selected));
+   assert.ok(initial.every(s=>s.tactic==='engage'&&s.auto));
    assert.deepEqual(initial[0].sky,initial[1].sky);
    await both(async p=>{
+     assert.ok(await p.locator('#engage-order').isHidden());
+     assert.equal(await p.locator('#salvo-trigger').textContent(),'自动');
      assert.ok(await p.locator('#handover').isHidden());
      assert.ok(await p.locator('[data-order=ram]').isHidden());
      assert.equal(await p.locator('#auto-fire').innerText(),'自由开火');
@@ -95,18 +97,40 @@ const snap=p=>p.evaluate(()=>{
    const helm=await log('turn');
    assert.ok(helm[0].rudder[0]<0&&helm[0].rudder[1]>0&&helm[1].rudder[0]>0&&helm[1].rudder[1]<0);
    await a.keyboard.up('a');await b.keyboard.up('d');
-   await a.locator('#tactical-toggle').click();await a.locator('[data-order=chain]').click();
-   await b.locator('[data-order=fireball]').click();
+   const boost=a.locator('#full-speed-order');
+   assert.equal(await boost.count(),1);
+   assert.equal(await boost.getAttribute('aria-keyshortcuts'),'Y');
+   await a.keyboard.press('y');
+   await both((p,i)=>p.waitForFunction(i=>(i?DeckDemo.pvp.opponent.duel.state:DeckDemo.duel).fullSpeed.left>0,i));
+   // The two documents need not paint the same tick. Compare the
+   // simulation deadline instead of the countdown shown on each screen.
+   const deadlines=()=>Promise.all(pair.map((p,i)=>p.evaluate(i=>{
+     const seats=[DeckDemo.duel,DeckDemo.pvp.opponent.duel.state];
+     return [seats[i].elapsed+seats[i].fullSpeed.cooldown,seats[1-i].fullSpeed.cooldown];
+   },i)));
+   const first=await deadlines();
+   assert.ok(Math.abs(first[0][0]-first[1][0])<1e-6);
+   assert.ok(first.every(([,other])=>other===0));
+   await a.keyboard.press('y');
+   await a.locator('#tactical-toggle').click();
+   assert.ok(await a.locator('#tactical-more').isHidden());
+   assert.ok(await a.locator('#beam-choice').isHidden());
+   assert.ok(await a.locator('#rush-order').isVisible()&&await boost.isVisible());
+   await a.keyboard.press('o');
+   await b.keyboard.press('i');
    await both(p=>p.waitForFunction(()=>{
      const d=DeckDemo;
      return d.pvp.phase!=='live'||[d.orders.ammo,d.pvp.opponent.orders.state.ammo].sort().join()==='chain,fireball'&&
        [d.duel,d.pvp.opponent.duel.state].some(q=>q.silent);
    }));
    const orders=await log('orders');
+   const after=await deadlines();
+   assert.ok(after.every(([end,other])=>Math.abs(end-first[0][0])<1e-6&&other===0));
    assert.deepEqual(orders[0].ammo,['chain','fireball']);assert.deepEqual(orders[1].ammo,['fireball','chain']);
    assert.deepEqual(orders[0].silent,[true,false]);assert.deepEqual(orders[1].silent,[false,true]);
-   assert.ok(await a.locator('#tactical-more').isVisible());
-   await a.locator('#tactical-toggle').click();await a.locator('#tactical-close').click();
+   assert.ok(await a.locator('#tactical-more').isHidden());
+   await a.locator('#tactical-toggle').click();
+   assert.ok(await a.locator('#tactical-more').isHidden());
    await both(p=>p.locator('[data-order=solid]').click());
    await both(p=>p.waitForFunction(()=>!DeckDemo.duel.silent&&!DeckDemo.pvp.opponent.duel.state.silent));
    await shot('04-sailing');await shot('04-secondary',b);

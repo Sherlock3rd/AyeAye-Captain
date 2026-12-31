@@ -118,6 +118,27 @@ function createLog(seats){
   }
   return {frames,events,record};
 }
+// Boost the target speed. Inertia, wind, sail area and anchoring still
+// apply. Each captain's timer advances only on shared simulation ticks.
+function fullSpeedControl({motion,damage,duel,flood}){
+  const s=motion.state,q=duel.state,hull=damage.state;
+  const timer=q.fullSpeed={duration:10,left:0,cooldown:0};
+  let speed,guard;
+  duel.fullSpeed=()=>{
+    if(q.result||flood.sinking||timer.cooldown>0||s.anchored||!s.targetSail)return false;
+    speed=s.shipSpeed;guard=hull.hullGuard??0;
+    s.shipSpeed=speed*1.45;hull.hullGuard=Math.min(1,guard+.50);
+    timer.left=timer.duration;timer.cooldown=60;
+    return true;
+  };
+  const remaining=(t,dt)=>t>dt+1e-9?t-dt:0;
+  return dt=>{
+    timer.cooldown=remaining(timer.cooldown,dt);
+    if(timer.left<=0)return;
+    timer.left=remaining(timer.left,dt);
+    if(timer.left===0){s.shipSpeed=speed;hull.hullGuard=guard;}
+  };
+}
 function create(blue,red){
   const seats=[blue,red],history=[];
   const log=createLog(seats);
@@ -203,6 +224,8 @@ function create(blue,red){
     for(const side of seats){
       // The tactic and fire order are live when the controls unlock.
       // Crew movement and loading still follow the spoken command.
+      side.damage.seedGuard(side.duel.state.seed^0x2cb41875);
+      side.tickFullSpeed=fullSpeedControl(side);
       Object.assign(side.duel.state,{tactic:'engage',auto:true});
       side.orders.issue('engage');
     }
@@ -309,6 +332,7 @@ function create(blue,red){
       const s=side.motion.state,q=side.duel.state;
       return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
         side.life.state.stock.timber,q.hits,q.fired,q.rams,side.helm.state.owner,
+        round((q.fullSpeed?.cooldown||0)*30),
         side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
     }).join('|');
   }
@@ -344,6 +368,7 @@ function create(blue,red){
         const q=side.duel.state;
         q.elapsed+=dt;q.result=i?sinkResult(red.flood,blue.flood):result;
         q.phase='ended';q.auto=false;q.course=null;
+        side.tickFullSpeed(Infinity);
         for(const shot of q.shots)side.onResolve?.(false,true);
         q.shots.length=0;side.orders.cancelQueue();
       }
@@ -367,6 +392,7 @@ function create(blue,red){
       for(const {side,id} of wounds)side.rescue.wound(id,'火枪负伤，等待包扎');
       for(const side of order)side.duel.freeFire(dt,side.duel.state.auto);
     }
+    for(const side of order)side.tickFullSpeed(dt);
     log.record(d.elapsed);
   }
   // Fade the last hits and animate the wreck behind the result. Both

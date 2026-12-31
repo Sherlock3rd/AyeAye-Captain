@@ -7,7 +7,7 @@ const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
 const sides={port:'左舷',starboard:'右舷',both:'双舷'};
 const maneuvers={engage:'交战',ram:'冲撞',evade:'避战逃离',autoFire:'自由开火',silent:'听令开火'};
 const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',weigh:'起锚',
-  ready:'战斗准备',standDown:'收炮归岗',rush:'高速维修',volley:'齐射',...ammunition,...sides,...maneuvers};
+  ready:'战斗准备',standDown:'收炮归岗',rush:'高速维修',fullSpeed:'全速航行',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
 const Routes=root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'));
@@ -43,7 +43,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   const work=hands.map(()=>null);
   const runners=new Map();
   const returning=new Set();
-  const rush=sim.rush={left:0,cooldown:0,line:'',get pace(){return this.left>0?1.5:1}};
+  const rush=sim.rush={duration:rushDuration,left:0,cooldown:0,line:'',get pace(){return this.left>0?1.5:1}};
   const state={rush};
   let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
   function idle(i){
@@ -140,6 +140,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     // Immediate, even while the captain is calling out another order.
     if(key==='rush')return startRush();
+    if(key==='fullSpeed')return duel?.fullSpeed?.()??false;
     // Once the gunners are holding fire the captain is pulling the
     // lanyards. Don't wait through another voice line and miss the arc.
     if(duel?.state.active&&(key==='silent'||key==='autoFire')){

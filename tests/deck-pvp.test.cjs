@@ -89,6 +89,23 @@ test('both seats engage immediately and a first-frame ceasefire survives the ope
   assert.equal(a.duel.state.auto,false);
   assert.equal(b.duel.state.auto,true);
   assert.equal(a.duel.state.fired,0);
+  for(const seat of pair.seats){
+    for(const key of ['port','starboard','both'])assert.equal(seat.orders.issue(key),false);
+    assert.ok(!seat.orders.state.manualSide);
+  }
+});
+test('gunners change beams on their own under either fire discipline',()=>{
+  const pair=match(3),[a,b]=pair.seats;
+  for(const mode of ['silent','autoFire']){
+    assert.ok(a.orders.issue(mode));
+    for(const beam of [-1,1]){
+      Object.assign(b.motion.state,T.offset(a.motion.state,0,beam*80*T.metre));
+      run(pair,2.8);
+      assert.equal(a.orders.state.side,beam<0?'port':'starboard');
+      assert.equal(a.orders.state.manualSide,false);
+      assert.equal(a.duel.state.silent,mode==='silent');
+    }
+  }
 });
 test('loss of contact, clearing the deck and changing scenario cannot settle a match',()=>{
   const pair=match(35),[a,b]=pair.seats;

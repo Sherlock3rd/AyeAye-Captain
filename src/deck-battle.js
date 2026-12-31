@@ -114,6 +114,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   $('reset-duel').onclick=()=>start(setup,true);
   $('leave').onclick=()=>{duel.continueVoyage();resume();draw('ship')};
   function expand(open){
+    if(d.pvp)return;
     $('tactical-toggle').setAttribute('aria-expanded',String(open));
     if(!$('tactical-toggle').dataset.fire)text('auto-fire',open?'收起':'战术');
     $('tactical-more').hidden=!open;
@@ -121,9 +122,8 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   $('tactical-close').onclick=()=>expand(false);
   $('tactical-toggle').onclick=()=>{
     const key=$('tactical-toggle').dataset.fire;
-    if(!key)return expand($('tactical-more').hidden);
-    command.issue(key);
-    expand(true);
+    if(key)command.issue(key);
+    if(!d.pvp)expand(!!key||$('tactical-more').hidden);
   };
   // Showing the order and executing it must use the same eligibility rule.
   // A second hull may already exist below the sea before the player sees it.
@@ -239,7 +239,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     const feed=$('battle-feed'),debug=!$('battle').hidden;
     const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':'炮弹耗尽 · 可冲撞或避战'):debug&&d.notice>0?d.lastEvent:guidance;
     const {fires,burned,breaches}=damage.state;
-    const rush=o.rush.left>0?' · 抢修 '+ceil(o.rush.left)+'s':'';
+    const rush=!d.pvp&&o.rush.left>0?' · 抢修 '+ceil(o.rush.left)+'s':'';
     const score=d.pvp?'炮弹 '+life.state.stock.ammo+' · 木材 '+life.state.stock.timber+' · 破口 '+breaches:
       '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
     const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');

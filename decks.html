@@ -3263,7 +3263,9 @@ body.captain-hud>#maneuvers #salvo-trigger:disabled:before{display:none}
 body.captain-hud>#maneuvers .tactical-grid:has(>#salvo-trigger){
  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)
 }
+#ammo-rack kbd{display:none}
 @media(min-width:960px) and (pointer:fine){
+ body.captain-hud>#maneuvers #ammo-rack kbd{display:inline-block;font:bold 12px system-ui;border:1px solid currentColor;border-radius:3px;padding:1px 4px}
  body.captain-hud>#maneuvers .tactical-grid #salvo-trigger::before,
  body.captain-hud>#maneuvers #tactical-toggle[data-fire]:not([data-fire=""])::before{
   content:attr(aria-keyshortcuts);display:inline-block;background:none;filter:none;
@@ -7419,17 +7421,33 @@ body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-hud :is(#pvp-pause,#pvp-rad
 body.captain-hud[data-pvp] #helm-menu :is(#lighting-commands,#morning-open,#nm,#ship-status,#order-progress),
 body.captain-hud[data-pvp][data-wheel] #helm-menu .legend:has(#rudder),
 body.captain-hud[data-pvp] #maneuvers :is([data-order=evade],[data-order=ram],#prepare-battle,#switch-foe),
-body.captain-hud[data-pvp] :is(#steer,#handover,#tactical-more .row:has(#switch-foe)),
+body.captain-hud[data-pvp] :is(#steer,#handover,#tactical-more),
 body.captain-hud[data-pvp]:not([data-pvp=live]) #crew-speech,
 body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-score,
 body.captain-hud[data-pvp=end] #pvp-exit{display:none!important}
 body[data-pvp]:not([data-pvp=live]) #stage{pointer-events:none}
-body.captain-hud[data-pvp][data-duel][data-wheel]>#maneuvers .tactical-grid,
-body.captain-hud[data-pvp][data-duel]>#maneuvers .tactical-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* Keep the selected manoeuvre legible while the captain is still speaking. */
-body.captain-hud[data-pvp] #maneuvers .tactical-grid button[data-order][aria-pressed=true]{
-  color:#fff8df;border-color:#ffe8a7;
-  box-shadow:inset 0 0 0 1px #eebc6f,inset 0 -4px 0 #e9aa50
+/* Fixed slots for fire, discipline, repairs and full speed. */
+body.captain-hud[data-pvp][data-duel]>#maneuvers .tactical-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.captain-hud[data-pvp] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order){
+  color:var(--fleet-ivory);background:var(--fleet-mint);border-color:var(--fleet-aqua);
+  font-size:13px;line-height:1.17;white-space:pre-line;font-variant-numeric:tabular-nums;gap:4px;padding:0 2px
+}
+body.captain-hud[data-pvp] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order) small{
+  display:block;color:inherit;font:600 11px/1.15 system-ui;font-variant-numeric:tabular-nums
+}
+body.captain-hud[data-pvp] #maneuvers .tactical-grid #rush-order:enabled small{color:#aaf3d9}
+body.captain-hud[data-pvp] #maneuvers .tactical-grid #full-speed-order{background:#1b506c;border-color:#83cce5}
+body.captain-hud[data-pvp] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order):disabled{
+  background:var(--fleet-cove);color:var(--fleet-faint);border-color:var(--fleet-seam);opacity:1;filter:none;cursor:default;font-size:12px
+}
+body.captain-hud[data-pvp] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order).active{
+  background:linear-gradient(#72efd0,#72efd0) left bottom / var(--remaining,100%) 3px no-repeat #125852;
+  border-color:#72efd0;color:#eafff8;box-shadow:inset 0 0 9px #6dffda40
+}
+@media(min-width:960px) and (min-height:511px) and (pointer:fine){
+ body.captain-hud[data-pvp] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order)::before{
+   content:attr(aria-keyshortcuts);font:bold 12px system-ui;border:1px solid currentColor;border-radius:3px;padding:1px 4px
+ }
 }
 #pvp-hud,#pvp-confirm{
   --pvp-brass:#f9ce81;--pvp-edge:#bb9562;--pvp-ink:#fff4d7;
@@ -7560,7 +7578,7 @@ body.captain-hud[data-pvp] #pilot-strip button{
 }
 body.captain-hud[data-pvp] #pilot-strip small{white-space:nowrap}
 body.captain-hud[data-pvp] #pilot-strip strong{font-size:13px}
-body.captain-hud[data-pvp][data-duel]>#maneuvers:has(#tactical-more):not([hidden]){
+body.captain-hud[data-pvp][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){
   position:fixed;inset:auto var(--pvp-right) calc(var(--pvp-bottom) + var(--pvp-orders)) auto;
   display:flex;visibility:visible;transform:none;align-items:stretch;
   width:min(440px,calc(var(--pvp-lane)*.48 - 5px));max-width:none;
@@ -7573,16 +7591,9 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){
   min-height:26px;font-variant-numeric:tabular-nums;white-space:nowrap;flex-wrap:nowrap
 }
 body.captain-hud[data-pvp] #maneuvers #battle-feed span{min-width:0;text-overflow:ellipsis;overflow:hidden}
-body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
-  position:absolute;inset:auto var(--pvp-tools) calc(100% + 8px) auto;
-  width:min(382px,calc(var(--pvp-lane) - var(--pvp-tools)));max-height:var(--pvp-drawer);
-  padding:11px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
-}
-body.captain-hud[data-pvp] #maneuvers #instruction{display:none}
 body.captain-hud[data-pvp] #maneuvers #salvo-mode{align-items:center}
-body.captain-hud[data-pvp] #maneuvers #tactical-more button{height:40px}
 body.captain-hud[data-pvp] #maneuvers #captain-mode{color:var(--fleet-aqua)}
-body.captain-hud[data-pvp]:has(#helm:not(.folded),#tactical-more:not([hidden])) #pvp-alert{display:none}
+body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
 @media(max-width:899px),(max-height:510px){
   body.captain-hud[data-pvp] #pilot-strip button{font-size:12px;height:44px}
   body.captain-hud[data-pvp] #pilot-strip button svg{display:none}
@@ -7603,17 +7614,10 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded),#tactical-more:not([hidden])) 
   body[data-pvp] #pvp-tools #pvp-sound{height:46px}
   body[data-pvp] #pvp-alert{top:calc(var(--pvp-map-top) + 54px);left:auto;right:var(--pvp-right);transform:none;max-width:calc(100vw - 107px);padding:5px 7px;white-space:normal}
   body.captain-hud[data-pvp][data-duel] #pilot-strip:not([hidden]),
-  body.captain-hud[data-pvp][data-duel]>#maneuvers:has(#tactical-more):not([hidden]){
+  body.captain-hud[data-pvp][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){
     width:min(462px,var(--pvp-lane));left:50%;right:auto;transform:translateX(-50%)
   }
-  body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
-    width:100%;padding:8px;display:grid;grid-template-columns:1fr 1fr;column-gap:6px;align-items:center
-  }
-  body[data-pvp] #tactical-more>.legend,body[data-pvp] #tactical-guns{grid-column:1/-1}
-  body[data-pvp] #tactical-more #battery>.legend{margin:4px 0 0}
-  body[data-pvp] #tactical-more .row{margin-top:4px}
   body.captain-hud[data-pvp][data-duel] #helm:not(.folded){top:auto;bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 137px)}
-  body.captain-hud[data-pvp] #maneuvers #tactical-more button{height:36px;gap:3px;font-size:13px}
   #pvp-score i{height:5px}
 }
 @media(max-width:365px){
@@ -7639,15 +7643,10 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded),#tactical-more:not([hidden])) 
 @media(min-width:510px) and (max-height:510px){
   body[data-pvp]{--pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - 126px)}
 }
-@media(max-height:640px){
-  body[data-pvp] #tactical-more .row{margin-top:2px}
-  body.captain-hud[data-pvp] #maneuvers #tactical-more button{font-size:12px;padding:0 3px;height:31px;gap:3px}
-}
 /* Match controls share a single north-up rose. The arrow points downwind. */
 body.captain-hud[data-pvp] #pilot-strip #handover{display:none!important}
 body.captain-hud[data-pvp] #maneuvers #battle-feed:has(#round-meter:not([hidden])){padding-bottom:8px}
 body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
-body.captain-hud[data-pvp] #maneuvers #tactical-more #reload{font-size:12px}
 #pvp-radar{text-align:center;font-variant-numeric:tabular-nums}
 #pvp-radar #pvp-range{margin-top:2px;padding:2px 0;border:1px solid #ac936e99;white-space:nowrap}
 #pvp-radar.near #pvp-range{background:#8f3726;color:#fff5d2;border-color:#ffa778}
@@ -7660,26 +7659,13 @@ body.captain-hud[data-pvp] #maneuvers #tactical-more #reload{font-size:12px}
  #pvp-weather{padding:2px 0;margin-top:3px}
  body.captain-hud[data-pvp] #maneuvers .tactical-grid #salvo-trigger:disabled{font-size:11px;padding:0}
 }
-@media(max-height:640px){
- body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){display:block;width:min(310px,calc(var(--pvp-lane) - var(--pvp-tools)))}
- body.captain-hud[data-pvp] #maneuvers #tactical-more>.legend{display:flex}
- body.captain-hud[data-pvp] #maneuvers #tactical-more #battery>.legend{font-size:11px;margin:0}
- body.captain-hud[data-pvp] #maneuvers #tactical-guns{margin:0}
-}
 @media(max-height:350px){
  #pvp-radar svg{width:66px;margin:auto}
  #pvp-radar #pvp-range{font-size:10px}
  #pvp-weather{font-size:10px;line-height:1.2}
 }
 
-body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more>.legend{
- display:flex;align-items:center;justify-content:space-between;gap:3px;margin:0
-}
-body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-close{height:31px;padding-inline:9px}
-body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #reload{text-align:left}
 @media(max-height:510px){
- body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){padding:5px 7px}
- body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more button{height:32px}
  body.captain-hud[data-pvp][data-duel]>#maneuvers #ammo-rack button{height:31px}
  body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){font-size:11px}
 }
@@ -7702,9 +7688,6 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #reload{text-ali
  body.captain-hud[data-pvp] #pvp-tools :is(button,#pvp-sound){height:40px;min-height:40px}
  body.captain-hud[data-pvp] #pvp-tools #helm-toggle{grid-column:1/-1;width:100%;flex-flow:row;gap:5px}
  body[data-pvp] #pvp-alert{max-width:calc(var(--pvp-lane) - 222px)}
- body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more:not([hidden]){
-   width:min(310px,calc(var(--pvp-lane) - var(--pvp-tools) - 86px))
- }
 }
 @media(min-width:510px) and (max-height:350px){
  body.captain-hud[data-pvp][data-duel] #helm:not(.folded){padding:4px 6px;max-height:calc(100dvh - 190px)}
@@ -7714,19 +7697,13 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #reload{text-ali
  body.captain-hud[data-pvp][data-duel] #helm #helm-menu>div:first-child{display:none}
 }
 
-@media(min-width:510px) and (max-height:510px){
- body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #battery:not([hidden]){
-   display:grid;grid-template-columns:3fr 1fr;gap:3px;align-items:center
- }
- body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more .row{gap:3px}
-}
 
 /* On phones the magazine and firing controls share one thumb row.
    Leave the helm independent so a held rudder never blocks a shot. */
 @media(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px){
  body[data-pvp=live]{
    --pvp-gap:6px;--pvp-map-top:calc(max(6px,env(safe-area-inset-top)) + 51px);
-   --pvp-guns:clamp(276px,calc(var(--pvp-lane)*.53),350px);
+   --pvp-guns:clamp(300px,calc(var(--pvp-lane)*.58),410px);
    --pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - var(--pvp-orders) - 82px)
  }
  body[data-pvp=live] :is(#pvp-score,#pvp-exit,#pvp-pause){top:max(6px,env(safe-area-inset-top))}
@@ -7757,8 +7734,8 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #reload{text-ali
  body.captain-hud[data-pvp=live] #pilot-strip :is(strong,small){
    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
  }
- body.captain-hud[data-pvp=live][data-duel]>#maneuvers:has(#tactical-more):not([hidden]){
-   display:grid;grid-template-columns:41% minmax(0,1fr);gap:3px
+ body.captain-hud[data-pvp=live][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){
+   display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:3px
  }
  body.captain-hud[data-pvp=live][data-duel]>#maneuvers #battle-feed:not([hidden]){
    grid-column:1/-1;min-height:21px;height:22px;box-sizing:border-box;
@@ -7772,15 +7749,13 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #reload{text-ali
    height:44px;flex-direction:column;gap:1px;font-size:11px;line-height:1.1;letter-spacing:0;padding:0 0 3px
  }
  body.captain-hud[data-pvp=live] #maneuvers #ammo-rack button::before{width:19px;height:19px}
- body.captain-hud[data-pvp=live][data-duel]>#maneuvers .tactical-grid:has(>#salvo-trigger){
-   grid-template-columns:1fr 1.2fr
- }
- body.captain-hud[data-pvp=live][data-duel]>#maneuvers .tactical-grid:has(>#salvo-trigger):has(>#engage-order:not([hidden])){
-   grid-template-columns:1fr .8fr 1.24fr
- }
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid button{height:44px;padding:0 1px;gap:1px;font-size:13px}
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid #tactical-toggle{font-size:12px}
+ body.captain-hud[data-pvp=live] #maneuvers #auto-fire{width:2.5em;letter-spacing:0;white-space:normal;line-height:1.17}
+ body.captain-hud[data-pvp=live] #maneuvers .tactical-grid :is(#rush-order,#full-speed-order){font-size:12px;padding:0}
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid button :is(svg,.fire-switch),
+ body.captain-hud[data-pvp=live] #maneuvers #ammo-rack kbd,
+ body.captain-hud[data-pvp=live] #maneuvers #tactical-toggle[data-fire]:not([data-fire=""])::before,
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid #salvo-trigger::before{display:none}
 }
 @media(min-width:510px) and (max-height:375px){
@@ -7792,7 +7767,7 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #tactical-more #reload{text-ali
  body.captain-hud[data-pvp=live][data-duel] #helm:not(.folded){bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 76px)}
 }
 @media(min-width:510px) and (max-height:510px),(min-width:700px) and (max-width:899px),(min-width:700px) and (pointer:coarse) and (max-height:600px){
- body.captain-hud[data-pvp=live][data-duel]>#maneuvers:has(#tactical-more):not([hidden]){width:var(--pvp-guns)}
+ body.captain-hud[data-pvp=live][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){width:var(--pvp-guns)}
  body.captain-hud[data-pvp=live][data-duel] #pilot-strip:not([hidden]){
    width:min(264px,calc(var(--pvp-lane) - var(--pvp-guns) - 8px))
  }
@@ -9112,12 +9087,13 @@ window.DeckLoading=(()=>{
 <div id="instruction"></div>
 </div>
 <div id="salvo-mode" aria-label="弹药" hidden>
-<div id="ammo-rack" role="group" aria-label="选用弹药"><button data-order="solid" title="实心弹 · 106 米，击穿船壳">实心弹</button><button data-order="fireball" title="燃烧弹 · 98 米，命中率提高，甲板引燃，侧舷击穿后引燃舱内">燃烧弹</button><button data-order="chain" title="链弹 · 97 米，扫断桅杆、削弱航速">链弹</button></div>
+<div id="ammo-rack" role="group" aria-label="选用弹药"><button data-order="solid" aria-keyshortcuts="U" title="实心弹 U · 106 米，击穿船壳">实心弹<kbd aria-hidden="true">U</kbd></button><button data-order="fireball" aria-keyshortcuts="I" title="燃烧弹 I · 98 米，命中率提高，甲板引燃，侧舷击穿后引燃舱内">燃烧弹<kbd aria-hidden="true">I</kbd></button><button data-order="chain" aria-keyshortcuts="O" title="链弹 O · 97 米，扫断桅杆、削弱航速">链弹<kbd aria-hidden="true">O</kbd></button></div>
 </div>
 <div class="tactical-grid">
 <button id="engage-order" data-order="engage" title="炮手自动换舷开火，手动掌舵时船长控制航向"><svg><use href="#i-swords"/></svg>交战</button>
 <button data-order="ram" title="舵手对准敌船冲撞，撞击后恢复交战"><svg viewBox="0 0 24 24"><path d="M2 5h7l11 7L9 19H2l9-7zM22 4v16"/></svg>冲撞</button>
 <button data-order="evade" title="停火撤离，拉开至 0.049 海里并坚持 3 秒"><svg viewBox="0 0 24 24"><path d="M7 5v14m3-11h9l-3 4 3 4h-9M3 20h8"/></svg>避战</button>
+<button id="full-speed-order" data-order="fullSpeed" aria-keyshortcuts="Y" title="全速航行 Y · 持续 10 秒 · 目标航速 +45%，船板抵挡重击的概率提高 50 个百分点 · 冷却 60 秒" hidden>全速航行</button>
 <button id="tactical-toggle" aria-keyshortcuts="K" aria-expanded="false" aria-controls="tactical-more"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7M5 19l7-7 7 7"/></svg><svg class="fire-switch" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg><span id="auto-fire">战术</span></button>
 </div>
 </section>
@@ -9142,8 +9118,8 @@ window.DeckLoading=(()=>{
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <div id="title-leave" hidden><p>返回主菜单会结束本次航行，进度保留到最近的自动存档。</p><button id="title-stay" type="button">留在船上</button><button id="title-exit" type="button">确认返回</button></div>
 <dl><dt>设置与存档</dt><dd>主菜单右上角或游戏中的齿轮可调整声音、音量、人物气泡和画质。在港口或靠岛停稳下锚后，打开「存档与读档」，选择三个手动档位之一保存。主菜单「加载游戏」也可以读取手动存档。手动档和自动档都只保存在当前浏览器。独立演练不读写航程存档。</dd>
-<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局默认选中「交战」，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。按 J 或点「开火」发射已就绪的火炮，按 K 切换开火方式。点开火方式可同时展开战术，收起后也可直接换弹。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
-<dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。点「开火」或按 J，让射界内已装填的炮立即射击。按 K 切换自由开火和听令开火，点开火方式还会展开战术面板。面板可选舷、切换目标或启动高速维修，收起后仍可换弹和开火。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
+<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局自动交战，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换开火方式，自由开火时按钮显示「自动」，仍可按 J 立即发射已就绪的火炮。炮手自动换到迎敌一舷，无法手动选舷。弹药、开火方式、高速维修和全速航行常驻操作栏。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
+<dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。按 J 立即发射射界内已装填的炮。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换自由开火和听令开火，点开火方式还会展开战术面板。面板可选舷、切换目标或启动高速维修，收起后仍可换弹和开火。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
 <dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，跟着从屏幕边缘收拢的金色光圈升满帆，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。米拉会告诉你去渔场的路上哪里有珠蚌。召回登船并起锚，点待命提示，在海图选银鳞浅滩。</dd>
 <dt>第一次打捞</dt><dd>银鳞浅滩有 10 处宝物。点「下锚整备」，带一位同伴下潜，无需购买装备。拖动摇杆或用方向键游到金圈旁，停下来采集。点「前往采集」让同伴去取青圈里的宝物。两人各有氧气，留意左上角的余量。船长亲采 3 件后会提示返航。也可随时点「立刻返航」，两人带回的宝物只要有一件入舱，就能去银鳞渔场钓鱼。空手回来可以原地重试。</dd>
 <dt>直接上岛</dt><dd>序航上岛前，点扳手或按 B，选择「跳过海上教学 · 直接上岛」，从晨潮港码头继续酒馆引导。</dd>
@@ -9176,8 +9152,9 @@ window.DeckLoading=(()=>{
 <dt>船长命令</dt><dd>船长用英文喊令，船员按命令行动。Z / X / C 下令收帆、半帆、全帆。抛锚后停船，起锚后按帆面恢复。紧急抢险优先。</dd>
 <dt>甲板火枪</dt><dd>敌人靠近时，露天甲板上的空闲船员会向射界内的目标开枪，射程 35 米，每次装填需 6 秒。火枪不消耗炮弹。船员会优先操帆、装炮、抢修和救人。选「听令开火」可让火枪停火。击退巨鲨和克拉肯仍需炮击。</dd>
 <dt>战斗准备</dt><dd>全船 8 门炮，露天与中层各 4 门。单舷 4 门，双舷分批装弹。交战时只有对准敌舰的炮位会发射。战斗结束后自动收炮归岗。</dd>
+<dt>全速航行</dt><dd>仅限 PvP。按 Y 或点常驻的「全速航行」。10 秒内目标航速提高 45%，完好或已补好的船板将重击挡成裂纹的概率提高 50 个百分点。冷却从启动时起算 60 秒。须先起锚并升帆。</dd>
 <dt>断桅与命中</dt><dd>目标每断一根桅杆，向它射击的舷炮命中率增加 8 个百分点，最多增加 16 个百分点。桅杆修好后重新计算。双方适用，最终命中率最高 97%。</dd>
-<dt>高速维修</dt><dd>电脑上按 T 或点弹药栏旁的「高速维修」，触屏可在战术面板启动。开启后 10 秒内全员移动速度提高 50%，补洞、修桅舵和排水速度翻倍。从启动时起冷却 60 秒。自由开火时全船积水达到 64% 自动启动，听令开火时由船长手动启动。</dd>
+<dt>高速维修</dt><dd>按 T 或点「高速维修」。PvP 中该按钮常驻，普通遭遇战的触屏版可在战术面板启动。开启后 10 秒内全员移动速度提高 50%，补洞、修桅舵和排水速度翻倍。从启动时起冷却 60 秒。自由开火时全船积水达到 64% 自动启动，听令开火时由船长手动启动。</dd>
 <dt>绕礁</dt><dd>吉布斯值舵时会提前绕开礁石，再恢复航向。船长掌舵时需自行避让。调试里点「前方生成礁石」可反复演练。</dd>
 <dt>风向盘</dt><dd>船首朝上。按 B 后可点圆点调试相对来风。转向后海上风向保持，水手重新拉索。顺风快，侧风次之，正逆风失去推力。阵飑会改变来风。罗盘正上为北。</dd>
 <dt>V / 换页</dt><dd>切换甲班、乙班头像。船上 16 人同时行动，换页只切换显示。船员议事厅可查看每位炮手的瞄准技能。</dd>
@@ -29817,6 +29794,8 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
     for(const p of modules)if(p.grade)refresh(p);
   }
   return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,refreshPaint,
+    // Online clients must draw hull resistance from the same seat seed.
+    seedGuard(value){guardSeed=advance(value>>>0)},
     snapshot(){
       const saved={fires:fires.map(f=>({...f})),elapsed,seed,serial};
       if(state.hullGuard>0||guardSeed!==null)saved.guardSeed=guardState();
@@ -32961,7 +32940,7 @@ const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
 const sides={port:'左舷',starboard:'右舷',both:'双舷'};
 const maneuvers={engage:'交战',ram:'冲撞',evade:'避战逃离',autoFire:'自由开火',silent:'听令开火'};
 const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',weigh:'起锚',
-  ready:'战斗准备',standDown:'收炮归岗',rush:'高速维修',volley:'齐射',...ammunition,...sides,...maneuvers};
+  ready:'战斗准备',standDown:'收炮归岗',rush:'高速维修',fullSpeed:'全速航行',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
 const Routes=root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'));
@@ -32997,7 +32976,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   const work=hands.map(()=>null);
   const runners=new Map();
   const returning=new Set();
-  const rush=sim.rush={left:0,cooldown:0,line:'',get pace(){return this.left>0?1.5:1}};
+  const rush=sim.rush={duration:rushDuration,left:0,cooldown:0,line:'',get pace(){return this.left>0?1.5:1}};
   const state={rush};
   let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
   function idle(i){
@@ -33094,6 +33073,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     // Immediate, even while the captain is calling out another order.
     if(key==='rush')return startRush();
+    if(key==='fullSpeed')return duel?.fullSpeed?.()??false;
     // Once the gunners are holding fire the captain is pulling the
     // lanyards. Don't wait through another voice line and miss the arc.
     if(duel?.state.active&&(key==='silent'||key==='autoFire')){
@@ -35637,12 +35617,13 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       ['escape','lost'].includes(result)?'clearSea':'defeat');
   }
   function permit(key,p){
+    if(key==='fullSpeed')return !!peer&&!!d.fullSpeed&&d.active&&!ended()&&!flood.sinking;
     if(['hold','board','assault','guard','flank','castOff'].includes(key))return false;
     if(d.active&&key==='standDown')return false;
     const special=tactics.includes(key)||['autoFire','silent'].includes(key);
     if(!d.active)return !special;
     if(ended())return false;
-    if(peer&&['evade'].includes(key))return false;
+    if(peer&&['evade','port','starboard','both'].includes(key))return false;
     if(key==='ram'&&h.engaged)return false;
     if(d.phase==='rising'&&['ram','volley'].includes(key))return false;
     if(key==='ram')return !locked()&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam>=7&&!d.foe.flood.sinking;
@@ -40124,11 +40105,37 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   }
   for(const b of buttons)b.onclick=()=>issue(b.dataset.order);
   $('tactical-toggle').addEventListener('click',()=>{
-    if(!$('helm').classList.contains('folded'))fold('helm',true);
+    if(!duel.state.pvp&&!$('helm').classList.contains('folded'))fold('helm',true);
   },true);
   // A remote commitment arrives on the next shared input frame. Only
   // preview the new label locally, never pre-fire or consume a round.
   let requested=null;
+  function arenaSkill(b,timer,small,automatic=false){
+    if(!timer)return;
+    const key=b.dataset.order,repair=key==='rush',active=timer.left>0;
+    const label=labels[key],short=repair?'维修':'全速';
+    const blocked=!repair&&(s.anchored||!s.targetSail);
+    b.disabled||=timer.cooldown>0||blocked;
+    // The number always counts down from 60. Only the underline tracks
+    // the brief boost, so expiry never changes a 1s reading back to 50s.
+    if(active){
+      const remaining=Math.ceil(100*timer.left/timer.duration)+'%';
+      if(b.style.getPropertyValue('--remaining')!==remaining)b.style.setProperty('--remaining',remaining);
+    }
+    const note=timer.cooldown>0?(small?'':'冷却 ')+Math.ceil(timer.cooldown)+'s':
+      blocked?(s.anchored?'需起锚':'需升帆'):automatic?'自动':'';
+    const caption=active?short+'中':!small?label:note?short:label.slice(0,2)+'\n'+label.slice(2);
+    if(!b.firstElementChild){
+      const title=document.createElement('span');
+      title.append(document.createElement('span'),document.createElement('small'));
+      b.replaceChildren(title);
+    }
+    const title=b.firstElementChild;
+    if(title.firstChild.textContent!==caption)title.firstChild.textContent=caption;
+    if(title.lastChild.textContent!==note)title.lastChild.textContent=note;
+    const name=label+(active?'生效中，':'')+(timer.cooldown>0&&small?'冷却 ':'')+note;
+    if(b.getAttribute('aria-label')!==name)b.setAttribute('aria-label',name);
+  }
   function batteryPanel(d,p){
     const trigger=$('salvo-trigger'),engage=$('engage-order'),mode=$('tactical-toggle');
     const live=d.active&&!d.result&&!duel.locked(),grid=engage.parentNode;
@@ -40145,16 +40152,24 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     if(mode.dataset.fire!==key)mode.dataset.fire=key;
     const opened=!$('tactical-more').hidden;
     text('auto-fire',armed?name:opened?'收起':'战术');
-    const title=armed?'当前'+name+'，按 K 切换为'+labels[next]+'，点击同时展开战术':opened?'收起战术':'展开战术';
+    const title=armed?'当前'+name+'，点击或按 K 切换为'+labels[next]+(d.pvp?'':'，点击同时展开战术'):opened?'收起战术':'展开战术';
     if(mode.title!==title){mode.title=title;mode.setAttribute('aria-label',title)}
     text('tactic-label',armed?(manual?'手动齐射':'炮手自动齐射'):'机动与炮术');
     const flag=armed?(manual?'silent':'auto'):'';
     if($('tactical-more').dataset.fire!==flag)$('tactical-more').dataset.fire=flag;
     $('salvo-mode').hidden=!live||!p.battle||s.fteStage==='battle';
-    // Keep a single command and cooldown when switching between mouse and touch layouts.
-    const room=desktop.matches&&(!d.pvp||innerHeight>510);
-    const rush=$('rush-order'),bar=room&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
-    if(rush.parentNode!==bar)bar.append(rush);
+    // PvP keeps its skills beside the firing controls. No drawer or
+    // command relocation when changing fire discipline or orientation.
+    const rush=$('rush-order'),speed=$('full-speed-order');
+    const small=d.pvp&&DeckPvpView.compactControls.matches;
+    if(d.pvp){
+      if(rush.parentNode!==grid)grid.append(rush,speed);
+      arenaSkill(rush,o.rush,small,!manual);
+      arenaSkill(speed,d.fullSpeed,small);
+    }else{
+      const bar=desktop.matches&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
+      if(rush.parentNode!==bar)bar.append(rush);
+    }
     if(armed){
       if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
       if(manual)engage.hidden=true;
@@ -40189,8 +40204,8 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     if(armed){
       const why=!life.state.stock.ammo?'弹尽':p.ammo!==o.ammo?'换弹':
         o.pending||o.queue.length?'传令':d.range>DeckDuel.guns[o.ammo].range?'射程外':
-        d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':d.reload>0?'冷却 '+Math.ceil(d.reload)+'s':progress===100?'待命':progress+'%';
-      text('salvo-trigger',trigger.disabled?'开火\n'+why:'开火');
+        d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':d.reload>0?(small?'':'冷却 ')+Math.ceil(d.reload)+'s':progress===100?'待命':progress+'%';
+      text('salvo-trigger',!manual?'自动':trigger.disabled?'开火\n'+why:'开火');
       trigger.title='开火 J · '+(trigger.disabled?why:'立即发射射界内已装好的火炮，保持开火方式');
       trigger.style.setProperty('--round',progress+'%');
     }
@@ -40263,8 +40278,9 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     text('anchor-state',o.anchor==='weigh'?'起锚 · '+o.anchorCrew+' 人':o.anchor?'下锚中':s.anchored?'已抛锚':'已起锚');
     for(const b of buttons){
       const k=b.dataset.order;
+      const skill=k==='rush'?o.rush:k==='fullSpeed'?d.fullSpeed:null;
       const selected=b.dataset.sail!==undefined?+b.dataset.sail===s.targetSail:
-        k===p.ammo||k===p.side||k==='rush'&&o.rush.left>0||
+        k===p.ammo||k===p.side||skill?.left>0||
         k===d.tactic||k===d.melee?.choice;
       b.classList.toggle('active',selected);
       if(b.getAttribute('aria-pressed')!==String(selected))b.setAttribute('aria-pressed',selected);
@@ -40273,13 +40289,11 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
         k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor||['volley','autoFire'].includes(k)&&life.state.stock.ammo<1;
       // Keep the primary buttons in place while the ram is recovering.
       const recovering=k==='ram'&&!h.engaged&&!d.pvp&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
-      b.hidden=b.disabled&&!recovering;
-      if(k==='rush'){
-        const {left,cooldown}=o.rush;
-        b.disabled||=cooldown>0;
-        // The effect timer lives in the battle feed. Keep one continuous
-        // cooldown here, including the first ten seconds of repair.
-        text(b.id,cooldown>0?(left>0?'维修中':'高速维修')+'\n冷却 '+Math.ceil(cooldown)+'s':'高速维修');
+      b.hidden=(d.pvp?k==='engage':k==='fullSpeed')||(b.disabled&&!recovering);
+      if(k==='rush'&&!d.pvp){
+        b.disabled||=skill.cooldown>0;
+        const caption=skill.left>0?'维修中':labels[k];
+        text(b.id,caption+(skill.cooldown>0?'\n冷却 '+Math.ceil(skill.cooldown)+'s':''));
       }
       if(k==='ram'){
         const label=recovering?'冲撞 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'冲撞';
@@ -40421,6 +40435,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   $('reset-duel').onclick=()=>start(setup,true);
   $('leave').onclick=()=>{duel.continueVoyage();resume();draw('ship')};
   function expand(open){
+    if(d.pvp)return;
     $('tactical-toggle').setAttribute('aria-expanded',String(open));
     if(!$('tactical-toggle').dataset.fire)text('auto-fire',open?'收起':'战术');
     $('tactical-more').hidden=!open;
@@ -40428,9 +40443,8 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
   $('tactical-close').onclick=()=>expand(false);
   $('tactical-toggle').onclick=()=>{
     const key=$('tactical-toggle').dataset.fire;
-    if(!key)return expand($('tactical-more').hidden);
-    command.issue(key);
-    expand(true);
+    if(key)command.issue(key);
+    if(!d.pvp)expand(!!key||$('tactical-more').hidden);
   };
   // Showing the order and executing it must use the same eligibility rule.
   // A second hull may already exist below the sea before the player sees it.
@@ -40546,7 +40560,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     const feed=$('battle-feed'),debug=!$('battle').hidden;
     const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':'炮弹耗尽 · 可冲撞或避战'):debug&&d.notice>0?d.lastEvent:guidance;
     const {fires,burned,breaches}=damage.state;
-    const rush=o.rush.left>0?' · 抢修 '+ceil(o.rush.left)+'s':'';
+    const rush=!d.pvp&&o.rush.left>0?' · 抢修 '+ceil(o.rush.left)+'s':'';
     const score=d.pvp?'炮弹 '+life.state.stock.ammo+' · 木材 '+life.state.stock.timber+' · 破口 '+breaches:
       '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
     const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');
@@ -55074,6 +55088,27 @@ function createLog(seats){
   }
   return {frames,events,record};
 }
+// Boost the target speed. Inertia, wind, sail area and anchoring still
+// apply. Each captain's timer advances only on shared simulation ticks.
+function fullSpeedControl({motion,damage,duel,flood}){
+  const s=motion.state,q=duel.state,hull=damage.state;
+  const timer=q.fullSpeed={duration:10,left:0,cooldown:0};
+  let speed,guard;
+  duel.fullSpeed=()=>{
+    if(q.result||flood.sinking||timer.cooldown>0||s.anchored||!s.targetSail)return false;
+    speed=s.shipSpeed;guard=hull.hullGuard??0;
+    s.shipSpeed=speed*1.45;hull.hullGuard=Math.min(1,guard+.50);
+    timer.left=timer.duration;timer.cooldown=60;
+    return true;
+  };
+  const remaining=(t,dt)=>t>dt+1e-9?t-dt:0;
+  return dt=>{
+    timer.cooldown=remaining(timer.cooldown,dt);
+    if(timer.left<=0)return;
+    timer.left=remaining(timer.left,dt);
+    if(timer.left===0){s.shipSpeed=speed;hull.hullGuard=guard;}
+  };
+}
 function create(blue,red){
   const seats=[blue,red],history=[];
   const log=createLog(seats);
@@ -55159,6 +55194,8 @@ function create(blue,red){
     for(const side of seats){
       // The tactic and fire order are live when the controls unlock.
       // Crew movement and loading still follow the spoken command.
+      side.damage.seedGuard(side.duel.state.seed^0x2cb41875);
+      side.tickFullSpeed=fullSpeedControl(side);
       Object.assign(side.duel.state,{tactic:'engage',auto:true});
       side.orders.issue('engage');
     }
@@ -55265,6 +55302,7 @@ function create(blue,red){
       const s=side.motion.state,q=side.duel.state;
       return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
         side.life.state.stock.timber,q.hits,q.fired,q.rams,side.helm.state.owner,
+        round((q.fullSpeed?.cooldown||0)*30),
         side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
     }).join('|');
   }
@@ -55300,6 +55338,7 @@ function create(blue,red){
         const q=side.duel.state;
         q.elapsed+=dt;q.result=i?sinkResult(red.flood,blue.flood):result;
         q.phase='ended';q.auto=false;q.course=null;
+        side.tickFullSpeed(Infinity);
         for(const shot of q.shots)side.onResolve?.(false,true);
         q.shots.length=0;side.orders.cancelQueue();
       }
@@ -55323,6 +55362,7 @@ function create(blue,red){
       for(const {side,id} of wounds)side.rescue.wound(id,'火枪负伤，等待包扎');
       for(const side of order)side.duel.freeFire(dt,side.duel.state.auto);
     }
+    for(const side of order)side.tickFullSpeed(dt);
     log.record(d.elapsed);
   }
   // Fade the last hits and animate the wreck behind the result. Both
@@ -55353,7 +55393,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
    No account, nickname, voice, campaign or ship snapshot is exchanged. */
 (function(root){
 'use strict';
-const protocol='ayeaye-nemesis-duel-v5';
+const protocol='ayeaye-nemesis-duel-v6';
 function enabled(location){
  return location?.protocol==='https:'&&location.hostname==='sherlock3rd.github.io'&&
    location.pathname.startsWith('/AyeAye-Captain/');
@@ -55468,8 +55508,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 'use strict';
 const waitMs=30000,chunk=3;
 const actions=new Set(['sail0','sail50','sail100','anchor','weigh',
- 'ready','rush','volley','solid','fireball','chain','port','starboard','both',
- 'engage','autoFire','silent']);
+ 'ready','rush','fullSpeed','volley','solid','fireball','chain',
+ 'autoFire','silent']);
 const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(3)),v=>v.toString(16).padStart(8,'0')).join('');
 const valid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 function open(me,receive,status){
@@ -55503,7 +55543,7 @@ function open(me,receive,status){
  const pool=online?network.lobby(location):location.pathname.replace(/\/index\.html$/,'/');
  if(root.BroadcastChannel){
    try{
-     channel=new BroadcastChannel('ayeaye.duel.v5:'+pool);
+     channel=new BroadcastChannel('ayeaye.duel.v6:'+pool);
      channel.onmessage=e=>route(e.data,'local');
    }catch{channel=null;}
  }
@@ -56281,15 +56321,16 @@ function soundtrack(){
    start(){active=true;sync();},
    stop(){active=false;sync();}};
 }
-// The command and tactical drawers share one space. Neither drawer
-// owns the physical wheel, its held pointers, or the camera control.
+const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
+// Only the helm menu folds. Fire controls stay on the command bar.
 function controls(){
  const helm=$('helm-toggle'),fleet=$('fleet-view');
  const tools=make('div','pvp-tools','',$('pvp-hud'));
  tools.append(helm,fleet,DeckAudio.button);
  helm.setAttribute('aria-controls','helm-menu');
-
- document.querySelector('[data-order=engage]').title='炮手自动换舷开火，船首可直接冲撞';
+ const mode=$('tactical-toggle');
+ mode.removeAttribute('aria-expanded');
+ mode.removeAttribute('aria-controls');
 }
 function alignHull(root,pose,pivot){
  root.rotation.set(pose.roll,0,pose.pitch);
@@ -56472,8 +56513,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    if($('pvp-review')?.open)return;
    if(e.code==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){
      e.preventDefault();e.stopImmediatePropagation();
-     if(phase==='live'&&!$('tactical-more').hidden)$('tactical-close').click();
-     else if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
+     if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
      else cancel();
      return;
    }
@@ -56577,7 +56617,6 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
  // The same free rectangle frames the local ship and the tactical camera.
  // On portrait screens the drawer is below the action, in landscape it
  // sits to starboard. Neither mode needs to move the steering controls.
- const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
  function bounds(w,h){
    if(phase!=='live')return panels.bounds(w,h);
    const narrow=w<510||w<700&&h>510,short=h<=510;
@@ -56593,7 +56632,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
      frame.right=narrow?38:short?82:108;
      frame.top+=22;
    }
-   const menu=!$('tactical-more').hidden?$('tactical-more'):!$('helm').classList.contains('folded')?$('helm'):null;
+   const menu=!$('helm').classList.contains('folded')?$('helm'):null;
    if(menu){
      const rect=menu.getBoundingClientRect();
      if(narrow){
@@ -56622,7 +56661,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
  }
  return {markShips,lines:actors=>sailTags[0].hidden?lines(actors):[],draw,tick,input,finish,bounds,loaded(){if(phase==='search')link.search();},get phase(){return phase}};
 }
-return {launcher,rival,alignHull,soundtrack,create};
+return {launcher,rival,alignHull,soundtrack,create,compactControls};
 })();
 
 ;
@@ -59312,11 +59351,15 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ'||e.code==='KeyE')stairs(e.code==='KeyQ'?1:-1);
   if(e.code==='KeyM')$('monitor-toggle').click();
   if(e.code==='KeyH')$('helm-toggle').click();
-  if(['KeyJ','KeyK','KeyT'].includes(e.code)&&combat.active&&!combat.result&&!$('salvo-mode').hidden&&
+  if(['KeyJ','KeyK','KeyT','KeyU','KeyI','KeyO','KeyY'].includes(e.code)&&combat.active&&!combat.result&&!$('salvo-mode').hidden&&
      !e.target.closest?.('input,textarea,select,[contenteditable]')){
     const mode=$('tactical-toggle');
     e.preventDefault();
-    if(e.code==='KeyT')$('rush-order').click();
+    const ammo=$('ammo-rack').querySelector('[aria-keyshortcuts="'+e.code.slice(3)+'"]');
+    if(ammo){
+      if(!ammo.classList.contains('active'))ammo.click();
+    }else if(e.code==='KeyT')$('rush-order').click();
+    else if(e.code==='KeyY'){if(combat.pvp)$('full-speed-order').click()}
     else if(mode.dataset.fire&&!mode.disabled){
       if(e.code==='KeyJ')$('salvo-trigger').click();
       else command.issue(mode.dataset.fire);

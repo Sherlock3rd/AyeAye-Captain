@@ -147,12 +147,14 @@ async function start(p){
  await advance(p,3.5);
  const opening=await snapshot(p);
  assert.equal(opening.phase,'live');assert.equal(opening.owner,6);assert.equal(opening.auto,true);
- assert.equal(await p.locator('[data-order=engage].active').getAttribute('aria-pressed'),'true');
+ assert.equal(await p.evaluate(()=>DeckDemo.duel.tactic),'engage');
+ assert.ok(await p.locator('#engage-order').isHidden());
+ assert.equal(await p.locator('#salvo-trigger').textContent(),'自动');
  assert.ok(await p.locator('[data-order=ram]').isHidden()&&await p.locator('#handover').isHidden());
  assert.ok(opening.offscreen&&!opening.overview&&opening.range<240);
  assert.ok(await p.locator('#tactical-more').isHidden());
  await usable(p,['[data-turn="-1"]','[data-turn="1"]','#pvp-sound']);
- await usable(p,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','#salvo-trigger','[data-order=engage]','[data-order=chain]']);
+ await usable(p,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','#salvo-trigger','[data-order=chain]']);
 }
 async function finish(p,original){
  for(let i=0;i<9&&!(await snapshot(p)).result;i++)await advance(p,60);
@@ -207,6 +209,7 @@ async function finish(p,original){
    await d.waitForFunction(()=>!document.getElementById('pvp-bgm').paused);
    await d.locator('#pvp-pause').click();const t=(await snapshot(d)).time;await d.waitForTimeout(350);
    assert.equal((await snapshot(d)).time,t);assert.ok((await snapshot(d)).sound.paused);
+   assert.deepEqual(await d.locator('#ammo-rack kbd:visible').allTextContents(),['U','I','O']);
    assert.equal(await d.locator('#salvo-trigger').getAttribute('aria-keyshortcuts'),'J');
    assert.equal(await d.locator('#tactical-toggle').getAttribute('aria-keyshortcuts'),'K');
    assert.ok(await d.locator('#salvo-trigger').isDisabled());
@@ -234,12 +237,15 @@ async function finish(p,original){
          (view.top>tools.bottom||view.right<tools.left)&&view.left>radar.right;
      },selector);
      assert.ok(await clearTools('#battle-feed'),'sound control must clear the reload status');
-     await usable(d,['#salvo-trigger','#tactical-toggle','[data-order=engage]']);
+     await usable(d,['#salvo-trigger','#tactical-toggle']);
      await d.locator('#tactical-toggle').click();
-     assert.ok(await clearTools('#tactical-more'),'tactics clear of both radar and tools');
+     assert.ok(await d.locator('#tactical-more').isHidden());
+     await usable(d,['#rush-order','#full-speed-order']);
      await d.locator('#helm-toggle').click();
      assert.ok(await clearTools('#helm'),'sail control clear of both radar and tools');
-     await d.locator('#tactical-toggle').click();await d.locator('#tactical-close').click();
+     await d.locator('#tactical-toggle').click();
+     assert.ok(await d.locator('#helm').isVisible());
+     await d.locator('#helm-toggle').click();
      await shot(d,'01-landscape-insets');
    }finally{
      await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0,left:0,right:0}});
@@ -281,6 +287,7 @@ async function finish(p,original){
    await advance(d,3.5);await d.locator('#pvp-pause').click();
    await d.keyboard.press('k');
    assert.ok(await d.locator('#tactical-more').isHidden()&&await d.locator('[data-order=engage]').isHidden());
+   assert.match(await d.locator('#salvo-trigger').textContent(),/^开火/);
    await d.evaluate(()=>{
      const g=DeckDemo,other=g.pvp.opponent;
      while(!g.orders.loaded&&g.duel.elapsed<16)g.advance(.25);
@@ -291,12 +298,29 @@ async function finish(p,original){
    assert.equal((await snapshot(d)).auto,false);
    await d.keyboard.press('k');
    assert.ok(await d.locator('#tactical-more').isHidden()&&await d.locator('#salvo-trigger').isEnabled());
+   assert.equal(await d.locator('#salvo-trigger').textContent(),'自动');
    await d.keyboard.press('j');
    const volley=await snapshot(d);
    assert.ok(volley.auto&&volley.shots[0]>0);
    assert.equal(volley.ammo[0],160-volley.shots[0]);
    await d.keyboard.press('j');
    assert.equal((await snapshot(d)).ammo[0],volley.ammo[0]);
+   // The effect underline ends after ten seconds. Both cooldowns continue
+   // without changing slots, even if the captain switches fire discipline.
+   const skills=['#rush-order','#full-speed-order'].map(id=>d.locator(id));
+   const positions=async()=>Promise.all(skills.map(b=>b.boundingBox()));
+   const readyPositions=await positions();
+   await d.keyboard.press('t');await d.keyboard.press('y');
+   await advance(d,.5);await d.locator('#tactical-toggle').click();
+   for(const b of skills){
+     assert.ok(await b.isDisabled());assert.match(await b.textContent(),/中冷却 60s/);
+   }
+   assert.deepEqual(await positions(),readyPositions);
+   assert.ok(await d.locator('#tactical-more').isHidden());
+   await advance(d,10);
+   for(const b of skills)assert.match(await b.textContent(),/冷却 50s/);
+   assert.deepEqual(await positions(),readyPositions);
+   await d.keyboard.press('k');
    // A sustained critical level ends a match on the confirmation tick.
    // Brief flooding still allows a repair and the last buoyancy point.
    await d.evaluate(()=>{DeckDemo.pvp.opponent.flood.water.fill(.75);DeckDemo.advance(.6)});
@@ -376,10 +400,10 @@ async function finish(p,original){
    await child.locator('#pvp-pause').tap();
    assert.equal((await snapshot(child)).paused,true);
    await child.locator('#tactical-toggle').tap();
-   await usable(child,['[data-order=chain]','#salvo-trigger','#tactical-close','#tactical-toggle']);
+   await usable(child,['[data-order=chain]','#salvo-trigger','#rush-order','#full-speed-order','#tactical-toggle']);
    await verifyHud(child);
    assert.equal(await child.locator('#auto-fire').innerText(),'听令开火');
-   await child.locator('#tactical-close').tap();await advance(child,3);
+   assert.ok(await child.locator('#tactical-more').isHidden());await advance(child,3);
    assert.equal(await child.evaluate(()=>DeckDemo.duel.auto),false);
    const wheel=['[data-turn="-1"]','[data-turn="1"]'];
    for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
@@ -388,21 +412,35 @@ async function finish(p,original){
      assert.ok(await child.evaluate(()=>{
        const box=id=>document.getElementById(id).getBoundingClientRect();
        const guns=box('maneuvers'),wheel=box('pilot-strip'),ammo=box('ammo-rack'),fire=box('salvo-trigger');
-       return guns.height<=72&&Math.abs(ammo.top-fire.top)<1&&
+       const controls=['salvo-trigger','tactical-toggle','rush-order','full-speed-order'].map(id=>document.getElementById(id));
+       return controls.every(b=>b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1)&&
+         guns.height<=72&&Math.abs(ammo.top-fire.top)<1&&
          (guns.bottom+2<=wheel.top||wheel.right+2<=guns.left)&&
          Math.min(ammo.height,fire.height,document.querySelector('[data-turn]').getBoundingClientRect().height)>=40;
      }),'compact magazine must share the firing row and clear the helm at '+width);
      await verifyHud(child);await shot(p,'07-play-'+width);
+     const slots=()=>Promise.all(['#salvo-trigger','#tactical-toggle','#rush-order','#full-speed-order'].map(id=>child.locator(id).boundingBox()));
+     const before=await slots();
+     assert.doesNotMatch(await child.locator('#rush-order').textContent(),/自动/);
      await child.locator('#tactical-toggle').tap();await verifyHud(child);
-     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','#salvo-trigger','[data-order=chain]','#tactical-close','[data-order=both]','[data-order=engage]','[data-order=rush]']);
+     assert.deepEqual(await slots(),before);
+     assert.ok(await child.locator('#beam-choice').isHidden());
+     assert.ok(await child.locator('#tactical-more').isHidden());
+     assert.match(await child.locator('#rush-order').textContent(),/自动/);
+     assert.ok(await child.locator('#engage-order').isHidden());
+     assert.equal(await child.locator('#salvo-trigger').textContent(),'自动');
+     assert.equal(await child.locator('#ammo-rack kbd:visible').count(),0);
+     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','#salvo-trigger','[data-order=chain]','#rush-order','#full-speed-order']);
      await child.locator('#helm-toggle').tap();
      assert.ok(await child.locator('#tactical-more').isHidden());
      await usable(child,[...wheel,'#helm-toggle','#tactical-toggle','[data-order=sail50]','[data-order=anchor]']);
      assert.ok(await child.locator('#handover').isHidden());
      assert.ok(await child.locator('#helm').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
      await child.locator('#tactical-toggle').tap();
-     assert.ok(await child.locator('#helm').isHidden());
-     await shot(p,'08-tactics-'+width);await child.locator('#tactical-close').tap();
+     assert.ok(await child.locator('#helm').isVisible());
+     assert.ok(await child.locator('#tactical-more').isHidden());
+     assert.deepEqual(await slots(),before);
+     await shot(p,'08-helm-'+width);await child.locator('#helm-toggle').tap();
    }
    await p.keyboard.press('g');await advance(child,1);
    assert.equal(await child.evaluate(()=>DeckDemo.steering.owner),6);
@@ -459,7 +497,7 @@ async function finish(p,original){
    assert.equal(await child.evaluate(()=>DeckDemo.steering.engaged),true);
    await child.locator('#tactical-toggle').tap();
    assert.equal(await child.evaluate(()=>DeckDemo.duel.silent),true);
-   await child.locator('#tactical-close').tap();
+   assert.ok(await child.locator('#tactical-more').isHidden());
    const defeat=await finish(child,phone);assert.equal(defeat.result,'wreck');checks.push(defeat);
    await shot(p,'11-defeat');await report(child,defeat);await child.locator('#pvp-back').tap();
    await p.locator('#pvp-window').waitFor({state:'hidden'});

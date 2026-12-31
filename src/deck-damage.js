@@ -563,6 +563,8 @@ function create(scene,world,modules=defaultModules(),surfaceAt=()=>WATER,flood){
     for(const p of modules)if(p.grade)refresh(p);
   }
   return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,refreshPaint,
+    // Online clients must draw hull resistance from the same seat seed.
+    seedGuard(value){guardSeed=advance(value>>>0)},
     snapshot(){
       const saved={fires:fires.map(f=>({...f})),elapsed,seed,serial};
       if(state.hullGuard>0||guardSeed!==null)saved.guardSeed=guardState();

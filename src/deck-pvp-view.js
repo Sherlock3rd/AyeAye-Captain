@@ -69,15 +69,16 @@ function soundtrack(){
    start(){active=true;sync();},
    stop(){active=false;sync();}};
 }
-// The command and tactical drawers share one space. Neither drawer
-// owns the physical wheel, its held pointers, or the camera control.
+const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
+// Only the helm menu folds. Fire controls stay on the command bar.
 function controls(){
  const helm=$('helm-toggle'),fleet=$('fleet-view');
  const tools=make('div','pvp-tools','',$('pvp-hud'));
  tools.append(helm,fleet,DeckAudio.button);
  helm.setAttribute('aria-controls','helm-menu');
-
- document.querySelector('[data-order=engage]').title='炮手自动换舷开火，船首可直接冲撞';
+ const mode=$('tactical-toggle');
+ mode.removeAttribute('aria-expanded');
+ mode.removeAttribute('aria-controls');
 }
 function alignHull(root,pose,pivot){
  root.rotation.set(pose.roll,0,pose.pitch);
@@ -260,8 +261,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    if($('pvp-review')?.open)return;
    if(e.code==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){
      e.preventDefault();e.stopImmediatePropagation();
-     if(phase==='live'&&!$('tactical-more').hidden)$('tactical-close').click();
-     else if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
+     if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
      else cancel();
      return;
    }
@@ -365,7 +365,6 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
  // The same free rectangle frames the local ship and the tactical camera.
  // On portrait screens the drawer is below the action, in landscape it
  // sits to starboard. Neither mode needs to move the steering controls.
- const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
  function bounds(w,h){
    if(phase!=='live')return panels.bounds(w,h);
    const narrow=w<510||w<700&&h>510,short=h<=510;
@@ -381,7 +380,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
      frame.right=narrow?38:short?82:108;
      frame.top+=22;
    }
-   const menu=!$('tactical-more').hidden?$('tactical-more'):!$('helm').classList.contains('folded')?$('helm'):null;
+   const menu=!$('helm').classList.contains('folded')?$('helm'):null;
    if(menu){
      const rect=menu.getBoundingClientRect();
      if(narrow){
@@ -410,5 +409,5 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
  }
  return {markShips,lines:actors=>sailTags[0].hidden?lines(actors):[],draw,tick,input,finish,bounds,loaded(){if(phase==='search')link.search();},get phase(){return phase}};
 }
-return {launcher,rival,alignHull,soundtrack,create};
+return {launcher,rival,alignHull,soundtrack,create,compactControls};
 })();

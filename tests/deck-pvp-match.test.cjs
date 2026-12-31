@@ -58,12 +58,12 @@ test('two simultaneous pairs do not share input and the odd player stays in queu
  const first=active[0],other=active.find(p=>p!==first&&p.link.game.seed===first.link.game.seed);
  assert.ok(other);
  const checksum=()=>'*';
- first.link.command('fireball');first.link.command('cover');first.link.command('rush');
+ for(const key of ['fireball','cover','port','starboard','both','engage','rush','fullSpeed'])first.link.command(key);
  for(const p of active)assert.equal(p.link.advance(p===first?1:0,checksum),null);
  room.flush();
  for(const p of active){
    const input=p.link.advance(0,checksum);
-   assert.deepEqual(input.theirKeys,p===other?['fireball','rush']:[]);
+   assert.deepEqual(input.theirKeys,p===other?['fireball','rush','fullSpeed']:[]);
    assert.equal(input.theirs,p===other?1:0);
  }
  const solo=players.find(p=>!p.link.game);
@@ -91,6 +91,36 @@ test('a delayed or missing input pauses both the simulation and further shots',(
  assert.ok(!a.events.includes(null)&&!b.events.includes(null));
  assert.equal(room.intervals.size,0);
 });
+test('full speed belongs to one hull and repeat inputs cannot renew its 10s boost or 60s cooldown',()=>{
+ const room=pool(),a=room.make(177),b=room.make(33);
+ a.link.search();b.link.search();room.flush();
+ const left=match(23,a.link.game),right=match(17,b.link.game);
+ const boost=(pair,i)=>pair.seats[i].duel.state.fullSpeed;
+ // Send the same order during the boost and again after it wears off.
+ const presses=[45,75,360];
+ let sent=0,start;
+ for(let i=0;i<375;i++){
+   if(presses.includes(i))a.link.command('fullSpeed');
+   let one=a.link.advance(0,left.comparison),two=b.link.advance(0,right.comparison);room.flush();
+   one??=a.link.advance(0,left.comparison);two??=b.link.advance(0,right.comparison);room.flush();
+   assert.deepEqual(one.oursKeys,two.theirKeys);
+   sent+=one.oursKeys.filter(k=>k==='fullSpeed').length;
+   left.update(1/30,one);right.update(1/30,two);room.advance(33);
+   const own=boost(left,0),remote=boost(right,1);
+   assert.equal(own.left,remote.left);assert.equal(own.cooldown,remote.cooldown);
+   assert.equal(boost(left,1).cooldown,0);assert.equal(boost(right,0).cooldown,0);
+   if(sent){
+     start??=i;
+     const elapsed=(i-start)/30;
+     assert.ok(Math.abs(own.left-Math.max(0,10-elapsed))<.034);
+     assert.ok(Math.abs(own.cooldown-(60-elapsed))<.034);
+   }
+   assert.equal(left.comparison(),right.comparison());
+ }
+ assert.equal(sent,presses.length);
+ assert.equal(boost(left,0).left,0);
+ a.link.close();b.link.close();
+});
 test('two different local seeds reproduce opposite sides of a complete player match',()=>{
  const room=pool(),a=room.make(177),b=room.make(33);
  a.link.search();b.link.search();room.flush();
@@ -107,8 +137,8 @@ test('two different local seeds reproduce opposite sides of a complete player ma
    if(i===18)a.link.command('rush');
    if(i===30)a.link.command('chain');
    if(i===90)a.link.command('solid');
-   if(i===111)a.link.command('engage');
-   if(i===120)b.link.command('both');
+   if(i===111)a.link.command('fullSpeed');
+   if(i===120)b.link.command('fullSpeed');
    // Each client uses its own helm and the shared sighting. Close
    // first, then turn to expose starboard.
    const input=(p,j)=>{
@@ -121,6 +151,11 @@ test('two different local seeds reproduce opposite sides of a complete player ma
    one??=input(a,0);two??=input(b,1);room.flush();
    assert.ok(one&&two);
    left.update(1/30,one);right.update(1/30,two);
+   if(i===117){
+     assert.ok(left.seats[0].duel.state.fullSpeed.left>0);
+     assert.equal(left.seats[0].duel.state.fullSpeed.left,right.seats[1].duel.state.fullSpeed.left);
+     assert.equal(right.seats[0].duel.state.fullSpeed.left,0);
+   }
    if(i===24){
      assert.ok(left.seats[0].orders.state.rush.left>0);
      assert.equal(left.seats[0].orders.state.rush.left,right.seats[1].orders.state.rush.left);
