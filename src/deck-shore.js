@@ -155,7 +155,7 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
  function enter(readyToSail=false){state.readyToSail=readyToSail;state.port=ports.state.docked;const layout=G.layout(state.port);Object.assign(nodes,structuredClone(layout.nodes));Object.assign(locations,structuredClone(layout.locations));const offset=state.port==='a'?(ports.state.fleetOffset||0):0;nodes.ship.x=nodes.gangway.x=offset;if(offset){nodes.dock.z+=26;nodes.gangway.z=nodes.dock.z;}locations.dock={...nodes.dock};state.recalling=false;state.urgent=false;state.recallSpeech=[];state.service=null;state.talking=null;state.conversations=[];state.socialWait=3;onEnter();state.actors=sim.crew.map(c=>actor(c.id,'ship',guards.has(c.id)?'guard':'disembark'));for(const c of sim.crew)c.portAway=false;
   state.speech=null;nextLine=state.readingTime;
   state.escort=['approach','landing'].includes(root.DeckDemo?.fte?.state.stage);
-  state.pendingService=null;state.gathering=false;
+  state.pendingService=null;state.gathering=false;state.walkIn=null;state.firstDeparture=false;
   if(state.escort){
    for(const a of state.actors.slice(6,8))Object.assign(a,escortPoint(a,'ship'),{heading:Math.PI});
   }
@@ -177,13 +177,59 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   else assign(a,to);
   a.destination=to;
  }
- function go(to,talkId=null){if(!state.port||state.recalling||!locations[to])return false;state.readyToSail=false;state.service=null;state.talking=talkId;state.pendingService=null;
+ // The first landing still takes the whole gangway. Once on shore, the
+ // camera leads to the destination before the hidden stretch is omitted.
+ // Keep the remaining real road, paired offsets and normal arrival callbacks.
+ function startWalkIn(to){
+  if(state.port!=='a')return;
+  const stage=root.DeckDemo?.fte?.state.stage,a=state.actors[6];
+  const pair=state.escort&&(stage==='tavern'&&to==='crew'&&a.node==='dock'||
+   stage==='returnDock'&&to==='dock'&&a.node==='crewInside');
+  const office=stage==='world'&&to==='board'&&a.node==='dock';
+  const ship=stage==='depart'&&to==='ship'&&a.node==='boardInside';
+  if(!pair&&!office&&!ship)return;
+  state.walkIn={to,elapsed:0,lead:office?.22:.62,cut:false};
+ }
+ function advanceWalkIn(dt){
+  const trip=state.walkIn;
+  if(!trip||!dt)return;
+  trip.elapsed+=dt;
+  if(trip.cut||trip.elapsed<trip.lead)return;
+  const {to}=trip;
+  const walkers=state.actors.slice(6,to==='crew'||to==='dock'?8:7);
+  // Each start is measured along the existing path, just outside the
+  // destination shot. Do not skip a service, a door or the boarding ramp.
+  const [from,next,remaining]={
+   crew:['square','crewFront',null],dock:['pier','dock',300],
+   board:['dock','pier',115],ship:['dock','gangway',365]
+  }[to];
+  const marks=walkers.map(a=>{
+   const index=a.path.indexOf(next);
+   if(index<0||a.path[index-1]!==from||!a.moving)return null;
+   const point=k=>walkers.length===2?escortPoint(a,k):nodes[k];
+   const p=point(from),q=point(next),dx=q.x-p.x,dz=q.z-p.z;
+   const k=remaining==null?0:1-remaining/Math.hypot(dx,dz);
+   const pos={x:p.x+dx*k,z:p.z+dz*k};
+   if(k<0||!G.walkable(state.port,pos))return null;
+   // The office turn is on the pier itself. Stop at that junction
+   // instead of passing it, walking ten units back and turning again.
+   const path=a.path.slice(to==='board'?index+1:index);
+   return {...pos,node:from,path,heading:Math.atan2(dx,dz)};
+  });
+  if(marks.some(m=>!m)){state.walkIn=null;return;}
+  walkers.forEach((a,i)=>Object.assign(a,marks[i]));
+  trip.cut=true;trip.cutAt=trip.elapsed;
+ }
+ function go(to,talkId=null){if(!state.port||state.recalling||state.walkIn||!locations[to])return false;state.readyToSail=false;state.service=null;state.talking=talkId;state.pendingService=null;
   if(state.escort&&(to==='dock'||to==='crew')){
    const mate=state.actors[7];mate.action=to==='crew'?'陪船长去酒馆':'跟随船长去码头';
    sim.crew[7].portAway=true;reroute(mate,to);
   }
-  state.talkShown=false;const a=state.actors[6];a.kind='captain';a.action='前往'+locations[to].name;sim.crew[6].portAway=true;if(a.node===indoor(to)&&!a.path.length){arrive(a,to);return true;}reroute(a,to);return true;}
- function arrive(a,key){key=serviceKey(key);a.moving=false;a.wait=14+random(a)*24;if(key==='ship'){if(a.id<100)sim.crew[a.id].portAway=false;a.action='已回船待命';}else if(a.id===6){a.action='抵达'+locations[key]?.name;state.service=key;if(state.talking!=null){const r=state.residents.find(r=>r.id===state.talking);if(r)a.action='等候'+r.name;}else if(key!=='dock'){if(state.escort)state.pendingService=key;else onArrive(key);}}else{a.kind=a.id>=100?'resident':'leisure';a.action=key==='market'?'采购鲜果':key==='crew'?'酒馆歇脚':key==='story'?'灯塔观海':key==='board'?'阅读委托账册':key==='yard'?'观摩船匠修船':'码头散步';const host=state.residents.find(r=>r.home===key);a.heading=host?Math.atan2(host.x-a.x,host.z-a.z):random(a)*Math.PI*2;}}
+  state.talkShown=false;const a=state.actors[6];a.kind='captain';a.action='前往'+locations[to].name;sim.crew[6].portAway=true;if(a.node===indoor(to)&&!a.path.length){arrive(a,to);return true;}reroute(a,to);
+  if(talkId==null)startWalkIn(to);
+  return true;
+ }
+ function arrive(a,key){if(a.id===6)state.walkIn=null;key=serviceKey(key);a.moving=false;a.wait=14+random(a)*24;if(key==='ship'){if(a.id<100)sim.crew[a.id].portAway=false;a.action='已回船待命';}else if(a.id===6){a.action='抵达'+locations[key]?.name;state.service=key;if(state.talking!=null){const r=state.residents.find(r=>r.id===state.talking);if(r)a.action='等候'+r.name;}else if(key!=='dock'){if(state.escort)state.pendingService=key;else onArrive(key);}}else{a.kind=a.id>=100?'resident':'leisure';a.action=key==='market'?'采购鲜果':key==='crew'?'酒馆歇脚':key==='story'?'灯塔观海':key==='board'?'阅读委托账册':key==='yard'?'观摩船匠修船':'码头散步';const host=state.residents.find(r=>r.home===key);a.heading=host?Math.atan2(host.x-a.x,host.z-a.z):random(a)*Math.PI*2;}}
  function canUse(key){const a=state.actors[6];return !!state.port&&!state.recalling&&ports.safe()&&a&&!a.moving&&serviceKey(a.node)===key;}
  function converse(id){const r=state.residents.find(r=>r.id===id);if(!r)return false;const key=locations[r.home]?r.home:'dock';if(!r.stationary)reroute(r,key);return go(key,id);}
  function dialogue(r){const other=state.port==='a'?'铁湾港':'晨潮港';return {title:r.name+' · '+r.role,lines:['欢迎来到'+ports.port().name+'，船长。',({board:'委托板上有捕鱼、运人、运货和清剿海盗的活。先备足补给，再接适合船员的航程。',market:'淡水、食物和木材都在集市。留点金币发工资，船员才有心情出海。',crew:'海上的人也要歇口气。给大伙儿叫轮酒，还是听听邻岛的行情？',yard:'船壳、帆装和水泵都能检查。带伤出海可不划算。',story:'港口灯火入夜就亮。旧航海图的故事还没开始，眼下先把船照料好。',square:'我常去'+other+'走商。海峡外可不太平，遇上敌船要先脱离交战才能靠港。',dock:'港口周围是安全水域。召回岸上船员，收妥船锚后，再给舵手下航向。'})[r.home]],service:locations[r.home]&&r.home!=='dock'?r.home:null};}
@@ -211,6 +257,7 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
    a.kind='return';a.action=urgent?'加急召回 · 跑步登船':'召回 · 沿栈桥返船';a.wait=0;
    if(a.id!==6)state.recallSpeech.push({id:a.id,text:ashore[a.id][urgent?1:0]});
   }
+  if(!urgent)startWalkIn('ship');
   recallLine();
   return true;
  }
@@ -269,7 +316,8 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   const tz=p.z+(key==='square'?a.lane:inside&&a.id!==6?a.id%3*3:0);
   const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);
   const returning=state.recalling&&a.kind==='return'&&root.DeckDemo?.fte?.state.stage==='depart';
-  const speed=(a.boardAt!=null?64:returning?190:a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1);
+  const boardingSpeed=state.firstDeparture?90:64;
+  const speed=(a.boardAt!=null?boardingSpeed:returning?190:a.id===6?85:a.speed)*(state.urgent&&a.id<100&&a.kind==='return'?2.8:1);
   let step=Math.min(d,dt*speed);
   if(state.recalling&&a.kind==='return'&&(key==='gangway'||key==='ship'))step=returnStep(a,step);
   a.moving=d>.01;let moved=0;
@@ -281,12 +329,11 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   if(d<=Math.max(.01,moved+.001)){a.node=key;a.path.shift();if(!a.path.length){delete a.boardAt;arrive(a,key);}}
  }
  // The reception is a single walk across the berth, independent of town NPC speeds.
- const receptionSeconds=5;
- function welcome(){
+ function welcome(duration=5){
   if(!nodes.dockPlaza||state.welcome)return false;
   const assembled=state.gathering;state.gathering=false;
   const quay=G.layout(state.port).quayZ,x=nodes.gangway.x;
-  state.welcome={at:state.clock,duration:receptionSeconds,progress:0};
+  state.welcome={at:state.clock,duration,progress:0};
   for(const id of [6,7]){
    // Stay at the unloading spot until the welcome is over.
    Object.assign(state.actors[id],{x:x+(id===7?24:0),z:quay+(id===7?19:-7),node:'dock',
@@ -326,8 +373,8 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   return state.welcome?.progress===1&&canUse('dock')&&
    [...state.residents,...state.actors].every(a=>!a.welcome||a.node==='dock'&&!a.moving);
  }
- function finishWelcome(){
-  state.welcome=null;
+ function finishWelcome(firstDeparture=false){
+  state.welcome=null;state.firstDeparture=firstDeparture;
   for(const id of [6,7])sim.crew[id].portAway=true;
   // Gibbs leads the files from the near end of the quay. Use a common
   // pace on the single gangway so faster sailors cannot overtake him.
@@ -339,20 +386,23 @@ function create({ports,sim,rescue,onCommand=()=>{},onEnter=()=>{},onArrive=()=>{
   }
   for(const [i,a] of line.entries()){
    assign(a,'ship');
-   a.boardAt=state.clock+i*.42;
+   // Keep roughly the same file spacing when the first trip to the
+   // office is shortened. Sailors who have boarded stay aboard for departure.
+   a.boardAt=state.clock+i*(firstDeparture?.29:.42);
    a.moving=i===0;
   }
  }
  function update(dt,readyToSail=false,readingDt=dt){
-  if(!ports.state.docked){if(state.port){for(const c of sim.crew)c.portAway=false;state.port=null;state.speech=null;state.conversations=[];state.recallSpeech=[];onExit();}return;}
+  if(!ports.state.docked){if(state.port){for(const c of sim.crew)c.portAway=false;state.port=null;state.walkIn=null;state.speech=null;state.conversations=[];state.recallSpeech=[];onExit();}return;}
   if(state.port!==ports.state.docked){state.welcome=null;enter(readyToSail);}state.clock+=dt;state.readingTime+=readingDt;
   if(state.speech&&state.readingTime>=state.speech.until)state.speech=null;
   const paired=walkTogether(dt);
   for(const a of state.actors){const c=sim.crew[a.id],t=rescue.state.tasks[c.id];if(c.recital){c.portAway=false;a.action='留船演奏';continue;}if(a.welcome){welcomeWalk(a,dt);continue;}if(a.veteran){if(!a.muster)stroll(a,dt);continue;}if(c.ashore||t?.injured){c.portAway=false;a.moving=false;a.path=[];a.action=c.shipReserve?'留港待命':c.ashore?'已解雇':'留船接受治疗';continue;}
    if(guards.has(a.id)&&!a.path.length){if(t?.working&&!['patrol','bridge','harbor'].includes(t.kind)){a.kind='emergency';a.action=t.action;continue;}if(!state.recalling&&!c.moving){a.wait-=dt;if(a.wait<=0){a.watch=((a.watch||0)+1)%3;a.wait=5+random(a)*14;const stops=a.id===3?[[1,320,0],[1,365,12],[1,290,0]]:a.id===1?[[2,250,0],[0,440,20],[1,210,-8]]:[[0,200,20],[0,390,-20],[0,290,0]];sim.order?.(c.id,...stops[a.watch]);}}a.kind='guard';a.action=a.id===1?'留船 · 巡查舱底与缆绳':a.id===3?'留船 · 照看医务舱':'留船 · 巡视甲板';if(t){t.action=a.action;t.reason='靠泊留守：巡查 → 检查 → 歇脚';}continue;}
-   if(a.path.length){c.portAway=true;if(!paired||a.id!==6&&a.id!==7)walk(a,dt);}else if(!state.readyToSail&&a.id!==6&&!(state.escort&&a.id===7)&&!state.recalling){a.wait-=dt;if(a.wait<=0&&state.conversations[0]?.a!==a.id){const spots=['market','crew','story','board','yard','dock'].filter(k=>k!==serviceKey(a.node)),dest=spots[Math.floor(random(a)*spots.length)];assign(a,dest);a.action='前往'+locations[dest].name;}}
+   if(a.path.length){c.portAway=true;if(!paired||a.id!==6&&a.id!==7)walk(a,dt);}else if(!state.firstDeparture&&!state.readyToSail&&a.id!==6&&!(state.escort&&a.id===7)&&!state.recalling){a.wait-=dt;if(a.wait<=0&&state.conversations[0]?.a!==a.id){const spots=['market','crew','story','board','yard','dock'].filter(k=>k!==serviceKey(a.node)),dest=spots[Math.floor(random(a)*spots.length)];assign(a,dest);a.action='前往'+locations[dest].name;}}
    if(t&&c.portAway){t.action=a.action;t.reason=state.recalling?(state.urgent?'船长催促 · 加速返船':'召回返船'):a.id===6?'船长地点交互':a.moving?'沿路散步':'岸上休息';}
   }
+  advanceWalkIn(dt);
   if(state.pendingService){
    const mate=state.actors[7],key=state.pendingService;
    if(!mate.moving&&mate.node===indoor(key)){state.pendingService=null;onArrive(key);}

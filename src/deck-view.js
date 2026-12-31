@@ -734,7 +734,7 @@ function toggleHelm(){
   updateHud();
 }
 function fixedShot(){
- return shoreView.shot==='board'||['transfer','welcome','cruise','sail','pull','battle','escape'].includes(motion.state.fteStage)&&fte.active();
+ return shoreView.shot==='board'||shoreView.shot==='walk'||['transfer','welcome','cruise','sail','pull','battle','escape'].includes(motion.state.fteStage)&&fte.active();
 }
 function panKeys(dt){
  if(!keys.size||fixedShot()||giant.active()||kraken.active()||cardCamera||dive.active()||living.fishing.stats.active||document.querySelector('dialog[open]'))return;
@@ -1039,9 +1039,9 @@ function frame(dt,snap=false){
   krakenView.cameraFrame(w,h);
   giantView.cameraFrame(w,h);
   const firingGun=!!(salvage.ticket?.kind==='surface'||salvage.aimPreview)&&mode==='ship';
-  const cameraOwner=firingGun?'salvage':giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.shot:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
+  const cameraOwner=firingGun?'salvage':giant.active()?'giant':kraken.active()?'kraken':s.fteOcean&&fixedShot()?'pursuit:'+$('helm').classList.contains('folded'):['rail','chat'].includes(s.fteStage)?'rail':s.fteStage==='approach'?'approach':ports.state.docked?'harbor:'+ports.state.docked+':'+shoreView.cameraKey:living.fishing.shot?'fishing:'+living.fishing.shot:cardCamera?'cards':mode+':'+follow+':'+(follow?selected:'');
   const islandShot=s.anchored&&mode==='ship'&&!follow&&journal.passage?.siteHere()?.islet;
-  cameraDirector.commit(cameraOwner+':'+Boolean(islandShot)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing'});
+  cameraDirector.commit(cameraOwner+':'+Boolean(islandShot)+':'+cameraRevision+':'+Boolean(combat.active&&!combat.result)+':'+$('monitor').classList.contains('folded'),dt,{scripted:snap&&(firingGun||cameraDirector.owner?.startsWith('salvage')||giant.active()||cameraDirector.owner?.startsWith('giant'))||crewShot()>0||dive.active()&&dive.state.phase!=='summary',modal:!!blockingDialog()&&!dive.preparing&&!(ports.state.docked&&['transferCG','nemesisCG','crewCG'].includes(s.fteStage)),harbor:!!ports.state.docked,landing:s.fteStage==='landing',progress:shoreView.leadProgress});
   camera.updateMatrixWorld();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();krakenView.controls(w,h);krakenCrew.draw();
   giantView.controls(w,h);
   diveLadder.align(dive.state,camera,w,h,project);
@@ -1645,15 +1645,15 @@ function practiceStart(){
  voyage.state.ships.length=0;shore.update(0);
  if(giantPassage){
   for(const c of sim.crew)if(c.id!==6&&c.id!==7&&!c.captainOrder&&c.ordered&&!c.path.length&&c.autonomousOrder==null)sim.release(c.id);
-  const r=journal.passage,e=DeckPassage.links.find(v=>v.from.id==='a'&&v.to.feature==='green');
+  const r=journal.passage,e=DeckPassage.links.find(v=>v.from.id==='b'&&v.to.feature==='bell');
+  r.depart(e.from.id);
   const h=DeckJournal.bearing(e.from,e.to);
   Object.assign(motion.state,DeckPassage.point(e.from,e.to,.17),{heading:h,speed:12});
   Object.assign(helm.state,{heading:h,course:h,owner:7});
   journal.select(e.to);
   if(!r.state.leg)r.commit(e.to);
-  // The standalone drill forces only the encounter draw. It uses the
-  // normal early-voyage trigger and returns to the same waypoint.
-  Object.assign(r.state.leg,{giant:true,spawned:e.enemies});
+  // Rehearse the actual second passage, with unrelated patrols disabled.
+  r.state.leg.spawned=e.enemies;
  }else if(giantPractice)giant.start({practice:true});
  else kraken.start({practice:true,count:number||undefined});
 }

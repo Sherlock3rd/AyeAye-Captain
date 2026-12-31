@@ -4,7 +4,7 @@ window.DeckCameraDirector=function(camera){
  let last=null,key=null,blend=null,held=false;
  const capture=()=>{const distance=camera.userData.focusDistance||1700;return {position:camera.position.clone(),quaternion:camera.quaternion.clone(),focus:camera.position.clone().add(new T.Vector3(0,0,-distance).applyQuaternion(camera.quaternion)),distance,...Object.fromEntries(fields.map(k=>[k,camera[k]]))};};
  function apply(p){camera.position.copy(p.position);camera.quaternion.copy(p.quaternion);for(const k of fields)camera[k]=p[k];camera.userData.focusDistance=p.distance;camera.updateProjectionMatrix();camera.updateMatrixWorld();}
- function commit(next,dt,{modal=false,harbor=false,landing=false,scripted=false}={}){
+ function commit(next,dt,{modal=false,harbor=false,landing=false,scripted=false,progress=null}={}){
   const goal=capture();
   // A shot with its own easing and waterline constraints owns the camera.
   // Do not interpolate a second time from the previous dialog's held pose.
@@ -23,7 +23,7 @@ window.DeckCameraDirector=function(camera){
   }
   if(held){held=false;if(last)blend={from:last,time:0,duration:.35};}
   if(blend){
-   const b=blend;b.time+=Math.max(0,Math.min(.1,dt));const t=Math.min(1,b.time/b.duration),k=t*t*t*(10+t*(-15+6*t));
+   const b=blend;b.time+=Math.max(0,Math.min(.1,dt));const t=Math.min(1,progress??b.time/b.duration),k=t*t*t*(10+t*(-15+6*t));
    const q=b.from.quaternion.clone().slerp(goal.quaternion,k),focus=b.from.focus.clone().lerp(goal.focus,k),distance=b.from.distance+(goal.distance-b.from.distance)*k;
    const p={quaternion:q,focus,distance,position:focus.clone().add(new T.Vector3(0,0,distance).applyQuaternion(q))};
    for(const f of fields)p[f]=b.from[f]+(goal[f]-b.from[f])*k;

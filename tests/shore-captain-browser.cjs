@@ -33,7 +33,8 @@ function inspect(){
  const errors=[],checks=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(30000);
  const tap=s=>p.locator(s).tap(),tick=n=>p.evaluate(n=>DeckDemo.advance(n),n);
  async function next(stage){
-  for(let i=0;i<7&&await p.evaluate(()=>DeckDemo.fte.state.stage)===stage;i++)await tap('#fte-cg-next');
+  for(let i=0;i<30&&await p.evaluate(()=>DeckDemo.fte.state.stage)===stage;i++)await tap('#fte-cg-next');
+  assert.notEqual(await p.evaluate(()=>DeckDemo.fte.state.stage),stage);
  }
  async function check(label,edge=false,walking=false){
   await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning&&innerWidth===document.querySelector('#stage').clientWidth);

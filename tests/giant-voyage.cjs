@@ -1,5 +1,5 @@
-/* Real early passages. Miss the first draw, let the game's second-leg
- * guarantee trigger, then test an intentional evasion on the next leg.
+/* Real early passages. The first two sail with the game's own encounter
+ * rules, then test an intentional evasion on the next leg.
  * Measure the ammo spent before island stores are credited. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict'),{chromium}=require('playwright');
@@ -30,10 +30,8 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
     // Isolate the shark voyage from unrelated daily patrols after it ends.
     // The patrol timer must also stay suspended during the encounter.
     d.voyage.skeletonWait=600;
-    if(key==='green')l.giant=false;
     if(key==='moon')l.giant=true;
-    if(key==='gull')assertUnset(l.giant);
-    function assertUnset(v){if(v!==undefined)throw Error('second draw was forced')}
+    else if(l.giant!==undefined)throw Error('early encounter was forced');
     window.legRef=l;window.seenAt=null;window.afterFight=null;window.fightWasActive=false;window.pullAway=false;
     return {key,from:r.current().id,to:n.id,danger:l.danger,ammo:d.life.stock.ammo};
    },key);

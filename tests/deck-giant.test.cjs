@@ -231,20 +231,26 @@ test('swept contact rejects a graze, wrong heading, reverse, slow, submerged or 
  assert.equal(G.contact(s,r,b,a),null);assert.equal(G.contact(s,r,{...a,north:-3},b),null);
  for(const p of [{east:52},{y:-179},{y:-10}])assert.equal(G.contact(s,r,{...a,...p},{...b,...p}),null);
 });
-test('first half, one draw per passage, second leg guarantee, Kraken priority and eligibility',()=>{
+test('no first-leg shark roll, guaranteed second leg, later rolls, Kraken priority and eligibility',()=>{
  let random=0;
  const {game,k,s}=make({extra:{random:()=>{random++;return .41}}});
  globalThis.DeckWorld={inHarbor:()=>false,obstacles:()=>[]};
  const route={state:{leg:{danger:1}},progress:()=>.19};
  try{
   for(let i=0;i<50;i++)assert.equal(game.natural(true,route),false);
-  assert.equal(random,1);route.state.leg={danger:2};
+  assert.equal(random,0);
+  route.state.leg.giant=true;
+  assert.equal(game.natural(true,route),false);
+  route.state.leg={danger:2};
   assert.ok(game.natural(true,route));assert.equal(route.state.giantMet,true);
   assert.equal(k.metAt,.19);game.evade();game.update(20.1);
   assert.equal(game.natural(true,route),false);
   route.state.leg={danger:5,kraken:true};assert.equal(game.natural(true,route),false);
-  route.state.leg={danger:3};assert.equal(game.natural(true,route),false);assert.equal(random,2);
-  route.state.leg={danger:1,giant:true};
+  assert.equal(random,0);
+  route.state.leg={danger:3};
+  for(let i=0;i<50;i++)assert.equal(game.natural(true,route),false);
+  assert.equal(random,1);
+  route.state.leg={danger:3,giant:true};
   const skip=()=>assert.equal(game.natural(true,route),false);
   s.anchored=true;skip();s.anchored=false;s.fteActive=true;skip();s.fteActive=false;
   s.shipId='cutter2';skip();s.shipId='brig8';s.docked=true;skip();s.docked=false;
@@ -252,6 +258,58 @@ test('first half, one draw per passage, second leg guarantee, Kraken priority an
   assert.equal(game.natural(false,route),false);assert.ok(game.natural(true,route));
   assert.ok(G.chance*(1-.22)>.22);
  }finally{delete globalThis.DeckWorld;}
+});
+test('both Morningtide branches stay quiet, all four second crossings get a single shark without a draw',t=>{
+ const P=require('../src/deck-passage.js'),W=require('../src/deck-world.js');
+ const saved=globalThis.DeckWorld;globalThis.DeckWorld=W;
+ t.after(()=>{if(saved)globalThis.DeckWorld=saved;else delete globalThis.DeckWorld});
+ const first=P.links.filter(e=>e.from.stage===0),second=P.links.filter(e=>e.from.stage===1);
+ assert.equal(first.length,2);assert.equal(second.length,4);
+ for(const e of [...first,...second]){
+  const {game,motion,k,s}=make({extra:{random:()=>assert.fail('unexpected encounter draw on '+e.id)}});
+  const contracts=[];
+  const r=P.create({motion,ports:{contracts:()=>contracts},journal:{state:{}}});
+  Object.assign(s,e.from,{speed:10,anchored:false,docked:false,shipId:'nemesis'});
+  if(e.from.stage===1){
+   r.state.stage=1;r.state.path.push(e.from.id);r.state.visits[e.from.id]=true;
+   // A previous client could already have rolled a shark on its first leg.
+   r.state.giantMet=true;
+  }
+  // A choice change can increment serial before the ship commits to a channel.
+  const other=r.next().find(n=>n!==e.to);
+  assert.ok(r.commit(other));assert.ok(r.commit(e.to));
+  const leg=r.state.leg;assert.equal(leg.serial,2);
+  if(e.id==='a>b'){
+   contracts.push({id:'fish',status:'active',firstSalvage:true});
+   assert.ok(r.commit(P.firstDive));assert.ok(r.commit(W.targets.fish));assert.ok(r.commit(e.to));
+   assert.equal(leg,r.state.leg);
+  }
+  let count=0;
+  for(let i=10;i<83;i++){
+   const p=P.point(e.from,e.to,i/100),q=P.point(e.from,e.to,(i+1)/100);
+   Object.assign(s,p,{heading:Math.atan2(q.east-p.east,q.north-p.north)*180/Math.PI});
+   assert.equal(game.natural(false,r),false);
+   if(!game.natural(true,r))continue;
+   count++;assert.equal(e.to.stage,2,e.id);
+   assert.ok(k.metAt>=.19&&k.metAt<=.72);
+   assert.equal(leg.giantSeen,true);
+   game.evade();game.update(20.1);
+  }
+  assert.equal(count,e.from.stage,e.id);
+  if(!count)assert.equal(leg.giant,undefined);
+ }
+});
+test('an ineligible second-leg encounter remains available after resuming and rearming',t=>{
+ const saved=globalThis.DeckWorld;globalThis.DeckWorld={inHarbor:()=>false,obstacles:()=>[]};
+ t.after(()=>{if(saved)globalThis.DeckWorld=saved;else delete globalThis.DeckWorld});
+ let ammo=G.minimumStock-1;
+ const {game,s}=make({extra:{stock:()=>ammo,random:()=>assert.fail('not a roll')}});
+ const route={state:{leg:{danger:2,to:'island-7'}},progress:()=>.25};
+ assert.equal(game.natural(true,route),false);
+ ammo++;s.anchored=true;assert.equal(game.natural(true,route),false);
+ s.anchored=false;assert.equal(game.natural(false,route),false);
+ assert.equal(route.state.leg.giantSeen,undefined);
+ assert.ok(game.natural(true,route));assert.equal(route.state.leg.giantSeen,true);
 });
 test('actual sinking is a loss even with no timer',()=>{
  const {game,k}=make();game.start();game.update(3);assert.ok(game.overwhelm());

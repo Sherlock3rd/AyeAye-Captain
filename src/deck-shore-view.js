@@ -14,7 +14,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  captainTag.onclick=()=>{
   const a=shore.state.actors[6];
   if(!a||!ports.state.docked||shot!=='free')return;
-  manualCamera=true;orbit.panX=a.x;orbit.panZ=a.z;
+  if(!steer())return;orbit.panX=a.x;orbit.panZ=a.z;
   // Bring the captain into view even under a roof or at a low viewing angle.
   orbit.zoom=Math.max(orbit.zoom,stage.clientWidth<600?5:3);
   orbit.tilt=Math.max(orbit.tilt,.72);
@@ -46,13 +46,13 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),-4);
  function town(){return islandsView.entries.find(e=>e.island.port===ports.state.docked)?.town;}
  function point(x,z,y=0){return town()?.localToWorld(new T.Vector3(x,y,z));}
- function rotate(dx,dy){manualCamera=true;orbit.yaw+=dx*.006;orbit.tilt=clamp(orbit.tilt+dy*.005,.25,1.35);}
+ function rotate(dx,dy){if(!steer())return;orbit.yaw+=dx*.006;orbit.tilt=clamp(orbit.tilt+dy*.005,.25,1.35);}
  function screenPoint(x,y){const rect=stage.getBoundingClientRect();ray.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2),camera);return ray.ray.intersectPlane(ground,new T.Vector3());}
- function magnify(f,x,y){manualCamera=true;const next=clamp(orbit.zoom*f,.65,8),before=orbit.zoom;if(next===before)return;
+ function magnify(f,x,y){if(!steer())return;const next=clamp(orbit.zoom*f,.65,8),before=orbit.zoom;if(next===before)return;
   if(Number.isFinite(x)&&Number.isFinite(y)&&town()){const world=screenPoint(x,y);if(world){const p=town().worldToLocal(world),k=1-before/next;orbit.panX=clamp(orbit.panX+(p.x-orbit.panX)*k,-550,550);orbit.panZ=clamp(orbit.panZ+(p.z-orbit.panZ)*k,-400,800);}}
   orbit.zoom=next;if(next<=.651){islandsView.resetRoofs(ports.state.docked);orbit.panX=orbit.panZ=0;}
  }
- function pan(dx,dy){manualCamera=true;const size=Math.max(1260,1200*stage.clientHeight/stage.clientWidth)/orbit.zoom,k=size/stage.clientHeight,a=orbit.yaw-(town()?.parent.rotation.y||0)-(town()?.rotation.y||0);orbit.panX=clamp(orbit.panX-dx*k*Math.cos(a)+dy*k*Math.sin(a)/Math.max(.3,Math.sin(orbit.tilt)),-550,550);orbit.panZ=clamp(orbit.panZ+dx*k*Math.sin(a)+dy*k*Math.cos(a)/Math.max(.3,Math.sin(orbit.tilt)),-400,800);}
+ function pan(dx,dy){if(!steer())return;const size=Math.max(1260,1200*stage.clientHeight/stage.clientWidth)/orbit.zoom,k=size/stage.clientHeight,a=orbit.yaw-(town()?.parent.rotation.y||0)-(town()?.rotation.y||0);orbit.panX=clamp(orbit.panX-dx*k*Math.cos(a)+dy*k*Math.sin(a)/Math.max(.3,Math.sin(orbit.tilt)),-550,550);orbit.panZ=clamp(orbit.panZ+dx*k*Math.sin(a)+dy*k*Math.cos(a)/Math.max(.3,Math.sin(orbit.tilt)),-400,800);}
  function harborYaw(){const t=town();return (t?.rotation.y||0)+(t?.parent.rotation.y||0)}
  function reset(){
   const west=ports.state.docked==='a',mobile=stage.clientWidth<600;
@@ -79,7 +79,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  if(DeckSceneLab.fleet)$('shore-ship-overview').onclick=()=>window.DeckDemo.shipView.open();
  $('shore-crew-overview').onclick=()=>{clearInput();$('routine-open').click()};
  $('shore-warehouse').onclick=()=>$('warehouse-open').click();
- $('shore-recall').onclick=()=>{clearInput();shore.recall()};centerButton.onclick=()=>{manualCamera=true;reset()};
+ $('shore-recall').onclick=()=>{clearInput();shore.recall()};centerButton.onclick=()=>{if(steer())reset()};
  function poseActor(m,a){const l=DeckHarborGeometry.layout(ports.state.docked);
   if(m.officer)DeckPoses.reset(m);
   const drop=DeckWaterline.gangwayDrop(window.DeckDemo?.sailing.shipId),start=l.nodes.gangway.z;
@@ -106,18 +106,43 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  // handover the town has rotated 180 degrees in ship space, so preserve the
  // bearing relative to the island when the player gets the camera back.
  let shot='free',lastYaw=0;
+ // Lead with a close view of the destination. In landscape the approach
+ // is beyond the vertical edge, in portrait beyond the horizontal edge.
+ // Wait one full simulation tick after framing it, then pick up the walkers.
+ let following=null,interrupted=null;
+ function steer(){
+  const trip=shore.state.walkIn;
+  if(trip&&!trip.cut)return false;
+  manualCamera=true;interrupted=trip;
+  return true;
+ }
+ function officeShot(w,h){
+  const door=shore.locations.board;
+  return {panX:door.x-7,panZ:door.z-7,yaw:harborYaw()-.07,tilt:.84,size:Math.max(166,192*h/w)};
+ }
+ function walkShot(trip,w,h){
+  const {to,elapsed}=trip,quay=shore.nodes.dock,door=shore.locations.crew;
+  const pose=to==='board'?officeShot(w,h):to==='crew'
+   ?{panX:door.x-13,panZ:door.z+15,yaw:harborYaw()+.5,tilt:.88,size:Math.max(166,204*h/w)}
+   :to==='dock'
+    ?{panX:quay.x,panZ:quay.z-4,yaw:harborYaw()+.66,tilt:.85,size:Math.max(196,208*h/w)}
+    :{panX:shore.nodes.gangway.x,panZ:quay.z+80,yaw:harborYaw()-.55,tilt:.85,size:Math.max(225,230*h/w)};
+  const u=trip.cut?clamp((elapsed-trip.cutAt)/.92,0,1):0,k=u*u*(3-2*u);
+  const a=shore.state.actors[6],b=shore.state.escort?shore.state.actors[7]:a;
+  // Keep the destination ahead of the pair until they are at the door.
+  pose.panX+=((a.x+b.x)/2-pose.panX)*.74*k;
+  pose.panZ+=((a.z+b.z)/2-pose.panZ)*.74*k;
+  pose.size+=(Math.max(226,242*h/w)-pose.size)*k;
+  return pose;
+ }
  function dockShot(fte,w,h){
+  if(following)return walkShot(following,w,h);
   if(shot==='free')return null;
-  if(shot==='board'){
-   // Aim at the actual entrance. Keep room for its sign below the facade.
-   const door=shore.locations.board;
-   return {panX:door.x,panZ:door.z-12,yaw:harborYaw()+.18,tilt:.73,
-    size:Math.max(288,238*h/w)};
-  }
+  if(shot==='board')return officeShot(w,h);
   const quay=DeckHarborGeometry.layout('a').quayZ;
   const ease=t=>(t=clamp(t,0,1),t*t*(3-2*t));
   if(shot==='transfer'){
-   const t=fte.state.elapsed,a=shore.state.actors[6],wide=1-ease((t-1.92)/1.81);
+   const t=fte.transferProgress(),a=shore.state.actors[6],wide=1-ease((t-.32)/.30);
    return {panX:a.x+10+70*wide,panZ:a.z-7-313*wide,yaw:harborYaw()+Math.PI+.23-.41*wide,
     tilt:.47+.56*wide,size:Math.max(127+562*wide,(209+310*wide)*h/w)};
   }
@@ -147,10 +172,13 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   // The captain starts at the quay. go() clears the service as soon as
   // a walk is accepted, before the path reaches the indoor service node.
   const toBoard=step==='world'&&shore.state.service==='dock';
-  shot=!active?'free':step==='transfer'?'transfer':['transferCG','nemesisCG','welcome','crewCG'].includes(step)?'welcome':toBoard?'board':'free';
+  const trip=shore.state.walkIn;
+  following=active&&trip&&trip!==interrupted?trip:null;
+  shot=!active?'free':following&&!following.cut?'walk':step==='transfer'?'transfer':['transferCG','nemesisCG','welcome','crewCG'].includes(step)?'welcome':toBoard?'board':'free';
   if(shot!=='free'){
    bar.hidden=centerButton.hidden=bubbles.hidden=captainTag.hidden=true;
    labels.hidden=shot!=='board';
+   if(shot==='walk'&&shore.state.recalling)bar.hidden=false;
   }
   if(active&&t){
    const nowYaw=harborYaw();
@@ -161,6 +189,13 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
    lastPort=ports.state.docked;
    t.updateWorldMatrix(true,true);if(orbit.zoom>=1.8){for(const b of islandsView.buildings)if(b.port===ports.state.docked&&!b.open)islandsView.reveal(b);}if(orbit.zoom<=.651)islandsView.resetRoofs(ports.state.docked);const k=1-Math.exp(-dt*12);for(const key of Object.keys(orbit))smooth[key]+=(orbit[key]-smooth[key])*k;
    const w=stage.clientWidth,h=stage.clientHeight,ratio=w/h,tracking=dockShot(fte,w,h),pose=tracking||smooth;
+   if(following?.cut&&['crew','board'].includes(following.to)){
+    const a=shore.state.actors[6],door=shore.locations[following.to];
+    if(Math.hypot(a.x-door.x,a.z-door.z)<80){
+     const building=islandsView.buildings.find(b=>b.port===ports.state.docked&&b.id===following.to);
+     if(building&&!building.open)islandsView.reveal(building);
+    }
+   }
    const center=point(pose.panX,pose.panZ,tracking?18:14),size=tracking?.size??Math.max(1260,1200*h/w)/smooth.zoom;
    const radius=Math.max(2100,size*1.8),flat=Math.cos(pose.tilt)*radius;
    camera.position.copy(center).add(new T.Vector3(Math.sin(pose.yaw)*flat,Math.sin(pose.tilt)*radius,Math.cos(pose.yaw)*flat));camera.lookAt(center);
@@ -207,7 +242,7 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  function drawOverlays(){
   const pointing=shot==='board';
   const active=ports.state.docked&&town()&&shore.state.actors[6];
-  const speech=active&&shot==='free'?shore.state.speech:null,now=shore.state.readingTime;
+  const speech=active&&(shot==='free'||shot==='walk'&&shore.state.recalling)?shore.state.speech:null,now=shore.state.readingTime;
   if(speechSerial!==speech?.serial){
    speechNode?.remove();speechNode=null;speechSerial=speech?.serial;clearAfter=0;
    recallCaption.hidden=!speech?.recall;
@@ -215,11 +250,12 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   }
   // Reserve the caption's actual height before testing heads near the bar.
   if(speech?.recall)DeckSpeech.animate(recallCaption,speech.serial,now-speech.start,speech.until-now);
-  if(shot!=='free'&&!pointing||!active)return;
+  if(shot!=='free'&&!pointing&&!(shot==='walk'&&shore.state.recalling)||!active)return;
   const captain=shore.state.actors[6];
   const w=stage.clientWidth,h=stage.clientHeight,project=(x,z,y)=>{const p=point(x,z,y).project(camera);return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1}};
   const recalling=shore.state.recalling;
-  captainTag.hidden=recalling||pointing||!!document.querySelector('dialog[open]');
+  captainTag.hidden=recalling||pointing||!!document.querySelector('dialog[open]')||
+   !!following&&!project(captain.x,captain.z,26).visible;
   const topEdge=h<=500?74:110,bottomEdge=h-bar.offsetHeight-20;
   const occupied=[],overlap=(a,b)=>a.x<b.x+b.w+4&&a.x+a.w+4>b.x&&a.y<b.y+b.h+4&&a.y+a.h+4>b.y;
   const debug=$('debug-toggle').getBoundingClientRect();
@@ -250,7 +286,8 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
    // the real door. The direction follows the rotated town, not its map axes.
    let px=p.x,py=p.y;
    if(pointing){
-    px=w/2;py=p.y+12;
+    // Keep the button centre on the quay even on short landscape screens.
+    px=w/2;py=Math.min(h*.69-bh/2,p.y+12);
    }else if(compact){
     const dx=p.x-centre.x,dy=p.y-centre.y;
     const top=dy<0&&Math.abs(dx)<Math.max(20,-dy*.67);
@@ -336,5 +373,8 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera);const hits=ray.intersectObjects(islandsView.buildings.filter(b=>b.port===ports.state.docked).map(b=>b.house),true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.building)o=o.parent;if(o)return shore.go(o.userData.building.id);}
   let d=38,loc=null;for(const [id,p]of Object.entries(shore.locations)){const s=point(p.x,p.z,15)?.project(camera);if(!s)continue;const n=Math.hypot((s.x+1)*w/2-x,(1-s.y)*h/2-y);if(n<d){d=n;loc=id;}}if(loc)shore.go(loc);return !!loc;
  }
- return {draw,drawOverlays,get shot(){return shot},residentAt,tap,point,puppets,locals,orbit,rotate,magnify,pan,reset,showTalk,get transitioning(){return !!window.DeckDemo?.cameraDirector.transitioning}};
+ return {draw,drawOverlays,get shot(){return shot},
+  get cameraKey(){return following?'walk-'+following.to:shot},
+  get leadProgress(){return following?Math.min(1,following.elapsed/(following.lead-.16)):null},
+  residentAt,tap,point,puppets,locals,orbit,rotate,magnify,pan,reset,showTalk,get transitioning(){return !!window.DeckDemo?.cameraDirector.transitioning}};
 };

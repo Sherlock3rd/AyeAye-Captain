@@ -193,12 +193,19 @@ function create({motion,modules=[],muzzle,pose=()=>({heave:-20}),stock=()=>160,c
   const chart=passage?.state,leg=chart?.leg;
   if(!available||k.active||!leg||leg.danger<1||leg.kraken||leg.krakenSeen||leg.giantSeen||
    s.docked||s.fteActive||s.anchored||s.speed<1||s.shipId==='cutter2'||stock()<minimumStock)return false;
+  // Use the island pair, not the order number: changing the target or
+  // stopping at a dive or fishery does not advance the voyage.
+  const stage=passage.active?.()?.to?.stage??leg.danger;
+  if(stage===1&&!leg.back)return false;
   const t=passage.progress();
   if(t<.19||t>.72||root.DeckWorld?.inHarbor(s)||!clearWater(s))return false;
-  // The already assigned Kraken roll is authoritative. Roll at most once
-  // per passage, never once per simulation tick. Guarantee the next safe
-  // early crossing for a crew which has never encountered the shark.
-  if(leg.giant==null)leg.giant=(!chart.giantMet&&leg.danger>=2&&leg.danger<=4)||random()<chance;
+  // An older save may have met a shark on the first crossing. A new
+  // second-stage destination still gets its encounter at the first safe
+  // opportunity. Subsequent passages retain the existing single draw.
+  if(leg.giant==null){
+   const second=stage===2&&!leg.back&&!chart.visits?.[leg.to];
+   leg.giant=second||(!chart.giantMet&&leg.danger>=2&&leg.danger<=4)||random()<chance;
+  }
   if(!leg.giant||!start({side:leg.back?1:-1,ammo}))return false;
   leg.giantSeen=true;chart.giantMet=true;k.metAt=t;return true;
  }
