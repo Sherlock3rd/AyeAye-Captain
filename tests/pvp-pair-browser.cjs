@@ -111,6 +111,7 @@ const snap=p=>p.evaluate(()=>{
      assert.ok(final.every(s=>s.history===1&&s.phase==='end'&&!s.sound));
      assert.deepEqual(final[0].shots,[...final[1].shots].reverse());
      assert.deepEqual(final[0].hits,[...final[1].hits].reverse());
+      assert.deepEqual(final[0].rifles,[...final[1].rifles].reverse());
      assert.equal(final[0].elapsed,final[1].elapsed);
      assert.equal(final[0].result,({sunk:'wreck',wreck:'sunk',draw:'draw'})[final[1].result]);
      await both(p=>p.evaluate(()=>DeckDemo.advance(12)));

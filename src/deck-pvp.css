@@ -29,6 +29,11 @@ body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-score,
 body.captain-hud[data-pvp=end] #pvp-exit{display:none!important}
 body[data-pvp]:not([data-pvp=live]) #stage{pointer-events:none}
 body.captain-hud[data-pvp] #maneuvers .tactical-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Keep the selected manoeuvre legible while the captain is still speaking. */
+body.captain-hud[data-pvp] #maneuvers .tactical-grid button[data-order][aria-pressed=true]{
+  color:#fff8df;border-color:#ffe8a7;
+  box-shadow:inset 0 0 0 1px #eebc6f,inset 0 -4px 0 #e9aa50
+}
 #pvp-hud,#pvp-confirm{
   --pvp-brass:#f9ce81;--pvp-edge:#bb9562;--pvp-ink:#fff4d7;
   --pvp-panel:linear-gradient(155deg,#173844fa,#0a202bfa 65%,#122a36fa);

@@ -265,6 +265,31 @@ async function finish(p,original){
    await advance(d,11);assert.equal((await snapshot(d)).time,win.time);
    await report(d,win);
    await replay(d,fresh);await advance(d,3.5);
+   await d.locator('#pvp-pause').click();
+   // Bring the two loaded beams together. Leave the crew, rifle rolls,
+   // damage and rescue on the real simulation, including the red models.
+   const exchange=await d.evaluate(()=>{
+     const game=DeckDemo,other=game.pvp.opponent,s=game.sailing,q=game.duel;
+     game.advance(14-q.elapsed);
+     const flank=game.orders.side==='port'?-1:1;
+     const heading=DeckTactics.norm(s.heading+(game.orders.side===other.orders.state.side?180:0));
+     Object.assign(other.motion.state,DeckTactics.offset(s,0,flank*DeckTactics.metre*28),{heading});
+     Object.assign(other.helm.state,{heading,course:heading});
+     game.advance(.1);
+     return [[game.world,q,game.rescue],[other.world,other.duel.state,other.rescue.state]].map(([world,state,rescue])=>{
+       let armed=0,flashes=0;
+       world.root.traverseVisible(o=>{if(o.name==='Crew musket')armed++;if(o.name==='Musket flash')flashes++;});
+       const fired=state.musketFire.filter(z=>z.ours);
+       return {armed,flashes,fired:fired.length,hits:fired.filter(z=>z.hit).length,
+        hurt:rescue.tasks.filter(t=>t.injured&&t.reason.includes('火枪')).length};
+     });
+   });
+   console.log('Rifles',exchange);
+   for(const [i,r] of exchange.entries()){
+     assert.ok(r.armed>=r.flashes&&r.fired>=r.flashes&&r.flashes>0,JSON.stringify(exchange));
+     assert.equal(r.hits,exchange[1-i].hurt);
+   }
+   await shot(d,'03-muskets');
    await d.evaluate(()=>{
      for(const flood of [DeckDemo.flood,DeckDemo.pvp.opponent.flood])flood.water.fill(.8);
      DeckDemo.advance(1.3);
