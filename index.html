@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="media/7eebf40cbec432983790.css"></head>
+<link rel="stylesheet" href="media/dfecc328ebe6235614ee.css"></head>
 <body>
 <section id="deck-title" aria-label="主菜单">
  <img class="title-art" alt="" fetchpriority="high">
@@ -349,12 +349,13 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <div id="instruction"></div>
 </div>
 <div id="salvo-mode" aria-label="弹药" hidden>
-<div id="ammo-rack" role="group" aria-label="选用弹药"><button data-order="solid" title="实心弹 · 106 米，击穿船壳">实心弹</button><button data-order="fireball" title="燃烧弹 · 98 米，命中率提高，甲板引燃，侧舷击穿后引燃舱内">燃烧弹</button><button data-order="chain" title="链弹 · 97 米，扫断桅杆、削弱航速">链弹</button></div>
+<div id="ammo-rack" role="group" aria-label="选用弹药"><button data-order="solid" aria-keyshortcuts="U" title="实心弹 U · 106 米，击穿船壳">实心弹<kbd aria-hidden="true">U</kbd></button><button data-order="fireball" aria-keyshortcuts="I" title="燃烧弹 I · 98 米，命中率提高，甲板引燃，侧舷击穿后引燃舱内">燃烧弹<kbd aria-hidden="true">I</kbd></button><button data-order="chain" aria-keyshortcuts="O" title="链弹 O · 97 米，扫断桅杆、削弱航速">链弹<kbd aria-hidden="true">O</kbd></button></div>
 </div>
 <div class="tactical-grid">
 <button id="engage-order" data-order="engage" title="炮手自动换舷开火，手动掌舵时船长控制航向"><svg><use href="#i-swords"/></svg>交战</button>
 <button data-order="ram" title="舵手对准敌船冲撞，撞击后恢复交战"><svg viewBox="0 0 24 24"><path d="M2 5h7l11 7L9 19H2l9-7zM22 4v16"/></svg>冲撞</button>
 <button data-order="evade" title="停火撤离，拉开至 0.049 海里并坚持 3 秒"><svg viewBox="0 0 24 24"><path d="M7 5v14m3-11h9l-3 4 3 4h-9M3 20h8"/></svg>避战</button>
+<button id="full-speed-order" data-order="fullSpeed" aria-keyshortcuts="Y" title="全速航行 Y · 持续 10 秒 · 目标航速 +45%，船板抵挡重击的概率提高 50 个百分点 · 冷却 60 秒" hidden>全速航行</button>
 <button id="tactical-toggle" aria-keyshortcuts="K" aria-expanded="false" aria-controls="tactical-more"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7M5 19l7-7 7 7"/></svg><svg class="fire-switch" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg><span id="auto-fire">战术</span></button>
 </div>
 </section>
@@ -379,8 +380,8 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <div id="title-leave" hidden><p>返回主菜单会结束本次航行，进度保留到最近的自动存档。</p><button id="title-stay" type="button">留在船上</button><button id="title-exit" type="button">确认返回</button></div>
 <dl><dt>设置与存档</dt><dd>主菜单右上角或游戏中的齿轮可调整声音、音量、人物气泡和画质。在港口或靠岛停稳下锚后，打开「存档与读档」，选择三个手动档位之一保存。主菜单「加载游戏」也可以读取手动存档。手动档和自动档都只保存在当前浏览器。独立演练不读写航程存档。</dd>
-<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局默认选中「交战」，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。按 J 或点「开火」发射已就绪的火炮，按 K 切换开火方式。点开火方式可同时展开战术，收起后也可直接换弹。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
-<dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。点「开火」或按 J，让射界内已装填的炮立即射击。按 K 切换自由开火和听令开火，点开火方式还会展开战术面板。面板可选舷、切换目标或启动高速维修，收起后仍可换弹和开火。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
+<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局自动交战，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换开火方式，自由开火时按钮显示「自动」，仍可按 J 立即发射已就绪的火炮。炮手自动换到迎敌一舷，无法手动选舷。弹药、开火方式、高速维修和全速航行常驻操作栏。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
+<dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。按 J 立即发射射界内已装填的炮。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换自由开火和听令开火，点开火方式还会展开战术面板。面板可选舷、切换目标或启动高速维修，收起后仍可换弹和开火。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
 <dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，跟着从屏幕边缘收拢的金色光圈升满帆，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。米拉会告诉你去渔场的路上哪里有珠蚌。召回登船并起锚，点待命提示，在海图选银鳞浅滩。</dd>
 <dt>第一次打捞</dt><dd>银鳞浅滩有 10 处宝物。点「下锚整备」，带一位同伴下潜，无需购买装备。拖动摇杆或用方向键游到金圈旁，停下来采集。点「前往采集」让同伴去取青圈里的宝物。两人各有氧气，留意左上角的余量。船长亲采 3 件后会提示返航。也可随时点「立刻返航」，两人带回的宝物只要有一件入舱，就能去银鳞渔场钓鱼。空手回来可以原地重试。</dd>
 <dt>直接上岛</dt><dd>序航上岛前，点扳手或按 B，选择「跳过海上教学 · 直接上岛」，从晨潮港码头继续酒馆引导。</dd>
@@ -413,8 +414,9 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <dt>船长命令</dt><dd>船长用英文喊令，船员按命令行动。Z / X / C 下令收帆、半帆、全帆。抛锚后停船，起锚后按帆面恢复。紧急抢险优先。</dd>
 <dt>甲板火枪</dt><dd>敌人靠近时，露天甲板上的空闲船员会向射界内的目标开枪，射程 35 米，每次装填需 6 秒。火枪不消耗炮弹。船员会优先操帆、装炮、抢修和救人。选「听令开火」可让火枪停火。击退巨鲨和克拉肯仍需炮击。</dd>
 <dt>战斗准备</dt><dd>全船 8 门炮，露天与中层各 4 门。单舷 4 门，双舷分批装弹。交战时只有对准敌舰的炮位会发射。战斗结束后自动收炮归岗。</dd>
+<dt>全速航行</dt><dd>仅限 PvP。按 Y 或点常驻的「全速航行」。10 秒内目标航速提高 45%，完好或已补好的船板将重击挡成裂纹的概率提高 50 个百分点。冷却从启动时起算 60 秒。须先起锚并升帆。</dd>
 <dt>断桅与命中</dt><dd>目标每断一根桅杆，向它射击的舷炮命中率增加 8 个百分点，最多增加 16 个百分点。桅杆修好后重新计算。双方适用，最终命中率最高 97%。</dd>
-<dt>高速维修</dt><dd>电脑上按 T 或点弹药栏旁的「高速维修」，触屏可在战术面板启动。开启后 10 秒内全员移动速度提高 50%，补洞、修桅舵和排水速度翻倍。从启动时起冷却 60 秒。自由开火时全船积水达到 64% 自动启动，听令开火时由船长手动启动。</dd>
+<dt>高速维修</dt><dd>按 T 或点「高速维修」。PvP 中该按钮常驻，普通遭遇战的触屏版可在战术面板启动。开启后 10 秒内全员移动速度提高 50%，补洞、修桅舵和排水速度翻倍。从启动时起冷却 60 秒。自由开火时全船积水达到 64% 自动启动，听令开火时由船长手动启动。</dd>
 <dt>绕礁</dt><dd>吉布斯值舵时会提前绕开礁石，再恢复航向。船长掌舵时需自行避让。调试里点「前方生成礁石」可反复演练。</dd>
 <dt>风向盘</dt><dd>船首朝上。按 B 后可点圆点调试相对来风。转向后海上风向保持，水手重新拉索。顺风快，侧风次之，正逆风失去推力。阵飑会改变来风。罗盘正上为北。</dd>
 <dt>V / 换页</dt><dd>切换甲班、乙班头像。船上 16 人同时行动，换页只切换显示。船员议事厅可查看每位炮手的瞄准技能。</dd>
@@ -20918,6 +20920,8 @@ function refreshPaint(){
 for(const p of modules)if(p.grade)refresh(p);
 }
 return {aim,hit,patch,ignite,igniteGalley,extinguish,repair,update,state,refreshPaint,
+
+seedGuard(value){guardSeed=advance(value>>>0)},
 snapshot(){
 const saved={fires:fires.map(f=>({...f})),elapsed,seed,serial};
 if(state.hullGuard>0||guardSeed!==null)saved.guardSeed=guardState();
@@ -24062,7 +24066,7 @@ const ammunition={solid:'实心弹',fireball:'燃烧弹',chain:'链弹'};
 const sides={port:'左舷',starboard:'右舷',both:'双舷'};
 const maneuvers={engage:'交战',ram:'冲撞',evade:'避战逃离',autoFire:'自由开火',silent:'听令开火'};
 const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',weigh:'起锚',
-ready:'战斗准备',standDown:'收炮归岗',rush:'高速维修',volley:'齐射',...ammunition,...sides,...maneuvers};
+ready:'战斗准备',standDown:'收炮归岗',rush:'高速维修',fullSpeed:'全速航行',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
 const Routes=root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'));
@@ -24098,7 +24102,7 @@ const count=staff.length;
 const work=hands.map(()=>null);
 const runners=new Map();
 const returning=new Set();
-const rush=sim.rush={left:0,cooldown:0,line:'',get pace(){return this.left>0?1.5:1}};
+const rush=sim.rush={duration:rushDuration,left:0,cooldown:0,line:'',get pace(){return this.left>0?1.5:1}};
 const state={rush};
 let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
 function idle(i){
@@ -24195,6 +24199,7 @@ onSpeak(6,key);onCommand(key);state.summary=summarize();return true;
 }
 
 if(key==='rush')return startRush();
+if(key==='fullSpeed')return duel?.fullSpeed?.()??false;
 
 
 if(duel?.state.active&&(key==='silent'||key==='autoFire')){
@@ -26738,12 +26743,13 @@ onSpeak(7,['captured','sunk'].includes(result)?'victory':
 ['escape','lost'].includes(result)?'clearSea':'defeat');
 }
 function permit(key,p){
+if(key==='fullSpeed')return !!peer&&!!d.fullSpeed&&d.active&&!ended()&&!flood.sinking;
 if(['hold','board','assault','guard','flank','castOff'].includes(key))return false;
 if(d.active&&key==='standDown')return false;
 const special=tactics.includes(key)||['autoFire','silent'].includes(key);
 if(!d.active)return !special;
 if(ended())return false;
-if(peer&&['evade'].includes(key))return false;
+if(peer&&['evade','port','starboard','both'].includes(key))return false;
 if(key==='ram'&&h.engaged)return false;
 if(d.phase==='rising'&&['ram','volley'].includes(key))return false;
 if(key==='ram')return !locked()&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam>=7&&!d.foe.flood.sinking;
@@ -31225,11 +31231,37 @@ draw();
 }
 for(const b of buttons)b.onclick=()=>issue(b.dataset.order);
 $('tactical-toggle').addEventListener('click',()=>{
-if(!$('helm').classList.contains('folded'))fold('helm',true);
+if(!duel.state.pvp&&!$('helm').classList.contains('folded'))fold('helm',true);
 },true);
 
 
 let requested=null;
+function arenaSkill(b,timer,small,automatic=false){
+if(!timer)return;
+const key=b.dataset.order,repair=key==='rush',active=timer.left>0;
+const label=labels[key],short=repair?'维修':'全速';
+const blocked=!repair&&(s.anchored||!s.targetSail);
+b.disabled||=timer.cooldown>0||blocked;
+
+
+if(active){
+const remaining=Math.ceil(100*timer.left/timer.duration)+'%';
+if(b.style.getPropertyValue('--remaining')!==remaining)b.style.setProperty('--remaining',remaining);
+}
+const note=timer.cooldown>0?(small?'':'冷却 ')+Math.ceil(timer.cooldown)+'s':
+blocked?(s.anchored?'需起锚':'需升帆'):automatic?'自动':'';
+const caption=active?short+'中':!small?label:note?short:label.slice(0,2)+'\n'+label.slice(2);
+if(!b.firstElementChild){
+const title=document.createElement('span');
+title.append(document.createElement('span'),document.createElement('small'));
+b.replaceChildren(title);
+}
+const title=b.firstElementChild;
+if(title.firstChild.textContent!==caption)title.firstChild.textContent=caption;
+if(title.lastChild.textContent!==note)title.lastChild.textContent=note;
+const name=label+(active?'生效中，':'')+(timer.cooldown>0&&small?'冷却 ':'')+note;
+if(b.getAttribute('aria-label')!==name)b.setAttribute('aria-label',name);
+}
 function batteryPanel(d,p){
 const trigger=$('salvo-trigger'),engage=$('engage-order'),mode=$('tactical-toggle');
 const live=d.active&&!d.result&&!duel.locked(),grid=engage.parentNode;
@@ -31246,16 +31278,24 @@ const key=armed?next:'';
 if(mode.dataset.fire!==key)mode.dataset.fire=key;
 const opened=!$('tactical-more').hidden;
 text('auto-fire',armed?name:opened?'收起':'战术');
-const title=armed?'当前'+name+'，按 K 切换为'+labels[next]+'，点击同时展开战术':opened?'收起战术':'展开战术';
+const title=armed?'当前'+name+'，点击或按 K 切换为'+labels[next]+(d.pvp?'':'，点击同时展开战术'):opened?'收起战术':'展开战术';
 if(mode.title!==title){mode.title=title;mode.setAttribute('aria-label',title)}
 text('tactic-label',armed?(manual?'手动齐射':'炮手自动齐射'):'机动与炮术');
 const flag=armed?(manual?'silent':'auto'):'';
 if($('tactical-more').dataset.fire!==flag)$('tactical-more').dataset.fire=flag;
 $('salvo-mode').hidden=!live||!p.battle||s.fteStage==='battle';
 
-const room=desktop.matches&&(!d.pvp||innerHeight>510);
-const rush=$('rush-order'),bar=room&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
+
+const rush=$('rush-order'),speed=$('full-speed-order');
+const small=d.pvp&&DeckPvpView.compactControls.matches;
+if(d.pvp){
+if(rush.parentNode!==grid)grid.append(rush,speed);
+arenaSkill(rush,o.rush,small,!manual);
+arenaSkill(speed,d.fullSpeed,small);
+}else{
+const bar=desktop.matches&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
 if(rush.parentNode!==bar)bar.append(rush);
+}
 if(armed){
 if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
 if(manual)engage.hidden=true;
@@ -31290,8 +31330,8 @@ $('ammo-rack').style.setProperty('--round',progress+'%');
 if(armed){
 const why=!life.state.stock.ammo?'弹尽':p.ammo!==o.ammo?'换弹':
 o.pending||o.queue.length?'传令':d.range>DeckDuel.guns[o.ammo].range?'射程外':
-d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':d.reload>0?'冷却 '+Math.ceil(d.reload)+'s':progress===100?'待命':progress+'%';
-text('salvo-trigger',trigger.disabled?'开火\n'+why:'开火');
+d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':d.reload>0?(small?'':'冷却 ')+Math.ceil(d.reload)+'s':progress===100?'待命':progress+'%';
+text('salvo-trigger',!manual?'自动':trigger.disabled?'开火\n'+why:'开火');
 trigger.title='开火 J · '+(trigger.disabled?why:'立即发射射界内已装好的火炮，保持开火方式');
 trigger.style.setProperty('--round',progress+'%');
 }
@@ -31364,8 +31404,9 @@ text('loaded',o.blocked?'受损 '+o.blocked+' · 待射 '+o.loaded:'待射 '+o.l
 text('anchor-state',o.anchor==='weigh'?'起锚 · '+o.anchorCrew+' 人':o.anchor?'下锚中':s.anchored?'已抛锚':'已起锚');
 for(const b of buttons){
 const k=b.dataset.order;
+const skill=k==='rush'?o.rush:k==='fullSpeed'?d.fullSpeed:null;
 const selected=b.dataset.sail!==undefined?+b.dataset.sail===s.targetSail:
-k===p.ammo||k===p.side||k==='rush'&&o.rush.left>0||
+k===p.ammo||k===p.side||skill?.left>0||
 k===d.tactic||k===d.melee?.choice;
 b.classList.toggle('active',selected);
 if(b.getAttribute('aria-pressed')!==String(selected))b.setAttribute('aria-pressed',selected);
@@ -31374,13 +31415,11 @@ b.disabled=flood.sinking||!duel.permit(k,p)||k==='volley'&&(!o.loaded||p.phase!=
 k==='anchor'&&p.anchor||k==='weigh'&&!p.anchor||['volley','autoFire'].includes(k)&&life.state.stock.ammo<1;
 
 const recovering=k==='ram'&&!h.engaged&&!d.pvp&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
-b.hidden=b.disabled&&!recovering;
-if(k==='rush'){
-const {left,cooldown}=o.rush;
-b.disabled||=cooldown>0;
-
-
-text(b.id,cooldown>0?(left>0?'维修中':'高速维修')+'\n冷却 '+Math.ceil(cooldown)+'s':'高速维修');
+b.hidden=(d.pvp?k==='engage':k==='fullSpeed')||(b.disabled&&!recovering);
+if(k==='rush'&&!d.pvp){
+b.disabled||=skill.cooldown>0;
+const caption=skill.left>0?'维修中':labels[k];
+text(b.id,caption+(skill.cooldown>0?'\n冷却 '+Math.ceil(skill.cooldown)+'s':''));
 }
 if(k==='ram'){
 const label=recovering?'冲撞 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'冲撞';
@@ -31522,6 +31561,7 @@ for(const b of document.querySelectorAll('[data-spawn]'))b.onclick=()=>start(b.d
 $('reset-duel').onclick=()=>start(setup,true);
 $('leave').onclick=()=>{duel.continueVoyage();resume();draw('ship')};
 function expand(open){
+if(d.pvp)return;
 $('tactical-toggle').setAttribute('aria-expanded',String(open));
 if(!$('tactical-toggle').dataset.fire)text('auto-fire',open?'收起':'战术');
 $('tactical-more').hidden=!open;
@@ -31529,9 +31569,8 @@ $('tactical-more').hidden=!open;
 $('tactical-close').onclick=()=>expand(false);
 $('tactical-toggle').onclick=()=>{
 const key=$('tactical-toggle').dataset.fire;
-if(!key)return expand($('tactical-more').hidden);
-command.issue(key);
-expand(true);
+if(key)command.issue(key);
+if(!d.pvp)expand(!!key||$('tactical-more').hidden);
 };
 
 
@@ -31647,7 +31686,7 @@ const dry=life.state.stock.ammo<1&&!['ram','evade'].includes(d.tactic);
 const feed=$('battle-feed'),debug=!$('battle').hidden;
 const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':'炮弹耗尽 · 可冲撞或避战'):debug&&d.notice>0?d.lastEvent:guidance;
 const {fires,burned,breaches}=damage.state;
-const rush=o.rush.left>0?' · 抢修 '+ceil(o.rush.left)+'s':'';
+const rush=!d.pvp&&o.rush.left>0?' · 抢修 '+ceil(o.rush.left)+'s':'';
 const score=d.pvp?'炮弹 '+life.state.stock.ammo+' · 木材 '+life.state.stock.timber+' · 破口 '+breaches:
 '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
 const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');
@@ -46175,6 +46214,27 @@ complete=!!result;
 }
 return {frames,events,record};
 }
+
+
+function fullSpeedControl({motion,damage,duel,flood}){
+const s=motion.state,q=duel.state,hull=damage.state;
+const timer=q.fullSpeed={duration:10,left:0,cooldown:0};
+let speed,guard;
+duel.fullSpeed=()=>{
+if(q.result||flood.sinking||timer.cooldown>0||s.anchored||!s.targetSail)return false;
+speed=s.shipSpeed;guard=hull.hullGuard??0;
+s.shipSpeed=speed*1.45;hull.hullGuard=Math.min(1,guard+.50);
+timer.left=timer.duration;timer.cooldown=60;
+return true;
+};
+const remaining=(t,dt)=>t>dt+1e-9?t-dt:0;
+return dt=>{
+timer.cooldown=remaining(timer.cooldown,dt);
+if(timer.left<=0)return;
+timer.left=remaining(timer.left,dt);
+if(timer.left===0){s.shipSpeed=speed;hull.hullGuard=guard;}
+};
+}
 function create(blue,red){
 const seats=[blue,red],history=[];
 const log=createLog(seats);
@@ -46260,6 +46320,8 @@ log.record(0);
 for(const side of seats){
 
 
+side.damage.seedGuard(side.duel.state.seed^0x2cb41875);
+side.tickFullSpeed=fullSpeedControl(side);
 Object.assign(side.duel.state,{tactic:'engage',auto:true});
 side.orders.issue('engage');
 }
@@ -46366,6 +46428,7 @@ return order.map(side=>{
 const s=side.motion.state,q=side.duel.state;
 return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
 side.life.state.stock.timber,q.hits,q.fired,q.rams,side.helm.state.owner,
+round((q.fullSpeed?.cooldown||0)*30),
 side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
 }).join('|');
 }
@@ -46401,6 +46464,7 @@ for(const [i,side] of seats.entries()){
 const q=side.duel.state;
 q.elapsed+=dt;q.result=i?sinkResult(red.flood,blue.flood):result;
 q.phase='ended';q.auto=false;q.course=null;
+side.tickFullSpeed(Infinity);
 for(const shot of q.shots)side.onResolve?.(false,true);
 q.shots.length=0;side.orders.cancelQueue();
 }
@@ -46424,6 +46488,7 @@ for(const side of order)side.duel.fireMuskets(wounds);
 for(const {side,id} of wounds)side.rescue.wound(id,'火枪负伤，等待包扎');
 for(const side of order)side.duel.freeFire(dt,side.duel.state.auto);
 }
+for(const side of order)side.tickFullSpeed(dt);
 log.record(d.elapsed);
 }
 
@@ -46454,7 +46519,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
    No account, nickname, voice, campaign or ship snapshot is exchanged. */
 (function(root){
 'use strict';
-const protocol='ayeaye-nemesis-duel-v5';
+const protocol='ayeaye-nemesis-duel-v6';
 function enabled(location){
 return location?.protocol==='https:'&&location.hostname==='sherlock3rd.github.io'&&
 location.pathname.startsWith('/AyeAye-Captain/');
@@ -46569,8 +46634,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 'use strict';
 const waitMs=30000,chunk=3;
 const actions=new Set(['sail0','sail50','sail100','anchor','weigh',
-'ready','rush','volley','solid','fireball','chain','port','starboard','both',
-'engage','autoFire','silent']);
+'ready','rush','fullSpeed','volley','solid','fireball','chain',
+'autoFire','silent']);
 const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(3)),v=>v.toString(16).padStart(8,'0')).join('');
 const valid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 function open(me,receive,status){
@@ -46604,7 +46669,7 @@ const online=network?.enabled(location);
 const pool=online?network.lobby(location):location.pathname.replace(/\/index\.html$/,'/');
 if(root.BroadcastChannel){
 try{
-channel=new BroadcastChannel('ayeaye.duel.v5:'+pool);
+channel=new BroadcastChannel('ayeaye.duel.v6:'+pool);
 channel.onmessage=e=>route(e.data,'local');
 }catch{channel=null;}
 }
@@ -47382,15 +47447,16 @@ return {state,player:{mixHidden:()=>track.pause()},update:sync,
 start(){active=true;sync();},
 stop(){active=false;sync();}};
 }
-
+const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
 
 function controls(){
 const helm=$('helm-toggle'),fleet=$('fleet-view');
 const tools=make('div','pvp-tools','',$('pvp-hud'));
 tools.append(helm,fleet,DeckAudio.button);
 helm.setAttribute('aria-controls','helm-menu');
-
-document.querySelector('[data-order=engage]').title='炮手自动换舷开火，船首可直接冲撞';
+const mode=$('tactical-toggle');
+mode.removeAttribute('aria-expanded');
+mode.removeAttribute('aria-controls');
 }
 function alignHull(root,pose,pivot){
 root.rotation.set(pose.roll,0,pose.pitch);
@@ -47573,8 +47639,7 @@ addEventListener('keydown',e=>{
 if($('pvp-review')?.open)return;
 if(e.code==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){
 e.preventDefault();e.stopImmediatePropagation();
-if(phase==='live'&&!$('tactical-more').hidden)$('tactical-close').click();
-else if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
+if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
 else cancel();
 return;
 }
@@ -47678,7 +47743,6 @@ warn.hidden=!message;text(warn,message);
 
 
 
-const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
 function bounds(w,h){
 if(phase!=='live')return panels.bounds(w,h);
 const narrow=w<510||w<700&&h>510,short=h<=510;
@@ -47694,7 +47758,7 @@ frame.left=narrow?38:short?108:137;
 frame.right=narrow?38:short?82:108;
 frame.top+=22;
 }
-const menu=!$('tactical-more').hidden?$('tactical-more'):!$('helm').classList.contains('folded')?$('helm'):null;
+const menu=!$('helm').classList.contains('folded')?$('helm'):null;
 if(menu){
 const rect=menu.getBoundingClientRect();
 if(narrow){
@@ -47723,7 +47787,7 @@ return link.game?link.advance(turn,duel.comparison):turn;
 }
 return {markShips,lines:actors=>sailTags[0].hidden?lines(actors):[],draw,tick,input,finish,bounds,loaded(){if(phase==='search')link.search();},get phase(){return phase}};
 }
-return {launcher,rival,alignHull,soundtrack,create};
+return {launcher,rival,alignHull,soundtrack,create,compactControls};
 })();
 
 ;
@@ -50229,11 +50293,15 @@ if(e.code==='Escape'&&!$('monitor').classList.contains('folded')){fold('monitor'
 if(e.code==='KeyQ'||e.code==='KeyE')stairs(e.code==='KeyQ'?1:-1);
 if(e.code==='KeyM')$('monitor-toggle').click();
 if(e.code==='KeyH')$('helm-toggle').click();
-if(['KeyJ','KeyK','KeyT'].includes(e.code)&&combat.active&&!combat.result&&!$('salvo-mode').hidden&&
+if(['KeyJ','KeyK','KeyT','KeyU','KeyI','KeyO','KeyY'].includes(e.code)&&combat.active&&!combat.result&&!$('salvo-mode').hidden&&
 !e.target.closest?.('input,textarea,select,[contenteditable]')){
 const mode=$('tactical-toggle');
 e.preventDefault();
-if(e.code==='KeyT')$('rush-order').click();
+const ammo=$('ammo-rack').querySelector('[aria-keyshortcuts="'+e.code.slice(3)+'"]');
+if(ammo){
+if(!ammo.classList.contains('active'))ammo.click();
+}else if(e.code==='KeyT')$('rush-order').click();
+else if(e.code==='KeyY'){if(combat.pvp)$('full-speed-order').click()}
 else if(mode.dataset.fire&&!mode.disabled){
 if(e.code==='KeyJ')$('salvo-trigger').click();
 else command.issue(mode.dataset.fire);
