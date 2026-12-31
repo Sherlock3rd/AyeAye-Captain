@@ -126,5 +126,5 @@
 }
 @media (max-width:660px){
  /* These background controls are inert while the modal manifest is open. */
- body:has(#salvage-panel.sal-aim[open]) :is(#scene-exit,#layers,#harbor-badge,#notice){visibility:hidden}
+ body:has(#salvage-panel.sal-aim[open]) :is(#scene-exit,#layers,#harbor-badge,#navigation-target,#notice){visibility:hidden}
 }

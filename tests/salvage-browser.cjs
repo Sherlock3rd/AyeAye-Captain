@@ -101,6 +101,11 @@ const matrix=drills.length?drills:['sailing','after','tight','final','kraken','g
     console.log('initial',initial.marks,initial.histories,initial.journal);
     assert.ok(initial.safe&&initial.marks.length>0,JSON.stringify(initial));
     await shot('discovery');await click('#salvage-open');await shot('manifest');
+    if(width<=660&&await p.locator('#salvage-panel.sal-aim').count()){
+     assert.ok(!await p.locator('#navigation-target').isVisible(),'chart badge must not cover the bow sector');
+     const rect=await p.locator('#salvage-panel').boundingBox();
+     assert.ok(rect.y>=214||rect.x>=140,'space for the ship and the arc');
+    }
     const first=initial.marks[0],monster=drill==='giant'||drill==='kraken';
     if(drill==='tight'){
      assert.equal(initial.free,38);await click('fit');await cast();await step(3.2);
