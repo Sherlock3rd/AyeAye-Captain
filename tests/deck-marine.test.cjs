@@ -3,10 +3,10 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const T=require('../vendor/three.min.js'),DeckWaves=require('../src/deck-waves.js');
-const ctx={THREE:T,DeckWaves,StackShip:{group(parent){const n=new T.Group();parent.add(n);return n;}}};
+const ctx={THREE:T,DeckWaves,DeckAdventure:require('../src/deck-adventure.js'),StackShip:{group(parent){const n=new T.Group();parent.add(n);return n;}}};
 ctx.window=ctx;
 vm.createContext(ctx);
-for(const f of ['deck-marine','deck-dolphins','deck-fish-leaps']){
+for(const f of ['deck-officer-shapes','deck-officers','deck-catch-art','deck-marine','deck-dolphins','deck-fish-leaps']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8'),ctx,{filename:f+'.js'});
 }
 const {DeckMarine:M,DeckDolphins:D,DeckFishLeaps:F}=ctx;

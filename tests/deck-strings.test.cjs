@@ -65,7 +65,9 @@ test('Sample the instrument shell against each performer’s head and jacket vox
   if(!DeckCrewShapes.has(id))continue;
   const pieces=DeckCrewShapes.shape(id).pieces;
   for(const kind of ['violin','guitar']){
-   for(const time of [0,.23,.54,.83,1.4]){
+   // The shift towards the body peaks between the opening beats.
+   for(let frame=0;frame<100;frame++){
+    const time=.08*frame;
     play(id,kind,time);
     for(const area of ['head','body']){
      const cells=pieces.get(area),part=m.parts[area].children[0];

@@ -550,11 +550,11 @@ function hat(m,s,J,E,B,D){
 function arms(s,posing){
  const a=volume(),{id,S,hinge,wrist,palm,width:r,skin:k}=s;
  const {path,box,oval,put}=a;
- const linen=[1,2,8,13,3,0].includes(id);
+ const linen=[1,2,8,13,3,0,12,14].includes(id);
  const joints={};
  a.anchors={};
  const arm=(q,e,w,p=w,radius=r)=>{
-  const sh=[q*hinge,S-.79,-.24],cloth=s.sleeve;
+  const sh=[q*hinge,S-.79,-.24],cloth=id===12||id===14?cream:s.sleeve;
   a.use(q<0?'armL':'armR');
   const handInk=id===15?glove:k;
   if(posing)joints[q<0?'L':'R']={shoulder:[q*hinge,S,0],elbow:e,palm:p};
@@ -585,6 +585,16 @@ function arms(s,posing){
  };
  const rest=q=>arm(q,[q*(wrist-.58),round((S+palm)*.5),-.94],[q*wrist,palm+2,.21],[q*wrist,palm,.49]);
  if(!posing){for(const q of both)rest(q);return a}
+ if(posing==='work'){
+  // A bent sleeve with a separate forearm for grips close to the face
+  // or across the chest. Keep the elbow outside the jacket.
+  for(const q of both){
+   const x=q*(hinge+5.4),y=S-9.65;
+   arm(q,[x,y,2],[x-q*1.6,y+.3,11.46],[x-q*2,y+.4,13.56]);
+  }
+  a.joints=joints;
+  return a;
+ }
  // Each tool is built around its grip in the same local coordinates.
  if(id===8){
   // The beam bears on the right deltoid. Fingers curl over its upper edge.
@@ -595,28 +605,43 @@ function arms(s,posing){
   for(let z=-18;z<=15;z++){
    const x=round(14.13+(z-3)*.1),y=round(38+z*.033);
    for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){
-    const ring=max(abs(u),abs(v)),k=z===15?(ring+1)%2+2:
-     v===3?3+(sin(.31*z+u*5)>.72?1:0):v===-3?1:cos(v*9+z*.22)>.45?3:2;
-    put(x+u,y+v,z,oak[k]);
+    const ring=max(abs(u),abs(v)),wrap=z===-12||z===11;
+    if(ring===3&&abs(u)+abs(v)===6&&!wrap)continue;
+    const end=z===15||z===-18;
+    const color=wrap&&ring===3?ash[v===3?4:u>1?1:2]:
+      end?oak[(round(Math.hypot(u-.6,v+.85))+1)%2+2]:
+      oak[v===3?3+(sin(.31*z+u*5)>.72?1:0):v===-3?1:cos(v*9+z*.22)>.45?3:2];
+    put(x+u,y+v,z,color);
    }
   }
+  for(const z of [-12,11])put(round(14.13+(z-3)*.1)+3,38,z,gold[4]);
   path([[13,36,15],[15,39,15],[15,40,15]],.63,oak[1]);
   a.use('plane');
   box(-10,17.14,10.8,5.65,1.23,2.31,oak[2]);box(-10,16.1,10.8,5.56,.52,2.32,ash[2]);
   path([[-14,18,10.88],[-14,21,11],[-9,21,11],[-9,18,10.8]],.94,oak[4]);
   path([[-7,18,10.8],[-6.36,20.98,10.8]],1.35,ash[3]);
+  for(let x=-15;x<=-5;x++)put(x,16,13,ash[x%3?3:4]);
+  for(const x of [-14,-7])put(x,17,13,gold[4]);
+  path([[-6,17,10],[-4,18,10],[-4,19,10],[-5,19,10]],.56,cream[4]);
  }else if(id===1){
   arm(-1,[-15.36,25.21,4.47],[-16.21,32.04,8.21],[-15.49,34.05,8.4]);
   arm(1,[15.24,23.82,-.4],[11.35,17.19,5.17],[9.17,17.06,6.54]);
   a.use('tools');
   path([[-14.71,28.54,12.72],[-15.4,34.12,8.4],[-16.76,45.3,-.38]],1.29,oak[2]);
   path([[-14,28.53,12.91],[-14.67,34.42,8.71],[-16.05,45.3,.13]],.62,oak[4]);
-  box(-16.31,43.26,1.08,5.94,3.54,3.07,oak[2]);
-  for(const x of [-21,-12]){
-   box(x,43.26,1.08,.73,3.68,3.28,ash[1]);
-   put(x,44,4,ash[5]);put(x,42,4,ash[3]);
+  // Chamfer both striking faces and set rivets into the two hoops.
+  for(let x=-22;x<=-10;x++){
+   const hoop=x===-21||x===-12,cap=x===-22||x===-10;
+   for(let y=-3;y<=3;y++)for(let z=-3;z<=3;z++){
+    if(abs(y)+abs(z)>(cap?4:5))continue;
+    const ring=round(Math.hypot(y+.5,z-.6));
+    const grain=sin(.71*x+z+3.4*y);
+    const ink=hoop?ash[y===3?4:y>=1?2:1]:cap?oak[1+ring%3]:oak[y===3?4:grain>.65?3:grain<-.74?1:2];
+    put(x,43+y,1+z,ink);
+   }
+   if(hoop)for(const z of [-2,4])for(const y of [42,44])put(x,y,z,gold[4]);
   }
-  for(let i=0;i<4;i++)box(-22-i*.1,43.26,1.08,.46,3.48-i,3.09-i,oak[2+i%2]);
+  for(const y of [38,39,40])oval(-16,y,4.1-.85*(y-38),1.68,.68,1.61,y===39?gold[2]:ash[2]);
  }else if(id===2){
   // A laugh, palm over the waist and a well-used soup ladle.
   arm(-1,[-16.49,22.58,3.72],[-8.52,21.27,12.92],[-6.08,21.29,14.25]);
@@ -632,6 +657,9 @@ function arms(s,posing){
   oval(9.32,33.22,12.83,4.57,1.08,4.35,ash[4],2.85);
   oval(9.32,33.87,12.83,3.41,.7,3.53,honey[2],2.42);
   for(const [x,z] of [[9,13],[11,12],[7,14]])put(x,34,z,cream[4]);
+  for(const [x,z] of [[8,11],[12,13],[9,15]])put(x,34,z,jade[4]);
+  put(10,34,12,orange[4]);put(9,34,11,red[3]);
+  for(const y of [28,29])put(21,y,8,gold[3]);
  }else if(id===9||id===13){
   const sun=id===9;
   if(sun){
@@ -653,8 +681,11 @@ function arms(s,posing){
   if(sun){
    path([[-10,37,5],[-13,39,3],[-13,38,-7],[-17,29,-9],[-17,17,-8],[-13,13,-8],[-11,18,-8]],1.57,oak[3]);
    for(const y of [22,23,24])path([[-18,y,5],[-18,y,8]],.76,cream[4]);
+   path([[-19,24,7],[-18,22,10],[-16,21,9],[-15,20,9]],.88,red[2]);
+   put(-17,21,10,gold[3]);
   }else{
    for(const x of [1,2,3])path([[x,12,13],[x,14,16]],.85,umber[1]);
+   path([[2,12,16],[3,14,16],[4,14,17],[4,12,17],[3,12,16]],.79,cream[4]);
    // The loose end threads through the left fist. The other end stays
    // attached to the lower coil even as it rolls in the right hand.
    a.use('foreL');
@@ -680,6 +711,9 @@ function arms(s,posing){
    }
   }
   path([[0,22,15],[1,22,18],[1,18,18]],.74,red[3]);
+  for(const x of [-9,9])for(const z of [8,16])put(x,22+abs(x)*.21+.12*(z-11),z,gold[4]);
+  path([[1,18,18],[2,17,18]],.65,gold[3]);
+  put(1,16,18,red[3]);put(3,16,18,red[2]);
   for(let n=0;n<5;n++){
    const piece='leaf'+n;
    a.use(piece);a.anchors[piece]=[-.5,.5,0];
@@ -704,22 +738,21 @@ function arms(s,posing){
    put(1.5+3.07*cos(u),24+2.83*sin(u),13.26-1.12*sin(u),gold[3]);
   }
   path([[-8,16.65,14.37],[-8,27.76,10.19]],1.07,umber[1]);
+  for(const h of [18,21,25,27])box(-8,h,14-.38*(h-17),1.1,.5,1,gold[3]);
+  for(let i=-2;i<=2;i++)put(1+i,24+i,13.9-.38*i,i>0?red[3]:gold[4]);
   a.use('quill');
   path([[-1,27.75,10.34],[-8.54,30.84,10.51],[-13.34,35.62,10.62]],.74,gold[3]);
   path([[-7.31,30.86,10.54,.87],[-11.17,33.4,10.81,1.59],[-15.4,37.64,10.79,.47]],1.2,cream[4]);
   path([[-6.42,29.45,11.07],[-14.36,36.68,11.54]],.56,cream[2]);
+  for(const i of [0,2,4])path([[-10-i,32+i,11],[-12-i,33+i,11]],.62,cream[5]);
+  put(-1,28,11,night[1]);
   a.anchors.quill=a.anchors.foreL;
  }else if(id===15){
   // The brass-banded barrel rests across both gloved hands.
   arm(-1,[-14.2,23.53,1.82],[-8.42,20.83,8.3],[-6.84,20.51,10.03]);
   arm(1,[14.48,25.12,1.73],[9.21,29.54,8.92],[8.17,30.04,10.41]);
-  a.use('rifle');a.anchors.rifle=[0,24.69,10.88];
-  path([[-16.83,12.5,10.48,2.59],[-13.52,16.48,10.65,2.36],[-5.48,21.48,10.74,1.39],[7.6,30.15,10.8,1.22]],1.38,oak[2]);
-  path([[-6.9,21,11.13],[18.99,38.93,11.16]],1.07,ash[1]);
-  path([[-7,21.74,11.92],[18.18,39.29,11.99]],.62,ash[3]);
-  for(const x of [-4,3,11,17])oval(x,25.91+x*.69,11.22,1.31,1.63,1.45,gold[2],2.5);
-  path([[-6,20.52,12],[-3.6,19.59,12.11],[-1.15,22.86,12.12]],.86,gold[2]);
-  path([[-4.29,22.86,12.31],[-2.86,25.12,12.47]],1.09,gold[3]);
+  a.anchors.rifle=[0,24.69,10.88];
+  a.geometry={rifle:DeckMusket.portrait()};
  }else if(id===10){
   // Lift a gilt mirror and comb the forelock with the other hand.
   arm(-1,[-15.4,33.42,3.7],[-13.88,41.64,4.72],[-11.14,43.72,4.63]);
@@ -734,11 +767,13 @@ function arms(s,posing){
    const X=center[0]+x*.82,Y=center[1]+y,Z=center[2]-.6*x;
    oval(X,Y,Z,.85,.87,.87,d>.74?gold[x<0?4:2]:honey[1]);
    if(d<.71){
-    put(X-1,Y,Z-1,'#add6db');
+    put(X-1,Y,Z-1,x+y===1||x+y===2?'#f1fffd':x+y<0?'#6dabc2':'#add6db');
     put(X+.68,Y,Z+.84,d<.2||abs(x)===abs(y)||!x||!y?gold[3]:honey[1]);
    }
   }
   for(let i=0;i<3;i++)oval(15.08,37.23-i*.63,13,1.61-i*.31,.57,1.52,gold[3]);
+  oval(17,42.2,14.2,1.51,1.84,1.07,jade[3]);put(17,43,15,jade[5]);
+  for(const y of [36,48])put(16,y,14,gold[5]);
  }else if(id===3){
   arm(1,[12.24,21.24,2.46],[11.77,25.31,8.42],[11.5,26.75,9.29]);
   arm(-1,[-12.71,21.69,-.39],[-8.45,17.82,5.78],[-6.47,18.12,6.83]);
@@ -749,6 +784,8 @@ function arms(s,posing){
   path([[11.5,30.12,9.83],[11.5,32.78,9.83]],1.46,jade[2]);
   oval(11.53,32.35,9.89,1.93,.83,1.92,gold[3],3);
   oval(11.48,33.61,9.83,1.09,.73,1.17,oak[3],3);
+  for(const y of [26,27,30])put(10,y,11,jade[5]);
+  put(10,31,10,cream[5]);put(11,33,11,gold[4]);put(11,34,10,honey[4]);
   for(let n=-1;n<=1;n++){put(11+n,29,13,red[2]);put(11,29+n,13,red[2])}
  }else if(id===0){
   // Look down at the compass without letting go of the climbing line.
@@ -768,9 +805,13 @@ function arms(s,posing){
   }
   for(const y of [44,45,46])box(-14,y,10.5,1.96,.53,1.71,y===45?gold[2]:umber[2]);
   a.use('tools');
-  oval(6.18,27.37,11,3.11,1.29,3.28,gold[2]);
-  oval(6.18,28.34,11,2.46,.88,2.52,cream[5]);
-  path([[4,29,11],[7,29,11]],.71,red[3]);
+  for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){
+   const d=Math.hypot(x,z);if(d>4.1)continue;
+   put(6+x,27,11+z,gold[d>3?1:2]);
+   put(6+x,28,11+z,d>3?gold[x-z>=0?4:3]:x*z===0?jade[2]:cream[5]);
+   if(d>3&&x*z===0)put(6+x,29,11+z,gold[5]);
+  }
+  for(let n=-2;n<=2;n++)put(6+n,29,11-n,n>0?red[3]:n===0?gold[4]:denim[2]);
  }else if(id===11){
   // The near end of the brass tube is just in front of the spectacles.
   arm(1,[13.52,30.68,6.41],[9.84,41.28,12.83],[7.19,44.66,15.17]);
@@ -783,7 +824,10 @@ function arms(s,posing){
    oval(x,y,z,r,r,1.12,band?gold[n===17?2:3]:n>10?jade[1]:umber[2]);
    put(x-1,y+r,z,band?gold[4]:oak[4]);
   }
-  oval(9.45,46.6,28.48,2.12,2.1,1.07,'#1c3c4e');put(9,48,29,'#a4d5e7');
+  oval(9.45,46.6,28.48,2.68,2.65,1.07,gold[1]);
+  for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++)if(x*x+y*y<=5)
+   put(9+x,47+y,29,x-y>1?'#497f9e':x+y===0?'#7aafbd':'#142f4a');
+  put(8,48,29,'#ecffff');put(9,48,29,'#a4d5e7');
  }
  if([0,10,13].includes(id))a.anchors.tools=a.anchors.foreR;
  if(id===9)a.anchors.tools=joints.L.palm;
@@ -801,5 +845,5 @@ function shape(id){
  m.signature=()=>arms(s,true);
  return m;
 }
-return {has,profile,shape};
+return {has,profile,shape,work:id=>arms(profile(id),'work')};
 })();

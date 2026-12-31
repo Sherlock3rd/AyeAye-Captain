@@ -18,11 +18,17 @@ window.deckFurnish = function deckFurnish(add) {
   }
   function partition(x) {
     const gunBay=x===381||x===215;
-    for(let j=0;j<4;j++)put(x,gunBay?-21:-25,j*4,2,gunBay?18:26,4,j%2?plank:oak);
-    put(x,gunBay?-21:-25,16,3,gunBay?17:22,1,honey);
+    // Leave the aft side of the forward gun accessible above the sill.
+    // The frame still closes the same room, below the rammer's path.
+    for(let j=0;j<4;j++){
+      const cut=x===381&&j>=2;
+      put(x,cut?-17:gunBay?-21:-25,j*4,2,cut?10:gunBay?18:26,4,j%2?plank:oak);
+    }
+    put(x,x===381?-17:gunBay?-21:-25,16,3,x===381?10:gunBay?17:22,1,honey);
     for(const z of [gunBay?-30:-37,-12]){
-      put(x,z,0,4,3,16,timber);
-      put(x,z,16,4,3,1,brass);
+      const h=x===381&&z===-30?8:16;
+      put(x,z,0,4,3,h,timber);
+      put(x,z,h,4,3,1,brass);
     }
     light(x,-12,17);
     put(x,gunBay?22:24,0,2,gunBay?16:22,5,plank);
@@ -138,9 +144,6 @@ window.deckFurnish = function deckFurnish(add) {
   // Former lower private room becomes a public chart desk.
 
   // Shared bunk fixtures are built from DeckRoutine.spots.
-  // Six sleeping berths replace the two decorative bunks.
-
-
   // Infirmary. Mark the bed and medicine chest from above and in profile.
   bed(465,-21.5,white,mint);
   put(469,-21.5,7,7,2,0.5,red);

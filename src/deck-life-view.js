@@ -45,7 +45,14 @@ $('reel-fish').onkeyup=e=>{if(['Space','Enter'].includes(e.code)){e.preventDefau
 addEventListener('blur',()=>life.setReeling(false));
 const tools=sailors.map(DeckPoses.workKit);
 const laundry=StackShip.group(world.levels[0].base);
-StackShip.batch(laundry,p=>{for(const x of [206,266])p(x,-19,0,1.6,1.6,15,'#a4774b');p(236,-19,14,60,.65,.65,'#c8be9b')});
+const laundryLine=DeckPoses.clothesline;
+for(const x of [206,266]){
+ const pole=DeckProps.make(laundry,'poles','Clothesline stanchion');
+ pole.scale.y=15;pole.position.set(x,7.5,laundryLine.z);
+}
+const clothesline=DeckProps.make(laundry,'haulLine','Clothesline');
+clothesline.scale.x=clothesline.scale.z=.56;
+DeckPoses.bar(clothesline,new THREE.Vector3(206,laundryLine.y,laundryLine.z),new THREE.Vector3(266,laundryLine.y,laundryLine.z));
 laundry.visible=false;
 const routine=DeckRoutineView({life,sim,rescue,motion,flood,duel,orders,world,sailors,talk,flash,captainBusy:()=>rescue.state.tasks[6]?.injured||rescue.state.tasks[7]?.dive?.cutter||!!captainJob||helm.state.engaged||helm.state.approaching});
 const socialView=DeckSocialView({routine,sim,tasks:rescue.state.tasks,sailors,world,talk,flash,getMode,camera,isCloseView,focusCards});

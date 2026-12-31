@@ -101,27 +101,6 @@ window.DeckMarine=(()=>{
    eye(9.59,.57,4.04,1.02,0x091526,0xa4daea);
   });
  }
- function fishShape(tail=false){
-  const navy=0x233f4b,back=0x416d78,mint=0xa1c7bb,silk=0xfff4cf;
-  const warm=0xd8a455,tip=0xffe6ae;
-  return geometry('fish'+Number(tail),({hull,tri,quad,fin,eye})=>{
-   if(tail){
-    hull([[-3,0,.3,.2],[-1,0,1.25,.69],[1,0,1.67,1.32]],6,j=>[back,mint,silk][j]);
-    for(const d of [-1,1])fin([[0,0,0],[-2.41,d*2.37,0],[-6.5,d*4.7,0],[-4.56,d*1.39,0],[-3.29,0,0]],[-2.41,d*1.2,.39],[warm,tip,warm,back,back]);
-    return;
-   }
-   hull([[-8.6,0,1.44,1.09],[-4.8,.35,2.9,2.16],[1,.25,3.89,2.82],[5,.28,3.46,2.49],
-    [8.78,-.11,2.26,1.85],[11.5,-.35,.58,.66],[11.6,-.35,0,0]],8,(j,i)=>[i>2?back:navy,i===4?mint:back,mint,silk][j]);
-   tri([-1,3.3,0],[-5.5,6.8,0],[-5.5,2.46,0],warm);
-   tri([-1,3.3,0],[-5.5,6.8,0],[-2.5,3.5,0],tip);
-   for(const d of [-1,1]){
-    quad([-8.2,.21,1.24*d],[1,1.1,2.91*d],[5,1.12,2.56*d],[0,-.6,2.95*d],silk);
-    tri([3.1,-.25,2.75*d],[-1.3,-2.77,4.64*d],[-.56,-.42,3*d],warm);
-    tri([5.4,1.59,2.36*d],[4.27,-1.2,2.58*d],[3.41,.31,2.84*d],navy);
-   }
-   eye(6.81,.8,2.36,1.45,0x162031,tip);
-  });
- }
  function shark(parent,index){
   const {group}=StackShip;
   const root=group(parent),body=group(root),tail=group(body),jaw=group(body),fin=group(body);
@@ -289,8 +268,12 @@ window.DeckMarine=(()=>{
   school.name='银鳞跃水';
   const fish=Array.from({length:count},(_,i)=>{
    const a=StackShip.group(school);a.name='银鳞鱼 '+(i+1);
-   const body=model(a,fishShape(),skin),tail=model(body,fishShape(true),skin);
-   tail.position.x=-8;return {a,body,tail};
+   const body=StackShip.group(a),catchArt=DeckCatchArt.create(body,DeckAdventure.species[[0,2,1,11][i%4]]);
+   // Catches are sculpted mouth-first. Pivot each jump at the centre
+   // of the fish and point the mouth along the tangent to the arc.
+   catchArt.root.rotation.y=PI;catchArt.root.scale.setScalar(.45);
+   catchArt.root.position.x=11.5;
+   return {a,body,tail:catchArt.parts.tail,play:catchArt.play};
   });
   const ring=traces(school,count);
   function draw(s){
@@ -305,7 +288,7 @@ window.DeckMarine=(()=>{
     if(q.jump){
      m.a.position.set(q.x,q.h+height(q.x,q.z)+2,q.z);
      m.a.rotation.y=q.yaw;m.a.scale.setScalar(q.size*1.39);
-     m.body.rotation.z=q.angle;m.body.rotation.x=q.beat*.35;m.tail.rotation.y=q.beat;
+     m.body.rotation.z=q.angle;m.body.rotation.x=q.beat*.35;m.play(s.time);m.tail.rotation.y=q.beat;
     }
     if(q.jump||q.dunk<.42)ring.shade(height,q.x,q.z,q.yaw,q.jump?q.h:-q.dunk*90,q.size*1.39,true,q.beat,q.angle);
     ring.splash(height,q.jump?q.startX:q.endX,q.jump?q.startZ:q.endZ,q.yaw,q.dunk/.56,q.size*.84,!q.jump,i);

@@ -16,7 +16,7 @@ function batch(parent,paint,material=mat) {
       slots??={};
       (slots[zone]??=[]).push(parts.length);
     }
-    parts.push([x,z,y,w,d,h,c]);
+    return parts.push([x,z,y,w,d,h,c])-1;
   }
   // Voxel line between two points. For rigging use thin continuous lines below.
   put.line=(a,b,w,c)=>{
@@ -42,6 +42,7 @@ function span(at,points) {
 }
 const lines=[[76,42],[106,51],[152,56],[210,59],[342,59],[399,56],[450,50],[490,40],[514,30],[536,12],[546,0]];
 // Stations contract at each successive waterline towards the keel.
+const railHeight=x=>8+max(0,round((159-x)/7),round((x-440)/6));
 function slice(y) {
   let v=max(0,-y)/80;
   const aft=round((76+v*v*65)/2)*2,bow=round((546-75*v*v)/2)*2;
@@ -223,9 +224,11 @@ function shell(put,k,s){
     face(0,1,-23,16,13,ochre);
     face(0,2,-22,14,11,pitch);
     face(0,3,-21,12,9,'#0d0d12');
-    face(0,4,-20,8,7,'#47404a');
-    face(0,5,-19,6,6,'#272332');
-    face(0,6,-19,6,5,'#4a4442');
+    for(let row=-3;row<=3;row++){
+      const width=[8,8,6,4][abs(row)];
+      face(0,4,row-17,width,1,row>1?'#7b858d':'#36303c');
+      face(0,5.8,row-17,width,1,row>1?'#cf9140':row<0?'#43222b':'#956035');
+    }
     face(0,7,-18,4,3,'#100f15');
     face(0,3,-11,18,2,'#8b4422');
     face(0,4,-10,18,1.4,'#ffda86');
@@ -293,6 +296,67 @@ function barrel(p,x,z,y=0){
   for(let a of [2,8])p(x,z,y+a,11.5,11,2,iron);
   p(x,z,y+12,8,8,1,'#f2b266');p(x,z,y+12.8,6,1,.4,oak);
 }
+// Build in horizontal slices from the firing point back to the breech.
+// Keep the trainable carriage and tube in separate index lists so every
+// piece of a pursuit gun follows the same trunnion as the bore.
+function batteryGun(p,tip,side,deckY,enemy=false){
+  const {x,y,z}=tip,cart=[],tube=[];
+  const at=d=>z-side*d;
+  const wood=(...a)=>cart.push(p(...a)),metal=(...a)=>tube.push(p(...a));
+  const height=y-deckY,low=height>12;
+  const radius=low?3:2.5;
+  const axle=deckY+radius;
+  // Cross beams, stepped cheeks, iron tires and brass axle caps.
+  for(const d of [14,24]){
+    wood(x,at(d),axle-.75,14,1.5,1.5,iron);
+    for(const s of [-1,1]){
+      const u=x+s*6.55;
+      for(let i=0;i<radius*2;i++){
+        const w=round(Math.sqrt(radius*radius-(i+.5-radius)**2)*2);
+        wood(u,at(d),deckY+i,2.7,w,1,'#40202a');
+        if(w>2)wood(u+s*1.55,at(d),deckY+i, .4,w-1,1,i===2?honey:timber);
+      }
+      wood(u+s*2,at(d),axle-.78,.75,1.6,1.56,brass);
+    }
+  }
+  const top=y-3.35;
+  wood(x,at(19),axle,10.3,15,top-axle,timber);
+  wood(x,at(19),top-.55,10.4,15.2,.55,honey);
+  for(const s of [-1,1]){
+    const u=x+s*4.93;
+    for(let j=0;j<3;j++){
+      const h=(y+.55-axle)/3;
+      wood(u,at(19-j*.96),axle+j*h,2.2,16-j*3,h-.18,j===1?oak:timber);
+      wood(u,at(19-j*.96),axle+(j+1)*h-.18,2.21,16-j*3,.18,honey);
+    }
+    for(const d of [14,21]){
+      wood(u+1.18*s,at(d),axle,.38,1.1,y-axle-.36,iron);
+      wood(u+1.18*s,at(d),y-1.69,.54,.72,.72,brass);
+    }
+    wood(u,at(enemy?21:17),y-1.54,3.12,3.1,3.1,iron);
+    wood(u+s*1.75,at(enemy?21:17),y-.97,.54,2.1,2,brass);
+  }
+  const brassRing=['#482226','#8a4b28','#c88338','#ffcf70'];
+  const ironRing=['#171826','#2b2e43','#455468','#82969e'];
+  const jacket=['#111423','#222335','#343a4e','#5e7283'];
+  function band(a,b,r,inks){
+    for(let j=-r;j<=r;j++){
+      const w=2*round(Math.sqrt((r+.45)**2-j*j));
+      const color=inks[j===r?3:j>0?2:j<-r*.45?0:1];
+      metal(x,at((a+b)/2),y+j-.5,w,b-a,1,color);
+    }
+  }
+  band(.5,2.5,4,ironRing);band(2.5,3.55,3,brassRing);
+  band(3.55,11.25,3,jacket);band(11.25,12.65,4,ironRing);
+  band(12.65,20,3,ironRing);band(20,21.4,4,brassRing);
+  band(21.4,25,4,jacket);band(25,26.6,4,ironRing);
+  band(26.6,28.5,2,brassRing);
+  metal(x,at(23.5),y+4.5,2.5,2.2,.5,brass);
+  metal(x,at(23.5),y+5,.98,.98,.25,navy);
+  const index=p(x,at(enemy?1:.5),y-1.5,4,enemy?2:1,3,'#0d111d');
+  tube.push(index);
+  return {index,cart,tube,tip};
+}
 function fittings(p,gates){
   const {beam}=slice(0);
   for(let s of [-1,1]){
@@ -301,8 +365,12 @@ function fittings(p,gates){
     const gate=(...part)=>gates.get(s).push(part);
     for(let x=80;x<=538;x+=6){
       const b=s*(beam(x)-2);
-      const h=8+max(0,round((159-x)/7),round((x-440)/6));
+      const h=railHeight(x);
       const rail=x>=302&&x<=320?gate:p;
+      if(DeckGuns.row(0,s).some(g=>abs(g.x-x)<5)){
+        rail(x,b,0,6,4,4.65,teal,'hull');rail(x,b,4.65,6,4.5,.6,brass);
+        continue;
+      }
       rail(x,b,0,6,4,h-2,teal,'hull');rail(x,b,h-2,6,5,2,timber,'trim');rail(x,b,h,6,5,1.5,'#f2b258');
       if((x-80)%18===0){
         rail(x,b,0,4,6,h+2,'#6b3525');rail(x,b,h+2,4,6,2,brass);
@@ -310,14 +378,7 @@ function fittings(p,gates){
       }
     }
     for(const {x} of DeckGuns.row(0,s)){
-      const z=s*(beam(x)-13);
-      p(x,z,1,14,14,6,timber);p(x,z,7,8,18,6,iron);p(x,z+s*10,7,6,13,5,'#475467');
-      p(x,z+s*17,6,8,3,7,navy);p(x,z+s*19,8,4,1,3,'#161b2b');
-      for(const t of [-6,6]){
-        p(x+t,z,1,4,10,5,'#633b30');
-        for(const w of [-5,5])p(x+t,z+w,0,4,4,4,'#38252a');
-      }
-      p(x,z-s*5,12,4,3,2,brass);
+      batteryGun(p,DeckGuns.playerMuzzle({deck:0,x,side:s},beam(x)),s,0);
     }
     for(let x of [158,300,478,518])lantern(x===300?gate:p,x,s*(beam(x)-2),x<470?11:x<500?18:24);
     for(let x of [199,213,372,385,398])barrel(p,x,s*(beam(x)-12));
@@ -458,7 +519,7 @@ function steeringWheel(parent){
   return wheel;
 }
 // Low internal bulwarks keep the open decks readable from either side.
-function liner(p,k){
+function liner(p,k,hardware){
   const {aft,bow,beam}=slice(-32*k);
   for(let x=aft+4;x<bow-4;x+=8){
     const dz=beam(x)-6;
@@ -475,15 +536,9 @@ function liner(p,k){
   p(aft+5,0,0,5,beam(aft)*2,8,timber);p(aft+5,0,8,6,beam(aft)*2,1,brass);
   for(let s of [-1,1])for(let i=0;i<3;i++)barrel(p,aft+17+i*12,s*23);
   if(k===1)for(const side of [-1,1])for(const {x} of DeckGuns.row(k,side)){
-    // The inboard breech meets the external iron bore at y = -16.5.
-    const r=slice(-16).beam(x),z=side*(r-15);
-    p(x,z,3,14,16,6,timber);p(x,z,9,12,17,3,honey);
-    for(const a of [-6,6])for(const t of [-5,5]){
-      p(x+a,z+t,0,4,5,6,navy);p(x+a,z+t,3,4.5,2,2,brass);
-    }
-    p(x,z+side*6,12,8,23,7,iron);p(x,z+side*13,13,6,9,5,'#475467');
-    p(x,z-side*6,13,9,4,6,teal);p(x,z-side*9,14,4,3,4,brass);
-    p(x,z-side*4,19,3,3,1.6,brass);
+    // Do not classify the forward gun at X=382 as a removable bulkhead.
+    const muzzle=DeckGuns.playerMuzzle({deck:k,x,side},slice(-16).beam(x));
+    batteryGun(hardware,{x,y:muzzle.y+32,z:muzzle.z-side*5},side,0);
   }
   for(let x of k===1?[148,255,347,451]:[161,250,345,430]){
     const z=k===1?32:29;
@@ -513,7 +568,7 @@ function create(scene){
         if(kind)wallParts[kind==='side'?(z<0?'port':'starboard'):kind].push(a);else p(...a);
       };
       emit.line=p.line;
-      if(k){liner(emit,k);contents[k].forEach(a=>emit(...a))}
+      if(k){liner(emit,k,p);contents[k].forEach(a=>emit(...a))}
       else {fittings(emit,gates);contents[k].forEach(a=>emit(...a))}
       deckHatch(p,k);
     });
@@ -594,5 +649,5 @@ function timbers(paint){
   for(const side of [-1,1])shell(put,k,side);
  }
 }
-return {batch,group,create,slice,timbers};
+return {batch,group,create,slice,railHeight,timbers,batteryGun};
 })();

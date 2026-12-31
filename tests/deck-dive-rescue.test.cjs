@@ -96,7 +96,7 @@ test('a submerged captain is hauled horizontally beside the ladder on all three 
  env.window=env;
  // Canvas sail textures are not needed for the cutter's deck transform.
  env.DeckSailcloth={create:()=>({trim:()=>0})};env.DeckPhysics=require('../src/deck-physics.js');
- for(const file of ['deck-stack','deck-waterline','deck-cutter','deck-poses','deck-dive-ladder'])
+ for(const file of ['deck-stack','deck-officer-shapes','deck-props','deck-waterline','deck-cutter','deck-poses','deck-dive-ladder'])
   vm.runInContext(fs.readFileSync(require.resolve('../src/'+file+'.js'),'utf8'),env,{filename:file});
  for(const shipId of ['nemesis','brig8','cutter2']){
   const compact=shipId==='cutter2',{ai,sim,tasks}=setup({cutter:compact});

@@ -84,7 +84,13 @@ window.DeckInstruments=(()=>{
   const step=fiddle?.59:.73,top=fiddle?.55:.8,end=fiddle?-8.2:-11.2;
   rows.forEach((r,i)=>{
    const x=(i-(rows.length-1)/2)*step;
-   p(x,0,-r,step,2*top,r*2,cherry);
+   // Build the dark ribs, binding and top plate in separate slices.
+   p(x,0,.22-r,step,2*top,r*2-.44,cherry);
+   for(const side of [-1,1]){
+    const y=side>0?r-.22:-r;
+    p(x,.225,y,step,2*top-.45,.22,i%4?walnut:cherry);
+    p(x,.39-top,y,step,.12,.22,gold);
+   }
    p(x,top,-r,step,.14,r*2,gold);
    p(x,top+.14,.19-r,step,.14,r*2-.38,fiddle?amber:maple);
   });
@@ -127,6 +133,7 @@ window.DeckInstruments=(()=>{
   }else{
    for(let i=0;i<20;i++){
     const a=2*PI*i/20;
+    p(-.6+1.18*cos(a),top+.53,1.18*sin(a)-.075,.15,.1,.15,i%2?amber:brass);
     p(-.6+1.34*cos(a),top+.42,1.34*sin(a)-.1,.23,.13,.2,i%2?walnut:ivory);
    }
    p(.04,top+.28,-1.9,1.32,.15,.64,cherry);
@@ -141,8 +148,8 @@ window.DeckInstruments=(()=>{
   const bowFrame=new T.Quaternion().setFromEuler(new T.Euler(PI/2,0,-PI/2,'ZXY'));
   const wrist=new T.Vector3(),stop=new T.Vector3(),contact=new T.Vector3(),elbow=new T.Vector3(),shoulder=new T.Vector3();
   // Front clearance for each sculpt, including the scarf, coat and beard.
-  const shoulderPad=[1.11,.86,1.03,1.07,.92,.92,0,0,.97,.97,.92,.67,.67,.97,.52,.87];
-  const waistPad=[0,0,.17,0,.42,.77,0,0,0,.42,0,.22,.72,.32,0,.27];
+  const shoulderPad=[1.11,.86,1.03,1.07,.92,.92,0,0,.97,.97,.92,.67,1.02,1.1,.87,.87];
+  const waistPad=[0,0,.17,0,.42,.9,0,0,0,.42,0,.22,.72,.45,0,.27];
   let fit,neck,stroke;
   function arm(label,grip){
    const root=new T.Group(),panels=[];

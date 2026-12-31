@@ -30,6 +30,9 @@ async function run(b,width,crewOnly){
   await action('#shore-recall');await wait(()=>DeckDemo.ports.state.phase==='awaiting',40,2);
   await target('#harbor-badge');await require('./chart-lesson.cjs')(p,undefined,undefined,'fishing');await target('[data-route="fishing"]');
   await require('./galley-flow.cjs')(p,tick,shot);
+  // Use the same simulation clock for the anchorage, both crews and the
+  // return leg. Time spent taking screenshots must not steer the ship.
+  await p.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
   await require('./sail-to-fishery.cjs')(p,tick,750);
   assert.equal(await p.evaluate(()=>DeckDemo.navigation.contacts),0);
   const shoal=await p.evaluate(()=>{
@@ -57,9 +60,6 @@ async function run(b,width,crewOnly){
   const held=await pos();await tick(.25);assert.deepEqual(await pos(),held);
   await shot('fish');assert.ok(await p.locator('#fish-watch progress').isVisible());
   if(!crewOnly){
-   // Use the simulation clock for the two-second bite window. Capturing
-   // large software-rendered screenshots must not advance the fishing line.
-   await p.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
    await target('#captain-fish');await wait(()=>DeckDemo.life.fish?.phase==='bite',40,.25);
    await shot('bite');const box=await p.locator('#reel-fish').boundingBox();
    await target('#reel-fish');await tick(.05);
@@ -73,7 +73,6 @@ async function run(b,width,crewOnly){
     await tick(.2);
    }
    await p.mouse.up();await shot('landed');assert.equal(await p.evaluate(()=>DeckDemo.life.fish?.phase),'landed');await action('#quit-fish');
-   await p.evaluate(()=>{if(DeckDemo.paused)document.querySelector('#pause').click()});
   }else await tick(10);
   await shot('progress');
   await wait(()=>!!document.querySelector('#fte-briefing[data-fish=deliver][open]'),120,2);
@@ -99,8 +98,6 @@ async function run(b,width,crewOnly){
     return changed;
    }finally{Object.assign(g,saved);q.dispatchEvent(new Event('blur'));}
   }),0);
-  // Keep screenshots and WebGL frame time out of the escort encounter.
-  await p.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
   await target('#passage-choices [data-route="b"]');
   const enemy=()=>p.evaluate(()=>{
    const d=DeckDemo,ships=d.voyage.ships.filter(s=>s.guard);if(ships.length!==1)return null;
@@ -132,7 +129,7 @@ async function deliver(p,tick,wait,action,snap){
 
  await wait(()=>DeckDemo.ports.canDock(),300,4);
  assert.equal(await p.evaluate(()=>DeckDemo.kraken.state.phase),'idle');
- assert.equal(await p.evaluate(()=>DeckDemo.navigation.contacts),0);
+ assert.deepEqual(await p.evaluate(()=>[DeckDemo.navigation.contacts,DeckDemo.navigation.lastContact]),[0,null]);
  assert.equal(await p.evaluate(()=>DeckDemo.journal.passage.state.leg.seen.includes('gate')),true);
  await snap('port-approach');await action('#harbor-badge');
  await wait(()=>DeckDemo.ports.state.docked==='b',600,16);

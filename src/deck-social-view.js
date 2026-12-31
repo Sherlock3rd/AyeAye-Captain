@@ -13,18 +13,20 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
  const debug=document.createElement('section');debug.innerHTML='<b>同伴事件预演</b><button id="debug-cards">牌局</button><button id="debug-brawl">斗殴</button><button id="debug-romance">悄悄话</button>';$('debug').append(debug);
  for(const kind of Object.keys(DeckSocial.names))$('debug-'+kind).onclick=()=>{if(!model.start(kind))flash('当前有事件、紧急工作或空闲船员不足')};
  const props=sailors.map(m=>{
-  const card=StackShip.batch(m.root,p=>{p(0,0,0,3,4,.4,'#fff0c4');p(0,0,.4,1,1,.15,'#b93b36')});card.name='Playing card';card.visible=false;
-  const shell=StackShip.batch(m.root,p=>{p(0,0,0,3.5,2,1.4,'#ffc0a6');for(const x of [-1,0,1])p(x,0,1.4,.4,2,.3,'#fff0d0')});shell.name='Gift shell';shell.visible=false;
+  const card=DeckProps.make(m.root,'card','Playing card'),shell=DeckProps.make(m.root,'shell','Gift shell');
+  card.visible=shell.visible=false;
   return {card,shell};
  });
  const mat=StackShip.group(world.levels[0].base);mat.name='Cards on sailcloth';
- StackShip.batch(mat,p=>{p(0,0,.1,17,10,.3,'#385a68');for(let n=0;n<5;n++){p(n*2.5-5,0,.4,2,3,.3,n<2?'#ecd9ab':'#9c3d37');p(n*2.5-5,0,.71,.8,1,.1,'#f8e9cb')}});
- const face=document.createElement('canvas');face.width=128;face.height=176;const ctx=face.getContext('2d');
- const texture=new THREE.CanvasTexture(face);texture.magFilter=THREE.NearestFilter;
- const reveal=new THREE.Mesh(new THREE.PlaneGeometry(7,10),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
- reveal.name='Revealed playing card';mat.add(reveal);reveal.position.set(0,1.4,0);reveal.rotation.x=-Math.PI/2;
- let lastCard=-1;
- function paintCard(value){if(lastCard===value)return;lastCard=value;ctx.fillStyle=value?'#fff1cf':'#8c2938';ctx.fillRect(0,0,128,176);ctx.strokeStyle='#d7aa5c';ctx.lineWidth=8;ctx.strokeRect(7,7,114,162);ctx.fillStyle=value?'#9b2433':'#edcb81';ctx.font='bold 80px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value||'?',64,88);texture.needsUpdate=true;}
+ DeckProps.make(mat,'sailcloth');
+ const reveal=StackShip.group(mat),cards=[];
+ reveal.name='Revealed playing card';reveal.position.set(0,.75,0);
+ let shown;
+ function paintCard(value){
+  if(shown)shown.visible=false;
+  shown=cards[value]??=DeckProps.make(reveal,'face'+value);
+  shown.visible=true;
+ }
  const ray=new THREE.Raycaster();
  const compact=document.createElement('style');compact.textContent='@media(max-width:699px) and (max-height:650px){#social-cards{bottom:92px;padding:9px;width:calc(100vw - 16px);font-size:12px}#social-cards p{margin:7px 0}#social-cards small{display:none}#social-cards button{padding:5px;font-size:12px}}@media(max-height:500px) and (min-width:700px){#social-cards{bottom:90px;padding:10px}#social-cards small{display:none}}';document.head.append(compact);
  function draw(clock){
@@ -37,7 +39,8 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
   const crew=e.actors.map(id=>sim.crew[id]),mid={x:(crew[0].x+crew[1].x)/2,z:(crew[0].z+crew[1].z)/2};
   if(e.kind==='cards'&&e.phase==='play'){
    mat.visible=true;mat.position.set(mid.x,0,mid.z);paintCard(e.result?.card||e.crewResult?.card||0);
-   reveal.rotation.x=-Math.PI/2+(e.result||e.crewResult?Math.sin(Math.min(1,(e.reveal||0)/.5)*Math.PI)*1.1:0);
+   reveal.rotation.x=(e.result||e.crewResult)?Math.sin(Math.min(1,(e.reveal||0)/.5)*Math.PI)*1.1:0;
+   reveal.position.y=.75+5*Math.abs(Math.sin(reveal.rotation.x));
    if(!e.captain&&close&&!modal){
     const pos=mat.localToWorld(new THREE.Vector3(0,5,0)),ndc=pos.clone().project(camera);
     const x=(ndc.x+1)*innerWidth/2,y=(1-ndc.y)*innerHeight/2;
@@ -61,8 +64,9 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
    if(e.kind==='cards'){
     DeckPoses.bend(m,.3,.65);m.parts.legL.rotation.x=m.parts.legR.rotation.x=-.7;
     m.parts.armL.rotation.x=-.8;m.parts.armR.rotation.x=-1.4-w*.25;
-    kit.card.visible=true;kit.card.position.copy(DeckPoses.hand(m,id));kit.card.rotation.x=.3*w;
     if(e.result){const cheer=e.result.won?n===1:n===0,beat=Math.sin(Math.min(1,(e.reveal||0)/2)*Math.PI);m.parts.armR.rotation.x=cheer?-2.4:-.3;m.parts.body.rotation.z=(cheer?.1:-.18)*beat;}
+    kit.card.visible=true;kit.card.rotation.x=.34+.21*w;
+    kit.card.position.set(0,.56,1.05).applyQuaternion(kit.card.quaternion).add(DeckPoses.hand(m,id));
    }else if(e.kind==='brawl'){
     const beat=(e.elapsed*1.3+n*.5)%1,punch=Math.sin(Math.PI*beat)**8;
     // Step toward the opponent, then recoil. Feet stay on the deck.
@@ -71,9 +75,17 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
     DeckPoses.bend(m,.12+(.18*(1-punch)),.94);m.parts.armL.rotation.x=-1.15;m.parts.armR.rotation.x=-1.1-.7*punch;
     m.parts.armR.position.z+=punch*2;m.parts.body.rotation.z=.12*w;m.parts.legL.rotation.x=.18*w;m.parts.legR.rotation.x=-.18*w;
    }else{
-    DeckPoses.bend(m,.05);m.parts.armL.rotation.x=-.3;m.parts.armR.rotation.x=e.elapsed<8?-.6:-1.3-.12*w;
-    const giver=e.elapsed<16?n===0:n===1;kit.shell.visible=giver;
-    if(giver)kit.shell.position.copy(DeckPoses.hand(m,id));
+    const reach=Math.max(0,Math.min(1,(e.elapsed-11)/3,(19-e.elapsed)/3));
+    const side=n?-1:1,at=e.elapsed<16?0:1;
+    // Both reach on the same side of the sight line. The gift passes
+    // from one open palm to the other without a jump across the deck.
+    const step=Math.max(0,(Math.hypot(other.x-c.x,other.z-c.z)-14.5)*.5)*reach;
+    m.root.position.x+=Math.sin(m.root.rotation.y)*step;m.root.position.z+=Math.cos(m.root.rotation.y)*step;
+    DeckPoses.bend(m,.055+.12*reach);
+    const height=m.officer.shoulder-3.64;
+    DeckPoses.hold(m,side,new THREE.Vector3(side*(4.64-1.91*reach),height+(9.31-height)*reach+.13*w,4.48+2.21*reach));
+    kit.shell.visible=n===at;
+    if(kit.shell.visible)kit.shell.position.copy(DeckPoses.hand(m,id,side)).add(new THREE.Vector3(0,.74,0));
    }
   }
   if(e.kind==='cards'&&e.captain&&!sim.crew[6].moving){
@@ -91,8 +103,11 @@ window.DeckSocialView=function({routine,sim,tasks,sailors,world,talk,flash,getMo
   if(e.kind==='romance'&&e.elapsed>=14&&e.elapsed<16){
    const [a,b]=e.actors.map(id=>sailors[id]),id=e.actors[0],kit=props[id];
    a.root.updateWorldMatrix(true,false);b.root.updateWorldMatrix(true,false);
-   const from=a.root.localToWorld(DeckPoses.hand(a,id)),to=b.root.localToWorld(DeckPoses.hand(b,e.actors[1]));
+   const from=a.root.localToWorld(DeckPoses.hand(a,id)),to=b.root.localToWorld(DeckPoses.hand(b,e.actors[1],-1));
    kit.shell.position.copy(a.root.worldToLocal(from.lerp(to,(e.elapsed-14)/2)));
+   kit.shell.position.y+=.74;kit.shell.rotation.y=Math.PI*(e.elapsed-14)/2;
+  }else if(e.kind==='romance'){
+   for(const id of e.actors)props[id].shell.rotation.y=0;
   }
  }
  return {draw};

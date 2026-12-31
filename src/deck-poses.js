@@ -5,9 +5,11 @@ window.DeckPoses=(()=>{
  const width=id=>[1,4,6,8,10,13].includes(id)?4.5:4;
  const spread=id=>width(id);
  function reset(m){
-  for(const leg of [m.parts.legL,m.parts.legR]){leg.scale.y=1;leg.position.y=6}
-  for(const arm of [m.parts.armL,m.parts.armR]){arm.position.set(0,10,0);arm.scale.y=1;arm.rotation.z=0}
-  m.parts.body.position.z=0;
+  m.braced=false;
+  m.root.rotation.order='XYZ';
+  for(const leg of [m.parts.legL,m.parts.legR]){leg.scale.y=1;leg.position.y=6;leg.rotation.set(0,0,0)}
+  for(const arm of [m.parts.armL,m.parts.armR]){arm.position.set(0,10,0);arm.scale.y=1;arm.rotation.set(0,0,0)}
+  m.parts.body.position.set(0,0,0);m.parts.body.rotation.set(0,0,0);
   if(m.officer){m.officer.endPose?.();m.officer.carry=false}
   if(m.keepsake)m.keepsake.visible=false;if(m.emergency)m.emergency.root.visible=false;
  }
@@ -27,6 +29,59 @@ window.DeckPoses=(()=>{
   mesh.position.copy(a).lerp(b,.5);mesh.scale.y=d.length();
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
  }
+ // Lower the back in the aisle before sliding under the upper bunk.
+ // Camera tracking and the rendered rig use the same point on the mattress.
+ function restPosition(v,o,j){
+  const bed=j.pose==='sleep',cot=j.private;
+  const rest=o.recline(bed?(cot?.52:1):0);
+  const f=Math.min(1,j.elapsed/3);
+  const ease=u=>u*u*(3-2*u);
+  const tilt=ease(Math.min(1,f/.62));
+  const across=ease(Math.max(0,(f-.62)/.38));
+  v.x+=(j.x+rest.half-v.x)*tilt;
+  if(bed)v.z+=(j.bedZ-v.z)*across;
+  v.y+=((bed?j.height+(cot?1.5:1):0)+rest.height+.04)*tilt;
+  return (rest.angle-Math.PI/2)*tilt;
+ }
+ function telescope(parent,id){
+  return DeckProps.make(parent,'scope','Watch telescope '+id);
+ }
+ function lookout(m,id,a,clock,scope){
+  const o=m.officer,p=m.parts;
+  const turn=sin(clock*(id===11?.34:.21))*.96;
+  m.root.rotation.y=Math.PI/2;
+  if(a.climbing||a.step<.38){
+   // Advance from the height actually travelled, including reverse travel
+   // and mid-climb recalls. Each hand releases while the other supports.
+   const {pitch,railAt,ladderX}=a.post,walk=a.height/pitch;
+   o.ladder=a;
+   p.head.rotation.x=-.18;
+   for(const side of [-1,1]){
+    const phase=walk+(side===1?1:0),u=phase%2;
+    const swing=u>1?sin(Math.PI*(u-1)):0;
+    const y=o.shoulder+(Math.abs(1-u)-.5)*pitch;
+    o.grip(side,new THREE.Vector3(side*railAt(a.height+y),y,ladderX-a.x-1.12*swing));
+   }
+   return;
+  }
+  if(a.step<1){
+   const f=(a.step-.38)/.62,beat=sin(4*Math.PI*f);
+   p.legL.rotation.x=beat*.4;p.legR.rotation.x=-beat*.4;
+   p.armL.rotation.x=-beat*.38;p.armR.rotation.x=beat*.38;
+   m.root.rotation.y-=Math.sign(a.z-a.post.z)*.59*sin(Math.PI*f);
+   o.landing=true;
+   return;
+  }
+  m.root.rotation.y+=turn;
+  if(!scope)return;
+  const head=p.head;
+  head.rotation.x=.035*sin(clock*.73);
+  scope.visible=true;
+  scope.quaternion.copy(head.quaternion);
+  scope.position.copy(o.eye).sub(head.position).applyQuaternion(head.quaternion).add(head.position);
+  o.grip(1,new THREE.Vector3(.68,-.64,1.67).applyQuaternion(scope.quaternion).add(scope.position));
+  o.grip(-1,new THREE.Vector3(-3.35,o.shoulder-4.2,3.15));
+ }
  // Each row encodes stance, left/right arm rest, beat and gesture.
  // The head and boots stay attached even with a different cadence per sailor.
  const manner=[
@@ -35,21 +90,38 @@ window.DeckPoses=(()=>{
   [.27,.46,.85,.83,8], [.12,1.66,.4,1.5,9], [.05,.48,1.67,.69,10], [.09,.26,2.23,1.1,11],
   [.18,1.45,1.28,1.73,12], [.03,1.65,.27,.93,13], [.13,.78,1.93,1.67,14], [.08,2.05,.43,.64,15]
  ];
- // The two original sailors and the captain's dialogue cues retain their
- // small watch props. The portrait sculpts supply their own bent-arm poses.
+ // The captain has a pocket log. Crew portraits bring their own tools.
  function keepsake(m,id){
-  const kit=m.keepsake??=StackShip.batch(m.root,p=>{
-   const gold='#ffbe45',paper='#ffedad',iron='#4d5869',oak='#9c5930';
-   if(id===5||id===6){
-    p(0,0,-.4,5,3.6,.8,id===6?'#a3352b':'#795434');
-    p(0,.1,.4,4.6,3.1,.25,paper);p(0,.1,.65,.26,3.1,.1,oak);
-    for(const z of [-.7,0,.7])p(1.2,z,.68,1.6,.22,.12,iron);
-   }else{
-    p(0,0,0,3.4,3.4,.8,gold);p(0,0,.81,2.7,2.7,.2,paper);
-    p(0,.65,1,.5,1.3,.3,'#be2928');p(0,-.65,1,.5,1.3,.3,iron);
-   }
-  });
-  kit.visible=true;kit.position.copy(hand(m,id));kit.name='Watch item '+id;
+  const kit=m.keepsake??=DeckProps.make(m.root,id===6?'ledger':'compass','Watch item '+id);
+  kit.visible=true;kit.position.copy(hand(m,id));kit.position.y+=.7;
+ }
+ function hold(m,side,point){
+  const o=m.officer;
+  if(!o)DeckMusket.enemyGrip(m,side,point);
+  else if(o.grip)o.grip(side,point);
+  else{o.carry=true;o.reach(side,point)}
+ }
+ function meal(m,kit,cook,clock){
+  const S=m.officer.shoulder||11.35,w=sin(4*clock),bite=.5+.5*w;
+  const bowl=kit.bowl;
+  bowl.visible=true;
+  if(cook){
+   m.root.rotation.y=Math.PI;
+   bend(m,.13);
+   bowl.position.set(-1.43,S-1.75,7.24+(m.officer.clearance||0));
+   bowl.rotation.x=0;
+   const tip=bowl.position.clone().add(new THREE.Vector3(1.1*w,-.23,1.1*cos(clock*4)));
+   hold(m,-1,bowl.position.clone().add(new THREE.Vector3(-3.48,-.5,-.25)));
+   hold(m,1,new THREE.Vector3(2.62+.61*w,S+.36,6.18+.49*cos(clock*4)));
+   kit.spoon.visible=true;bar(kit.spoon,m.officer.hand(1),tip);
+  }else{
+   // Lift and tilt about the two handles. The near rim moves towards
+   // the mouth as the bowl tips, clearing the beard at the top.
+   bend(m,.035);
+   bowl.rotation.x=-bite*.42;
+   bowl.position.set(0,S-1.46+3.11*bite,6.99+.09*bite+(m.officer.clearance||0));
+   for(const s of [-1,1])hold(m,s,new THREE.Vector3(s*3.55,-.5,-.25).applyQuaternion(bowl.quaternion).add(bowl.position));
+  }
  }
  function emergency(m,id,c,job,clock,damage){
   if(!job.working||job.injured||c.moving||!m.root.visible)return;
@@ -57,25 +129,46 @@ window.DeckPoses=(()=>{
   if(!pump&&!fire)return;
   const g=m.emergency??=(()=>{
    const root=StackShip.group(m.root);
-   const part=paint=>StackShip.batch(root,paint);
-   const handle=part(p=>p(0,0,-.6,11,1.2,1.2,'#a46836'));
-   const tube=part(p=>{p(0,5,0,6,5,1.5,'#5b4135');p(0,5,1.5,3.6,3.6,3,'#625847');p(0,5,4,4,4,1,'#b18445')});
-   const piston=part(p=>p(0,0,-.5,1.35,1.35,1,'#697585'));
-   const bucket=part(p=>{p(0,0,-4.7,5,5,4.6,'#ad6d35');p(0,0,-3.7,5.2,5.2,.7,'#464a53');p(0,0,-.3,5.4,5.4,.6,'#414357');p(0,0,.3,4.6,4.6,.25,'#7bccda')});
-   const splash=Array.from({length:6},()=>part(p=>p(0,0,0,.9,.95,.95,'#99e0ed')));
-   return {root,handle,tube,piston,bucket,splash};
+   const part=key=>DeckProps.make(root,key);
+   const handle=part('pumpGrip'),tube=part('pump'),piston=part('piston'),bucket=part('bucket');
+   const water=DeckProps.make(bucket,'water');
+   tube.position.z=7.5;
+   const splash=Array.from({length:8},()=>part('drop'));
+   return {root,handle,tube,piston,bucket,water,splash};
   })();
-  g.root.visible=true;g.tube.visible=g.piston.visible=pump;g.bucket.visible=!pump;
+  g.root.visible=true;g.tube.visible=g.piston.visible=g.handle.visible=pump;g.bucket.visible=!pump;
   const phase=(clock*.92+id*.13)%1,beat=.5-.5*cos(phase*2*Math.PI);
   m.root.rotation.y=pump?(c.z<0?0:Math.PI):atan2(fire.x-c.x,fire.z-c.z);
-  bend(m,.22+.17*beat,.95);
-  m.parts.armL.rotation.x=m.parts.armR.rotation.x=pump?-1.62+.91*beat:-1.09-.83*beat;
-  const h=hand(m,id).lerp(hand(m,id,-1),.5);g.handle.position.copy(h);
-  if(pump)bar(g.piston,new THREE.Vector3(0,4.5,5),h);
-  else{g.bucket.position.copy(h);g.bucket.rotation.x=1.6*beat}
-  g.splash.forEach((o,n)=>{
-   const u=(phase-.32-n*.025)/.43;o.visible=!pump&&u>=0&&u<=1;
-   if(o.visible)o.position.set(sin(n*33)*1.6*u,h.y*(1-u)+u*2+14*u*(1-u),h.z+(hypot(fire.x-c.x,fire.z-c.z)-h.z)*u);
+  const o=m.officer,S=o?.shoulder||10;
+  bend(m,pump?.21+.113*beat:.13+.036*beat-.12*(o?.clearance||0),.93);
+  const h=pump?new THREE.Vector3(0,S-.66-Math.min(3.48,S-7.21)*beat,7.5):new THREE.Vector3(0,S-2.20+.39*beat,7.1+.3*beat+(o?.clearance||0));
+  if(!o||o.grip){
+   for(const side of [-1,1])hold(m,side,h.clone().setX(side*4.5));
+  }else{
+   m.parts.armL.rotation.x=m.parts.armR.rotation.x=pump?-1.62+.91*beat:-1.09-.83*beat;
+   h.copy(hand(m,id)).lerp(hand(m,id,-1),.5);
+  }
+  if(pump){
+   g.handle.position.copy(h);
+   bar(g.piston,new THREE.Vector3(0,4.5,g.tube.position.z),h);
+  }else{
+   // Rotate around the side trunnions, not the rim. The far lip leads
+   // the pour, while the bottom stays ahead of the sailor's jacket.
+   const a=1.85*beat;
+   g.bucket.rotation.x=a;
+   g.bucket.position.set(0,1.54,0).applyQuaternion(g.bucket.quaternion).add(h);
+   g.water.visible=phase<.44||phase>.87;
+   g.water.position.y=-.5-Math.min(2.48,Math.tan(Math.min(1.04,a))*1.59);
+   g.water.rotation.x=-a;g.water.scale.z=Math.max(.1,cos(a));
+  }
+  g.splash.forEach((drop,n)=>{
+   const u=(phase-.29-n*.026)/.32;
+   drop.visible=!pump&&u>=0&&u<=1;
+   if(!drop.visible)return;
+   const v=drop.position.set(.8*sin(n*33),0,1.64).applyQuaternion(g.bucket.quaternion).add(g.bucket.position);
+   const end=Math.max(v.z+2,hypot(fire.x-c.x,fire.z-c.z));
+   v.x+=sin(n*33)*1.6*u;v.y=v.y*(1-u)+u*1.2+12*u*(1-u);v.z+=(end-v.z)*u;
+   drop.scale.y=1+u;
   });
  }
  function gesture(m,id,clock,active,c,crew){
@@ -90,59 +183,39 @@ window.DeckPoses=(()=>{
   if(id!==7)keepsake(m,id);
   if(!other&&id===15)m.root.rotation.y+=sin(u)*.5;
  }
+ const clothesline={z:-20.32,y:14.25};
  function workKit(m){
   const root=StackShip.group(m.root);root.visible=false;
-  const mesh=(name,draw)=>{const o=StackShip.batch(root,draw);o.name=name;return o};
-  const grip=mesh('Work grip',p=>{p(0,0,-.55,10.5,1.15,1.1,'#b47639');for(const x of [-5,5])p(x,0,-.68,1,1.35,1.36,'#e2be75')});
-  const brush=mesh('Deck bristles',p=>{
-   for(let x=-4;x<=4;x++)p(x,0,0,.89,3.6,1.05,x%2?'#ead295':'#ceac66');
-   p(0,0,1,9.7,4.2,1.15,'#864529');p(0,0,2,2,2,.8,'#d1974a')
-  });
-  const shaft=mesh('Scrub shaft',p=>p(0,0,-.5,1.05,1,1,'#bb8045'));
-  const rod=mesh('Fishing pole',p=>p(0,0,-.5,1,1,1,'#c29455'));
-  const line=mesh('Fishing line',p=>p(0,0,-.5,.21,.21,1,'#eee5c4'));
-  const cloth=mesh('Linen',p=>{p(0,.12,-6,10,.6,6,'#efdfba');p(0,.15,-5.5,10,.69,.8,'#438293')});
-  const flag=mesh('Spare flag',p=>{p(0,9,.015,15,14,.15,'#282641');p(0,9,.17,5,4,.12,'#fff0c5');p(0,12,.17,2,2,.12,'#fff0c5')});
-  return {root,brush,shaft,rod,line,grip,cloth,flag};
+  const piece=(key,name)=>DeckProps.make(root,key,name);
+  const grip=piece('workGrip','Work grip'),brush=piece('brush','Deck bristles'),shaft=piece('scrubPole','Scrub shaft');
+  const cloth=piece('linen','Linen'),flag=piece('flag','Spare flag');
+  return {root,brush,shaft,grip,cloth,flag};
  }
  function work(m,id,c,kit,kind,clock,world,motion,elapsed){
-  const {root,brush,shaft,grip,rod,line,cloth,flag}=kit;
+  const {root,brush,shaft,grip,cloth,flag}=kit;
   const washing=kind==='deck'||kind==='flag',fish=kind==='fishing';
-  root.visible=true;brush.visible=shaft.visible=washing;rod.visible=line.visible=fish;
+  root.visible=true;brush.visible=shaft.visible=washing;grip.visible=!fish;
+  if(kit.angling)kit.angling.root.visible=false;
   cloth.visible=kind==='clothes';flag.visible=kind==='flag';
   const t=clock*(2.2+manner[id][3])+id;
   // The carpenter double-scrubs a seam. The bosun counts a pause on each return.
   const stroke=id===8?.77*sin(t)+.23*sin(3*t):id===13?Math.tanh(1.8*sin(t)):sin(t);
   m.root.rotation.y=fish?(c.z<0?Math.PI:0):kind==='clothes'?Math.PI:c.z<0?0:Math.PI;
+  if(fish)return DeckAngling.crew(kit,m,id,motion,clock,elapsed);
+  const S=m.officer.shoulder,at=grip.position;
   if(washing){
-   bend(m,.48+.16*stroke,.89-.05*stroke);
-   m.parts.armL.rotation.x=m.parts.armR.rotation.x=-(.89+.32*stroke);
-   brush.position.set(0,flag.visible?.29:0,9+stroke*3.35);
-  }else if(fish){
-   bend(m,.1);m.parts.armL.rotation.x=m.parts.armR.rotation.x=-1.22-.13*sin(t*.29);
+   bend(m,.30+.105*stroke,.92-.032*stroke);
+   brush.position.set(0,flag.visible?.29:0,10.85+stroke*3.35);
+   at.set(0,S-2.85+.41*stroke,7.36+.54*stroke+m.officer.clearance);
+   bar(shaft,at,brush.position.clone().add(new THREE.Vector3(0,2.44,0)));
   }else{
-   bend(m,.10);
-   const lift=Math.min(1,elapsed/2.3);
-   m.parts.armL.rotation.x=m.parts.armR.rotation.x=-.84-lift*1.50;
-   if(lift===1)m.parts.armL.rotation.x+=.09*stroke;
+   const u=Math.min(1,elapsed/2.3),lift=u*u*(3-2*u);
+   bend(m,.10-.09*lift);
+   at.set(0,(S-2.72)*(1-lift)+clothesline.y*lift,6.65*(1-lift)+(c.z-clothesline.z)*lift);
+   cloth.position.copy(at);
+   cloth.rotation.x=-.055*stroke*lift;
   }
-  const right=hand(m,id),left=hand(m,id,-1);
-  const h=right.clone().lerp(left,.5);
-  grip.position.copy(h);
-  grip.scale.x=right.distanceTo(left)/9;
-  grip.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),right.sub(left).normalize());
-  if(washing)bar(shaft,h,brush.position.clone().add(new THREE.Vector3(0,2,0)));
-  else if(fish){
-   const tip=new THREE.Vector3(0,22+sin(t*.29)*2,55);
-   bar(rod,h,tip);
-   root.updateWorldMatrix(true,false);
-   const wet=root.localToWorld(new THREE.Vector3(0,0,55));
-   wet.y=DeckWaves.surface(motion.state,wet.x,wet.z);
-   bar(line,tip,root.worldToLocal(wet));
-  }else {
-   cloth.position.copy(h);
-   if(elapsed>=2.3){cloth.position.set(0,14.3,4);grip.position.set(0,14.3,4)}
-  }
+  for(const side of [-1,1])hold(m,side,at.clone().setX(side*4.5));
  }
- return {reset,bend,hand,bar,gesture,emergency,workKit,work,spread};
+ return {reset,bend,hand,bar,hold,meal,gesture,emergency,workKit,work,clothesline,spread,telescope,lookout,restPosition};
 })();

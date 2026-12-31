@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),THREE=require('../vendor/three.min.js');
 const ctx=vm.createContext({THREE});ctx.window=ctx;
-for(const key of ['stack','interior','rig','ornament','guns','routes','stairs','person-shadow','officer-shapes','crew-art','crew-acts','crew-shapes','officers','people','poses','instruments','tools','orders','duty']){
+for(const key of ['stack','interior','rig','ornament','guns','routes','stairs','person-shadow','officer-shapes','props','crew-art','crew-acts','musket','crew-shapes','officers','people','poses','instruments','tools','orders','duty']){
  const file=require.resolve('../src/deck-'+key+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
 }
@@ -165,11 +165,11 @@ test('Every repair hammer, loading tray and ramrod follows the new wrists after 
    assert.equal(m.officer.posing,false);
    tasks[id]={kind:'refit',working:true,targetId:'rudder',x:320};
    tools.draw(t,crew,tasks,[],wind,'ship');m.officer.finish();
-   const arm=m.parts.armR,mallet=arm.children.find(c=>c.isInstancedMesh);
+   const mallet=m.root.getObjectByName('Repair mallet');
    assert.ok(mallet.visible);
-   arm.updateMatrix();
-   const grip=new THREE.Vector3(4.4,-4,0).add(mallet.position).applyMatrix4(arm.matrix);
-   assert.ok(grip.distanceTo(m.officer.hand(1))<1e-5,'hammer '+id);
+   assert.ok(mallet.position.distanceTo(m.officer.hand(1))<1e-5,'hammer '+id);
+   const face=new THREE.Vector3(0,-4.75,-3.125).applyQuaternion(mallet.quaternion).add(mallet.position);
+   assert.ok(face.y>=5.25-1e-5,'striking face through the nail '+id);
    DeckPoses.reset(m);m.officer.display(t,false);
    tasks[id]={kind:'load',working:true,deck:0,side:1,gunX:305,targetId:'solid',progress:t};
    tools.draw(t,crew,tasks,[],wind,'ship');duty.draw(t,crew,tasks);m.officer.finish();

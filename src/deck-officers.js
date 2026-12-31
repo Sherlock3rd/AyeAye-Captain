@@ -116,7 +116,7 @@ function model(id,gender=window.DeckCharacterArt?.captainGender){
  let pose;
  function signature(){
   if(pose)return pose;
-  const frame=art.signature(),items={};
+  const frame=art.signature(),items=frame.geometry||{};
   for(const [key,cells] of frame.pieces){
    const head=key.startsWith('cat');
    const at=(key==='catTail'?frame.tailOrigin:frame.anchors?.[key])?.map(k=>k*unit);
@@ -125,7 +125,41 @@ function model(id,gender=window.DeckCharacterArt?.captainGender){
   pose={items,animate:frame.animate,tailOrigin:frame.tailOrigin,anchors:frame.anchors};
   return pose;
  }
- const result={geometry,arms,mount,boot,rest:art.arms(0).pieces,helm:{},
+ let work;
+ function workingArms(){
+  if(work)return work;
+  const frame=DeckCrewShapes.work(id),items={};
+  for(const [key,cells] of frame.pieces)items[key]=shell(key,cells,frame.anchors[key]?.map(k=>k*unit));
+  return work={items,joints:frame.joints};
+ }
+ // Find a resting plane from the actual backs of the boots, coat, hair
+ // and hat. Keep the head supported without burying it in the canvas.
+ const rests=new Map();
+ function recline(pillow=0){
+  if(rests.has(pillow))return rests.get(pillow);
+  const contour=new Map();
+  for(const [key,g] of Object.entries(geometry)){
+   const pos=g.attributes.position,[,dy,dz]=mount[key]||[0,pivot(key),0];
+   for(let i=0;i<pos.count;i++){
+    const h=round((pos.getY(i)+dy)/unit),z=pos.getZ(i)+dz;
+    contour.set(h,min(z,contour.get(h)??Infinity));
+   }
+  }
+  const heel=-min(boot.legL.back,boot.legR.back);
+  let angle=0,height=0;
+  for(const [k,z] of contour)if(k>10)angle=max(angle,Math.atan2(-z-heel+(k>36?pillow:0),k*unit));
+  angle=min(angle,.26);
+  let low=0,high=0;
+  for(const [k,z] of contour){
+   height=max(height,-sin(angle)*k*unit-cos(angle)*z+(k>36?pillow:0));
+   low=min(low,k*unit*cos(angle)+z*sin(angle));
+   high=max(high,k*unit*cos(angle)+z*sin(angle));
+  }
+  const rest={angle,height,half:(low+high)*.5};
+  rests.set(pillow,rest);
+  return rest;
+ }
+ const result={geometry,arms,mount,boot,workingArms,recline,rest:art.arms(0).pieces,helm:{},
   signature:art.signature?signature:null};
  cache.set(cacheKey,result);
  return result;
@@ -172,7 +206,7 @@ function blocks(id,add){
 }
 function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
  const fit=DeckCrewShapes.has(id)?DeckCrewShapes.profile(id):null;
- const {geometry,arms,mount,boot,signature}=model(id,gender),parts={},meshes={};
+ const {geometry,arms,mount,boot,signature,workingArms,recline}=model(id,gender),parts={},meshes={};
  const label=fit?fit.label:id===6?(gender==='female'?'Jack B female':'Jack B'):'Gibbs';
  for(const [key,geo] of Object.entries(geometry)){
   const part=parts[key]=StackShip.group(key==='head'||mount[key]?parts.body:parent);
@@ -185,7 +219,15 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   mesh.name=label+' · '+key;
   part.add(mesh);
  }
- const officer={id,seat:0,rest:0,cooldown:0,age:-1,count:0};
+ const officer={id,seat:0,rest:0,cooldown:0,age:-1,count:0,recline};
+ const work={};
+ if(fit){
+  officer.shoulder=fit.S*unit;
+  // One extra layer of clearance for broad coats and belts.
+  officer.clearance=fit.heavy?unit:0;
+  officer.eye=new T.Vector3((fit.heavy?5:4)*unit,(fit.S+11.25)*unit,
+   (fit.slim?10.6:fit.heavy||id===8||id===12||id===14?10:9.45)*unit);
+ }
  let coin=null,angle=0;
  if(signature){
   const kit={};
@@ -206,6 +248,11 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   officer.endPose=()=>{
    if(!watching)start=null;
    watching=false;
+   for(const side of ['L','R'])if(work['fore'+side]?.visible){
+    work['fore'+side].visible=false;
+    meshes['arm'+side].geometry=geometry['arm'+side];
+    parts['arm'+side].rotation.set(0,0,0);
+   }
    if(!officer.posing)return;
    for(const key of ['armL','armR']){
     meshes[key].geometry=geometry[key];parts[key].rotation.set(0,0,0);
@@ -241,7 +288,9 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
  }
  const smooth=t=>{const a=max(0,min(1,t));return a*a*(3-2*a)};
  function display(clock,free){
-  officer.seat=0;officer.tuck=0;officer.crossStep=null;
+  parts.head.rotation.order='XYZ';
+  officer.seat=0;officer.tuck=0;officer.crossStep=null;officer.ladder=null;officer.landing=false;
+  officer.transport=false;
   parts.legL.position.x=parts.legR.position.x=0;
   meshes.armL.position.set(0,0,0);meshes.armR.position.set(0,0,0);
   if(fit){
@@ -323,6 +372,11 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   anchor(arm,fit?fit.S*unit:baseY(id===6),true);
  }
  function hand(side){
+  const fore=work[side<0?'foreL':'foreR'];
+  if(fore?.visible){
+   return fore.userData.grip.clone().applyQuaternion(fore.quaternion).add(fore.position)
+    .applyQuaternion(parts.body.quaternion).add(parts.body.position);
+  }
   const part=side<0?parts.armL:parts.armR;
   sleeve(side);
   const palm=new T.Vector3(side*unit*(fit?fit.wrist:id===6?13.33:13.24),
@@ -331,16 +385,41 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
  }
  // Aim a sleeve about the same moving shoulder used by finish(). Keep
  // the palm on the key or fret across the different arm lengths.
+ const delta=new T.Vector3();
  if(fit){
-  const delta=new T.Vector3();
+  // Use the same two-bone solver as the portraits. Targets are relative
+  // to the soles, while both elbows and their pivots live in chest space.
+  officer.grip=(side,target)=>{
+   const {items,joints}=workingArms(),key=side<0?'L':'R',name='fore'+key;
+   let fore=work[name];
+   if(!fore){
+    fore=work[name]=new T.Mesh(items[name],sleeves);
+    fore.name=label+' · work '+name;
+    const {palm,elbow}=joints[key];
+    fore.userData.grip=new T.Vector3(...palm).sub(new T.Vector3(...elbow)).multiplyScalar(unit);
+    parts.body.add(fore);
+   }
+   officer.carry=fore.visible=true;
+   const arm=parts['arm'+key];
+   meshes['arm'+key].geometry=items['arm'+key];
+   arm.scale.y=1;
+   delta.copy(target).sub(parts.body.position).applyQuaternion(inv.copy(parts.body.quaternion).invert()).divideScalar(unit);
+   DeckCrewActs.reach(parts,work,joints,key,delta);
+   arm.quaternion.premultiply(parts.body.quaternion);
+  };
+ }
+ {
+  const shoulder=fit?fit.S*unit:baseY(id===6);
+  const wrist=unit*(fit?fit.wrist:id===6?13.33:13.24);
+  const lengthAtRest=shoulder-unit*(fit?fit.palm:id===6?16.85:17.86);
   officer.reach=(side,target)=>{
    const part=side>0?parts.armR:parts.armL;
-   const hinge=part.userData.hingeX,dx=side*unit*fit.wrist-hinge,dz=.5*unit;
-   delta.set(hinge,fit.S*unit,0).applyQuaternion(parts.body.quaternion).add(parts.body.position);
+   const hinge=part.userData.hingeX,dx=side*wrist-hinge,dz=fit?.5*unit:.14;
+   delta.set(hinge,shoulder,0).applyQuaternion(parts.body.quaternion).add(parts.body.position);
    delta.subVectors(target,delta);
    const length=Math.sqrt(max(0,delta.lengthSq()-dx*dx-dz*dz));
-   part.scale.y=max(.8,min(1.22,length/(unit*(fit.S-fit.palm))));
-   const dy=part.scale.y*unit*(fit.S-fit.palm),radius=Math.hypot(dx,dy);
+   part.scale.y=max(.8,min(1.22,length/lengthAtRest));
+   const dy=part.scale.y*lengthAtRest,radius=Math.hypot(dx,dy);
    const roll=Math.asin(max(-1,min(1,delta.x/radius)))-Math.atan2(dx,dy);
    const pitch=-Math.atan2(dy*cos(roll)-dx*sin(roll),dz)-Math.atan2(delta.y,delta.z);
    part.rotation.set(pitch,0,roll);
@@ -427,6 +506,21 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   leg.rotation.x=-Math.atan2(reach,height);
   leg.scale.y=Math.hypot(height,reach)/3.72;
  }
+ function climb(key,{height,post,x,step}){
+  const leg=parts[key],shoe=detachedBoot(key),foot=boot[key];
+  const n=height/post.pitch+.5,k=Math.floor(n),t=n-k;
+  const lifting=(k%2===0)===(key==='legL');
+  const on=i=>min(post.rungs,max(0,i));
+  const rung=lifting?on(k-1)+(on(k+1)-on(k-1))*smooth(t):k;
+  const back=lifting?1.9*sin(PI*t):0;
+  const across=step>0?smooth((step-(key==='legL'?0:.16))/.22):0;
+  const reach=post.ladderX-x-foot.front+.14-back+across*(key==='legL'?5.9:3.4);
+  const y=rung*post.pitch-height+sin(PI*across)*.62;
+  shoe.position.set(0,y,reach);shoe.scale.set(1,1,1);
+  const drop=max(.5,3.72-y);
+  leg.rotation.x=-Math.atan2(reach,drop);
+  leg.scale.y=Math.hypot(drop,reach)/3.72;
+ }
  function ascend(flight){
   if(flight){
    parts.body.position.y=1.08+.17*sin(flight.progress*PI)**2;
@@ -487,15 +581,18 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   }
  }
  function finish({walking=false,climbing=false,water=false,rescue=false,stairs=null,slope=null}={}){
+  if(officer.transport){stairs=null;climbing=false;walking=officer.landing}
   const bench=fit&&officer.seat>0&&!stairs;
-  if(bench){
+  if(officer.ladder){
+   climb('legL',officer.ladder);climb('legR',officer.ladder);
+  }else if(bench){
    seatedLeg('legL',officer.seat);seatedLeg('legR',officer.seat);
   }else{
    ascend(stairs);
    if(officer.seat)parts.body.position.y*=1-officer.seat;
   }
-  if((walking||slope)&&!stairs&&!bench){
-   parts.body.position.y*=.28;
+  if((walking||slope||officer.landing)&&!stairs&&!bench&&!officer.ladder){
+   if(!officer.transport)parts.body.position.y*=.28;
    const limit=climbing?.69:.59;
    stride(parts.legL,boot.legL,limit,slope);stride(parts.legR,boot.legR,limit,slope);
    if(officer.crossStep!=null){

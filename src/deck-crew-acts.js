@@ -199,5 +199,5 @@ function animate(id,p,kit,t,joints){
  // Their lower halves live in chest space, so share the same lean.
  for(const arm of [p.armL,p.armR])arm.quaternion.premultiply(p.body.quaternion);
 }
-return {duration,animate};
+return {duration,animate,reach};
 })();

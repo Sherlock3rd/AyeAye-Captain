@@ -199,8 +199,10 @@ test('Normal battle uses actual crew and hull damage, then freezes the result at
   }
 });
 
-test('Chain aims high, slows the brig, then burning shot sets a persistent deck fire',()=>{
-  const b=battle('practice'),{issue,d,until}=b;
+// Fixed gun stations let a third gun fire on the first salvo. Cover both
+// an unpierced hull and a separate penetrating hit below the waterline.
+for(const [seed,breach] of [[182,false],[171,true]])test('Chain aims high, slows the brig, then burning shot sets a persistent deck fire '+seed,()=>{
+  const b=battle('practice',.1,seed),{issue,d,until}=b;
   issue('engage');issue('chain');
   assert.ok(until(()=>d.shots.length>0));
   assert.ok(d.shots.every(q=>q.ammo==='chain'));
@@ -208,10 +210,13 @@ test('Chain aims high, slows the brig, then burning shot sets a persistent deck 
   assert.ok(d.shots.some(q=>q.aim.roll>=q.aim.chance&&q.part==='miss'));
   assert.ok(until(()=>d.foe.rig<55));const initial=d.foe.speed;
   issue('silent');b.run(5);
-  assert.ok(d.foe.speed<initial);assert.ok(d.foe.flood.total<.1);
+  assert.ok(d.foe.speed<initial);assert.equal(d.foe.flood.total,0);
   issue('fireball');assert.ok(until(()=>b.o.ammo==='fireball'&&b.o.loaded===4));
   assert.ok(issue('volley'));assert.ok(until(()=>d.foe.fire));
-  b.run(2);assert.ok(d.foe.fires.some(p=>p.age>1));assert.equal(d.foe.flood.total,0);
+  b.run(2);assert.ok(d.foe.fires.some(p=>p.age>1));
+  assert.equal(d.foe.modules.some(m=>m.grade===2&&m.band===2),breach);
+  if(breach)assert.ok(d.foe.flood.total>0);
+  else assert.equal(d.foe.flood.total,0);
 });
 
 test('A ramming course honours a ceasefire, evasion and a fresh order',()=>{

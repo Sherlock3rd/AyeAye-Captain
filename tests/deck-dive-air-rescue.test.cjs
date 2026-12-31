@@ -5,7 +5,7 @@ const Routes=load('routes'),Roster=load('roster'),Rescue=load('rescue'),Air=load
 const env=vm.createContext({THREE,DeckRoutes:Routes,DeckWaves:load('waves'),DeckDive:load('dive'),
  DeckSailcloth:{create:()=>({trim:()=>0})},DeckPhysics:load('physics')});
 env.window=env;
-for(const file of ['stack','waterline','cutter','poses','dive-ladder'])
+for(const file of ['stack','officer-shapes','props','waterline','cutter','poses','dive-ladder'])
  vm.runInContext(fs.readFileSync(require.resolve('../src/deck-'+file+'.js'),'utf8'),env,{filename:file});
 function setup(id,empty=false){
  const sim=Routes.create(Roster.fresh().crew,k=>k===0?[-24,27]:k===1?[-7,12]:[-6,12],{capstan:true});

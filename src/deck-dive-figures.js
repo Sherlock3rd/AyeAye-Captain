@@ -25,78 +25,35 @@ function swimmer(parent,id){
   }
  }
  // Canvas collecting bag secured by a leather belt, knife in a brass sheath.
- const belt=batch(parts.body,p=>{
-  p(-2,-2.6,4.4,3.9,2.25,3.8,'#794022');p(-2,-3.6,5,3.5,.68,2.8,'#c99658');
-  p(-2,-3.4,7.1,3.7,1.1,.82,'#643722');p(-2,-3.9,6.6,.9,.5,.9,gold);
-  p(2.8,1.65,3.85,1.1,1.5,3.3,'#4b2522');p(2.8,1.65,7,1.3,1.65,.52,brass);
- });
- const hand=parts.armL,tool=group(hand);
- const sabre=group(hand);
- if(sabre)batch(sabre,p=>{
-  p(-4.35,1,-4.65,1.25,5,1.2,old);
-  p(-4.35,3.3,-6.1,1.85,1.15,4.1,gold);
-  p(-4.35,1,-6.6,1.4,4.7,.85,brass);
-  for(let j=0;j<14;j++){
-   const y=-5.15+max(0,j-7)**2*.066;
-   p(-4.35,4.4+j,y,1.2,1.35,j>11?1.1:2.2,'#94c8cb');
-   p(-4.35,4.4+j,y-.2,1.5,1.52,.76,'#f9fff0');
-  }
- });
- batch(tool,p=>{
-  p(-4.35,1.35,-4.8,1.25,3.5,1.2,old);p(-4.35,3.1,-4.9,2.1,.8,1.65,brass);
-  p(-4.35,5.7,-4.75,.84,4.6,1.2,'#b8c4bf');p(-4.35,6.4,-4.1,.93,4.2,.5,'#ffedc3');
-  p(-4.35,8.5,-4.06,.6,1.8,.4,'#b8c4bf');
- });
- const tanks=group(parts.body),valve=group(parts.body),flippers=group(parts.legL),right=group(parts.legR);
- const pick=group(hand),net=group(hand);
- batch(tanks,p=>{
-  p(0,-4,4,5,4,9,'#147085');p(0,-6,6,4,1,5,'#4bc0c3');
-  for(const h of [5,11])p(0,-4,h,5.4,4.4,1.2,'#da9043');
-  p(0,-4,13,1.8,2,1.4,brass);
- });
- batch(valve,p=>{
-  p(0,4,11,3,2,2,'#292a35');p(.3,5,11.6,2,1,1,'#ffc55f');
-  p.line([1,5,11],[4,1,9],.8,'#353647');
- });
- for(const [i,part]of [flippers,right].entries())batch(part,p=>{
-  const x=i?1.6:-1.6;
-  p(x,1,-6.4,3,5,1.4,'#c08c4d');
-  p(x,5,-6.6,3.5,5,1.1,'#239391');p(x,7,-6.65,4.5,3,1,'#64cebb');
- });
- batch(pick,p=>{
-  p(-4,5,-5,1.2,13,1.2,'#a3572e');
-  for(let j=-4;j<=4;j++)p(-4,10-j*j*.17,-4+j,1.5,2.3,1.35,j===0?gold:j<0?'#92a9bb':'#ccecea');
- });
- batch(net,p=>{
-  p(-4,4,-5,1.3,10,1.4,'#b37e41');
-  for(let j=0;j<16;j++){
-   const a=PI*j/8;p(-4,12+4.5*sin(a),-5+4.5*cos(a),1,2,2,gold);
-   if(j%2)p.line([-4,12+4*sin(a),-5+4*cos(a)],[-8,12,-7],.55,'#91e1d5');
-  }
- });
- // Keep the cylinder between the long hair and the moving coat, and
- // leave room for the buckle, sash and scabbard at the hips.
- if(actor){
-  tanks.scale.set(.93,.64,.84);
-  tanks.position.set(0,3.72,id===6?-1.18:-1.64);
-  valve.scale.set(.85,.79,.92);
-  valve.position.set(0,.68,id===6?.1:.53);
-  belt.position.set(-.42,.13,-.96);
+ const belt=DeckProps.make(parts.body,'diveBelt'),hand=parts.armL;
+ function held(key){
+  const joint=group(hand);
+  joint.name='Diver '+key;
+  DeckProps.make(joint,key);
+  return joint;
  }
+ const tool=held('knife'),sabre=held('cutlass'),pick=held('pick'),net=held('net');
+ const tanks=DeckProps.make(parts.body,'tank'),valve=DeckProps.make(parts.body,'valve');
+ const flippers=DeckProps.make(parts.legL,'finL'),right=DeckProps.make(parts.legR,'finR');
+ const palm=new THREE.Vector3(-.35*(fit?fit.wrist:id===6?13.33:13.24),
+   .35*(fit?fit.palm:id===6?16.85:17.86)-10,fit?.175:.14);
+ tanks.scale.set(.93,.64,.84);
+ tanks.position.set(0,3.72,id===6?-1.18:-1.64);
+ valve.position.set(0,fit?(fit.S+7.4)*.35:id===6?12.97:13.61,fit?.35*(fit.heavy?11.2:10.4):id===6?3.78:4.21);
+ belt.position.set(-.42,.13,-.96);
  function settle(rescue){
   if(!actor)return;
   if(rescue)for(const part of [parts.armL,parts.armR,parts.legL,parts.legR])part.children[0].position.set(0,0,0);
   actor.officer.finish({water:true,rescue});
   // Equipment shares the joints, but is not part of the moving mesh.
   for(const item of [tool,pick,net,sabre]){
-   item.position.copy(hand.children[0].position);
-   const long=item===pick||item===net;
-   item.position.x+=fit?(long?4:4.35)-fit.wrist*.35:long?-.63:-.31;
-   item.position.y+=fit?fit.palm*.35-5.24:id===6?.68:1.01;
-   item.position.z-=.53;
+   item.position.copy(hand.children[0].position).add(palm);
+   item.scale.y=1/hand.scale.y;
   }
-  flippers.position.copy(parts.legL.children[0].position);
-  right.position.copy(parts.legR.children[0].position);
+  for(const [fin,part]of [[flippers,parts.legL],[right,parts.legR]]){
+   fin.position.copy(part.children[0].position);
+   fin.position.x+=part.userData.hingeX;
+  }
  }
  // The mesh pivots are on the body's centreline. Restore the offset of
  // each joint after rotating it so a limp arm stays at its own shoulder.
@@ -184,7 +141,7 @@ function swimmer(parent,id){
    arm.position.set(0,10,0);leg.position.set(0,6,0);
   }
   settle(false);
-  pick.visible=p.working&&p.hand==='pick';net.visible=p.working&&p.hand==='net';
+  pick.visible=!cut&&p.working&&p.hand==='pick';net.visible=!cut&&p.working&&p.hand==='net';
   tool.visible=!cut&&p.working&&!pick.visible&&!net.visible;
  }
  // Keep the tricorn and the red sash readable against stained wood.

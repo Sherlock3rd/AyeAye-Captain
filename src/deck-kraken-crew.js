@@ -74,8 +74,9 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
    const cost=c=>Math.hypot(c.x-gun.x,c.z-gun.z)+(c.deck!==gun.deck?115:0)+
     (c.role==='guard'?-65:c.role==='loader'?-30:['medic','carpenter','engineer'].includes(c.role)?130:0);
    pool.sort((a,b)=>cost(a)-cost(b));
-   const c=pool.shift(),p=sim.order(c.id,gun.deck,gun.x,gun.z,{autonomous:true});
-   if(!p||p.z*gun.side<=0||Math.abs(p.x-gun.x)>22){sim.release(c.id);continue}
+   const c=pool.shift(),post=Guns.playerPost(gun);
+   const p=sim.order(c.id,post.deck,post.x,post.z,{autonomous:true,berth:true});
+   if(!p||Math.hypot(p.x-post.x,p.z-post.z)>3.1){sim.release(c.id);continue}
    jobs.set(c.id,{gun,path:c.path});
   }
  }
@@ -84,12 +85,13 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
   for(const [id,j] of jobs){
    const c=sim.crew[id],g=j.gun;
    if(c.path!==j.path||!free(c))continue;
-   const ready=!c.moving&&c.deck===g.deck&&c.z*g.side>0&&Math.abs(c.x-g.x)<23;
+   const post=Guns.playerPost(g);
+   const ready=!c.moving&&!c.climbing&&c.deck===g.deck&&Math.hypot(c.x-post.x,c.z-post.z)<3.1;
    const loading=reloading(g);
    state.gunners.push({id,gun:g.key,ready,loading});
    Object.assign(tasks[id],{kind:'krakenGun',action:ready?(loading?'装填火炮':'炮位待命'):'奔向炮位',
     reason:side(g)+'炮组 · 克拉肯来袭',working:ready,progress:ready?(loading?clamp(1-k.cooldown/k.reloadTime):1):0,
-    targetId:g.key,deck:g.deck,x:g.x,z:g.z});
+    targetId:g.key,deck:g.deck,x:post.x,z:post.z,gunX:g.x,side:g.side,loading});
   }
  }
  function call(kind,text,duration,roles,arm=null){
@@ -208,6 +210,7 @@ function create({kraken,krakenView,sim,sailors,tasks,camera,world}){
    hand.armL.rotation.z=.28;hand.armR.rotation.z=-.28;
    reaction=c.moving?'rush':'panic';
   }
+  m.braced=reaction!=='reload';
   if(c.moving){
    hand.legL.rotation.x=.72*Math.sin(12*t+id);
    hand.legR.rotation.x=-hand.legL.rotation.x;

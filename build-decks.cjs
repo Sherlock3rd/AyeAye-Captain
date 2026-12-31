@@ -28,7 +28,7 @@ const prelude={
     inject('DeckCaptainOrders',{src:media('audio/captain-orders.mp3','audio/mpeg'),femaleSrc:media('audio/captain-orders-female.mp3','audio/mpeg'),cues:JSON.parse(read('assets/audio/captain-orders.json'))})
 };
 const scripts=['deck-first-story','deck-ships','deck-ships-view','deck-character-art','deck-dialogue-window','deck-fairway','deck-world','deck-goods','deck-stowage','deck-cargo','deck-provisions','deck-stall','deck-trade','deck-tavern','deck-dive-gear','deck-dive-first','deck-boundary','deck-refit-supplies','deck-livery','deck-paint','deck-refit','deck-passage','deck-expeditions','deck-scene-lab','deck-atlas-view','deck-atlas','deck-harbor-geometry','deck-berthing','deck-shore','deck-shore-view','deck-ports','deck-seabirds','deck-ship-gulls','deck-scenery','deck-islands-view','deck-port-art','deck-port-conversations','deck-expeditions-view','deck-refit-view','deck-paint-view','deck-ports-view','deck-physics','deck-adventure','deck-art','deck-life','deck-rest','deck-social','deck-routine','deck-fire','deck-damage-control','deck-enemy-crew','deck-roster','deck-personnel','deck-routes','deck-guns','deck-rig','deck-stairs','deck-ornament','deck-stack',
-  'deck-speech','deck-person-shadow','deck-officer-shapes','deck-crew-art','deck-crew-acts','deck-crew-shapes','deck-officers','deck-people','deck-poses','deck-interior','deck-waves','deck-waterline','deck-sailcloth','deck-motion','deck-wake','deck-sea','deck-marine','deck-dolphins','deck-flood','deck-damage',
+  'deck-speech','deck-person-shadow','deck-officer-shapes','deck-props','deck-catch-art','deck-angling','deck-crew-art','deck-crew-acts','deck-musket','deck-crew-shapes','deck-officers','deck-people','deck-poses','deck-interior','deck-waves','deck-waterline','deck-sailcloth','deck-motion','deck-wake','deck-sea','deck-marine','deck-dolphins','deck-flood','deck-damage',
   'deck-dive-rescue','deck-rescue','deck-flood-fx','deck-control','deck-monitor','deck-wind','deck-sea-talk','deck-signals','deck-routine-lines','deck-dialogue','deck-landfalls','deck-talk','deck-tools','deck-helm','deck-wheel',
   'deck-orders','deck-salvo','deck-duty','deck-tactics','deck-channel','deck-current','deck-systems',
   'deck-gunnery','deck-vessel-pose','deck-enemy-hull','deck-skeleton','deck-skeleton-water','deck-duel','deck-fleet','deck-raider-damage','deck-skeleton-view','deck-raider','deck-fishing-view','deck-meeting','deck-routine-view','deck-social-view','deck-life-view',
@@ -44,7 +44,12 @@ function assemble(classicTitle){
   .replace('<!--TITLE-->',()=>part('src/deck-title.html').replace('/*TITLE_IMAGE*/',()=>media('ink/first-light.webp','image/webp')))
   .replace('/*LOADING_CODE*/',()=>read('src/deck-touch.js')+'\n'+shipImages+read('src/deck-loading.js'))
   .replace('/*THREE*/',()=>read('vendor/three.min.js')+'\n;'+read('vendor/peerjs-1.5.5.min.js'))
-  .replace('/*CODE*/',()=>scripts.filter(enabled).map(s=>(prelude[s]||'')+part('src/'+s+'.js')).join('\n;\n'))
+  .replace('/*CODE*/',()=>scripts.filter(enabled).map(s=>{
+    const source=(prelude[s]||'')+part('src/'+s+'.js');
+    if(s==='deck-officer-shapes')return '/*CREW_STACKS_BEGIN*/\n'+source;
+    if(s==='deck-officers')return source+'\n/*CREW_STACKS_END*/';
+    return source;
+  }).join('\n;\n'))
   .replace('</body>',()=>'<!--\n'+read('vendor/THREE-LICENSE.txt')+'\n-->\n</body>');
 }
 if(require.main===module){

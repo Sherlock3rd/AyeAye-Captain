@@ -34,7 +34,14 @@ const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.
 const rushDuration=10,rushCooldown=60;
 const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
-const gunPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.z});
+// The two powder handlers hold their own bays. Keep the eight sentries
+// out of the hatch openings, mast buffers and gun loading lanes, even
+// when everyone is called to the same rail.
+const railPosts=[
+  [149,193,273,310,383,450,478,409],
+  [177,276,296,315,383,448,476,500]
+];
+const gunPost=Guns.playerPost;
 function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
   const hands=sim.crew;
@@ -239,18 +246,19 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function take(i,tag,p){
     const c=hands[i],old=work[i];
     if(old?.tag===tag&&old.path===c.path)return old;
-    sim.order(i,p.deck,p.x,p.z,{berth:tag==='weigh'||p.drumX!=null});
+    sim.order(i,p.deck,p.x,p.z,{berth:tag==='weigh'||p.drumX!=null||!!p.gun||!!p.rail});
     c.captainOrder=true;
     return work[i]={tag,path:c.path,p,progress:0,retry:0};
   }
   function arrived(i,job,dt,side=0){
     const c=hands[i],p=job.p;
     if(c.moving||c.climbing)return false;
-    if(c.deck===p.deck&&distance(c,p)<(p.drumX!=null?3.1:24)&&(!side||c.z*side>0))return true;
+    const fixed=p.drumX!=null||!!p.gun||!!p.rail;
+    if(c.deck===p.deck&&distance(c,p)<(fixed?3.1:24)&&(!side||c.z*side>0))return true;
     // Another task may briefly reserve a neighbouring patch or winch.
     job.retry-=dt;
     if(job.retry<=0){
-      sim.order(i,p.deck,p.x,p.z,{berth:p.drumX!=null});
+      sim.order(i,p.deck,p.x,p.z,{berth:fixed});
       job.path=c.path;job.retry=.65;
     }
     return false;
@@ -384,7 +392,8 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function supply(i,dt){
     const slot=runners.get(i);
     if(count>=8&&slot>=2){
-      const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1),p={deck:0,x:[150,187,270,310,365,455,480,220][slot-2],z:side*24};
+      const side=state.side==='port'?-1:state.side==='starboard'?1:(slot%2?-1:1);
+      const p={deck:0,x:railPosts[side>0?1:0][slot-2],z:side*24,rail:true};
       const job=take(i,'smallarms/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
       if(at){state.stationed++;job.progress=1;}
       tasks[i].weapon='musket';
@@ -392,7 +401,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     const [deck,x,z]=magazines[slot];
     const side=count>=8?(state.side==='port'?-1:state.side==='starboard'?1:Math.sign(z)):state.side==='both'?(slot?-1:1):state.side==='port'?-1:1;
-    const p=count>=8?{deck,x,z:Math.abs(z)*side}:{deck:0,x:slot?370:220,z:side*23};
+    const p=count>=8?{deck,x,z:Math.abs(z)*side,rail:true}:{deck:0,x:slot?370:220,z:side*23};
     const job=take(i,'powder/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
     if(at){state.stationed++;job.progress=1}
     show(i,p,'battle',at?'供弹待命':'前往弹箱','弹药补给 · 随时接替炮手',state.ammo,job.progress,false,

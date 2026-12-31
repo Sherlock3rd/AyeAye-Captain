@@ -1,10 +1,8 @@
-const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:1280,height:800}}),errors=[],report={};p.on('pageerror',e=>errors.push(e.message));
- const url=pathToFileURL(path.resolve('decks.html')).href+'?sandbox=1&seed=35';
- const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={','window.probe={world,sailors,living,rescue,orders,pets,frame,focus(id){view("0");select(id);if(!follow)setFollow();yaw=.8;tilt=.7;zoom=1.6;frame(0,true)},freeze(){paused=true}};window.DeckDemo={');
- await p.route(url,r=>r.fulfill({body:html,contentType:'text/html'}));
+ const {url,dispose}=require('./support/crew-probe.cjs')('social','window.probe={world,sailors,living,rescue,orders,pets,frame,focus(id){view("0");select(id);if(!follow)setFollow();yaw=.8;tilt=.7;zoom=1.6;frame(0,true)},freeze(){paused=true}};');
  const boot=async()=>{await p.goto(url);await p.waitForFunction(()=>window.DeckDemo?.social);await p.locator('#game-loading').waitFor({state:'hidden'});
  await p.evaluate(()=>{probe.freeze();const d=DeckDemo;
   Object.assign(d.ports.state,{docked:null,phase:'sailing',berth:null});
@@ -67,5 +65,5 @@ const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),asser
   await boot();await p.evaluate(()=>{DeckDemo.social.state.enabled=true;DeckDemo.social.state.nextIn=.1});await advance(20);report.automatic=await p.evaluate(()=>DeckDemo.social.state.active);assert.ok(report.automatic,'automatic encounter starts');
   assert.deepEqual(errors,[]);report.ok=true;
  }catch(e){report.failure=e.stack;report.state=await p.evaluate(()=>({social:DeckDemo.social.state,jobs:DeckDemo.routineJobs,tasks:DeckDemo.rescue.tasks,crew:DeckDemo.sim.crew}));await shot('failure');throw e;}
- finally{report.errors=errors;fs.writeFileSync('artifacts/v022-social.json',JSON.stringify(report,null,2));await b.close();}
+ finally{report.errors=errors;fs.writeFileSync('artifacts/v022-social.json',JSON.stringify(report,null,2));await b.close();dispose();}
 })().catch(e=>{console.error(e);process.exitCode=1});

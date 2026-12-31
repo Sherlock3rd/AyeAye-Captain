@@ -2,7 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const THREE=require('../vendor/three.min.js');
 const env=vm.createContext({THREE});env.window=env;
-for(const name of ['routes','guns','interior','rig','stairs','ornament','stack','fire','damage','salvo','orders','duty','tools']){
+for(const name of ['routes','guns','interior','rig','stairs','ornament','stack','officer-shapes','props','person-shadow',
+ 'crew-art','crew-acts','musket','crew-shapes','officers','people','fire','damage','salvo','orders','poses','duty','tools']){
   const file=path.join(__dirname,'..','src','deck-'+name+'.js');
   vm.runInContext(fs.readFileSync(file,'utf8'),env,{filename:file});
 }
@@ -127,13 +128,14 @@ test('the working anchor pays out, reverses and remains a solid body after cathe
 
 test('loading, public sail orders and emergency work release the previous pose and tools',()=>{
   const {world}=setup();
-  const root=env.StackShip.group(world.root),parts={};
-  for(const name of ['body','legL','legR','armL','armR'])parts[name]=env.StackShip.group(root);
-  const hands=[{root,parts}],crew=[{x:248,z:24}];
+  const hand=env.DeckPerson(world.root,0),{root,parts}=hand;
+  const hands=[hand],crew=[{x:248,z:24}];
   const duty=env.DeckDuty.create(world,hands),gear=env.DeckTools.create(world,hands);
   function pose(job){
+    env.DeckPoses.reset(hand);hand.officer.display(1,false);
     gear.draw(1,crew,[job],[],{yards:[]});
     duty.draw(1,crew,[job],{},{});
+    hand.officer.finish();
   }
   const gun={kind:'load',gunX:248,side:1,working:true,deck:0};
   for(const targetId of ['solid','chain','fireball']){
@@ -145,8 +147,11 @@ test('loading, public sail orders and emergency work release the previous pose a
   }
   pose({kind:'sail',yardId:'main',working:true,progress:.5});
   assert.equal(root.getObjectByName('Duty rod').visible,false);
-  assert.equal(parts.body.rotation.x,0);assert.equal(parts.legL.scale.y,1);
+  const brace=root.getObjectByName('Brace grip');
+  assert.ok(brace.visible);
+  for(const s of [-1,1])assert.ok(hand.officer.hand(s).distanceTo(brace.position.clone().setX(s*4.5))<1e-4);
   assert.ok(root.children.some(o=>o.isInstancedMesh&&o.visible));
   pose({kind:'injured',injured:true});
+  assert.equal(parts.body.rotation.x,0);assert.equal(parts.legL.scale.y,1);
   assert.ok(!root.children.some(o=>o.isInstancedMesh&&o.visible));
 });

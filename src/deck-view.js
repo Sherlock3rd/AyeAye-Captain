@@ -155,7 +155,11 @@ function patrolVisible(p,margin=600){
  return frustum.intersectsSphere(new T.Sphere(new T.Vector3(310+n*Math.cos(a)+e*Math.sin(a),70,e*Math.cos(a)-n*Math.sin(a)),margin));
 }
 function sighting(text,distance,guard){
-  const p=sim.crew.find(c=>c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&living.routine.jobs.get(c.id)?.elapsed>=6/DeckRoster.factor(c,3));
+  const p=sim.crew.find(c=>{
+    const j=living.routine.jobs.get(c.id);
+    return c.lookoutDuty&&!c.moving&&!tasks[c.id]?.injured&&j?.kind==='lookout'&&
+      (j.mast==='deck'||j.elapsed>=DeckRoutine.durations.lookout);
+  });
   const inSight=p&&distance<=1800+DeckRoster.stats(p)[3]*12;
   if(!inSight&&!guard)return false;
   talk.speak(inSight?p.id:7,'sighted',text);
@@ -235,7 +239,17 @@ const feet=p=>{
   DeckOfficers.cutterPoint(v,p,motion.state.fteStage);
   return v;
 };
-const visualFeet=p=>{const v=feet(p),j=living.routine.jobs.get(p.id);if(j&&!p.moving){const a=DeckRest.sample(j)||DeckRoutine.aerial(j);if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}else if(j.kind==='rest'&&j.pose==='sleep'){const f=min(1,j.elapsed/3);v.x+=(j.x+9-v.x)*f;v.z+=(j.bedZ-v.z)*f;v.y+=(j.height+4)*f;}else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}}return v};
+const visualFeet=p=>{
+  const v=feet(p),j=living.routine.jobs.get(p.id);
+  if(p.aerialReturn)v.y+=living.routine.state.descents.find(d=>d.id===p.id)?.height||0;
+  if(j&&!p.moving){
+    const a=DeckRest.sample(j)||DeckRoutine.aerial(j);
+    if(a){v.x=a.x;v.z=a.z;v.y+=a.height;}
+    else if(j.kind==='rest'&&(j.pose==='sleep'||j.pose==='lie'))DeckPoses.restPosition(v,sailors[p.id].officer,j);
+    else if(j.kind==='rest'&&j.pose==='hang'){const f=min(1,j.elapsed/3);v.y+=14.6*f;v.x+=(j.x-v.x)*f;v.z+=(12-v.z)*f;}
+  }
+  return v;
+};
 const project=vec=>{
   const p=vec.clone().applyMatrix4(world.root.matrixWorld).project(camera);
   return {x:(1+p.x)*w*.5,y:(1-p.y)*h*.5};
@@ -1062,19 +1076,19 @@ function frame(dt,snap=false){
   fx.draw(step,modules,flood,s,mode);
   peopleFrame();gear.draw(clock,sim.crew,tasks,modules,wind.state,mode);
   world.anchor.haulProgress=Math.max(0,...tasks.filter(t=>t.kind==='patch'&&t.x>430&&t.z>0).map(t=>t.progress||0));
-  duty.draw(clock,sim.crew,tasks,orders.state,s);
   s.helmOwner=steering.owner;s.helmRudder=steering.rudder;
   for(const [i,grip] of grips.entries())grip.draw(clock,sim.crew[6+i],steering,s.shipId==='cutter2'?cutter.wheel:null);
   salvo.draw(step,mode);
+  living.draw(clock,step);crewPresence.draw(clock);
   if(isPvp)pvp?.draw(step,mode,raider);
   else if((giant.active()||kraken.active())&&!combat.active)raider.drawSupport(orders.state.musketFire,mode);
   else duel.all.forEach((encounter,i)=>{if(!raiders[i])raiders[i]=DeckRaider.create(scene,world,sailors);raiders[i].draw(encounter.state,s,mode,sim.crew,tasks)});
-  living.draw(clock,step);crewPresence.draw(clock);voyageView.draw(mode);petView.draw(mode);
+  voyageView.draw(mode);petView.draw(mode);
   if(!combat.active&&!flood.sinking&&!kraken.active())for(const c of sim.crew){
     const t=talk.cheerAge(c.id),actor=sailors[c.id],job=tasks[c.id];
     if(t<0||t>=2.3||!actor?.root.visible||c.dead||c.climbing||job?.injured||
        c.id===6&&steering.engaged||c.id===7&&!steering.engaged||
-       job?.working&&(job.kind==='trim'||job.kind==='sail')||
+       job?.working||actor.officer?.carry||c.lookoutDuty||c.aerialReturn||job?.transport||
        ['patch','pump','fire','rescue','refit','rest','sleep','sick','treat','pet'].includes(job?.kind))continue;
     const {armL,armR}=actor.parts,k=Math.min(1,t/.17,(2.3-t)/.34);
     const lift=-2.49+.36*sin(t*9+c.id);
@@ -1092,22 +1106,6 @@ function frame(dt,snap=false){
   diveLadder.draw(dive.state,clock);
   current.draw(s,combat,channel,mode,hiddenHull?1:flood.sink);
   lightPort(s,ports.state.docked,islandsView.buildings);
-  for(const [i,m]of sailors.entries()){
-   if(!m.root.visible)continue;
-   if(m.officer){
-    const c=sim.crew[i];
-    const walking=c.moving&&!tasks[i]?.injured&&!dive.active();
-    if(!c.dead&&!tasks[i]?.injured&&!c.ashore&&s.shipId!=='cutter2'&&(c.moving||c.recital==='piano'&&music.state.id!==i)&&(DeckRoutes.byPiano(c)||DeckRoutes.pianoLanding(c))){
-      band.approach(m,c,clock);
-    }
-    m.officer.finish({walking,climbing:c.climbing,stairs:walking&&c.climbing&&s.shipId!=='cutter2'?DeckOfficers.flight(c,spread):null});
-   }
-   const sh=m.shadow,{x,y,z}=m.root.position,small=s.shipId==='cutter2';
-   sh.lift=small?.68:.46;sh.slope.set(0,0);
-   const width=small?cutter.beam(x):StackShip.slice(-32*visibleDeck(sim.crew[i])).beam(x);
-   sh.bounds.set(-38,38,-width-z,width-z);
-   if(y-sh.floor>5)sh.mesh.visible=false;
-  }
   updateHud();instruments();
   bridge.draw(step);
   living.fishing.cameraFrame(dt);shoreView.draw(clock,dt);
@@ -1119,6 +1117,25 @@ function frame(dt,snap=false){
   camera.updateMatrixWorld();pvp?.markShips();drawOrderAim();living.projectOverlays();stationDraw();shoreView.drawOverlays();drawSpeech();fte?.controls();if(!galley.draw())fishMission.draw();encounterLesson.draw();
   portLessons.draw();krakenView.controls(w,h);krakenCrew.draw();
   giantView.controls(w,h);
+  // Reaction poses decide whether hands are free to load. Resolve the
+  // final contact points only once, after every crew director has run.
+  duty.draw(clock,sim.crew,tasks,orders.state,s);
+  for(const [i,m]of sailors.entries()){
+   if(!m.root.visible)continue;
+   if(m.officer){
+    const c=sim.crew[i];
+    const walking=c.moving&&!tasks[i]?.injured&&!dive.active();
+    if(!m.officer.carry&&!c.dead&&!tasks[i]?.injured&&!c.ashore&&s.shipId!=='cutter2'&&(c.moving||c.recital==='piano'&&music.state.id!==i)&&(DeckRoutes.byPiano(c)||DeckRoutes.pianoLanding(c))){
+      band.approach(m,c,clock);
+    }
+    m.officer.finish({walking,climbing:c.climbing,stairs:walking&&c.climbing&&s.shipId!=='cutter2'?DeckOfficers.flight(c,spread):null});
+   }
+   const sh=m.shadow,{x,y,z}=m.root.position,small=s.shipId==='cutter2';
+   sh.lift=small?.68:.46;sh.slope.set(0,0);
+   const width=small?cutter.beam(x):StackShip.slice(-32*visibleDeck(sim.crew[i])).beam(x);
+   sh.bounds.set(-38,38,-width-z,width-z);
+   if(y-sh.floor>5)sh.mesh.visible=false;
+  }
   diveLadder.align(dive.state,camera,w,h,project);
   sitesView.horizon(dive.state,camera);
   drawWrecks(duel.history,s,mode,camera);

@@ -7,7 +7,7 @@ function diveWorld(){
   DeckDiveReef:{underside:scene=>{const g=new THREE.Group();scene.add(g);return g;},build:()=>()=>{}}
  });
  ctx.window=ctx;
- for(const key of ['stack','officer-shapes','crew-art','crew-acts','crew-shapes','officers','people','marine','dive-figures','dive-world']){
+ for(const key of ['stack','officer-shapes','props','crew-art','crew-acts','crew-shapes','officers','people','marine','dive-figures','dive-world']){
   const filename=require.resolve('../src/deck-'+key+'.js');
   vm.runInContext(fs.readFileSync(filename,'utf8'),ctx,{filename});
  }

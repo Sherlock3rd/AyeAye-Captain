@@ -121,7 +121,15 @@ test('Pages shares 43 illustrations and isolates the cover, atlases, guests and 
  const peerUrl=suffix('.js').find(f=>files[f].equals(Buffer.from(peer)));
  assert.ok(peerUrl&&original.includes(peer)&&!game.includes(peer));
  assert.equal(game.split('<script src="'+peerUrl+'"></script>').length,2);
- assert.deepEqual(suffix('.js').sort(),[engineUrl,peerUrl,js].sort());
+ const stacks=original.match(/\/\*CREW_STACKS_BEGIN\*\/\n([\s\S]*?)\n\/\*CREW_STACKS_END\*\//);
+ assert.ok(stacks&&stacks[1].includes('window.DeckProps=')&&stacks[1].includes('window.DeckOfficers='));
+ const bytesForCrew=Buffer.from(compact(stacks[1]));
+ const crewUrl=suffix('.js').find(f=>files[f].equals(bytesForCrew));
+ assert.ok(crewUrl&&!game.includes('window.DeckProps='));
+ const crewTag='<script src="'+crewUrl+'"></script>';
+ assert.equal(game.split(crewTag).length,2);
+ assert.ok(game.indexOf(engineTag)<game.indexOf(crewTag)&&game.indexOf(crewTag)<game.indexOf('window.DeckPerson='));
+ assert.deepEqual(suffix('.js').sort(),[engineUrl,peerUrl,js,crewUrl].sort());
  const first=game.match(/data-faces="([^"]+)"/)[1].split(' ');
  const cast=JSON.parse(game.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
  assert.deepEqual(first,[cast.captain,cast.captainFemale,cast.helm]);

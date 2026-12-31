@@ -38,17 +38,17 @@ window.DeckGiantCrew=function(options){
     if(placed.has(gun.key)||pool.length<2)continue;
     const cost=c=>Math.hypot(c.x-gun.x,c.z-gun.z)+Math.abs(c.deck)*115+({guard:-85,loader:-66,medic:185,carpenter:165}[c.role]||0);
     pool.sort((a,b)=>cost(a)-cost(b));
-    const c=pool.shift(),v=sim.order(c.id,0,gun.x,gun.z,{autonomous:true});
-    if(!v||v.z*gun.side<=0||Math.abs(v.x-gun.x)>22){sim.release(c.id);continue;}
+    const c=pool.shift(),v=sim.order(c.id,0,gun.x,gun.z,{autonomous:true,berth:true});
+    if(!v||Math.hypot(v.x-gun.x,v.z-gun.z)>3.1){sim.release(c.id);continue;}
     jobs.set(c.id,{gun,path:c.path});
    }
   }
   state.stations=[];
   for(const [id,{gun:g}] of jobs){
-   const c=sim.crew[id],here=!c.moving&&!c.climbing&&c.deck===0&&g.side*c.z>0&&Math.abs(c.x-g.x)<23;
+   const c=sim.crew[id],here=!c.moving&&!c.climbing&&c.deck===0&&Math.hypot(c.x-g.x,c.z-g.z)<3.1;
    const loading=giant.firing()&&here&&k.side===g.side&&k.cooldown>.01;
    state.stations.push({id,here,loading,gun:g});
-   Object.assign(tasks[id],{kind:'giantGun',targetId:g.key,deck:g.deck,x:g.x,z:g.z,working:here,
+   Object.assign(tasks[id],{kind:'giantGun',targetId:g.key,deck:g.deck,x:g.x,z:g.z,working:here,gunX:g.x,side:g.side,loading,
     progress:loading?1-k.cooldown/DeckGiant.reload:0,action:here?loading?'装填火炮':'炮位待命':'奔向炮位',
     reason:(g.side<0?'左舷':'右舷')+'炮组 · 巨鲨来袭'});
   }
@@ -105,13 +105,14 @@ window.DeckGiantCrew=function(options){
    const m=sailors[id],c=sim.crew[id];
    if(!here||!m?.root.visible||c.moving||c.climbing||!free(c))continue;
    const beat=Math.sin(7.6*t),recoil=k.lastFire?.guns.includes(gun.key)?Math.max(0,1-(t-k.lastFire.at)/.41):0;
+   m.braced=!!recoil||!!k.run?.hit;
    m.root.rotation.y=Math.atan2((gun.x-c.x)*.23,gun.side*24);
    DeckPoses.bend(m,.15+(loading?.19+.09*beat:0),1-.18*recoil);
    m.parts.armL.rotation.x=-1.44+(loading?.43*beat:0);m.parts.armR.rotation.x=-1.39-.56*recoil;
   }
   if(k.run?.hit){celebrate(t-k.run.hit.elapsed);return;}
   const id=state.speaker;
-   if(id==null||id===7||tasks[id]?.rifleYaw!=null||!free(sim.crew[id]))return;
+  if(id==null||id===7||tasks[id]?.loading||tasks[id]?.rifleYaw!=null||!free(sim.crew[id]))return;
   const arms=sailors[id].parts;
   arms.armL.rotation.x=-2.43+.23*Math.sin(11*t);arms.armL.rotation.z=.27;
  }

@@ -543,27 +543,18 @@ function captain(gender='male'){
     const [cx,ty,cz]=tp,cy=ty+6,cr=2.15;
     m.coin={x:cx,y:cy+.5,z:cz,thumb:ty+.5,r:cr};
     use('coin');
-    if(female){
-     // Half-size cells give the coin a thin rim and a stamped star.
-     m.coin.detail=2;
-     for(let x=-4;x<=4;x++)for(let y=-4;y<=4;y++){
-      const dist=hypot(x,y);
-      if(dist>cr*2)continue;
-      const rim=dist>3.32,light=y-x*.66,star=x*y===0||dist<1.5;
-      put(cx*2+x,cy*2+y,cz*2,rim?(light>1?g[4]:light>-.5?g[3]:g[1]):star?g[4]:g[2]);
-      put(cx*2+x,cy*2+y,cz*2-1,rim?(light>0?g[3]:g[1]):abs(x)===abs(y)?g[4]:g[2]);
-     }
-     continue;
-    }
-    for(let x=-floor(cr);x<=cr;x++)for(let y=-floor(cr);y<=cr;y++){
+    // Half-size cells on both dies. The compass rose and the anchor
+    // turn around the same vertical line through the captain's thumb.
+    m.coin.detail=2;
+    for(let x=-4;x<=4;x++)for(let y=-4;y<=4;y++){
      const dist=hypot(x,y);
-     if(dist>cr+.15)continue;
-     const rim=dist>cr-.52;
-     const light=y-x*.66;
-     put(x+cx,y+cy,cz,rim?(light>1?g[4]:light>-.15?g[3]:g[1]):x*y===0?g[3]:g[2]);
-     put(x+cx,y+cy,cz-1,rim?(light>0?g[2]:g[1]):x===y?g[3]:g[2]);
+     if(dist>cr*2)continue;
+     const rim=dist>3.32,light=y-x*.66;
+     const star=x*y===0||dist<1.5||female&&abs(x)===abs(y)&&dist<3;
+     const anchor=x===0||y===1&&abs(x)<=1||y===-2&&abs(x)<=2||abs(x)===2&&y===-1;
+     put(cx*2+x,cy*2+y,cz*2,rim?(light>1?g[4]:light>-.5?g[3]:g[1]):star?g[4]:g[2]);
+     put(cx*2+x,cy*2+y,cz*2-1,rim?(light>0?g[3]:g[1]):anchor?g[4]:g[2]);
     }
-    put(cx,cy,cz,g[4]);
    }
   }
   return padArm(m);

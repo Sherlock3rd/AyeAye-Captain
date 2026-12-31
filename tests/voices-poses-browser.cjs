@@ -4,11 +4,9 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:1130,height:720}}),errors=[];
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
- const html=fs.readFileSync('decks.html','utf8').replace('window.DeckDemo={','window.probe={sailors,world,damage,talk,orders,living,duel,frame,followId(id){view("0");select(id);setFollow();yaw=id===4?.84:.91;tilt=id===4?.55:.65;zoom=id===4?1.89:1.5;frame(0,true)},freeze(){paused=true}};window.DeckDemo={');
- const url='http://localhost/decks.html?sandbox=1&seed=35';
+ const {url,dispose}=require('./support/crew-probe.cjs')('voices-poses','window.probe={sailors,world,damage,talk,orders,living,duel,frame,followId(id){view("0");select(id);setFollow();yaw=id===4?.84:.91;tilt=id===4?.55:.65;zoom=id===4?1.89:1.5;frame(0,true)},freeze(){paused=true}};');
  try{
-  // Only the isolated test receives the joint probe. Never load a live server.
-  await p.route('**/*',r=>r.request().url()!==url?r.abort():r.fulfill({body:html,contentType:'text/html'}));await p.goto(url);
+  await p.goto(url);
   await p.waitForFunction(()=>window.DeckDemo?.stats.triangles>0,null,{timeout:30000});
   await p.locator('#game-loading').waitFor({state:'hidden'});
   await p.evaluate(()=>{
@@ -104,5 +102,5 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
   assert.ok(care.waiting.includes('等待治疗用酒')&&care.working&&care.distance<=17&&care.deck);
   assert.deepEqual(result,{treated:true,rum:1,bucket:true});
   assert.deepEqual(errors,[]);fs.writeFileSync('artifacts/v052-poses-motion.json',JSON.stringify({setup,report,alarms,care,result,errors},null,2));
- }finally{await b.close()}
+ }finally{await b.close();dispose()}
 })().catch(e=>{console.error(e);process.exitCode=1});

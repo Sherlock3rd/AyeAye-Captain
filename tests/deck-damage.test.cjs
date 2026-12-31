@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const THREE=require('../vendor/three.min.js');
 const env=vm.createContext({THREE});
 env.window=env;
-for(const file of ['deck-routes','deck-guns','deck-interior','deck-rig','deck-stairs','deck-ornament','deck-stack','deck-fire','deck-damage','deck-tools']){
+for(const file of ['deck-routes','deck-guns','deck-interior','deck-rig','deck-stairs','deck-ornament','deck-stack','deck-officer-shapes','deck-props','deck-fire','deck-damage','deck-tools']){
   const name=path.join(__dirname,'..','src',file+'.js');
   vm.runInContext(fs.readFileSync(name,'utf8'),env,{filename:name});
 }

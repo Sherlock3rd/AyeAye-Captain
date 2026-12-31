@@ -32,16 +32,9 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
  const puppets=sim.crew.map(c=>person(scene,c.id)),locals=[8,9,10,12,13,14].map(id=>person(scene,id));
  // A local prop in the carriers' hands follows their pose across the quay.
  for(const id of [6,7]){
-  const m=puppets[id],chest=m.luggage=StackShip.group(m.root);
-  chest.name='搬运物资箱';chest.visible=false;
-  StackShip.batch(chest,p=>{
-   const wood=id===6?'#bd7434':'#986041',rim='#4b2f29',strap='#70422b',brass='#f9c357';
-   p(0,0,0,10,6,5,wood);p(0,0,5,10.4,6.4,.65,rim);p(0,0,5.65,10,6,1.5,'#df9d50');
-   for(const sign of [-1,1]){
-    p(3.3*sign,0,0,1.2,6.55,7.3,strap);p(0,sign*3.12,3.8,1.7,.5,2,brass);
-    p(sign*5.08,0,.4,.4,6,1,rim);p(sign*5.08,0,4.6,.4,6,1,brass);
-   }
-  });
+  const m=puppets[id];
+  m.luggage=DeckProps.make(m.root,id===6?'captainChest':'supplyChest','搬运物资箱');
+  m.luggage.visible=false;
  }
  const orbit={yaw:.46,tilt:.79,zoom:1,panX:0,panZ:0},smooth={...orbit};let manualCamera=false,wasActive=false,lastPort=null;
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -93,12 +86,16 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
   }
   const forward=point(a.x+Math.sin(a.heading),a.z+Math.cos(a.heading),height);m.root.lookAt(forward);
   const carrying=window.DeckDemo?.fte?.state.stage==='transfer'&&!!m.luggage;
-  if(m.luggage){
-   m.luggage.visible=carrying;
-   if(carrying)m.luggage.position.set(0,5.35+.09*Math.abs(Math.sin(a.stride)),a.id===6?7.1:7.55);
-  }
-  const running=!!a.muster||shore.state.urgent&&a.id<100&&a.kind==='return',swing=a.moving?Math.sin(a.stride)*(running?.85:.42):0;for(const [part,dir]of [['legL',1],['legR',-1],['armL',-1],['armR',1]])m.parts[part].rotation.x=swing*dir;if(carrying){m.parts.armL.rotation.x=-1.09;m.parts.armR.rotation.x=-1.09;}m.parts.body.rotation.x=running&&a.moving?.20:0;if(!a.moving&&a.node.endsWith('Inside')){const key=a.home||a.node.replace(/Inside$/,''),beat=Math.sin(shore.state.clock*2.4+a.id);if(key==='crew'){m.parts.armR.rotation.x=-1.2+beat*.3;m.parts.armL.rotation.x=-.45;}else if(key==='board'||key==='story'){m.parts.armL.rotation.x=-1;m.parts.armR.rotation.x=-1.1+beat*.1;m.parts.body.rotation.x=.08;}else{m.parts.armR.rotation.x=-.55+beat*.25;m.parts.body.rotation.x=.08+beat*.05;}}m.parts.body.position.y=a.moving?Math.abs(Math.sin(a.stride))*.32:Math.sin(shore.state.clock*1.7+a.id)*.10;
+  if(m.luggage)m.luggage.visible=carrying;
+  const running=!!a.muster||shore.state.urgent&&a.id<100&&a.kind==='return',swing=a.moving?Math.sin(a.stride)*(running?.85:.42):0;for(const [part,dir]of [['legL',1],['legR',-1],['armL',-1],['armR',1]])m.parts[part].rotation.x=swing*dir;m.parts.body.rotation.x=running&&a.moving?.20:0;if(!a.moving&&a.node.endsWith('Inside')){const key=a.home||a.node.replace(/Inside$/,''),beat=Math.sin(shore.state.clock*2.4+a.id);if(key==='crew'){m.parts.armR.rotation.x=-1.2+beat*.3;m.parts.armL.rotation.x=-.45;}else if(key==='board'||key==='story'){m.parts.armL.rotation.x=-1;m.parts.armR.rotation.x=-1.1+beat*.1;m.parts.body.rotation.x=.08;}else{m.parts.armR.rotation.x=-.55+beat*.25;m.parts.body.rotation.x=.08+beat*.05;}}m.parts.body.position.y=a.moving?Math.abs(Math.sin(a.stride))*.32:Math.sin(shore.state.clock*1.7+a.id)*.10;
   if(m.officer){
+   m.officer.display(shore.state.clock,false);
+   if(carrying){
+    m.parts.body.position.y=0;m.parts.body.rotation.x=.024;
+    m.luggage.position.set(0,9.04+.16*Math.abs(Math.sin(a.stride)),6.04);
+    // Grip the near half of the two side handles, keeping the case clear of the coat.
+    for(const side of [-1,1])DeckPoses.hold(m,side,m.luggage.position.clone().setX(side*5).setZ(5.53));
+   }
    const grade=a.z>start&&a.z<=l.shipZ?drop/(l.shipZ-start):0;
    const slope=grade?{x:grade*Math.sin(a.heading),z:-grade*Math.cos(a.heading)}:null;
    m.officer.finish({walking:a.moving,slope});

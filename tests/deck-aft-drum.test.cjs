@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),THREE=require('../vendor/three.min.js');
 const ctx=vm.createContext({THREE});ctx.window=ctx;
-for(const name of ['routes','guns','stairs','stack','rig','ornament','interior','person-shadow','officer-shapes','crew-art','crew-acts','crew-shapes','officers','people','poses','tools','wind']){
+for(const name of ['routes','guns','stairs','stack','rig','ornament','interior','person-shadow','officer-shapes','props','crew-art','crew-acts','crew-shapes','officers','people','poses','tools','wind']){
  const file=require.resolve('../src/deck-'+name+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
 }

@@ -75,6 +75,16 @@ function render(name,source,put){
   if(peerAt<0||peerStart<0||peerStart<html.lastIndexOf('</script>',peerAt))throw Error('Missing embedded PeerJS');
   const peerUrl=asset(Buffer.from(peer),'js');
   html=html.slice(0,peerStart)+'<script src="'+peerUrl+'"></script>\n'+html.slice(peerStart,peerAt)+html.slice(peerAt+peer.length);
+  // Cache the crew geometry and prop painters together. The standalone
+  // game keeps them inline. Only Three.js is needed at definition time.
+  const stacks=html.match(/\/\*CREW_STACKS_BEGIN\*\/\n([\s\S]*?)\n\/\*CREW_STACKS_END\*\//);
+  if(stacks){
+   const start=html.lastIndexOf('<script>',stacks.index);
+   if(start<0||start<html.lastIndexOf('</script>',stacks.index))throw Error('Missing game script for crew stacks');
+   const url=asset(Buffer.from(compact(stacks[1])),'js');
+   html=html.slice(0,start)+'<script src="'+url+'"></script>\n'+
+    html.slice(start,stacks.index)+html.slice(stacks.index+stacks[0].length);
+  }
   // Keep a single cacheable icon atlas on Pages. Load it before the game
   // script, outside its animation-frame callback. The offline copy stays inline.
   const atlas=html.match(/window\.DeckIconPaintings=\{[^\n]+\};/);

@@ -52,6 +52,16 @@ const braces=Object.freeze([['aft','后桅',229],['main','主桅',266],['fore','
     id,name,deck:0,side,x,z:side*24,drumX:x,drumZ:side*38
   }))));
 
+// The approach, ladder and landing share ship coordinates. Climb on the
+// aft side, clear of the turning yards, then step onto the platform.
+function lookout(x,height){
+  const rungs=Math.round(height/4.5),ladderX=x-16;
+  const rail=4.6;
+  const railAt=y=>rail+1.95*Math.max(0,Math.min(1,(y-height+8)/8));
+  return Object.freeze({x,height,z:-10,ladderX,footX:ladderX-5.5,rail,railAt,rungs,pitch:height/rungs});
+}
+const lookouts=Object.freeze({main:lookout(286,241),fore:lookout(429,195)});
+
 // Recess between the outer helm stair stringer (z=24) and the shrouds.
 // A pianist walks past the stool, turns sideways and sits back. The same
 // waypoints in reverse keep an interrupted trip out of the stool and steps.
@@ -445,7 +455,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
   const sim={crew,byPiano,pianoLanding,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
   return sim;
 }
-const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter,braces,piano,byPiano,pianoLanding,pianoSeat,pianoSlide};
+const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter,braces,lookouts,piano,byPiano,pianoLanding,pianoSeat,pianoSlide};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.DeckRoutes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

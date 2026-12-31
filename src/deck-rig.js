@@ -77,7 +77,6 @@ window.deckRig = function(parent,group,batch){
   for(const [x,h] of mastList){
     batch(pivots.get(x).column,p=>{
       p(x,-10,7,6,6,h-9,oak,'masts');p(x+2,-7,7,1,1.5,h-9,light,'masts');
-      p(x,-10,h-2,5,5,4,gold);
       for(let j=14;j<h-12;j+=16)p(x,-10,j,7,7,2.3,tar);
       for(let s of [-1,1]){
         // Ratlines and gold deadeyes on the channels at each side of the hull.
@@ -94,15 +93,21 @@ window.deckRig = function(parent,group,batch){
         }
         line([x,-10,h-6],[x-42,s*41,10]);
       }
-      const a=h-5;
-      p(x,-10,a-2,19,18,3,tar);p(x,-10,a,23,20,4,oak);
-      p(x,-10,a+4,25,22,1.6,gold);
-      for(const t of [-1,1])for(const s of [-1,1])p(x+t*10,-10+s*9,a+5,2,2,6,tar);
-      for(const s of [-1,1])p(x,-10+s*9,a+10,23,2,1.5,gold);
-      flags.push([x,-10,h-1,x===286?46:29]);
       if(x===163){
+        const a=h-5;
+        p(x,-10,h-2,5,5,4,gold);
+        p(x,-10,a-2,19,18,3,tar);p(x,-10,a,23,20,4,oak);
+        p(x,-10,a+4,25,22,1.6,gold);
+        for(const t of [-1,1])for(const s of [-1,1])p(x+t*10,-10+s*9,a+5,2,2,6,tar);
+        for(const s of [-1,1])p(x,-10+s*9,a+10,23,2,1.5,gold);
+        flags.push([x,-10,h-1,29]);
         p.line([163,-10,144],[142,-10,133],2.5,tar);
         p.line([163,-10,61],[142,-10,62],2.5,tar);
+      }else{
+        const post=DeckRoutes.lookouts[pivots.get(x).id];
+        deckRig.watchPlatform(p,post);
+        // Fly the pennant above the watch, including on the downwind tack.
+        flags.push([x+12,-22,h+37,x===286?46:29,x]);
       }
     });
   }
@@ -322,8 +327,8 @@ window.deckRig = function(parent,group,batch){
   geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));
   const stays=new T.LineSegments(geo,new T.LineBasicMaterial({color:rope,transparent:true,opacity:.78,depthWrite:false}));
   stays.frustumCulled=false;parent.add(stays);
-  const banners=flags.map(([x,z,y,w],index)=>{
-    const o=group(pivots.get(x)?.column||parent);o.position.set(x,y,z);
+  const banners=flags.map(([x,z,y,w,mast=x],index)=>{
+    const o=group(pivots.get(mast)?.column||parent);o.position.set(x,y,z);
     batch(o,p=>{
       for(let i=1;i<w;i+=2){
         const a=round(2*sin(i*.21)),h=round((1-i/w*.43)*13);
@@ -384,4 +389,27 @@ window.deckRig = function(parent,group,batch){
     banners.forEach((o,i)=>o.rotation.y=-(wind?.bearing||0)*PI/180+
       sin(common.time.value*(3+state.roughness)+i)*(.15+.15*state.roughness));
   };
+};
+
+// Both the ship and the close-up use the same open landing and rope ladder.
+window.deckRig.watchPlatform=function(p,{x,z,height:h,ladderX,rail,railAt,pitch,rungs}){
+  const oak='#a65e32',tar='#442921',gold='#ecad50',rope='#c79d66';
+  p(x,z,h-6,20,18,3,tar);p(x,z,h-3,28,25,2,oak);
+  p(x,z,h-1,30,28,1,gold);
+  for(const s of [-1,1]){
+    for(const dx of [-13,0,13])p(x+dx,z+s*13,h,1.7,1.7,6,tar);
+    p(x,z+s*13,h+5,28,1.8,1.4,gold);
+    p(ladderX,z+s*rail,0,.76,.76,h-8,rope);
+    for(let i=0;i<8;i++)p(ladderX,z+s*railAt(h-7.5+i),h-8+i,.76,.76,1,rope);
+    const edge=z+s*railAt(h);
+    p(ladderX+.7,edge,h-1,2.4,1.25,1,tar);
+    p(ladderX,edge,h,1,1,15.6,oak);
+    p(ladderX,edge,h+15.6,1.35,1.35,.69,gold);
+    for(let i=0;i<=13;i++){
+      const t=i/13;
+      p(ladderX+3*t,edge+s*(13-railAt(h))*t,h+11.6-6*t,.78,.8,.8,rope);
+    }
+  }
+  for(let i=1;i<=rungs;i++)p(ladderX,z,pitch*i-.68,1.35,railAt(pitch*i)*2+.8,.68,i%3?oak:gold);
+  p(x+12,z-12,h,1.25,1.25,37,tar);p(x+12,z-12,h+37,1.8,1.8,1.8,gold);
 };

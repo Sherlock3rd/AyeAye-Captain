@@ -3,19 +3,12 @@
 window.DeckDuty=(()=>{
 'use strict';
 const {cos,sin,atan2,PI,min,max}=Math;
-const iron='#27283b',steel='#697387',brass='#e4ab48',wood='#864c35';
+const iron='#27283b',steel='#697387',brass='#e4ab48';
 function makeWindlass(world){
   const {anchor}=world,deck=world.levels[0];
   const drum=StackShip.group(deck.base);
   drum.position.set(DeckOrders.anchorCenter.x,0,DeckOrders.anchorCenter.z);drum.name='Anchor capstan';world.capstan=drum;
-  StackShip.batch(drum,p=>{
-    p(0,0,0,9,8,2,iron);
-    p(0,0,2,6,6,5,wood);
-    for(let i=0;i<4;i++)p(0,0,2+i,7,7,.68,i%2?steel:iron);
-    p(0,0,6,8,8,1,brass);
-    p(0,0,7,30,2,2,wood);p(0,0,7,2,30,2,wood);for(let i=0;i<12;i++){const a=i*Math.PI/6;p(Math.cos(a)*6,Math.sin(a)*6,8,3,3,2,brass);}
-    p(0,0,8.6,2,2,.7,brass);
-  });
+  DeckProps.make(drum,'windlass','Anchor barrel and bars');
   const {x:drumX,z:drumZ}=DeckOrders.anchorCenter;
   const z=StackShip.slice(-16).beam(475)+12;
   const cable=StackShip.batch(deck.base,p=>{
@@ -53,33 +46,50 @@ function makeWindlass(world){
   };
 }
 function prop(parent,kind){
-  const mesh=StackShip.batch(parent,p=>{
-    p(0,0,-.75,10.5,1.6,1.5,wood);
-    for(const s of [-1,1])p(4.8*s,0,-.78,.7,1.7,1.6,brass);
-    if(kind==='rod'){
-      p(0,5,-.74,1.5,19,1.5,'#d79142');
-      p(0,13,-1.25,2.7,4,2.6,iron);p(0,11.8,-1.33,2.8,.8,2.7,brass);
-    }else if(kind==='haul'){
-      p(0,4,-.7,1.5,8,1.4,steel);p(0,3,-.55,2,1.5,1.15,brass);
-    }else{
-      p(0,1,-.48,8,5,1,iron);
-      if(kind==='chain'){
-        for(const s of [-1,1]){
-          p(2.35*s,1,.5,3.3,3.4,3.1,iron);
-          p(2.35*s,1,3.6,2.5,2.5,.65,steel);
-        }
-        for(let j=0;j<5;j++)p((j-2)*1.25,2.9,1+j%2*.5,1.5,1,1,j%2?brass:steel);
-      }else{
-        const hot=kind==='fireball';
-        p(0,1,.5,5,5,4.2,hot?'#b13b2a':iron);
-        p(0,1,4.7,3.7,3.7,.8,hot?'#ffb44b':steel);
-        p(0,1,2.4,5.2,5.2,.8,hot?'#ff791b':'#44465a');
-        p(-1,2.7,3.9,1.7,1.3,1,hot?'#fff08b':'#cbd2d5');
-      }
-    }
-  });
-  mesh.name='Duty '+kind;
-  return mesh;
+  const rod=kind==='rod';
+  const handle=DeckProps.make(parent,rod?'rammerGrip':'trayGrip','Duty '+kind);
+  if(rod){
+    handle.shaft=DeckProps.make(handle,'rammerShaft','Rammer shaft');
+    handle.head=DeckProps.make(handle,'rammerHead','Rammer face');
+  }else{
+    DeckProps.make(handle,'tray','Shot tray');
+    const round=DeckProps.make(handle,kind,'Round '+kind);
+    round.position.set(0,kind==='chain'?1.7:2.55,2.6);
+  }
+  return handle;
+}
+function load(kit,m,c,job,f){
+  const gun={x:job.gunX,deck:job.deck,side:job.side};
+  const breech=DeckGuns.playerBreech(gun,StackShip.slice(gun.deck?-16:0).beam(gun.x));
+  const dx=breech.x-c.x,dz=breech.z-c.z,d=Math.hypot(dx,dz);
+  m.root.rotation.y=atan2(dx,dz);
+  if(job.kind==='battle')return;
+  const secure=job.kind==='standDown',rod=secure||f>.55;
+  const kind=rod?'rod':job.kind==='load'?job.targetId:'solid';
+  const tool=kit.last=kit.props[kind]??=prop(m.root,kind);
+  const o=m.officer,S=o?.shoulder||10;
+  // Offer the shot on a level tray. Draw the rammer back along its own
+  // axis, so the far end reaches the breech only at full extension.
+  const t=secure?f:(f-.55)/.45;
+  const push=rod?.5-.5*cos(4*PI*t):.5-.5*cos(PI*f/.55);
+  const y0=rod?(gun.deck?S+.4-2.45*(o?.clearance||0):9.55):min(S-.63,gun.deck?12.1:8.8);
+  const z0=rod?7.68:min(7.96,d-5.45);
+  const run=max(0,d-z0),rise=breech.y-y0;
+  const pitch=rod?atan2(rise,run):0;
+  const pull=(1-push)*(rod?1.08-(o?.clearance||0):1.25);
+  const y=rod?y0-pull*sin(pitch):y0-(y0-(S-3.6))*(1-push);
+  const z=z0-pull*cos(pitch);
+  tool.visible=true;
+  DeckPoses.bend(m,.115+.12*push,.935-.038*push);
+  for(const side of [-1,1])DeckPoses.hold(m,side,new THREE.Vector3(side*4.5,y,z));
+  if(o)tool.position.copy(o.hand(-1)).lerp(o.hand(1),.5);
+  else tool.position.set(0,y,z);
+  tool.rotation.x=-pitch;
+  if(rod){
+    const length=Math.hypot(run,rise);
+    tool.shaft.scale.z=max(.01,length-2.3);
+    tool.head.position.z=length;
+  }
 }
 // One shared billboard texture. Leave depth testing on so the deck hides
 // the crew below it, including their markers.
@@ -132,36 +142,37 @@ function create(world,sailors){
       if(kit.last)kit.last.visible=false;
       if(!job||job.injured||!m.root.visible||c.moving)continue;
       const f=min(1,max(0,job.progress||0));
-      const haul=job.kind==='anchor';
-      if(!haul&&!['load','battle','standDown'].includes(job.kind))continue;
+      const haul=job.kind==='anchor',boss=job.kind==='giantGun'||job.kind==='krakenGun';
+      if(boss&&(!job.loading||m.braced))continue;
+      if(!haul&&!boss&&!['load','battle','standDown'].includes(job.kind))continue;
       if(!job.working&&job.kind!=='battle')continue;
       if(haul&&job.working){const a=(1-f)*5*PI-(job.anchorSlot||0)*PI/2;const dir=-1;
         m.parts.armL.rotation.x=m.parts.armR.rotation.x=-Math.PI/3;
         m.parts.body.position.y=0;
+        if(m.officer)m.officer.landing=true;
         const reach=m.officer?.capstan?.()??Math.sqrt(12);
         m.root.position.x=DeckOrders.anchorCenter.x+Math.sin(a)*10-dir*Math.cos(a)*reach;
         m.root.position.z=DeckOrders.anchorCenter.z+Math.cos(a)*10+dir*Math.sin(a)*reach;
         m.root.rotation.y=a+dir*Math.PI/2;
         m.parts.legL.rotation.x=Math.sin(clock*8)*.4;m.parts.legR.rotation.x=-Math.sin(clock*8)*.4;continue;}
-      const z=haul?33:job.side*(StackShip.slice(job.deck?-16:0).beam(job.gunX)-13);
-      m.root.rotation.y=atan2((haul?476:job.gunX)-c.x,z-c.z);
-      if(job.kind==='battle')continue;
-      const {armL,armR,body}=m.parts;
-      const kind=haul?'haul':job.kind==='standDown'||f>.55?'rod':job.targetId;
-      const tool=kit.last=kit.props[kind]??=prop(m.root,kind);
-      const angle=kind==='rod'?1.15+.58*sin(f*PI*10):
-        haul?1.15+.51*sin(f*PI*12):.45+1.25*sin(f*2.7);
-      body.position.y=-.48*(1+cos(angle*2));
-      armL.rotation.x=armR.rotation.x=-angle;
-      tool.visible=true;
-      if(m.officer){
-        m.officer.carry=true;
-        tool.position.copy(m.officer.hand(-1)).lerp(m.officer.hand(1),.5);
-      }else tool.position.set(0,10-4*cos(angle),4*sin(angle));
-      if(kind==='rod')tool.rotation.x=.25*cos(angle);
+      load(kit,m,c,job,f);
     }
   }
   return {draw};
 }
-return {create};
+// Keep the operator on the firing mark, even on the swivelling guns.
+// There's room for a cartridge at the breech and a tray in the aisle.
+function brigLoad(m,a,barrel,clock){
+  const kit=m.loader??={};
+  if(kit.last)kit.last.visible=false;
+  if(!a||a.injured||a.moving||a.node!=='attack'||a.gunKick||a.voiceStage!=='load')return false;
+  const tool=kit.last=barrel?(kit.bag??=DeckProps.make(m.root,'cartridge')):(kit.tray??=prop(m.root,'solid'));
+  const push=.5-.5*cos(clock*3.6+a.id),y=barrel?.height??9.5;
+  tool.visible=true;
+  tool.position.set(0,barrel?7.24+(y-7.24)*push:7.78+.36*push,barrel?4.14+.84*push:6.2);
+  DeckPoses.bend(m,.08+.1*push,.98);
+  for(const side of [-1,1])DeckPoses.hold(m,side,tool.position.clone().setX(side*(barrel?3.15:4.5)));
+  return true;
+}
+return {create,brigLoad};
 })();

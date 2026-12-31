@@ -133,16 +133,15 @@ function rival(scene,clearance,observer){
      actor.root.visible=!c.dead&&c.deck<=0&&!flood.sunk;
      actor.root.position.set(c.x,(198-c.y)*.8,c.z);
      DeckOfficers.wheelStep(actor.root.position,c);
-     actor.root.rotation.y=walking?Math.atan2(c.dx,c.dz):c.dir*.52;
-     actor.root.rotation.z=job?.injured?1.32:0;
+     actor.root.rotation.set(0,walking?Math.atan2(c.dx,c.dz):c.dir*.52,0);
      actor.parts.legL.rotation.x=actor.parts.armR.rotation.x=swing;
      actor.parts.legR.rotation.x=actor.parts.armL.rotation.x=-swing;
      actor.parts.body.position.y=walking?abs(sin(t))*.72:0;
      actor.shadow.floor=actor.root.position.y;actor.shadow.mesh.visible=!c.climbing;
      if(actor.officer){
        DeckOfficers.tick(actor,false,dt);actor.officer.display(m.time,false);
-       actor.officer.finish({walking,climbing:c.climbing,stairs:null});
      }
+     if(job?.working)DeckPoses.emergency(actor,i,c,job,m.time,damage.state);
    }
    tools.draw(m.time,sim.crew,tasks,modules,wind.state,mode);
    duty.draw(m.time,sim.crew,tasks,orders.state,m);
@@ -153,6 +152,10 @@ function rival(scene,clearance,observer){
      const captain=sailors[6];
      captain.root.rotation.y=PI/2;
      captain.parts.armR.rotation.x=-1.65*sin(PI*age/1.6);
+   }
+   for(const [i,actor] of sailors.entries())if(actor.root.visible&&actor.officer){
+     const c=sim.crew[i],walking=c.moving&&!tasks[i]?.injured;
+     actor.officer.finish({walking,climbing:c.climbing,stairs:walking&&c.climbing?DeckOfficers.flight(c):null});
    }
    fx.draw(dt,modules,flood,m,mode);
  };
@@ -308,7 +311,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    const s=player.motion.state;
    if(!d.active)return;
    ring(s,mode);bot.draw(s,mode,dt);
-   raider.drawClouds(d,s,foe,bot.world.root);
+   raider.drawClouds(d,s,foe,bot.world.root,bot.sailors);
    // Keep bearings readable when the two 50 m hulls pass within a few
    // pixels at this chart scale. Fan the pins out along their actual line.
    const markers=players.map(([,,side])=>{

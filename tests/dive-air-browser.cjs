@@ -29,6 +29,8 @@ async function exercise(browser,drill,touch){
    captain:diver(c),crew:diver(b),haul:s.haul.length,found:s.found,kept:s.report?.kept.length,
    lost:s.report?.lost,stored:s.report?.stored.length,pearl:d.cargo.count('pearl'),gold:d.ports.state.gold,
    done:d.journal.passage.state.salvage[s.site.id]||[],rum:d.life.stock.rum,
+   bandages:d.life.ledger.filter(t=>t.key==='rum'&&t.why==='伤员包扎').reduce((sum,t)=>sum-t.n,0),
+   illness:d.life.ledger.filter(t=>t.key==='rum'&&t.why==='疾病治疗').reduce((sum,t)=>sum-t.n,0),
    sling:!!d.world.root.getObjectByName('Dive rescue sling')?.visible,
    helpers:d.rescue.transports.find(q=>q.patient===s.victimId)?.helpers,
    message:document.getElementById('dive-ascent').textContent,
@@ -99,7 +101,10 @@ async function exercise(browser,drill,touch){
    if(!now[patient].injured){healed=now;break;}
   }
   assert.ok(healed&&carried,'doctor must reach the correct patient');
-  assert.equal(healed.rum,before.rum-1);assert.ok(healed.launch);
+  // This seed can start with another sailor sick. Account separately
+  // for the infirmary treating that sailor while we are underwater.
+  assert.equal(healed.bandages-before.bandages,1);
+  assert.equal(healed.rum,before.rum-1-(healed.illness-before.illness));assert.ok(healed.launch);
   await tap('#dive-launch');await tap('#dive-confirm');await step(2.2);
   const fresh=await record();assert.equal(fresh.phase,'swim');assert.equal(fresh.victim,null);
   assert.ok(fresh.crew.air>54&&fresh.captain.air>54);

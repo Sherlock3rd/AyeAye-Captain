@@ -5,7 +5,9 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
 const save=require('./fixtures/fte-departure.json');
 save.data.fte.galleyDone=true;
 save.data.ports.missions=save.data.ports.missions.filter(m=>m.id==='fish');
-const src=process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href;
+const base=new URL(process.env.GAME_URL||pathToFileURL(path.resolve('decks.html')).href);
+base.searchParams.set('seed','35');
+const src=base.href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});
  const p=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];

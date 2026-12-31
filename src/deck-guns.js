@@ -15,6 +15,12 @@ const ship=Object.freeze(positions.flatMap(p=>[-1,1].map(side=>Object.freeze({
 const row=(deck,side)=>ship.filter(g=>g.deck===deck&&g.side===side);
 const find=(x,side)=>ship.find(g=>g.x===x&&g.side===side);
 const battery=side=>ship.filter(g=>side==='both'||g.side===(side==='port'?-1:1));
+// Stand aft of the forward bulkhead on the living deck. Measure the
+// loading stroke to the inboard face, never to the exterior muzzle.
+const playerPost=g=>({deck:g.deck,x:g.x===382?372:g.x,z:g.deck&&g.side<0?-11:g.z,gun:true});
+function playerBreech(g,beam){
+  return {x:g.x,y:g.deck?16:10,z:g.side*(beam-(g.deck?25.5:22))};
+}
 function playerMuzzle(g,beam){
   return {x:g.x,y:g.deck?-16.5:9.5,z:g.side*(beam+(g.deck?8:6.5))};
 }
@@ -64,6 +70,6 @@ function waterContact(q,s,from,to){
     low=high;
   }
 }
-const api={row,ship,find,battery,playerMuzzle,enemyMuzzle,enemyGun,enemyStation,enemyReady,point,surface,waterContact};
+const api={row,ship,find,battery,playerPost,playerBreech,playerMuzzle,enemyMuzzle,enemyGun,enemyStation,enemyReady,point,surface,waterContact};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckGuns=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -93,26 +93,16 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter,rescue})
  // of the ladder's fold animation so the casualty never changes scale.
  const tackle=group(world.root),sling=group(tackle),davit=group(tackle);
  tackle.visible=false;tackle.userData.cutterKeep=true;tackle.name='Dive rescue sling';
- batch(sling,p=>{
-  p(0,0,0,25,11,1.3,'#ecd097');
-  for(const sign of [-1,1]){
-   p(0,sign*6,0,30,1.8,1.8,'#864529');
-   p(0,sign*6,1.7,30,1.8,.55,'#eeb777');
-   p(sign*11,0,1.2,2.5,14,2,'#9b4d2c');
-   p(sign*11,6.4,1.5,3.2,1.5,3.3,'#f2c356');
-   p(sign*6,6,.1,4,2.6,2.6,'#db473a');
-  }
- });
+ DeckProps.make(sling,'sling').position.y=1.25;
  batch(davit,p=>{
   p(0,0,0,3.3,4,31,'#73432b');p(0,0,0,6.5,6.5,5,'#483339');
   p(0,0,24,4,5,2,'#d99e4c');p(0,0,31,5,5,3,'#e9b25e');
  });
- function strand(width,ink){
-  const line=batch(tackle,p=>p(0,0,-.5,width,width,1,ink));
+ function strand(width){
+  const line=DeckProps.make(tackle,width>2?'poles':'haulLine');line.scale.x=line.scale.z=width/(width>2?1.61:1.15);
   return (a,b)=>DeckPoses.bar(line,a,b);
  }
- const spar=strand(3.2,'#ac6c33'),haul=strand(1.3,'#f4c978'),
-  bridles=[strand(1.3,'#ffe598'),strand(1.3,'#ffe598')];
+ const spar=strand(3.2),haul=strand(1.3),bridles=[strand(1.3),strand(1.3)];
  function responder(s,swimmer){
   const hand=!compact()&&sim.crew.filter(c=>{
    const task=rescue.state.tasks[c.id];
@@ -165,15 +155,21 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter,rescue})
   pos.y+=(bed.y-pos.y)*lower;
   patient.shadow.mesh.visible=false;
   patient.root.position.copy(pos);
-  patient.root.position.x+=9;patient.root.position.y+=6-3*lower;
-  patient.root.rotation.set(-.31,0,1.54+.045*bob*(1-rise)-.22*lower);
-  const parts=patient.parts;
-  parts.armL.rotation.x=-.3;parts.armR.rotation.x=.16;
-  parts.legL.rotation.x=.18;parts.legR.rotation.x=-.14;
+  if(patient.officer){
+   const {half,height,angle}=patient.officer.recline();
+   patient.root.position.x+=half+(9-half)*lower;
+   patient.root.position.y+=height+1.25*(1-lower);
+   patient.root.rotation.set(angle-Math.PI/2,Math.PI/2,0,'YXZ');
+   patient.parts.body.position.set(0,0,0);patient.officer.transport=true;
+   for(const k of ['armL','armR','legL','legR'])patient.parts[k].rotation.set(0,0,0);
+  }else{
+   patient.root.position.x+=9;patient.root.position.y+=6-3*lower;
+   patient.root.rotation.set(-.31,0,1.54+.045*bob*(1-rise)-.22*lower);
+  }
   davit.position.set(center+19,deck,z-14);
   const pulley=new THREE.Vector3(pos.x,deck+30,pos.z);
   spar(davit.position.clone().add(new THREE.Vector3(0,30,0)),pulley);
-  for(const [i,rope] of bridles.entries())rope(pulley,pos.clone().add(new THREE.Vector3(i?11:-11,3,6)));
+  for(const [i,rope] of bridles.entries())rope(pulley,pos.clone().add(new THREE.Vector3(i?15:-15,1.75,5.75)));
   const grip=DeckPoses.hand(helper,lead).lerp(DeckPoses.hand(helper,lead,-1),.5)
     .applyQuaternion(helper.root.quaternion).add(helperPos);
   haul(pulley,new THREE.Vector3(center,deck+4,z-14).lerp(grip,weight));
@@ -185,7 +181,7 @@ window.DeckDiveLadder=function({world,sailors,sim,routine,motion,cutter,rescue})
    const c=sim.crew[i];
    if(!m.root.visible||i===session.crew.id||i===6||i===7||c.injured||c.climbing||c.deck!==0)continue;
    const duty=routine.jobs.get(i);
-   if(duty&&!c.moving&&['sleep','hang'].includes(duty.pose))continue;
+   if(m.officer?.carry||duty&&!c.moving&&['sleep','hang'].includes(duty.pose))continue;
    const t=clock*(1.9+i%4*.18)+i*2.67,heave=sin(t),pull=.5+.5*cos(t);
    // The crew shift their weight and glance over the rail. Keep seated
    // sailors at their actual work positions and leave their props intact.
