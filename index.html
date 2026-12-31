@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Aye Aye Captain / 是的，船长 · nemesis</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%230b2e41'/%3E%3Cpath fill='%23ffce77' d='M4 23h28l-5 6H9zM17 4v17H6zM20 9v12h10z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="media/c5c6336f94aa90628104.css"></head>
+<link rel="stylesheet" href="media/f9ae1505166935c10ab9.css"></head>
 <body>
 <section id="game-loading" data-faces="media/f6ea30199b30a8e8a980.webp media/9325f78d9809206f90b5.webp" role="status" aria-live="polite"><img fetchpriority="high" alt=""><div class="loading-copy"><small>NEMESIS / 东行航程</small><h1>Aye Aye Captain</h1><p id="loading-label">正在准备船只与港口…</p><div class="loading-track"><span></span></div><p>是的，船长。下一段冒险就在海平线之外。</p></div></section>
 <script>window.DeckShipImages={"nemesis":"media/1b68feed62a9304687a0.webp","brig8":"media/fd57e0bc92c3cba8f0b1.webp","cutter2":"media/c3e3da5be7e3663b9468.webp"};
@@ -299,7 +299,7 @@ window.DeckLoading=(()=>{
 </dialog>
 <div id="failure" hidden>当前浏览器无法启动 WebGL。请使用开启硬件加速的 Chrome 或 Edge 打开此文件。</div>
 <script src="media/170c6789f43217c96b31.js"></script>
-<script src="media/e6709ca39a1c598c4682.js"></script>
+<script src="media/ee98174ac7c760664194.js"></script>
 <script>requestAnimationFrame(()=>requestAnimationFrame(()=>{
 
 ;/* First trip from Morning Tide to Iron Bay. Only the text varies. */
@@ -1199,13 +1199,20 @@ const packaging=[
 ];
 const dimensions=new Map();
 for(const [w,h,ids] of packaging)for(const id of ids.split(' '))dimensions.set(id,[w,h]);
+
+
+const foodValues=Object.freeze({
+ raw:1,barley:3,grapes:2,cabbage:3,tomato:2,orange:2,apple:2,potato:2,carrot:2,onion:2,corn:3,
+ rice:5,flour:4,loaf:3,cheese:6,saltfish:5,bacon:7,egg:3,coconut:4,shrimp:4,kelp:2,
+ krakenArm:64,sharkMeat:40
+});
 const list=[];
 function add(group,rows,store=false){
  for(const [id,name,base,stockBase,art,note] of rows){
   const [shape,tone]=art.split('.');
   const [w,h]=dimensions.get(id)||[2,2],tag=tagFor(w,h);
   const contents=Object.hasOwn(portions,id)?{capacity:id==='timber'?16:64,unit:portions[id]}:{unit:'件'};
-  list.push(Object.freeze({id,name,base,stockBase,tag,stack:1,...contents,w,h,group,shape,tone,note,store,illegal:group==='illicit'}));
+  list.push(Object.freeze({id,name,base,stockBase,tag,foodValue:foodValues[id]||0,stack:1,...contents,w,h,group,shape,tone,note,store,illegal:group==='illicit'}));
  }
 }
 add('food',[
@@ -1333,6 +1340,34 @@ add('daily',[
  ['bedding','羊毛毯',22,10,'cloth.blue','温暖而蓬松，在外海风暴季格外抢手。'],
  ['comb','贝壳梳',14,14,'comb.coral','灰鸥岛的细齿梳，水手回家常带的手信。']
 ]);
+
+
+function special(id,name,group,base,w,h,shape,tone,note,source='salvage',extra={}){
+ list.push(Object.freeze({id,name,group,base,w,h,shape,tone,note,source,tag:'special',unit:'件',
+  stack:1,stockBase:0,store:false,illegal:false,foodValue:foodValues[id]||0,
+  ...extra}));
+}
+special('chestKey','宝箱钥匙','daily',18,1,1,'key','gold','通用铜钥匙。选择货舱里的宝箱即可开锁，开一箱消耗一把。','visitor');
+special('krakenArm','克拉肯腕足','food',260,2,2,'arm','violet','克拉肯最粗壮的腕足。可整件卖给收食物的客人，或交给厨师长。');
+special('sharkMeat','巨鲨肉','food',180,2,2,'steak','rose','烬鳃巨鲨背脊上的厚切鱼排。可整件卖给收食物的客人，或交给厨师长。');
+special('sunMedal','日轮金章','lux',147,2,2,'medal','gold','旧舰队授予远洋船长的纯金勋章。可卖给收购奢侈品的客人。');
+special('giltSextant','鎏金六分仪','lux',178,3,2,'sextant','amber','黄铜弧尺嵌着金丝，刻度仍清晰可辨。收藏家愿出高价。');
+special('tideBrooch','潮汐胸针','lux',164,2,2,'brooch','teal','海蓝宝石镶在贝壳形金托上。可卖给收购奢侈品的客人。');
+function chest(id,name,tone,prizes){
+ const value=prizes.reduce((sum,key)=>sum+list.find(g=>g.id===key).base,0);
+ special(id,name,'lux',Math.round(value*.8),2,2,'chest',tone,
+  '可整箱卖给收购奢侈品的客人，约值箱内货物的八成。部分商会和黑市来客出售宝箱钥匙。','salvage',{prizes:Object.freeze(prizes)});
+}
+chest('captainChest','船长宝箱','gold',['sunMedal','ruby']);
+chest('pilotChest','领航宝箱','blue',['giltSextant','pearl']);
+chest('coralChest','珊瑚宝箱','coral',['tideBrooch','jade']);
+
+special('catch-25','琥珀漂瓶','lux',32,1,2,'bottle','amber','瓶里卷着一张褪色的海图。收藏家愿意买下整只瓶子。','fishing');
+special('catch-26','旧船长靴','daily',9,2,2,'boots','brown','皮面虽旧，鞋底还钉着一圈铜钉。能卖给收日用品的客人。','fishing');
+special('catch-27','漂流木箱','daily',26,2,2,'box','brown','箱板浸透了海盐，擦干后还能装货。可以整件出售。','fishing');
+special('catch-28','铜纹罗盘','lux',85,2,2,'compass','gold','铜壳上的航线刻得极细，指针还稳稳朝北。可卖给收藏家。','fishing');
+special('catch-29','珊瑚枝','lux',56,2,2,'coral','coral','被洋流送到船边的一枝红珊瑚，珠宝匠喜欢这抹颜色。','fishing');
+special('catch-30','沉银宝匣','lux',110,2,2,'chest','silver','匣扣一按就开。可以直接取出金币，也能整匣出售，无需钥匙。','fishing',{coins:100});
 const items=Object.freeze(Object.fromEntries(list.map(i=>[i.id,i])));
 const get=id=>typeof id==='string'&&Object.hasOwn(items,id)?items[id]:null;
 const units=cell=>cell?.id?(cell.value??1):0;
@@ -1352,14 +1387,13 @@ const COLS=25,ROWS=16,MAIN=COLS*ROWS;
 const crate=Object.freeze({w:4,h:2});
 
 
-const ingredients=Object.freeze('raw barley grapes cabbage tomato orange apple potato carrot onion corn rice flour loaf cheese saltfish bacon egg coconut shrimp kelp'.split(' '));
 const boxes={
  pantry:{name:'食物箱',w:7,h:5,accept:g=>g.group==='food',hint:'食材、熟食和船长鱼饵'},
  cask:{name:'水箱',w:5,h:6,accept:g=>g.id==='water',hint:'只装船用淡水'},
  lumber:{name:'木材箱',w:8,h:4,accept:g=>g.id==='timber',hint:'只装木材与修复材料'},
  powder:{name:'弹药箱',w:6,h:5,accept:g=>g.id==='ammo',hint:'只装舰炮炮弹'},
  secret:{name:'违禁品箱',w:5,h:4,accept:g=>g.illegal,hint:'箱内私货可躲过海关查验'},
- galley:{name:'烹饪材料箱',w:6,h:4,accept:g=>ingredients.includes(g.id),hint:'厨师长按格位顺序取料，淡水由水箱供应'}
+ galley:{name:'烹饪材料箱',w:6,h:4,accept:g=>g.foodValue>0,hint:'厨师长按格位顺序取料，淡水由水箱供应'}
 };
 for(const box of Object.values(boxes)){
  Object.assign(box,{outer:crate,size:box.w*box.h,tag:'special',stack:1});
@@ -1758,9 +1792,14 @@ function valid(hold,stock){
   Object.entries(hold.jobs).every(([k,j])=>j&&Object.hasOwn(recipes,j.id)&&recipes[j.id].at===k&&Number.isFinite(j.left)&&j.left>=0&&j.left<=recipes[j.id].minutes*60&&Number.isFinite(j.cost)&&j.cost>=0)&&
   Object.entries(hold.basis).every(([k,v])=>G.get(k)&&Number.isFinite(v)&&v>=0);
 }
-function create(s){
+function create(s,{provisionGalley=false}={}){
  const original=s.stock;
  s.hold=initial(original);
+
+ if(provisionGalley){
+  const start=boxes.galley.w*2;
+  ['potato','corn','saltfish'].forEach((id,i)=>{s.hold.bins.galley[start+2*i]=item(id,1);});
+ }
  let counts=totals(s.hold.bins),revision=0,reason='',maps=mapsOf(s.hold.bins);
  const spaces=new Map();
  const count=id=>counts[id]||0,fail=message=>{reason=message;return false;};
@@ -1952,6 +1991,27 @@ function create(s){
   const plan=packOrder(lines);
   return !!plan&&apply(plan.bins,plan.changes,why,prices);
  }
+
+
+ function openTreasure(addr,purse){
+  const bins=copy(s.hold.bins),src=slot(bins,addr,maps),g=G.get(src?.cell?.id);
+  if(!g?.coins&&!g?.prizes)return fail('请先选中要开启的宝物');
+  src.bin[src.index]=null;
+  const changes={[g.id]:-1},why='开启'+g.name;
+  if(g.coins){
+   if(!Number.isSafeInteger(purse?.gold)||!Number.isSafeInteger(purse.gold+g.coins))return fail('金币余额异常，未开启宝匣');
+   if(!apply(bins,changes,why+'，获得 '+g.coins+' 金币',{}))return false;
+   purse.gold+=g.coins;
+   return {coins:g.coins};
+  }
+  if(!remove(bins,'chestKey',1))return fail('缺少宝箱钥匙，可向部分商会或黑市客人购买');
+  const plan=packOrder(g.prizes.map(id=>({id,n:1})),bins);
+  if(!plan)return fail('连续仓格不足，宝箱和钥匙均已保留');
+  const cost=basis(g.id)+basis('chestKey'),total=g.prizes.reduce((v,id)=>v+G.get(id).base,0);
+  const prices=Object.fromEntries(g.prizes.map(id=>[id,cost*G.get(id).base/total]));
+  if(!apply(plan.bins,{...changes,chestKey:-1,...plan.changes},why,prices))return false;
+  return {items:g.prizes,placements:plan.placements};
+ }
  function exchange(changes,why,prices={},placement){
   return apply(plan(changes,placement),changes,why,prices);
  }
@@ -2109,28 +2169,30 @@ function create(s){
   if(assessed===revision)return meal;
   assessed=revision;
   const rations=totals({galley:bin('galley')});
-  const batches=Object.entries(rations).reduce((sum,[key,n])=>sum+Math.floor(n/perMeal(key)),0);
+  let batches=0,total=0;
+  for(const [key,q] of Object.entries(rations)){
+   const pots=Math.floor(q/perMeal(key));
+   batches+=pots;total+=pots*perMeal(key)*G.get(key).foodValue;
+  }
   const water=bin('cask').reduce((sum,a)=>sum+units(a),0);
   const cell=bin('galley').find(a=>a&&rations[a.id]>=perMeal(a.id));
-  const id=cell?.id,n=id?perMeal(id):0;
+  const id=cell?.id,n=id?perMeal(id):0,output=id?n*G.get(id).foodValue:0;
   let error='';
   if(!id)error=used(bin('galley'))?'鲜鱼还差 1 尾':'等待放入食材';
   else if(!water)error='水箱缺淡水';
-  else if(!hasRoom('food',2))error='熟食仓位不足';
-  meal=Object.freeze({id,n,batches,water,error,ready:!error});
+  else if(!hasRoom('food',output))error='熟食仓位不足';
+  meal=Object.freeze({id,n,batches,total,output,water,error,ready:!error});
   return meal;
  }
  function finishMeal(chef){
   if(!isChef(chef))return fail('只有在船的厨师长可以掌勺');
-  const {id,n,error}=kitchen();
+  const {id,n,output,error}=kitchen();
   if(error)return fail(error);
   const bins=copy(s.hold.bins);
-  if(!remove(bins,id,n,['galley'])||!remove(bins,'water',1,['cask'])||!load(bins,'food',2))
+  if(!remove(bins,id,n,['galley'])||!remove(bins,'water',1,['cask'])||!load(bins,'food',output))
    return fail('备餐条件已变化，未扣除食材');
   const cost=basis(id)*n+basis('water');
-  s.hold.basis.food=(basis('food')*count('food')+cost)/(count('food')+2);
-  for(const [key,delta] of [[id,-n],['water',-1],['food',2]])record(key,delta,'厨师长备餐');
-  return commit(bins);
+  return apply(bins,{[id]:-n,water:-1,food:output},'厨师长备餐',{food:cost/output});
  }
  function makeBait(){
   const ingredient=available('raw')?'raw':'food';
@@ -2154,7 +2216,7 @@ function create(s){
  }
  return {count,reserved,available,basis,room,hasRoom,fitsOffer,location,bin,move,preview,rotate,transfer,previewTransfer,discard,compact,previewCompact,exchange,forecast,packOrder,receive,tradeTable,packSale,dispatch,
   owner:(i,key='main')=>(maps[key]?.[i]||0)-1,can:(changes,placement)=>!!plan(changes,placement),
-  restore,start,advance,collect,risk,confiscate,kitchen,finishMeal,makeBait,use,
+  restore,start,advance,collect,risk,confiscate,kitchen,finishMeal,makeBait,use,openTreasure,
   get hold(){return s.hold},get revision(){return revision},get reason(){return reason}};
 }
 const api={create,initial,legacyStock,migrate,valid,GRID_VERSION,MAIN,COLS,ROWS,boxes,stations,recipes,isChef,perMeal,binFor,used,equipment,span,layout};
@@ -2187,7 +2249,7 @@ function estimate(stock,count,remaining=null){
   (remaining?'本程后':'')+(low?'粮水不足一趟':regular===long?'约 '+regular+' 趟':'普通 '+regular+' 趟 · 长途 '+long+' 趟');
  const need=b=>'熟食 '+b.food+'、淡水 '+b.water;
  const detail=!count?label:(remaining?'本程还需'+need(remaining)+'。':'')+
-  count+' 人用餐，普通航程需'+need(normal)+'，长途需'+need(far)+'。久泊、加餐和制作会额外消耗。';
+  count+' 人用餐，普通航程需'+need(normal)+'，长途需'+need(far)+'。靠港或靠岛停稳落锚后，日常用餐不消耗船上粮水。海上停锚、加餐和制作仍会消耗。';
  return {regular,long,normal,far,free,remaining,short,label,low,detail};
 }
 const watchTime=6*3600;
@@ -2199,8 +2261,9 @@ function validMess(s){
 function create(s,cargo){
 
 
- let readLeg=()=>null;
+ let readLeg=()=>null,atIsland=()=>false;
  const connect=get=>{readLeg=get;};
+ const setIslandStay=get=>{atIsland=get;};
  const clock=()=>s.day*86400+s.seconds;
  function prepare(leg,count,distance,previous){
   const budget=required(count,distance);
@@ -2230,6 +2293,7 @@ function create(s,cargo){
   if(left)s.mess={left,until:clock()+watchTime};
  }
  function meal(seated,commit=false){
+  if(atIsland())return true; // Keep both issued packs and cargo intact during a stay.
   if(seated%2===1)return true; // second serving of an already opened pack
   const bill=readLeg()?.stores;
   if(!bill&&s.mess?.left>0&&clock()<s.mess.until){
@@ -2248,7 +2312,7 @@ function create(s,cargo){
   const b=readLeg()?.stores;
   return b?{food:Math.max(0,b.food-b.paidFood),water:Math.max(0,b.water-b.paidWater)}:null;
  }
- return {connect,prepare,issue,arrive,meal,remaining};
+ return {connect,setIslandStay,atIsland:()=>atIsland(),prepare,issue,arrive,meal,remaining};
 }
 const api={create,full,watch,hands,extra,required,estimate,longDistance,illnessChance,validMess};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckProvisions=api;
@@ -2403,7 +2467,10 @@ function merchandise(guest,place,cycle,catalogue,offerItem){
   const lot=guest.key+'/'+id+'/'+(reserved[id]||0);
   lots.push({...row,lot});reserved[id]=(reserved[id]||0)+row.n;
  }
- const limit=Math.max(guest.pieces,baskets[groups.indexOf(g)].length);
+
+
+ const bringsKey=!guest.returning&&guest.group===(seedOf(place,cycle)%2?'guild':'underworld');
+ const limit=Math.min(bringsKey?9:10,Math.max(guest.pieces,baskets[groups.indexOf(g)].length));
  const distinct=limit>4?limit-1:limit;
 
 
@@ -2412,6 +2479,10 @@ function merchandise(guest,place,cycle,catalogue,offerItem){
   const before=lots.length;
   for(const id of unique){if(lots.length>=limit)break;add(id);}
   if(lots.length===before)break;
+ }
+ if(bringsKey&&lots.length>=2){
+  const id='chestKey',unit=G.get(id).base;
+  lots.push({id,n:1,unit,cost:unit,left:1,origin:place,lot:guest.key+'/'+id+'/0'});
  }
  return lots.length<2?[]:lots;
 }
@@ -2479,7 +2550,7 @@ function create({state:s,life,current,access,catalogue,offerItem,quoteSale,quote
    if(!g.carries)return g;
    const stock=merchandise(g,set.place,t.cycle,catalogue,offerItem);
    if(i===0)lots=stock.map(l=>({...l,price:ask(g,l)}));
-   return {...g,carries:stock.length>0,pieces:stock.length};
+   return {...g,carries:stock.length>0,pieces:stock.length,sellsKey:stock.some(l=>l.id==='chestKey')};
   });
   const active=list[0]||null,carriers=list.filter(g=>g.carries).length;
   return {...t,capacity:set?.capacity||0,active,lots,list,count:list.length,carriers,onlyBuyers:list.length-carriers};
@@ -2735,6 +2806,8 @@ function conditions(id,day=1){
 function price(id,key,day=1,sell=false){
  const g=G.get(key),m=conditions(id,day);if(!g||!m||(!sell&&!offers(id,key)))return null;
 
+ if(sell&&g.prizes)return Math.round(.8*g.prizes.reduce((sum,k)=>sum+price(id,k,day,true),0));
+
  if(g.store||key==='bait'){
   const shift=id==='a'?1:id==='b'?(key==='cargo'?1.5:key==='timber'?.85:1.12):
    (m.local===g.group?.85:m.demand===g.group?1.3:1.1);
@@ -2744,6 +2817,10 @@ function price(id,key,day=1,sell=false){
  const origin=g.group===m.local?.81:g.group===m.demand?1.25:1;
  const supply=g.group===m.surplus?.74:g.group===m.scarce?1.39:1;
  const variation=.93+((index[key]*17+m.seed*31+day*7)%15)/100;
+
+
+ const market=origin*supply*variation;
+ if(sell&&g.source==='salvage'&&g.foodValue)return Math.round(g.base*(1+(market-1)/5));
  const buy=Math.max(2,Math.ceil(g.base*origin*supply*variation));
  return sell?Math.floor(buy*(g.illegal?.78:.84)):buy;
 }
@@ -2894,10 +2971,13 @@ function create({state:s,life,current,access,log,bad,random}){
   for(const line of lines){
    const {id,n,origin,unit}=line||{},g=G.get(id);
    if(!g||!Number.isSafeInteger(n)||n<1)return reject('商品或数量无效');
-   if(origin!==p.id||!offers(p.id,id))return reject('交易地点或在售商品已变');
-   const now=quote(id);
+
+
+   const personal=!checkFunds&&g.source==='visitor';
+   if(origin!==p.id||!personal&&!offers(p.id,id))return reject('交易地点或在售商品已变');
+   const now=personal?g.base:quote(id);
    if(unit!==now)return reject(g.name+'的价格已变，请重新选购');
-   const remaining=s.markets[p.id][id]-(changes[id]||0),cap=g.capacity||1;
+   const remaining=(personal?1:s.markets[p.id][id])-(changes[id]||0),cap=g.capacity||1;
    if(n>remaining)return reject(g.name+'余货不足');
 
 
@@ -5286,6 +5366,17 @@ function start(d,battle,voyage,damage,fleet){
    Object.assign(d.steering,{heading:0,course:0,engaged:false,approaching:false});
    d.advance(.1);d.life.scale=scale;return;
   }
+  if(place==='haul'){
+
+
+   const items=['captainChest','pilotChest','coralChest','krakenArm',
+    'catch-25','catch-26','catch-27','catch-28','catch-29','catch-30','sharkMeat'];
+   d.cargo.receive(items.map((id,i)=>({id,n:1,placement:{to:'main:'+(205+(i%5)*3+Math.floor(i/5)*75)}})),'试航货样');
+   d.shore.go('market');d.advance(38);
+   const fair=d.ports.stall,seller=fair.status().list.find(g=>g.sellsKey);
+   if(seller)fair.select(seller.key);
+   $('port-choice-service').click();d.life.scale=scale;return;
+  }
   Object.assign(d.life.stock,{food:22,water:28,ammo:144});
   if(place==='tavern'){
    d.routine.needs.forEach(n=>{n.fatigue=36;n.hunger=16;});
@@ -5568,7 +5659,13 @@ function start(d,battle,voyage,damage,fleet){
   s.heading=DeckTactics.norm(heading+Math.sign(side)*62);d.steering.heading=d.steering.course=s.heading;
  }else d.journal.select(to);
 }
-return {mount,preview,scenario,plan,start,fleet:preview&&scenario==='refit'&&query.get('place')==='fleet'};
+
+
+const catchDraw=scenario==='fish'&&query.get('drill')==='coffer'?()=>.99:undefined;
+let haulIndex=0;
+const salvageDraw=scenario!=='salvage'||!query.has('drill')?undefined:
+ query.get('drill')==='treasure'?()=>(haulIndex++===0 ? .8 : .62):()=>0;
+return {mount,preview,scenario,plan,start,catchDraw,salvageDraw,fleet:preview&&scenario==='refit'&&query.get('place')==='fleet'};
 })();
 
 ;
@@ -7783,10 +7880,15 @@ function create({motion,helm,life,journal,orders,voyage,duel,flood,sim,rescue,sy
   const r=journal.passage,e=r?.active();
   return Trade.boats.find(p=>(!r||(!e?!p.islet:p===e.from||p===e.to||e.islands?.includes(p)))&&W.dist(p,motion.state)<=p.r)||null;
  }
+
+ function atIsland(){
+  const a=motion.state;
+  return !!state.docked||!!(a.anchored&&a.speed<.2&&!busyAnchor()&&current());
+ }
+ life.provisions?.setIslandStay(atIsland);
  function access(){
   if(state.docked)return state.phase==='moored'&&safe()&&service('market');
-  const a=motion.state;
-  return !!current()&&a.anchored&&a.speed<.2&&!busyAnchor()&&!combat()&&!a.vortex&&!flood.sinking;
+  return atIsland()&&!combat()&&!motion.state.vortex&&!flood.sinking;
  }
  const {inspect,...commerce}=Trade.create({state,life,current,access,log,bad,random});
  function accept(id){if(state.docked!=="a")return bad("请在晨潮港接取东行委托，铁湾港可交付和备货返航。");if(!service('board'))return bad('请船长前往委托所。');if(!safe())return bad('请在安全港接取委托。');if(state.missions.some(m=>m.id===id))return bad('这份委托已经接取。');const o=offers.find(q=>q.id===id);if(!o)return false;state.missions.push(commission(o,state.docked,++state.serial,life.state.catchSerial||0));syncHunt();return log('接取委托：'+o.name+'。','mission');}
@@ -9583,10 +9685,9 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   market:{intro:'来客每三天换一批，需要补给随时来找我。',choices:[['service','摆摊'],['refill','完全补给'],['leave','离开']]},
   board:{intro:'契约上的封蜡还热着。告诉我，你想带着船员赚哪一笔？',choices:[['expeditions','这趟有哪些航道委托？'],['deliver','交付委托，领取报酬']]},
   yard:{intro:'船长，今天想加固船板，还是给船换身新漆？要修船的话，我先替你算算工钱。',choices:[['service','船只改造'],['paint','船身涂装'],['quote','查看维修报价']]},
-  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['weather','现在海上天气怎样？'],['routes','请教附近航路'],['departure','怎样安全离港？']]}
+  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['routes','请教附近航路'],['departure','怎样安全离港？'],['leave','离开']]}
  };
  function facts(key){
-  if(key==='weather')return '此刻观测：'+($('hud-weather')?.textContent?.trim()||'这阵风还没定下来')+'。海上天气会变化，出发前再看一眼风向。';
   if(key==='routes')return '去铁湾港要穿过双灯海峡。靠岛才能换航道。经过合潮岛和汇风岛，再往前就是开阔水面。横渡澄蓝海、暮光海，过了风暴角再去拉夫坦路。';
   return '人齐了才能起锚。要是那帮醉鬼还赖在岸上，我就替你再喊一嗓子。出了栈桥，领航员会带你们绕过浅滩。';
  }
@@ -10323,7 +10424,7 @@ window.DeckPortsView=function({ports,life,motion,journal,sim,rescue,showCargo,cl
   }else if(tab==='yard'){
    if(conversations.service==='paint'){paintView.render();return;}
    refitView.render(safe);
-  }else card('灯塔守望','与守望者交谈，可了解当前天气、已知航路和安全离港流程。');
+  }else card('灯塔守望','与守灯人交谈，可了解附近航路和安全离港流程。');
   if(p)button($('port-actions'),'预览航海图',()=>{$('map-open').click()},false,'port-map');
   if(p)button($('port-actions'),'召回登船 · 起锚待命',()=>{panel.close();shore.recall()},false,'port-leave');else {if(ports.canDock())button($('port-actions'),'自动停靠',()=>{panel.close();clearInput();ports.dock()},false,'port-dock');button($('port-actions'),'查看航线',navigate);}
  }
@@ -10384,6 +10485,7 @@ const api={create,step};if(typeof module!=='undefined'&&module.exports)module.ex
 /* Content and deterministic rules for daily cards and the catch journal. */
 (function(root){
 'use strict';
+const Goods=root.DeckGoods||(typeof require==='function'&&require('./deck-goods.js'));
 const plans=[
  {id:'rations',name:'热饭暖心',art:'feast',who:2,text:'船长，给大家加一餐吧。锅底那层脆的，今晚也归值夜的！',effect:'每 4 名用餐船员共用 1 份熟食 · 饥饿 −25'},
  {id:'rest',name:'轮班休整',art:'rest',who:13,text:'船长，后班有三双靴子在打晃。让我重排一更，别叫人栽下海。',effect:'全员疲劳 −20'},
@@ -10450,16 +10552,21 @@ const speciesRows=[
  ['蓝星海星','star',.05,.5,8,30,'#6ea9d0','五条腕足舒展如星。'],
  ['珍珠贝','shell',.1,1.6,8,28,'#e2c6c1','贝壳内侧泛起珍珠般的光。'],
  ['螺旋海螺','shell',.2,2.4,12,38,'#ccaa88','螺旋壳上有细密的潮汐纹路。'],
- ['琥珀漂瓶','bottle',.2,1.2,18,32,'#b8ad65','密封瓶漂过远海，可回收为货物。'],
+ ['琥珀漂瓶','bottle',.2,1.2,18,32,'#b8ad65','漂过远海的密封瓶，收藏家愿意出价。'],
  ['旧船长靴','boot',.3,2,22,38,'#886b55','沉重的旧靴，会引来善意的哄笑。'],
- ['漂流木箱','box',2,12,25,65,'#b18754','湿漉漉的木箱，里面还有可用物料。'],
+ ['漂流木箱','box',2,12,25,65,'#b18754','湿漉漉的木箱，晾干后还可以出售。'],
  ['铜纹罗盘','relic',.1,.8,8,18,'#d7b56d','沾满海水的旧罗盘，收藏价值胜过重量。'],
  ['珊瑚枝','coral',.1,1.5,12,40,'#e49a93','脱落的珊瑚枝，被洋流带到船边。'],
- ['沉银宝匣','treasure',1,8,15,45,'#e7c565','银光从匣缝透出，船员忍不住围上来。']
+ ['沉银宝匣','treasure',1,8,15,45,'#e7c565','匣扣已松，在货舱点击「使用」即可取出金币。']
 ];
-const species=speciesRows.map(([name,shape,minKg,maxKg,minCm,maxCm,color,text],i)=>({id:'catch-'+String(i+1).padStart(2,'0'),name,shape,minKg,maxKg,minCm,maxCm,color,text,kind:i<24?'fish':i===25?'junk':i===26?'salvage':i===29?'treasure':'relic',reward:i<24?{raw:2}:i===25?{timber:1}:i===26?{timber:4}:i===29?{cargo:5}:{cargo:2}}));
-const names={raw:'鲜食',food:'熟食',water:'淡水',rum:'酒',cargo:'货物',timber:'修材',ammo:'炮弹',morale:'生活士气'};
-function effects(e){return Object.entries(e).map(([k,n])=>names[k]+' '+(n>0?'+':'')+n).join(' · ')||'维持现状'}
+const species=speciesRows.map(([name,shape,minKg,maxKg,minCm,maxCm,color,text],i)=>{
+ const id='catch-'+String(i+1).padStart(2,'0');
+ return {id,name,shape,minKg,maxKg,minCm,maxCm,color,text,
+  kind:i<24?'fish':i===25?'junk':i===26?'salvage':i===29?'treasure':'relic',
+  reward:i<24?{raw:2}:{[id]:1}};
+});
+const names={raw:'鲜鱼',food:'熟食',water:'淡水',rum:'酒',cargo:'货物',timber:'修材',ammo:'炮弹',morale:'生活士气'};
+function effects(e){return Object.entries(e).map(([k,n])=>(names[k]||Goods.get(k)?.name||k)+' '+(n>0?'+':'')+n).join(' · ')||'维持现状'}
 function shuffled(list,random=Math.random){const out=[...list];for(let i=out.length-1;i>0;i--){const j=Math.min(i,Math.floor(random()*(i+1)));[out[i],out[j]]=[out[j],out[i]]}return out}
 function canPay(stock,e){return Object.entries(e).every(([k,n])=>k==='morale'||Number.isFinite(stock[k])&&Number.isFinite(n)&&stock[k]+n>=0)}
 function canApply(life,e){
@@ -10523,14 +10630,45 @@ const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js
 function create({random=Math.random}={}){
  const s={seconds:8*3600,day:1,scale:120,stock:{...P.full,cargo:20},ledger:[],clean:70,collection:{},fish:null,consumed:0};
  function caught(fish=true,source='captain'){s.catchSerial=(s.catchSerial||0)+1;(s.catchEvents??=[]).push({serial:s.catchSerial,fish,source,...s.location});if(s.catchEvents.length>100)s.catchEvents.shift();}
- const cargo=Cargo.create(s),provisions=P.create(s,cargo);
+ const cargo=Cargo.create(s,{provisionGalley:true}),provisions=P.create(s,cargo);
  function change(key,n,why){return cargo.exchange({[key]:n},why);}
+
+
+ let recent=null;
+ function takeCatch(){
+  const item=recent;recent=null;
+  return item&&cargo.location(item.addr)?.id===item.id?item:null;
+ }
+ function land(f){
+  const d=A.species.find(v=>v.id===f.catch.id),fish=d.kind==='fish';
+  f.reeling=false;f.done=true;f.phase='landed';caught(fish);
+  f.record=A.record(s.collection,f.catch,s.day);
+  const id=fish?'raw':d.id,n=d.reward[id],amount=Math.min(n,cargo.room(id));
+  const before=cargo.hold.bins,got=amount&&change(id,amount,'船长钓鱼 · '+d.name)?amount:0;
+  recent=null;
+  if(got){
+   const places=[];
+   for(const key of ['pantry','main']){
+    const i=cargo.bin(key).findIndex((a,j)=>a?.id===id&&(!before[key][j]||a.value>before[key][j].value));
+    if(i<0)continue;
+    places.push(key==='main'?'主仓':'食物箱');
+    recent??={id,addr:key+':'+i};
+   }
+   f.receipt=(fish?'鲜鱼 +'+got+' 尾':d.name+' ×1')+' → '+places.join('、')+(got<n?' · 另有 1 尾未装下':'');
+  }else f.receipt='仓位不足，'+(fish?'鲜鱼':d.name)+'未入舱';
+  const credit=fish?f.receipt:got?'已入主仓':'仓位不足，未入舱';
+  f.result=d.name+' · '+f.catch.kg+' kg · '+f.catch.cm+' cm · '+credit;
+ }
  function update(dt,crew=16){
   if(!(dt>0&&Number.isFinite(dt)))return;
   cargo.advance(dt*s.scale);
   s.seconds+=dt*s.scale;s.consumed+=dt*s.scale;
   while(s.seconds>=86400){s.seconds-=86400;s.day++}
-  while(s.consumed>=21600){s.consumed-=21600;if(!s.managedNeeds)for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');s.clean=Math.max(0,s.clean-4)}
+  while(s.consumed>=21600){
+   s.consumed-=21600;
+   if(!s.managedNeeds&&!provisions.atIsland())for(const key of ['food','water'])change(key,-Math.min(s.stock[key],Math.ceil(crew/4)),'六小时补给');
+   s.clean=Math.max(0,s.clean-4);
+  }
   const f=s.fish;if(f&&!f.done){
    f.age+=dt;
    if(f.phase==='cast'&&f.age>=1.5){f.phase='waiting';f.result='观察水下鱼影，等待浮漂下沉'}
@@ -10541,7 +10679,7 @@ function create({random=Math.random}={}){
     f.progress=Math.max(0,Math.min(1,f.progress+dt*(f.reeling&&f.tension>.12&&f.tension<.88?.19:-.035)));
     f.stress=f.tension>.94||f.tension<.02?f.stress+dt:Math.max(0,f.stress-dt);
     f.result=f.tension>.82?'鱼线绷紧！松开缓一缓':f.tension<.15?'鱼线松了，按住收线':'按住收线 · 松开卸力 · 保持张力在绿色区';
-    if(f.progress>=1){f.reeling=false;const d=A.species.find(v=>v.id===f.catch.id);f.done=true;f.phase='landed';caught(d.kind==='fish');f.record=A.record(s.collection,f.catch,s.day);const gained={},full=[];for(const [k,n] of Object.entries(d.reward)){const actual=Math.min(n,cargo.room(k));if(actual){change(k,actual,'船长钓鱼');gained[k]=actual;}if(actual<n)full.push(names[k]+'满仓');}f.result=d.name+' · '+f.catch.kg+' kg · '+f.catch.cm+' cm · '+A.effects(gained)+(full.length?' · '+full.join(' / ')+'，超出部分未入库':'')+(f.record.first?' · 首次发现':f.record.weight||f.record.length?' · 新纪录':'');}
+    if(f.progress>=1)land(f);
     else if(f.stress>=1.2||f.age>50){f.done=true;f.phase='escaped';f.result=f.tension>.94?'鱼线断了，下次试着松手卸力':'鱼脱钩了，下次稳住张力'}
    }
   }
@@ -10562,7 +10700,7 @@ function create({random=Math.random}={}){
 
   change('raw',1,'船员钓鱼');caught(true,'crew');return true;
  }
- return {state:s,cargo,provisions,crewCast,crewCatch,change,update,cast,reel,setReeling,isChef,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
+ return {state:s,cargo,provisions,crewCast,crewCatch,takeCatch,change,update,cast,reel,setReeling,isChef,get hour(){return s.seconds/3600},get daylight(){return Math.max(.08,Math.sin((s.seconds/3600-6)/12*Math.PI))}};
 }
 const api={create,names};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckLife=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -10859,7 +10997,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   }
   return null;
  }
- const canCook=()=>life.cargo.kitchen().ready;
+ const canCook=()=>!life.provisions.atIsland()&&life.cargo.kitchen().ready;
  const quietWater=()=>motion.state.speed<.2&&!combat();
  const canAngle=()=>quietWater()&&motion.state.anchored&&!orders.state.anchor&&orders.state.pending!=='weigh'&&!orders.state.queue?.includes('weigh');
  function staffFishing(candidates){
@@ -27592,7 +27730,7 @@ function draw(clock,dt){
  const n=Object.keys(s.collection).length;bookButton.textContent='鱼获图鉴 · '+n+'/30';if(!active)return;
  const f=s.fish,c=sim.crew[6];group.visible=!!f;caption.hidden=!f;
  if(!f){$('fish-meter').hidden=progress.hidden=true;return;}
- caption.textContent=f.phase==='landed'?'鱼获登船 · '+(f.record.first?'图鉴新发现':f.record.weight||f.record.length?'打破纪录':'收入仓库'):f.phase==='fight'?'看准鱼的挣扎，稳住收线张力':'船边垂钓 · 观察浮漂与鱼影';
+ caption.textContent=f.phase==='landed'?f.receipt:f.phase==='fight'?'看准鱼的挣扎，稳住收线张力':'船边垂钓 · 观察浮漂与鱼影';
  const d=A.species.find(v=>v.id===f.catch.id);meshFor(d);
  const cast=Math.min(1,f.age/1.5),fighting=f.phase==='fight',landed=f.phase==='landed';
  if(landed&&lastFish!==f){lastFish=f;save();audience(d);result.innerHTML=DeckArt.specimen(d)+'<p>'+(RARE.has(d.id)?'<span class="rare-tag">稀有</span> ':'')+d.text+'<br>'+ (f.record.first?'首次发现已记入图鉴。':f.record.weight||f.record.length?'已更新重量或尺寸纪录。':'本次尺寸已计入捕获统计。')+'</p>';}
@@ -30427,9 +30565,9 @@ window.DeckStallView=(()=>{
   }
   function list(){
    return status.list.map((g,i)=>`<button data-guest="${g.key}" data-group="${g.group}" aria-pressed="${!i}"
-    title="${g.faction} · ${g.name} · 收购${needs(g)}，预算 ${g.budget} 金 · ${g.carries?'带货 '+g.pieces+' 件':'只收货'}">
+    title="${g.faction} · ${g.name} · 收购${needs(g)}，预算 ${g.budget} 金 · ${g.carries?'带货 '+g.pieces+' 件'+(g.sellsKey?'，有宝箱钥匙':''):'只收货'}">
     ${portrait(g,'guest-token')}<span><b>${g.name}</b><small>${g.faction} · ${g.returning?'回头客':g.rep.penalty?g.rep.title:'Lv.'+g.rep.level}</small></span>
-    <em class="${g.carries?'brings':'wants'}">${g.carries?'带货 '+g.pieces:'只收货'}</em></button>`).join('');
+    <em class="${g.carries?'brings':'wants'}">${g.sellsKey?'售钥匙':g.carries?'带货 '+g.pieces:'只收货'}</em></button>`).join('');
   }
   function queue(){
    open('queue','候客名单 · '+status.count+' 位',`<p class="queue-copy">带货 ${status.carriers} 位　只收货 ${status.onlyBuyers} 位　·　下批约 ${status.remaining}后到</p>
@@ -30577,6 +30715,12 @@ window.DeckTavernView=(()=>{
  function quotes(key,ports,life,guest=null){
   const day=life.state.day,local=live(ports,day),known=ports.tavern.known();
   if(local&&!guest&&document.querySelector('#port-panel[data-market][open]'))guest=ports.stall.status().active;
+
+
+  if(local&&guest?.sellsKey){
+   const fair=ports.stall.status(),key=fair.active?.key===guest.key&&fair.lots.find(l=>l.id==='chestKey');
+   if(key)Object.assign(local.goods.chestKey,{ask:key.price,left:key.n});
+  }
   let panel=$('cargo-prices');
   if(!panel){panel=document.createElement('dialog');panel.id='cargo-prices';document.body.append(panel);}
   panel.className='news-book';panel.setAttribute('aria-labelledby','quotes-title');
@@ -31686,13 +31830,19 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
  function show(id){
   if(panel.open)return;
   clearInput();drawer.hidden=true;crafting=false;allRecipes=false;closeSearch();toggleRoutes(false);
-  if(Object.hasOwn(C.boxes,id))reveal(id);
+  const recent=!id&&life.takeCatch();
+  if(recent){
+   open=recent.addr.startsWith('main:')?'pantry':recent.addr.split(':')[0];
+   select(recent.addr);
+  }else if(Object.hasOwn(C.boxes,id))reveal(id);
   else if(id||c.count('bait'))find(id||'bait');else reveal('pantry','bait');
-  if(id&&G.get(id)?.illegal&&selection.startsWith('main:'))message('本批私货在明仓，点「藏入暗格」防止被查收。');
+  if(recent)message('已选中刚钓到的'+title(recent.id)+'。');
+  else if(id&&G.get(id)?.illegal&&selection.startsWith('main:'))message('本批私货在明仓，点「藏入暗格」防止被查收。');
   else if(!s.stock.bait)message('船长鱼饵用尽。点「制作」补充鱼饵，船员仍能垂钓。',true);
   else message();
   render(true);panel.showModal();panel.scrollTop=0;
   scroller.scrollLeft=scroller.scrollTop=0;centerSelection();
+  if(recent&&G.get(recent.id).source==='fishing')inspect();
  }
  $('warehouse-open').onclick=()=>show();
  hud.onclick=()=>{
@@ -31716,7 +31866,15 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   render(true);return ok;
  }
  function inspect(){
-  if(innerWidth<=860||innerHeight<560)$('hold-open').scrollIntoView({block:'nearest'});
+  if(innerWidth>860&&innerHeight>=560)return;
+  $('hold-open').scrollIntoView({block:'nearest'});
+
+
+  const action=$('cargo-selected').querySelector('[data-do=unlock], [data-do=reserve], [data-do=reclaim]');
+  if(action&&!crafting){
+   const below=action.getBoundingClientRect().bottom-$('hold-status').parentElement.getBoundingClientRect().top;
+   if(below>0)panel.scrollTop+=below+12;
+  }
  }
  function onStock(id){find(id);message();render(true);inspect();}
  const routes=$('hold-routes'),rangeButton=$('cargo-endurance');
@@ -31737,7 +31895,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
     (need?'<strong class="short">缺'+need+'</strong>':'<strong>充足</strong>')+'</div>';
   }).join('');
   routes.innerHTML='<div class="hold-route-title"><b>'+heading+'</b><span>'+hands+' 人用餐 · 日薪 '+wages+' 金币</span></div>'+
-   '<div class="hold-route-list">'+details+'</div><p>两人共用一份口粮，沿途用餐计入配给。久泊、加餐和制作会额外消耗。</p>';
+   '<div class="hold-route-list">'+details+'</div><p>两人共用一份口粮，沿途用餐计入配给。靠港或靠岛停稳落锚后，日常用餐不消耗船上粮水。海上停锚、加餐和制作仍会消耗。</p>';
  }
  rangeButton.onclick=()=>toggleRoutes(routes.hidden);
  $('stock-list').onclick=e=>{const row=e.target.closest('[data-stock]');if(row)onStock(row.dataset.stock);};
@@ -31902,13 +32060,14 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const chef=sim.crew.find(p=>!p.ashore&&(p.profession||p.role)==='cook');
   const away=!chef||chef.portAway,meal=c.kitchen(),onDuty=chef&&living.routine.jobs.get(chef.id)?.kind==='cook';
   const done=living.routine.state.daily?.work;
-  const status=chef?.portAway?'在岸上':chef&&living.routine.state.needs[chef.id].sick?'生病休养':onDuty?'正在备餐':done?.dinner?'今日已备晚餐':done?.lunch?'等待晚餐':'午晚餐自动备餐';
+  const staying=life.provisions.atIsland();
+  const status=staying?'靠岛停留，暂停备餐':chef?.portAway?'在岸上':chef&&living.routine.state.needs[chef.id].sick?'生病休养':onDuty?'正在备餐':done?.dinner?'今日已备晚餐':done?.lunch?'等待晚餐':'午晚餐自动备餐';
   const heading=!chef?'船上没有厨师长':'厨师长 '+chef.name+' · '+status;
-  const next=meal.id?title(meal.id)+' × '+meal.n+' ＋ 水箱淡水 1 份 → 熟食 2 份':'鲜鱼 2 尾或其他食材 1 份，水箱供水';
+  const next=meal.id?'下一锅 '+title(meal.id)+' ×'+meal.n+' ＋ 1 份淡水 → '+meal.output+' 份熟食':'1 点食物值可做 1 份熟食，每锅用 1 份淡水';
   const label=$('galley-note');
-  label.classList.toggle('waiting',!!away||!meal.ready);
-  stamp(label.firstElementChild,heading);
-  stamp(label.lastElementChild,meal.ready?'按序取料 · '+next:meal.error+' · '+next);
+  label.classList.toggle('waiting',staying||!!away||!meal.ready);
+  stamp(label.firstElementChild,(meal.total?'食材共可做 '+meal.total+' 份熟食 · ':'')+heading);
+  stamp(label.lastElementChild,meal.ready?next:meal.error+' · '+next);
  }
  function drawInterior(){
   const box=C.boxes[open],el=$('hold-interior');
@@ -31942,8 +32101,11 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
     b.classList.toggle('compact',w<2||h<2);
     b.dataset.tag=G.get(id)?.tag||'';
     const label=cell?title(id)+(cell.value?' · '+G.contents(G.get(id),cell.value):'')+' · '+G.tags[b.dataset.tag]+' · '+size(cell)+' 格':'空格，第 '+(Math.floor(i/box.w)+1)+' 行第 '+(i%box.w+1)+' 列';
-    b.setAttribute('aria-label',label);b.title=label;
-    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span>'+(cell.value?'<b>'+cell.value+'</b>':''):'<i></i>';
+    const value=cell&&G.get(id).foodValue,portions=value&&open==='galley'&&!cell.value?value+'份':'';
+    b.title=label+(value?' · 食物值 '+value+'，每锅可做 '+(value*C.perMeal(id))+' 份熟食':'');
+    b.setAttribute('aria-label',b.title);
+    const tag=cell?.value||portions;
+    b.innerHTML=cell?icon(id)+'<span>'+title(id)+'</span>'+(tag?'<b>'+tag+'</b>':''):'<i></i>';
    }
    b.setAttribute('aria-pressed',String(b.dataset.slot===selection));
   });
@@ -31991,7 +32153,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    select(addr);message(a.value?'点空格取消选择。点同类补给合并，多出的留在原位。':'点空格取消选择。拖动或点「移位」调整位置。');
   }else{select();message();}
   render(true);
-  if(a&&addr.startsWith('main:'))inspect();
+  if(a&&(addr.startsWith('main:')||G.get(a.id)?.foodValue))inspect();
  }
  const gesture=DeckItemDrag.attach(panel,{
   source(e){
@@ -32109,9 +32271,9 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   for(const key of ['pantry','main'])c.bin(key).forEach((a,i)=>{
    if(!a?.id||!C.boxes.galley.accept(G.get(a.id)))return;
    const item=title(a.id)+(a.value?' · '+G.contents(G.get(a.id),a.value):''),addr=key+':'+i;
-   stacks.push('<button data-ingredient="'+addr+'" title="'+(key==='main'?'主仓':'食物箱')+' · '+item+'">'+icon(a.id)+'<span>'+item+'</span></button>');
+   stacks.push('<button data-ingredient="'+addr+'" title="'+(key==='main'?'主仓':'食物箱')+' · '+item+'">'+icon(a.id)+'<span>'+item+'<small>每锅 '+(G.get(a.id).foodValue*C.perMeal(a.id))+' 份熟食</small></span></button>');
   });
-  return '<div id="galley-pick"><h3>可放入的食材</h3><p>整件食材交给厨师长，随时可以取回。</p><div>'+
+  return '<div id="galley-pick"><h3>可放入的食材</h3><p>1 点食物值做 1 份熟食。每锅另用 1 份淡水。</p><div>'+
    (stacks.join('')||'<small>暂无可放入的食材。可去钓鱼、种菜或到集市购买。</small>')+'</div></div>';
  }
  function detail(){
@@ -32128,23 +32290,26 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
   const action=inside?'取出到主仓':g.illegal?'藏入暗格':'装入'+title(destination);
   const held=selection.startsWith('galley:');
   const reserve=C.boxes.galley.accept(g)&&!held;
+  const yieldText=g.foodValue?'食物值 '+g.foodValue+(id==='raw'?' / 尾 · 每锅 2 尾':'')+' → '+(C.perMeal(id)*g.foodValue)+' 份熟食'+
+   (g.source==='salvage'?' · 基价 '+g.base+' 金':''):'';
+  const unlock=g.coins?'使用 · 取出 '+g.coins+' 金币':g.prizes?(c.count('chestKey')?'开箱 · 消耗 1 把钥匙':'开箱 · 缺少钥匙'):'';
   const use=id==='soap'?'刷洗 · 清洁 +15':id==='kit'||id==='tonic'?'照料病员':'';
   const selected=a?.id===id;
   const where=held?'厨师长留用':g.illegal?(inside?'暗格保护':'明仓 · 查收风险'):G.groups[g.group];
   const supply=G.supplies.includes(id)&&id!=='bait'?H.supplies(id,s.stock,diners(),galleyPlan()):null;
-  const estimate=id==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':supply?.hours!=null&&supply.count?
-   '普通航程约需 '+ports.endurance().normal[id]+' 份，停泊可供 '+supply.remaining:supply?.remaining||'';
+  const estimate=held?'':id==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':supply?.hours!=null&&supply.count?
+   '普通航程约需 '+ports.endurance().normal[id]+' 份，海上停锚可供 '+supply.remaining:supply?.remaining||'';
   el.innerHTML='<div class="hold-info">'+icon(id)+'<div><h3>'+title(id)+'</h3><span class="'+(g.illegal&&!inside?'short':'')+'">'+where+' · 全船 '+c.count(id)+g.unit+'</span></div>'+
    '<button data-do="quotes" title="参考基价，点此翻看已打听的市场消息">'+icon('gold')+g.base+'</button></div>'+
-   '<p>'+(held?'留给厨师长的食材，不会被卖出或用于制作。':g.note)+(estimate?' '+estimate+'。':'')+'</p>'+
+   '<p>'+(yieldText?'<strong class="meal-yield">'+yieldText+'</strong>':'')+(held?'已留给厨师长，取回后可出售。':g.note)+(estimate?' '+estimate+'。':'')+'</p>'+
    (selected?'<div class="hold-item-size"><span>'+G.tags[g.tag]+' · '+size(a)+' 格</span>'+
      (g.capacity?'<strong>余量 '+G.contents(g,a.value)+'</strong>':'')+'</div><div class="hold-stack-actions">'+
      (armed?btn('discard','确认丢弃'+(a.value?' '+a.value+g.unit:'这件物品'),'hold-alert')+btn('cancel','取消'):
       (reserve?btn('reserve','放入烹饪材料箱','hold-primary'):held?btn('reclaim','退回食物箱','hold-primary'):'')+
-      (open==='galley'&&!moving?
+      (open==='galley'&&(held||reserve)&&!moving?
        (held?btn('transfer','取出到主仓')+btn('move','移位')+(g.w!==g.h?btn('rotate','旋转'):''):'')+btn('ingredients',held?'添加食材':'重新挑选'):
-       (destination?btn('transfer',action,reserve?'':'hold-primary'):'')+(use?btn('use',use,'hold-gold'):'')+btn('move',moving?'取消移位':'移位')+(g.w!==g.h?btn('rotate','旋转'):'')+btn('arm','丢弃','danger')))+'</div>':
-      '<p class="hold-hint">暂无库存 · 可在集市进货</p>');
+       (unlock?btn('unlock',unlock,'hold-gold'):'')+(destination?btn('transfer',action,reserve?'':'hold-primary'):'')+(use?btn('use',use,'hold-gold'):'')+btn('move',moving?'取消移位':'移位')+(g.w!==g.h?btn('rotate','旋转'):'')+btn('arm','丢弃','danger')))+'</div>':
+      '<p class="hold-hint">'+(g.source==='salvage'?'可从战后打捞或宝箱中获得':g.source==='fishing'?'可由船长钓得':g.source==='visitor'?'可向部分商会或黑市客人购买':'暂无库存 · 可在集市进货')+'</p>');
  }
  function drawLog(){
   $('stock-log').innerHTML=s.ledger.map(r=>'<div><span>第 '+r.day+' 日 '+String(r.hour).padStart(2,'0')+' 时</span><b>'+esc(r.why)+'</b><span>'+esc(title(r.key)||'物资')+'</span><em class="'+(r.n<0?'short':'')+'">'+(r.n>0?'+':'')+r.n+'</em></div>').join('')||'<p>还没有收支记录。</p>';
@@ -32202,6 +32367,14 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    const ok=c.discard(selection);if(ok)select();
    return respond(ok,'已丢弃所选货物');
   }
+  if(action==='unlock'){
+   const loot=c.openTreasure(selection,ports.state);
+   if(!loot)return respond(false);
+   select(loot.placements?.[0].to);
+   respond(true,'打开'+title(id)+'，获得 '+(loot.coins?loot.coins+' 金币':loot.items.map(title).join('、')));
+   if(loot.items)centerSelection();
+   return;
+  }
   if(action==='use'){
    const ok=c.use(id,living.routine.state.needs);if(ok)find(id);
    return respond(ok,'已使用 1 份'+title(id));
@@ -32232,7 +32405,7 @@ window.DeckCargoView=function({life,living,sim,ports,motion,resources,clearInput
    const provision=count&&(k==='food'||k==='water');
    const trips=provision?Math.max(0,Math.floor(range.free[k]/range.normal[k])):null;
    row.dataset.level=provision&&v.count?(trips?'ok':'low'):v.level;
-   row.title=labels[k]+' · '+(provision?range.detail+' 停泊可供 '+v.remaining:k==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':v.remaining);
+   row.title=labels[k]+' · '+(provision?range.detail+' 海上停锚可供 '+v.remaining:k==='raw'?'厨师长留用 '+c.reserved('raw')+' 尾':v.remaining);
    row.classList.toggle('chosen',focusId===k);
    stamp(row.cells[1],v.count);
    stamp(row.cells[2],v.count===0?'用尽':provision?trips?'约 '+trips+' 趟':'不足 1 趟':k==='raw'?'留用 '+c.reserved(k):v.hours!==null?v.hours>=24?(v.hours/24).toFixed(1)+'天':Math.floor(v.hours)+'时':G.get(k).unit);
@@ -42422,6 +42595,29 @@ const tables={
  K:[['ink',1],['shrimp',1]],
  J:[['pearl',1],['raw',1]]
 };
+
+
+
+const hauls=[
+ null,
+ [['cargo',1],['cotton',1]], [['rice',1],['wine',1]],
+ [['rope',1],['cinnamon',1]], [['coffee',1],['tonic',1]], [['saltfish',1],['porcelain',1]],
+ [['canvas',1],['sunMedal',1]], [['paper',1],['giltSextant',1]], [['silk',1],['tideBrooch',1]],
+ [['cargo',1],['captainChest',1]], [['timber',4],['pilotChest',1]], [['bandage',1],['coralChest',1]]
+];
+function rows(m,adrift){
+ const old=tables[m.table];
+ if(m.v===1)return old;
+ if(['K','J'].includes(m.table))return [old[0],[m.table==='K'?'krakenArm':'sharkMeat',1]];
+ if(!Number.isInteger(m.roll)||m.roll<0||m.roll>=hauls.length)return null;
+ const surface=hauls[m.roll]||old.slice(0,2);
+ return adrift?surface:[...surface,old[2]];
+}
+function fill(m,adrift){
+ m.slots=rows(m,adrift).map(([id,n,room,fixture],slot)=>
+  ({slot,tier:tier(slot),id,n,...(room?{room,fixture}:{}),taken:false}));
+ return m;
+}
 const roomNames={cargo:'货舱 · 货柜',captain:'船长室 · 首饰匣',gun:'炮舱 · 暗格'};
 const beasts={kraken:{table:'K',name:'克拉肯'},giant:{table:'J',name:'烬鳃巨鲨'}};
 const tier=i=>i===2?'cabin':'surface';
@@ -42463,27 +42659,32 @@ const validBeast=r=>{
 const validId=id=>typeof id==='string'&&/^(gate|patrol)-[1-9]\d{0,12}$/.test(id);
 const validWreck=r=>r?.result==='sunk'&&validId(r.worldId)&&r.wreck&&
  [r.wreck.north,r.wreck.east,r.wreck.heading].every(Number.isFinite);
+const validCapture=r=>r?.result==='captured'&&validId(r.worldId)&&!r.wreck&&r.flotsam?.kind==='captured'&&
+ [r.flotsam.north,r.flotsam.east,r.flotsam.heading].every(Number.isFinite);
 const remaining=(r,kind)=>r.salvage.slots.filter(q=>!q.taken&&(!kind||q.tier===kind));
 const dist=(s,r)=>Math.hypot(s.north-position(r).north,s.east-position(r).east);
 const unit=q=>q.n+' '+Goods.get(q.id).unit;
 const boxName=key=>key==='main'?'主仓':Grid.boxes[key].name;
-function manifest(r,foe,group,rare){
- const bones=r.wreck.kind==='skeleton';
+function manifest(r,foe,group,rare,random){
+ const bones=r.wreck?.kind==='skeleton';
  const table=bones?(rare?'D':'C'):Number(r.worldId.split('-')[1])%2?'B':'A';
  const name=(foe.name||'沉船').slice(0,40)+(foe.squad?.count>1?' · '+foe.ordinal+' 号舰':'');
- return {v:1,battleId:group,name,table,slots:tables[table].map(([id,n,room,fixture],slot)=>
-  ({slot,tier:tier(slot),id,n,...(room?{room,fixture}:{}),taken:false}))};
+ const roll=Math.floor(random()*hauls.length);
+ return fill({v:2,battleId:group,name,table,roll},!!r.flotsam);
 }
 
 
 function valid(r){
  const m=r?.salvage;
- const monster=validBeast(r);
- if(!monster&&(!validWreck(r)||r.flotsam||!validId(m?.battleId)||!['A','B','C','D'].includes(m?.table))||
-  m?.v!==1||typeof m.name!=='string'||!m.name||m.name.length>60||
-  !Object.hasOwn(tables,m.table)||!Array.isArray(m.slots)||m.slots.length!==tables[m.table].length||
-  (r.wreck?.kind==='skeleton')!==['C','D'].includes(m.table))return false;
- return tables[m.table].every(([id,n,room,fixture],slot)=>{
+ if(!m||![1,2].includes(m.v)||typeof m.name!=='string'||!m.name||m.name.length>60||
+   !Object.hasOwn(tables,m.table)||!Array.isArray(m.slots))return false;
+ if(!validBeast(r)){
+  if(!(validWreck(r)&&!r.flotsam||m.v===2&&validCapture(r))||
+   !validId(m.battleId)||!['A','B','C','D'].includes(m.table)||
+   (r.wreck?.kind==='skeleton')!==['C','D'].includes(m.table))return false;
+ }
+ const expected=rows(m,!!r.flotsam);
+ return !!expected&&m.slots.length===expected.length&&expected.every(([id,n,room,fixture],slot)=>{
   const q=m.slots[slot],g=Goods.get(id);
   return q?.slot===slot&&q.tier===tier(slot)&&q.id===id&&q.n===n&&n<=(g.capacity||1)&&
     q.room===room&&q.fixture===fixture&&typeof q.taken==='boolean'&&
@@ -42517,7 +42718,7 @@ function quote(cargo,items,base=cargo.hold.bins){
  }
  return {bins,fit,miss,lines,places,used:Grid.used(bins.main)-Grid.used(base.main)};
 }
-function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone,exclusive=()=>false,emit=()=>{}}){
+function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone,random=Math.random,exclusive=()=>false,emit=()=>{}}){
  const s=motion.state,history=duel.history,cargo=life.cargo;
  let previous=null,cache=[],length=-1,pending=[],ticket=null,arrival=null,version=0;
  const drift=()=>Array.isArray(voyage.state.flotsam)?voyage.state.flotsam:[];
@@ -42536,15 +42737,21 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   return enabled()&&!combat()&&!s.docked&&ports.state.phase==='sailing'&&!s.fteOcean&&!flood.sinking&&!flood.sunk&&!exclusive();
  }
  function note(record,q){
-  if(!enabled()||q.practice||s.fteOcean||!validId(record.worldId)||!q.foe||
+  if(!enabled()||q.practice||s.fteOcean||record.salvageBattle||!validId(record.worldId)||!q.foe||
      !voyage.state.ships.some(v=>v.id===record.worldId&&v.status==='engaged')||
      history.some(r=>r!==record&&r.worldId===record.worldId))return;
   const battleId=pending[0]?.worldId||record.worldId;
   record.salvageBattle=battleId;pending.push(record);
-  if(!validWreck(record))return;
+
+
+  if(record.result==='captured'&&!record.wreck){
+   const {north,east,heading}=q.foe;
+   if(![north,east,heading].every(Number.isFinite))return;
+   record.flotsam={kind:'captured',north,east,heading};
+  }else if(!validWreck(record))return;
   const rare=!!zone&&record.site===zone&&q.foe.ordinal===1&&q.foe.squad?.count===3&&
       !history.some(r=>r.salvage?.table==='D');
-  record.salvage=manifest(record,q.foe,battleId,rare);
+  record.salvage=manifest(record,q.foe,battleId,rare,random);
  }
 
 
@@ -42557,7 +42764,7 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
   const {table,name}=beasts[kind],id=kind+'-'+leg.serial;
   if(drift().some(r=>r?.worldId===id))return false;
   const r={worldId:id,result:'defeated',flotsam:{kind,leg:leg.serial,north:where?.north,east:where?.east,heading:s.heading},
-   salvage:{v:1,battleId:id,name,table,slots:tables[table].map(([id,n],slot)=>({slot,tier:'surface',id,n,taken:false}))}};
+   salvage:fill({v:2,battleId:id,name,table},true)};
   if(!valid(r))return false;
   (voyage.state.flotsam??=[]).push(r);reload();
   const event=journal.state.days.find(d=>d.day===life.state.day)?.events.at(-1);
@@ -42589,7 +42796,7 @@ function create({duel,voyage,life,motion,ports,journal,orders,flood,enabled,zone
  function finish(){
   const group=pending;pending=[];
   const defeat=flood.sinking||flood.sunk||group.some(r=>['wreck','overrun'].includes(r.result));
-  if(defeat)for(const r of group)delete r.salvage;
+  if(defeat)for(const r of group){delete r.salvage;delete r.flotsam;}
   reload();
   report(group[0].worldId);
   const newWrecks=group.filter(r=>cache.includes(r));
@@ -43149,7 +43356,8 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
  const where=r=>direction(r)+' · '+label(r);
  const itemName=q=>G.get(q.id).name;
  const itemInfo=q=>itemName(q)+' × '+A.unit(q);
- const textList=r=>left(r)?'海面 '+A.remaining(r,'surface').length+(r.flotsam?'　海怪漂货':'　舱内 '+A.remaining(r,'cabin').length):'已搜清';
+ const source=r=>r.result==='captured'?'俘获漂货':r.flotsam?'海怪漂货':'残骸';
+ const textList=r=>left(r)?'海面 '+A.remaining(r,'surface').length+(r.flotsam?'　'+source(r):'　舱内 '+A.remaining(r,'cabin').length):'已搜清';
  const check=(r,t)=>A.remaining(r,t).map(q=>q.slot);
  function sync(){
   if(ver===S.version)return;
@@ -43211,7 +43419,7 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   const disable=occupied()||records.length<2;
   const plate=sel.worldId.split('-')[1];
   return `<div class="sal-title">${button('prev','‹','sal-step',disable)}
-   <div><strong>${esc(sel.salvage.name)}</strong><small>${sel.flotsam?'海怪漂货':'残骸'} #${plate}　<span id="salvage-range">${where(sel)}</span></small></div>
+   <div><strong>${esc(sel.salvage.name)}</strong><small>${source(sel)} #${plate}　<span id="salvage-range">${where(sel)}</span></small></div>
    ${button('next','›','sal-step',disable)}</div>`;
  }
  function row(q,plan){
@@ -43221,7 +43429,9 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
     A.boxName(target.key)+(target.merge?' · 并入现有补给':target.rot?' · 旋转放入':' · '+g.w+' × '+g.h+' 格'):
     on?'缺少连续 '+g.w+' × '+g.h+' 格':'暂留海面';
   const dim=q.taken||cabin||occupied();
-  const detail=cabin?A.roomNames[q.room]:(g.capacity?'当前 '+C.count(q.id)+' '+g.unit:g.note);
+  const detail=cabin?A.roomNames[q.room]:g.prizes?'可整箱出售，或用 1 把宝箱钥匙开锁':
+    g.source==='salvage'&&g.foodValue?'可做 '+g.foodValue+' 份熟食 · 基价 '+g.base+' 金':
+    g.source==='salvage'?'可出售 · 参考价 '+g.base+' 金币':g.capacity?'当前 '+C.count(q.id)+' '+g.unit:g.note;
   return `<button class="sal-line ${on&&!q.taken?'on':''} ${q.taken?'done':''}" data-act="pick-${q.slot}"
     ${cabin?'':'aria-pressed="'+(on&&!q.taken)+'"'} ${dim?'disabled':''}>
     <span class="sal-img">${image(q.id)}</span><span class="sal-what"><b>${itemName(q)} <em>${A.unit(q)}</em></b>
@@ -43443,7 +43653,8 @@ window.DeckSalvageView=function({salvage:S,motion,life,journal,dive,scene,camera
   hudFocus=job?.r||fresh[0]||nearest(live)[0];
   hud.hidden=!job&&!fresh.length&&distance(hudFocus)>1600;
   if(hud.hidden)return;
-  const title=job?(S.arrival?.kind==='surface'?'自动瞄准':S.arrival?'正在靠近':'打捞中')+' · 查看':fresh.length?(fresh[0].flotsam?'发现海怪漂货 · 查看':'发现 '+fresh.length+' 处残骸 · 查看'):
+  const title=job?(S.arrival?.kind==='surface'?'自动瞄准':S.arrival?'正在靠近':'打捞中')+' · 查看':
+   fresh.length?(fresh.length===1?'发现'+source(fresh[0])+' · 查看':'发现 '+fresh.length+' 处战利品 · 查看'):
    A.remaining(hudFocus,'surface').length&&!S.reason(hudFocus)?'战后打捞 · 已对准':'战后打捞 · '+live.length+' 处';
   if(hud.dataset.title!==title){
    hud.dataset.title=title;hud.classList.toggle('fresh',!!fresh.length);
@@ -43460,7 +43671,7 @@ window.DeckSalvageDemo=function(d,voyage,fleet,leg,drill){
  'use strict';
  if(!DeckSceneLab.preview||DeckSceneLab.scenario!=='salvage')return;
  const s=d.sailing,tight=drill==='tight',bones=drill==='bones',sailing=drill==='sailing';
- const after=drill==='after'||tight||bones||sailing;
+ const after=drill==='after'||drill==='treasure'||tight||bones||sailing;
  const cruise=()=>Object.assign(s,{sail:.5,targetSail:.5,speed:5,anchored:false});
  d.fte.state.encounterDone=true;
  leg.giantSeen=true;
@@ -43573,7 +43784,7 @@ const seabirds=DeckSeabirds.create(scene);
 const flooding=DeckFlood.create((x,y)=>StackShip.slice(y).beam(x));
 const {modules,state:flood}=flooding;
 const motion=DeckMotion.create(),wind=DeckWind.create(),talk=DeckTalk.create(DeckLines);
-const life=DeckLife.create();
+const life=DeckLife.create({random:DeckSceneLab.catchDraw});
 const damage=DeckDamage.create(scene,world,modules,(x,z)=>DeckWaves.surface(motion.state,x,z),flood);
 const pivot=new T.Vector3(310,-50,0),inverseRoot=new T.Matrix4();
 const keys=new Set(),localRay=new T.Ray(),normal=new T.Vector3(0,0,1);
@@ -45218,6 +45429,7 @@ const galley=DeckGalley({fte,motion,ports,damage,monitor,living,orders,kraken,fl
 const sitesView=DeckSitesView(scene,motion,journal);
 const diveLadder=DeckDiveLadder({world,sailors,sim,motion,cutter,rescue,routine:living.routine});
 const salvage=DeckSalvage.create({duel,voyage,life,motion,ports,journal,orders,flood,
+ random:DeckSceneLab.salvageDraw,
  enabled:()=>!preview||DeckSceneLab.scenario==='salvage',zone:DeckPassage.zone.id,
  exclusive:()=>fte.active()||galley.active()||giant.active()||kraken.active()||!!cardCamera||
    living.fishing.stats.active||encounterLesson.holding(),
