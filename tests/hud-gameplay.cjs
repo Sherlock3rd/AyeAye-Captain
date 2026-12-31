@@ -28,8 +28,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await boot();await debug();await p.locator('#encounter').click();if(await p.locator('#debug-close').isVisible())await p.locator('#debug-close').click();await p.locator('[data-order="engage"]').click();await wait(()=>DeckDemo.duel.hits>0&&DeckDemo.duel.incoming>0);assert.ok(await p.evaluate(()=>DeckDemo.life.stock.ammo<160));assert.equal(await p.locator('#monitor-canvas').isVisible(),false);await p.locator('#preview-open').click();assert.equal(await p.locator('#monitor-canvas').isVisible(),true);await p.screenshot({path:'artifacts/hud-live-combat.png'});report.checks.push('real combat hits incoming fire and paid ammo with overview');
   await p.locator('#preview-open').click();await p.locator('#monitor').waitFor({state:'hidden'});await p.locator('#preview-open').click();assert.equal(await p.locator('#monitor-canvas').isVisible(),true);
   await helm();await p.locator('[data-lighting="off"]').click();await wait(()=>DeckDemo.routine.lamps.every(l=>!l.lit));await p.locator('[data-lighting="on"]').click();await wait(()=>DeckDemo.routine.lamps.every(l=>l.lit));report.checks.push('preview toggle and lighting during real battle');
-  await boot();await debug();await p.locator('[data-spawn="near"]').click();if(await p.locator('#debug-close').isVisible())await p.locator('#debug-close').click();await wait(()=>DeckDemo.duel.phase==='boarding');assert.equal(await p.locator('#monitor-canvas').isVisible(),false);await p.locator('#preview-open').click();assert.equal(await p.locator('#monitor-canvas').isVisible(),true);await p.locator('[data-order="guard"]').click();await p.screenshot({path:'artifacts/hud-boarding.png'});report.checks.push('boarding overview and legal combat response');
-  assert.ok(!await p.locator('#bottom-nav').isVisible());report.checks.push('routine buttons yield the dock to the boarding response');
+  // The near drill starts a gunnery exchange. Ordinary encounters keep
+  // their tactical drawer and manual battery selection outside the arena.
+  await boot();await debug();await p.locator('[data-spawn="near"]').click();
+  if(await p.locator('#debug-close').isVisible())await p.locator('#debug-close').click();
+  await wait(()=>DeckDemo.duel.active&&DeckDemo.duel.auto);
+  assert.ok(await p.locator('#bottom-nav').isHidden());
+  assert.ok(await p.locator('#monitor-canvas').isHidden());
+  await p.locator('#preview-open').click();assert.ok(await p.locator('#monitor-canvas').isVisible());
+  assert.equal(await p.locator('#salvo-trigger').textContent(),'自动');
+  await p.locator('#tactical-toggle').click();
+  assert.ok(await p.locator('#tactical-more').isVisible()&&await p.locator('#beam-choice').isVisible());
+  assert.ok(await p.locator('#full-speed-order').isHidden());
+  assert.equal(await p.locator('[data-order="cover"],[data-order="guard"]').count(),0);
+  await p.keyboard.press('i');await wait(()=>DeckDemo.orders.ammo==='fireball');
+  await p.keyboard.press('t');await wait(()=>DeckDemo.orders.rush.left>0);
+  assert.ok(await p.locator('#tactical-more').isVisible()&&await p.locator('#rush-order').isDisabled());
+  assert.equal(await p.evaluate(()=>DeckDemo.duel.silent),true);
+  await p.screenshot({path:'artifacts/hud-close-combat.png'});
+  report.checks.push('close-range preview, ammunition and repair while holding fire');
+  report.checks.push('routine navigation yields the dock to the combat controls');
   await boot();await p.locator('#routine-open').click();await wait(()=>/16\s*\/\s*16/.test(document.getElementById('crew-summary').textContent));
   const time=await p.evaluate(()=>DeckDemo.sailing.time);
   await p.waitForFunction(t=>DeckDemo.sailing.time>t,time);
