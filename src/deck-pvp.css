@@ -25,6 +25,8 @@ body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-hud :is(#pvp-pause,#pvp-rad
 body.captain-hud[data-pvp] #helm-menu :is(#lighting-commands,#morning-open,#nm,#ship-status),
 body.captain-hud[data-pvp] #maneuvers :is([data-order=board],[data-order=evade],#prepare-battle,#switch-foe),
 body.captain-hud:is([data-pvp=ready],[data-pvp=match]) #pvp-score :is(i,span),
+body.captain-hud[data-pvp-sinking] #maneuvers,
+body.captain-hud[data-pvp-sinking=blue] :is(#helm,#pilot-strip),
 body.captain-hud[data-pvp=end] #pvp-exit{display:none!important}
 body[data-pvp]:not([data-pvp=live]) #stage{pointer-events:none}
 body.captain-hud[data-pvp] #maneuvers .tactical-grid{grid-template-columns:repeat(3,minmax(0,1fr))}

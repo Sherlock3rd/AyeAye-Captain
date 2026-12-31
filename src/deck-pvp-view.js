@@ -225,6 +225,15 @@ function create({scene,duel,paint,clear,paused,pause}){
    const s=player.motion.state;
    if(!d.active)return;
    if(d.result&&phase!=='end')finish();
+   if(phase==='live'&&(player.flood.sinking||bot.flood.sinking)){
+     // Gunnery stops at capsize. Keep watching the actual hulls until one
+     // sinks, even if both have passed the point of no return.
+     const hull=player.flood.sinking?'blue':'red';
+     if(body.dataset.pvpSinking!==hull){
+       body.dataset.pvpSinking=hull;
+       if(!$('tactical-more').hidden)$('tactical-toggle').click();
+     }
+   }
    ring(s,mode);bot.draw(s,mode,dt);
    raider.drawClouds(d,s,foe);
    for(const [tag,pin,side] of players){
@@ -241,7 +250,8 @@ function create({scene,duel,paint,clear,paused,pause}){
      // One message at a time. A command toast must never cover either
      // ship while the captain needs the boundary or capsize warning.
      const warn=$('pvp-alert'),notice=$('notice');
-     const message=frozen?'已暂停，可继续下令':player.flood.sinking?'我舰正在下沉':bot.flood.sinking?'敌舰正在下沉':
+     const message=frozen?(body.dataset.pvpSinking?'已暂停':'已暂停，可继续下令'):
+       player.flood.sinking&&bot.flood.sinking?'双方都在下沉':player.flood.sinking?'我舰正在下沉':bot.flood.sinking?'敌舰正在下沉':
        player.returning?'接近浮标，舵手正在转向':clearance(s)<14*metre?(player.helm.state.engaged?'接近浮标，请转舵':'接近浮标'):
        notice.classList.contains('show')?notice.textContent:'';
      warn.hidden=!message;text(warn,message);

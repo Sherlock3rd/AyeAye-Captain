@@ -109,6 +109,12 @@ async function finish(p,original){
    await d.locator('#pvp-exit').click();const paused=await snapshot(d);
    await d.waitForTimeout(350);assert.equal((await snapshot(d)).time,paused.time);
    await d.locator('#pvp-stay').click();await advance(d,Math.max(0,32-landed.time));await shot(d,'03-buoys');
+   await advance(d,Math.max(0,46-(await snapshot(d)).time));
+   const listing=await verifyHud(d);
+   assert.equal(listing.result,null);assert.equal(listing.history,0);
+   assert.equal(await d.evaluate(()=>document.body.dataset.pvpSinking),'red');
+   assert.ok(await d.locator('#maneuvers').isHidden());assert.ok(await d.locator('#pvp-card').isHidden());
+   await shot(d,'03-sinking');
    const standard=await finish(d,desktop);assert.equal(standard.result,'sunk');
    checks.push(standard);await shot(d,'04-result');
    await d.locator('#pvp-start').click();
