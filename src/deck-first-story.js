@@ -192,7 +192,7 @@ const text={
   "gate": "双灯海峡。……我没量，我就伸个懒腰。",
   "counter": "鱼到了！小掌柜让我问一句，你们十六个人，一桌坐得下吗？",
   "receipt": "听说有人得留船值班，他们把桌子抬上船了。",
-  "inviteBack": "老黄让我捎句话。你的位置留着呢，就在窗边。快去，鱼凉了可不好吃。"
+  "inviteBack": "老黄把围裙搭在窗边那把椅子上了。你先去集市，位子给你留着。"
 };
 function policy(p){
  const line=text['plan-'+p.id];
