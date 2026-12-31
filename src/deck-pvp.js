@@ -1,12 +1,13 @@
-/* A match has exactly two player rigs. The bot supplies orders to seat
-   two. Neither seat can start a patrol, travel to a port or end by escape. */
+/* A match has exactly two player rigs. Either a second captain or the
+   timeout bot supplies the opposing orders. No patrols, ports or escape. */
 (function(root){
 'use strict';
 const T=root.DeckTactics||(typeof require==='function'&&require('./deck-tactics.js'));
 const Duel=root.DeckDuel||(typeof require==='function'&&require('./deck-duel.js'));
+const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
 const {abs,cos,sin,hypot,max,round}=Math;
 const {metre,rad,local,bearing,clamp}=T;
-const arena=Object.freeze({north:-80000,east:-80000,radius:140*metre});
+const arena=Object.freeze({north:-80000,east:-80000,radius:560*metre});
 const limit=arena.radius-306; // Includes the bowsprit, even when side-on.
 const distance=s=>hypot(s.north-arena.north,s.east-arena.east);
 const clearance=s=>limit-distance(s);
@@ -36,16 +37,56 @@ function course(side,goal){
   }
   return side.returning?T.bestCourse(w.world,home,s.heading):goal;
 }
+// Flood confirms the loss after a sustained critical level. The last
+// recoverable point stays visible until then, even at the threshold.
+const lost=f=>f.sinking||f.sunk;
+function buoyancy(f){
+  return lost(f)?0:clamp(round(100*(1-f.total/Flood.danger)),1,100);
+}
 function sinkResult(a,b){
-  if(!a.sunk&&!b.sunk)return null;
-  return a.sunk?(b.sunk?'draw':'wreck'):'sunk';
+  return lost(a)?(lost(b)?'draw':'wreck'):lost(b)?'sunk':null;
+}
+// The debrief is a per-match log, never part of the voyage or the save.
+// Sample simulation time (including fast-forward) and keep the exact
+// opening, first hits, first rams and last tick even in an unusually long duel.
+function createLog(seats){
+  const frames=[],events=[];
+  let interval=.5,next=0,complete=false;
+  function record(time,result){
+    if(complete)return;
+    const last=frames.at(-1),marks=[];
+    if(last)for(let i=0;i<2;i++){
+      const q=seats[i].duel.state;
+      for(const stat of ['hits','rams']){
+        if(q[stat]&&!last.ships[i][stat])marks.push({side:i,stat});
+      }
+    }
+    if(!result&&!marks.length&&time+1e-8<next)return;
+    const ships=seats.map(side=>{
+      const {east,north,heading}=side.motion.state,{fired,hits,rams}=side.duel.state;
+      return {x:(east-arena.east)/metre,y:(arena.north-north)/metre,heading,
+        hp:buoyancy(side.flood),fired,hits,rams,timber:side.life.state.stock.timber};
+    });
+    const frame={time,ships,marked:!!marks.length};
+    frames.push(frame);
+    for(const mark of marks)events.push({...mark,time});
+    if(time+1e-8>=next)next=time+interval;
+    if(frames.length>=1800){
+      const thin=frames.filter((f,i)=>i%2===0||f.marked||f===frame);
+      frames.splice(0,frames.length,...thin);
+      interval*=2;next=time+interval;
+    }
+    complete=!!result;
+  }
+  return {frames,events,record};
 }
 function create(blue,red){
   const seats=[blue,red],history=[];
+  const log=createLog(seats);
   const seed=/^\d{1,10}$/.test(blue.seed??'')?Number(blue.seed)>>>0:Math.floor(Math.random()*4294967296);
-  let played=false,started=false,lastCollision=-10;
+  let played=false,started=false,lastCollision=-10,players=false,order=seats,gameSeed=seed;
   for(const [i,side] of seats.entries()){
-    side.contact={name:i?'红帆 · AI':'蓝帆 · 船长',kind:'player',shipId:'nemesis',
+    side.contact={name:i?'红帆':'蓝帆 · 船长',kind:'player',shipId:'nemesis',
       modules:side.modules,crew:side.crew,gear:side.systems.parts,flood:side.flood,flash:0};
     side.batteries={'-1':0,1:0};
     side.duel=Duel.create({...side,peer:seats[1-i],seed:i?(seed^0x9e3779b9)>>>0:seed});
@@ -66,25 +107,47 @@ function create(blue,red){
     for(const [i,side] of seats.entries()){
       const {life,crew,orders,wind,motion,helm}=side;
       life.state.scale=0;life.state.seconds=11*3600;
-      life.change('timber',8-life.state.stock.timber,'对战补给');
+      life.change('timber',32-life.state.stock.timber,'对战补给');
       for(const c of crew){c.ashore=c.portAway=false;}
       orders.reset();
-      const s=motion.state;
-      Object.assign(s,{north:arena.north-37*metre,east:arena.east+(i?-30:30)*metre,
+      const s=motion.state,heading=i?180:0,offset=(i?120:-120)*metre;
+      Object.assign(s,{north:arena.north+offset,east:arena.east,
         shipId:'nemesis',shipMasts:['aft','main','fore'],shipScale:[1,1,1],shipSpeed:1,gear:side.systems.parts,
-        speed:9,sail:1,targetSail:1,anchored:false,docked:false,harborHold:false,heading:0,turnRate:0,
-        time:0,daylight:1,sea:0,windTurn:0,waveX:-37*metre,waveZ:(i?-30:30)*metre});
-      Object.assign(helm.state,{owner:7,heading:0,course:0,rate:0,rudder:0,engaged:false,approaching:false});
-      wind.setDirection(225);
+        speed:9,sail:1,targetSail:1,anchored:false,docked:false,harborHold:false,heading,turnRate:0,
+        time:0,daylight:1,sea:0,windTurn:0,waveX:offset,waveZ:0});
+      Object.assign(helm.state,{owner:7,heading,course:heading,rate:0,rudder:0,engaged:false,approaching:false});
+      if(side===blue)helm.startAtWheel();
+      wind.setDirection(90);
       refresh(side);
     }
     blue.duel.pair(red.contact);red.duel.pair(blue.contact);
     return true;
   }
-  function begin(){
+  function begin(game=null){
     if(!played||started)return false;
     started=true;
-    for(const side of seats)side.orders.issue('engage');
+    if(game){
+      // The UI always shows one's own ship in blue. Physics, collision
+      // priority and shot rolls use the same seat order on both screens.
+      players=true;order=game.index?[red,blue]:seats;gameSeed=game.seed>>>0;
+      red.contact.name='红帆 · 玩家';
+      for(const [i,side] of order.entries()){
+        const heading=i?180:0,offset=(i?120:-120)*metre;
+        Object.assign(side.motion.state,{north:arena.north+offset,waveX:offset,heading});
+        Object.assign(side.helm.state,{heading,course:heading});
+        side.helm.startAtWheel();refresh(side);
+      }
+      for(const [i,side] of order.entries()){
+        side.duel.pair(order[1-i].contact,i?(gameSeed^0x9e3779b9)>>>0:gameSeed);
+      }
+    }else red.contact.name='红帆 · AI';
+    log.record(0);
+    for(const side of seats){
+      // The fire order is already in effect when the controls unlock.
+      // Crew movement and loading still follow the spoken command.
+      side.duel.state.auto=true;
+      side.orders.issue('engage');
+    }
     return true;
   }
   function steer(side,dt,input){
@@ -92,7 +155,10 @@ function create(blue,red){
     sim.update(dt);
     const drive=flood.sinking?0:damage.state.speedFactor*(1-flood.total)*systems.drive;
     const goal=duel.plan(drive);
-    const target=course(side,goal);
+    // Hold the reciprocal bearing on the opening run, then give the
+    // AI room to turn its guns onto the first pass.
+    const closing=!players&&side===red&&r.elapsed<8&&r.range>130&&r.tactic==='engage';
+    const target=course(side,closing?180:goal);
     helm.update(dt,input,s,flood.sinking,target);
     s.heading=helm.state.heading;s.turnRate=helm.state.rate;
     wind.update(dt,s,flood.sinking);
@@ -110,20 +176,20 @@ function create(blue,red){
     const bow=side.modules.find(m=>m.side===-hit.side&&m.section===4&&m.band===1);
     side.damage.hit(bow.side,bow,1);
     side.motion.state.speed*=.29;victim.motion.state.speed*=.48;
-    q.rams++;q.lastRam=q.elapsed;q.tactic='engage';q.auto=true;q.course=null;
+    q.rams++;q.lastRam=q.elapsed;q.tactic='engage';q.course=null;
     q.effects.push({...hit,y:-58,age:0,kind:'burst',ammo:'solid',seed:q.rams});
     root.DeckAudio?.naval('timber',hit);
     blue.onEvent?.(side===blue?'撞角击穿敌舰，恢复交战':'红帆撞击我舰，检查进水！',true);
   }
   function contact(){
-    const a=blue.motion.state,b=red.motion.state;
+    const a=order[0].motion.state,b=order[1].motion.state;
     if(blue.flood.sink>.84||red.flood.sink>.84)return;
     const sinking=blue.flood.sinking||red.flood.sinking;
     // Resolve both bow contacts before changing either speed. A ship still
     // rolling over displaces its opponent, but can no longer take a ram.
-    const strikes=seats.map(({duel:{state:q},motion},i)=>!sinking&&q.tactic==='ram'&&
-      q.elapsed-q.lastRam>=7&&T.ramContact(motion.state,seats[1-i].motion.state,181));
-    for(const [i,hit] of strikes.entries())if(hit){ram(seats[i],seats[1-i],hit);lastCollision=d.elapsed;}
+    const strikes=order.map(({duel:{state:q},motion},i)=>!sinking&&q.tactic==='ram'&&
+      q.elapsed-q.lastRam>=7&&T.ramContact(motion.state,order[1-i].motion.state,181));
+    for(const [i,hit] of strikes.entries())if(hit){ram(order[i],order[1-i],hit);lastCollision=d.elapsed;}
     for(let pass=0;pass<3;pass++){
       const n=b.north,e=b.east;
       const impact=T.separate(a,b,181,112,181);
@@ -133,8 +199,8 @@ function create(blue,red){
       for(const s of [a,b]){s.north-=dn;s.east-=de;constrain(s);}
       if(!sinking&&impact.speed>.7&&d.elapsed-lastCollision>2){
         lastCollision=d.elapsed;
-        for(const [i,side] of seats.entries()){
-          const p=local(side.motion.state,seats[1-i].motion.state),sign=p.z<0?-1:1;
+        for(const [i,side] of order.entries()){
+          const p=local(side.motion.state,order[1-i].motion.state),sign=p.z<0?-1:1;
           const m=side.modules.filter(m=>m.side===sign&&m.band===(impact.speed>3.5?2:1))
             .sort((a,b)=>abs(a.x-310-p.x)-abs(b.x-310-p.x))[0];
           side.damage.hit(sign,m,impact.speed>3.5?2:1);
@@ -148,18 +214,43 @@ function create(blue,red){
     const dry=red.life.state.stock.ammo<1;
     if(!dry&&r.tactic==='ram'&&r.elapsed-r.changed>17)red.orders.issue('engage');
     else if(r.tactic!=='ram'&&r.elapsed-r.lastRam>12&&
-      (dry||r.range>100||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18))
+      (dry||r.range>120&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18))
       red.orders.issue('ram');
+  }
+  function apply(side,keys){
+    for(const key of keys){
+      if(key==='helm'){
+        const h=side.helm;
+        if(side.rescue.state.tasks[6]?.injured||side.rescue.state.tasks[7]?.dive?.cutter)continue;
+        if(h.state.engaged||h.state.approaching)h.release();
+        else h.approach();
+      }else if(key==='closer'||key==='farther'){
+        side.duel.setRange(side.duel.state.hold+(key==='closer'?-10:10));
+      }else side.orders.issue(key);
+    }
+  }
+  function comparison(){
+    return order.map(side=>{
+      const s=side.motion.state,q=side.duel.state;
+      return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
+        side.life.state.stock.timber,q.hits,q.fired,q.rams,q.hold,side.helm.state.owner].join(',');
+    }).join('|');
   }
   function update(dt,input=0){
     if(!started||d.result||!(dt>0&&Number.isFinite(dt)))return;
-    turnBot();
-    steer(blue,dt,input);steer(red,dt,0);
+    if(players){
+      if(!input||typeof input!=='object')return;
+      apply(blue,input.oursKeys);apply(red,input.theirKeys);
+      steer(blue,dt,input.ours);steer(red,dt,input.theirs);
+    }else{
+      turnBot();
+      steer(blue,dt,input);steer(red,dt,0);
+    }
     // Update the actual ship transforms between display frames too. Damage
     // originates on a particular hull, including during a rapid simulation.
     for(const side of seats)side.align?.(blue.motion.state);
     contact();
-    for(const side of seats){
+    for(const side of order){
       const {motion,flood,flooding,orders,damage,wind,rescue,modules}=side,s=motion.state;
       // Both ships sample one world-space swell, including boundary pushes.
       const n=s.north-arena.north,e=s.east-arena.east;
@@ -180,26 +271,39 @@ function create(blue,red){
         for(const shot of q.shots)side.onResolve?.(false,true);
         q.shots.length=0;side.orders.cancelQueue();
       }
-      history.push({result,elapsed:d.elapsed,seed,worldId:'pvp'});
+      log.record(d.elapsed,result);
+      history.push({result,elapsed:d.elapsed,seed:gameSeed,worldId:'pvp'});
       if(result==='sunk')blue.onClear?.(true);
       return;
     }
-    for(const side of seats){
+    for(const side of order){
       const q=side.duel.state;
       for(const beam of [-1,1])side.batteries[beam]=max(0,side.batteries[beam]-dt);
       Object.assign(q,T.relative(side.motion.state,q.foe));
       side.orders.update(dt);
     }
-    for(const side of seats)side.duel.update(dt);
+    for(const side of order)side.duel.update(dt);
     if(!blue.flood.sinking&&!red.flood.sinking){
-      for(const side of seats)side.duel.freeFire(dt,side.duel.state.auto);
+      for(const side of order)side.duel.freeFire(dt,side.duel.state.auto);
+    }
+    log.record(d.elapsed);
+  }
+  // Fade the last hits and animate the wreck behind the result. Both
+  // duels are already ended, so no shots, damage or match time advance.
+  function after(dt){
+    if(!d.result||!(dt>0&&Number.isFinite(dt)))return;
+    for(const side of seats){
+      side.duel.update(dt);
+      if(!side.flood.sinking||side.flood.sunk)continue;
+      side.flooding.update(dt,side.motion.state);
+      refresh(side);
     }
   }
   // The surrounding UI reads a fleet, but this match can never recruit,
   // switch targets, resume a voyage, or settle salvage.
-  return {...blue.duel,all:[blue.duel],active:0,history,seats,start,begin,update,
+  return {...blue.duel,all:[blue.duel],active:0,history,log,seats,start,begin,update,after,comparison,
     reset(){},continueVoyage(){},spawn:()=>false,encounterAt:()=>false,select:()=>false};
 }
-const api={create,arena,clearance,constrain,course,sinkResult};
+const api={create,arena,clearance,constrain,course,buoyancy,sinkResult};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPvp=api;
 })(typeof window==='undefined'?globalThis:window);

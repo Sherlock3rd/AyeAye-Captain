@@ -1,0 +1,110 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {create,waitMs}=require('../src/deck-pvp-match.js');
+const {match}=require('./support/pvp.cjs');
+function pool(){
+ let time=0,serial=0;
+ const bus=new Map(),pending=[],intervals=new Set();
+ function make(seed){
+   const events=[],loss=[],progress=[];
+   const link=create({seed,onSearch:t=>progress.push(t),onMatch:g=>events.push(g),onLoss:r=>loss.push(r),now:()=>time,
+     identify:()=>String(++serial).padStart(24,'0'),
+     schedule:fn=>{intervals.add(fn);return fn},unschedule:fn=>intervals.delete(fn),
+     connect(id,receive){
+       bus.set(id,receive);
+       return {close:()=>bus.delete(id),send(msg){
+         for(const [key,fn] of bus)if(key!==id&&(!msg.to||msg.to===key))pending.push(()=>fn(msg));
+       }};
+     }});
+   return {link,events,progress,loss};
+ }
+ function flush(){while(pending.length)pending.shift()();}
+ function advance(ms){time+=ms;for(const pulse of intervals)pulse();flush();}
+ return {make,advance,flush,pending,intervals};
+}
+test('a solo search has no opponent until 30s, then falls back once',()=>{
+ const room=pool(),{link,events,progress}=room.make(7);
+ assert.equal(waitMs,30000);
+ link.search();room.advance(29999);assert.equal(link.mode,'search');
+ assert.equal(progress.at(-1),29.999);assert.deepEqual(events,[]);
+ room.advance(1);assert.equal(link.mode,'ai');room.advance(60000);
+ assert.deepEqual(events,[null]);assert.equal(room.intervals.size,0);
+ assert.equal(link.command('helm'),false);link.close();assert.equal(link.mode,'off');
+});
+test('cancel and retry discard the first deadline and late offers',()=>{
+ const room=pool(),a=room.make(3),b=room.make(5);
+ a.link.search();room.advance(29500);b.link.search();
+ assert.ok(room.pending.length);
+ a.link.close();b.link.close();a.link.search();room.advance(2000);
+ assert.deepEqual(b.events,[]);assert.deepEqual(a.events,[]);
+ room.advance(27999);assert.equal(a.link.mode,'search');room.advance(1);
+ assert.equal(a.link.mode,'ai');assert.equal(room.intervals.size,0);
+});
+test('a player who arrives at 29.999s displaces the fallback; leaving is never a sinking',()=>{
+ const room=pool(),a=room.make(47),b=room.make(35);
+ a.link.search();room.advance(29999);b.link.search();room.flush();
+ assert.deepEqual(a.events,[{index:0,seed:47}]);assert.deepEqual(b.events,[{index:1,seed:47}]);
+ room.advance(1000);assert.equal(a.link.mode,'player');
+ a.link.close();room.flush();assert.equal(b.loss.length,1);
+ assert.equal(b.link.mode,'off');assert.equal(room.intervals.size,0);
+});
+test('two simultaneous pairs do not share input and the odd player stays in queue',()=>{
+ const room=pool(),players=Array.from({length:5},(_,i)=>room.make(i+1));
+ for(const p of players)p.link.search();
+ room.flush();room.advance(500);room.advance(2500);room.advance(500);
+ const active=players.filter(p=>p.link.game);
+ assert.equal(active.length,4);
+ const first=active[0],other=active.find(p=>p!==first&&p.link.game.seed===first.link.game.seed);
+ assert.ok(other);
+ const checksum=()=>'*';
+ first.link.command('ram');
+ for(const p of active)assert.equal(p.link.advance(p===first?1:0,checksum),null);
+ room.flush();
+ for(const p of active){
+   const input=p.link.advance(0,checksum);
+   assert.deepEqual(input.theirKeys,p===other?['ram']:[]);
+   assert.equal(input.theirs,p===other?1:0);
+ }
+ const solo=players.find(p=>!p.link.game);
+ for(const p of active)p.link.close();
+ room.advance(30000);assert.deepEqual(solo.events,[null]);
+});
+test('a delayed or missing input pauses both the simulation and further shots',()=>{
+ const room=pool(),a=room.make(8),b=room.make(9);
+ a.link.search();b.link.search();room.flush();
+ assert.equal(a.link.advance(-1,()=>''),null);
+ room.advance(1900);assert.ok(a.link.stalled);
+ assert.equal(a.link.advance(0,()=>''),null);
+ room.advance(29000);assert.ok(a.loss.length);assert.ok(b.loss.length);
+ assert.ok(!a.events.includes(null)&&!b.events.includes(null));
+ assert.equal(room.intervals.size,0);
+});
+test('two different local seeds reproduce opposite sides of a complete player match',()=>{
+ const room=pool(),a=room.make(177),b=room.make(33);
+ a.link.search();b.link.search();room.flush();
+ const pairs=[match(23,a.link.game),match(17,b.link.game)];
+ const [left,right]=pairs;
+ assert.deepEqual(left.seats.map(s=>s.helm.state.owner),[6,6]);
+ assert.deepEqual(right.seats.map(s=>s.motion.state.heading),[180,0]);
+ assert.equal(left.comparison(),right.comparison());
+ for(let i=0;i<4500&&!left.state.result;i++){
+   if(i===30)a.link.command('chain');
+   if(i===90)a.link.command('solid');
+   if(i===111){a.link.command('helm');a.link.command('engage');}
+   if(i===120){b.link.command('helm');b.link.command('ram');}
+   const input=(p,j)=>p.link.advance(j===0?(i<60?-1:0):(i<120?1:0),pairs[j].comparison);
+   let one=input(a,0),two=input(b,1);room.flush();
+   one??=input(a,0);two??=input(b,1);room.flush();
+   assert.ok(one&&two);
+   left.update(1/30,one);right.update(1/30,two);
+   assert.equal(left.comparison(),right.comparison());
+   room.advance(33);
+ }
+ assert.ok(left.state.result&&right.state.result);
+ assert.equal(left.state.result,right.seats[1].duel.state.result);
+ assert.equal(left.history[0].elapsed,right.history[0].elapsed);
+ assert.equal(left.state.hits,right.state.taken);
+ assert.ok(left.state.fired+right.state.fired>0);
+ assert.deepEqual(left.log.frames.at(-1).ships,[...right.log.frames.at(-1).ships].reverse());
+ assert.deepEqual(a.loss,[]);assert.deepEqual(b.loss,[]);
+});

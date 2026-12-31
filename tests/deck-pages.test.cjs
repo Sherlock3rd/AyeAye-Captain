@@ -52,7 +52,9 @@ test('Pages shares 43 illustrations and isolates the cover, atlases, guests and 
  const original=fs.readFileSync(path.join(__dirname,'..','decks.html'),'utf8').replace(/\r\n/g,'\n');
  assert.equal(files[style].toString('utf8'),original.match(/<style>([\s\S]*?)<\/style>/)[1]);
  assert.ok(files[style].includes('#scene-lab')&&files[style].includes('#dive-hud'));
- assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,18);
+ assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,19);
+ const theme=JSON.parse(game.match(/window\.DeckPvpTheme=(.*);/)[1]);
+ assert.ok(files[theme]?.equals(fs.readFileSync(path.join(__dirname,'../assets/audio/battle.mp3'))));
  const orders=JSON.parse(game.match(/window\.DeckCaptainOrders=(.*);/)[1]);
  for(const [key,file] of [['src','captain-orders'],['femaleSrc','captain-orders-female']]){
   assert.ok(files[orders[key]]?.equals(fs.readFileSync(path.join(__dirname,'../assets/audio/'+file+'.mp3'))),key);
@@ -101,7 +103,12 @@ test('Pages shares 43 illustrations and isolates the cover, atlases, guests and 
  const engineTag='<script src="'+engineUrl+'"></script>';
  assert.equal(game.split(engineTag).length,2);
  assert.ok(game.indexOf(engineTag)<game.indexOf(tag));
- assert.deepEqual(suffix('.js').sort(),[engineUrl,js].sort());
+ const peer=fs.readFileSync(path.join(__dirname,'../vendor/peerjs-1.5.5.min.js'),'utf8').replace(/\r\n/g,'\n');
+ assert.equal(createHash('sha256').update(peer).digest('hex'),'6b6322d3862f12a5b8aec4d4c0b1b095aa919904a91d0012dc9bfa07835a9a7f');
+ const peerUrl=suffix('.js').find(f=>files[f].equals(Buffer.from(peer)));
+ assert.ok(peerUrl&&original.includes(peer)&&!game.includes(peer));
+ assert.equal(game.split('<script src="'+peerUrl+'"></script>').length,2);
+ assert.deepEqual(suffix('.js').sort(),[engineUrl,peerUrl,js].sort());
  const first=game.match(/data-faces="([^"]+)"/)[1].split(' ');
  const cast=JSON.parse(game.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
  assert.deepEqual(first,[cast.captain,cast.captainFemale,cast.helm]);

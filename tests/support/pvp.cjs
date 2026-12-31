@@ -10,9 +10,9 @@ function seat(seed){
  const side={motion,wind,helm,sim,crew:sim.crew,damage,modules,flood,flooding,life,systems,rescue,orders,seed};
  return side;
 }
-function match(seed=171){
+function match(seed=171,game=null){
  const pair=Pvp.create(seat(seed),seat(seed));
- pair.start();pair.begin();
+ pair.start();pair.begin(game);
  return pair;
 }
 module.exports={match};

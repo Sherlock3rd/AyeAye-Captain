@@ -69,6 +69,12 @@ function render(name,source,put){
   if(at<0||start<0||start<html.lastIndexOf('</script>',at))throw Error('Missing embedded renderer');
   const engine=asset(Buffer.from(renderer),'js');
   html=html.slice(0,start)+'<script src="'+engine+'"></script>\n'+html.slice(start,at)+html.slice(at+renderer.length);
+  // Use the bundled, licensed client from the standalone build. No CDN.
+  const peer=fs.readFileSync(path.join(__dirname,'vendor/peerjs-1.5.5.min.js'),'utf8').replace(/\r\n/g,'\n');
+  const peerAt=html.indexOf(peer),peerStart=html.lastIndexOf('<script>',peerAt);
+  if(peerAt<0||peerStart<0||peerStart<html.lastIndexOf('</script>',peerAt))throw Error('Missing embedded PeerJS');
+  const peerUrl=asset(Buffer.from(peer),'js');
+  html=html.slice(0,peerStart)+'<script src="'+peerUrl+'"></script>\n'+html.slice(peerStart,peerAt)+html.slice(peerAt+peer.length);
   // Keep a single cacheable icon atlas on Pages. Load it before the game
   // script, outside its animation-frame callback. The offline copy stays inline.
   const atlas=html.match(/window\.DeckIconPaintings=\{[^\n]+\};/);

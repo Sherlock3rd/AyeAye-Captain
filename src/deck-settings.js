@@ -52,6 +52,9 @@ window.DeckSettings=(()=>{
  }
  apply();
  addEventListener('deck-audio-change',e=>{
+  // The arena inherits the player's mix. Its own mute button only
+  // changes the match document, including when embedded in a port.
+  if(DeckSceneLab.scenario==='pvp')return;
   values.enabled=e.detail.enabled;values.volume=e.detail.volume;
   sync();persist();
  });

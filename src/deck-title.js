@@ -159,7 +159,7 @@ window.DeckTitle=(()=>{
   }
   start=run;
   const pvp=$('title-pvp'),arena=!!window.DeckPvpView?.launcher;
-  pvp.querySelector('small').textContent=arena?'AI 对战':'筹备中';
+  pvp.querySelector('small').textContent=arena?'1 对 1':'筹备中';
   pvp.setAttribute('aria-disabled',String(!arena));
   pvp.onclick=()=>{
    if(!arena){

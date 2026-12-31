@@ -32,12 +32,17 @@ async function run(browser,mobile){
    localStorage.setItem(KEY,old);
    localStorage.setItem(HISTORY_KEY,history);
    localStorage.setItem(CATCH_KEY,'{}');
-   return [KEY,HISTORY_KEY,CATCH_KEY,'ayeaye-crew-names-v1'];
+   return [KEY,HISTORY_KEY,CATCH_KEY,'ayeaye-crew-names-v1','ayeaye-settings-v1',...DeckCheckpoint.MANUAL_KEYS];
   },{old,history});
   await p.reload({waitUntil:'domcontentloaded'});await title();
   await hit('#title-crew');await hit('#tc-edit');
   await el('#tc-input').fill('星帆');await hit('#tc-save');await hit('#tc-back');
+  await hit('#title-settings');await el('#settings-volume').fill('35');
+  if(mobile)await hit('#settings-sound');
+  await hit('#settings-close');
   const expected=await p.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),keys);
+  assert.equal(JSON.parse(expected[4]).enabled,!mobile);
+  assert.equal(JSON.parse(expected[4]).volume,.35);
   assert.equal(expected[0]===old&&expected[1]===history&&expected[2]==='{}',true);
   assert.equal(JSON.parse(expected[3])[6],'星帆');
   async function unchanged(stage){
@@ -54,15 +59,29 @@ async function run(browser,mobile){
   assert.equal(arena.searchParams.get('scene'),'pvp');
   assert.equal(arena.searchParams.get('sandbox'),'1');
   assert.ok(await el('#deck-title').isHidden());
-  assert.match(await el('#pvp-start').innerText(),/AI/i);
+  assert.equal((await el('#pvp-start').innerText()).trim(),'匹配对手');
   assert.equal(await el('#pvp-back').textContent(),'返回主菜单');
   await unchanged('lobby');await shot('lobby');
   await hit('#pvp-start');
-  await el('body[data-pvp=live] #pvp-ai').waitFor();
-  assert.match(await el('#pvp-ai').innerText(),/积水/);
-  assert.match(await el('#pvp-own').innerText(),/积水/);
+  await el('body[data-pvp=search] #pvp-wait').waitFor();
+  await el('body[data-pvp=live] #pvp-ai').waitFor({timeout:95000});
+  assert.equal(await el('#pvp-kind').textContent(),'红帆 · AI');
+  assert.match(await el('#pvp-ai').innerText(),/浮力 100%/);
+  assert.match(await el('#pvp-own').innerText(),/浮力 100%/);
+  assert.equal(await p.evaluate(()=>DeckDemo.steering.owner),6);
+  assert.ok(await el('#pilot-strip').isVisible());
   assert.match(await el('#pvp-clock').innerText(),/\d+\s*米/);
   assert.equal(await p.evaluate(()=>DeckDemo.checkpoint.available),false);
+  // A saved mute remains silent on entry. A local change of mind must
+  // not overwrite the parent voyage's mix or any save slot.
+  const theme=el('#pvp-bgm');
+  assert.equal(await el('#game-settings').isVisible(),false);
+  assert.equal(await theme.evaluate(a=>a.paused),mobile);
+  if(mobile)await hit('#pvp-sound');
+  await p.waitForFunction(()=>document.getElementById('pvp-bgm').currentTime>0);
+  assert.ok(await theme.evaluate(a=>a.volume>0&&a.volume<=.39*.35&&a.loop));
+  if(!mobile)await hit('#pvp-sound');
+  assert.equal(await theme.evaluate(a=>a.paused),!mobile);
   await unchanged('match');await shot('match');
   await hit('#pvp-exit');await hit('#pvp-stay');
   assert.ok(await el('#pvp-confirm').isHidden());
@@ -70,6 +89,7 @@ async function run(browser,mobile){
   assert.equal(p.url(),home.href);
   assert.equal(await p.evaluate(()=>!!window.DeckDemo),false);
   await unchanged('return');
+  assert.deepEqual(await p.evaluate(()=>[DeckAudio.state.enabled,DeckAudio.state.volume]),[!mobile,.35]);
   await hit('#title-load');
   assert.equal(await el('.title-save').count(),2);
   assert.match(await el('.title-save').first().innerText(),/900 金/);

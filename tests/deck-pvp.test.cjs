@@ -1,6 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {match}=require('./support/pvp.cjs');
 const P=require('../src/deck-pvp.js'),T=require('../src/deck-tactics.js'),G=require('../src/deck-gunnery.js');
+const Flood=require('../src/deck-flood.js'),Helm=require('../src/deck-helm.js');
 const dt=1/30;
 function run(pair,seconds,check=()=>{}){
   for(let i=0;i<Math.round(seconds/dt)&&!pair.state.result;i++){
@@ -39,6 +40,40 @@ test('same player-class gunner can hit the aft mast and full length stern of a s
   assert.ok(!G.lands({...q,playerTarget:false,part:'hull'},{x:200,z:40}));
   assert.ok(!G.lands(q,{x:0,z:aim.lateral}));
 });
+test('the captain starts at the wheel on a reciprocal 240 m approach, with a working handover',()=>{
+  const pair=match(),[a,b]=pair.seats,h=a.helm.state;
+  assert.equal(P.arena.radius,560*T.metre);
+  assert.ok(Math.abs(pair.state.range-240)<1e-6);
+  assert.deepEqual(pair.seats.map(s=>s.motion.state.heading),[0,180]);
+  assert.ok(pair.seats.every(s=>s.motion.state.speed>0&&s.duel.state.x>0&&Math.abs(s.duel.state.z)<1e-6));
+  assert.equal(h.owner,6);assert.equal(h.engaged,true);
+  const captain=a.crew[6],mate=a.crew[7];
+  for(const [name,value] of Object.entries(Helm.wheel))assert.equal(captain[name],value);
+  assert.ok(mate.x<captain.x&&mate.y===captain.y);
+  run(pair,4);
+  assert.ok(pair.state.range<220&&pair.state.range>180);
+  assert.deepEqual(pair.seats.map(s=>s.motion.state.heading),[0,180]);
+  assert.equal(h.owner,6);assert.equal(b.helm.state.owner,7);
+  pair.update(.2,1);
+  assert.ok(h.rudder>0&&h.heading>0);
+  a.helm.release();run(pair,1.5);
+  assert.equal(h.owner,7);
+  assert.ok(a.helm.approach());run(pair,2);
+  assert.equal(h.owner,6);assert.equal(h.engaged,true);
+});
+test('both fire switches start on auto and a first-frame ceasefire survives the opening order',()=>{
+  const pair=match(3),[a,b]=pair.seats;
+  for(const side of [a,b]){
+    assert.equal(side.duel.state.auto,true);
+    assert.equal(side.orders.state.pending,'engage');
+    assert.equal(side.duel.state.fired,0);
+  }
+  assert.equal(a.orders.issue('silent'),true);
+  run(pair,3);
+  assert.equal(a.duel.state.auto,false);
+  assert.equal(b.duel.state.auto,true);
+  assert.equal(a.duel.state.fired,0);
+});
 test('loss of contact, clearing the deck and changing scenario cannot settle a match',()=>{
   const pair=match(35),[a,b]=pair.seats;
   assert.equal(pair.start(),false);assert.equal(pair.begin(),false);
@@ -47,7 +82,7 @@ test('loss of contact, clearing the deck and changing scenario cannot settle a m
     assert.equal(side.motion.state.shipId,'nemesis');
     assert.equal(side.crew.length,16);
     assert.equal(side.modules.length,30);
-    assert.equal(side.life.state.stock.timber,8);
+    assert.equal(side.life.state.stock.timber,32);
     assert.equal(side.life.state.stock.ammo,160);
     assert.deepEqual(Object.keys(side.systems.parts),['aft','main','fore','rudder']);
     for(const order of ['evade','board','castOff']){
@@ -67,8 +102,9 @@ test('loss of contact, clearing the deck and changing scenario cannot settle a m
   assert.deepEqual(pair.history,[]);
   assert.equal(pair.state.active,true);
 });
-test('two real player watches trade broadsides, pay independently and stop after exactly one sinking',()=>{
-  const pair=match(),[a,b]=pair.seats;
+test('two watches fire, pay independently and settle exactly once on confirmed capsize',()=>{
+  const pair=match(3),[a,b]=pair.seats;
+  run(pair,1.5);a.helm.release();
   const seen=new Set();
   run(pair,180,()=>{
     for(const [i,side] of pair.seats.entries()){
@@ -82,67 +118,169 @@ test('two real player watches trade broadsides, pay independently and stop after
         assert.equal(side.crew[station.id].moving,false);
         seen.add(i);
       }
-      if(side.flood.sinking&&!side.flood.sunk&&!pair.seats[1-i].flood.sunk){
-        assert.equal(q.result,null);
+      if(side.flood.sinking){
+        assert.ok(q.result);assert.equal(side.flood.sunk,false);
+        assert.equal(P.buoyancy(side.flood),0);
         seen.add('capsize');
-      }
+      }else assert.ok(P.buoyancy(side.flood)>0);
     }
   });
   assert.equal(seen.size,3);
   assert.ok(pair.state.result==='sunk'||pair.state.result==='wreck');
-  assert.notEqual(a.flood.sunk,b.flood.sunk);
-  assert.equal(a.duel.state.result,a.flood.sunk?'wreck':'sunk');
-  assert.equal(b.duel.state.result,b.flood.sunk?'wreck':'sunk');
+  assert.notEqual(a.flood.sinking,b.flood.sinking);
+  assert.equal(a.duel.state.result,a.flood.sinking?'wreck':'sunk');
+  assert.equal(b.duel.state.result,b.flood.sinking?'wreck':'sunk');
   for(const [i,side] of pair.seats.entries()){
     const q=side.duel.state,opponent=pair.seats[1-i].duel.state;
     assert.equal(q.incoming,opponent.fired);
     assert.equal(q.taken,opponent.hits);
     assert.ok(q.hits>0);
     assert.equal(side.life.state.stock.ammo,160-q.fired);
-    assert.ok(side.life.state.stock.timber<8);
+    assert.ok(side.life.state.stock.timber<32);
     assert.ok(!side.orders.issue('engage'));
     assert.equal(q.shots.length,0);
   }
   const end=pair.state.elapsed;
+  const shots=pair.state.fired,ammo=a.life.state.stock.ammo;
   pair.continueVoyage();pair.update(5);
+  for(let i=0;i<330;i++)pair.after(dt);
+  for(const {duel} of pair.seats){
+    assert.ok(duel.state.after>=10);
+    assert.equal(duel.state.effects.length,0);
+    assert.equal(duel.state.foe.flash,0);
+  }
+  assert.notEqual(a.flood.sunk,b.flood.sunk);
+  assert.equal(pair.state.fired,shots);assert.equal(a.life.state.stock.ammo,ammo);
   assert.equal(pair.state.elapsed,end);
   assert.equal(pair.history.length,1);
   assert.equal(pair.history[0].result,pair.state.result);
 });
 test('each ship has two independent broadside reload clocks',()=>{
   const pair=match(35),[blue,red]=pair.seats;
-  const side=blue.duel.state.side;
+  // Bow-on ships can both report the same beam while outside the arc.
+  const side=blue.duel.state.side,other=red.duel.state.side;
   blue.batteries[side]=2;
-  red.batteries[-side]=3;
+  red.batteries[other]=3;
   run(pair,1);
   const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
   close(blue.batteries[side],1);
-  close(red.batteries[-side],2);
+  close(red.batteries[other],2);
   assert.equal(blue.batteries[-side],0);
-  assert.equal(red.batteries[side],0);
+  assert.equal(red.batteries[-other],0);
   assert.equal(blue.duel.state.reload,blue.batteries[side]);
-  assert.equal(red.duel.state.reload,red.batteries[-side]);
+  assert.equal(red.duel.state.reload,red.batteries[other]);
 });
 test('a player can order a ram and both hulls are constrained after a collision',()=>{
   const pair=match(171),[blue,red]=pair.seats;
   run(pair,2);assert.ok(blue.orders.issue('ram'));
-  run(pair,32,()=>{
+  run(pair,2);
+  assert.equal(pair.state.tactic,'ram');
+  // A head-on contact near the perimeter exercises both the real bow
+  // test and the separation step, without relying on a particular AI turn.
+  const origin=P.arena.north+P.arena.radius-306;
+  blue.motion.state.north=origin-480;red.motion.state.north=origin;
+  run(pair,.1,()=>{
     for(const side of pair.seats)assert.ok(P.clearance(side.motion.state)>-1e-6);
   });
   assert.ok(pair.state.rams>=1);assert.ok(red.damage.state.breaches+red.damage.state.patched>0);
 });
-test('ships in the same sinking tick share a single draw after capsizing',()=>{
-  const pair=match(35);
-  for(const side of pair.seats)Object.assign(side.flood,{sinking:true,total:1,sink:.9,capsize:1});
-  run(pair,.5);
-  assert.equal(pair.history.length,0);
-  run(pair,1);
-  assert.equal(pair.history.length,1);
-  assert.equal(pair.history[0].result,'draw');
-  for(const side of pair.seats)assert.equal(side.duel.state.result,'draw');
+test('ram keeps a free broadside, checks arc, range and cooldown, and honours a later ceasefire',()=>{
+  const pair=match(171),[a]=pair.seats,q=pair.state;
+  run(pair,2);assert.ok(a.orders.issue('ram'));run(pair,3);
+  assert.equal(q.auto,true);assert.equal(q.tactic,'ram');assert.equal(a.helm.state.owner,6);
+  const gun={side:q.side,ammo:'solid'},saved={range:q.range,off:q.off};
+  q.off=0;assert.equal(a.duel.canFire(gun),false);
+  q.off=90;q.range=35;assert.equal(a.duel.canFire(gun),false);
+  q.off=0;assert.ok(a.duel.canFire(gun));
+  assert.equal(a.duel.canFire({...gun,side:-q.side}),false);
+  Object.assign(q,saved);
+  while(!q.fired&&q.elapsed<35)pair.update(dt);
+  assert.ok(q.fired>0);assert.equal(q.tactic,'ram');
+  assert.equal(q.shots.length,q.fired);assert.equal(a.life.state.stock.ammo,160-q.fired);
+  assert.ok(a.batteries[q.side]>0);assert.equal(a.duel.canFire({side:q.side,ammo:'solid'}),false);
+  assert.ok(a.orders.issue('silent'));run(pair,2);assert.equal(q.auto,false);
+  const fired=q.fired;assert.ok(a.orders.issue('ram'));run(pair,2);
+  assert.equal(q.auto,false);assert.equal(q.fired,fired);
 });
-test('no win on the first flood alarm and no first-seat bias for simultaneous loss',()=>{
-  for(const [a,b,expected] of [[false,false,null],[true,false,'wreck'],[false,true,'sunk'],[true,true,'draw']]){
-    assert.equal(P.sinkResult({sinking:true,sunk:a},{sinking:true,sunk:b}),expected);
+test('buoyancy maps the actual flood threshold, with recovery up to confirmation',()=>{
+  assert.equal(P.buoyancy({total:0}),100);
+  assert.equal(P.buoyancy({total:Flood.danger/2}),50);
+  assert.equal(P.buoyancy({total:Flood.danger}),1);
+  const pair=match(35),[blue]=pair.seats;
+  blue.flood.water.fill(.7);
+  run(pair,.6);
+  assert.equal(P.buoyancy(blue.flood),1);assert.equal(pair.state.result,null);
+  blue.flood.water.fill(.2);run(pair,.7);
+  assert.ok(P.buoyancy(blue.flood)>50);assert.equal(blue.flood.critical,0);assert.equal(pair.state.result,null);
+  blue.flood.water.fill(.7);run(pair,Flood.criticalSeconds-.1);
+  assert.equal(pair.history.length,0);run(pair,.2);
+  assert.equal(pair.state.result,'wreck');assert.equal(P.buoyancy(blue.flood),0);assert.equal(blue.flood.sunk,false);
+});
+test('same-tick losses draw immediately, while a later loss cannot revise a score',()=>{
+  const pair=match(35);
+  for(const side of pair.seats)side.flood.water.fill(.8);
+  run(pair,Flood.criticalSeconds+.1);
+  assert.equal(pair.history.length,1);assert.equal(pair.history[0].result,'draw');
+  assert.deepEqual(pair.log.frames.at(-1).ships.map(s=>s.hp),[0,0]);
+  for(const side of pair.seats){
+    assert.equal(side.duel.state.result,'draw');
+    assert.equal(side.flood.sinking,true);assert.equal(side.flood.sunk,false);
   }
+  for(const [a,b,expected] of [[false,false,null],[true,false,'wreck'],[false,true,'sunk'],[true,true,'draw']]){
+    assert.equal(P.sinkResult({sinking:a},{sinking:b}),expected);
+    assert.equal(P.sinkResult({sunk:a},{sunk:b}),expected);
+  }
+});
+test('the chart preserves first impacts and freezes both ships on the confirmation tick',()=>{
+  const pair=match(3),{frames,events}=pair.log;
+  assert.equal(frames.length,1);
+  for(const [i,p] of frames[0].ships.entries()){
+    assert.equal(p.x,0);
+    assert.ok(Math.abs(p.y-(i?-120:120))<1e-7);
+    assert.equal(p.heading,i?180:0);
+  }
+  const first=new Map();
+  run(pair,360,()=>{
+    pair.seats.forEach((s,i)=>{
+      for(const key of ['hits','rams']){
+        const id=i+key;
+        if(s.duel.state[key]&&!first.has(id))first.set(id,pair.state.elapsed);
+      }
+    });
+  });
+  assert.ok(pair.state.result);
+  assert.ok(first.has('0hits')&&first.has('1hits'));
+  assert.equal(events.length,first.size);
+  for(const {time,side,stat} of events){
+    assert.equal(time,first.get(side+stat));
+    assert.ok(frames.find(f=>f.time===time).ships[side][stat]>0);
+  }
+  assert.ok(frames.every((f,i)=>!i||f.time>frames[i-1].time));
+  const last=frames.at(-1);
+  assert.equal(last.time,pair.state.elapsed);
+  pair.seats.forEach((side,i)=>{
+    const q=side.duel.state,ship=last.ships[i],m=side.motion.state;
+    assert.equal(ship.hp,P.buoyancy(side.flood));
+    assert.equal(ship.timber,side.life.state.stock.timber);
+    assert.deepEqual([ship.hits,ship.fired,ship.rams],[q.hits,q.fired,q.rams]);
+    assert.equal(ship.x,(m.east-P.arena.east)/T.metre);
+    assert.equal(ship.y,(P.arena.north-m.north)/T.metre);
+  });
+  const snapshot=JSON.stringify(frames);
+  for(let i=0;i<330;i++)pair.after(dt);
+  assert.equal(JSON.stringify(frames),snapshot);
+});
+test('recap sampling stays bounded and keeps both crews’ milestones in long matches',()=>{
+  const {log,seats}=match(35);
+  for(let i=1;i<=8100;i++){
+    if(i===3)for(const seat of seats)seat.duel.state.rams++;
+    if(i===2003)seats[0].duel.state.hits++;
+    log.record(i*.5);
+  }
+  log.record(4050.03,'draw');
+  assert.ok(log.frames.length<=1800);
+  assert.equal(log.frames[0].time,0);
+  assert.equal(log.frames.at(-1).time,4050.03);
+  assert.deepEqual(log.events.map(e=>[e.time,e.side,e.stat]),[[1.5,0,'rams'],[1.5,1,'rams'],[1001.5,0,'hits']]);
+  for(const e of log.events)assert.ok(log.frames.some(f=>f.time===e.time&&f.marked));
 });

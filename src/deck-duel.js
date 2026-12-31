@@ -60,10 +60,10 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   // A peer owns a full player simulation. Only the fire solution and the
   // captain's commands belong to this object. Match resolution and movement
   // run once for the pair, never through the patrol AI.
-  function pair(contact){
+  function pair(contact,sharedSeed=seed){
     reset();
-    random=Gunnery.source(seed);
-    Object.assign(d,{active:true,pvp:true,phase:'sailing',seed,foe:contact,line:contact.heading});
+    random=Gunnery.source(sharedSeed);
+    Object.assign(d,{active:true,pvp:true,phase:'sailing',seed:sharedSeed,foe:contact,line:contact.heading});
     measure();
   }
   function start(preset='duel',name=preset==='skeleton'?Skeleton.name:'赤隼号',entry){
@@ -152,10 +152,14 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     d.tactic=key==='castOff'?'evade':key;
     d.changed=d.elapsed;d.escape=0;d.escapeCourse=d.ramTack=d.ramRunup=null;waiting=0;
     d.foe.sternChase=0;d.foe.brokeOff=false;
-    d.auto=key==='engage'||key==='hold';
+    // Ramming in the arena changes the course, not the fire order.
+    if(!peer||key!=='ram')d.auto=key==='engage'||key==='hold';
     d.flank=local(d.foe,s).z>0?-1:1;
     onSpeak(7,key);
-    if(h.engaged)event('船长掌舵 · 交舵后执行机动',true);
+    if(h.engaged&&peer){
+      if(key==='hold')event('船长掌舵 · 交舵后自动保持距离',true);
+      if(key==='ram')event('船长掌舵 · 用船首撞击敌舰',true);
+    }else if(h.engaged)event('船长掌舵 · 交舵后执行机动',true);
     else if(s.anchored||s.targetSail===0)event(s.anchored?'船锚已下 · 请先起锚':'已收帆 · 请先升帆',true);
     return true;
   }
@@ -361,7 +365,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     }
     waiting+=dt;
     const available=o.stations.filter(g=>canFire(g)&&!g.blocked);
-    if(waiting>(d.bursts===0?3.65:1.65)||available.every(g=>g.ready))launch(orders.volley(d.side));
+    if(peer&&d.tactic==='ram'||waiting>(d.bursts===0?3.65:1.65)||available.every(g=>g.ready))launch(orders.volley(d.side));
   }
   function throwLines(){
     d.phase='grapple';d.grapple=0;d.lockTime=0;

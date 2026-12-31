@@ -9,6 +9,14 @@ function create(sim,say=()=>{}){
   const s={engaged:false,approaching:false,owner:7,rudder:0,rate:0,heading:0,course:0};
   let locked=false,returning=false,coast=false;
   const distance=()=>captain.deck===-1&&!captain.climbing?hypot(captain.x-wheel.x,captain.z-wheel.z):Infinity;
+  // A fresh battle can start with the captain already on watch. Later
+  // exchanges still walk both officers through the normal handover.
+  function startAtWheel(){
+    Object.assign(captain,{...wheel,y:mate.y,path:[],ordered:true,climbing:false,moving:false,dx:1,dz:0,dir:1});
+    mate.x=96;mate.moving=false;
+    locked=returning=coast=false;
+    Object.assign(s,{engaged:true,approaching:false,owner:6});
+  }
   function approach(){
     if(s.engaged||s.approaching)return false;
     locked=false;
@@ -90,7 +98,7 @@ function create(sim,say=()=>{}){
     }
     return arc;
   }
-  return {state:s,approach,release,update};
+  return {state:s,startAtWheel,approach,release,update};
 }
 const api={create,wheel};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHelm=api;

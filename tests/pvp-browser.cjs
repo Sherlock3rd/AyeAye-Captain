@@ -9,18 +9,24 @@ const errors=[],checks=[];
 const advance=(frame,t)=>frame.evaluate(t=>DeckDemo.advance(t),t);
 const snapshot=frame=>frame.evaluate(()=>{
  const d=DeckDemo,b=d.pvp.opponent,q=d.duel;
+ const ship=b.anchor.getWorldPosition(new THREE.Vector3()).project(d.camera);
+ const theme=document.getElementById('pvp-bgm');
  return {phase:d.pvp.phase,paused:d.paused,time:q.elapsed,result:q.result,history:d.battleHistory.length,
    active:d.fleet.filter(f=>f.active).length,patrol:d.voyage.ships.length,
    seed:q.seed,range:q.range,ammo:[d.life.stock.ammo,b.life.state.stock.ammo],timber:[d.life.stock.timber,b.life.state.stock.timber],
    types:[d.sailing.shipId,b.motion.state.shipId],crew:[d.sim.crew,b.crew].map(list=>list.filter(c=>!c.ashore&&!c.portAway).length),
    masts:[d.physics.length,b.world.rig.children.filter(o=>o.name.startsWith('Rigid mast')).length],
    visible:[d.world.root.visible,b.anchor.visible],shots:[q.fired,q.incoming],hits:[q.hits,q.taken],
-   sunk:[d.flood.sunk,b.flood.sunk],water:[d.flood.total,b.flood.total],
+   heading:[d.sailing.heading,b.motion.state.heading],owner:d.steering.owner,auto:q.auto,
+   overview:document.body.hasAttribute('data-fleet'),offscreen:Math.abs(ship.x)>1||Math.abs(ship.y)>1,
+   sinking:[d.flood.sinking,b.flood.sinking],hp:[...document.querySelectorAll('#pvp-score i')].map(el=>+el.getAttribute('aria-valuenow')),
+   sound:{paused:theme.paused,loop:theme.loop,track:theme.getAttribute('src')===DeckPvpTheme,errors:DeckAudio.state.errors},
+   sunk:[d.flood.sunk,b.flood.sunk],danger:DeckFlood.danger,water:[d.flood.total,b.flood.total],
    remaining:[d.sailing,b.motion.state].map(s=>DeckPvp.clearance(s)),
    storage:JSON.stringify(Object.entries(localStorage).sort()),checkpoint:d.checkpoint.available,
    unrelated:['#bottom-nav','#debug-toggle','#navigation-bar','#gold-resource','#helm-menu #morning-open','#lighting-commands',
      '#map-open','#crew-speech','#board','[data-order=evade]','#leave','#wreck','#duel-result','#scene-exit',
-     '#ship-interactions','#salvage-panel','#harbor-badge','#pvp-port','#notice'].filter(id=>document.querySelector(id)?.getClientRects().length),
+     '#music-panel','#audio-toggle','#ship-interactions','#salvage-panel','#harbor-badge','#pvp-port','#notice'].filter(id=>document.querySelector(id)?.getClientRects().length),
    overflow:document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1};
 });
 async function ready(p){
@@ -44,6 +50,8 @@ async function verifyHud(p){
  const state=await snapshot(p);
  assert.deepEqual(state.unrelated,[]);
  assert.equal(state.overflow,false);
+ assert.equal(state.sound.track,true);assert.equal(state.sound.loop,true);assert.deepEqual(state.sound.errors,[]);
+ assert.deepEqual(state.hp,state.water.map((v,i)=>state.sinking[i]?0:Math.max(1,Math.round(100*(1-v/state.danger)))));
  assert.equal(state.patrol,0);assert.equal(state.active,1);
  assert.ok(state.remaining.every(r=>r>-.0001));
  assert.equal(state.checkpoint,false);
@@ -52,31 +60,113 @@ async function verifyHud(p){
 async function initial(p){
  const state=await verifyHud(p);
  assert.equal(state.phase,'ready');assert.equal(state.time,0);
+ assert.ok(await p.locator('#pilot-strip').isHidden()&&await p.locator('#maneuvers').isHidden());
+ assert.equal(state.offscreen,true);assert.equal(state.overview,false);
+ assert.equal(state.owner,6);assert.deepEqual(state.heading,[0,180]);
+ assert.equal(Math.round(state.range),240);assert.deepEqual(state.hp,[100,100]);
+ assert.equal(state.sound.paused,true);assert.equal(await p.locator('#music-panel').count(),0);
  assert.deepEqual(state.visible,[true,true]);
  assert.deepEqual(state.crew,[16,16]);assert.deepEqual(state.types,['nemesis','nemesis']);
- assert.deepEqual(state.masts,[3,3]);assert.deepEqual(state.timber,[8,8]);assert.deepEqual(state.ammo,[160,160]);
+ assert.deepEqual(state.masts,[3,3]);assert.deepEqual(state.timber,[32,32]);assert.deepEqual(state.ammo,[160,160]);
  assert.deepEqual(state.water,[0,0]);assert.equal(state.history,0);
  await usable(p,['#pvp-start','#pvp-exit']);
+ assert.ok(await p.locator('#pvp-heading').isVisible());
+ assert.equal(await p.locator('#pvp-heading').textContent(),'海上对决');
+ assert.equal((await p.locator('#pvp-start').innerText()).trim(),'匹配对手');
+ assert.ok(!(await p.locator('.pv-duo').first().innerText()).includes('AI'));
+ assert.ok(await p.locator('#pvp-score').isHidden());
+ assert.equal(await p.locator('#pvp-sheet .pv-flag:visible').count(),2);
  return state;
 }
+async function queue(p){
+ const waiting=await snapshot(p);
+ assert.equal(waiting.phase,'search');assert.equal(waiting.time,0);
+ assert.equal(waiting.history,0);assert.equal(waiting.sound.paused,true);
+ assert.ok(await p.locator('#pvp-countdown').isHidden());
+ assert.equal((await p.locator('#pvp-start').innerText()).trim(),'取消匹配');
+ assert.ok(await p.locator('#pvp-search-bar').isVisible());
+ // The simulation clock must not shortcut a real matchmaking deadline.
+ await advance(p,60);
+ assert.equal((await snapshot(p)).phase,'search');
+ await p.waitForFunction(()=>DeckDemo.pvp.phase==='match',null,{timeout:65000});
+ const ms=await p.evaluate(()=>window.waitMeasurements.at(-1));
+ assert.ok(ms>=29980,'AI appeared too early: '+ms);
+ assert.equal(await p.locator('#pvp-kind').textContent(),'红帆 · AI');
+ assert.ok(await p.locator('#pvp-countdown').isVisible());
+ console.log('AI matched after',ms,'ms');
+}
+async function replay(p,previous){
+ await p.locator('#pvp-start').click();
+ await p.waitForURL(u=>u.searchParams.get('seed')!==String(previous.seed),{timeout:120000});
+ await ready(p);
+ await queue(p);
+ const next=await verifyHud(p);
+ assert.notEqual(next.seed,previous.seed);
+ assert.equal(next.phase,'match','one action starts a fresh countdown');
+ assert.equal(next.time,0);assert.equal(next.history,0);
+ assert.deepEqual(next.shots,[0,0]);assert.deepEqual(next.hp,[100,100]);
+ assert.equal(next.storage,previous.storage);
+ assert.equal(await p.evaluate(()=>location.hash),'');
+ assert.ok(await p.locator('#pvp-countdown').isVisible());
+ assert.ok(await p.locator('#pvp-card').isHidden());
+ return next;
+}
+async function report(p,end){
+ await usable(p,['#pvp-start','#pvp-back','#pvp-track']);
+ assert.ok(await p.locator('#pvp-heading').isVisible());
+ assert.ok(await p.locator('#pvp-score').isHidden());
+ const stats=await p.locator('#pvp-tally>div').evaluateAll(rows=>
+    rows.map(row=>Array.from(row.querySelectorAll('b'),el=>el.textContent)));
+ assert.deepEqual(stats[0],end.hp.map(n=>n+'%'));
+ assert.deepEqual(stats[1],end.hits.map((n,i)=>n+' / '+end.shots[i]));
+ assert.deepEqual(stats[2],end.hits.map((n,i)=>end.shots[i]?Math.round(100*n/end.shots[i])+'%':'—'));
+ assert.deepEqual(stats[4],end.timber.map(String));
+ await p.locator('#pvp-track').click();
+ await usable(p,['#pv-close','#pv-play','#pv-slider','.pv-events button:last-child']);
+ assert.equal(await p.locator('#pv-separation').innerText(),'240 米');
+ await p.locator('#pv-play').click();
+ await p.waitForFunction(()=>document.getElementById('pv-slider').valueAsNumber>0);
+ await p.locator('.pv-events button:last-child').click();
+ assert.equal(await p.locator('#pv-play').textContent(),'重放');
+ for(const i of [0,1]){
+   assert.equal(await p.locator('#pv-water-'+i).innerText(),end.hp[i]?'浮力 '+end.hp[i]+'%':'已下沉');
+   assert.equal(await p.locator('#pv-hit-'+i).innerText(),'命中 '+end.hits[i]+' 发');
+ }
+ assert.equal(await p.locator('#pv-slider').evaluate(e=>e.valueAsNumber),Math.round(end.time*1000));
+ await p.locator('#pv-slider').press('ArrowLeft');
+ assert.equal(await p.locator('#pv-slider').evaluate(e=>e.valueAsNumber),Math.max(0,Math.round(end.time*1000)-1000));
+ await p.locator('.pv-events button:first-child').click();
+ assert.equal(await p.locator('#pv-slider').evaluate(e=>e.valueAsNumber),0);
+ await p.locator('#pv-close').click();await p.locator('#pvp-review').waitFor({state:'detached'});
+ assert.equal((await snapshot(p)).time,end.time);
+}
 async function start(p){
- await p.locator('#pvp-start').click();await advance(p,3.5);
- assert.equal((await snapshot(p)).phase,'live');
+ await p.locator('#pvp-start').click();
+ await queue(p);
+ assert.ok(await p.locator('#pilot-strip').isHidden());
+ await advance(p,3.5);
+ const opening=await snapshot(p);
+ assert.equal(opening.phase,'live');assert.equal(opening.owner,6);assert.equal(opening.auto,true);
+ assert.ok(opening.offscreen&&!opening.overview&&opening.range<240);
+ await usable(p,['#handover','[data-turn="-1"]','[data-turn="1"]','#pvp-sound']);
  await usable(p,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','[data-order=engage]','[data-order=ram]']);
 }
 async function finish(p,original){
- await advance(p,200);
+ for(let i=0;i<9&&!(await snapshot(p)).result;i++)await advance(p,60);
  await p.waitForTimeout(850);
  const end=await verifyHud(p);
  assert.equal(end.phase,'end');
  assert.equal(end.history,1);
  assert.ok(end.shots[1]>0&&end.hits[1]>0);
- assert.equal(end.result,end.sunk[0]?end.sunk[1]?'draw':'wreck':'sunk');
- assert.ok(end.sunk.some(Boolean));
+ assert.equal(end.result,end.sinking[0]?end.sinking[1]?'draw':'wreck':'sunk');
+ assert.ok(end.sinking.some(Boolean));assert.equal(end.sound.paused,true);
+ assert.ok(await p.locator('#maneuvers').isHidden()&&await p.locator('#pilot-strip').isHidden());
  assert.deepEqual(end.ammo,end.shots.map(n=>160-n));
  assert.equal(end.storage,original.storage);
  await usable(p,['#pvp-start','#pvp-back']);
- await advance(p,10);const frozen=await snapshot(p);assert.equal(frozen.time,end.time);assert.equal(frozen.history,1);
+ await advance(p,11);const frozen=await snapshot(p);
+ assert.deepEqual(frozen.sunk,end.sinking);assert.deepEqual(frozen.shots,end.shots);
+ assert.deepEqual(frozen.hp,end.hp);assert.equal(frozen.time,end.time);assert.equal(frozen.history,1);
  return end;
 }
 (async()=>{
@@ -84,6 +174,14 @@ async function finish(p,original){
   (process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':undefined),args:['--enable-unsafe-swiftshader']});
  const create=async(width,height,touch)=>{
    const p=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
+   await p.addInitScript(()=>{
+     let start;
+     window.waitMeasurements=[];
+     new MutationObserver(()=>{
+       if(document.body?.dataset.pvp==='search')start=performance.now();
+       if(document.body?.dataset.pvp==='match')window.waitMeasurements.push(performance.now()-start);
+     }).observe(document,{subtree:true,attributeFilter:['data-pvp']});
+   });
    p.setDefaultTimeout(45000);
    p.on('pageerror',e=>errors.push(e.stack.slice(0,850)));
    p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text().slice(0,500))});
@@ -94,43 +192,86 @@ async function finish(p,original){
    const d=await create(1366,768,false);
    await enter(d,{sandbox:1,scene:'pvp',seed:3});
    const desktop=await initial(d);await shot(d,'01-ready');
-   await start(d);await advance(d,10);
-   const fired=await verifyHud(d);
-   assert.ok(fired.shots.every(n=>n>0));await shot(d,'02-exchange');
-   // The first volley may miss. Require both sets of impacts before checking the boundary.
-   let landed=fired;
-   while(landed.time<25&&landed.hits.some(n=>!n)){await advance(d,1);landed=await snapshot(d);}
-   assert.ok(landed.hits.every(n=>n>0),JSON.stringify(landed));
+   await d.locator('#pvp-start').click();
+   assert.ok(await d.locator('#pvp-wait').isVisible());await shot(d,'01-queue');
+   await d.locator('#pvp-start').click();
+   assert.equal((await initial(d)).seed,desktop.seed);
+   await start(d);
+   await d.waitForFunction(()=>document.getElementById('pvp-bgm').currentTime>0);
+   await shot(d,'01-opening');
+   await d.locator('#pvp-sound').click();assert.ok((await snapshot(d)).sound.paused);
+   await d.locator('#pvp-sound').click();
+   await d.waitForFunction(()=>!document.getElementById('pvp-bgm').paused);
    await d.locator('#pvp-pause').click();const t=(await snapshot(d)).time;await d.waitForTimeout(350);
-   assert.equal((await snapshot(d)).time,t);
+   assert.equal((await snapshot(d)).time,t);assert.ok((await snapshot(d)).sound.paused);
+   // A tall display cutout moves the entire HUD, including the radar
+   // and transient notices, below the score and tool row.
+   const safe=await d.context().newCDPSession(d),size=d.viewportSize();
+   try{
+     await d.setViewportSize({width:393,height:852});
+     await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:59,bottom:34,left:0,right:0}});
+     await d.waitForFunction(()=>document.getElementById('pvp-score').getBoundingClientRect().top>=59);
+     assert.ok(await d.evaluate(()=>{
+       const box=id=>document.getElementById(id).getBoundingClientRect();
+       return box('pvp-radar').top>box('pvp-score').bottom&&box('pvp-alert').top>box('pvp-tools').bottom&&
+         box('pilot-strip').bottom<=innerHeight-34;
+     }));
+   }finally{
+     await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0,left:0,right:0}});
+     await safe.detach();await d.setViewportSize(size);
+   }
+   await d.locator('[data-order=ram]').click();
+   await advance(d,Math.max(0,6-t));
+   assert.equal(await d.evaluate(()=>DeckDemo.duel.tactic),'ram');
+   assert.equal(await d.evaluate(()=>DeckDemo.duel.auto),true);
+   assert.deepEqual((await snapshot(d)).shots,[0,0]);
+   await advance(d,12);await d.waitForTimeout(1200);
+   assert.equal((await snapshot(d)).overview,true);
+   assert.equal((await snapshot(d)).offscreen,false);
    await d.locator('#fleet-view').click();assert.equal(await d.locator('#fleet-view').getAttribute('aria-pressed'),'false');
    await d.locator('#fleet-view').click();assert.equal(await d.locator('#fleet-view').getAttribute('aria-pressed'),'true');
    await d.locator('#pvp-pause').click();
    await d.locator('#pvp-exit').click();const paused=await snapshot(d);
    await d.waitForTimeout(350);assert.equal((await snapshot(d)).time,paused.time);
-   await d.locator('#pvp-stay').click();await advance(d,Math.max(0,32-landed.time));await shot(d,'03-buoys');
-   await advance(d,Math.max(0,46-(await snapshot(d)).time));
-   const listing=await verifyHud(d);
-   assert.equal(listing.result,null);assert.equal(listing.history,0);
-   assert.equal(await d.evaluate(()=>document.body.dataset.pvpSinking),'red');
-   assert.ok(await d.locator('#maneuvers').isHidden());assert.ok(await d.locator('#pvp-card').isHidden());
-   await shot(d,'03-sinking');
-   const standard=await finish(d,desktop);assert.equal(standard.result,'sunk');
+   assert.ok((await snapshot(d)).sound.paused);
+   await d.locator('#pvp-stay').click();
+   await advance(d,Math.max(0,34-(await snapshot(d)).time));
+   const fired=await verifyHud(d);
+   assert.equal(await d.evaluate(()=>DeckDemo.duel.tactic),'ram');
+   assert.ok(fired.shots.every(n=>n>0),JSON.stringify(fired));await shot(d,'02-exchange');
+   // The longer arena gives the captain a choice about the next pass.
+   await d.locator('[data-order=engage]').click();await d.locator('#handover').click();
+   const standard=await finish(d,desktop);
+   assert.ok(standard.hits.every(n=>n>0));
    checks.push(standard);await shot(d,'04-result');
-   await d.locator('#pvp-start').click();
-   await d.waitForURL(u=>u.searchParams.get('seed')!=='3',{timeout:120000});await ready(d);
-   const fresh=await initial(d);assert.notEqual(fresh.seed,desktop.seed);
-   // An injected tie on the same physics tick must not favour the first ship.
-   await start(d);
+   await report(d,standard);
+   const fresh=await replay(d,desktop);
+   // A sustained critical level ends a match on the confirmation tick.
+   // Brief flooding still allows a repair and the last buoyancy point.
+   await advance(d,3.5);await d.locator('#pvp-pause').click();
+   await d.evaluate(()=>{DeckDemo.pvp.opponent.flood.water.fill(.75);DeckDemo.advance(.6)});
+   const crisis=await verifyHud(d);
+   assert.equal(crisis.result,null);assert.equal(crisis.hp[1],1);
+   await d.evaluate(()=>{DeckDemo.pvp.opponent.flood.water.fill(.15);DeckDemo.advance(.5)});
+   assert.ok((await snapshot(d)).hp[1]>1);
+   await d.evaluate(()=>{DeckDemo.pvp.opponent.flood.water.fill(.75);DeckDemo.advance(1.3)});
+   const win=await verifyHud(d);
+   assert.equal(win.result,'sunk');assert.equal(win.hp[1],0);
+   assert.equal(win.sunk[1],false);assert.equal(win.sinking[1],true);assert.equal(win.history,1);
+   assert.equal(await d.locator('#pvp-card h1').innerText(),'胜利');
+   await usable(d,['#pvp-start','#pvp-back']);await shot(d,'03-confirmed');
+   await advance(d,11);assert.equal((await snapshot(d)).time,win.time);
+   await report(d,win);
+   await replay(d,fresh);await advance(d,3.5);
    await d.evaluate(()=>{
-     for(const flood of [DeckDemo.flood,DeckDemo.pvp.opponent.flood]){
-       Object.assign(flood,{sinking:true,total:1,sink:.99,capsize:1});
-     }
-     DeckDemo.advance(.5);
+     for(const flood of [DeckDemo.flood,DeckDemo.pvp.opponent.flood])flood.water.fill(.8);
+     DeckDemo.advance(1.3);
    });
    const tie=await verifyHud(d);
-   assert.equal(tie.result,'draw');assert.equal(tie.history,1);assert.deepEqual(tie.sunk,[true,true]);
+   assert.equal(tie.result,'draw');assert.equal(tie.history,1);
+   assert.deepEqual(tie.sinking,[true,true]);assert.deepEqual(tie.sunk,[false,false]);
    assert.equal(await d.locator('#pvp-card h1').textContent(),'平局');
+   await report(d,tie);
    assert.equal(tie.storage,fresh.storage);
    await d.close();
 
@@ -163,16 +304,27 @@ async function finish(p,original){
    await child.locator('[data-order=silent]').tap();
    await child.locator('#tactical-toggle').tap();await advance(child,3);
    assert.equal(await child.evaluate(()=>DeckDemo.duel.auto),false);
-   for(const [width,height] of [[320,568],[844,390],[390,844]]){
+   const wheel=['[data-turn="-1"]','[data-turn="1"]','#handover'];
+   for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
      await p.setViewportSize({width,height});await p.waitForTimeout(400);
      await usable(child,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','[data-order=ram]']);
      await verifyHud(child);await shot(p,'07-play-'+width);
      await child.locator('#tactical-toggle').tap();await verifyHud(child);
-     await usable(child,['#tactical-toggle','[data-order=chain]']);
+     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','[data-order=chain]','#auto-fire','#closer','#farther','[data-order=engage]','[data-order=ram]']);
+     await child.locator('#helm-toggle').tap();
+     assert.ok(await child.locator('#tactical-more').isHidden());
+     await usable(child,[...wheel,'#helm-toggle','#tactical-toggle','[data-order=sail50]','[data-order=anchor]']);
+     assert.equal(await child.locator('#handover').innerText(),'交舵');
+     assert.ok(await child.locator('#helm').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+     await child.locator('#tactical-toggle').tap();
+     assert.ok(await child.locator('#helm').isHidden());
      await shot(p,'08-tactics-'+width);await child.locator('#tactical-toggle').tap();
    }
+   await child.locator('#handover').tap();await advance(child,1);
+   assert.equal(await child.evaluate(()=>DeckDemo.steering.owner),7);
    await child.locator('#helm-toggle').tap();await verifyHud(child);
-   await usable(child,['#pilot','[data-order=sail50]']);await shot(p,'09-helm');
+   await usable(child,['#pilot','[data-order=sail50]']);
+   assert.equal(await child.locator('#pilot').innerText(),'接掌舵轮');await shot(p,'09-helm');
    await child.locator('#pilot').tap();
    const takeover=await child.evaluate(()=>{
      const d=DeckDemo;
@@ -187,42 +339,49 @@ async function finish(p,original){
        const tiller=document.getElementById('pilot-strip').getBoundingClientRect();
        const camera=document.getElementById('fleet-view').getBoundingClientRect();
        const free=tiller.right<=camera.left||tiller.left>=camera.right||tiller.top>=camera.bottom||tiller.bottom<=camera.top;
-       return free&&line.top>=tiller.bottom&&line.bottom<=innerHeight;
-     }),'status line above the orders and below the tiller at '+width);
+       return free&&line.bottom<=innerHeight&&(line.bottom<=tiller.top||line.left>=tiller.right);
+     }),'status and tiller must not overlap at '+width);
      await shot(p,'10-manual-'+width);
      await usable(child,['[data-turn="-1"]','[data-turn="1"]','#handover','#helm-toggle','#fleet-view']);
    }
    // Re-enable real input and exercise a held turn, not just its layout.
    await child.locator('#pvp-pause').tap();
-   const before=await child.evaluate(()=>DeckDemo.steering.rudder),dir=before>0?-1:1;
-   const turn=child.locator('[data-turn="'+dir+'"]');
-   assert.ok(await turn.isEnabled());
-   const button=await turn.boundingBox(),touch=await p.context().newCDPSession(p);
-   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',
-     touchPoints:[{x:button.x+button.width/2,y:button.y+button.height/2}]});
+   const touch=await p.context().newCDPSession(p);
+   const point=async(s,id)=>{
+     const b=await child.locator(s).boundingBox();
+     return {id,x:b.x+b.width/2,y:b.y+b.height/2};
+   };
+   const send=(type,...touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints});
+   const right=await point('[data-turn="1"]',11);
+   const tapSecond=async s=>{
+     const finger=await point(s,22);
+     await send('touchStart',right,finger);await send('touchEnd',finger);
+   };
+   await send('touchStart',right);
    try{
-     // A real enemy can disable the rudder on its first volley. Keep
-     // holding through the crew's repair without changing gear or damage.
-     const trace=await child.evaluate(dir=>{
-       const d=DeckDemo,steps=[];
-       for(let i=0;i<16;i++){
-         d.advance(.5);
-         const hp=d.sailing.gear.rudder.hp,angle=d.steering.rudder;
-         steps.push({hp,angle,owner:d.steering.owner});
-         if(hp>0&&angle*dir>0||d.flood.sinking)break;
-       }
-       return steps;
-     },dir);
-     const last=trace.at(-1);
-     assert.ok(last.owner===6&&last.hp>0&&last.angle*dir>0,JSON.stringify({before,dir,trace,takeover}));
+     await advance(child,.35);await tapSecond('#tactical-toggle');
+     await usable(child,[...wheel,'[data-order=chain]']);
+     assert.deepEqual(await point('[data-turn="1"]',11),right);
+     await tapSecond('[data-order=chain]');await advance(child,1.9);
+     assert.equal(await child.evaluate(()=>DeckDemo.orders.ammo),'chain');
+     assert.ok(await child.evaluate(()=>DeckDemo.steering.owner===6&&DeckDemo.steering.rudder>0));
+     await shot(p,'10-held-ammo');
+     await tapSecond('#helm-toggle');
+     assert.ok(await child.locator('#tactical-more').isHidden());
+     assert.ok(await child.locator('#helm').isVisible());
+     await advance(child,.2);
+     assert.ok(await child.evaluate(()=>DeckDemo.steering.rudder>0));
    }finally{
-     await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-     await touch.detach();
+     await send('touchEnd');await touch.detach();
    }
+   await advance(child,.85);
+   assert.ok(await child.evaluate(()=>Math.abs(DeckDemo.steering.rudder)<1));
+   await child.locator('[data-order=anchor]').tap();
+   await child.locator('#helm-toggle').tap();
    await child.locator('#handover').tap();
    assert.equal(await child.evaluate(()=>DeckDemo.steering.engaged),false);
    const defeat=await finish(child,phone);assert.equal(defeat.result,'wreck');checks.push(defeat);
-   await shot(p,'11-defeat');await child.locator('#pvp-back').tap();
+   await shot(p,'11-defeat');await report(child,defeat);await child.locator('#pvp-back').tap();
    await p.locator('#pvp-window').waitFor({state:'hidden'});
    assert.equal(await campaign(),saved);
    assert.equal(await p.locator('#pvp-window iframe').count(),0);

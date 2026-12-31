@@ -9,6 +9,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   const direction=b=>Number(b.dataset.turn);
   const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
   const compact=()=>innerWidth<960||innerHeight<680;
+  const touch=window.matchMedia('(pointer:coarse)');
   function debug(show){
     if(show)$('debug-toggle').hidden=false;
     $('debug').hidden=!show;
@@ -32,6 +33,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   };
   $('pilot').onclick=$('handover').onclick=toggleHelm;
   function issue(key){
+    if(duel.pvpInput?.(key))return;
     if(!orders.issue(key))return flash(flood.sinking?'船体正在下沉':duel.locked()?'正在接舷交锋':
       key==='volley'?'当前没有能击中敌舰的炮位':'请先让炮组进入战斗岗位');
     if(isPaused())flash('继续航行后执行 · '+labels[key]);
@@ -62,7 +64,8 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     text('rudder',(abs(h.rudder)<.5?'正舵':(h.rudder<0?'左':'右')+'舵 '+round(abs(h.rudder))+'°')+
       (abs(h.rate)<.1?'':(' · '+(h.rate<0?'左':'右')+abs(h.rate).toFixed(1)+'°/秒')));
     $('tiller').style.setProperty('--tiller',50+h.rudder*1.38+'%');
-    text('pilot',h.engaged?'交舵 G':h.approaching?'取消前往舵轮':'接掌舵轮  G');
+    const touchPilot=d.pvp&&touch.matches;
+    text('pilot',h.engaged?(touchPilot?'交舵':'交舵 G'):h.approaching?'取消前往舵轮':touchPilot?'接掌舵轮':'接掌舵轮  G');
     $('pilot').disabled=flood.sinking||duel.locked()||!!d.result;
     const manual=h.engaged&&!duel.locked()&&!d.result;
     $('pilot-strip').hidden=!manual;
