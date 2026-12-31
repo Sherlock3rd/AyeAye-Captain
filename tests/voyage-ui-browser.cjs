@@ -27,7 +27,9 @@ fs.mkdirSync('artifacts',{recursive:true});
  };
  try{
   await p.addInitScript(file=>localStorage.setItem('ayeaye-departure-v1',JSON.stringify(file)),fixture);
-  await p.goto(address,{waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.DeckDemo);
+  await p.goto(address,{waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.DeckDemo||document.querySelector('#deck-title[data-ready=true]'));
+  if(await p.locator('#title-continue').isVisible())await click('#title-continue');
+  await p.waitForFunction(()=>window.DeckDemo);
   await p.locator('#game-loading').waitFor({state:'hidden'});
   await pause(true);await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
   assert.equal(await p.locator('#shore-places').count(),0);

@@ -28,6 +28,7 @@ const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/c
    });
    try {
     await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
+    if(!sandbox)await page.locator('#deck-title[data-ready=true] #title-new').click();
     await page.waitForFunction(()=>window.DeckDemo?.stats.triangles>0);
     const started=Date.now();
     if(sandbox&&!delay){
