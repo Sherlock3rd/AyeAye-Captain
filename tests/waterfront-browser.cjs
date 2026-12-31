@@ -28,7 +28,8 @@ function inspect(){
  try{
   for(const run of (process.env.RUNS||'13-1360x812,13-390x844,13-844x390,4-1360x812,28-390x844,8-1360x812').split(',')){
    const [id,size]=run.split('-'),[width,height]=size.split('x').map(Number),touch=width<1000;
-   const p=await browser.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch});
+   const density=id==='13'&&width===390?3:1;
+   const p=await browser.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch,deviceScaleFactor:density});
    p.setDefaultTimeout(90000);
    p.on('pageerror',e=>errors.push(e.message));
    p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text().slice(0,480))});
@@ -41,6 +42,32 @@ function inspect(){
    await p.locator('#game-loading').waitFor({state:'hidden'});
    await p.waitForFunction(()=>!DeckDemo.cameraDirector.transitioning);
    await p.evaluate(()=>{DeckDemo.life.scale=0;DeckDemo.advance(.1)});
+   // A moored shot can resolve fine rigging without changing its footprint.
+   // Cover a high-density phone and switching the quality preference live.
+   const buffer=()=>p.locator('#stage').evaluate(c=>[c.width,c.height]);
+   const pixels=k=>[Math.floor(width*k),Math.floor(height*k)];
+   if(id==='13'&&width===1360){
+    assert.deepEqual(await buffer(),pixels(1.5));
+    await p.locator('#game-settings').click();
+    for(const [key,k]of [['low',.75],['high',2],['auto',1.5]]){
+     await p.locator('#settings-quality').selectOption(key);
+     assert.deepEqual(await buffer(),pixels(k));
+    }
+    await p.locator('#settings-close').click();
+    for(const [key,k]of [['0',1],['ship',1.5]]){
+     await p.locator('#layers button[data-view="'+key+'"]').click();
+     await p.waitForFunction(([key,size])=>DeckDemo.mode===key&&document.getElementById('stage').width===size&&!DeckDemo.cameraDirector.transitioning,[key,pixels(k)[0]]);
+     assert.deepEqual(await buffer(),pixels(k));
+    }
+   }
+   if(density===3){
+    assert.deepEqual(await buffer(),pixels(3));
+    await p.locator('#map-open').tap();
+    await p.locator('#chart-panel').waitFor({state:'visible'});
+    const atlas=await p.locator('#chart').evaluate(c=>[c.width/c.offsetWidth,c.height/c.offsetHeight]);
+    assert.deepEqual(atlas,[3,3]);
+    await p.locator('#chart-close').tap();
+   }
    const info=await p.evaluate(inspect);
    console.log(run,JSON.stringify(info));report.push({run,info});
    await shot('day');

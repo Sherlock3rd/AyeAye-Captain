@@ -34,9 +34,21 @@ window.DeckSettings=(()=>{
   const {enabled,volume:level}=values;
   DeckAudio.setEnabled(enabled);DeckAudio.setVolume(level);sync();
  }
- function ratio(){
-  const native=window.devicePixelRatio||1;
-  return values.quality==='low' ? .75 : values.quality==='high'?Math.min(2,Math.max(1.5,native)):Math.min(native,2);
+ function ratio(surface,w,h){
+  const native=window.devicePixelRatio||1,high=values.quality==='high',low=values.quality==='low';
+  // Repaint just the visible paper. A phone can use its full pixel density
+  // without ever allocating a canvas the size of the entire zoomed chart.
+  if(surface==='chart'){
+   const target=low?1:Math.min(3,Math.max(2,native));
+   return Math.min(target,4096/Math.max(w,h),Math.sqrt((high?7200000:5000000)/(w*h)));
+  }
+  if(low)return .75;
+  const normal=high?Math.min(2,Math.max(1.5,native)):Math.min(native,2);
+  if(surface!=='mooring')return normal;
+  // At anchor the ship and dock share a wide shot. Raise detail for that
+  // shot only, with no extra fill cost during sailing or combat.
+  const fine=Math.min(3,Math.max(high?2:1.5,native),4096/Math.max(w,h),Math.sqrt((high?6000000:3200000)/(w*h)));
+  return Math.max(normal,fine);
  }
  apply();
  addEventListener('deck-audio-change',e=>{

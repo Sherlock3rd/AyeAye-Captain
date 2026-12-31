@@ -252,11 +252,18 @@ function fold(id,hidden){
     preview.setAttribute('aria-label',hidden?'展开船舱预览':'收起船舱预览');
   }
 }
+let mooringDetail=false;
+function sizeScene(){
+  mooringDetail=!!islandShot;
+  const ratio=DeckSettings.ratio(mooringDetail?'mooring':'sea',w,h);
+  if(renderer.getPixelRatio()!==ratio||stage.width!==Math.floor(w*ratio)||stage.height!==Math.floor(h*ratio)){
+    renderer.setDrawingBufferSize(w,h,ratio);
+  }
+}
 function resize(){
   w=Math.round(visualViewport?.width||innerWidth);h=Math.round(visualViewport?.height||innerHeight);document.documentElement.style.setProperty('--app-height',h+'px');
   fold('helm',true);
-  renderer.setPixelRatio(DeckSettings.ratio());
-  renderer.setSize(w,h,false);
+  sizeScene();
   viewportChanged=true;
   // Resizing the WebGL buffer clears the seabed but leaves the 2D
   // labels intact. Repaint both before a rotated screen is presented.
@@ -1020,6 +1027,7 @@ function frame(dt,snap=false){
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   dolphins.draw(s,mode==='ship'&&!s.docked&&(!s.fteOcean||['intro','helm','handover'].includes(s.fteStage))&&!s.anchored&&!combat.active&&!kraken.active()&&!giant.active()&&!flood.sinking&&!living.fishing.stats.active);
   cameraFrame(dt,snap||encounterLesson.holding()||viewportChanged&&!!blockingDialog());
+  if(!!islandShot!==mooringDetail)sizeScene();
   viewportChanged=false;
   fx.draw(step,modules,flood,s,mode);
   peopleFrame();gear.draw(clock,sim.crew,tasks,modules,wind.state,mode);

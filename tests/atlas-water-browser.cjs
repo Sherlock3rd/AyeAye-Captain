@@ -36,9 +36,12 @@ fs.mkdirSync(out,{recursive:true});
  // Sample the ring in chart coordinates, outside the central skull.
  // Its colour changes when the current voyage records this encounter.
  const riskInk=q=>page.evaluate(q=>{
-  const c=document.getElementById('chart'),dx=c.width/3750,dy=c.height/1080;
+  const c=document.getElementById('chart'),frame=c.getBoundingClientRect();
+  const sheet=document.getElementById('map-main').getBoundingClientRect();
+  const dx=sheet.width/3750*c.width/frame.width,dy=sheet.height/1080*c.height/frame.height;
   const sx=3520/DeckPassage.length,sy=400/DeckPassage.extent.top;
-  const x=Math.round((115+sx*q.x)*dx),y=Math.round((540-sy*q.y)*dy);
+  const x=Math.round((115+sx*q.x)*dx+(sheet.left-frame.left)*c.width/frame.width);
+  const y=Math.round((540-sy*q.y)*dy+(sheet.top-frame.top)*c.height/frame.height);
   const rx=Math.ceil(q.r*sx*dx),ry=Math.ceil(q.r*sy*dy);
   const pixels=c.getContext('2d').getImageData(x-rx,y-ry,2*rx,2*ry).data;
   let count=0,red=0;
@@ -132,8 +135,11 @@ fs.mkdirSync(out,{recursive:true});
   const marker=await page.evaluate(()=>{
    const canvas=document.getElementById('chart'),t=DeckDemo.journal.state.target;
    const {x,y}=DeckPassage.project(t);
-   const u=Math.round((115+3520*x/DeckPassage.length)*canvas.width/3750);
-   const v=Math.round((540-400*y/DeckPassage.extent.top)*canvas.height/1080);
+   const sheet=document.getElementById('map-main').getBoundingClientRect(),frame=canvas.getBoundingClientRect();
+   const left=sheet.left+(115+3520*x/DeckPassage.length)*sheet.width/3750;
+   const top=sheet.top+(540-400*y/DeckPassage.extent.top)*sheet.height/1080;
+   const u=Math.round((left-frame.left)*canvas.width/frame.width);
+   const v=Math.round((top-frame.top)*canvas.height/frame.height);
    const pixels=canvas.getContext('2d').getImageData(u-22,v-22,44,44).data;
    let gold=0;
    for(let i=0;i<pixels.length;i+=4)if(pixels[i]>225&&pixels[i+1]>165&&pixels[i+2]<158)gold++;

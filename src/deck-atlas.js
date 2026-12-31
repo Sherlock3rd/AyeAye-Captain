@@ -3,8 +3,7 @@
 window.DeckAtlas=function({map,journal,ports,motion}){
  const $=id=>document.getElementById(id),A=DeckPassage,r=journal.passage,canvas=$('chart');
  const world=DeckWorld,wrap=$('map-layout'),buttons=$('passage-choices'),jobs=ports.expeditions;
- // Spread the two seas out horizontally without allocating a double-DPI
- // backing canvas wider than the mobile renderer can accommodate.
+ // Map units stay independent of the visible canvas and its pixel density.
  const width=3750,height=1080,axis=Math.atan2(world.lane(1,0).east,world.lane(1,0).north);
  const sx=(width-230)/A.length,sy=(height/2-140)/A.extent.top;
  const chart=({x,y})=>[115+x*sx,height/2-y*sy];
@@ -62,9 +61,26 @@ window.DeckAtlas=function({map,journal,ports,motion}){
   }
   legend.toggleAttribute('hidden',finds.size===0);
  }
- canvas.width=4096;canvas.height=Math.round(height*canvas.width/width);
- let g=canvas.getContext('2d',{alpha:false}),paperLayer=null;
- g.scale(canvas.width/width,canvas.height/height);g.lineJoin=g.lineCap='round';
+ let g=canvas.getContext('2d',{alpha:false}),paperLayer=null,originX=0,originY=0;
+ // The full sheet still owns scrolling and all the hit targets. In detail,
+ // keep the ink on a viewport-sized canvas, never a stretched world bitmap.
+ function viewport(){
+  const full=view.overview,sx=view.scale,sy=sx*view.stretch;
+  const w=full?width*sx:wrap.clientWidth,h=full?height*sy:wrap.clientHeight;
+  if(!(w>0&&h>0))return false;
+  const ratio=DeckSettings.ratio('chart',w,h);
+  const cols=Math.max(1,Math.floor(w*ratio)),rows=Math.max(1,Math.floor(h*ratio));
+  const cssW=full?'100%':w+'px',cssH=full?'100%':h+'px';
+  if(canvas.style.width!==cssW)canvas.style.width=cssW;
+  if(canvas.style.height!==cssH)canvas.style.height=cssH;
+  if(canvas.width!==cols)canvas.width=cols;
+  if(canvas.height!==rows)canvas.height=rows;
+  originX=full?0:wrap.scrollLeft;originY=full?0:wrap.scrollTop;
+  const dx=cols/w,dy=rows/h;
+  g.setTransform(dx*sx,0,0,dy*sy,-originX*dx,-originY*dy);
+  g.lineJoin=g.lineCap='round';
+  return true;
+ }
  function line(points,color,w=1,dash=[],fill){
   g.beginPath();for(const [i,[x,y]] of points.entries())i?g.lineTo(x,y):g.moveTo(x,y);
   if(fill){g.closePath();g.fillStyle=fill;g.fill()}
@@ -185,8 +201,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
  function relief(){
   // Height samples form depth contours between the island shelves. Cache
   // the engraving once so a course update only costs a small canvas blit.
-  const field=document.createElement('canvas');field.width=width;field.height=height;
-  const ctx=field.getContext('2d'),data=ctx.createImageData(width,height),pixels=data.data;
+  const data=g.createImageData(width,height),pixels=data.data;
   const islands=A.nodes.map(position);
   const banks=Array.from({length:height},(_,y)=>islands.filter(q=>Math.abs(y-q[1])<184));
   let seed=531;
@@ -209,7 +224,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    const lum=Math.min(1,Math.max(0,l*.087));
    pixels[4*index]=8+17*lum+grain;pixels[4*index+1]=35+51*lum+grain;pixels[4*index+2]=43+43*lum+grain;pixels[4*index+3]=255;
   }
-  ctx.putImageData(data,0,0);g.drawImage(field,0,0);
+  g.putImageData(data,0,0);
   for(let x=30;x<width;x+=90)line([[x,0],[x,height]],'#a2d0bc1b',.9);
   for(let y=40;y<height;y+=90)line([[0,y],[width,y]],'#a2d0bc1b',.9);
   for(let i=0;i<680;i++){
@@ -227,6 +242,10 @@ window.DeckAtlas=function({map,journal,ports,motion}){
    const l=x%75===42?8:3;
    line([[x,0],[x,l]],'#adbf9d77');line([[x,height],[x,height-l]],'#adbf9d77');
   }
+ }
+ // These marks carry navigation information, so render them at the same
+ // density as the island names, symbols and routes.
+ function shoalsAndCurrents(){
   for(const c of A.currents){
    const [x,y]=at(c);g.save();g.translate(x,y);g.scale(1,.76);
    for(let i=0;i<4;i++){
@@ -378,10 +397,11 @@ window.DeckAtlas=function({map,journal,ports,motion}){
  function terrain(){
   if(!paperLayer){
    const screen=g;
-   paperLayer=document.createElement('canvas');paperLayer.width=canvas.width;paperLayer.height=canvas.height;
-   g=paperLayer.getContext('2d',{alpha:false});g.scale(canvas.width/width,canvas.height/height);relief();g=screen;
+   paperLayer=document.createElement('canvas');paperLayer.width=width;paperLayer.height=height;
+   g=paperLayer.getContext('2d',{alpha:false});relief();g=screen;
   }
-  g.drawImage(paperLayer,0,0,width,height);
+  g.drawImage(paperLayer,0,0);
+  shoalsAndCurrents();
   for(const sea of basins)seaRelief(sea);
   compass();
   if(finalLeg){
@@ -763,6 +783,7 @@ window.DeckAtlas=function({map,journal,ports,motion}){
  function draw(force=false){
   const now=performance.now();
   if(!force&&now-lastDraw<135)return;
+  if(!map.open||!viewport())return;
   lastDraw=now;
   const options=r.choices(),open=r.available(),path=r.state.path;
   readFinds();targets(options);const lead=info();terrain();
@@ -787,6 +808,12 @@ window.DeckAtlas=function({map,journal,ports,motion}){
   until=0;focus=null;signature='';
   readFinds();view.open();draw(true);
  }
+ // Panning and keyboard focus can move the sheet without changing zoom.
+ // Browser scroll events are coalesced before paint. Skip scrolls that
+ // were already painted synchronously by a zoom, rotation or recenter.
+ wrap.addEventListener('scroll',()=>{
+  if(map.open&&!view.overview&&(wrap.scrollLeft!==originX||wrap.scrollTop!==originY))draw(true);
+ },{passive:true});
  map.addEventListener('close',()=>{focus=null;});
  return {draw,open};
 };

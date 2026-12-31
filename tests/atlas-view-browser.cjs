@@ -28,7 +28,25 @@ fs.mkdirSync(out,{recursive:true});
    text:$('chart-leg').textContent,hover:$('chart-target').textContent};
  });
  const closeTo=(actual,want,tol=2)=>assert.ok(Math.abs(actual-want)<=tol,actual+' not near '+want);
- const noTravel=async()=>{const v=await rect();assert.ok(v.open);assert.equal(v.target,null);assert.equal(v.overflow,false)};
+ // Test the actual canvas against the sheet, independent of the chart's
+ // own coordinate conversion. Scroll and zoom must preserve the same pixel.
+ const paper=async()=>{
+  const q=await page.evaluate(()=>{
+   const canvas=document.getElementById('chart'),t=canvas.getContext('2d').getTransform();
+   const wrap=document.getElementById('map-layout'),w=wrap.getBoundingClientRect();
+   const sheet=document.getElementById('map-main').getBoundingClientRect(),b=canvas.getBoundingClientRect();
+   return {size:[canvas.width,canvas.height],viewport:[wrap.clientWidth,wrap.clientHeight],
+    aligned:[b.left-w.left-wrap.clientLeft,b.top-w.top-wrap.clientTop,b.width-wrap.clientWidth,b.height-wrap.clientHeight],
+    error:[b.left+t.e*b.width/canvas.width-sheet.left,b.top+t.f*b.height/canvas.height-sheet.top,
+     t.a*3750*b.width/canvas.width-sheet.width,t.d*1080*b.height/canvas.height-sheet.height]};
+  });
+  for(const k of [0,1])assert.ok(q.size[k]>=2*q.viewport[k]-1&&q.size[k]<=4096,JSON.stringify(q));
+  for(const n of [...q.aligned,...q.error])closeTo(n,0,1);
+ };
+ const noTravel=async()=>{
+  const v=await rect();assert.ok(v.open);assert.equal(v.target,null);assert.equal(v.overflow,false);
+  if(v.mode==='leg')await paper();
+ };
  const overview=async(width,height)=>{
   await toggle.tap();await settle();
   const v=await rect();
@@ -47,7 +65,7 @@ fs.mkdirSync(out,{recursive:true});
  try{
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await panel.waitFor({timeout:90000});await $('#game-loading').waitFor({state:'hidden',timeout:90000});await settle();
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors,[]);await paper();
   // This rehearsal signs one dive. Unsigned sites must not leave hit targets.
   assert.deepEqual(await $('#passage-choices button').evaluateAll(bs=>bs.map(b=>b.dataset.route).sort()),
    ['b','fish-1','fishing','island-4','ruin-0']);
