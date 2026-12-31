@@ -68,6 +68,52 @@ test('Jack B keeps the original brim contact and vertical toss, with no idle coi
  assert.equal(m.officer.count,1);
 });
 
+test('The female captain keeps the same 64 layers, brim contact and single toss, with a separate cache',()=>{
+ const head=m=>m.parts.head.children[0].geometry,scene=new THREE.Group();
+ const original=actor(6),preview=DeckOfficers.rig(scene,6,'female');
+ assert.notEqual(head(original),head(preview));
+ assert.equal(head(actor(6)),head(original),'preview must not change the voyage');
+ const art=DeckOfficerShapes.captain('female'),raised=art.arms(1);
+ const layers=new Set();
+ for(const cells of art.pieces.values())for(const key of cells.keys())layers.add(DeckOfficerShapes.coords(key)[1]);
+ assert.deepEqual([...layers].sort((a,b)=>a-b),Array.from({length:64},(_,i)=>i));
+ const [x,y,z]=art.touch,a=raised.coin;
+ assert.ok(raised.pieces.get('armL').has(DeckOfficerShapes.keyOf(x,y,z)));
+ assert.ok(art.pieces.get('head').has(DeckOfficerShapes.keyOf(x,y,z-1)));
+ assert.deepEqual([a.x,a.y,a.z,a.thumb],[16,34.5,9,28.5]);
+ assert.ok(raised.pieces.get('armR').has(DeckOfficerShapes.keyOf(a.x,a.thumb-.5,a.z)));
+ ctx.DeckCharacterArt={captainGender:'female'};
+ try{
+  const ship=actor(6),land=actor(6),swim=DeckDiveFigures.swimmer(scene,6);
+  assert.equal(head(ship),head(preview));
+  assert.equal(head(DeckOfficers.rig(scene,6,'male')),head(original));
+  for(const key of ['head','body','armL','armR','legL','legR']){
+   const geometry=ship.parts[key].children[0].geometry;
+   assert.equal(land.parts[key].children[0].geometry,geometry);
+   assert.equal(swim.root.getObjectByName(key).children[0].geometry,geometry);
+  }
+  let above=false,tosses=0,peak=0,disk;
+  for(let i=0;i<850;i++){
+   frame(ship,true,.01);
+   disk=ship.root.getObjectByName('Jack B female · coin');
+   if(disk?.visible){
+    if(!above)tosses++;
+    assert.ok(Math.abs(disk.position.x-a.x*.35)<1e-6);
+    assert.ok(Math.abs(disk.position.z-a.z*.35)<1e-6);
+    peak=Math.max(peak,disk.position.y);
+   }
+   above=!!disk?.visible;
+  }
+  assert.equal(tosses,1);assert.equal(above,false);
+  assert.ok(Math.abs(peak-a.y*.35)<.005);
+  disk.geometry.computeBoundingBox();
+  const box=disk.geometry.boundingBox,dim=box.getSize(new THREE.Vector3());
+  assert.ok(box.getCenter(new THREE.Vector3()).length()<1e-5,'centred flip');
+  assert.ok(Math.abs(dim.x-dim.y)<1e-5&&dim.z<dim.x*.25,'thin coin');
+ }finally{delete ctx.DeckCharacterArt;}
+ assert.equal(head(actor(6)),head(original));
+});
+
 test('A hit, order or speech cancels the gesture immediately and cannot retrigger it',()=>{
  const m=actor(6),neutral=m.parts.armL.children[0].geometry;
  for(let i=0;i<60&&!coin(m)?.visible;i++)frame(m,true,.1);

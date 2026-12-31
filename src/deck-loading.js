@@ -33,7 +33,7 @@ window.DeckLoading=(()=>{
   const decode=img=>img.decode?img.decode().catch(()=>{}):Promise.resolve();
   if(prologue&&window.DeckDemo.fte.atSea()){
    // Start on the live sea. Portraits have five seconds to warm up.
-   for(const src of [DeckCharacterArt.urls.captain,DeckCharacterArt.urls.helm]){const i=new Image();i.src=src;decode(i);}
+   for(const src of [DeckCharacterArt.urls[DeckCharacterArt.entry(6).key],DeckCharacterArt.urls.helm]){const i=new Image();i.src=src;decode(i);}
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    if(token===generation)panel.hidden=true;
    return;

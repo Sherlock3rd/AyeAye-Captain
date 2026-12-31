@@ -16,10 +16,10 @@ window.DeckAudio=(()=>{
   state.volume=next;changed();
  }
  const button=document.createElement('button');button.id='audio-toggle';button.type='button';button.innerHTML=DeckCargoArt.icon('hudSound');button.title='声音与船上演奏';button.setAttribute('aria-label',button.title);Object.assign(button.style,{position:'fixed',right:'12px',top:'76px',zIndex:35,width:'36px',height:'34px',padding:'2px',background:'#143b4b',color:'#fff',border:'1px solid #a5c6c6',borderRadius:'8px'});document.body.append(button);
- // Ship one clip bank, with isolated cuts indexed in seconds. Decode only
- // after a real gesture. The WebAudio clock schedules the natural release.
- const {src,cues}=DeckCaptainOrders;
- let cooBuffer,cooVoice,bank,decoding,voice,lastVolley=-10,krakenBuffer;
+ // Both captains use the same cue timings. A menu gesture may unlock
+ // audio before the choice, so decode only the bank of the actual voyage.
+ const {cues}=DeckCaptainOrders;
+ let cooBuffer,cooVoice,bank,decoding,warming,voice,lastVolley=-10,krakenBuffer;
  // Seconds of source audio, gain and playback rate. A strike and a below-
  // water breach can be heard together without retriggering the same hit.
  const krakenClips={
@@ -43,7 +43,10 @@ window.DeckAudio=(()=>{
  const pending=[];
  Object.assign(state,{calls:0,lastCall:'',speaking:''});
  function warm(){
-  if(!ctx||decoding)return;
+  if(!ctx)return;
+  warmOrders();
+  if(warming)return;
+  warming=true;
   if(window.DeckGiantCalls)fetch(DeckGiantCalls.src).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
    .then(buffer=>{lookoutBank=buffer;state.lookoutReady=true;pump();}).catch(()=>state.errors.push('giant-lookout'));
   fetch(DeckNavalFoley).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
@@ -53,6 +56,10 @@ window.DeckAudio=(()=>{
   fetch(DeckKrakenFoley).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
    .then(buffer=>{krakenBuffer=buffer;state.krakenReady=true;}).catch(()=>state.errors.push('kraken'));
   fetch(DeckPigeon).then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{cooBuffer=buffer;}).catch(()=>state.errors.push('pigeon'));
+ }
+ function warmOrders(){
+  if(!ctx||decoding||document.body.classList?.contains('at-title'))return;
+  const src=window.DeckCharacterArt?.captainGender==='female'?DeckCaptainOrders.femaleSrc:DeckCaptainOrders.src;
   decoding=fetch(src).then(r=>{if(!r.ok)throw Error('order audio');return r.arrayBuffer()})
    .then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
     bank=buffer;state.voiceAvailable=true;pump();
@@ -238,5 +245,5 @@ window.DeckAudio=(()=>{
  }
  function mute(){setEnabled(!enabled);}
  document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();window.DeckDemo?.music?.player.mixHidden?.();if(seaGain){seaGain.gain.setTargetAtTime(0,ctx.currentTime,.03);windGain.gain.setTargetAtTime(0,ctx.currentTime,.03);}}});
- return {get ready(){return ready},mute,setEnabled,setVolume,button,update,effect,naval,kraken,coo,cheer,command,lookout,silence,state,choose,unlock};
+ return {get ready(){return ready},mute,setEnabled,setVolume,button,update,effect,naval,kraken,coo,cheer,command,lookout,silence,state,choose,unlock,warmOrders};
 })();

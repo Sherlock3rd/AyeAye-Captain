@@ -30,7 +30,7 @@ window.DeckTitle=(()=>{
    if(location.href===u.href)location.reload();else location.replace(u.href);
   };
  }
- const where=row=>row.portName+'　·　第 '+row.day+' 天';
+ const where=row=>row.portName+' · 第 '+row.day+' 天 · '+(row.captainGender==='female'?'女':'男')+'船长';
  function highlight(button){
   if(!button||button.disabled)return;
   for(const b of options)b.classList.toggle('picked',b===button);
@@ -70,29 +70,44 @@ window.DeckTitle=(()=>{
   if(!tab){refresh();note.toggleAttribute('data-error',true);note.textContent=error;return;}
   const tag=$('title-warning');tag.textContent=error;tag.hidden=false;
  }
- function launch(action){
+ function launch(action,gender){
   if(!ready)return;
   const result=action();
   if(!result.ok)return message(result.error);
   ready=false;
+  DeckCharacterArt.selectCaptain(gender);
   window.removeEventListener('storage',refresh);
   document.removeEventListener('keydown',keys);
   title.hidden=true;document.body.classList.remove('at-title');
+  DeckAudio.warmOrders();
   panel.replaceChildren();start();
   title.querySelector('img').removeAttribute('src');
  }
  function fresh(){
-  const state=saves.status();
-  if(!state.hasProgress&&!state.error)return launch(()=>saves.newGame());
-  const text=state.error||(records.some(r=>r.current)?
-   '当前航程将存入历史记录。最多保留三份历史存档，超过时会替换最早的一份。':
-   '当前渔获图鉴将重新开始。已有的出航记录仍可在加载游戏中选择。');
-  box('new','开始新游戏？',text);
-  $('title-back').textContent='取消';
-  const ok=document.createElement('button');ok.type='button';ok.id='title-confirm';
-  ok.textContent='确认启航';ok.onclick=()=>launch(()=>saves.newGame());
-  panel.querySelector('.title-actions').append(ok);
+  show('new');
+  panel.append($('title-captain').content.cloneNode(true));
+  const form=panel.querySelector('form'),notice=form.querySelector('.title-intro');
+  const state=saves.status(),current=records.find(r=>r.current);
+  if(state.hasProgress||state.error){
+   notice.hidden=false;
+   notice.textContent=state.error||(current?
+    '当前航程将存入历史记录。最多保留三份，超出时替换最早的一份。':
+    '渔获图鉴将重新开始。已有的出航记录仍可在加载游戏中选择。');
+  }
+  for(const radio of form.elements.gender){
+   const print=radio.nextElementSibling;
+   print.querySelector('img').src=DeckCharacterArt.urls[DeckCharacterArt.entry(6,radio.value).key];
+   print.querySelector('b').textContent=DeckCrewNames.name(6);
+   radio.checked=radio.value===(current?.captainGender||'male');
+  }
+  $('title-back').onclick=back;
+  form.onsubmit=e=>{
+   e.preventDefault();
+   launch(()=>saves.newGame(),form.elements.gender.value);
+  };
+  form.querySelector(':checked').focus({preventScroll:true});
  }
+ function resume(row){launch(()=>saves.load(row?.id),row?.captainGender);}
  function load(){
   const rows=saves.list(),status=saves.status();
   const body=box('load','加载游戏',rows.length?'选择出航记录，从上次停靠的地方继续。':
@@ -107,13 +122,13 @@ window.DeckTitle=(()=>{
    item.innerHTML='<span class="title-place"></span><span class="title-day"></span><span class="title-ship"></span><time></time>';
    item.children[0].textContent=row.portName;
    item.children[1].textContent=(row.current?'当前　':'')+'第 '+row.day+' 天';
-   item.children[2].textContent=row.shipName+' · '+row.gold+' 金';
+   item.children[2].textContent=(row.captainGender==='female'?'女':'男')+'船长 · '+row.shipName+' · '+row.gold+' 金';
    const dt=item.querySelector('time');
    if(row.savedAt){
     dt.dateTime=row.savedAt;
     dt.textContent=new Date(row.savedAt).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
    }
-   item.onclick=()=>launch(()=>saves.load(row.id));
+   item.onclick=()=>resume(row);
    body.append(item);
   }
   if(rows.length)body.firstElementChild.focus({preventScroll:true});
@@ -136,7 +151,12 @@ window.DeckTitle=(()=>{
  }
  function enter(run){
   gameControls();
-  if(direct)return run();
+  if(direct){
+   // Wreck recovery skips the menu. Select the active berth before building
+   // the crew. Rehearsals must never inherit or change the real save.
+   if(!window.DeckSceneLab?.preview)DeckCharacterArt.selectCaptain(saves.list().find(r=>r.current)?.captainGender);
+   return run();
+  }
   start=run;
   const pvp=$('title-pvp'),arena=!!window.DeckPvpView?.launcher;
   pvp.querySelector('small').textContent=arena?'AI 对战':'筹备中';
@@ -149,9 +169,12 @@ window.DeckTitle=(()=>{
    location.assign(u.href);
   };
   $('title-new').onclick=fresh;
-  $('title-continue').onclick=()=>launch(()=>saves.load(records[0]?.id));
+  $('title-continue').onclick=()=>resume(records[0]);
   $('title-load').onclick=load;
-  $('title-crew').onclick=()=>{show('crew');DeckTitleCrew.open(panel,back);};
+  function album(gender=records.find(r=>r.current)?.captainGender){
+   show('crew');DeckTitleCrew.open(panel,back,gender);
+  }
+  $('title-crew').onclick=()=>album();
   for(const button of options){
    button.onfocus=()=>highlight(button);
    button.onpointerenter=()=>highlight(button);
@@ -160,8 +183,12 @@ window.DeckTitle=(()=>{
   window.addEventListener('storage',refresh);
   document.addEventListener('keydown',keys);
   ready=true;refresh();title.dataset.ready='true';
-  const page=new URLSearchParams(location.search).get('menu');
-  if(page==='crew')$('title-crew').click();
+  const params=new URLSearchParams(location.search),page=params.get('menu');
+  if(page==='crew'){
+   const look=params.get('captain');
+   album(['male','female'].includes(look)?look:undefined);
+  }
+  if(page==='new')$('title-new').click();
   if(page==='settings'||page==='records')DeckSettings.open(page==='records'?'records':'general');
  }
  return {enter,recover};

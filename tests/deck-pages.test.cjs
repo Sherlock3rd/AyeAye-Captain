@@ -20,13 +20,14 @@ test('Pages removes only code indentation, preserving shader whitespace, license
  assert.equal(out,code.replace('  // development note','').replace(/^  (?=function|})|^    (?=const|return|shader)/gm,''));
 });
 
-test('Pages shares 43 illustrations and isolates the voyage cover, meeting atlases and nine new stall portraits',()=>{
+test('Pages shares 43 illustrations and isolates the cover, atlases, guests and alternate captain',()=>{
  const {portraits}=require('../src/deck-stall.js');
  const guests=portraits.filter(key=>key!=='docker');
  assert.equal(portraits[0],'docker');
  assert.equal(new Set(guests).size,9);
  const cover=fs.readFileSync(path.join(__dirname,'..','assets','ink','first-light.webp'));
- const gameArtCount=43+1+2+guests.length;
+ const variants=['captainFemale','captainStormFemale','escapeFemale','escapePortraitFemale','giftFemale','transferFemale','reunionFemale','commissionFemale'];
+ const gameArtCount=43+1+2+guests.length+variants.length;
  const web={},files={};
  const meetingFiles=['props','events'].map(key=>fs.readFileSync(path.join(__dirname,'..','assets','illustrations','meeting-'+key+'.webp')));
  for(const [src,target]of Object.entries(editions)){
@@ -51,7 +52,12 @@ test('Pages shares 43 illustrations and isolates the voyage cover, meeting atlas
  const original=fs.readFileSync(path.join(__dirname,'..','decks.html'),'utf8').replace(/\r\n/g,'\n');
  assert.equal(files[style].toString('utf8'),original.match(/<style>([\s\S]*?)<\/style>/)[1]);
  assert.ok(files[style].includes('#scene-lab')&&files[style].includes('#dive-hud'));
- assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,17);
+ assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,18);
+ const orders=JSON.parse(game.match(/window\.DeckCaptainOrders=(.*);/)[1]);
+ for(const [key,file] of [['src','captain-orders'],['femaleSrc','captain-orders-female']]){
+  assert.ok(files[orders[key]]?.equals(fs.readFileSync(path.join(__dirname,'../assets/audio/'+file+'.mp3'))),key);
+ }
+ assert.deepEqual(orders.cues,require('../assets/audio/captain-orders.json'));
  const music=JSON.parse(game.match(/window\.DeckAudioData=(.*);/)[1]);
  for(const key of ['lawrence','the-crave','violin-cove','guitar-tide']){
   const track=fs.readFileSync(path.join(__dirname,'../assets/audio/'+key+'.mp3'));
@@ -62,7 +68,7 @@ test('Pages shares 43 illustrations and isolates the voyage cover, meeting atlas
  assert.ok(suffix('.mp3').some(f=>files[f].equals(warning)&&game.includes(f)),'giant crew voice survives Pages extraction');
  assert.ok(game.includes('window.DeckNavalFoley="media/'));
  const gameOnly=suffix('.webp').filter(key=>!gallery.includes(key));
- assert.equal(gameOnly.length,1+2+guests.length);
+ assert.equal(gameOnly.length,1+2+guests.length+variants.length);
  const covers=gameOnly.filter(key=>files[key].equals(cover));
  assert.equal(covers.length,1);
  assert.ok(game.includes("title.querySelector('.title-art').src='"+covers[0]+"'"));
@@ -98,7 +104,15 @@ test('Pages shares 43 illustrations and isolates the voyage cover, meeting atlas
  assert.deepEqual(suffix('.js').sort(),[engineUrl,js].sort());
  const first=game.match(/data-faces="([^"]+)"/)[1].split(' ');
  const cast=JSON.parse(game.match(/window\.DeckCharacterImages=(\{[^\n]+\});/)[1]);
- assert.deepEqual(first,[cast.captain,cast.helm]);
+ assert.deepEqual(first,[cast.captain,cast.captainFemale,cast.helm]);
+ const scenes=JSON.parse(game.match(/window\.DeckCinematicArt=(.*);/)[1]);
+ const urls=[cast.captainFemale,cast.captainStormFemale,scenes.escapeCG.female.src,
+  scenes.escapeCG.female.portraitSrc,scenes.giftCG.female.src,scenes.transferCG.female.src,
+  scenes.crewCG.female.src,scenes.worldCG.female.src];
+ for(const [i,key] of variants.entries()){
+  assert.ok(gameOnly.includes(urls[i]),key);
+  assert.ok(files[urls[i]].equals(fs.readFileSync(path.join(__dirname,'../assets/ink/'+key+'.webp'))),key);
+ }
  assert.equal(new Set(portraits.map(key=>cast[key])).size,10);
  for(const key of portraits){
   const data=fs.readFileSync(path.join(__dirname,'../assets/ink',key+'.webp'));

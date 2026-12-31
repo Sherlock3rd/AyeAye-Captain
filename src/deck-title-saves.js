@@ -111,7 +111,7 @@ function describe({data,port,savedAt}){
  const ship=data.ships.current;
  return {port,portName:Passage.byId(port).name,
   day:Number.isSafeInteger(data.life.day)?data.life.day:1,gold:data.ports.gold,
-  ship,shipName:Ships.byId(ship).name,
+  ship,shipName:Ships.byId(ship).name,captainGender:data.captainGender==='female'?'female':'male',
   savedAt:typeof savedAt==='string'&&Number.isFinite(Date.parse(savedAt))?new Date(savedAt).toISOString():''};
 }
 function create(getStorage=browserStorage){

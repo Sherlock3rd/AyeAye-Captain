@@ -75,7 +75,7 @@ window.DeckSettings=(()=>{
    item.innerHTML='<b></b><div><strong></strong><small></small></div><button type="button">存档</button><button type="button">读档</button>';
    const [number,copy,save,load]=item.children;
    number.textContent='0'+row.slot;
-   copy.firstElementChild.textContent=row.valid?row.portName+' · 第 '+row.day+' 天':row.empty?'空存档位':'无法读取';
+   copy.firstElementChild.textContent=row.valid?row.portName+' · 第 '+row.day+' 天 · '+(row.captainGender==='female'?'女':'男')+'船长':row.empty?'空存档位':'无法读取';
    copy.lastElementChild.textContent=row.valid?row.shipName+' · '+row.gold+' 金 · '+shortTime(row.savedAt):row.error||'尚未保存航程';
    save.dataset.manualSave=load.dataset.manualLoad=row.slot;
    save.disabled=!port;

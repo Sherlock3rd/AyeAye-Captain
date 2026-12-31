@@ -145,14 +145,16 @@ function openHem(m,short=false){
 }
 
 // The approved 64-slice tricorn, compass pin and wind-swept split coat.
-function captain(){
+function captain(gender='male'){
+ const female=gender==='female';
  const m=sculpt(),{put,box,use,face,ink,belt,legs,g,e,at,line,front,edge,loft,stud}=m;
  const s={H:64,jaw:36,face:18,head:9.6,depth:7.8,brim:49,hat:19,hd:12.4,
   hip:17,shoulder:33,chest:9.1,waist:7.1,thick:6.85,boot:8,leg:2.82,stride:4.37,
   hem:6,flare:1.6,cuff:3.4,pin:2.25,locks:7,wind:4,arm:2.8,
   skin:['#a44d35','#d78156','#f6aa72','#ffd298'],coat:['#281d24','#452a26','#653c2c','#945637'],sash:['#681923','#9e2625','#cd3e2f','#ef6943']};
  const {H,jaw:J,face:F,head:R,depth:D,brim:B,hat:W,hd:Z,hip:P,shoulder:S,chest:C,waist:A,thick:T,leg:L,boot:K,stride:X,arm:U,sash:r,coat:b,skin:k}=s;
- const hair=['#17151d','#261b20','#3d2a28','#634035','#946044'];
+ const hair=female?['#10111b','#1d1720','#36252b','#594038','#916548']:
+  ['#17151d','#261b20','#3d2a28','#634035','#946044'];
  // Staggered, turned-out boots. The sole is a common fixed datum.
  for(const side of [-1,1]){
   const hip=side*X*.76,stand=side*X,foot=side;
@@ -208,11 +210,12 @@ function captain(){
  use('body');
  // Tunic, exposed lacing and lapels.
  const shirt=P+4;
- loft([[P-1,A*.96,T*.85,0,0],[shirt,A,T*.96,0,0],[S-3,C,T*1.13,0,0],
+ // Only taper the sides. Keep the same shoulder pivots and solid torso depth.
+ loft([[P-1,A*.96,T*.85,0,0],[shirt,female?A-.75:A,T*.96,0,0],[S-3,C,T*1.13,0,0],
   [S,C*.98,T*.98,0,-.35],[S+1,C*.72,T*.92,0,-.5],[S+2,C*.49,T*.81,0,-.7]],3.3,(x,y,z,u,v,fr,be,ox,w,nose)=>{
    const t=clamp((y-shirt)/max(1,S-shirt),0,1),gap=2.3+t*C*.26,xx=x-(.5-t*.6);
    if(abs(xx)<gap&&v>.28){
-    if(y>S-.43*(S-shirt)&&abs(xx)<max(1,(y-S+.5*(S-shirt))*.38))return k[1];
+    if(y>S-(female?.3:.43)*(S-shirt)&&abs(xx)<max(1,(y-S+.5*(S-shirt))*.38))return k[1];
     return abs(xx)>gap-.82?e[1]:(xx<0&&x!==0?e[3]:e[2]);
    }
    if(be&&y>shirt){
@@ -277,10 +280,11 @@ function captain(){
  // A real skull, with a narrowing jaw and a separate layered mass of hair.
  use('head');
  const ey=J+7,mh=J+3;
- loft([[J,.38*R,.51*D,0,D*.2],[J+1,.64*R,.77*D,0,D*.13],[J+F*.26,.91*R,.96*D,0,D*.05],
+ loft([[J,(female?.30:.38)*R,.51*D,0,D*.2],[J+1,(female?.52:.64)*R,.77*D,0,D*.13],[J+F*.26,(female?.84:.91)*R,.96*D,0,D*.05],
    [ey+1,R,D,0,0],[B,R*.95,D*.98,0,-.5],[J+F,.68*R,D*.74,0,-.8]],2.85,(x,y,z,u,v,fr,be)=>{
     if(v<-.22||abs(u)>.95||y>B-1+u*2)return hair[1];
-    if(y===J||y===J+1&&abs(u)>.6)return hair[1];
+    if(!female&&(y===J||y===J+1&&abs(u)>.6))return hair[1];
+    if(female&&y<=J+1)return abs(u)>.65?k[0]:k[1];
     if(abs(u)>.77||v<.25||y===J+1)return k[0];
     if(abs(u)>.65||y>=B-2+floor(u*2)||x>0&&y<=J+2)return k[1];
     return k[2];
@@ -289,15 +293,31 @@ function captain(){
  at(0,J+F*.46,-D*.48,R*1.115,F*.65,D*.82,hair[0],2.7);
  for(let i=0;i<=2*s.locks;i++){
   const t=i/(2*s.locks),ang=t*PI,sgn=cos(ang),df=sin(ang),x=R*sgn,z=-D*df;
-  const root=J+F*.84,l=J-2-(1+sin(2.8*i))*1.7;
+  const root=J+F*.84,l=J-2-(1+sin(2.8*i))*1.7-(female?1.1+df*3.7:0);
   const twist=sin(7.3*i)*.96,d=.18*R,mid=mix(l,root,.55);
-  const pts=[[x*.88,root,z*.91-1,d*1.55],[x,mid+F*.12,z*1.07-1,d*1.3],
-   [x*1.14+twist,mid-F*.1,z*1.18-1,d*1.43],[x*1.08+s.wind*.24,l+F*.27,z*1.32+twist,d*1.12],
-   [x*1.12+s.wind*.5+twist,l+F*.1,z*1.14-.5,d*.79],[x*1.16+s.wind*.69+1.2*twist,l,z*1.19,.55]];
+  // Gather the lower curls towards one shoulder. Alternate the direction
+  // of the waves and break up the highlights where locks cross.
+  const pts=female?
+   [[x*.88,root,z*.91-1,d*1.55],[x*1.02+twist,ey+1,z*1.1-1,d*1.35],
+    [x*1.13-twist,ey-3,z*1.22-1.2,d*1.42],[x*.93+1.5+twist,J-1,z*1.24-1.7,d*1.2],
+    [x*.74+2.6-twist,l+2.2,z*1.14-2.1,d*.8],[x*.47+4+1.7*twist,l,z*1.07-2.4,.55]]:
+   [[x*.88,root,z*.91-1,d*1.55],[x,mid+F*.12,z*1.07-1,d*1.3],
+    [x*1.14+twist,mid-F*.1,z*1.18-1,d*1.43],[x*1.08+s.wind*.24,l+F*.27,z*1.32+twist,d*1.12],
+    [x*1.12+s.wind*.5+twist,l+F*.1,z*1.14-.5,d*.79],[x*1.16+s.wind*.69+1.2*twist,l,z*1.19,.55]];
   line(pts,hair[i%3?1:0],1.5);
   const streak=pts.slice(1,5).map(([xx,y,zz,bw])=>[xx+(bw-.26)*sgn,y,zz-(bw-.25)*df]);
-  line(streak,hair[i%2?2:3],.66);
+  line(female?streak.slice(i%2,3+i%2):streak,hair[i%2?2:3],.66);
   if(i%3===1)put(...streak[1],hair[3]);
+ }
+ if(female){
+  for(let i=0;i<4;i++){
+   const side=i%2?-1:1,y=ey-i*2.7,x=i*.86;
+   const fold=[[x+side*(8-i),y+1,-8.3,1.65],[x+side*4,y-1,-11.2,1.9],
+    [x,y-2,-12.1,1.62],[x-side*2.5,y-4,-11.2,1]];
+   line(fold,hair[1],1.6);
+   line(fold.slice(0,3).map(([a,b,c])=>[a,b+.6,c-1.4]),hair[2],.73);
+   put(x+side*3,y-1,-13,hair[3]);
+  }
  }
  for(const side of [-1,1]){
   const ear=R*.96*side;
@@ -327,30 +347,43 @@ function captain(){
    paint(ex-1,Y-1,hair[2]);paint(ex+1,Y-1,e[2]);
    paint(ex-2,Y-1,k[1]);paint(ex+sign*2,Y+1,ink);
    paint(ex+sign*3,Y+1,hair[1]);paint(ex+sign*2,Y-2,k[1]);
+   if(female){
+    // A lifted outer corner, dark iris with one small catchlight and a
+    // thinner arched brow, visible beneath the tilted brim at deck scale.
+    paint(ex,Y-1,'#7b4023');paint(ex-1,Y-1,ink);paint(ex+1,Y,e[3]);
+    paint(ex+sign*2,Y,ink);paint(ex+sign*3,Y+2,ink);
+    paint(ex+sign,Y-2,'#e7875e');
+   }
    for(let j=-2;j<=3;j++){
-    const y=Y+3+(sign>0&&j>=0&&j<=2?1:0)+(j===-2?-1:0),x=ex+j*sign;
-    if(abs(x)<R*.77)paint(x,y,hair[1],j>-2&&j<2);
+    const arch=sign>0&&j>=(female?1:0)&&j<=2;
+    const y=Y+3+(arch?1:0)-(!female&&j===-2?1:0),x=ex+j*sign;
+    if(abs(x)<R*.77)paint(x,y,hair[1],!female&&j>-2&&j<2);
    }
   }
  }
- // Angular nose, tilted smile, small swept moustache and a pointed chin.
+ // Keep the captain's crooked smile with or without the swept moustache.
  const noseZ=face(0,mh+1);
  line([[0,ey,noseZ,.8],[0,mh+1,noseZ+1,1.1]],k[1],1);
  put(0,mh+1,noseZ+1,k[2]);put(-1,mh+1,noseZ+1,k[3]);
- const span=4;
- for(let x=-span;x<=span;x++){
-  const u=abs(x)/span,sm=mh-1+(x>=span-1?1:0);
-  if(abs(x)<=span-1)paint(x,sm,x>=0&&x<span-1?e[3]:k[0]);
-  const yy=mh+(abs(x)===span?1:0);
-  if(u>.75)paint(x,yy+1,k[1]);
-  paint(x,yy,abs(x)===span?hair[1]:ink,abs(x)>0&&u<.9);
+ if(female){
+  for(let x=-2;x<=2;x++)paint(x,mh,'#812e2a');
+  paint(3,mh+1,'#67242a');paint(4,mh+1,k[1]);
+  paint(0,mh-1,'#ce5947');paint(1,mh-1,'#e47354');
+ }else{
+  const span=4;
+  for(let x=-span;x<=span;x++){
+   const u=abs(x)/span,sm=mh-1+(x>=span-1?1:0);
+   if(abs(x)<=span-1)paint(x,sm,x>=0&&x<span-1?e[3]:k[0]);
+   const yy=mh+(abs(x)===span?1:0);
+   if(u>.75)paint(x,yy+1,k[1]);
+   paint(x,yy,abs(x)===span?hair[1]:ink,abs(x)>0&&u<.9);
+  }
+  for(let x=-round(R*.42);x<=R*.42;x++){
+   paint(x,J,hair[1]);
+   if(abs(x)<=2||abs(x)>R*.31)paint(x,J+1,hair[2]);
+  }
+  line([[-.39*R,J+.5,D*.67,1.16],[0,J-.5,D*.69,1.37],[R*.36,J+.55,D*.67,1.06]],hair[1]);
  }
- for(let x=-round(R*.42);x<=R*.42;x++){
-  paint(x,J,hair[1]);
-  if(abs(x)<=2||abs(x)>R*.31)paint(x,J+1,hair[2]);
-
- }
- line([[-.39*R,J+.5,D*.67,1.16],[0,J-.5,D*.69,1.37],[R*.36,J+.55,D*.67,1.06]],hair[1]);
 
  // A cocked tricorn. The underside, rising front fold, two curled horns,
  // caved-in crown and swept back rim are distinct solid sections.
@@ -420,8 +453,26 @@ function captain(){
  const touchX=-round(.645*W),touchY=hat(touchX).top-1,touchZ=face(touchX,touchY)+1;
  m.touch=[touchX,touchY,touchZ];
  // Remove the two isolated tips left by rounding the moustache.
- for(const side of [-1,1])put(side*7,39,6,null);
+ if(!female)for(const side of [-1,1])put(side*7,39,6,null);
  m.pieces.set('head',buildDepth(m.pieces.get('head'),(x,y,side)=>side>0?0:y>=48?1:2));
+ if(female){
+  // The braid rests on the left lapel. Its root tucks into the locks below
+  // the ear. Keep the length on the coat so looking around cannot swing it
+  // through the collar, the wheel grips or the raised coin arm.
+  use('body');
+  line([[9,39,4,1.85],[8,36,6,2.2],[6,33,8,2.35],[5,28,9,2.05],
+   [5,24,9,1.38],[6,22,9,1.47],[5,20,10,.56]],hair[0]);
+  for(let i=0;i<5;i++){
+   const x=[8.4,7.3,6.4,5.6,5][i],y=36-i*2,z=[6.7,8.1,9,9.5,9.6][i],d=i%2?1:-1;
+   line([[x+d,y+1,z,1.43],[x,y,z+.4,1.59],[x-d,y-1,z+.2,1.15]],hair[i%2?1:2]);
+   line([[x+d,y+1,z+1.2],[x,y,z+1.8],[x-d,y-1,z+1.3]],hair[i%2?2:3]);
+  }
+  for(const y of [26,24]){
+   at(5,y,9,1.95,.65,1.62,g[1],3);
+   line([[4,y,10],[5,y,11],[6,y,10]],g[3]);put(4,y,10,g[4]);
+  }
+  line([[5,23,10],[6,22,10],[6,21,10],[5,20,10]],hair[2]);
+ }
  // The cuff and wrist follow separate arcs. The final contact is a texel on
  // the actual brim and the coin's centre stays plumb above the thumb.
  m.arms=u=>{
@@ -492,6 +543,18 @@ function captain(){
     const [cx,ty,cz]=tp,cy=ty+6,cr=2.15;
     m.coin={x:cx,y:cy+.5,z:cz,thumb:ty+.5,r:cr};
     use('coin');
+    if(female){
+     // Half-size cells give the coin a thin rim and a stamped star.
+     m.coin.detail=2;
+     for(let x=-4;x<=4;x++)for(let y=-4;y<=4;y++){
+      const dist=hypot(x,y);
+      if(dist>cr*2)continue;
+      const rim=dist>3.32,light=y-x*.66,star=x*y===0||dist<1.5;
+      put(cx*2+x,cy*2+y,cz*2,rim?(light>1?g[4]:light>-.5?g[3]:g[1]):star?g[4]:g[2]);
+      put(cx*2+x,cy*2+y,cz*2-1,rim?(light>0?g[3]:g[1]):abs(x)===abs(y)?g[4]:g[2]);
+     }
+     continue;
+    }
     for(let x=-floor(cr);x<=cr;x++)for(let y=-floor(cr);y<=cr;y++){
      const dist=hypot(x,y);
      if(dist>cr+.15)continue;

@@ -90,13 +90,13 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  function prepareScene(key){
   if(!document.getElementById('game-loading')?.dataset.faces)return;
   const next={
-   handover:['escapeCG','deck','helmStorm','captainStorm'],escapeCG:['eve','harbor','crew'],tavern:['giftCG'],
+   handover:['escapeCG','deck','helmStorm',DeckCharacterArt.stormCaptain],escapeCG:['eve','harbor','crew'],tavern:['giftCG'],
    returnDock:['transferCG'],transfer:['nemesisCG'],nemesisCG:['crewCG','carpenter'],
    crewCG:['commissioner','board'],world:['worldCG']
   };
   for(const id of next[key]||[]){
    const image=new Image();image.fetchPriority='low';
-   const plate=DeckCinematicArt[id];
+   const plate=DeckCharacterArt.cinematic(id);
    image.src=plate?.portraitSrc&&matchMedia(plate.portraitMedia).matches?plate.portraitSrc:
     plate?.src||DeckPortArt[id]||DeckCharacterArt.urls[id];
   }
@@ -176,7 +176,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   crewCG:{place:'harbor',alt:'码头与广场',after:1},
   worldCG:{place:'board',alt:'委托所',after:2}
  };
- function cinematic(kind){portView.panel.close();stage(kind);clearInput();let page=0;const def=story[kind],plate=DeckCinematicArt[kind];cg.className='illustration-cg';
+ function cinematic(kind){portView.panel.close();stage(kind);clearInput();let page=0;const def=story[kind],plate=DeckCharacterArt.cinematic(kind);cg.className='illustration-cg';
  const {place,alt,after}=staging[kind],scenery=place==='nemesis'?plate.src:DeckPortArt[place];
  let shown=false;
  function render(){
@@ -185,7 +185,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   const [id,line,chorus]=def.lines[page],last=page===def.lines.length-1;
   const action={giftCG:'领取船籍',crewCG:'接受伙伴归队',worldCG:'接下捕鱼委托'}[kind];
   const confirm=last&&!!action,label=confirm?action:last?'继续航程':'继续';
-  const portrait=kind==='escapeCG'?(id===7?'helmStorm':'captainStorm'):null;
+  const portrait=kind==='escapeCG'?(id===7?'helmStorm':DeckCharacterArt.stormCaptain):null;
   DeckDialogueWindow.mount(cg,{kind:'story',art:scenery,artAlt:alt||plate.alt,portrait,
     id,name:chorus?speaker(id)+' · '+chorus:speaker(id),text:line,title:plate.title,
     focus:kind==='worldCG'?({2:'三尾鲜鱼',3:'银鳞浅滩',4:'月湾珍珠'})[page]:undefined,
