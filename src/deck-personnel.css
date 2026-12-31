@@ -120,10 +120,10 @@ body.captain-hud #routine-panel #crew-detail .crew-plate .person-face.character-
 }
 #crew-book .crew-name{
  grid-area:plate;z-index:1;align-self:end;display:flex;align-items:baseline;justify-content:space-between;
- gap:4px;padding:0 var(--inset) 9px;text-shadow:0 1px 3px #091414;
+ min-width:0;gap:4px;padding:0 var(--inset) 9px;text-shadow:0 1px 3px #091414;
 }
-#crew-book .crew-name b{font:800 22px/1.3 var(--fleet-title);color:#fff3da;letter-spacing:.04em;white-space:nowrap}
-#crew-book .crew-name>span{font-size:12px;color:var(--book-light);text-align:right}
+#crew-book .crew-name b{font:800 22px/1.3 var(--fleet-title);color:#fff3da;letter-spacing:.04em;white-space:normal;overflow-wrap:anywhere;min-width:0}
+#crew-book .crew-name>span{flex-shrink:0;font-size:12px;color:var(--book-light);text-align:right}
 #crew-book .crew-state{grid-area:state;display:flex;align-items:center;gap:5px;color:#b9e5d2;font-size:13px;padding:9px 0 7px var(--inset)}
 #crew-book .crew-state::before,#crew-profile .crew-health::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 #crew-book #crew-results:not(.manifest) .needs-care{grid-template-columns:1fr 1fr}
@@ -179,7 +179,7 @@ body.captain-hud #routine-panel #crew-profile .crew-plate .person-face.character
 #crew-profile .crew-identity{grid-area:identity;min-width:0;align-self:center}
 body.captain-hud #crew-detail #crew-profile p{margin:0;line-height:1.7;font-size:14px;overflow-wrap:anywhere}
 body.captain-hud #crew-detail #crew-profile .crew-rank{font:700 15px/1.5 var(--fleet-title);letter-spacing:.12em;color:var(--book-light)}
-#crew-detail #crew-profile h3{display:inline-block;vertical-align:middle;margin:4px 12px 6px 0;font-size:34px;letter-spacing:.06em}
+#crew-detail #crew-profile h3{display:inline-block;vertical-align:middle;margin:4px 12px 6px 0;font-size:34px;letter-spacing:.06em;max-width:calc(100% - 12px);overflow-wrap:anywhere}
 #crew-profile .crew-health{display:inline-flex;vertical-align:middle;align-items:center;gap:6px;font-size:14px;color:var(--fleet-aqua)}
 #crew-detail #crew-profile .dossier-location{padding:2px 0 0}
 body.captain-hud #routine-panel #crew-profile #crew-locate{margin-top:12px;width:100%;background:var(--fleet-cinnabar)!important;border-color:#cc9974!important}

@@ -1,0 +1,56 @@
+<section id="deck-title" aria-label="主菜单">
+ <img class="title-art" alt="" fetchpriority="high">
+ <div class="title-shade"></div>
+ <div class="title-front">
+  <div class="title-brand">
+   <svg class="title-insignia" aria-hidden="true" viewBox="0 0 360 78" fill="none" stroke="currentColor">
+    <defs>
+     <path id="title-spoke" d="M180 7 186 36 180 43 174 36Z" fill="currentColor"/>
+     <path id="title-wind" d="M180 7 180 43 174 36Z" fill="#614626"/>
+     <g id="title-points"><use href="#title-spoke"/><use href="#title-wind"/></g>
+     <g id="title-wing" stroke-linecap="round">
+      <path d="M155 42 75 39 19 42 75 45Z" fill="currentColor" stroke="none"/>
+      <path d="M28 35H101L131 32 147 37 M45 49H111L135 53 151 47 M5 42H148"/>
+      <path d="M125 32 113 26 83 28 114 30Z M134 53 114 59 101 57 118 56Z" fill="currentColor" stroke="none"/>
+      <path d="M5 39 8 42 5 45 2 42Z M64 38 71 42 64 46 57 42Z" fill="currentColor"/>
+     </g>
+    </defs>
+    <use href="#title-wing"/><use href="#title-wing" transform="translate(360 0) scale(-1 1)"/>
+    <g transform="translate(0 -2)">
+     <circle cx="180" cy="43" r="25" stroke-width="1.8"/>
+     <circle cx="180" cy="43" r="21" stroke-dasharray="1 4.5" stroke-width="4"/>
+     <path d="M180 13V73M148 43H212M162 25L198 61M198 25L162 61"/>
+     <path d="m180 36 16-9-9 16 9 16-16-9-16 9 9-16-9-16Z" fill="#99612a"/>
+     <use href="#title-points"/><use href="#title-points" transform="rotate(90 180 43)"/>
+     <use href="#title-points" transform="rotate(180 180 43)"/><use href="#title-points" transform="rotate(270 180 43)"/>
+     <circle cx="180" cy="43" r="5" fill="#553921" stroke-width="2"/>
+    </g>
+   </svg>
+   <h1>是的<span>，</span>船长</h1>
+   <div class="title-english" lang="en">Aye Aye Captain</div>
+  </div>
+  <div class="title-options" role="group" aria-label="选择游戏模式">
+   <button id="title-new" type="button" class="title-choice picked">开始新游戏</button>
+   <button id="title-continue" type="button" class="title-choice" disabled>继续游戏</button>
+   <button id="title-load" type="button" class="title-choice">加载游戏</button>
+   <button id="title-pvp" type="button" class="title-choice">PvP 竞技场<small>筹备中</small></button>
+   <button id="title-crew" type="button" class="title-choice">船员一览</button>
+   <div id="title-note" role="status"></div>
+  </div>
+ </div>
+ <div id="title-panel" hidden></div>
+</section>
+<script>
+/* Direct rehearsals retain their original entry and isolated saves. */
+(()=>{
+ const params=new URLSearchParams(location.search);
+ const direct=['sandbox','seed','pvp','arena'].some(key=>params.has(key))||
+   params.get('fte')==='trial'||params.get('play')==='voyage';
+ const title=document.getElementById('deck-title');
+ title.hidden=direct;
+ if(!direct){
+  document.body.classList.add('at-title');
+  title.querySelector('.title-art').src='/*TITLE_IMAGE*/';
+ }
+})();
+</script>

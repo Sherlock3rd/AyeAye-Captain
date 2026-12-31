@@ -5,6 +5,7 @@ const base=new URL(process.env.GAME_URL||pathToFileURL(path.resolve(__dirname,'.
 base.searchParams.delete('sandbox');base.searchParams.delete('kraken');base.hash='';
 if(!base.searchParams.has('v'))base.searchParams.set('v','0.51-test');
 base.searchParams.set('testSource','reset');
+base.searchParams.set('play','voyage');
 const sandbox=new URL(base);sandbox.searchParams.set('sandbox','1');
 const out=path.resolve(__dirname,'../artifacts/v051-reset');
 fs.mkdirSync(path.dirname(out),{recursive:true});

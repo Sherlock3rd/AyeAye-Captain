@@ -2,6 +2,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const game=new URL(process.env.GAME_URL||pathToFileURL(path.resolve(__dirname,'../decks.html')));
+game.searchParams.set('play','voyage');
 const out=path.resolve(__dirname,'../artifacts/debug-roster');
 fs.mkdirSync(out,{recursive:true});
 const checks=[],errors=[];

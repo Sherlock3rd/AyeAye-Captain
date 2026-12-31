@@ -33,7 +33,8 @@ window.DeckDialogueWindow=(()=>{
  const attr=id=>id?' id="'+id+'"':'';
  function mount(host,o){
   const spec=layouts[o.kind],{id,kind}=o,hasNext=!!o.onNext,select=!!spec.actions||o.choices;
-  const [name,role]=String(o.name).split(' · ');
+  const [speaker,role]=String(o.name).split(' · ');
+  const name=window.DeckCrewNames?.label(id,speaker)||speaker;
   const label=o.label||'继续';
   const stage=document.createElement('div');
   stage.className='dialogue-stage dialogue-'+kind+(o.art?' illustrated':'')+(select?' has-options':'');

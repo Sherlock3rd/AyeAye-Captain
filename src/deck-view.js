@@ -1,3 +1,4 @@
+window.DeckTitle.enter(()=>{
 /* The camera, picker and crew use one shared 3D transform. */
 (()=>{
 'use strict';
@@ -115,6 +116,7 @@ function clearance(k,x){
 const sim=DeckRoutes.create(DeckRoster.fresh().crew,clearance,{capstan:true,stations:DeckInstruments.stations});
 const captain=sim.addCaptain(),helm=DeckHelm.create(sim,talk.speak),steering=helm.state;
 sim.enlist(DeckRoster.reserve());
+DeckCrewNames.bind(sim.crew);
 const mate=sim.crew[7],role=p=>p===captain?'船长':p===mate?'大副 · 舵手':DeckRoster.ROLES[p.role];
 const systems=DeckSystems.create(false,talk.speak,life.change);
 const rudderPhysics=DeckPhysics.create();
@@ -152,7 +154,7 @@ function sighting(text,distance,guard){
   const inSight=p&&distance<=1800+DeckRoster.stats(p)[3]*12;
   if(!inSight&&!guard)return false;
   talk.speak(inSight?p.id:7,'sighted',text);
-  flash((inSight?p.name+'（瞭望员）警报：':'吉布斯：')+text,true,'sighting');
+  flash((inSight?p.name+'（瞭望员）警报：':mate.name+'：')+text,true,'sighting');
   return true;
 }
 const drillSeed=new URLSearchParams(location.search).get('seed');
@@ -1150,7 +1152,7 @@ function revealTrip(c,k){
 }
 function lockedDuty(){
   if(selected!==captain.id){flash('船员自主执行岗位；可以定位或跟随');return true}
-  if(selected===7){flash('吉布斯负责值舵 · 按 G 让船长接手');return true}
+  if(selected===7){flash(mate.name+'负责值舵 · 按 G 让船长接手');return true}
   if(selected!==6&&selected!==7&&(orders.state.phase!=='watch'||sim.crew[selected].captainOrder)){
     flash('正在执行命令 · 完成任务或取消战备后可移动');return true;
   }
@@ -1346,7 +1348,7 @@ $('douse').onclick=()=>{damage.extinguish();flash('火势已扑灭')};
 $('reef-drill').onclick=()=>{
   if(flood.sinking||duel.locked()||combat.result)return;
   channel.ahead(motion.state);command.debug(false);view('ship');reset();
-  flash(steering.engaged?'船长掌舵 · 请自行绕礁或交还舵手':'前方有礁石 · 观察吉布斯操舵');
+  flash(steering.engaged?'船长掌舵 · 请自行绕礁或交还舵手':'前方有礁石 · 观察'+mate.name+'操舵');
 };
 $('up').onclick=()=>stairs(-1);$('down').onclick=()=>stairs(1);
 function magnify(f,x,y){if(ports.state.docked){shoreView.magnify(f,x,y);return;}zoom=clamp(zoom*f,.66,4)}
@@ -1723,8 +1725,8 @@ function previewPassage(){
  journal.passage.commit(battlePreview?route.to:site);journal.passage.update();
 }
 const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setItem(){}}:
- {getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},notify:flash,
- capture:()=>({ports:ports.state,ships:ships.state,motion:motion.state,crew:sim.crew,life:life.state,journal:journal.state,passage:journal.passage.state,voyage:voyage.state,fleetHistory:duel.history,fte:fte.state,systems:systems.parts,wind:wind.state,flood,modules,damage:damage.snapshot(),rescue:rescue.state,steering:helm.state,routine:living.routine.state}),
+ {getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},notify:flash,
+ capture:()=>({ports:ports.state,ships:ships.state,motion:motion.state,crew:DeckCrewNames.snapshot(sim.crew),life:life.state,journal:journal.state,passage:journal.passage.state,voyage:voyage.state,fleetHistory:duel.history,fte:fte.state,systems:systems.parts,wind:wind.state,flood,modules,damage:damage.snapshot(),rescue:rescue.state,steering:helm.state,routine:living.routine.state}),
  apply(d){
   music.tick(0,{reset:true});
   for(const c of d.crew)if(c.recital){
@@ -1745,6 +1747,7 @@ const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setIte
   if(berth)Object.assign(d.motion,{north:berth.north+(d.ports.fleetOffset||0),east:berth.east});
   const put=DeckCheckpoint.hydrate;orders.reset();duel.reset();talk.cancel();salvo.reset();damage.repair();flooding.reset();
   for(const [target,source]of [[ports.state,d.ports],[ships.state,d.ships],[motion.state,d.motion],[sim.crew,d.crew],[life.state,d.life],[journal.state,d.journal],[journal.passage.state,d.passage],[voyage.state,d.voyage],[duel.history,d.fleetHistory],[systems.parts,d.systems],[wind.state,d.wind],[flood,d.flood],[modules,d.modules],[rescue.state,d.rescue],[helm.state,d.steering],[living.routine.state,d.routine]])put(target,source);
+  DeckCrewNames.bind(sim.crew);
   journal.restore();
   journal.passage.restore(d.ports.docked||d.passage.path.at(-1));
   life.cargo.restore();salvage.restore();living.routine.restoreClock();ports.refreshMarkets(true);
@@ -1763,7 +1766,7 @@ const checkpoint=DeckCheckpoint.create({storage:preview?{getItem:()=>null,setIte
  }});
 ports.beforeLeave=()=>preview||checkpoint.save(ports.state.docked);
 let recovering=false;
-function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();command.clear();location.reload();}
+function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();command.clear();DeckTitle.recover();}
 $('restart').textContent='返回上次出航点';$('restart').onclick=recoverDeparture;
 if(!preview)checkpoint.restore();
 else if(!DeckSceneLab.scenario){
@@ -1817,3 +1820,4 @@ DeckLoading.ready().then(()=>{
   }
 });
 })();
+});

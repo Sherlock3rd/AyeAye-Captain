@@ -2,7 +2,8 @@
  * are live. No saved fixture or direct assignment of a tutorial stage. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
-const url=process.env.FTE_URL||pathToFileURL(path.resolve(__dirname,'../decks.html')).href;
+const entry=new URL(process.env.FTE_URL||pathToFileURL(path.resolve(__dirname,'../decks.html')).href);
+entry.searchParams.set('play','voyage');const url=entry.href;
 const out=path.resolve(__dirname,'../artifacts/fte-20261229');
 fs.mkdirSync(out,{recursive:true});
 const report={skips:[],sweeps:[],views:[],errors:[]};

@@ -5,6 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const url=new URL(process.env.FTE_URL||pathToFileURL(path.resolve('decks.html')));
+url.searchParams.set('play','voyage');
 const sizes=[[1440,900],[390,844],[320,568],[844,390],[667,375]];
 const prefix='artifacts/v051-dialogue'+(process.env.FTE_URL?'-online':'');
 const evidence={sizes,checks:[],errors:[]};

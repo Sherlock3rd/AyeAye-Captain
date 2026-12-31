@@ -53,7 +53,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     $('bow').setAttribute('transform','rotate('+h.heading+' 30 30)');
     text('heading',compass[round(a/45)%8]+' '+String(a).padStart(3,'0')+'°');
     text('watch',flood.sinking?'已弃舵':duel.locked()?'接舷 · 已收舵':h.engaged?'船长 · 手动掌舵':h.approaching?'船长前往舵楼':
-      h.owner===7?'吉布斯 · '+(d.course!=null?labels[d.tactic]:'自动掌舵'):'舵手交接中');
+      h.owner===7?(window.DeckCrewNames?.name(7)||'吉布斯')+' · '+(d.course!=null?labels[d.tactic]:'自动掌舵'):'舵手交接中');
     const relative=abs(DeckWind.delta(w.bearing,0));
     const angle=innerWidth<1120||innerHeight<740?' '+round(w.bearing)%360+'°':'';
     const canvas=Object.values(s.gear).reduce((n,p)=>n+p.hp*p.weight,0);

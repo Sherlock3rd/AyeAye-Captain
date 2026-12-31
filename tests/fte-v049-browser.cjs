@@ -15,7 +15,9 @@ await page.addInitScript(()=>{
  }
  requestAnimationFrame(holdOpening);
 });
-const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url,{timeout:150000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
+const url=process.env.FTE_URL||require('url').pathToFileURL(path.resolve('decks.html')).href;await page.goto(url,{timeout:150000,waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.DeckDemo||document.querySelector('#deck-title[data-ready="true"]'));
+if(await page.locator('#title-new').isVisible())await page.locator('#title-new').click();
+await page.waitForFunction(()=>window.DeckDemo);await page.locator('#game-loading').waitFor({state:'hidden'});
 const dismiss=async()=>{if(await page.locator('#fte-briefing:not([data-fish=salvage],[data-fish=pearl])').isVisible())await page.locator('#fte-briefing-next').evaluate(b=>b.click());};await page.addLocatorHandler(page.locator('#fte-briefing:not([data-chart],[data-fish=salvage],[data-fish=pearl])'),dismiss);const tick=async n=>{await dismiss();return page.evaluate(n=>DeckDemo.advance(n),n)},stage=()=>page.evaluate(()=>DeckDemo.fte.state.stage),shot=async key=>page.screenshot({path:prefix+'-'+width+'-'+key+'.png'});
 assert.deepEqual(await page.evaluate(()=>[DeckDemo.ships.state.current,DeckDemo.sim.crew.filter(c=>!c.ashore).length,DeckDemo.sailing.targetSail,DeckDemo.sim.crew[7].name]),['cutter2',2,.5,'吉布斯']);await page.evaluate(()=>{if(!DeckDemo.paused)document.querySelector('#pause').click()});
 assert.equal(await stage(),'intro');
@@ -25,6 +27,7 @@ for(const id of ['#pilot-strip','#helm','#audio-toggle','#gold-resource'])assert
 const span=()=>page.evaluate(()=>DeckDemo.camera.right-DeckDemo.camera.left);
 const far=await span();
 const caption=()=>page.locator('#fte-caption').innerText();
+await page.waitForFunction(()=>document.getElementById('fte-caption').innerText.trim());
 assert.match(await caption(),/这儿的太阳，一天落两回/);await shot('start');
 await tick(3.05-await page.evaluate(()=>DeckDemo.fte.state.elapsed));assert.match(await caption(),/你编的吧.*刚编的/);const near=await span();assert.ok(far>near*2);
 await tick(1.85);assert.equal(await stage(),'intro');assert.ok(await page.evaluate(()=>DeckDemo.dolphins.visible));assert.equal(await span(),near);await shot('approach-end');

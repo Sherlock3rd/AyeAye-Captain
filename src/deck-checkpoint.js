@@ -16,9 +16,11 @@ const trialSuffix=new URLSearchParams(root.location?.search).get('fte')==='trial
 const KEY='ayeaye-departure-v1'+trialSuffix,clone=value=>JSON.parse(JSON.stringify(value));
 const CATCH_KEY='ayeaye-catch-journal-v1'+trialSuffix;
 const LEGACY_HOLD_KEY='ayeaye-departure-before-grid-v2'+trialSuffix;
+const HISTORY_KEY='ayeaye-departure-history-v1'+trialSuffix;
+const RECOVERY_KEY='ayeaye-departure-recovery-v1'+trialSuffix;
 // Clear only this game's records. Preserve unrelated data on shared origins.
 function resetAccount(storage){
- const keys=[KEY,CATCH_KEY,LEGACY_HOLD_KEY],before=[];
+ const keys=[KEY,CATCH_KEY,LEGACY_HOLD_KEY,HISTORY_KEY,RECOVERY_KEY],before=[];
  try{
   for(const key of keys)before.push([key,storage.getItem(key)]);
   for(const [key] of before)storage.removeItem(key);
@@ -126,22 +128,29 @@ function normalize(s){
  if(s.data.routine.illnessChance===.035)s.data.routine.illnessChance=Provisions.illnessChance;
  return s;
 }
-function create({storage,capture,apply,notify=()=>{}}){
+// The title screen must offer only checkpoints that the game itself can restore.
+// Migrations operate on a parsed copy. A hold that would lose cargo is never loaded.
+function readDeparture(raw){
+ const loaded=JSON.parse(raw),life=loaded?.data?.life;
+ if(loaded?.version===1&&life?.hold&&life.hold.gridVersion!==Cargo.GRID_VERSION){
+  let overflow=false;
+  const upgraded=Cargo.migrate(life.hold,()=>{overflow=true;});
+  if(overflow)return null;
+  if(upgraded)life.hold=upgraded;
+ }
+ Passage.updatePreviewMooring(loaded);
+ return normalize(loaded);
+}
+function create({storage,capture,apply,notify=()=>{},archive=root.DeckTitleSaves}){
  let latest=null,error='',legacy='';
  try{
   const raw=storage.getItem(KEY);
   if(raw){
-   const loaded=JSON.parse(raw),life=loaded?.data?.life;
-   if(loaded?.version===1&&life?.hold&&life.hold.gridVersion!==Cargo.GRID_VERSION){
-    const upgraded=Cargo.migrate(life.hold,()=>{legacy=raw;});
-    if(upgraded)life.hold=upgraded;
-   }
-   if(legacy){
+   latest=readDeparture(raw);
+   if(!latest){
+    legacy=raw;
     error='旧货舱按单件摆放后空间不足，未载入。原存档已保留。';notify(error);
-   }else{
-    Passage.updatePreviewMooring(loaded);
-    latest=normalize(loaded);
-   }
+   }else archive?.restoreBook(storage,latest.data.life);
   }
  }
  catch(e){error='出航存档无法读取，未载入损坏记录。';notify(error);}
@@ -159,8 +168,12 @@ function create({storage,capture,apply,notify=()=>{}}){
   }
   try{
    const next=normalize({version:1,port,savedAt:new Date().toISOString(),data:clone(capture())});
-   const raw=JSON.stringify(next);storage.setItem(KEY,raw);
-   if(storage.getItem(KEY)!==raw)throw Error('checkpoint readback failed');
+   const raw=JSON.stringify(next);
+   if(archive)archive.saveDeparture(storage,raw);
+   else{
+    storage.setItem(KEY,raw);
+    if(storage.getItem(KEY)!==raw)throw Error('checkpoint readback failed');
+   }
    latest=next;error='';return true;
   }catch(e){error='出航存档未能保存，请允许浏览器本地存储或释放空间后再次离港。';notify(error);return false;}
  }
@@ -198,5 +211,5 @@ function create({storage,capture,apply,notify=()=>{}}){
  }
  return {save,restore,rememberSalvage,completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),completeChart:()=>completeLesson('chartDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
 }
-const api={KEY,CATCH_KEY,LEGACY_HOLD_KEY,resetAccount,valid,hydrate,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
+const api={KEY,CATCH_KEY,LEGACY_HOLD_KEY,HISTORY_KEY,RECOVERY_KEY,resetAccount,valid,hydrate,readDeparture,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
 })(typeof window==='undefined'?globalThis:window);

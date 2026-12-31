@@ -282,7 +282,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       if(motion.state.fteCaptainSail){
         const p={id:'main',deck:0,x:286,z:18,name:'主桅拉索'},id=6;
         const job=take(id,key,p),working=arrived(id,job,dt);
-        show(id,p,'sail',working?'拉紧主帆索':'前往主桅','吉布斯掌舵 · 船长拉帆',key,state.sailProgress,working);
+        show(id,p,'sail',working?'拉紧主帆索':'前往主桅',(sim.crew[7]?.name||'吉布斯')+'掌舵 · 船长拉帆',key,state.sailProgress,working);
         if(!working)return;
       }
       state.sailProgress+=dt/2;

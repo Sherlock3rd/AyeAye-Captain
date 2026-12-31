@@ -325,7 +325,9 @@ const cards=['office','chart','route','delivery','wreck','ruin','outfit','harves
    const label=await page.locator('#scene-exit span:last-child').boundingBox();
    assert.ok(label.height>label.width*3,'standalone exit reads top to bottom at '+width);
   }
-  await Promise.all([page.waitForURL(u=>!u.search),tap('#scene-exit')]);await load();
+  await Promise.all([page.waitForURL(u=>!u.search),tap('#scene-exit')]);
+  await page.locator('#deck-title[data-ready=true]').waitFor();
+  assert.equal(await page.evaluate(()=>!!window.DeckDemo),false);
   assert.equal(await page.evaluate(()=>localStorage.getItem('ayeaye-departure-v1')),keep);
   assert.equal(await page.evaluate(()=>DeckSceneLab.preview),false);
   assert.deepEqual(errors,[]);console.log(tested.length,'isolated scenes, replay, prologue, direct return and 74 sailing directions verified.');

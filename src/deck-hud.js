@@ -205,7 +205,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
  resetButton.setAttribute('aria-controls','reset-account-panel');
  const resetPanel=make('dialog','reset-account-panel',
   '<small>本地存档</small><h2 id="reset-account-title">重置账号并重回首航？</h2>'+
-  '<p id="reset-account-text">将结束本局，删除此浏览器中的出航存档和渔获图鉴。船只、船员、金币和委托进度都会重置。此操作无法撤销。</p>'+
+  '<p id="reset-account-text">将结束本局，删除此浏览器中的全部历史与当前出航存档和渔获图鉴。船只、船员、金币和委托进度都会重置。此操作无法撤销。</p>'+
   '<p id="reset-account-error" role="alert" hidden></p><div><button id="reset-account-cancel"'+(top===window?' autofocus':'')+'>取消</button>'+
   '<button id="reset-account-confirm">确认重置</button></div>');
  resetPanel.setAttribute('aria-labelledby','reset-account-title');
@@ -220,6 +220,7 @@ window.DeckHud=function({ports,life,living,sim,motion,helm,rescue,duel,channel,f
   if(error){resetError.textContent=error;resetError.hidden=false;return;}
   const entry=new URL(location.href);
   entry.searchParams.delete('sandbox');entry.searchParams.delete('kraken');entry.hash='';
+  entry.searchParams.set('play','voyage');
   if(location.search===entry.search)location.reload();else location.replace(entry.href);
  };
  make('p','debug-note','战斗和损管调试在自由航行时开放。',$('debug-menu'));

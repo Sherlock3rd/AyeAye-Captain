@@ -5,6 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const location=new URL(process.env.FTE_URL||pathToFileURL(path.resolve('decks.html')));
+location.searchParams.set('play','voyage');
 const prefix='artifacts/v049-maritime'+(process.env.FTE_URL?'-online':'');
 fs.mkdirSync('artifacts',{recursive:true});
 (async()=>{

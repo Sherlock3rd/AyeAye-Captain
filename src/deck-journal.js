@@ -47,7 +47,7 @@ function create({life,motion,helm,orders,channel,voyage,duel,flood,notify=()=>{}
      helm.state.owner!==7||motion.state.harborHold||orders.planned().anchor)return;
   const near=root.DeckWorld.inHarbor(motion.state);
   if(near!==canvasOrder.harbor&&setCanvas(near)){
-   const line=near?'吉布斯：进入港区，改用半帆。':'吉布斯：已出港区，升全帆巡航。';
+   const line=(root.DeckCrewNames?.name(7)||'吉布斯')+(near?'：进入港区，改用半帆。':'：已出港区，升全帆巡航。');
    notify(line);
   }
  }
