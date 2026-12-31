@@ -70,6 +70,17 @@ test('two simultaneous pairs do not share input and the odd player stays in queu
  for(const p of active)p.link.close();
  room.advance(30000);assert.deepEqual(solo.events,[null]);
 });
+test('the countdown is not a lost connection, but a genuinely late first packet is reported',()=>{
+ const room=pool(),a=room.make(71),b=room.make(72);
+ a.link.search();b.link.search();room.flush();room.advance(3500);
+ assert.ok(!a.link.stalled&&!b.link.stalled);
+ assert.equal(a.link.advance(0,()=>''),null);
+ room.advance(1500);assert.ok(!a.link.stalled);
+ room.advance(110);assert.ok(a.link.stalled&&!b.link.stalled);
+ assert.ok(b.link.advance(0,()=>''));room.flush();
+ assert.ok(!a.link.stalled&&a.link.advance(0,()=>''));
+ a.link.close();b.link.close();
+});
 test('a delayed or missing input pauses both the simulation and further shots',()=>{
  const room=pool(),a=room.make(8),b=room.make(9);
  a.link.search();b.link.search();room.flush();

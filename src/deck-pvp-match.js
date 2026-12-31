@@ -158,6 +158,9 @@ function create({seed,onSearch,onMatch,onLoss,onStatus=()=>{},now=()=>performanc
  // input as neutral, nor can a slow display spend additional ammunition.
  function advance(turn,compare){
    if(mode!=='player')return null;
+   // The intro countdown intentionally has no input. Start measuring
+   // the first wait only once this captain has sent a control packet.
+   if(frame===0&&!local.has(0))checkAt=now();
    const push=n=>{
      if(local.has(n))return;
      const msg={n,turn:Math.sign(turn)||0,keys:commands};
@@ -177,7 +180,7 @@ function create({seed,onSearch,onMatch,onLoss,onStatus=()=>{},now=()=>performanc
    return pair;
  }
  return {search,close,command,advance,pulse,get mode(){return mode},get game(){return game},
-   get stalled(){return mode==='player'&&now()-Math.max(last,checkAt)>1600}};
+   get stalled(){return mode==='player'&&local.has(frame)&&!remote.has(frame)&&now()-Math.max(last,checkAt)>1600}};
 }
 const api={create,waitMs};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPvpMatch=api;

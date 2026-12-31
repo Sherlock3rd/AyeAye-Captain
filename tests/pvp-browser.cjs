@@ -270,23 +270,28 @@ async function finish(p,original){
    // damage and rescue on the real simulation, including the red models.
    const exchange=await d.evaluate(()=>{
      const game=DeckDemo,other=game.pvp.opponent,s=game.sailing,q=game.duel;
-     game.advance(14-q.elapsed);
+     const ready=t=>t.filter(j=>j.kind==='smallarms'&&j.working).length;
+     while(q.elapsed<21&&(ready(game.rescue.tasks)<3||ready(other.rescue.state.tasks)<3))game.advance(.1);
      const flank=game.orders.side==='port'?-1:1;
      const heading=DeckTactics.norm(s.heading+(game.orders.side===other.orders.state.side?180:0));
      Object.assign(other.motion.state,DeckTactics.offset(s,0,flank*DeckTactics.metre*28),{heading});
      Object.assign(other.helm.state,{heading,course:heading});
-     game.advance(.1);
+     game.advance(.03);
      return [[game.world,q,game.rescue],[other.world,other.duel.state,other.rescue.state]].map(([world,state,rescue])=>{
        let armed=0,flashes=0;
        world.root.traverseVisible(o=>{if(o.name==='Crew musket')armed++;if(o.name==='Musket flash')flashes++;});
        const fired=state.musketFire.filter(z=>z.ours);
-       return {armed,flashes,fired:fired.length,hits:fired.filter(z=>z.hit).length,
+       // A hand hit in the same exchange drops the weapon immediately.
+       // The free tracer still travels even if that gun is no longer held.
+       const standing=fired.filter(z=>!rescue.tasks[z.gunner].injured).length;
+       return {armed,flashes,standing,fired:fired.length,hits:fired.filter(z=>z.hit).length,
         hurt:rescue.tasks.filter(t=>t.injured&&t.reason.includes('火枪')).length};
      });
    });
    console.log('Rifles',exchange);
    for(const [i,r] of exchange.entries()){
-     assert.ok(r.armed>=r.flashes&&r.fired>=r.flashes&&r.flashes>0,JSON.stringify(exchange));
+     assert.ok(r.armed>=r.flashes&&r.fired>=3,JSON.stringify(exchange));
+     assert.equal(r.flashes,r.standing);
      assert.equal(r.hits,exchange[1-i].hurt);
    }
    await shot(d,'03-muskets');

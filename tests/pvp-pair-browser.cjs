@@ -79,6 +79,8 @@ const snap=p=>p.evaluate(()=>{
    assert.deepEqual(initial.map(s=>s.heading[0]).sort((x,y)=>x-y),[0,180]);
    assert.ok(initial.every(s=>s.owner===6&&!s.pause));
    assert.ok(initial.every(s=>s.tactic==='engage'&&s.selected));
+   await both(p=>p.waitForFunction(()=>DeckDemo.duel.elapsed>0&&
+     document.getElementById('pvp-alert').textContent!=='正在等待对手恢复连接',null,{timeout:15000}));
    await a.keyboard.down('a');await b.keyboard.down('d');
    await both(p=>p.waitForFunction(()=>DeckDemo.pvp.phase!=='live'||
      Math.abs(DeckDemo.steering.rudder)>10&&Math.abs(DeckDemo.pvp.opponent.helm.state.rudder)>10));
