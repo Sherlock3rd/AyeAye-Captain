@@ -265,11 +265,10 @@ test('Kraken deck blows use the tip, not the plank below, and never select dista
   assert.match(tasks[3].reason,/触手砸伤/);
   assert.equal(ai.impact(panel,hit),0);
   assert.equal(ai.impact(panel,hit),null);
-  // Covered crew and the cabin below the raised helm are not exposed.
+  // The cabin below the raised helm is not exposed.
   stand(4,0,148,21);
   assert.equal(ai.impact(hole(0,0),{...hit,x:148,y:28}),null);
-  Object.assign(tasks[4],{kind:'cover',progress:1});
-  assert.equal(ai.impact(hole(0,0),{...hit,x:148}),null);
+  assert.equal(ai.impact(hole(0,0),{...hit,x:148}),4);
   assert.equal(ai.impact(panel),1);
   assert.equal(tasks[1].reason,'炮击受伤，等待包扎');
 });

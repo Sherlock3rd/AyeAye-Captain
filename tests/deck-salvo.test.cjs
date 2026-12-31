@@ -125,7 +125,7 @@ test('the working anchor pays out, reverses and remains a solid body after cathe
   run(null,0,false);assert.equal(world.anchor.stock.position.length(),0);
 });
 
-test('loading, cover, public sail orders and emergency work release the previous pose and tools',()=>{
+test('loading, public sail orders and emergency work release the previous pose and tools',()=>{
   const {world}=setup();
   const root=env.StackShip.group(world.root),parts={};
   for(const name of ['body','legL','legR','armL','armR'])parts[name]=env.StackShip.group(root);
@@ -143,10 +143,8 @@ test('loading, cover, public sail orders and emergency work release the previous
     assert.equal(root.getObjectByName('Duty '+targetId).visible,false);
     assert.equal(root.getObjectByName('Duty rod').visible,true);
   }
-  pose({kind:'cover',progress:1});
-  assert.equal(root.getObjectByName('Duty rod').visible,false);
-  assert.ok(parts.body.rotation.x>.5&&parts.legL.scale.y<1);
   pose({kind:'sail',yardId:'main',working:true,progress:.5});
+  assert.equal(root.getObjectByName('Duty rod').visible,false);
   assert.equal(parts.body.rotation.x,0);assert.equal(parts.legL.scale.y,1);
   assert.ok(root.children.some(o=>o.isInstancedMesh&&o.visible));
   pose({kind:'injured',injured:true});

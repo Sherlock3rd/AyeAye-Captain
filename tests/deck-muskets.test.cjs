@@ -28,8 +28,8 @@ test('every idle rail and powder hand fires while gunners keep their battery',()
   const count=b.d.smallarms.length;
   for(let i=0;i<60;i++)approach(b);
   assert.equal(b.d.smallarms.length,count);
-  assert.ok(b.issue('cover'));b.run(3.5);
-  approach(b);assert.equal(b.o.phase,'cover');assert.equal(b.d.smallarms.length,count);
+  assert.ok(b.issue('silent'));b.run(3.5);
+  approach(b);assert.ok(b.d.silent);assert.equal(b.d.smallarms.length,count);
   assert.ok(tasks.every(t=>t.rifleYaw==null));
  }
 });
@@ -43,7 +43,7 @@ test('an idle watch needs no explicit order, and every other duty has priority',
  const reset=()=>{Object.assign(t,{kind:'manual',injured:false,working:false,weaponReload:0,rifleYaw:null});};
  const path=c.path;
  reset();assert.ok(fire());assert.equal(c.path,path);
- for(const kind of ['load','trim','anchor','sail','fire','pump','patch','refit','retreat','rescue','injured','cover','board','descend','treat','giantGun','krakenGun']){
+ for(const kind of ['load','trim','anchor','sail','fire','pump','patch','refit','retreat','rescue','injured','board','descend','treat','giantGun','krakenGun']){
   reset();t.kind=kind;assert.ok(!fire(),kind);
  }
  for(const flag of ['moving','climbing','dead','ashore','portAway','lookoutDuty','aerialReturn','shipReserve','captainOrder','autonomousOrder','recital']){

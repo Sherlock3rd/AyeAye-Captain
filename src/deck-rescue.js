@@ -90,7 +90,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   function wound(id,reason='摔伤，等待救援'){const a=agents.find(a=>a.c.id===id);return a?injure(a,reason):null}
   function impact(m,hit) {
     if (!m) return null;
-    const exposed=agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.ui.injured&&!(a.ui.kind==='cover'&&a.ui.progress===1));
+    const exposed=agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.ui.injured);
     if(hit?.kind==='deck'||hit?.kind==='pierce'){
       // The tentacle strikes in model space, not at the damaged plank's
       // band. Decks are 32 units apart here (40 in the crew route map).
@@ -347,6 +347,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     if (j.kind==='retreat') { ui.action='避险待命'; return; }
     ui.working=true;
     ui.action=labels[j.kind];
+    if(sim.rush?.left>0&&['patch','pump','refit'].includes(j.kind))dt+=Math.min(dt,sim.rush.left);
     if(j.kind==='fire'||j.kind==='refit')dt=Control.effort(c,j.kind==='refit'?0:5,dt);
     else if(j.kind!=='patch'&&j.kind!=='pump')dt*=root.DeckRoster?.factor(c,j.kind==='rescue'?2:5)||1;
     j.elapsed+=dt;
@@ -408,7 +409,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       if(t.phase==='carry'){
         // Docking clears walking orders but must not strand an active carry.
         for(const {c} of helpers)if(!c.moving&&!atInfirmary(c))takeToInfirmary(c,c===lead);
-        const p=patient.c,dx=lead.x-p.x,dz=lead.z-p.z,dy=lead.y-p.y,dist=Math.hypot(dx,dy,dz),f=dist?Math.min(1,dt*48/dist):1;
+        const p=patient.c,dx=lead.x-p.x,dz=lead.z-p.z,dy=lead.y-p.y,dist=Math.hypot(dx,dy,dz),f=dist?Math.min(1,dt*48*(sim.rush?.pace??1)/dist):1;
         Object.assign(patient.where,{x:p.x+dx*f,z:p.z+dz*f,y:p.y+dy*f,deck:lead.deck});
         patient.ui.transport=t.mode;patient.ui.reason=t.mode==='stretcher'?'两人担架转运':'一人拖送医务舱';
         // The trailing stretcher can be within a few units of the bed

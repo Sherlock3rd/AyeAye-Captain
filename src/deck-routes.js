@@ -337,7 +337,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
     // Resolve the two axes in small steps so a long frame cannot tunnel
     // through narrow stair openings, and diagonal input slides along a wall.
     const pace=sim.roomPace,limit=d.max-d.min+d.maxZ-d.minZ;
-    const travel=Math.min(WALK*dt,limit),steps=pace?limit:Math.ceil(travel);
+    const travel=Math.min(WALK*dt*(sim.rush?.pace??1),limit),steps=pace?limit:Math.ceil(travel);
     const fixed=travel/(steps*Math.max(1,norm));
     let left=travel;
     for(let i=0;i<steps;i++){
@@ -425,6 +425,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
             if(end!==to.x)to={...to,x:end,z:c.z+(to.z-c.z)*(end-c.x)/(to.x-c.x)};
           }
         }
+        speed*=sim.rush?.pace??1;
         const span = distance(c,to);
         if (span <= speed * left + 1e-8) {
           left -= span / speed;

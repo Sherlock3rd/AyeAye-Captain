@@ -6,11 +6,11 @@ const G=require('../src/deck-gunnery.js');
 
 test('solid hull shots favour the waterline in both directions, with the original hit roll',()=>{
  const {modules}=battle(null);
- for(const ours of [true,false])for(const [ammo,expected] of [['solid',[3,3,9]],['chain',[5,5,5]],['fireball',[15,0,0]]]){
+ for(const ours of [true,false])for(const [ammo,expected] of [['solid',[3,3,9]],['chain',[5,5,5]],['fireball',[6,6,3]]]){
   const counts=[0,0,0];
   for(let i=0;i<15;i++){
    const draws=[.1,.97,.45,(i+.5)/15,.5];
-   if(ammo==='fireball')draws.splice(3,1);
+   if(ammo==='fireball'&&i>=6)draws.push(.5);
    const a=G.aim({ours,ammo,side:1,crew:{id:0,aim:75},distance:48,limit:106,
     roughness:0,rate:0,off:0,modules,random:()=>draws.shift()});
    assert.equal(a.roll,.1);assert.equal(a.part,'hull');assert.equal(draws.length,0);

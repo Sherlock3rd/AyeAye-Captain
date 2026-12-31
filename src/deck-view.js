@@ -980,7 +980,7 @@ function simulate(step,readingDt){
       flash('进水失控 · 船体倾覆');
     }
     damage.update(step);
-    rescue.update(step,modules,flood,damage,orders.state.phase==='cover'||duel.locked()?null:wind);
+    rescue.update(step,modules,flood,damage,duel.locked()?null:wind);
     orders.update(step);
     duel.update(step);
     voyage.update(step);
@@ -1566,6 +1566,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ'||e.code==='KeyE')stairs(e.code==='KeyQ'?1:-1);
   if(e.code==='KeyM')$('monitor-toggle').click();
   if(e.code==='KeyH')$('helm-toggle').click();
+  if(e.code==='KeyT'&&combat.active&&!combat.result&&orders.planned().battle&&!$('salvo-mode').hidden&&
+     !e.target.closest?.('input,textarea,select,[contenteditable]')){e.preventDefault();$('rush-order').click();return}
 
   if(e.code==='KeyG')toggleHelm();
   if(e.code==='KeyB'&&!DeckLoading.opening&&!e.target.closest?.('input,textarea,[contenteditable]'))$('debug-toggle').click();

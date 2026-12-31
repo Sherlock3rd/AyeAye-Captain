@@ -6,7 +6,7 @@ const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'
 const side=a=>a.side<0?'左舷':'右舷';
 const number=a=>(a.id+1)+'号';
 const clamp=x=>Math.max(0,Math.min(1,x));
-const priority=new Set(['injured','descend','rescue','pump','fire','patch','refit','retreat','trim','anchor','sail','cover','load','battle','smallarms','standDown','boarding']);
+const priority=new Set(['injured','descend','rescue','pump','fire','patch','refit','retreat','trim','anchor','sail','load','battle','smallarms','standDown','boarding']);
 const openPhases=new Set(['warning','rise','fight']);
 const special=new Set(['strike','breach','intercept','lift','tear','retreat']);
 function pursuit(boat,time){

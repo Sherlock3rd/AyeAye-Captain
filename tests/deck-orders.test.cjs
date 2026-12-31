@@ -152,7 +152,7 @@ test('Voice queue allows quick battle and ammo commands, firing consumes only lo
   assert.deepEqual(sim.crew.slice(6).map(c=>[c.x,c.y,c.z]),initial);
 });
 
-test('Cover seeks nearby shelter, side orders return to guns, stand-down secures them and restores all watches',()=>{
+test('High-speed repairs keep loaded guns ready, stand-down secures them and restores all watches',()=>{
   const {sim,state,issue,tasks,ctl,wait,ai}=setup();
   issue('ready');issue('both');
   const visited=new Set();
@@ -161,15 +161,9 @@ test('Cover seeks nearby shelter, side orders return to guns, stand-down secures
     return state.loaded===8&&state.stationed===6;
   });
   assert.equal(visited.size,8);
-  const p=sim.crew.map(c=>({...c}));
-  issue('cover');
-  wait(()=>state.covered===6);
-  assert.ok(tasks.every((t,i)=>t.kind==='cover'&&p[i].deck===t.deck&&Math.abs(p[i].x-t.x)<55));
-  assert.equal(ai.impact({x:304,band:0,side:1}),null);
-  assert.equal(state.loaded,0);
-  assert.equal(issue('volley'),false);
-  assert.deepEqual(ctl.volley(),[]);
-  issue('both');wait(()=>state.loaded===8&&state.stationed===6);
+  assert.equal(issue('cover'),false);
+  assert.ok(issue('rush'));
+  assert.equal(state.loaded,8);
   assert.equal(state.stations.filter(g=>g.side===1).length,4);
   issue('standDown');
   wait(()=>state.phase==='standDown');
@@ -207,12 +201,12 @@ test('A damaged port blocks fire, sealing it restores its own loading cycle, res
   assert.ok(wind.state.trim>.99);
 });
 
-test('Standing down under cover requires a return to loaded guns before unloading',()=>{
+test('Standing down during repairs stows the loaded guns without cancelling repairs',()=>{
   const {state,issue,tasks,wait}=setup();
   issue('ready');issue('both');wait(()=>state.loaded===8);
-  issue('cover');wait(()=>state.covered===6);
+  assert.ok(issue('rush'));
   issue('standDown');wait(()=>state.phase==='standDown');
-  assert.ok(tasks.some(t=>t.action==='返回炮位'));
+  assert.ok(state.rush.left>0);
   assert.ok(state.stations.every(g=>g.ammo&&!g.ready));
   wait(()=>tasks.some(t=>t.action==='收炮'&&t.working));
   wait(()=>state.phase==='watch');
@@ -247,7 +241,7 @@ test('Crowded posts, mid-climb reversals and simultaneous duty orders settle wit
     sim.order(6,deck,x,z);
     run(10);
     assert.ok(!sim.crew[6].moving);
-    for(const key of ['ready','cover','standDown','ready','anchor','sail50','fireball','starboard']){
+    for(const key of ['ready','rush','standDown','ready','anchor','sail50','fireball','starboard']){
       assert.ok(issue(key));
     }
     run(4);wind.setDirection(90);

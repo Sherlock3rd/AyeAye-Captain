@@ -33,7 +33,7 @@ url.searchParams.set('sandbox','1');
   assert.deepEqual(await page.evaluate(()=>played.map(row=>row.cue)),['aboard','weigh']);
   await page.locator('#harbor-badge').click();await page.locator('[data-route="fishing"]').click();
   // This is an isolated audio check. A live first-encounter lesson would
-  // pause the voice queue while the test checks the twelve order cues.
+  // pause the voice queue while the test checks the order cues.
   // Boss encounters have a separate ammunition UI and can preempt the captain with lookout calls.
   await page.evaluate(()=>{
    const r=DeckDemo.journal.passage;
@@ -41,7 +41,7 @@ url.searchParams.set('sandbox','1');
   });
   await tick(95);
   await page.evaluate(()=>{if(!document.querySelector('#morning-box').hidden)document.querySelector('#morning-close').click();});
-  const orders=['sail0','sail50','sail100','anchor','weigh','ready','fireball','chain','solid','volley','cover','standDown'];
+  const orders=['sail0','sail50','sail100','anchor','weigh','ready','fireball','chain','solid','volley'];
   // End chart guidance before testing orders, so its automatic arrival furl
   // cannot race a manual command in the ship's normal spoken order queue.
   await page.evaluate(()=>DeckDemo.journal.cancel());
@@ -60,6 +60,11 @@ url.searchParams.set('sandbox','1');
    await verify('[data-order="'+key+'"]',key);
    await tick(key==='solid'?60:key==='ready'?18:key==='anchor'?1.5:10);
   }
+  // The stand-down button was retired. Exercise its cue via the normal voice queue
+  // and let the crew leave battle stations before calling the meeting.
+  await page.evaluate(()=>{DeckAudio.silence();DeckDemo.orders.queue.push('standDown')});
+  await tick(12);
+  assert.equal(await page.evaluate(()=>DeckDemo.orders.battle),false);
   for(const [id,key]of [['[data-lighting="on"]','lightsOn'],['[data-lighting="off"]','lightsOff'],['#pilot','helm'],['#handover','handover'],['#debug-meeting','meeting']]){
    await verify(id,key);await tick(.15);
   }
@@ -67,7 +72,7 @@ url.searchParams.set('sandbox','1');
    const expected=Object.values(DeckCaptainOrders.cues);
    return {calls:expected.length,all:expected.every(([a,b])=>played.some(s=>s.offset===a&&s.length===b&&s.duration>=a+b)),tts,errors:DeckAudio.state.errors};
   });
-  assert.deepEqual(check,{calls:18,all:true,tts:0,errors:[]});
+  assert.deepEqual(check,{calls:17,all:true,tts:0,errors:[]});
   await page.locator('#audio-toggle').click();await page.locator('#music-mute').click();
   assert.ok(await page.evaluate(()=>!DeckAudio.state.enabled&&!DeckAudio.state.speaking&&!DeckAudio.command('ready')));
   assert.deepEqual(errors,[]);console.log(JSON.stringify(check));

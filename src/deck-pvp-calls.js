@@ -12,9 +12,12 @@ window.DeckPvpCalls=function(duel){
    const beam=d.side<0?'左舷':'右舷';
    const ready=d.silent&&side.orders.progress(d.side)===1&&DeckDuel.inRange(d,p.ammo)&&p.stations.some(g=>g.ready&&side.duel.canFire(g));
    const sky=duel.weather;
-   const now={near,fires,breaches,ready,rams:d.rams,hits:d.hits,fired:d.fired,
+   const call=side.captainCall;
+   const now={call,rush:p.rush.left>0,near,fires,breaches,ready,rams:d.rams,hits:d.hits,fired:d.fired,
      ammo:p.ammo,silent:d.silent,front:sky.since};
-   const urgent=near&&!old.near?'快转舵！山没学过让路。':
+   const starting=now.rush&&!old.rush;
+   const command=call&&call!==old.call&&t-call.at<3.25;
+   const urgent=starting?p.rush.line:command?call.text:near&&!old.near?'快转舵！山没学过让路。':
      fires>old.fires?'着火了！谁点的全熟？':
      breaches>old.breaches?'快堵漏，海水来入职了！':
      d.rams>old.rams?'撞上了！船首先握了个手。':
@@ -23,9 +26,10 @@ window.DeckPvpCalls=function(duel){
      ready&&!old.ready?beam+'装好了，等您开口！':
      sky.since>old.front?'风转了！看风向，别看我。':'';
    v.seen=now;
-   if(urgent)v.pending={text:urgent,at:t};
-   if(t<v.until+.42||t<v.next&&!v.pending)return;
+   if(urgent)v.pending={text:urgent,at:t,kind:starting?'rush':command?'command':'pvp'};
+   if(!starting&&(!command||v.kind==='rush'&&t<v.until)&&(t<v.until+.42||t<v.next&&!v.pending))return;
    let text=v.pending&&t-v.pending.at<4?v.pending.text:'';
+   const kind=text?v.pending.kind:'pvp';
    v.pending=null;
    if(!text&&t<v.next)return;
    if(!text){
@@ -43,7 +47,8 @@ window.DeckPvpCalls=function(duel){
        text=cues[(v.cursor++ + i*2)%cues.length];
      }
    }
-   v.text=text;v.speaker=null;v.serial++;v.start=t;v.until=t+3.25;v.next=t+7.4;
+   // Only the actual skipper can speak a helm or gunnery command.
+   v.kind=kind;v.text=text;v.speaker=kind==='command'?6:null;v.serial++;v.start=t;v.until=t+3.25;v.next=t+7.4;
  }
  return function lines(ours){
    const t=duel.state.elapsed,out=[];
@@ -59,9 +64,9 @@ window.DeckPvpCalls=function(duel){
        const id=(v.serial*3+j)%actors.length,c=side.crew[id],actor=actors[id];
        if(v.speaker!==null&&id!==v.speaker||!actor.root.visible||c.dead||c.deck>0||side.rescue.state.tasks[id]?.injured)continue;
        const at=(x,y)=>actor.parts.body.localToWorld(new THREE.Vector3(x,y,0));
-       out.push({key:'pvp-'+i+'-'+id,call:'side-'+i,spoken:()=>{v.speaker=id},id,name:'船员',
-         kind:'pvp',text:v.text,age:t-v.start,remaining:v.until-t,serial:v.serial,
-         color:i?'#ffad91':'#91deff',priority:i?1:2,owner:actor.root,
+       out.push({key:'pvp-'+i+'-'+id,call:'side-'+i,spoken:()=>{v.speaker=id},id,name:v.kind==='command'?'红帆船长':'船员',
+         kind:v.kind,urgent:v.kind==='rush',text:v.text,age:t-v.start,remaining:v.until-t,serial:v.serial,
+         color:i?'#ffad91':'#91deff',priority:v.kind==='command'?3:i?1:2,owner:actor.root,
          head:at(0,24),samples:[at(0,19),at(-3,16),at(3,16)]});
      }
    }

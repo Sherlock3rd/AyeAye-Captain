@@ -57,7 +57,7 @@ test('Every captain order names its actual action and the opposite battery is ne
     sail0:/收.*帆|帆收到底|落帆|放下全部船帆/,sail50:/半/,sail100:/满帆|升满|全.*帆|帆.*全|升到顶/,
     ready:/战/,standDown:/取消|解除|撤|停止|结束/,anchor:/抛锚|下锚|落锚|放.*锚|锚放下/,
     weigh:/起.*锚|收.*锚|绞锚|锚绞|锚起/,solid:/实心弹/,fireball:/燃烧弹/,chain:/链弹/,
-    cover:/隐蔽|躲好|躲藏|掩护/,port:/左/,starboard:/右/,both:/两|双|左右/,volley:/齐|同时开炮/,
+    rush:/抢修/,port:/左/,starboard:/右/,both:/两|双|左右/,volley:/齐|同时开炮/,
     helm:/舵|吉布斯/,takeover:/舵/
   };
   for(const [kind,pattern] of Object.entries(actions)){

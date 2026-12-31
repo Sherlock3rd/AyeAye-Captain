@@ -41,8 +41,8 @@ test('enemy muskets need a target and firing arc, then aim, fire, reload and cau
  advance(5);assert.equal(f.rifleShots,0);
  const hand=b.sim.crew.find(c=>c.id===0);hand.deck=0;
  advance(3,414);assert.equal(f.rifleShots,0);
- b.o.phase='cover';advance(3);assert.equal(f.rifleShots,0);
- b.o.phase='none';advance(.85);assert.equal(f.rifleShots,0);
+ hand.ashore=true;advance(3);assert.equal(f.rifleShots,0);
+ hand.ashore=false;advance(.85);assert.equal(f.rifleShots,0);
  advance(2);assert.ok(f.rifleShots>0);
  const n=f.rifleShots;advance(3);assert.equal(f.rifleShots,n);
  advance(44);assert.equal(f.rifleHits,1);

@@ -81,37 +81,57 @@ function prop(parent,kind){
   mesh.name='Duty '+kind;
   return mesh;
 }
+// One shared billboard texture. Leave depth testing on so the deck hides
+// the crew below it, including their markers.
+let chevrons,ring;
+function rushMarker(parent){
+  if(!chevrons){
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=64;
+    const ctx=canvas.getContext('2d');
+    ctx.lineJoin='round';
+    for(const y of [6,31]){
+      ctx.beginPath();ctx.moveTo(7,y+15);ctx.lineTo(32,y);ctx.lineTo(57,y+15);
+      ctx.lineTo(57,y+26);ctx.lineTo(32,y+12);ctx.lineTo(7,y+26);ctx.closePath();
+      ctx.strokeStyle='#10363b';ctx.lineWidth=6;ctx.stroke();
+      ctx.fillStyle='#ffe487';ctx.fill();
+    }
+    chevrons=new THREE.CanvasTexture(canvas);
+    chevrons.colorSpace=THREE.SRGBColorSpace;
+    ring=new THREE.RingGeometry(6.7,8.6,24);
+  }
+  const group=new THREE.Group(),halo=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({
+    color:0x63ffdc,transparent:true,depthWrite:false,side:THREE.DoubleSide
+  }));
+  const arrow=new THREE.Sprite(new THREE.SpriteMaterial({map:chevrons,transparent:true,depthWrite:false}));
+  group.name='High-speed repair';halo.rotation.x=-PI/2;halo.position.y=.8;
+  arrow.scale.setScalar(20);group.add(halo,arrow);parent.add(group);
+  return {group,halo,arrow};
+}
+function drawRush(kit,m,left,id){
+  if(!left){if(kit.rush)kit.rush.group.visible=false;return}
+  const {group,halo,arrow}=kit.rush??=rushMarker(m.root);
+  const age=DeckOrders.rushDuration-left,beat=age*5+id*.4;
+  group.visible=true;
+  halo.scale.setScalar(1+.12*sin(beat));
+  halo.material.opacity=(.52+.12*cos(beat)+.3*max(0,1-age))*min(1,left*3);
+  arrow.visible=age<1.2;
+  if(arrow.visible){
+    arrow.position.y=26+age*10;
+    arrow.material.opacity=min(1,(1.2-age)*3);
+  }
+}
 function create(world,sailors){
   const windlass=makeWindlass(world);
-  const gear=sailors.map(()=>({props:{},cover:false}));
-  function crouch(m,f){
-    const {body,armL,armR,legL,legR}=m.parts;
-    // Pivot at the waist, keep boot soles on the deck and tuck both hands
-    // over the head. Undo these extra transforms before any other job.
-    const angle=.78*f,rise=1-.4*f;
-    body.rotation.x=angle;body.position.z=-4.7*sin(angle);
-    if(f)body.position.y=4.7*(rise-cos(angle));
-    for(const leg of [legL,legR]){
-      leg.scale.y=rise;leg.position.y=6*rise;
-      if(f)leg.rotation.x=0;
-    }
-    for(const arm of [armL,armR]){
-      arm.position.y=4.7*rise+5.3*cos(angle);arm.position.z=5.3*sin(angle);
-      if(f)arm.rotation.x=-2.45*f;
-    }
-  }
+  const gear=sailors.map(()=>({props:{}}));
   function draw(clock,crew,tasks,orders={},motion={}){
     windlass(orders,motion);
     for(let i=0;i<gear.length;i++){
       const m=sailors[i],job=tasks[i],kit=gear[i],c=crew[i];
+      drawRush(kit,m,job&&!job.injured&&!c.dead&&!c.ashore&&!c.portAway&&orders.rush?.left,i);
       if(kit.last)kit.last.visible=false;
-      if(kit.cover){crouch(m,0);kit.cover=false}
       if(!job||job.injured||!m.root.visible||c.moving)continue;
       const f=min(1,max(0,job.progress||0));
-      if(job.kind==='cover'&&f){
-        crouch(m,f);kit.cover=true;
-        continue;
-      }
       const haul=job.kind==='anchor';
       if(!haul&&!['load','battle','standDown'].includes(job.kind))continue;
       if(!job.working&&job.kind!=='battle')continue;

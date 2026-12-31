@@ -161,7 +161,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function chance(g){
     if(!d.active||!crew[g.id])return null;
-    return Gunnery.chance(root.DeckRoster?root.DeckRoster.stats(crew[g.id])[1]:crew[g.id].aim,d.range,guns[g.ammo||o.ammo].range,s.roughness,h.rate,d.off);
+    return Gunnery.chance(root.DeckRoster?root.DeckRoster.stats(crew[g.id])[1]:crew[g.id].aim,d.range,guns[g.ammo||o.ammo].range,s.roughness,h.rate,d.off,g.ammo||o.ammo);
   }
   function shoot(ours,g,index,burst){
     const source=ours?s:d.foe,target=ours?d.foe:s;
@@ -185,7 +185,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       // Hull plates are in the model's frame. Aim at the projected plate,
       // not the pre-trim height or the same height on a different vessel.
       const sy=ours||s.shipId==='cutter2'?1:s.shipScale?.[1]??1;
-      const plate=ours&&!peer&&ammo!=='fireball'?d.foe.modules.find(m=>m.section===aim.section&&m.band===band):null;
+      const plate=ours&&!peer&&(ammo!=='fireball'||band>0)?d.foe.modules.find(m=>m.section===aim.section&&m.band===band):null;
       y=((plate?.y??y)+50)*sy-50+Waves.liftFor(ours&&!peer?'raider':s.shipId);
     }
     const end=offset(predicted,column,lateral);
@@ -280,31 +280,36 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
     }
     // A round's effect on planking follows its ammunition. The position
     // in a burst is only used to group injury checks and spoken warnings.
-    const grade=q.ammo==='solid'?2:1;
+    const grade=q.aim.grade??(q.ammo==='solid'?2:1);
+    const fire=q.ammo==='fireball',sideHit=fire&&part==='hull'&&q.band>0;
+    // Side hits can only carry flame inside through an actual breach.
+    const ignites=m=>fire&&(!sideHit||m?.grade===2&&!m.patched);
     if(q.ours)onResolve(hit,false);
     if(hit&&q.ours)d.hits++;
     if(hit&&patrol){
-      const k=q.ammo;
+      let panel;
       f.flash=.44;
       f.rig=enemyParts.drive*100;f.rudder=enemyParts.steer*100;
       if(part==='hull'){
-        f.hull.hit(side,q.band,section,grade,p.x);
+        panel=f.hull.hit(side,q.band,section,grade,p.x);
         if(grade===2&&!f.flood.sinking)EnemyCrew.splinters(f,p.x,side,q.band);
       }
-      if(k==='fireball')f.hull.ignite(side,section,q.band,true);
+      if(ignites(panel))f.hull.ignite(side,section,sideHit?q.band:0,true);
     }else if(hit){
-      const m=(peer?.modules||modules).find(m=>m.side===side&&m.section===section&&m.band===q.band);
+      const band=part==='hull'?q.band:0;
+      const m=(peer?.modules||modules).find(m=>m.side===side&&m.section===section&&m.band===band);
       const targetDamage=peer?.damage||damage;
       (peer?.duel.state||d).taken++;
-      if(m&&q.ammo==='fireball')targetDamage.ignite(m,true);
+      if(m&&fire&&part!=='hull')targetDamage.ignite(m,true);
       if(m&&part==='hull'){
         // The nearest structural panel takes the damage. Keep the burst
         // at the final projectile coordinate, even across a panel seam.
         const lead=q.index===0;
         targetDamage.hit(side,m,grade);
+        const lit=ignites(m)&&targetDamage.ignite(m,true);
         if(lead&&q.burst%2===0)(peer?.rescue||rescue).impact(m);
         if(lead&&!peer){
-          const effect=q.ammo==='fireball'?'甲板起火':m.grade===1?
+          const effect=lit?(sideHit?'船板击穿 · 舱内起火':'甲板起火'):m.grade===1?
             (grade===2?'加固船板挡下重击 · 出现裂纹':'船板受损'):q.band===2?'水下破口':'船板击穿';
           event(shotSide({side})+'中弹 · '+effect);
         }
@@ -344,7 +349,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   }
   function freeFire(dt,enabled){
     // Wait briefly for the rest of the broadside. A manual order, a change
-    // of ammunition or taking cover always takes precedence over free fire.
+    // of ammunition always takes precedence over free fire.
     if(!enabled||o.phase!=='ready'||o.pending||o.queue.length||!o.stations.some(g=>g.ready&&canFire(g))){
       waiting=0;return;
     }
@@ -374,12 +379,11 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       ax:gunner.x,az:gunner.z,bx:target.x,bz:target.z});
     root.DeckAudio?.naval('musket',offset(ours?s:d.foe,gunner.x-(ours?310:0),gunner.z));
   }
-  function onDeck(hands,tasks,phase){
-    if(phase==='cover')return [];
+  function onDeck(hands,tasks){
     return hands.filter(c=>{
       const t=tasks[c.id];
       return c.id!==6&&c.id!==7&&!c.recital&&!c.ashore&&!c.portAway&&!c.shipReserve&&!c.dead&&
-        !c.lookoutDuty&&!c.aerialReturn&&c.deck===0&&t&&!t.injured&&!t.transport&&t.kind!=='cover';
+        !c.lookoutDuty&&!c.aerialReturn&&c.deck===0&&t&&!t.injured&&!t.transport;
     });
   }
   function rifleHit(target){
@@ -388,7 +392,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   function enemyMuskets(dt){
     const f=d.foe;
     if(d.practice||f.abandoned||f.brokeOff||d.phase!=='sailing')return;
-    const exposed=onDeck(crew,rescue.state.tasks,o.phase);
+    const exposed=onDeck(crew,rescue.state.tasks);
     for(const p of f.crew){
       if(p.node!=='musket'||p.dead||p.injured||p.moving||p.weaponReload||
           !exposed.length||d.range>35||relative(f,s).off>60){
@@ -414,7 +418,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
   function fireMuskets(wounds){
     const f=d.foe;
     if(!d.active||ended()||d.phase==='rising'||f.abandoned||f.flood.sinking||flood.sinking)return;
-    const exposed=peer&&onDeck(peer.crew,peer.rescue.state.tasks,peer.orders.state.phase);
+    const exposed=peer&&onDeck(peer.crew,peer.rescue.state.tasks);
     if(peer&&!exposed.length)return;
     orders.muskets(d,c=>{
       const x=local(f,offset(s,c.x-310,c.z)).x;

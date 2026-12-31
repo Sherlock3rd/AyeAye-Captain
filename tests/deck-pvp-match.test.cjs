@@ -58,12 +58,12 @@ test('two simultaneous pairs do not share input and the odd player stays in queu
  const first=active[0],other=active.find(p=>p!==first&&p.link.game.seed===first.link.game.seed);
  assert.ok(other);
  const checksum=()=>'*';
- first.link.command('fireball');
+ first.link.command('fireball');first.link.command('cover');first.link.command('rush');
  for(const p of active)assert.equal(p.link.advance(p===first?1:0,checksum),null);
  room.flush();
  for(const p of active){
    const input=p.link.advance(0,checksum);
-   assert.deepEqual(input.theirKeys,p===other?['fireball']:[]);
+   assert.deepEqual(input.theirKeys,p===other?['fireball','rush']:[]);
    assert.equal(input.theirs,p===other?1:0);
  }
  const solo=players.find(p=>!p.link.game);
@@ -104,6 +104,7 @@ test('two different local seeds reproduce opposite sides of a complete player ma
  assert.deepEqual(right.seats.map(s=>s.motion.state.heading),[180,0]);
  assert.equal(left.comparison(),right.comparison());
  for(let i=0;i<9000&&!left.state.result;i++){
+   if(i===18)a.link.command('rush');
    if(i===30)a.link.command('chain');
    if(i===90)a.link.command('solid');
    if(i===111)a.link.command('engage');
@@ -120,6 +121,11 @@ test('two different local seeds reproduce opposite sides of a complete player ma
    one??=input(a,0);two??=input(b,1);room.flush();
    assert.ok(one&&two);
    left.update(1/30,one);right.update(1/30,two);
+   if(i===24){
+     assert.ok(left.seats[0].orders.state.rush.left>0);
+     assert.equal(left.seats[0].orders.state.rush.left,right.seats[1].orders.state.rush.left);
+     assert.equal(right.seats[0].orders.state.rush.left,0);
+   }
    assert.equal(left.comparison(),right.comparison());
    room.advance(33);
  }

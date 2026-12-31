@@ -5,7 +5,7 @@
 'use strict';
 const waitMs=30000,chunk=3;
 const actions=new Set(['sail0','sail50','sail100','anchor','weigh',
- 'ready','cover','volley','solid','fireball','chain','port','starboard','both',
+ 'ready','rush','volley','solid','fireball','chain','port','starboard','both',
  'engage','autoFire','silent']);
 const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(3)),v=>v.toString(16).padStart(8,'0')).join('');
 const valid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
@@ -40,7 +40,7 @@ function open(me,receive,status){
  const pool=online?network.lobby(location):location.pathname.replace(/\/index\.html$/,'/');
  if(root.BroadcastChannel){
    try{
-     channel=new BroadcastChannel('ayeaye.duel.v3:'+pool);
+     channel=new BroadcastChannel('ayeaye.duel.v4:'+pool);
      channel.onmessage=e=>route(e.data,'local');
    }catch{channel=null;}
  }

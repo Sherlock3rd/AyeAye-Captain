@@ -18,7 +18,7 @@ function heat(fires,s,deck,section){
  const p=fires.find(f=>live(f)&&!f.contained&&side(f)===s&&f.deck===deck&&f.section===section);
  if(!p)return;
  const spread=p.spread??p.age,burn=p.burn??p.age;
- if(spread<spreadAt)p.spread=Math.max(spread,Math.min(spreadAt-.5,spread+4));
+ if(spread<spreadAt)p.spread=Math.max(spread,Math.min(spreadAt-.5,spread+6));
  if(burn<breachAt)p.burn=Math.max(burn,Math.min(breachAt-.5,burn+4));
 }
 // The same fill profile drives the visible water surfaces. Ignore numerical

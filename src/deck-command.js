@@ -9,6 +9,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
   const direction=b=>Number(b.dataset.turn);
   const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
   const compact=()=>innerWidth<960||innerHeight<680;
+  const desktop=window.matchMedia('(min-width:960px) and (pointer:fine)');
   const touch=window.matchMedia('(pointer:coarse)');
   function debug(show){
     if(show)$('debug-toggle').hidden=false;
@@ -74,13 +75,16 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     const flag=armed?(manual?'silent':'auto'):'';
     if($('tactical-more').dataset.fire!==flag)$('tactical-more').dataset.fire=flag;
     $('salvo-mode').hidden=!live||!p.battle||s.fteStage==='battle';
+    // Keep a single command and cooldown when switching between mouse and touch layouts.
+    const rush=$('rush-order'),bar=desktop.matches&&!$('salvo-mode').hidden?$('salvo-mode'):$('support-row');
+    if(rush.parentNode!==bar)bar.append(rush);
     if(manual){
       if(trigger.parentNode!==grid)grid.insertBefore(trigger,engage);
       engage.hidden=true;
       trigger.hidden=false;
       trigger.disabled||=!!requested||!!o.pending||!!o.queue.length||!life.state.stock.ammo;
     }else{
-      if(trigger.parentNode===grid)$('defense-row').append(trigger);
+      if(trigger.parentNode===grid)$('support-row').append(trigger);
       text('salvo-trigger','齐射');
       if(armed)trigger.hidden=true;
     }
@@ -103,10 +107,10 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
       rail.title=summary;
       text('reload',summary);
     }
-    if(rail.hidden)text('reload',p.phase==='cover'?'隐蔽中':'装弹');
+    if(rail.hidden)text('reload','装弹');
     $('ammo-rack').style.setProperty('--round',progress+'%');
     if(manual){
-      const why=!life.state.stock.ammo?'弹尽':p.phase==='cover'?'隐蔽':p.ammo!==o.ammo?'换弹':
+      const why=!life.state.stock.ammo?'弹尽':p.ammo!==o.ammo?'换弹':
         o.pending||o.queue.length?'传令':d.range>DeckDuel.guns[o.ammo].range?'射程外':
         d.off>DeckDuel.arc?'转舷':chosen!==d.side?'换舷':progress===100?'待命':progress+'%';
       text('salvo-trigger',trigger.disabled?'开火 · '+why:'开火');
@@ -183,7 +187,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
     for(const b of buttons){
       const k=b.dataset.order;
       const selected=b.dataset.sail!==undefined?+b.dataset.sail===s.targetSail:
-        k===p.ammo||k===p.side&&p.phase!=='cover'||k==='cover'&&p.phase==='cover'||
+        k===p.ammo||k===p.side||k==='rush'&&o.rush.left>0||
         k===d.tactic||k===d.melee?.choice;
       b.classList.toggle('active',selected);
       if(b.getAttribute('aria-pressed')!==String(selected))b.setAttribute('aria-pressed',selected);
@@ -193,6 +197,11 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
       // Keep the primary buttons in place while the ram is recovering.
       const recovering=k==='ram'&&!h.engaged&&!d.pvp&&d.active&&!d.result&&s.shipId!=='cutter2'&&d.elapsed-d.lastRam<7;
       b.hidden=b.disabled&&!recovering;
+      if(k==='rush'){
+        const {left,cooldown}=o.rush;
+        b.disabled||=cooldown>0;
+        text(b.id,left>0?'维修中 '+Math.ceil(left)+'s':cooldown>0?'冷却 '+Math.ceil(cooldown)+'s':'高速维修');
+      }
       if(k==='ram'){
         const label=recovering?'冲撞 '+Math.ceil(7-d.elapsed+d.lastRam)+'s':'冲撞';
         if(b.lastChild.textContent!==label)b.lastChild.textContent=label;

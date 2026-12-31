@@ -75,7 +75,7 @@ async function check(browser,mobile){
    DeckAudio.silence();
    return [DeckAudio.command('helm'),DeckAudio.state.speaking,Object.keys(DeckCaptainOrders.cues).length];
   });
-  assert.deepEqual(voice,[true,'helm',18]);
+  assert.deepEqual(voice,[true,'helm',17]);
   console.log(width,'PASS preview, alias, fresh voyage, actor and voice');
   // Start from two distinct departures at the same harbour.
   await page.evaluate(({old,female})=>{

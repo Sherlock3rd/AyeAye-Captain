@@ -119,6 +119,7 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     $('tactical-more').hidden=!open;
   }
   $('tactical-close').onclick=()=>expand(false);
+  $('rush-order').addEventListener('click',()=>expand(false));
   $('tactical-toggle').onclick=()=>{
     const key=$('tactical-toggle').dataset.fire;
     if(!key)return expand($('tactical-more').hidden);
@@ -202,7 +203,6 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     if(!d.tactic)return '选择机动 · 交战会自动开炮';
     if(s.anchored||!s.targetSail)return s.anchored?'船锚已下 · 下令起锚':'帆面已收 · 下令升帆';
     if(d.tactic==='evade')return d.escape?'脱离倒计时 '+ceil(3-d.escape)+' 秒':'脱离至 '+rangeLabel(91)+' · 坚持 3 秒';
-    if(o.phase==='cover')return '正在隐蔽 · 选作战舷恢复装填';
     if(d.tactic==='ram'&&!d.pvp)return d.ramRunup?'拉开距离 · 准备冲撞':d.ramTack?'迎风转舵 · 寻找撞击角度':'撞角冲锋 · '+s.speed.toFixed(1)+' 节';
     if(o.manualSide&&o.side!=='both'&&o.side!==(d.side<0?'port':'starboard')&&!o.stations.some(duel.canFire))return '炮组在对侧 · 请切换作战舷';
     if(d.pvp){
@@ -240,11 +240,12 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
     const feed=$('battle-feed'),debug=!$('battle').hidden;
     const detail=dry?(d.pvp?'炮弹耗尽 · 用撞角击沉对手':'炮弹耗尽 · 可冲撞或避战'):debug&&d.notice>0?d.lastEvent:guidance;
     const {fires,burned,breaches}=damage.state;
+    const rush=o.rush.left>0?' · 抢修 '+ceil(o.rush.left)+'s':'';
     const score=d.pvp?'炮弹 '+life.state.stock.ammo+' · 木材 '+life.state.stock.timber+' · 破口 '+breaches:
       '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
     const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');
     const instruction=!dry&&!debug&&risk?risk:detail;
-    if(feed.firstElementChild.textContent!==score)feed.firstElementChild.textContent=score;
+    if(feed.firstElementChild.textContent!==score+rush)feed.firstElementChild.textContent=score+rush;
     if(feed.lastElementChild.textContent!==instruction)feed.lastElementChild.textContent=instruction;
     feed.classList.toggle('alert',dry||!!fires);
   }

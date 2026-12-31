@@ -263,7 +263,7 @@ function create(library){
       return offers.sort((a,b)=>priority(b)-priority(a)||a.serial-b.serial);
     }};
 }
-function urgency(kind){return ['critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
+function urgency(kind){return ['rush','critical','incoming','injured','rescue','fire','danger','sighted','leak','patch'].includes(kind)?100:0}
 const api={create,labels,urgency,catalogue,timing};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckTalk=api;
 })(typeof window==='undefined'?globalThis:window);

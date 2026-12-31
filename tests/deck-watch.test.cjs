@@ -49,8 +49,7 @@ test('Two watches staff eight individual barrels, reserve a relief gunner and re
   b.step();
   assert.ok(o.stations.every(g=>g.id!==hurt));
   assert.ok(until(()=>o.loaded===8&&rescue.state.tasks.every(t=>!t.injured),40));
-  issue('cover');assert.ok(until(()=>o.covered===14,25));
-  assert.equal(b.orders.volley().length,0);
+  assert.ok(issue('rush'));assert.equal(o.loaded,8);
   issue('standDown');assert.ok(until(()=>o.phase==='watch',50));
   assert.equal(rescue.state.tasks.filter(t=>t.kind==='bridge').length,2);
   assert.equal(rescue.state.tasks.filter(t=>t.kind==='patrol').length,14);

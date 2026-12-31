@@ -360,7 +360,7 @@ async function finish(p,original){
      await usable(child,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','#salvo-trigger']);
      await verifyHud(child);await shot(p,'07-play-'+width);
      await child.locator('#tactical-toggle').tap();await verifyHud(child);
-     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','[data-order=chain]','#tactical-close','[data-order=both]','[data-order=engage]','[data-order=cover]']);
+     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','[data-order=chain]','#tactical-close','[data-order=both]','[data-order=engage]','[data-order=rush]']);
      await child.locator('#helm-toggle').tap();
      assert.ok(await child.locator('#tactical-more').isHidden());
      await usable(child,[...wheel,'#helm-toggle','#tactical-toggle','[data-order=sail50]','[data-order=anchor]']);

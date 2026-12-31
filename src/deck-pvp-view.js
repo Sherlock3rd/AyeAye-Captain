@@ -101,6 +101,7 @@ function rival(scene,clearance,observer){
    muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrix)};
  const sailors=sim.crew.map(c=>DeckPerson(world.root,c.id)),duty=DeckDuty.create(world,sailors),tools=DeckTools.create(world,sailors);
  side.sailors=sailors;
+ const grips=[6,7].map(id=>DeckWheel.create(world,sailors[id],id));
  const presence=DeckCrewPresence({world,sailors,sim,rescue,duel:{get state(){return side.duel.state}}});
  for(const level of world.levels.slice(1)){
    level.cargo.visible=false;
@@ -145,6 +146,13 @@ function rival(scene,clearance,observer){
    tools.draw(m.time,sim.crew,tasks,modules,wind.state,mode);
    duty.draw(m.time,sim.crew,tasks,orders.state,m);
    presence.draw(m.time);
+   for(const [i,grip] of grips.entries())grip.draw(m.time,sim.crew[6+i],helm.state);
+   const call=side.captainCall,age=call&&side.duel.state.elapsed-call.at;
+   if(call&&age<1.6&&!flood.sinking&&helm.state.owner!==6&&!tasks[6]?.injured){
+     const captain=sailors[6];
+     captain.root.rotation.y=PI/2;
+     captain.parts.armR.rotation.x=-1.65*sin(PI*age/1.6);
+   }
    fx.draw(dt,modules,flood,m,mode);
  };
  return side;

@@ -58,12 +58,12 @@ test('manual volley splits by side, keeps selected target on a crowded beam and 
  assert.ok(b.duel.select(2));assert.ok(!b.duel.canFire({side:-1}));
  b.run(4);assert.ok(b.duel.canFire({side:-1}));assert.equal(b.spent.length,8);
 });
-test('single side, cover and an out-of-range opponent never waste a round',()=>{
+test('single side, ceasefire and an out-of-range opponent never waste a round',()=>{
  const b=crossfire();
  for(const k of ['engage','starboard'])assert.ok(b.issue(k));
  assert.ok(b.until(()=>b.states[1].fired,15));
  assert.equal(b.states[0].fired,0);assert.equal(b.o.side,'starboard');
- assert.ok(b.issue('cover'));b.run(1.5);
+ assert.ok(b.issue('silent'));b.run(1.5);
  const n=b.spent.length;b.run(5);assert.equal(b.spent.length,n);
  const a=crossfire([-135,56]);a.issue('engage');a.run(12);
  assert.equal(a.states[0].fired,0);assert.ok(a.states[1].fired>0);

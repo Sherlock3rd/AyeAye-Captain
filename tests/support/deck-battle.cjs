@@ -45,7 +45,7 @@ function battle(preset='duel',dt=.1,seed=171,createDuel=load('duel').create){
     motion.update(dt,flood.sinking?0:propulsion*d.throttle,wind.state);
     if(!duel.locked()&&!flood.sinking)channel.separate(s);
     flooding.update(dt,s);damage.update(dt);
-    rescue.update(dt,modules,flood,damage,orders.state.phase==='cover'||duel.locked()?null:wind);
+    rescue.update(dt,modules,flood,damage,duel.locked()?null:wind);
     orders.update(dt);duel.update(dt);
   }
   function run(seconds,input=0){

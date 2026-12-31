@@ -195,7 +195,10 @@ function create(blue,red){
       for(const [i,side] of order.entries()){
         side.duel.pair(order[1-i].contact,i?(gameSeed^0x9e3779b9)>>>0:gameSeed);
       }
-    }else red.contact.name='红帆 · AI';
+    }else{
+      red.contact.name='红帆 · AI';
+      captain('engage','全帆接敌，炮手就位！');
+    }
     log.record(0);
     for(const side of seats){
       // The tactic and fire order are live when the controls unlock.
@@ -264,14 +267,37 @@ function create(blue,red){
       }
     }
   }
+  // Only the computer opponent issues these calls. A human opponent's
+  // commands arrive exclusively through the shared input frames.
+  function captain(key,text){
+    red.captainCall={key,text,at:r.elapsed};
+  }
+  function botOrder(key,text){
+    if(red.orders.issue(key))captain(key,text);
+  }
+  let lastBurst=0,helmSign=0;
   function turnBot(){
     if(red.flood.sinking||blue.flood.sinking||red.orders.state.pending||red.orders.state.queue.length)return;
     // Re-evaluate after a pass. Never reposition or reload the bot directly.
     const dry=red.life.state.stock.ammo<1;
-    if(!dry&&r.tactic==='ram'&&r.elapsed-r.changed>17)red.orders.issue('engage');
-    else if(r.tactic!=='ram'&&r.elapsed-r.lastRam>12&&
+    if(!dry&&r.tactic==='ram'&&r.elapsed-r.changed>17)return botOrder('engage','转舷！把炮口对准蓝帆！');
+    if(r.tactic!=='ram'&&r.elapsed-r.lastRam>12&&
       (dry||r.range>120&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18))
-      red.orders.issue('ram');
+      return botOrder('ram','对准船腰，撞过去！');
+    // Decide on a new load after firing, so a change of target aspect
+    // cannot repeatedly cancel an almost finished reload.
+    if(!dry&&r.bursts>lastBurst){
+      lastBurst=r.bursts;
+      const hot=r.bursts%3===2&&r.range<=Duel.guns.fireball.range&&blue.damage.state.fires<2;
+      const ammo=hot?'fireball':'solid';
+      if(red.orders.state.ammo!==ammo)return botOrder(ammo,hot?'换燃烧弹，点着他们的船！':'装实心弹，打水线！');
+      if(r.elapsed-red.captainCall.at>4)captain('volley',(r.side<0?'左':'右')+'舷开火！接着装弹！');
+    }
+    const sign=Math.sign(red.helm.state.rudder);
+    if(abs(red.helm.state.rudder)>18&&sign!==helmSign&&r.elapsed-red.captainCall.at>5){
+      helmSign=sign;
+      captain('turn',red.returning?'避开崖壁，转回海峡！':(sign>0?'右':'左')+'满舵，抢到他们侧面！');
+    }
   }
   function apply(side,keys){
     for(const key of keys){
@@ -309,7 +335,7 @@ function create(blue,red){
       flooding.update(dt,s);
       if(!was&&flood.sinking)damage.extinguish();
       damage.update(dt);
-      rescue.update(dt,modules,flood,damage,orders.state.phase==='cover'?null:wind);
+      rescue.update(dt,modules,flood,damage,wind);
       refresh(side);
     }
     const result=sinkResult(blue.flood,red.flood);

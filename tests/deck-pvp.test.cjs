@@ -60,6 +60,22 @@ test('the captain starts at the wheel on a reciprocal 240 m approach, in a 2240 
   assert.equal(a.orders.issue('ram'),false);
   assert.equal(h.owner,6);assert.equal(h.engaged,true);
 });
+test('the AI captain orders an actual turn, attack and incendiary reload without taking the helm',()=>{
+  const pair=match(171),bot=pair.seats[1],calls=new Set();
+  let rudder=0,turned=0,loaded=false;
+  run(pair,27,()=>{
+    calls.add(bot.captainCall.key);
+    assert.equal(bot.helm.state.owner,7);
+    rudder=Math.max(rudder,Math.abs(bot.helm.state.rudder));
+    turned=Math.max(turned,Math.abs(bot.motion.state.heading-180));
+    loaded||=bot.duel.state.shots.some(q=>q.ammo==='fireball');
+  });
+  assert.ok(rudder>18&&turned>45);
+  for(const key of ['engage','turn','volley','fireball','solid'])assert.ok(calls.has(key),key);
+  assert.ok(loaded);
+  const human=match(171,{index:0,seed:171});
+  assert.equal(human.seats[1].captainCall,undefined);
+});
 test('both seats engage immediately and a first-frame ceasefire survives the opening order',()=>{
   const pair=match(3),[a,b]=pair.seats;
   for(const side of [a,b]){

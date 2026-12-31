@@ -75,9 +75,9 @@ test('hot shot accelerates only the struck dry section and chain sweeps live rig
  assert.equal(D.guns.fireball.range,98);assert.equal(D.guns.chain.range,97);
  const fires=[{age:0,side:-1,deck:0,section:3},{age:0,side:1,deck:0,section:2}];
  const spread=[],holes=[],tick=t=>Fire.advance(fires,t,{water:[0,0,0,0,0]},(s,k,i)=>spread.push([s,k,i]),(s,k,i)=>holes.push([s,k,i]));
- Fire.heat(fires,-1,0,3);tick(3.9);assert.equal(spread.length,0);
+ Fire.heat(fires,-1,0,3);tick(1.9);assert.equal(spread.length,0);
  tick(.1);assert.deepEqual(spread,[[-1,1,3]]);assert.equal(holes.length,0);
- tick(4);assert.deepEqual(holes,[[-1,0,3]]);assert.equal(spread.length,2);assert.equal(fires[0].age,8);
+ tick(6);assert.deepEqual(holes,[[-1,0,3]]);assert.equal(spread.length,2);assert.equal(fires[0].age,8);
  const rolls=[0,.83,.01,.4];
  const aim=G.aim({ours:true,ammo:'chain',crew:{id:0,aim:95},distance:70,side:-1,limit:97,
    random:()=>rolls.shift(),rigging:{main:{hp:0},fore:{hp:90}}});

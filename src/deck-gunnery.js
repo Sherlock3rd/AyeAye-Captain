@@ -20,12 +20,13 @@ function source(seed){
     return ((t^t>>>14)>>>0)/4294967296;
   };
 }
-function chance(skill,distance,limit,roughness=0,rate=0,off=0){
+function chance(skill,distance,limit,roughness=0,rate=0,off=0,ammo){
   const range=clamp(distance/limit,0,1),swing=clamp(Math.abs(rate)/19,0,1);
-  return clamp(.48+.0053*clamp(skill,0,100)-.26*range**1.45-.13*roughness-.08*swing-.04*off/42,.18,.97);
+  const bonus=ammo==='fireball' ? .10 : 0;
+  return clamp(.48+bonus+.0053*clamp(skill,0,100)-.26*range**1.45-.13*roughness-.08*swing-.04*off/42,.18,.97);
 }
 function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modules,rigging,playerTarget=!ours}){
-  const chanceOfHit=chance(ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,distance,limit,roughness,rate,off);
+  const chanceOfHit=chance(ours&&root.DeckRoster?root.DeckRoster.stats(crew)[1]:crew.aim,distance,limit,roughness,rate,off,ammo);
   // The gunner and the target may both belong to player-class ships.
   const roll=random(),ship=playerTarget?0:1,b=beam[ship],length=half[ship];
   const pick=n=>Math.floor(random()*n);
@@ -52,15 +53,20 @@ function aim({ours,ammo,side,crew,distance,limit,roughness,rate,off,random,modul
     return {...base,part:'rudder',column:stern[ship],lateral:side*3,y:-50,band:1,section:0};
   }
   const section=pick(5);
-  const high=ammo==='fireball';
+  // Two deck, two middle and one lower aim point per five hull hits.
+  const fire=ammo==='fireball';
   // Solid shot on either hull aims high / middle / low in a 1:1:3
   // ratio. Preserve the hit roll, rigging odds and one draw for elevation.
-  const band=high?0:ammo==='solid'?Math.min(2,pick(5)):pick(3);
+  const band=fire?Math.floor(pick(5)/2):ammo==='solid'?Math.min(2,pick(5)):pick(3);
+  const high=fire&&band===0;
+  // Roll penetration at launch, independent of the order shots arrive.
+  const penetrates=ammo==='solid'||(fire&&!high&&random()<.75);
+  const grade=penetrates?2:1;
   const plate=playerTarget?modules.find(m=>m.side===side&&m.band===band&&m.section===section):null;
   const column=(playerTarget?plate.x-310:[-126,-65,0,65,126][section])+(random()-.5)*(playerTarget?40:35);
   const lateral=high?side*b*.55:playerTarget?plate.z:side*35;
   const y=high?(playerTarget?3:-17):(playerTarget?plate.y:[-32,-46,-73][band]);
-  return {...base,part:'hull',column,lateral,y,band,section};
+  return {...base,part:'hull',column,lateral,y,band,section,grade};
 }
 function lands(q,p){
   const i=q.ours&&!q.playerTarget?1:0;

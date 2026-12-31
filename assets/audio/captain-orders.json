@@ -12,7 +12,6 @@
  "fireball": [19.91, 1.45, "Load fire shot!"],
  "chain": [21.7, 2.01, "Load chain shot!"],
  "volley": [24.05, 2.83, "Broadside! Fire!"],
- "cover": [27.22, 0.9, "Take cover!"],
  "lightsOn": [28.46, 1.41, "Light the lanterns!"],
  "lightsOff": [30.21, 1.18, "Lights out!"],
  "helm": [31.73, 1.48, "I'll take the helm!"],
