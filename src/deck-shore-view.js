@@ -267,8 +267,10 @@ window.DeckShoreView=function({shore,ports,sim,rescue,scene,camera,islandsView,s
    !!following&&!project(captain.x,captain.z,26).visible;
   const topEdge=h<=500?74:110,bottomEdge=h-bar.offsetHeight-20;
   const occupied=[],overlap=(a,b)=>a.x<b.x+b.w+4&&a.x+a.w+4>b.x&&a.y<b.y+b.h+4&&a.y+a.h+4>b.y;
-  const debug=$('debug-toggle').getBoundingClientRect();
-  if(debug.width)occupied.push({x:debug.x,y:debug.y,w:debug.width,h:debug.height});
+  for(const id of ['debug-toggle','game-settings']){
+   const r=$(id)?.getBoundingClientRect();
+   if(r?.width)occupied.push({x:r.x,y:r.y,w:r.width,h:r.height});
+  }
   const back=$('scene-exit')?.getBoundingClientRect();
   if(back?.width)occupied.push({x:back.x,y:back.y,w:back.width,h:back.height});
   const notice=$('notice'),banner=notice.classList.contains('show')&&notice.getBoundingClientRect();

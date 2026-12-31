@@ -1,0 +1,24 @@
+<dialog id="settings-window" aria-labelledby="settings-heading">
+ <div class="st-shell">
+  <div class="st-top"><div><span class="st-star" aria-hidden="true">✦</span><h2 id="settings-heading">游戏设置</h2></div><button id="settings-close" type="button" aria-label="关闭设置">×</button></div>
+  <div class="st-tabs" role="group" aria-label="设置分类">
+   <button type="button" id="settings-general" aria-pressed="true">基础设置</button>
+   <button type="button" id="settings-records" aria-pressed="false">存档与读档</button>
+  </div>
+  <div class="st-scroll">
+   <div id="settings-prefs">
+    <label><span>游戏声音</span><input type="checkbox" id="settings-sound" role="switch" checked></label>
+    <label><span>主音量</span><span class="st-slider"><input type="range" min="0" max="100" value="100" id="settings-volume"><output id="settings-percent" for="settings-volume">100%</output></span></label>
+    <label><span>人物气泡</span><select id="settings-speech"><option value="auto">自动（2–3 条）</option><option value="0">关闭</option><option value="1">最多 1 条</option><option value="2">最多 2 条</option><option value="3">最多 3 条</option><option value="4">最多 4 条</option><option value="5">最多 5 条</option></select></label>
+    <label><span>画面质量</span><select id="settings-quality"><option value="low">流畅</option><option value="auto">自动</option><option value="high">高清</option></select></label>
+    <button type="button" id="settings-defaults">恢复默认设置</button>
+   </div>
+   <section id="settings-slots" aria-label="手动存档" hidden></section>
+   <section id="settings-ask" hidden>
+    <h3></h3><p></p>
+    <div><button type="button" id="settings-cancel">取消</button><button type="button" id="settings-confirm"></button></div>
+   </section>
+  </div>
+  <div class="st-foot" role="status" id="settings-status" aria-live="polite"></div>
+ </div>
+</dialog>

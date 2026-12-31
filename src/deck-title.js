@@ -97,6 +97,10 @@ window.DeckTitle=(()=>{
   const rows=saves.list(),status=saves.status();
   const body=box('load','加载游戏',rows.length?'选择出航记录，从上次停靠的地方继续。':
     status.error||'还没有出航记录。首次离港时会自动存档。');
+  const manual=document.createElement('button');
+  manual.type='button';manual.id='title-manual-saves';manual.textContent='手动存档';
+  manual.onclick=()=>DeckSettings.open('records');
+  panel.querySelector('.title-actions').append(manual);
   for(const row of rows){
    const item=document.createElement('button');
    item.type='button';item.className='title-save';item.dataset.save=row.id;
@@ -116,6 +120,7 @@ window.DeckTitle=(()=>{
   if(rows.length&&status.error)message(status.error);
  }
  function keys(e){
+  if(DeckSettings.active||e.target.closest?.('#title-settings'))return;
   if(tab){
    if(tab!=='crew'&&e.key==='Escape'){e.preventDefault();back();}
    return;
@@ -155,7 +160,9 @@ window.DeckTitle=(()=>{
   window.addEventListener('storage',refresh);
   document.addEventListener('keydown',keys);
   ready=true;refresh();title.dataset.ready='true';
-  if(new URLSearchParams(location.search).get('menu')==='crew')$('title-crew').click();
+  const page=new URLSearchParams(location.search).get('menu');
+  if(page==='crew')$('title-crew').click();
+  if(page==='settings'||page==='records')DeckSettings.open(page==='records'?'records':'general');
  }
  return {enter,recover};
 })();

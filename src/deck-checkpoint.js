@@ -18,9 +18,10 @@ const CATCH_KEY='ayeaye-catch-journal-v1'+trialSuffix;
 const LEGACY_HOLD_KEY='ayeaye-departure-before-grid-v2'+trialSuffix;
 const HISTORY_KEY='ayeaye-departure-history-v1'+trialSuffix;
 const RECOVERY_KEY='ayeaye-departure-recovery-v1'+trialSuffix;
+const MANUAL_KEYS=Object.freeze([1,2,3].map(slot=>'ayeaye-manual-v1-'+slot+trialSuffix));
 // Clear only this game's records. Preserve unrelated data on shared origins.
 function resetAccount(storage){
- const keys=[KEY,CATCH_KEY,LEGACY_HOLD_KEY,HISTORY_KEY,RECOVERY_KEY],before=[];
+ const keys=[KEY,CATCH_KEY,LEGACY_HOLD_KEY,HISTORY_KEY,RECOVERY_KEY,...MANUAL_KEYS],before=[];
  try{
   for(const key of keys)before.push([key,storage.getItem(key)]);
   for(const [key] of before)storage.removeItem(key);
@@ -104,6 +105,18 @@ function normalize(s){
  const {routine,rescue,crew}=s.data;
  for(const c of crew){
   const t=rescue.tasks[c.id];
+  // Pet rendezvous live in a runtime job map. The cat and callback do not
+  // survive a reload, so retire only that autonomous walk on the saved copy.
+  if(c.petInteraction){
+   delete c.petInteraction;
+   if(t?.kind==='pet'&&c.autonomousOrder&&!c.captainOrder&&!t.injured){
+    c.ordered=c.autonomousOrder=false;
+    if(c.climbing&&c.path?.length)c.path.length=1;
+    else {c.path=[];c.moving=false;}
+    Object.assign(t,{kind:'patrol',working:false,reason:'岗位值守',action:'自主巡视',targetId:null,progress:0});
+    delete t.x;delete t.z;delete t.deck;
+   }
+  }
   const oldRest=t?.kind==='rest'&&t.deck===0&&t.x===350&&Math.abs(t.z)===24;
   const comingDown=Array.isArray(routine.descents)&&routine.descents.some(d=>
    d.id===c.id&&d.x===358&&Math.abs(d.z)===31&&d.landing);
@@ -154,6 +167,9 @@ function create({storage,capture,apply,notify=()=>{},archive=root.DeckTitleSaves
   }
  }
  catch(e){error='出航存档无法读取，未载入损坏记录。';notify(error);}
+ function snapshot(port){
+  return normalize({version:1,port,savedAt:new Date().toISOString(),data:clone(capture())});
+ }
  function save(port){
   // Never replace an unrepresentable old cargo hold unless a byte-for-byte
   // copy is safely in local storage. An existing different backup wins.
@@ -167,7 +183,7 @@ function create({storage,capture,apply,notify=()=>{},archive=root.DeckTitleSaves
    }
   }
   try{
-   const next=normalize({version:1,port,savedAt:new Date().toISOString(),data:clone(capture())});
+   const next=snapshot(port);
    const raw=JSON.stringify(next);
    if(archive)archive.saveDeparture(storage,raw);
    else{
@@ -209,9 +225,9 @@ function create({storage,capture,apply,notify=()=>{},archive=root.DeckTitleSaves
    latest=next;return true;
   }catch(e){notify('收获已入舱，未能写入出航存档。请到下一港保存进度。');return false;}
  }
- return {save,restore,rememberSalvage,
+ return {save,snapshot,restore,rememberSalvage,
   completeYard:()=>completeLesson('yardDone'),completeRestock:()=>completeLesson('restockDone'),
   completeGalley:()=>completeLesson('galleyDone'),completeEncounter:()=>completeLesson('encounterDone'),completeChart:()=>completeLesson('chartDone'),get available(){return !!latest},get error(){return error},get info(){return latest?{port:latest.port,savedAt:latest.savedAt}:null}};
 }
-const api={KEY,CATCH_KEY,LEGACY_HOLD_KEY,HISTORY_KEY,RECOVERY_KEY,resetAccount,valid,hydrate,readDeparture,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
+const api={KEY,CATCH_KEY,LEGACY_HOLD_KEY,HISTORY_KEY,RECOVERY_KEY,MANUAL_KEYS,resetAccount,valid,hydrate,readDeparture,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckCheckpoint=api;
 })(typeof window==='undefined'?globalThis:window);

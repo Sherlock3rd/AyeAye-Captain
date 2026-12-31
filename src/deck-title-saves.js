@@ -107,6 +107,13 @@ function browserStorage(){
  if(root.DeckSceneLab?.preview)throw Error('rehearsal');
  return root.localStorage;
 }
+function describe({data,port,savedAt}){
+ const ship=data.ships.current;
+ return {port,portName:Passage.byId(port).name,
+  day:Number.isSafeInteger(data.life.day)?data.life.day:1,gold:data.ports.gold,
+  ship,shipName:Ships.byId(ship).name,
+  savedAt:typeof savedAt==='string'&&Number.isFinite(Date.parse(savedAt))?new Date(savedAt).toISOString():''};
+}
 function create(getStorage=browserStorage){
  let serial=0,handles=new Map();
  function scan(){
@@ -117,11 +124,7 @@ function create(getStorage=browserStorage){
    // record moved into its former slot by a different browser tab.
    const id=handles.get(row.raw)||'save-'+(++serial);
    next.set(row.raw,id);
-   const {data,port,savedAt}=row.save,ship=data.ships.current;
-   return {id,current:row===s.active,port,portName:Passage.byId(port).name,
-    day:Number.isSafeInteger(data.life.day)?data.life.day:1,gold:data.ports.gold,
-    ship,shipName:Ships.byId(ship).name,
-    savedAt:typeof savedAt==='string'&&Number.isFinite(Date.parse(savedAt))?new Date(savedAt).toISOString():''};
+   return {id,current:row===s.active,...describe(row.save)};
   });
   handles=next;
   const error=Object.keys(s.bad).length?'有存档无法读取。已保留原记录。':'';
@@ -146,7 +149,26 @@ function create(getStorage=browserStorage){
   try{replace(storage,s,selected);return success();}
   catch(e){return failure(e.message||unchanged);}
  }
- return {list,status,load:id=>change(id,false),newGame:()=>change(null,true),saveDeparture,restoreBook};
+ // Manual slots hold complete, independent departures. Only an explicit
+ // load rotates the active berth and switches the separate catch journal.
+ function storeManual(key,raw){
+  if(!C.MANUAL_KEYS.includes(key)||!C.readDeparture(raw))throw Error('无法保存当前进度。');
+  transact(getStorage(),[[key,raw]]);
+ }
+ function activateManual(raw){
+  const storage=getStorage(),s=state(storage),save=C.readDeparture(raw);
+  if(!save)throw Error('无法读取这份手动存档。');
+  const book=JSON.stringify(Adventure.cleanBook(save.data.life.collection));
+  // If we have sailed from this exact slot, only the live journal may
+  // differ. Preserve its later discoveries in the history copy, too.
+  if(s.active&&s.raw===raw&&s.book!==null&&s.book!==book){
+   restoreBook(storage,s.active.save.data.life);
+   s.raw=JSON.stringify(s.active.save);
+  }
+  replace(storage,s,{raw,book});
+ }
+ return {list,status,load:id=>change(id,false),newGame:()=>change(null,true),saveDeparture,restoreBook,
+  describe,storeManual,activateManual};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={create};
 else root.DeckTitleSaves=create();

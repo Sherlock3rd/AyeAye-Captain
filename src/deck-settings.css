@@ -1,0 +1,90 @@
+/* Compass brass, chart paper and dark enamel. Keep the canvas unobstructed. */
+#title-settings,#game-settings{
+ position:fixed;display:flex;align-items:center;justify-content:center;gap:7px;
+ color:#f8d395;background:linear-gradient(#20404bee,#0b222eee);border:1px solid #c2955d;
+ border-radius:5px;box-shadow:inset 0 0 0 3px #091d2680,0 2px 8px #04182055;
+ font:600 15px/1.25 "Microsoft YaHei",sans-serif;cursor:pointer;
+}
+#title-settings{top:max(16px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));height:42px;padding:0 14px;z-index:2}
+#deck-title[data-screen] #title-settings,#game-settings[hidden]{display:none!important}
+#debug-toggle{anchor-name:--debug}
+#game-settings{position-anchor:--debug;left:calc(anchor(right) + 6px);top:anchor(top);height:42px;width:42px;padding:0;z-index:9}
+body.in-harbor #game-settings{z-index:18}
+body:is([data-diving],[data-fleet],[data-kraken],[data-giant]) #game-settings,
+body:has(#morning-box:not([hidden])) #game-settings,body:has(#debug:not(.folded):not([hidden])) #game-settings{display:none!important}
+#title-settings:hover,#game-settings:hover{background:#275263}
+#settings-window{
+ --st-gold:#f6d18d;--st-edge:#a18654;--st-light:#fcebd0;
+ position:fixed;inset:0;margin:auto;padding:0;box-sizing:border-box;
+ width:min(490px,calc(100vw - 20px));max-width:none;max-height:none;height:fit-content;
+ background:linear-gradient(130deg,#193941,#102832 62%,#0c242f);color:var(--st-light);
+ border:1px solid #dbb77b;border-radius:9px;box-shadow:0 14px 52px #020b12aa,inset 0 0 0 3px #0c2028,inset 0 0 0 4px #8b724c;
+ font:15px/1.45 "Microsoft YaHei",sans-serif;text-align:left;overflow:hidden;
+}
+#settings-window::backdrop{background:rgba(3,14,23,.69)}
+#settings-window [hidden]{display:none!important}
+#settings-window .st-shell{box-sizing:border-box;display:flex;flex-direction:column;padding:9px 18px 10px;max-height:calc(100dvh - max(18px,env(safe-area-inset-top)) - env(safe-area-inset-bottom))}
+#settings-window .st-top,#settings-window .st-top>div,#settings-window .st-tabs,#settings-window label,#settings-window article,#settings-window #settings-ask div,.st-slider{display:flex;align-items:center}
+#settings-window .st-top,#settings-window label{justify-content:space-between}
+#settings-window .st-top{padding:6px 0 12px}
+#settings-window h2,#settings-window h3{margin:0;color:var(--st-gold);font:bold 23px/1.3 "STZhongsong","SimSun",serif;letter-spacing:2px}
+#settings-window .st-star{font-size:20px;color:var(--st-gold);margin-right:10px}
+#settings-window button,#settings-window select{font:600 14px/1.3 "Microsoft YaHei",sans-serif;color:var(--st-light);cursor:pointer;
+ padding:0 12px;min-width:0;height:40px;border:1px solid #8f815f;border-radius:4px;background:#183a43;box-shadow:inset 0 1px #ffffff12;text-shadow:none}
+#settings-window button:disabled{opacity:.42;cursor:default}
+#settings-window button:hover:enabled,#settings-window select:hover{border-color:var(--st-gold);filter:brightness(1.17)}
+#settings-window :focus-visible,#title-settings:focus-visible,#game-settings:focus-visible{outline:2px solid #ffe393;outline-offset:-3px}
+#settings-window #settings-close{width:38px;height:36px;padding:0;line-height:30px;font-size:25px;background:transparent;border:0;color:var(--st-gold)}
+#settings-window .st-tabs{gap:6px}
+#settings-window .st-tabs button{flex:1;height:41px}
+#settings-window button[aria-pressed=true],#settings-window #settings-confirm{color:#fff0c8;border-color:#e1b574;background:linear-gradient(160deg,#a74f39,#7e3329)}
+#settings-window .st-scroll{overflow-y:auto;min-height:0;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 0}
+#settings-window label{padding:12px 3px;min-height:40px;gap:8px;border-bottom:1px solid #b8a27740;box-sizing:content-box;color:#ffe4b7;font-weight:600}
+#settings-window label>span:first-child{flex-shrink:0}
+#settings-window select{width:158px;max-width:63%;background:#0c2630;padding:0 6px}
+#settings-window input{accent-color:#e9be74;margin:0;cursor:pointer;touch-action:none}
+#settings-window .st-slider{justify-content:end;gap:6px;width:min(220px,65%)}
+#settings-window input[type=range]{width:100%;min-width:28px;height:34px}
+#settings-window output{font:600 14px/1.3 Georgia,serif;color:var(--st-gold);width:44px;text-align:right;flex:none}
+#settings-window #settings-sound{appearance:none;box-sizing:border-box;width:52px;height:29px;padding:3px;border-radius:16px;background:#091d27;border:1px solid #917f60}
+#settings-sound::after{content:'';display:block;width:21px;height:21px;background:#a4b5b7;border-radius:50%}
+#settings-window #settings-sound:checked{background:#397069;border-color:#e0bb72}
+#settings-sound:checked::after{transform:translateX(23px);background:#ffe1a0}
+#settings-window #settings-defaults{display:block;margin:10px auto 2px;border-color:transparent;color:#debf85;background:transparent;box-shadow:none}
+#settings-window .st-foot{font-size:13px;line-height:1.45;color:#c0d6d5;text-align:center;padding:8px 0 4px}
+#settings-window .st-foot.st-alert{color:#ffa68b}
+#settings-window article{gap:8px;padding:17px 2px;border-bottom:1px solid #a28c624f}
+#settings-window article b{font:italic 21px Georgia;color:var(--st-gold);border-right:1px solid #b59a665c;padding-right:9px}
+#settings-window article div{flex:1;min-width:0}
+#settings-window article strong,#settings-window article small{display:block}
+#settings-window article strong{color:#ffe8bf;font-size:15px}
+#settings-window article small{margin-top:4px;color:#bdcfcd;font-size:12px}
+#settings-window article button{flex:none;padding:0 9px}
+#settings-window article [data-manual-load]:enabled{background:#275552;color:#ffedc4}
+#settings-window #settings-ask{text-align:center;padding:38px 0 18px}
+#settings-window #settings-ask div{justify-content:center;gap:14px}
+#settings-window #settings-ask p{font-size:14px;line-height:1.65;padding:2px 10px 8px}
+#settings-window #settings-ask button{min-width:100px}
+body.quiet-crew :is(.shore-speech,#crew-speech){display:none!important}
+@media(max-width:520px),(max-height:460px){
+ #title-settings{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));padding:0 10px;height:38px}
+ #settings-window .st-shell{padding-inline:12px}
+ #settings-window article{gap:5px}
+ #settings-window article b{font-size:16px;padding-right:5px}
+ #settings-window article button{padding-inline:7px}
+}
+@media(max-width:360px){
+ #settings-window article{display:grid;grid-template-columns:22px 1fr 1fr}
+ #settings-window article div{grid-column:2/-1}
+ #settings-window article button:first-of-type{grid-column:2}
+ #settings-window article button:last-child{grid-column:3}
+}
+@media(max-height:470px){
+ #settings-window .st-top{padding:0 0 4px}
+ #settings-window .st-top h2{font-size:19px}
+ #settings-window .st-top button,#settings-window .st-tabs button{height:34px}
+ #settings-window label{padding-block:4px}
+ #settings-window article{padding-block:7px}
+ #settings-window #settings-ask{padding:10px 0}
+ #settings-window .st-foot{padding-block:3px}
+}

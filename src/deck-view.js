@@ -255,7 +255,7 @@ function fold(id,hidden){
 function resize(){
   w=Math.round(visualViewport?.width||innerWidth);h=Math.round(visualViewport?.height||innerHeight);document.documentElement.style.setProperty('--app-height',h+'px');
   fold('helm',true);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(DeckSettings.ratio());
   renderer.setSize(w,h,false);
   viewportChanged=true;
   // Resizing the WebGL buffer clears the seabed but leaves the 2D
@@ -969,7 +969,7 @@ function frame(dt,snap=false){
   cutter.restore();
   fte?.update(0);
   // The outfit dialog stops the voyage but the deck is still in view.
-  if(dive.preparing&&!paused&&!DeckLoading.opening){
+  if(dive.preparing&&!paused&&!DeckLoading.opening&&!DeckSettings.active){
     clock+=dt;
     motion.updateSea(dt);
   }
@@ -985,7 +985,7 @@ function frame(dt,snap=false){
    !orders.state.anchor&&!dive.preparing&&!salvage.ticket&&!salvage.arrival;
   music.update(step>0?dt:0,{available:afloat&&!s.docked&&!dive.active()&&!s.fteOcean&&step>0,
    unlocked:DeckAudio.ready,calm:quiet&&DeckAudio.state.enabled,boss,reset:!afloat,
-   paused:paused||document.hidden||dive.state.paused||sceneLab.visible,
+   paused:paused||DeckSettings.active||document.hidden||dive.state.paused||sceneLab.visible,
    volume:DeckAudio.state.enabled&&!dive.active()?(DeckAudio.state.speaking?.14:.48):0});
   if(dive.state.phase==='swim'){dive.draw();return;}
   krakenView.sea();
@@ -1486,7 +1486,7 @@ addEventListener('keydown',e=>{
   if(cardCamera&&e.code==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();living.routine.social.leaveCaptain();focusCards(false);return}
   if(living.fishing.stats.active&&!document.querySelector('dialog[open]')){if(e.code==='Escape'){e.preventDefault();living.stop();return}if(!['Space','KeyB'].includes(e.code))return}
   if(document.querySelector('dialog[open]'))return;
-  if(manual.open||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(DeckSettings.active||manual.open||e.ctrlKey||e.altKey||e.metaKey)return;
   if(e.target.closest?.('button')&&['Space','Enter'].includes(e.code))return;
   if(['KeyW','KeyA','KeyS','KeyD'].includes(e.code)){
     e.preventDefault();if(!e.repeat){
@@ -1809,6 +1809,19 @@ ports.beforeLeave=()=>preview||checkpoint.save(ports.state.docked);
 // The outer islands have no departure dialog. Save successful yard work at this anchorage.
 ports.afterYard=id=>preview||checkpoint.save(id);
 let recovering=false;
+function manualBerth(){
+ const s=motion.state,p=ports.state,r=journal.passage;
+ if(preview||DeckLoading.opening||!s.anchored||Math.abs(s.speed)>=.2||s.vortex||orders.state.anchor||
+    ports.inBattle()||flood.sinking||flood.sunk||kraken.active()||giant.active()||dive.active()||dive.preparing||
+    galley.active()||fishMission.guiding||encounterLesson.holding()||portLessons.step||living.fishing.stats.active||
+    salvage.ticket||cardCamera||!['off','done','depart'].includes(fte.state.stage))return null;
+ if(p.docked)return p.phase==='moored'&&s.docked?p.docked:null;
+ const site=r.siteHere(),place=site?.islet?site:!r.state.leg&&r.current();
+ return p.phase==='sailing'&&!s.docked&&place?.boat&&DeckWorld.dist(place,s)<place.r?place.id:null;
+}
+DeckSettings.attach({berth:manualBerth,checkpoint,resize,clear(){
+ keys.clear();command.clear();pointers.clear();pinch=null;touchLock=false;
+}});
 function recoverDeparture(){if(recovering)return;recovering=true;keys.clear();command.clear();DeckTitle.recover();}
 $('restart').textContent='返回上次出航点';$('restart').onclick=recoverDeparture;
 let pvp=null;

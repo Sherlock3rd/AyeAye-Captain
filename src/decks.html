@@ -7,6 +7,7 @@
 <style>/*CSS*/</style></head>
 <body>
 <!--TITLE-->
+<!--SETTINGS-->
 <section id="game-loading" role="status" aria-live="polite"><img fetchpriority="high" alt=""><div class="loading-copy"><small>NEMESIS / 东行航程</small><h1>Aye Aye Captain</h1><p id="loading-label">正在准备船只与港口…</p><div class="loading-track"><span></span></div><p>是的，船长。下一段冒险就在海平线之外。</p></div></section>
 <script>/*LOADING_CODE*/</script>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -108,10 +109,11 @@
 <div id="equipment" hidden aria-label="桅杆和舵的修理进度"></div>
 </div></section>
 <button class="panel" id="debug-toggle" aria-expanded="false" title="环境、损管和战斗调试 B">调试 <kbd>B</kbd></button>
+<button type="button" id="game-settings" title="设置与存档" aria-label="游戏设置" hidden></button>
 <section class="panel" id="debug" hidden>
 <div id="debug-title">调试控制台<button id="debug-hide" title="连同入口一起隐藏，可按 B 或从操作说明恢复">隐藏入口</button><button id="debug-close" aria-label="关闭调试">×</button></div>
 <div id="debug-menu">
-<div class="row" id="speech-options"><label for="speech-limit">同屏对话上限</label><select id="speech-limit"><option value="auto">自动（2–3）</option><option value="1">1 条</option><option value="2">2 条</option><option value="3">3 条</option><option value="4">4 条</option><option value="5">5 条</option></select><output id="speech-count" aria-label="当前显示与上限">0 / 3</output></div>
+<div class="row" id="speech-options"><label for="speech-limit">同屏对话上限</label><select id="speech-limit"><option value="0">关闭</option><option value="auto">自动（2–3）</option><option value="1">1 条</option><option value="2">2 条</option><option value="3">3 条</option><option value="4">4 条</option><option value="5">5 条</option></select><output id="speech-count" aria-label="当前显示与上限">0 / 3</output></div>
 <div class="legend">海战调试 <b id="duel-debug">无敌舰</b></div>
 <div class="row"><button data-spawn="duel">生成敌船</button><button data-spawn="near">接舷练习</button></div>
 <div class="row"><button id="spawn-kraken">召唤克拉肯</button><button id="practice-kraken">海怪练习</button></div>
@@ -205,7 +207,7 @@
 <button type="button" id="title-home">返回主菜单</button>
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <div id="title-leave" hidden><p>返回主菜单会结束本次航行，进度保留到最近的自动存档。</p><button id="title-stay" type="button">留在船上</button><button id="title-exit" type="button">确认返回</button></div>
-<dl><dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。先匹配一名 AI 船长。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。浮标围出对战区，靠近边界时舵手会转回。开局自动交战，可切换弹药、保持距离或撞击。船体完全沉没后结算。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
+<dl><dt>设置与存档</dt><dd>主菜单右上角或游戏中的齿轮可调整声音、音量、人物气泡和画质。在港口或靠岛停稳下锚后，打开「存档与读档」，选择三个手动档位之一保存。主菜单「加载游戏」也可以读取手动存档。手动档和自动档都只保存在当前浏览器。独立演练不读写航程存档。</dd><dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。先匹配一名 AI 船长。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。浮标围出对战区，靠近边界时舵手会转回。开局自动交战，可切换弹药、保持距离或撞击。船体完全沉没后结算。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
 <dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。点「战术」可以切换目标和作战舷、换弹、保持距离、接舷或手动齐射。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
 <dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，跟着从屏幕边缘收拢的金色光圈升满帆，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。米拉会告诉你去渔场的路上哪里有珠蚌。召回登船并起锚，点待命提示，在海图选银鳞浅滩。</dd>
 <dt>第一次打捞</dt><dd>银鳞浅滩有 10 处宝物。点「下锚整备」，带一位同伴下潜，无需购买装备。拖动摇杆或用方向键游到金圈旁，停下来采集。点「前往采集」让同伴去取青圈里的宝物。两人各有氧气，留意左上角的余量。船长亲采 3 件后会提示返航。也可随时点「立刻返航」，两人带回的宝物只要有一件入舱，就能去银鳞渔场钓鱼。空手回来可以原地重试。</dd>

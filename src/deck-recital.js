@@ -173,6 +173,7 @@ function create({sim,tasks,routine,stations,player,save=()=>{},prefs={},random=M
 // The second take is preloaded on arrival and looped for the whole fight.
 function mixer(bank,random=Math.random){
  let normal,boss,failed=false,last=0,level=0,title='',active=0;
+ let output=1,sceneVolume=0;
  const custom={},starting=new WeakSet();
  const scores={
   piano:new Map([['piano',tunes.piano],['la-campanella','钟'],['lawrence','圣诞快乐，劳伦斯先生'],['the-crave','The Crave']]),
@@ -190,7 +191,7 @@ function mixer(bank,random=Math.random){
  function stop(){
   for(const a of [normal,boss])if(a){a.onerror=null;a.pause();a.removeAttribute('src');a.load();}
   if(playingUrl){URL.revokeObjectURL(playingUrl);playingUrl=null;}
-  normal=boss=null;active++;failed=false;level=0;
+  normal=boss=null;active++;failed=false;level=sceneVolume=0;
  }
  function start(k,{automatic=false}={}){
   stop();
@@ -203,7 +204,7 @@ function mixer(bank,random=Math.random){
   if(local)playingUrl=URL.createObjectURL(local.file);
   normal=new Audio(playingUrl||bank[piece]);boss=new Audio(bank[k+'-boss']);
   title=local?.name||scores[k].get(piece)||tunes[k];boss.loop=true;
-  normal.volume=boss.volume=0;last=performance.now();
+  normal.volume=boss.volume=0;normal.muted=boss.muted=output===0;last=performance.now();
   for(const a of [normal,boss]){
    a.preload='auto';a.onerror=()=>{failed=true;};a.load();
   }
@@ -213,16 +214,25 @@ function mixer(bank,random=Math.random){
   const token=active;starting.add(a);
   a.play().catch(e=>{if(active===token&&e.name!=='AbortError')failed=true;}).finally(()=>starting.delete(a));
  }
+ // Master changes apply immediately to both sides of an existing crossfade,
+ // even if simulation frames are suspended. Never start a take from here.
+ function applyLevels(target){
+  if(!normal)return;
+  const volume=sceneVolume*output;
+  for(const [a,gain] of [[normal,Math.cos(level*Math.PI/2)],[boss,Math.sin(level*Math.PI/2)]]){
+   a.volume=volume*gain;
+   if(a.muted!==(volume===0))a.muted=volume===0;
+   if(target&&gain<.00001&&a!==target)a.pause();
+  }
+ }
+ function setOutput(value){output=value;applyLevels();}
  function mix(fight,paused,volume){
   const now=performance.now(),step=Math.min(.2,(now-last)/1000)/.62;last=now;
   if(paused){normal.pause();boss.pause();return;}
   const target=fight?boss:normal;
   play(target);
   if(!target.paused&&target.readyState>=2)level=fight?Math.min(1,level+step):Math.max(0,level-step);
-  for(const [a,gain] of [[normal,Math.cos(level*Math.PI/2)],[boss,Math.sin(level*Math.PI/2)]]){
-   a.volume=volume*gain;
-   if(gain<.00001&&a!==target)a.pause();
-  }
+  sceneVolume=volume;applyLevels(target);
  }
  function select(k,key){
   if(scores[k]?.has(key))chosen[k]=key;
@@ -237,7 +247,7 @@ function mixer(bank,random=Math.random){
   chosen[k]='local';
   custom[k]={file,name};
  }
- return {start,mix,stop,attach,select,scores,chosen,mixHidden(){normal?.pause();boss?.pause()},title:()=>title,failed:()=>failed,done:()=>!!normal?.ended,
+ return {start,mix,setOutput,stop,attach,select,scores,chosen,mixHidden(){normal?.pause();boss?.pause()},title:()=>title,failed:()=>failed,done:()=>!!normal?.ended,
   remaining:()=>normal?.duration?normal.duration-normal.currentTime:Infinity,
   progress:()=>normal?.duration?normal.currentTime/normal.duration:0,
   get levels(){return [normal,boss].map(a=>a&&!a.paused?a.volume:0)}};

@@ -96,6 +96,10 @@ window.DeckMusic=({sim,tasks,routine,locate,isFollowing,button,unlock,mute,audio
  document.addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape'){e.stopImmediatePropagation();show(false);button.focus();}},true);
  window.addEventListener('resize',()=>{if(!panel.hidden)show(true);});
  show(false);
+ // Instrument performances use HTML media independently of the WebAudio bus.
+ function syncOutput(){player.setOutput(audio.enabled?audio.volume:0);paint();}
+ window.addEventListener('deck-audio-change',syncOutput);
+ syncOutput();
  return {...recital,player,
   // Only a direct rehearsal link asks for this. The normal menu still
   // waits for the player to explicitly choose the follow camera.

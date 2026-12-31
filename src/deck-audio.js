@@ -1,7 +1,20 @@
 /* Shipboard ambience, procedural foley and captain's orders. */
 window.DeckAudio=(()=>{
  let ctx,master,noiseBuffer,enabled=true,ready=false,lastPhase='',lastFoot=0,seaGain,windGain;
- const state={scene:'',enabled:true,voiceAvailable:false,errors:[],effects:0};
+ const state={scene:'',enabled,volume:1,voiceAvailable:false,errors:[],effects:0};
+ // Apply preferences to an existing context only. Creating or resuming it
+ // still requires the original user gesture. Preserve the authored mix at 100%.
+ function applyLevel(){if(master)master.gain.value=enabled ? .55*state.volume : 0;}
+ function changed(){
+  applyLevel();
+  window.dispatchEvent(new CustomEvent('deck-audio-change',{detail:{enabled,volume:state.volume}}));
+ }
+ function setVolume(value){
+  if(!Number.isFinite(value))return;
+  const next=Math.max(0,Math.min(1,value));
+  if(state.volume===next)return;
+  state.volume=next;changed();
+ }
  const button=document.createElement('button');button.id='audio-toggle';button.type='button';button.innerHTML=DeckCargoArt.icon('hudSound');button.title='声音与船上演奏';button.setAttribute('aria-label',button.title);Object.assign(button.style,{position:'fixed',right:'12px',top:'76px',zIndex:35,width:'36px',height:'34px',padding:'2px',background:'#143b4b',color:'#fff',border:'1px solid #a5c6c6',borderRadius:'8px'});document.body.append(button);
  // Ship one clip bank, with isolated cuts indexed in seconds. Decode only
  // after a real gesture. The WebAudio clock schedules the natural release.
@@ -159,7 +172,7 @@ window.DeckAudio=(()=>{
   if(pending.length>=2)pending.shift();
   pending.push({key,time:ctx.currentTime});pump();return true;
  }
- async function unlock(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;master.connect(ctx.destination);noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(!seaGain){seaGain=ctx.createGain();windGain=ctx.createGain();for(const [gain,hz]of [[seaGain,450],[windGain,1300]]){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value=hz;gain.gain.value=0;source.connect(filter).connect(gain).connect(master);source.start();}}warm();await ctx.resume();ready=true;pump();}
+ async function unlock(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();applyLevel();master.connect(ctx.destination);noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(!seaGain){seaGain=ctx.createGain();windGain=ctx.createGain();for(const [gain,hz]of [[seaGain,450],[windGain,1300]]){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value=hz;gain.gain.value=0;source.connect(filter).connect(gain).connect(master);source.start();}}warm();await ctx.resume();ready=true;pump();}
  function effect(kind){if(!ready||!enabled||document.hidden)return;const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=noiseBuffer;filter.type='lowpass';const splash=kind==='splash',anchor=kind==='anchor';filter.frequency.value=splash?1700:anchor?900:3500;const length=splash?.5:anchor?.35:.045;gain.gain.setValueAtTime(splash?.18:anchor?.13:.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+length);source.connect(filter).connect(gain).connect(master);source.start(now);source.stop(now+length);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};state.effects++;}
  // Short, irregular, unpitched noises use the same master as the surf.
  // There is no environmental music playlist.
@@ -216,10 +229,14 @@ window.DeckAudio=(()=>{
   windGain.gain.setTargetAtTime(live?breeze*(1.8-swell):0,ctx.currentTime,.3);
   const moving=d.ports.state.docked?d.shore.state.actors?.[6]?.moving:d.sim.crew[6]?.moving;if(moving&&d.sailing.time-lastFoot>.35){effect('foot');lastFoot=d.sailing.time;}
  }
- function mute(){
-  enabled=!enabled;if(!enabled)silence();state.enabled=enabled;
+ function setEnabled(value){
+  if(typeof value!=='boolean'||enabled===value)return;
+  state.enabled=enabled=value;
+  if(!enabled)silence();
   button.innerHTML=DeckCargoArt.icon(enabled?'hudSound':'hudMute');
+  changed();
  }
+ function mute(){setEnabled(!enabled);}
  document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();window.DeckDemo?.music?.player.mixHidden?.();if(seaGain){seaGain.gain.setTargetAtTime(0,ctx.currentTime,.03);windGain.gain.setTargetAtTime(0,ctx.currentTime,.03);}}});
- return {get ready(){return ready},mute,button,update,effect,naval,kraken,coo,cheer,command,lookout,silence,state,choose,unlock};
+ return {get ready(){return ready},mute,setEnabled,setVolume,button,update,effect,naval,kraken,coo,cheer,command,lookout,silence,state,choose,unlock};
 })();

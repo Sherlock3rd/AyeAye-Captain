@@ -1,6 +1,6 @@
 /* Frontispiece. Keep the game's fixed HUD and loader out of the focus
    order until a voyage starts. */
-body.at-title>:not(#deck-title){display:none!important}
+body.at-title>:not(#deck-title,#settings-window){display:none!important}
 body.at-title{background:#081a29}
 #deck-title{
  position:fixed;inset:0;isolation:isolate;z-index:200000;
