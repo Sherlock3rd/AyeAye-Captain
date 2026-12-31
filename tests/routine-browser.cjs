@@ -88,7 +88,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await boot();await wait(()=>DeckDemo.routineJobs.some(([id,j])=>DeckDemo.sim.crew[id].lookoutDuty&&j.kind==='lookout'&&j.elapsed>5));await shot('lookout');
   await locate(await p.evaluate(()=>DeckDemo.sim.crew.find(c=>c.lookoutDuty).id));await shot('lookout-follow');await command('#debug-mast');
   await wait(()=>DeckDemo.routineJobs.every(([,j])=>j.kind!=='lookout'||j.mast!=='main'));
-  await command('#spawn-enemy');await wait(()=>DeckDemo.routineJobs.every(([,j])=>j.kind==='lookout'));
+  // The debug button creates a distant patrol. An anchored ship never
+  // enters its route. Bring only that patrol within sight, then let
+  // the normal encounter, crew and pet controllers handle the alert.
+  const count=await p.evaluate(()=>DeckDemo.voyage.ships.length);
+  await command('#spawn-enemy');
+  report.alertRange=await p.evaluate(count=>{
+   const {voyage,sailing}=DeckDemo;
+   if(voyage.ships.length!==count+1)throw Error('expected a new patrol');
+   const ship=voyage.ships.at(-1);
+   const range=Math.hypot(ship.north-sailing.north,ship.east-sailing.east);
+   Object.assign(ship,{north:sailing.north+300,east:sailing.east+260,heading:180});
+   return range;
+  },count);
+  await wait(()=>DeckDemo.fleet.some(f=>f.active&&!f.result)&&
+   DeckDemo.routineJobs.every(([,j])=>j.kind==='lookout')&&
+   DeckDemo.pets.every(c=>c.fleeing&&c.partner==null));
   report.checks.push('lookout leaves a damaged mast, combat interrupts non-watch duties');
   await boot();await p.setViewportSize({width:390,height:844});await click('#routine-open');await shot('mobile-panel');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await click('#crew-positions');

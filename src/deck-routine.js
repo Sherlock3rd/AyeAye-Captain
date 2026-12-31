@@ -61,6 +61,8 @@ const decisionSeconds=15;
 function create({life,sim,tasks,motion,flood,duel,orders,speak=()=>{},onCommand=()=>{},wound=()=>{},socialSay=()=>{},onCoo=()=>{},random=Math.random,captainBusy=()=>false}){
  const s=life.state,jobs=new Map(),idleUntil=[],needs=sim.crew.map(c=>({id:c.id,hunger:[6,7].includes(c.id)?0:25+c.id%5*10,fatigue:c.id===7?0:18+c.id%6*10,sick:false,immune:0}));
  const Routes=typeof module!=='undefined'&&module.exports?require('./deck-routes.js'):root.DeckRoutes;
+ // Keep callbacks out of the ordinary, inspectable job data.
+ const petEnd=new WeakMap();
  const state={needs,daily:freshDay(s.day),lighting:'auto',lamps:lamps.map(l=>({...l})),meeting:{day:0,phase:'waiting',elapsed:0,decision:null},policy:'normal',policyDay:0,events:[],falls:[],descents:[],fallChance:.003,illnessChance:Provisions.illnessChance,treatmentCost:1};
  let eventBag=[];
  let hourToken,now=0,nextReport=0,captainIdle=0,captainSerial=0,patrolIndex=0;
@@ -86,6 +88,8 @@ function create({life,sim,tasks,motion,flood,duel,orders,speak=()=>{},onCommand=
   }
  }
  function cancel(id){const j=jobs.get(id),c=sim.crew[id];if(c){c.lookoutDuty=false;delete c.petInteraction;}const a=j&&(j.started||!c.moving)?(Rest.sample(j)||aerial(j)):null;
+ // Boss encounters can suspend the ordinary pet tick immediately.
+ if(j?.kind==='pet')petEnd.get(j)?.();
  if(a?.height>1&&!state.falls.some(f=>f.id===id)&&!state.descents.some(f=>f.id===id)){
   const mast=[163,286,429].sort((x,y)=>Math.abs(x-a.x)-Math.abs(y-a.x))[0];
   state.descents.push({id,x:a.x,z:a.z,height:a.height,startHeight:a.height,mast,landing:Rest.target(j)?(j.landing||{x:c.x,z:c.z}):null,elapsed:0,duration:Math.max(3,a.height/28)});
@@ -101,7 +105,7 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   if(kind==='rest'&&Rest.target(j))socialSay(c.id,Rest.line(c.id,j,0));
   else if(!extra.social&&kind!=='pet'&&extra.mast!=='deck'&&!toolLabels[kind])speak(c.id,kind,0,extra.patient??null);return j;
  }
- function available(c){return !c.recital&&!c.ashore&&!c.portAway&&!c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id))}
+ function available(c,standing=false){return !c.recital&&!c.ashore&&!c.portAway&&!c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||standing)}
  const social=Social.create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting:()=>state.meeting,wound,say:socialSay,onCoo,event,random,captainBusy});
  function beginMeeting(kind='morning'){
   const m=state.meeting,departure=kind==='departure';
@@ -366,11 +370,22 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    if(ready&&j.kind==='fishing'&&!j.started&&!life.crewCast(j)){cancel(id);continue;}
    if(ready&&j.kind==='swing'&&j.elapsed>4&&j.elapsed<22&&random()<1-Math.exp(-state.fallChance*(1+(motion.state.roughness||0))*dt)){const a=aerial(j);c.x=a.x;c.z=a.z;state.falls.push({id,height:a.height,v:0});cancel(id);sim.order(id,0,c.x,c.z);event(c.name+'荡索失手，正在下落');continue;}
    if(ready&&j.kind==='rest'&&j.pose==='hang'&&j.elapsed>3&&random()<1-Math.exp(-state.fallChance*(1+Math.max(0,motion.state.roughness||0))*dt)){state.falls.push({id,height:14.6,v:0});cancel(id);sim.order(id,c.deck,c.x,c.z);event(c.name+'从悬索失足，正在下落');continue;}
-   if(ready&&j.kind==='pet'){
-    const cat=j.companion;j.travel=(j.travel||0)+dt;
-    const near=cat&&cat.deck===c.deck&&!cat.moving&&Math.hypot(cat.x-c.x,cat.z-c.z)<=12;
-    if(j.travel>24){cancel(id);continue}
-    if(!near){j.elapsed=0;Object.assign(t,{kind:'pet',action:'等船猫靠近',working:false});continue}
+   if(j.kind==='pet'){
+    // An outing includes the walk to the cat, even between decks. Start
+    // the stroke and its seven-second timer only when both have arrived.
+    const cat=j.companion;
+    if(!j.started)j.travel+=dt;
+    if(cat.partner!==id||c.ashore||c.portAway||c.shipReserve||c.recital||c.dead||j.travel>24){
+     cancel(id);continue;
+    }
+    const near=ready&&cat.deck===c.deck&&Math.abs(cat.y-c.y)<1&&!cat.moving&&
+     cat.playUntil>cat.phase&&Math.hypot(cat.x-c.x,cat.z-c.z)<=12;
+    if(!near){
+     if(j.started){cancel(id);continue}
+     Object.assign(t,{kind:'pet',action:ready?'等'+j.cat+'靠近':'去找'+j.cat,reason:j.name,
+      working:false,progress:0,deck:j.deck,x:j.landing.x,z:j.landing.z});
+     continue;
+    }
    }
    if(ready&&j.kind==='treat'){
     const pc=sim.crew[j.patient];
@@ -389,7 +404,14 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     const skill=['treat','cook','inventory','light','captainPatrol'].includes(j.kind)?root.DeckRoster?.factor(c,j.kind==='treat'?2:5)||1:1;
     const room=j.kind==='treat'?'infirmary':j.kind==='cook'?'galley':null;
     j.elapsed+=dt*skill*(room&&sim.roomWork?sim.roomWork(room):1);
-    if(!j.started){j.started=true;if(j.kind==='rest'&&Rest.target(j))socialSay(id,Rest.line(id,j,1));else speak(id,j.kind==='fishing'?'angling':j.kind,j.kind==='pet'||toolLabels[j.kind]?0:1,j.patient??null)}}
+    if(!j.started){
+     j.started=true;
+     if(j.kind==='rest'&&Rest.target(j))socialSay(id,Rest.line(id,j,1));
+     else if(j.kind==='pet'&&id===14)socialSay(id,j.cat+'，来，换只爪爪。');
+     else if(j.kind==='pet'&&id===12&&j.cat==='陈皮')socialSay(id,'陈皮，怎么又跟来啦？');
+     else speak(id,j.kind==='fishing'?'angling':j.kind,j.kind==='pet'||toolLabels[j.kind]?0:1,j.patient??null);
+    }
+   }
    if(j.kind==='rest'&&Rest.target(j)&&j.elapsed>=15&&!j.returnLine){j.returnLine=true;socialSay(id,Rest.line(id,j,2));}
    const action=j.kind==='rest'?(j.pose==='sleep'?'睡觉':'休息'):j.relief?j.shift+'接岗':j.name||toolLabels[j.kind]||labels[j.kind];
    const reason=n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+(Rest.sample(j)?.phase||action):j.slot?'今日分工 · '+action:j.meal?'轮流用餐 · '+action:action;
@@ -430,7 +452,24 @@ event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
   state.lamps.forEach(l=>l.lit=lit);
   event('船长灯光命令：'+({auto:'自动',on:'开灯',off:'关灯'})[mode]);return true;
  }
- function requestPet(id,cat){const c=sim.crew[id];if(!c||!available(c)||combat()||needs[id].sick||jobs.has(id))return false;return !!assign(c,'pet',{deck:c.deck,x:c.x,z:c.z},{cat:cat.name,companion:cat});}
+ function requestPet(id,cat,meeting,releasePet){
+  const c=sim.crew[id];
+  if(!c||!cat)return false;
+  const standing=tasks[id]?.kind==='manual'&&c.autonomousOrder==null&&!c.moving&&!c.path?.length;
+  if(!available(c,standing)||c.dead||c.shipReserve||c.climbing||combat()||motion.state.docked||
+     needs[id].sick||needs[id].fatigue>=75||sleeping(c,life.hour)||jobs.has(id)||
+     cat.nap||cat.fleeing||cat.partner!=null||
+     ['gathering','open'].includes(state.meeting.phase))return false;
+  const meal=mealDue(c);
+  if(meal&&canServe(meal))return false;
+  const target=meeting||{deck:c.deck,x:c.x,z:c.z};
+  const j=assign(c,'pet',target,{name:'陪'+cat.name+'玩耍',cat:cat.name,companion:cat,travel:0});
+  if(!j)return false;
+  if(releasePet)petEnd.set(j,releasePet);
+  Object.assign(tasks[id],{kind:'pet',action:meeting?'去找'+cat.name:'等'+cat.name+'靠近',reason:j.name,
+   working:false,progress:0,deck:j.deck,x:j.landing.x,z:j.landing.z});
+  return true;
+ }
  function captainAction(action){if(combat()||captainBusy())return false;const c=sim.crew[6];captainSerial=c.inputSerial||0;captainIdle=0;return !!(action==='sleep'?assign(c,'rest',captainBed,{spot:'captain'}):action==='watch'?assign(c,'captainWatch',{deck:0,x:455,z:-23}):null);}
  return {advanceDescents,state,jobs,social,update,restoreClock,cancel,decide,resolveEvent,beginMeeting,infect,spots,labels,setLighting,requestPet,captainAction};
 }

@@ -950,7 +950,7 @@ function simulate(step,readingDt){
     duel.update(step);
     voyage.update(step);
     encounterLesson.tick();
-    living.update(step);pets.update(step,{danger:combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet,speak:talk.speak});
+    living.update(step);pets.update(step,{danger:flood.sinking||orders.state.battle||combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet});
     // A queued kitchen alarm gets the first free frame after the departure vote.
     journal.update();ports.update();galley.tick(step);fishMission.tick(step);dive.tick();salvage.tick(step);
     if(ports.state.phase==='sailing')dolphins.tick(step,s);
@@ -1037,7 +1037,7 @@ function frame(dt,snap=false){
     if(t<0||t>=2.3||!actor?.root.visible||c.dead||c.climbing||job?.injured||
        c.id===6&&steering.engaged||c.id===7&&!steering.engaged||
        job?.working&&(job.kind==='trim'||job.kind==='sail')||
-       ['patch','pump','fire','rescue','refit','rest','sleep','sick','treat'].includes(job?.kind))continue;
+       ['patch','pump','fire','rescue','refit','rest','sleep','sick','treat','pet'].includes(job?.kind))continue;
     const {armL,armR}=actor.parts,k=Math.min(1,t/.17,(2.3-t)/.34);
     const lift=-2.49+.36*sin(t*9+c.id);
     for(const arm of [armL,armR]){

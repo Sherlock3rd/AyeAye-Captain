@@ -293,6 +293,21 @@ for(const n of [1,2,3,4,6])test('A capstan with '+n+' available hands counts onl
  wait(()=>!motion.state.anchored);assert.equal(state.anchorCrew,0);
  assert.ok(!sim.crew.some(c=>c.captainOrder));
 });
+test('The fourth bar goes to the nearer walking route, not a sailor two decks below it',()=>{
+ const {sim,state,issue,run,wait}=setup(true);
+ issue('anchor');run(1);
+ const x=orders.anchorCenter.x;
+ const at={0:[0,x,-13],1:[0,x+13,0],2:[0,x,13],9:[0,x-113,0],12:[2,x-32,6]};
+ for(const c of sim.crew){
+  if(!at[c.id]){if(c.id!==6&&c.id!==7)c.ashore=true;continue}
+  const [deck,x,z]=at[c.id];
+  Object.assign(c,{deck,x,z,y:routes.DECKS[deck].y,ordered:true,path:[],moving:false,climbing:false});
+ }
+ issue('weigh');
+ wait(()=>state.anchorCrew===4);
+ assert.deepEqual([...state.anchorHands].sort((a,b)=>a-b),[0,1,2,9]);
+ assert.ok(!sim.crew[12].captainOrder);
+});
 test('Releasing a partly recovered anchor stops hauling immediately and clears each bar',()=>{
  const {sim,state,issue,motion,run,wait}=setup();
  issue('anchor');run(1);issue('weigh');

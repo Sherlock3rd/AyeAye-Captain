@@ -11,12 +11,25 @@ const labels={sail0:'收帆',sail50:'半帆',sail100:'全帆',anchor:'下锚',we
   ready:'战斗准备',standDown:'取消战备',cover:'就近隐蔽',volley:'齐射',...ammunition,...sides,...maneuvers};
 const urgent=new Set(['trim','pump','patch','rescue','retreat','fire','injured','refit']);
 const distance=(c,p)=>Math.hypot(c.x-p.x,c.z-p.z,c.y-(198+40*p.deck));
-const anchorCenter=(root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'))).anchorCenter;
+const Routes=root.DeckRoutes||(typeof require==='function'&&require('./deck-routes.js'));
+const anchorCenter=Routes.anchorCenter;
 const anchorPoint={deck:0,x:anchorCenter.x,z:anchorCenter.z-13};
 // Four bars on the main deck capstan. The anchor falls under its own
 // weight, but hauling it back costs twelve person-seconds of actual work.
 const fallTime=.65,haulWork=12;
 const bars=[anchorPoint,...[[13,0],[0,13],[-13,0]].map(([x,z])=>({deck:0,x:anchorCenter.x+x,z:anchorCenter.z+z}))];
+// A hand just below the drum may be two stair flights away. Compare
+// the actual walks to a reserved bar, including the detour around it.
+function barWalk(c,bar){
+  const path=Routes.route(c,{...bar,y:Routes.DECKS[bar.deck].y},true);
+  if(!path.length)return distance(c,bar)<2?0:Infinity;
+  let at=c,length=0;
+  for(const step of path){
+    length+=Math.hypot(step.x-at.x,step.y-at.y,step.z-at.z);
+    at=step;
+  }
+  return length;
+}
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const shelters=[
   [[136,23],[163,6],[224,24],[222,-24],[286,6],[367,24],[381,-24],[429,6],[482,23]],
@@ -251,7 +264,12 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
       }
       for(let slot=0;slot<bars.length&&free.size;slot++){
         if([...assigned.values()].includes(slot))continue;
-        const p=bars[slot],best=[...free].sort((i,j)=>distance(hands[i],p)-distance(hands[j],p))[0];
+        let best=null,shortest=Infinity;
+        for(const id of free){
+          const walk=barWalk(hands[id],bars[slot]);
+          if(walk<shortest){shortest=walk;best=id}
+        }
+        if(best==null)continue;
         assigned.set(best,slot);free.delete(best);
       }
       for(const [id,slot] of assigned){
