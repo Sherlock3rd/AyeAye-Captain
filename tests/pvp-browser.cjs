@@ -148,7 +148,13 @@ async function finish(p,original){
    await shot(p,'05-port');await p.locator('#pvp-port').tap();
    const child=await p.locator('#pvp-window iframe').elementHandle().then(el=>el.contentFrame());await ready(child);
    const phone=await initial(child);await shot(p,'06-phone');
-   await start(child);await child.locator('#tactical-toggle').tap();
+   await start(child);
+   // Resize and screenshot time varies enormously on software WebGL. Freeze
+   // the live clock and step only the orders, before the first broadsides
+   // can damage the rudder or interrupt a captain walking to the wheel.
+   await child.locator('#pvp-pause').tap();
+   assert.equal((await snapshot(child)).paused,true);
+   await child.locator('#tactical-toggle').tap();
    await usable(child,['[data-order=hold]','[data-order=chain]','[data-order=silent]','#tactical-toggle']);
    await verifyHud(child);
    await child.locator('[data-order=hold]').tap();await advance(child,2);
@@ -167,8 +173,13 @@ async function finish(p,original){
    }
    await child.locator('#helm-toggle').tap();await verifyHud(child);
    await usable(child,['#pilot','[data-order=sail50]']);await shot(p,'09-helm');
-   await child.locator('#pilot').tap();await advance(child,8);
-   assert.ok(await child.evaluate(()=>DeckDemo.steering.engaged));
+   await child.locator('#pilot').tap();
+   const takeover=await child.evaluate(()=>{
+     const d=DeckDemo;
+     for(let i=0;i<16&&!d.steering.engaged;i++)d.advance(.5);
+     return {engaged:d.steering.engaged,owner:d.steering.owner,time:d.duel.elapsed,seed:d.duel.seed,water:d.flood.total};
+   });
+   assert.ok(takeover.engaged&&takeover.owner===6,JSON.stringify(takeover));
    for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
      await p.setViewportSize({width,height});await p.waitForTimeout(400);
      assert.ok(await child.evaluate(()=>{
@@ -181,7 +192,35 @@ async function finish(p,original){
      await shot(p,'10-manual-'+width);
      await usable(child,['[data-turn="-1"]','[data-turn="1"]','#handover','#helm-toggle','#fleet-view']);
    }
+   // Re-enable real input and exercise a held turn, not just its layout.
+   await child.locator('#pvp-pause').tap();
+   const before=await child.evaluate(()=>DeckDemo.steering.rudder),dir=before>0?-1:1;
+   const turn=child.locator('[data-turn="'+dir+'"]');
+   assert.ok(await turn.isEnabled());
+   const button=await turn.boundingBox(),touch=await p.context().newCDPSession(p);
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',
+     touchPoints:[{x:button.x+button.width/2,y:button.y+button.height/2}]});
+   try{
+     // A real enemy can disable the rudder on its first volley. Keep
+     // holding through the crew's repair without changing gear or damage.
+     const trace=await child.evaluate(dir=>{
+       const d=DeckDemo,steps=[];
+       for(let i=0;i<16;i++){
+         d.advance(.5);
+         const hp=d.sailing.gear.rudder.hp,angle=d.steering.rudder;
+         steps.push({hp,angle,owner:d.steering.owner});
+         if(hp>0&&angle*dir>0||d.flood.sinking)break;
+       }
+       return steps;
+     },dir);
+     const last=trace.at(-1);
+     assert.ok(last.owner===6&&last.hp>0&&last.angle*dir>0,JSON.stringify({before,dir,trace,takeover}));
+   }finally{
+     await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await touch.detach();
+   }
    await child.locator('#handover').tap();
+   assert.equal(await child.evaluate(()=>DeckDemo.steering.engaged),false);
    const defeat=await finish(child,phone);assert.equal(defeat.result,'wreck');checks.push(defeat);
    await shot(p,'11-defeat');await child.locator('#pvp-back').tap();
    await p.locator('#pvp-window').waitFor({state:'hidden'});
