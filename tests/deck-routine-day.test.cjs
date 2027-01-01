@@ -24,6 +24,37 @@ function voyage({ids,hour=0,speed=16}={}){
  }
  return {sim,life,rescue,tasks,motion,flood,orders,r,run};
 }
+test('Meals and separate idle drinks stay on the current deck, with synchronized nearby toasts',()=>{
+ const {life,run,r,tasks,sim}=voyage({hour:13});
+ r.social.state.enabled=false;life.state.scale=0;
+ const rum=life.state.stock.rum,eat=new Set(),drink=new Set();
+ let contact=false,solo=false;
+ run(150,()=>{
+  for(const [id,j] of r.jobs){
+   if(!['eat','drink'].includes(j.kind))continue;
+   const c=sim.crew[id];
+   assert.deepEqual([j.deck,j.x,j.z],[c.deck,c.x,c.z]);
+   if(j.kind==='eat'){eat.add(c.deck);assert.equal(j.clink,undefined);continue}
+   drink.add(c.deck);assert.equal(j.meal,undefined);
+   if(j.clink==null){solo=true;continue}
+   const k=r.jobs.get(j.clink);
+   assert.equal(k.clink,id);assert.equal(k.side,-j.side);
+   assert.equal(k.deck,j.deck);assert.equal(k.elapsed,j.elapsed);
+   if(tasks[id].action==='干杯')contact=true;
+  }
+ });
+ assert.equal(eat.size,3);assert.equal(drink.size,3);
+ assert.ok(contact&&solo);assert.equal(life.state.stock.rum,rum);
+});
+test('No rum prevents recreational drinks, and an alarm interrupts them',()=>{
+ const {life,run,r,orders}=voyage({hour:13});
+ life.state.scale=0;r.social.state.enabled=false;
+ const before=life.state.stock.rum,drinking=()=>[...r.jobs.values()].some(j=>j.kind==='drink');
+ life.state.stock.rum=0;run(35,()=>assert.ok(!drinking()));
+ life.state.stock.rum=before;run(1);assert.ok(drinking());
+ orders.state.battle=true;run(.5);assert.ok(!drinking());
+ assert.equal(life.state.stock.rum,before);
+});
 for(const ids of [undefined,brig])test('two complete days at sea, '+(ids?'brig with shore reserves':'full flagship'),()=>{
  const {sim,r,tasks,life,run}=voyage({ids}),crew=sim.crew.filter(c=>!c.ashore&&c.id!==6&&c.id!==7).map(c=>c.id);
  // Avoid random fights. Real movement, emergency dispatch, food and water

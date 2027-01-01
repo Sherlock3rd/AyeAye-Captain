@@ -7,16 +7,70 @@ const box=new T.BoxGeometry(),mat=new T.MeshLambertMaterial();
 const dark='#45263a', timber='#80402e', oak='#ac582f', honey='#d78341',
   brass='#ce9043', gold='#f2c679', teal='#282331', navy='#201c29', iron='#30303a';
 function group(parent){const a=new T.Group();parent.add(a);return a}
-function batch(parent,paint,material=mat) {
+// A trim pixel laid flush over a plank otherwise alternates with its backing
+// as the camera moves. Resolve equal-depth faces once at assembly time.
+// Keep instance order (damage slots), opposite faces and abutting seams intact.
+function separateFaces(parts){
+  const boxes=parts.map(([x,z,y,w,d,h])=>[x-w/2,z-d/2,y,x+w/2,z+d/2,y+h]);
+  for(let side=0;side<6;side++){
+    const u=(side+1)%3,v=(side+2)%3,planes=new Map();
+    for(let i=0;i<boxes.length;i++){
+      const key=round(boxes[i][side]*10000);
+      if(!planes.has(key))planes.set(key,[]);
+      planes.get(key).push(i);
+    }
+    for(const plane of planes.values()){
+      if(plane.length<2)continue;
+      // Keep calibrated fittings first, then the last painted accent.
+      // Collect only overlapping pairs with a sweep along the first axis.
+      plane.sort((i,j)=>boxes[i][u]-boxes[j][u]||i-j);
+      const active=[],behind=new Map();
+      for(const i of plane){
+        const b=boxes[i];
+        for(let n=active.length-1;n>=0;n--){
+          const j=active[n],a=boxes[j];
+          if(a[u+3]<=b[u]+.0001){active.splice(n,1);continue}
+          if(a[v]>=b[v+3]-.0001||a[v+3]<=b[v]+.0001||parts[j][6]===parts[i][6])continue;
+          const front=parts[i][7]===parts[j][7]?max(i,j):parts[i][7]?i:j;
+          const back=front===i?j:i;
+          if(!behind.has(back))behind.set(back,[]);
+          behind.get(back).push(front);
+        }
+        active.push(i);
+      }
+      for(const i of [...behind.keys()].sort((a,b)=>b-a)){
+        if(parts[i][7])continue;
+        let depth=0;
+        for(const j of behind.get(i))depth=max(depth,1+(boxes[j][6+side]||0));
+        boxes[i][6+side]=depth;
+      }
+    }
+  }
+  boxes.forEach((b,i)=>{
+    if(b.length===6||parts[i][7])return;
+    for(let axis=0;axis<3;axis++){
+      // Recess the backing instead of extending trim across adjoining
+      // seams. A binary fraction survives the float32 instance upload.
+      const low=b[6+axis]||0,high=b[9+axis]||0;
+      if(!low&&!high)continue;
+      const step=min(1/256,parts[i][axis+3]/(2*(low+high)));
+      const lo=-low*step,hi=-high*step;
+      parts[i][axis]+=axis===2?-lo:(hi-lo)/2;
+      parts[i][axis+3]+=lo+hi;
+    }
+  });
+}
+function batch(parent,paint,material=mat,staticLayers=false) {
   const parts=[];
   let slots;
-  function put(x,z,y,w,d,h,c,zone){
+  function put(x,z,y,w,d,h,c,zone,fixed=false){
     if(!(w>0&&d>0&&h>0))return;
     if(zone){
       slots??={};
       (slots[zone]??=[]).push(parts.length);
     }
-    return parts.push([x,z,y,w,d,h,c])-1;
+    // Keep the reference dimensions for repairs and ballistic attachments.
+    return parts.push([x,z,y,w,d,h,c,fixed])-1;
   }
   // Voxel line between two points. For rigging use thin continuous lines below.
   put.line=(a,b,w,c)=>{
@@ -25,6 +79,7 @@ function batch(parent,paint,material=mat) {
   };
   paint(put);
   if(!parts.length)return;
+  if(staticLayers)separateFaces(parts);
   const mesh=new T.InstancedMesh(box,material,parts.length),m=new T.Matrix4(),color=new T.Color();
   parts.forEach(([x,z,y,w,d,h,c],i)=>{
     mesh.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y+h/2,z));
@@ -168,7 +223,7 @@ function shell(put,k,s){
       // would span an opening when a broadside cuts that course in two.
       const wood=k===0&&!stripe&&row%3===2?'#824326':tint;
       const edge=k<2&&row===0?(k?'#d4964c':'#ffd37e'):wood;
-      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,edge,zone);
+      put(x,s*(b+lip-d/2),-row*2-2,w,d,2,edge,zone,true);
     });
     put(aft,s*beam(aft)/2,-row*2-2,5,beam(aft),2,tint,zone);
     put(bow-2,s*2,-row*2-2,4,4,2,tint,zone);
@@ -204,7 +259,12 @@ function shell(put,k,s){
         const top=round(.64*(y+h))-1;
         y=round(.64*y)-1;h=max(1,top-y);
       }
-      put(x+dx,s*(beam+dz),y,w,2,h,c);
+      // Damage masks rely on the full plank height and frame dimensions.
+      // Seat the frame just inside the seam without resizing its backing.
+      const frame=h===17||h===15&&w===19;
+      if(frame)y+=h===17?-1/64:1/64;
+      const fixed=frame||w===4&&h===3&&dz===7;
+      put(x+dx,s*(beam+dz),y,w,2,h,c,null,fixed);
     };
     if(x<155){
       // Paired leaded stern windows, plus narrow fluted pilasters.
@@ -353,7 +413,7 @@ function batteryGun(p,tip,side,deckY,enemy=false){
   band(26.6,28.5,2,brassRing);
   metal(x,at(23.5),y+4.5,2.5,2.2,.5,brass);
   metal(x,at(23.5),y+5,.98,.98,.25,navy);
-  const index=p(x,at(enemy?1:.5),y-1.5,4,enemy?2:1,3,'#0d111d');
+  const index=p(x,at(enemy?1:.5),y-1.5,4,enemy?2:1,3,'#0d111d',null,true);
   tube.push(index);
   return {index,cart,tube,tip};
 }
@@ -548,16 +608,17 @@ function liner(p,k,hardware){
   }
   if(k===2)for(let x of [199,211,223,310,322,334,346,371])barrel(p,x,-37);
 }
+function layered(parent,paint,material){return batch(parent,paint,material,true)}
 function create(scene){
   const root=group(scene),levels=[], contents=[[],[],[]];
   const gates=new Map([[-1,[]],[1,[]]]);
   deckFurnish((k,...args)=>contents[k].push(args));
   for(let k=0;k<3;k++){
     const base=group(root);base.position.y=-32*k;
-    const floor=batch(base,p=>deckFloor(p,k));
+    const floor=layered(base,p=>deckFloor(p,k));
     // Shell walls have their own batches so interior views never erase furniture.
     const wallParts={port:[],starboard:[],aft:[],front:[],partition:[],upper:[]};
-    const cargo=batch(base,p=>{
+    const cargo=layered(base,p=>{
       const emit=(...a)=>{
         const [x,z,y,w,d,h]=a;
         const kind=k===0&&x<=145&&y>=27?'upper':
@@ -573,20 +634,20 @@ function create(scene){
       deckHatch(p,k);
     });
     const walls=Object.entries(wallParts).filter(([,parts])=>parts.length).map(([side,parts])=>{
-      const mesh=batch(base,p=>parts.forEach(a=>p(...a)));mesh.name='Interior wall '+side;
+      const mesh=layered(base,p=>parts.forEach(a=>p(...a)));mesh.name='Interior wall '+side;
       return {side,mesh};
     });
-    const hull=[-1,1].map(s=>batch(base,p=>shell(p,k,s)));
-    const stairs=k<2?batch(base,p=>deckStairs(p,k)):null;
+    const hull=[-1,1].map(s=>layered(base,p=>shell(p,k,s)));
+    const stairs=k<2?layered(base,p=>deckStairs(p,k)):null;
     levels.push({base,floor,cargo,hull,stairs,walls});
   }
   const rails=[];
   for(const [side,parts] of gates){
-    const mesh=batch(levels[0].cargo,p=>parts.forEach(a=>p(...a)));
+    const mesh=layered(levels[0].cargo,p=>parts.forEach(a=>p(...a)));
     mesh.name='Gangway rail '+(side<0?'port':'starboard');
     rails.push({side,mesh});
   }
-  const rig=group(levels[0].base),trimRig=deckRig(rig,group,batch);
+  const rig=group(levels[0].base),trimRig=deckRig(rig,group,layered);
   let shadeDeck;
   function trim(state){
     // The second berth at Dawn points the opposite way. Only the side
@@ -602,7 +663,7 @@ function create(scene){
     // Install after the camera has cloned each cutaway material.
     (shadeDeck??=deckLight(levels[0].floor,rig))(state);
   }
-  const cabinRoof=batch(levels[0].base,p=>{
+  const cabinRoof=layered(levels[0].base,p=>{
     p(109,0,27,62,91,3,timber);
     for(let i=-10;i<=10;i++){
       const cut=99+((i+10)*13)%22;
@@ -634,7 +695,7 @@ function create(scene){
   });
   brokenHelm.visible=false;
   const door=group(levels[0].base);door.name='Captain cabin door';door.position.set(140,0,-8);
-  batch(door,captainDoor);
+  layered(door,captainDoor);
   const anchor=group(levels[0].base);
   anchor.stock=batch(anchor,p=>anchorStock(p,1));
   anchor.stock.name='Starboard anchor';anchor.broken=false;
@@ -649,5 +710,5 @@ function timbers(paint){
   for(const side of [-1,1])shell(put,k,side);
  }
 }
-return {batch,group,create,slice,railHeight,timbers,batteryGun};
+return {batch,layered,group,create,slice,railHeight,timbers,batteryGun};
 })();

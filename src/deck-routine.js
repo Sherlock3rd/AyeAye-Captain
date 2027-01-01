@@ -4,7 +4,7 @@
 const A=typeof module!=='undefined'&&module.exports?require('./deck-adventure.js'):root.DeckAdventure;
 const Social=typeof module!=='undefined'&&module.exports?require('./deck-social.js'):root.DeckSocial;
 const Rest=typeof module!=='undefined'&&module.exports?require('./deck-rest.js'):root.DeckRest;
-const labels={cards:'甲板牌局',brawl:'甲板斗殴',romance:'背风处的悄悄话',light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船',pet:'陪船猫玩耍',captainWatch:'甲板站岗'};
+const labels={cards:'甲板牌局',brawl:'甲板斗殴',romance:'背风处的悄悄话',light:'点亮船灯',cook:'灶前烹饪',eat:'用餐',drink:'喝酒',rest:'休息',sick:'生病待诊',treat:'诊治',meeting:'早会集合',lookout:'登高瞭望',swing:'桅间荡索',captainPatrol:'巡视全船',pet:'陪船猫玩耍',captainWatch:'甲板站岗'};
 const spots=[
  ['艉舷护栏',0,190,-23,'rail'],['左舷护栏',0,325,-24,'rail'],['右舷护栏',0,489,23,'rail'],
  ['前舷护栏',0,465,25,'rail'],
@@ -34,7 +34,7 @@ const bays={
  inventory:[[262,-9],[245,-9],[280,-9]],cook:[[320,-9],[332,-9],[308,-9]]
 };
 const toolLabels={fishing:'钓鱼获取食物',deck:'刷洗甲板',clothes:'晾晒衣服',flag:'刷洗备用旗帜',inventory:'清点物资'};
-const durations={cook:10,eat:8,light:2,treat:10,inventory:14,rest:18,deck:18,clothes:18,flag:18,fishing:18,swing:30,lookout:6,pet:7,captainPatrol:7};
+const durations={cook:10,eat:8,drink:4.5,light:2,treat:10,inventory:14,rest:18,deck:18,clothes:18,flag:18,fishing:18,swing:30,lookout:6,pet:7,captainPatrol:7};
 const dayWatch=c=>c.role==='lookout'||(c.role!=='navigator'&&c.id<8);
 const sleeping=(c,hour)=>dayWatch(c)?hour<5.5||hour>=21:hour>=13.5&&hour<17;
 const freshDay=day=>({day,work:{},meals:{lunch:[],dinner:[]},shifts:[],watch:null});
@@ -132,6 +132,42 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   else if(!extra.social&&kind!=='pet'&&extra.mast!=='deck'&&!toolLabels[kind])speak(c.id,kind,0,extra.patient??null);return j;
  }
  function available(c,standing=false){return !c.recital&&!c.ashore&&!c.portAway&&!c.lookoutDuty&&!c.aerialReturn&&c.id!==6&&c.id!==7&&!state.falls.some(f=>f.id===c.id)&&!urgent(c)&&(!c.ordered||jobs.has(c.id)||standing)}
+ // Stop on the current deck without asking the route planner to pick
+ // another berth. Leave the patrol's release and alarm handling intact.
+ function pauseHere(c,kind,extra={}){
+  c.ordered=c.autonomousOrder=true;c.moving=false;c.path=[];
+  const {deck,x,z}=c;
+  const job={kind,deck,x,z,landing:{x,z},path:c.path,elapsed:0,started:false,...extra};
+  jobs.set(c.id,job);
+  return job;
+ }
+ const drinkAfter=[];
+ let nextBreak=18;
+ function drinks(candidates){
+  if(!s.stock.rum||now<nextBreak)return;
+  const free=candidates.filter(c=>!jobs.has(c.id)&&!c.climbing&&!needs[c.id].sick&&
+   !mealDue(c)&&!sleeping(c,life.hour)&&needs[c.id].fatigue<55&&now>=(drinkAfter[c.id]||0));
+  // Prefer a companion within reach. Rotate the two poses into the
+  // actual line between their feet, on either side of any deck.
+  for(const a of free){
+   const b=free.find(c=>{
+    if(a.deck!==c.deck)return false;
+    const gap=Math.hypot(c.x-a.x,c.z-a.z);
+    return gap>=13.5&&gap<=17;
+   });
+   if(!b)continue;
+   const yaw=Math.atan2(a.z-b.z,b.x-a.x),gap=Math.hypot(a.x-b.x,a.z-b.z);
+   pauseHere(a,'drink',{clink:b.id,side:1,yaw,gap});
+   pauseHere(b,'drink',{clink:a.id,side:-1,yaw,gap});
+   drinkAfter[a.id]=drinkAfter[b.id]=now+102;
+   nextBreak=now+16;
+   return;
+  }
+  if(free.length){
+   const c=free[0];pauseHere(c,'drink');
+   drinkAfter[c.id]=now+102;nextBreak=now+16;
+  }
+ }
  const social=Social.create({sim,tasks,needs,jobs,assign,cancel,available,combat,meeting:()=>state.meeting,wound,say:socialSay,onCoo,event,random,captainBusy});
  function beginMeeting(kind='morning'){
   const m=state.meeting,departure=kind==='departure';
@@ -337,6 +373,9 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
   for(const [id,j] of jobs){
    const c=sim.crew[id];
    if(c.lookoutDuty)continue;
+   if(j.kind==='drink'&&(!s.stock.rum||mealDue(c)||c.ashore||c.portAway||c.overboard)){
+    cancel(id);continue;
+   }
    if(j.kind==='sick'&&!needs[id].sick||j.kind==='treat'&&!needs[j.patient].sick||j.kind==='meeting'&&!['gathering','open'].includes(m.phase)||urgent(c)||c.path!==j.path||['lookout','swing'].includes(j.kind)&&(motion.state.gear?.[j.mast||'main']?.hp??100)<=0||j.kind==='rest'&&j.pose==='hang'&&(motion.state.gear?.[j.x===163?'aft':'fore']?.hp??100)<=0||j.kind==='swing'&&['aft','main','fore'].some(m=>(motion.state.gear?.[m]?.hp??100)<=0)||j.kind==='light'&&!dark)cancel(id);
    else if(j.day!==undefined&&(j.day!==s.day||hour<j.from||hour>=j.until)||
     j.meal&&mealDue(c)!==j.meal||j.relief&&(!lookout||j.shift!==shift||needs[id].sick)||
@@ -374,7 +413,8 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
    if(lamp){assign(c,'light',lamp,{lamp:lamp.id});continue}
    const meal=mealDue(c);
    if(meal&&canServe(meal)){
-    assign(c,'eat',{deck:1,x:225+c.id%6*22,z:c.id%2?-9:15},{meal,day:s.day,name:meal==='lunch'?'午餐':'晚餐'});continue
+    if(!c.climbing)pauseHere(c,'eat',{meal,day:s.day,name:meal==='lunch'?'午餐':'晚餐'});
+    continue;
    }
    const offWatch=sleeping(c,hour);
    if(offWatch||n.fatigue>=55||dark&&n.fatigue>=40){
@@ -393,9 +433,11 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     if(kind)idleUntil[c.id]=now+(atStation(c,kind,{idleAtAnchor:true})?45:2);
    }
    }
+   drinks(candidates);
   }
   for(const [id,j] of jobs){
    const c=sim.crew[id],n=needs[id],t=tasks[id];
+   if(j.kind==='drink'&&j.clink!=null&&jobs.get(j.clink)?.clink!==id)delete j.clink;
    if(c.lookoutDuty)continue;
    if(j.social){Object.assign(t,{kind:j.kind,working:social.state.active?.phase==='play',action:c.moving?'前往'+labels[j.kind]:labels[j.kind],reason:'同伴互动',targetId:j.social});continue;}
    const ready=!c.moving&&c.deck===j.deck&&Math.hypot(c.x-j.landing.x,c.z-j.landing.z)<1;
@@ -445,8 +487,8 @@ if(id===6&&j)Object.assign(tasks[6],{kind:'bridge',action:'待命',reason:'等�
     }
    }
    if(j.kind==='rest'&&Rest.target(j)&&j.elapsed>=15&&!j.returnLine){j.returnLine=true;socialSay(id,Rest.line(id,j,2));}
-   const action=j.kind==='rest'?(j.pose==='sleep'?'睡觉':'休息'):j.relief?j.shift+'接岗':j.name||toolLabels[j.kind]||labels[j.kind];
-   const reason=n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+(Rest.sample(j)?.phase||action):j.slot?'今日分工 · '+action:j.meal?'轮流用餐 · '+action:action;
+   const action=j.kind==='drink'&&j.clink!=null&&j.elapsed<2.12?'干杯':j.kind==='rest'?(j.pose==='sleep'?'睡觉':'休息'):j.relief?j.shift+'接岗':j.name||toolLabels[j.kind]||labels[j.kind];
+   const reason=n.sick?'生病 → 等待船医':j.kind==='rest'?j.name+' · '+(Rest.sample(j)?.phase||action):j.slot?'今日分工 · '+action:j.meal?'就地用餐 · '+action:action;
    Object.assign(t,{kind:j.kind,action:ready?action:'前往'+action,reason,working:ready,progress:Math.min(1,j.elapsed/(durations[j.kind]||12)),targetId:j.lamp??j.spot??j.patient??j.slot??j.kind,deck:j.deck,x:j.x,z:j.z});
    if(!ready)continue;
    if(j.kind==='pet'){if(j.elapsed>=7){socialSay(id,j.cat+'，'+(['下一更再来找我呀。','跟谁学的，爪子这么黑？','你等我洗完手再来。','爪子挺好，放我走吧。','明天还在这儿等我啊。','还想听？等我忙完。','好啦，你来当船长。','不许跟我去掌舵。','木屑都蹭我身上了。','这根线就送你了。','这回算你赢了。','想上去呀？自己爬。','爪子松开，那是我的钥匙。','好，今天也点过你名了。','去吧，别欺负鸟。','下回别偷偷绕到背后。'][id]));
@@ -465,6 +507,7 @@ event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
     if(j.kind==='fishing')life.crewCatch(j);else s.clean=Math.min(100,s.clean+3);
     cancel(id);
    }else if(j.kind==='eat'&&j.elapsed>=durations.eat){if(serve(c,j.meal))cancel(id)}
+   else if(j.kind==='drink'&&j.elapsed>=durations.drink)cancel(id);
    else if(j.kind==='rest'&&j.elapsed>=durations.rest&&(!j.offWatch||!sleeping(c,hour))){n.fatigue=Math.max(0,n.fatigue-70*(j.pose==='sleep'?sleepRate(id):1));event(c.name+'休息结束');cancel(id)}
    else if(j.kind==='treat'){
     if(j.elapsed>=10){
@@ -473,6 +516,7 @@ event(c.name+'陪'+j.cat+'蹭手、拍爪');cancel(id)}}
     }
    }
   }
+
  }
  function setLighting(mode){
   if(!['auto','on','off'].includes(mode)||flood.sinking)return false;

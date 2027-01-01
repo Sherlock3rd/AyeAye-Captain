@@ -458,6 +458,27 @@ define('bowl',[.2,.2,.125],({disc,put,box})=>{
  }
  for(const s of pair)disc('y',s*17,-3,-2,5.25,sea[3],3.15);
 });
+// The brass rim is 3.15 units across. The back of the handle is the grip.
+define('tankard',.15,({disc,fill,put})=>{
+ for(let y=-13;y<=10;y++){
+  const band=y===10||y===9||y===-13||y===-12;
+  const hoop=y===-8||y===-7||y===5||y===6;
+  disc('y',0,y,0,band||hoop?10:9,(x,z)=>{
+   const stave=round(Math.atan2(z,x)*12/PI);
+   return band?gold[y===10?4:2]:hoop?iron[y===-7||y===6?5:2]:oak[stave%2?4:stave%4?2:3];
+  },y>-12?8:0);
+ }
+ for(const y of [-8,6])fill(-1,y-1,-15,1,y+1,-9,gold[3]);
+ fill(-1,-8,-16,1,6,-14,oak[4]);
+ for(const y of [-7,5])fill(-1,y,-16,1,y+1,-14,gold[4]);
+ disc('y',0,9,0,8,(x,z)=>hypot(x,z)>6?linen[5]:gold[(x+2*z)%5?2:4]);
+ for(const [x,z] of [[-5,4],[-3,6],[2,-5],[4,3],[6,-1]])disc('y',x,10,z,2,linen[6]);
+ for(let y=6;y<11;y++)put(-4,y,9,linen[5]);
+});
+define('spoonful',.14,({disc,put})=>{
+ disc('y',0,0,0,4,red[4]);disc('y',0,1,0,3,gold[4]);
+ put(-2,2,0,sea[3]);put(1,2,0,linen[6]);put(1,2,1,red[3]);
+});
 define('spoon',[.12,1/36,.12],({disc,fill,put})=>{
  for(let y=0;y<24;y++)disc('y',0,y,0,y===2||y===20?3:2.1,y===2||y===20?gold[4]:oak[3]);
  for(let y=22;y<36;y++){

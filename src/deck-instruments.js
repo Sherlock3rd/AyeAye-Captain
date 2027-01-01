@@ -2,7 +2,7 @@
    player's hands, the keyboard and the bench. */
 window.DeckInstruments=(()=>{
  'use strict';
- const {sin,cos,PI}=Math,{batch,group}=StackShip;
+ const {sin,cos,PI}=Math,{layered:batch,group}=StackShip;
  const stations={
   piano:DeckRoutes.piano,
   violin:{deck:0,x:316,z:16},
@@ -122,7 +122,7 @@ window.DeckInstruments=(()=>{
   const bridge=fiddle?1.96:2.45,count=fiddle?4:6;
   for(let i=0;i<count;i++){
    const y=(i-(count-1)*.5)*(fiddle?.21:.173);
-   p((end+bridge)/2,top+.72,y-.036,bridge-end,.09,.072,i%2?ivory:gold);
+   p((end+bridge)/2,top+.72,y-.036,bridge-end,.09,.072,i%2?ivory:gold,null,true);
   }
   if(fiddle){
    // Chin rest and raised carved bridge behind the bow contact.
@@ -345,7 +345,7 @@ window.DeckInstruments=(()=>{
   guitar.scale.set(.91,.87,1);
   const bow=batch(cabin,p=>{
    p(-5.5,0,.35,13,.28,.23,cherry);
-   p(-5.5,0,0,12.3,.15,.12,ivory);
+   p(-5.5,0,0,12.3,.15,.12,ivory,null,true);
    p(0,0,-.13,1.56,.53,.73,ebony);
    p(-.7,0,-.13,.19,.57,.78,gold);
    p(-11.72,0,0,.47,.28,.58,maple);

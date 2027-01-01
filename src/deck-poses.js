@@ -108,27 +108,105 @@ window.DeckPoses=(()=>{
   else if(o.grip)o.grip(side,point);
   else{o.carry=true;o.reach(side,point)}
  }
- function meal(m,kit,cook,clock){
-  const S=m.officer.shoulder||11.35,w=sin(4*clock),bite=.5+.5*w;
-  const bowl=kit.bowl;
-  bowl.visible=true;
+ function meal(m,kit,cook,age){
+  const o=m.officer,S=o.shoulder||11.35,{head,body}=m.parts,{bowl,spoon}=kit;
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),clear=o.clearance||0;
+  const pulse=(t,a,b,c,d)=>easeStep((t-a)/(b-a))*(1-easeStep((t-c)/(d-c)));
+  const grip=(side,p)=>{hold(m,side,p);return o.hand(side)};
+  // Spoon local +Y goes from the handle butt to the tip, +Z is
+  // the open side. Keep the thumb on the handle and the scoop upright.
+  const serve=(side,tip,direction,amount=0)=>{
+   const axis=direction.normalize(),across=axis.clone().cross(V(0,1,0)).normalize();
+   const up=across.clone().cross(axis);
+   const palm=grip(side,tip.clone().addScaledVector(axis,-3.84));
+   spoon.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across,axis,up));
+   spoon.scale.set(1,4.8,1);
+   spoon.position.copy(palm).addScaledVector(axis,1.44);
+   if(amount>0){
+    const food=kit.food??=DeckProps.make(kit.group||m.root,'spoonful');
+    food.visible=true;food.scale.setScalar(amount);
+    food.position.copy(spoon.position).addScaledVector(axis,1.4).addScaledVector(up,.22);
+    food.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across,up,axis.clone().negate()));
+   }
+  };
+  bowl.visible=spoon.visible=true;
+  bowl.rotation.set(0,0,0);
+  if(kit.tankard)kit.tankard.visible=false;
+  if(kit.food)kit.food.visible=false;
   if(cook){
+   const beat=age*5.3+.36*sin(age*6),stir=sin(beat),lift=pulse(age%2.8,1.3,1.85,2.03,2.55);
    m.root.rotation.y=Math.PI;
-   bend(m,.13);
-   bowl.position.set(-1.43,S-1.75,7.24+(m.officer.clearance||0));
-   bowl.rotation.x=0;
-   const tip=bowl.position.clone().add(new THREE.Vector3(1.1*w,-.23,1.1*cos(clock*4)));
-   hold(m,-1,bowl.position.clone().add(new THREE.Vector3(-3.48,-.5,-.25)));
-   hold(m,1,new THREE.Vector3(2.62+.61*w,S+.36,6.18+.49*cos(clock*4)));
-   kit.spoon.visible=true;bar(kit.spoon,m.officer.hand(1),tip);
-  }else{
-   // Lift and tilt about the two handles. The near rim moves towards
-   // the mouth as the bowl tips, clearing the beard at the top.
-   bend(m,.035);
-   bowl.rotation.x=-bite*.42;
-   bowl.position.set(0,S-1.46+3.11*bite,6.99+.09*bite+(m.officer.clearance||0));
-   for(const s of [-1,1])hold(m,s,new THREE.Vector3(s*3.55,-.5,-.25).applyQuaternion(bowl.quaternion).add(bowl.position));
+   bend(m,.129+.038*cos(beat)-.055*lift,.993+.007*cos(beat));
+   body.rotation.y=-.045+.045*stir;
+   head.rotation.set(.17+.07*cos(beat-.8),-.14+.12*stir,-.05*cos(beat));
+   bowl.position.set(-1.43+.18*stir,S-1.75+.16*cos(beat)+.43*lift,7.24+clear);
+   grip(-1,bowl.position.clone().add(V(-3.48,-.5,-.25)));
+   const tip=bowl.position.clone().add(V(1.36*stir,-.29+2.24*lift,1.36*cos(beat)));
+   serve(1,tip,V(-3,-2.24+.83*lift,1.14+.26*stir));
+   return;
   }
+  const side=o.id%2?-1:1;
+  const beat=(age*(1+.035*(o.id%3))+.49*(o.id%4))%2.04;
+  const bite=pulse(beat,.28,.89,1.08,1.71),chew=pulse(beat,.94,1.21,1.56,1.91);
+  bend(m,.052+.044*bite,.993+.007*cos(age*4));
+  body.rotation.y=side*.055*bite;
+  body.rotation.z=side*.023*sin(age*3);
+  head.rotation.set(.24-.17*bite+.04*sin(beat*22)*chew,
+   side*(.05*sin(age*3)-.1),side*.064*chew);
+  bowl.position.set(-side*1.58,S-1.73+.54*bite+.13*sin(age*4),7.12+clear);
+  const handle=V(-side*3.55,-.5,-.25);
+  const support=grip(-side,handle.clone().add(bowl.position));
+  bowl.position.copy(support).sub(handle);
+  // First lift clear of the rim, then approach the moving lip.
+  const lift=pulse(beat,.23,.61,1.31,1.82);
+  const approach=pulse(beat,.54,.91,1.09,1.5);
+  const lip=o.lip.clone().applyQuaternion(head.quaternion).add(head.position)
+   .applyQuaternion(body.quaternion).add(body.position);
+  const tip=bowl.position.clone().add(V(-side*(.59+.28*cos(beat*3.08)),
+   -.16+2.22*lift,.26*sin(beat*3.08)));
+  tip.lerp(lip.add(o.id===2?V(0,-.04,.23):V(0,-.19,.08)),approach);
+  // Approach the chef's projecting whiskers more from the side, so
+  // his wrist stays within reach without dragging the scoop back.
+  const direction=V(-side*3,-2.48+2.71*lift,.32).lerp(V(-side*2.96,.41,o.id===2?-1.37:-2.37),approach);
+  serve(side,tip,direction,pulse(beat,.23,.48,.87,1.04));
+ }
+ function drink(m,kit,job){
+  const o=m.officer,S=o.shoulder||11.35,{head,body}=m.parts;
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),clear=o.clearance||0,beard=o.id===2?1.49:0;
+  const t=job.elapsed,paired=job.clink!=null,side=job.side||1;
+  const pulse=(a,b,c,d)=>easeStep((t-a)/(b-a))*(1-easeStep((t-c)/(d-c)));
+  const fetch=easeStep(t/.34),raise=easeStep((t-.26)/.87);
+  const reach=paired?pulse(1.06,1.59,1.68,2.19):0;
+  const turn=paired?pulse(.24,1.1,1.85,2.38):0;
+  const offsetTime=paired?0:-.67;
+  const sip=pulse(2.02+offsetTime,2.68+offsetTime,3.29,3.96);
+  const tilt=pulse(2.59+offsetTime,2.94+offsetTime,3.27,3.69);
+  const lower=easeStep((t-3.72)/.72);
+  kit.bowl.visible=kit.spoon.visible=false;
+  if(kit.food)kit.food.visible=false;
+  if(job.yaw!=null)m.root.rotation.y=job.yaw+side*(.16+.31*turn);
+  bend(m,.052+.058*reach-.127*tilt,.993+.007*cos(t*4));
+  body.rotation.y=side*.056*turn;body.rotation.z=side*(.023*sin(t*3)-.034*reach);
+  head.rotation.set(.03-.31*tilt+.13*lower,side*(.05*sin(t*3)+(beard?.26:.5)*turn),side*(.069*tilt-.068*reach));
+  const free=side>0?m.parts.armL:m.parts.armR;
+  free.rotation.x=-.23+.18*sin(t*2.2)-.21*turn;
+  free.rotation.z=-side*(.09+.09*reach);
+  const mug=kit.tankard??=DeckProps.make(kit.group||m.root,'tankard','Rum tankard '+o.id);
+  mug.visible=fetch>0&&lower<1;
+  const scale=fetch*(1-easeStep((lower-.62)/.38));
+  mug.scale.setScalar(scale);
+  const lift=raise*(1-lower);
+  mug.position.set(side*(4.33-.83*lift),S-4.73+5.64*lift+.17*sin(t*4),5.24+2.29*lift+clear);
+  mug.position.lerp(V(side*1.14,S+1.02+.66*tilt,6.14+clear+.78*beard-.49*tilt),sip);
+  mug.rotation.set(-.025*lift-.81*tilt,-side*(1.19+.31*sip)*(1-reach),side*.047*lift*(1-reach));
+  if(reach){
+   // Meet halfway between the two shipside positions, clear of both handles.
+   const target=V(side*(job.gap*.5-1.575),12.55,6.36+Math.max(0,15-job.gap)*.5).applyAxisAngle(V(0,1,0),-.47*side);
+   mug.position.lerp(target,reach);
+  }
+  const offset=V(0,-.15,-2.25).multiplyScalar(scale).applyQuaternion(mug.quaternion);
+  hold(m,side,mug.position.clone().add(offset));
+  mug.position.copy(o.hand(side)).sub(offset);
  }
  function emergency(m,id,c,job,clock,damage){
   if(!job.working||job.injured||c.moving||!m.root.visible)return;
@@ -224,5 +302,5 @@ window.DeckPoses=(()=>{
   }
   for(const side of [-1,1])hold(m,side,at.clone().setX(side*4.5));
  }
- return {reset,bend,hand,bar,hold,meal,gesture,emergency,workKit,work,clothesline,spread,telescope,lookout,restPosition};
+ return {reset,bend,hand,bar,hold,meal,drink,gesture,emergency,workKit,work,clothesline,spread,telescope,lookout,restPosition};
 })();

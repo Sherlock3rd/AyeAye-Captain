@@ -7,8 +7,12 @@ const {sin,cos,abs,PI,max,min,round}=Math,unit=.35;
 const material=new T.MeshLambertMaterial({vertexColors:true});
 // Where a sleeve overlaps the shirt, give the outer cloth priority in
 // the depth buffer without moving the hands or changing the silhouette.
-const sleeves=material.clone();
-sleeves.polygonOffset=true;sleeves.polygonOffsetUnits=-2;
+function outerLayer(units){
+ const m=material.clone();
+ m.polygonOffset=true;m.polygonOffsetUnits=units;
+ return m;
+}
+const sleeves=outerLayer(-4),headLayer=outerLayer(-2),accessory=outerLayer(-6);
 const stride=[1,65536,256],cache=new Map(),inks=new Map();
 const owns=id=>id===6||id===7||DeckCrewShapes.has(id);
 const shapeFor=(id,gender=window.DeckCharacterArt?.captainGender)=>id===6?captain(gender):id===7?pilot():DeckCrewShapes.shape(id);
@@ -109,6 +113,18 @@ function model(id,gender=window.DeckCharacterArt?.captainGender){
   geometry[key]=shell(key,cells,mount[key]);
   if(key.startsWith('leg'))boot[key]=soles(cells);
  }
+ // The painted lip sits six cells above the shoulder. Read the front
+ // surface before dropping the voxel map, including any whiskers.
+ let lip;
+ if(DeckCrewShapes.has(id)){
+  const row=DeckCrewShapes.profile(id).S+(id===2?5:6);
+  let front=0;
+  for(const key of art.pieces.get('head').keys()){
+   const [x,y,z]=coords(key);
+   if(abs(x)<=1&&y===row)front=max(front,z);
+  }
+  lip=new T.Vector3(0,(row+.5)*unit-pivot('head'),(front+.5)*unit);
+ }
  Object.assign(geometry,arms(0));
  art.pieces.clear();
  // Build the portrait pose once, only when it is used. Its forearms and
@@ -159,7 +175,7 @@ function model(id,gender=window.DeckCharacterArt?.captainGender){
   rests.set(pillow,rest);
   return rest;
  }
- const result={geometry,arms,mount,boot,workingArms,recline,rest:art.arms(0).pieces,helm:{},
+ const result={geometry,arms,mount,boot,lip,workingArms,recline,rest:art.arms(0).pieces,helm:{},
   signature:art.signature?signature:null};
  cache.set(cacheKey,result);
  return result;
@@ -232,7 +248,7 @@ function blocks(id,add){
 }
 function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
  const fit=DeckCrewShapes.has(id)?DeckCrewShapes.profile(id):null;
- const {geometry,arms,mount,boot,signature,workingArms,recline}=model(id,gender),parts={},meshes={};
+ const {geometry,arms,mount,boot,lip,signature,workingArms,recline}=model(id,gender),parts={},meshes={};
  const label=fit?fit.label:id===6?(gender==='female'?'Jack B female':'Jack B'):'Gibbs';
  for(const [key,geo] of Object.entries(geometry)){
   const part=parts[key]=StackShip.group(key==='head'||mount[key]?parts.body:parent);
@@ -241,11 +257,11 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   const side=key.endsWith('L')?-1:1;
   if(key.startsWith('arm'))part.userData.hingeX=side*unit*(fit?fit.hinge:id===6?8.48:9.52);
   if(key.startsWith('leg'))part.userData.hingeX=side*unit*(fit?fit.hip:id===6?3.32:3.82);
-  const mesh=meshes[key]=new T.Mesh(geo,key.startsWith('arm')?sleeves:material);
+  const mesh=meshes[key]=new T.Mesh(geo,key.startsWith('arm')?sleeves:key==='head'?headLayer:material);
   mesh.name=label+' · '+key;
   part.add(mesh);
  }
- const officer={id,seat:0,rest:0,cooldown:0,age:-1,count:0,recline};
+ const officer={id,lip,seat:0,rest:0,cooldown:0,age:-1,count:0,recline};
  const work={};
  if(fit){
   officer.shoulder=fit.S*unit;
@@ -293,7 +309,7 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
    for(const [key,geo] of Object.entries(items)){
     if(key==='armL'||key==='armR'){meshes[key].geometry=geo;continue}
     if(!kit[key]){
-     const item=kit[key]=new T.Mesh(geo,material);
+     const item=kit[key]=new T.Mesh(geo,accessory);
      item.name=fit.label+' · '+key;
      const head=key.startsWith('cat');
      (head?parts.head:parts.body).add(item);

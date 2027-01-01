@@ -198,6 +198,103 @@ test('Swabbing, hoisting, bracing, meals and cutlass swings stay outside the cre
  }
 });
 
+test('Drinking and meals use separate props, with reachable toasts on either hand',()=>{
+ for(const m of working){
+  const group=ctx.StackShip.group(m.root),make=key=>ctx.DeckProps.make(group,key);
+  const kit={group,bowl:make('bowl'),spoon:make('spoon')};
+  for(const gap of [0,13.5,15,17])for(const side of [-1,1]){
+   const yaw=.71,rotate=v=>v.applyAxisAngle(V(0,1,0),yaw);
+   for(const elapsed of [.38,.95,1.28,1.61,2.1,2.5,3,3.71,4.08]){
+    reset(m);m.root.position.copy(rotate(V(-side*gap/2,0,0)));
+    P.drink(m,kit,{side,elapsed,gap,yaw,clink:gap?0:null});m.officer.finish();
+    const mug=kit.tankard;
+    assert.ok(mug.visible&&!kit.bowl.visible&&!kit.spoon.visible);
+    checkClearance(m,mug);
+    near(point(mug,V(0,-.15,-2.25)),palm(m,side),'tankard handle');
+    if(gap&&elapsed===1.61)near(point(mug),rotate(V(-side*1.575,12.55,6.36+Math.max(0,15-gap)*.5)),'rim contact');
+    if(elapsed===3)assert.ok(mug.rotation.x<-.75);
+   }
+  }
+  for(const age of [.33,1,3.5,6.4,7.97]){
+   reset(m);P.meal(m,kit,false,age);m.officer.finish();
+   assert.ok(!kit.tankard.visible&&kit.bowl.visible&&kit.spoon.visible);
+   checkClearance(m,kit.bowl,kit.spoon);
+  }
+  group.visible=false;
+ }
+});
+
+test('Spoons sit in the hand, open upwards and reach the moving lip on both sides',()=>{
+ for(const m of working){
+  const group=ctx.StackShip.group(m.root),make=key=>ctx.DeckProps.make(group,key);
+  const kit={group,bowl:make('bowl'),spoon:make('spoon')},id=m.officer.id;
+  const side=id%2?-1:1;
+  for(let i=0;i<=50;i++){
+   const beat=i*.04,age=(beat+2.04-.49*(id%4))/(1+.035*(id%3));
+   reset(m);P.meal(m,kit,false,age);m.officer.finish();
+   const spoon=kit.spoon;
+   near(point(spoon,V(0,-.3,0)),palm(m,side),'thumb on spoon '+id);
+   assert.ok(V(0,0,1).applyQuaternion(spoon.quaternion).y>.7);
+   assert.equal(spoon.scale.y,4.8);
+   if(beat>=.92&&beat<=1.08){
+    const lip=point(m.parts.head,m.officer.lip.clone());
+    near(point(spoon,V(0,.5,0)),lip,'spoon at lip '+id,.25);
+   }
+   if(kit.food?.visible)near(point(kit.food),point(spoon,V(0,1.4/4.8,.22)),'food in scoop');
+   checkClearance(m,spoon);
+  }
+  group.visible=false;
+ }
+});
+
+test('Painted ship faces do not compete for the same depth at overlapping pixels',()=>{
+ const meshes=world.levels.flatMap(l=>[l.cargo,l.stairs,l.floor,...l.hull,...l.walls.map(w=>w.mesh)]).filter(Boolean);
+ world.rig.traverse(m=>{if(m.isInstancedMesh&&m.instanceColor)meshes.push(m)});
+ for(const mesh of meshes){
+  const matrix=mesh.instanceMatrix.array,colors=mesh.instanceColor.array;
+  for(let a=0;a<3;a++)for(const sign of [-1,1]){
+   const u=(a+1)%3,v=(a+2)%3,planes=new Map();
+   for(let i=0;i<mesh.count;i++){
+    const p=16*i,depth=matrix[p+12+a]+sign*matrix[p+5*a]/2;
+    const key=Math.round(depth*1000),plane=planes.get(key)||[];
+    for(const j of plane){
+     const overlap=b=>matrix[p+5*b]+matrix[16*j+5*b]-2*Math.abs(matrix[p+12+b]-matrix[16*j+12+b]);
+     if(overlap(u)<.001||overlap(v)<.001)continue;
+     for(let c=0;c<3;c++)assert.equal(colors[i*3+c],colors[j*3+c],
+      'coplanar colours at '+[mesh.name,i,j,a,depth]);
+    }
+    plane.push(i);planes.set(key,plane);
+   }
+  }
+ }
+});
+
+test('Each bunk has a separate quilt, and stacked furniture never paints the same volume twice',()=>{
+ const bunks=R.spots.filter(p=>p.pose==='sleep'&&p.deck===1);
+ const printed=[];
+ ctx.deckFurnish((deck,x,z,y,w,d,h,ink)=>{
+  if(deck===1&&x>=235&&x<=367&&Math.abs(z)>=19&&Math.abs(z)<=31||
+     deck===2&&x>=310&&x<=330&&z>=-35&&z<=-19&&y>=9)
+    printed.push({deck,x,z,y,w,d,h,ink});
+ });
+ for(const spot of bunks){
+  assert.ok(printed.some(b=>b.deck===1&&Math.abs(b.x-spot.x)<10&&
+   Math.abs(b.z-spot.bedZ)<5&&b.y+b.h===spot.height+1));
+ }
+ const pot=printed.filter(b=>b.deck===2);
+ assert.ok(pot.some(p=>p.ink==='#d95122')&&pot.some(p=>p.ink==='#91a6ac'));
+ const active=[];
+ for(const a of printed.sort((a,b)=>a.x-a.w/2-(b.x-b.w/2))){
+  for(let i=active.length-1;i>=0;i--){
+   const b=active[i];
+   if(b.x+b.w/2<=a.x-a.w/2){active.splice(i,1);continue}
+   if(a.deck===b.deck&&2*Math.abs(a.z-b.z)<a.d+b.d)
+    assert.ok(a.y+a.h<=b.y||b.y+b.h<=a.y,'overlapping slices at '+[a.x,a.z,a.y]);
+  }
+  active.push(a);
+ }
+});
+
 function checkLadder(m,step){
  const {post}=step,pos=V();
  m.root.updateMatrixWorld(true);

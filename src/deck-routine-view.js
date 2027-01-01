@@ -82,7 +82,8 @@ const closeRig=[['main',286],['aft',163],['fore',429]].map(([id,x])=>{
  if(id!=='main')StackShip.batch(group,p=>{for(const dx of [-4.5,4.5])p.line([x,-10,35],[x+dx,12,28],.7,'#c7ac7b');p(x,12,28,11,2,1,'#ba925d')});
  return {id,group,x};
 });
-for(const spot of D.spots.filter(p=>p.pose==='sleep'))StackShip.batch(world.levels[1].base,p=>{p(spot.x,spot.bedZ,spot.height-2,23,11,2,'#e8dfb8');p(spot.x+6,spot.bedZ,spot.height,11,10,1,'#377487');p(spot.x-8,spot.bedZ,spot.height,5,9,2,'#fff4d5');for(const dx of [-11,11])p(spot.x+dx,spot.bedZ,0,1.2,12,spot.height,'#745238')});
+
+const sounded=new WeakSet();
 const props=sailors.map((m,id)=>{
  const group=StackShip.group(m.root);group.visible=false;
  const item=key=>DeckProps.make(group,key);
@@ -186,7 +187,13 @@ function draw(clock,dt){
    ledger.visible=true;ledger.position.copy(left()).add(new THREE.Vector3(1.64,.42,.58));
    ledger.rotation.x=-.25;
   }
-  if(j.kind==='cook'||j.kind==='eat'||j.dining)DeckPoses.meal(m,kit,j.kind==='cook',clock);
+  if(kit.tankard)kit.tankard.visible=false;
+  if(kit.food)kit.food.visible=false;
+  if(j.kind==='cook'||j.kind==='eat'||j.dining)DeckPoses.meal(m,kit,j.kind==='cook',j.dining||j.elapsed);
+  if(j.kind==='drink')DeckPoses.drink(m,kit,j);
+  if(j.kind==='drink'&&j.clink>id&&!sounded.has(j)&&j.elapsed>=1.59&&j.elapsed<1.82){
+   sounded.add(j);DeckAudio.clink?.();
+  }
   if(j.kind==='treat'){
    const patient=sim.crew[j.patient],dx=patient.x-c.x,dz=patient.z-c.z;
    m.root.rotation.y=Math.atan2(dx,dz);
