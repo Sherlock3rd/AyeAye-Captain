@@ -380,7 +380,7 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 <button type="button" id="restore-debug">打开调试控制台</button></div>
 <div id="title-leave" hidden><p>返回主菜单会结束本次航行，进度保留到最近的自动存档。</p><button id="title-stay" type="button">留在船上</button><button id="title-exit" type="button">确认返回</button></div>
 <dl><dt>设置与存档</dt><dd>主菜单右上角或游戏中的齿轮可调整声音、音量、人物气泡和画质。在港口或靠岛停稳下锚后，打开「存档与读档」，选择三个手动档位之一保存。主菜单「加载游戏」也可以读取手动存档。手动档和自动档都只保存在当前浏览器。独立演练不读写航程存档。</dd>
-<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局自动交战，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换开火方式，自由开火时按钮显示「自动」，仍可按 J 立即发射已就绪的火炮。炮手自动换到迎敌一舷，无法手动选舷。弹种常驻，操作区从左到右是高速维修、全速航行、开火方式和开火。AI 船长准备冲撞时会择机下令全速航行。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
+<dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。网页版由阿里云服务器加密中转对战操作，双方无需直连，不上传航程或存档。好友房请使用同一链接匹配。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局自动交战，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换开火方式，自由开火时按钮显示「自动」，仍可按 J 立即发射已就绪的火炮。炮手自动换到迎敌一舷，无法手动选舷。弹种常驻，操作区从左到右是高速维修、全速航行、开火方式和开火。AI 船长准备冲撞时会择机下令全速航行。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
 <dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。按 J 立即发射射界内已装填的炮。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换自由开火和听令开火，点开火方式还会展开战术面板。面板可选舷、切换目标或启动高速维修，收起后仍可换弹和开火。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
 <dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，跟着从屏幕边缘收拢的金色光圈升满帆，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。米拉会告诉你去渔场的路上哪里有珠蚌。召回登船并起锚，点待命提示，在海图选银鳞浅滩。</dd>
 <dt>第一次打捞</dt><dd>银鳞浅滩有 10 处宝物。点「下锚整备」，带一位同伴下潜，无需购买装备。拖动摇杆或用方向键游到金圈旁，停下来采集。点「前往采集」让同伴去取青圈里的宝物。两人各有氧气，留意左上角的余量。船长亲采 3 件后会提示返航。也可随时点「立刻返航」，两人带回的宝物只要有一件入舱，就能去银鳞渔场钓鱼。空手回来可以原地重试。</dd>
@@ -434,7 +434,6 @@ return {show,ready,ship,fail,get opening(){return !panel.hidden}};
 </dialog>
 <div id="failure" hidden>当前浏览器无法启动 WebGL。请使用开启硬件加速的 Chrome 或 Edge 打开此文件。</div>
 <script src="media/170c6789f43217c96b31.js"></script>
-<script src="media/6b6322d3862f12a5b8ae.js"></script>
 <script src="media/c81ee8c0a813672a1c9f.js"></script>
 <script src="media/ee98174ac7c760664194.js"></script>
 <script>requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -44479,123 +44478,64 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
 })(typeof window==='undefined'?globalThis:window);
 
 ;
-/* A waiting player occupies the rendezvous ID. The next uses a fresh ID
-   and connects to that player. After the handshake, release the public
-   name immediately. Every pair has its own ordered WebRTC data channel.
-   No account, nickname, voice, campaign or ship snapshot is exchanged. */
-(function(root){
+/* Pages and the server edition use one socket per search. No direct peers. */
+window.DeckPvpRelay=(()=>{
 'use strict';
-const protocol='ayeaye-nemesis-duel-v9';
-function enabled(location){
-return location?.protocol==='https:'&&location.hostname==='sherlock3rd.github.io'&&
+const pages=location.origin==='https://sherlock3rd.github.io'&&
 location.pathname.startsWith('/AyeAye-Captain/');
-}
-function lobby(location){
-
-const room=new URLSearchParams(location.search).get('pvpRoom');
-return /^[a-f0-9]{16}$/.test(room||'')?protocol+'-'+room:protocol;
-}
-function connect(me,receive,status,{Peer=root.Peer,location=root.location,
-later=setTimeout,cancel=clearTimeout}={}){
-const name=lobby(location),valid=s=>typeof s==='string'&&/^[a-f0-9]{24}$/.test(s);
-let node,wire,remote,alarm,closed=false,playing=false,tries=0;
-const stop=()=>{
-cancel(alarm);
-const p=node;
-node=wire=remote=null;
-p?.destroy();
-};
-const close=()=>{closed=true;stop();};
-function retry(delay,guest=false){
-if(playing||closed)return;
-stop();
-if(!guest)status('正在重新连接匹配服务');
-alarm=later(()=>attempt(guest),delay);
-}
-function drop(){
-if(!playing)return retry(360+Math.random()*600);
-const from=remote;
-stop();
-
-
-alarm=later(()=>{if(!closed)receive({from,to:me,type:'leave'});},2200);
-}
-function attach(c,incoming){
-if(wire||closed||playing||!c||c.label!==protocol||c.serialization!=='json'||
-(incoming&&!valid(c.metadata?.ticket))){
-c?.close();return;
-}
-wire=c;
-if(incoming)remote=c.metadata.ticket;
-cancel(alarm);
-status('找到玩家，正在建立连接');
-alarm=later(()=>retry(400),8400);
-c.on('close',()=>{if(wire===c)drop();});
-c.on('error',()=>{if(wire===c)drop();});
-c.on('open',()=>{
-if(wire!==c)return;
-send({from:me,to:null,type:'seek'});
-});
-c.on('data',msg=>{
-if(c!==wire||!msg||!valid(msg.from)||msg.from===me||
-(msg.type!=='seek'&&msg.to!==me))return;
-if(!remote&&msg.type==='seek')remote=msg.from;
-if(msg.from===remote)receive(msg);
-});
-}
-function attempt(guest){
-if(playing||closed)return;
-if(!Peer){status('当前浏览器仅支持本机匹配');return;}
-const id=guest?protocol+'-'+me+'-'+(++tries):name;
-let p;
-try{p=node=new Peer(id,{secure:true,debug:0});}
-catch{return retry(3000);}
-alarm=later(()=>retry(500),8500);
-p.on('error',err=>{
-if(node!==p||playing||wire?.open)return;
-if(!guest&&err.type==='unavailable-id')retry(0,true);
-else retry(1000+Math.random()*700);
-});
-p.on('disconnected',()=>{
-
-if(node===p&&!playing&&!wire?.open)retry(1400);
-});
-p.on('open',()=>{
-if(node!==p)return;
-cancel(alarm);
-if(guest){
-try{attach(p.connect(name,{reliable:true,serialization:'json',label:protocol,metadata:{ticket:me}}),false);}
-catch{retry(800);}
-}else status('正在寻找其他玩家');
-});
-p.on('connection',c=>{
-if(node!==p||guest){c.close();return;}
-attach(c,true);
-});
-}
+const url=pages?'wss://8.156.35.175/pvp/v9':window.DeckRelayURL;
+if(!url)return null;
+const code=new URLSearchParams(location.search).get('pvpRoom');
+const room=pages&&/^[0-9a-f]{16}$/.test(code||'')?code:'';
+function connect(me,receive,status){
+let socket,alarm,peer,closed=false,playing=false;
 function send(msg){
-if(wire?.open&&(!msg.to||msg.to===remote)){
-try{wire.send(msg);}catch{drop();}
+if(socket?.readyState===WebSocket.OPEN)
+socket.send(JSON.stringify(msg.type==='seek'?{...msg,room}:msg));
 }
-}
-function lock(peer){
-if(remote!==peer||!wire?.open){close();return;}
-playing=true;cancel(alarm);
+function retry(){
+if(closed)return;
+if(playing){
 
-
-if(node&&!node.disconnected)node.disconnect();
+alarm=setTimeout(()=>receive({type:'leave',from:peer,to:me}),2200);
+return;
 }
-attempt(false);
-return {send,lock,close,get remote(){return remote}};
+if(peer)receive({type:'leave',from:peer,to:me});
+peer=null;
+status('服务器连接中断，正在重试');
+alarm=setTimeout(start,1500);
 }
-const api={enabled,lobby,connect};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPvpCloud=api;
-})(typeof window==='undefined'?globalThis:window);
+function start(){
+status('正在连接对战服务器');
+try{socket=new WebSocket(url);}catch{return retry();}
+const active=socket;
+alarm=setTimeout(()=>active.close(),6500);
+socket.onopen=()=>{
+clearTimeout(alarm);
+if(closed)return;
+status(room?'已连接服务器，等待好友加入':'已连接服务器，正在寻找对手');
+send({type:'seek',from:me});
+};
+socket.onmessage=e=>{
+if(closed)return;
+let msg;
+try{msg=JSON.parse(e.data);}catch{return;}
+if(!msg||typeof msg.from!=='string'||!/^[a-f0-9]{24}$/.test(msg.from))return;
+if(!peer&&msg.type==='seek')peer=msg.from;
+if(peer===msg.from)receive(msg);
+};
+socket.onclose=()=>{clearTimeout(alarm);retry();};
+}
+start();
+return {send,lock(){playing=true;},close(){
+closed=true;clearTimeout(alarm);socket?.close();
+}};
+}
+return {connect,room};
+})();
 
 ;
-/* Match only compatible game clients. File/Pages builds communicate between
-   windows of the same game. The optional room launcher relays the exact same
-   messages between browsers. Neither transport reads a campaign or identity. */
+/* Pages uses the secure relay. Unconfigured offline copies stay local. */
 (function(root){
 'use strict';
 const waitMs=30000,chunk=3;
@@ -44605,6 +44545,7 @@ const actions=new Set(['sail0','sail50','sail100','anchor','weigh',
 const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(3)),v=>v.toString(16).padStart(8,'0')).join('');
 const valid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 function open(me,receive,status){
+if(root.DeckPvpRelay)return root.DeckPvpRelay.connect(me,receive,status);
 if(location.pathname==='/pvp-room.html'&&/^https?:$/.test(location.protocol)){
 const endpoint='/pvp/stream/'+me,stream=new EventSource(endpoint);
 stream.onmessage=e=>{
@@ -44621,36 +44562,11 @@ body:JSON.stringify(msg),keepalive:msg.type==='leave'})).catch(()=>{});
 close(){stream.close();}
 };
 }
-
-
-let channel,cloud;
-const routes=new Map(),network=root.DeckPvpCloud;
-function route(packet,via){
-if(!valid(packet?.from)||packet.from===me)return;
-if(packet.type!=='seek'&&packet.to!==me)return;
-if(!routes.has(packet.from))routes.set(packet.from,via);
-if(routes.get(packet.from)===via)receive(packet);
-}
-const online=network?.enabled(location);
-const pool=online?network.lobby(location):location.pathname.replace(/\/index\.html$/,'/');
-if(root.BroadcastChannel){
-try{
-channel=new BroadcastChannel('ayeaye.duel.v9:'+pool);
-channel.onmessage=e=>route(e.data,'local');
-}catch{channel=null;}
-}
-if(online)cloud=network.connect(me,msg=>route(msg,'cloud'),status);
-return {
-send(msg){
-if(!msg.to||routes.get(msg.to)==='cloud')cloud?.send(msg);
-if(!msg.to||routes.get(msg.to)==='local')channel?.postMessage(msg);
-},
-lock(peer){
-if(routes.get(peer)==='cloud'){channel?.close();channel=null;cloud?.lock(peer);}
-else{cloud?.close();cloud=null;}
-},
-close(){channel?.close();cloud?.close();}
-};
+const pool=location.pathname.replace(/\/index\.html$/,'/');
+if(!root.BroadcastChannel)return null;
+const channel=new BroadcastChannel('ayeaye.duel.v9:'+pool);
+channel.onmessage=e=>receive(e.data);
+return {send:msg=>channel.postMessage(msg),close:()=>channel.close()};
 }
 function create({seed,onSearch,onMatch,onLoss,onStatus=()=>{},now=()=>performance.now(),connect=open,identify=id,
 schedule=setInterval,unschedule=clearInterval}){
@@ -44923,10 +44839,10 @@ const sheet=$('pvp-sheet'),count=$('pvp-countdown'),start=$('pvp-start');
 const exit=$('pvp-exit'),label=exit.querySelector('span');
 const announce=count.querySelector('b'),range=round(duel.state.range);
 const queue=$('pvp-queue-info'),bar=$('pvp-search-bar');
-const online=window.DeckPvpCloud?.enabled(location);
-if(online){
+const relay=window.DeckPvpRelay;
+if(relay){
 const privacy=document.createElement('small');
-privacy.textContent='PeerJS 直连，双方可能互见 IP 地址';
+privacy.textContent=relay.room?'好友房 · 阿里云中转 · 使用同一链接匹配':'服务器中转 · 仅同步对战操作';
 queue.append(privacy);
 }
 function status(text){$('pvp-reason').textContent=text;}
@@ -44934,7 +44850,7 @@ const versus=sheet.querySelector('.pv-versus');
 const playerLabel=label=>hud.querySelectorAll('.pv-side.pvp-red strong').forEach(el=>el.textContent=label);
 function search(active,reason){
 $('pvp-heading').textContent=active?'正在匹配':'海上对决';
-const waiting=online?'正在寻找其他玩家':location.pathname==='/pvp-room.html'?'等待房间内的另一位船长':'等待同一浏览器中的另一位船长';
+const waiting=relay?'正在连接对战服务器':location.pathname==='/pvp-room.html'?'等待房间内的另一位船长':'等待同一浏览器中的另一位船长';
 status(reason||(active?waiting:'峡谷海域 · 击沉对手获胜'));
 playerLabel(active?'等待对手':'对手 · 红帆');
 versus.innerHTML=active?'<b id="pvp-wait">00:00</b>':'<b>VS</b>';
@@ -45379,7 +45295,9 @@ if(panel.open)return;
 clear();
 const url=new URL(location.href);
 const version=url.searchParams.get('v');
+const room=url.searchParams.get('pvpRoom');
 url.hash='';url.search='sandbox=1&scene=pvp&embedded=1';
+if(room)url.searchParams.set('pvpRoom',room);
 if(version)url.searchParams.set('v',version);
 const child=document.createElement('iframe');child.title='PvP · 同船对战';
 child.src=url.href;panel.append(child);panel.showModal();child.focus();
@@ -45596,7 +45514,7 @@ link.close();music.stop();
 if(window.top!==window&&new URLSearchParams(location.search).has('embedded'))parent.postMessage('pvp:leave','*');
 else{
 const url=new URL(location.href);
-for(const key of [...url.searchParams.keys()])if(key!=='v')url.searchParams.delete(key);
+for(const key of [...url.searchParams.keys()])if(key!=='v'&&key!=='pvpRoom')url.searchParams.delete(key);
 url.hash='';location.replace(url.href);
 }
 }
