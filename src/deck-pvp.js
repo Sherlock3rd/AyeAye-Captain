@@ -92,23 +92,39 @@ function sinkResult(a,b){
 // opening, first hits, first rams and last tick even in an unusually long duel.
 function createLog(seats){
   const frames=[],events=[];
+  // The live health gauge recovers. The report counts distinct sailors
+  // throughout this match, reclassifying a fatal injury only once.
+  const losses=seats.map(()=>({wounded:new Set(),dead:new Set()}));
   let interval=.5,next=0,complete=false;
   function record(time,result){
     if(complete)return;
     const last=frames.at(-1),marks=[];
-    if(last)for(let i=0;i<2;i++){
-      const q=seats[i].duel.state;
+    let casualty=false;
+    for(const [i,side] of seats.entries()){
+      const {wounded,dead}=losses[i],tasks=side.rescue.state.tasks;
+      for(const c of side.crew){
+        if(c.ashore||c.portAway||c.shipReserve)continue;
+        const t=tasks[c.id];
+        if(c.dead||t?.dead){
+          wounded.delete(c.id);
+          dead.add(c.id);
+        }else if(t?.injured&&!dead.has(c.id))wounded.add(c.id);
+      }
+      if(!last)continue;
+      const q=side.duel.state,previous=last.ships[i];
+      if(wounded.size!==previous.wounded||dead.size!==previous.dead)casualty=true;
       for(const stat of ['hits','rams']){
-        if(q[stat]&&!last.ships[i][stat])marks.push({side:i,stat});
+        if(q[stat]&&!previous[stat])marks.push({side:i,stat});
       }
     }
-    if(!result&&!marks.length&&time+1e-8<next)return;
-    const ships=seats.map(side=>{
+    if(!result&&!marks.length&&!casualty&&time+1e-8<next)return;
+    const ships=seats.map((side,i)=>{
       const {east,north,heading}=side.motion.state,{fired,hits,rams}=side.duel.state;
       return {x:(east-arena.east)/metre,y:(arena.north-north)/metre,heading,
+        wounded:losses[i].wounded.size,dead:losses[i].dead.size,
         hp:buoyancy(side.flood),fired,hits,rams,timber:side.life.state.stock.timber};
     });
-    const frame={time,ships,marked:!!marks.length};
+    const frame={time,ships,marked:casualty||!!marks.length};
     frames.push(frame);
     for(const mark of marks)events.push({...mark,time});
     if(time+1e-8>=next)next=time+interval;
@@ -403,7 +419,8 @@ function create(blue,red){
         q.shots.length=0;side.orders.cancelQueue();
       }
       log.record(d.elapsed,result);
-      history.push({result,elapsed:d.elapsed,seed:gameSeed,worldId:'pvp'});
+      const casualties=log.frames.at(-1).ships.map(({wounded,dead})=>({wounded,dead}));
+      history.push({result,elapsed:d.elapsed,seed:gameSeed,worldId:'pvp',casualties});
       if(result==='sunk')blue.onClear?.(true);
       return;
     }

@@ -7,6 +7,7 @@ const {round,ceil,min,max}=Math;
 const icon=name=>DeckIcons.icon('hud'+name);
 const team=i=>i?'red':'blue';
 const name=i=>i?'红帆':'蓝帆';
+const casualties=s=>s.wounded+' 伤 · '+s.dead+' 亡';
 function stamp(seconds){
  const t=Math.floor(seconds+1e-7);
  return [Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -217,6 +218,7 @@ function mount(hud,duel){
      ['命中 / 发射',s=>s.hits+' / '+s.fired],
      ['命中率',s=>s.fired?round(100*s.hits/s.fired)+'%':'—'],
      ['有效撞击',s=>s.rams],
+     ['船员伤亡',casualties],
      ['剩余木材',s=>s.timber]
    ];
    tally.innerHTML=rows.map(([title,value,bar])=>{
@@ -266,7 +268,8 @@ function review(hud,{frames,events}){
     <path d="M0-13 8 9 0 5 -8 9Z" stroke="#fff6d7" stroke-width="1.5" fill="var(--team)"/>
     <path d="M0-9 0 3 -5 6Z" fill="#082533" opacity=".45"/>
    </g>`;
- const card=i=>`<div class="pvp-${team(i)}">${pennant(i)}<b>${name(i)}</b><span id="pv-water-${i}"></span><small id="pv-hit-${i}"></small></div>`;
+ const card=i=>`<div class="pvp-${team(i)}">${pennant(i)}<b>${name(i)}</b><span id="pv-water-${i}"></span>
+  <small id="pv-hit-${i}"></small><small id="pv-loss-${i}"></small></div>`;
  dialog.id='pvp-review';
  dialog.setAttribute('aria-labelledby','pv-review-title');
  dialog.innerHTML=`<div class="pv-book">
@@ -303,7 +306,8 @@ function review(hud,{frames,events}){
  </div>`;
  hud.append(dialog);
  const slider=$('pv-slider'),play=$('pv-play'),pos=$('pv-pos'),meters=$('pv-separation');
- const teams=last.ships.map((s,i)=>({wake:$('pv-wake-'+i),lead:$('pv-lead-'+i),cursor:$('pv-cursor-'+i),hp:$('pv-water-'+i),hits:$('pv-hit-'+i)}));
+ const teams=last.ships.map((s,i)=>({wake:$('pv-wake-'+i),lead:$('pv-lead-'+i),cursor:$('pv-cursor-'+i),
+   hp:$('pv-water-'+i),hits:$('pv-hit-'+i),loss:$('pv-loss-'+i)}));
  const links=Array.from(dialog.querySelectorAll('[data-step]'));
  let playing=false,request,prev,t=0,index=0;
  function seek(next){
@@ -313,13 +317,14 @@ function review(hud,{frames,events}){
    while(index+1<frames.length&&frames[index+1].time<=t)index++;
    const a=frames[index],b=frames[index+1]||a;
    const f=a===b?0:(t-a.time)/(b.time-a.time);
-   const [blue,red]=teams.map(({wake,hp,hits},i)=>{
+   const [blue,red]=teams.map(({wake,hp,hits,loss},i)=>{
      const from=a.ships[i],to=b.ships[i];
      const px=x(from)+(x(to)-x(from))*f,py=y(from)+(y(to)-y(from))*f;
      const ang=from.heading+((to.heading-from.heading+540)%360-180)*f;
      wake.setAttribute('points',points[i].slice(0,index+1).join(' ')+' '+px+','+py);
      hp.textContent=from.hp?'浮力 '+from.hp+'%':'已下沉';
      hits.textContent='命中 '+from.hits+' 发';
+     loss.textContent=casualties(from);
      return {x:px,y:py,ang};
    });
    // Preserve each path's true endpoint. Only separate the arrowheads

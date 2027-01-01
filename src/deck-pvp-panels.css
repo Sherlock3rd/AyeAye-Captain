@@ -355,6 +355,6 @@ body[data-pvp=match] #pvp-exit{min-width:76px}
 @media (max-height:355px){
  .pv-cartography{padding-block:4px}
  #pvp-review .pv-book-head{padding-block:4px}
- .pv-twins small{display:none}
+ .pv-twins small{line-height:1.12}
  #pvp-hud .pv-events button{min-height:29px}
 }

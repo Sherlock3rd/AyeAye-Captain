@@ -18,6 +18,7 @@ const snap=p=>p.evaluate(()=>{
   turn:[s.angle,s.range,d.sailing.turnRate],silent:[s.silent,f.duel.state.silent],
   tactic:s.tactic,auto:s.auto,
   rifles:[s.smallarms.length,f.duel.state.smallarms.length],
+  casualties:d.battleHistory.at(-1)?.casualties,
   shots:[s.fired,s.incoming],hits:[s.hits,s.taken],ammo:[d.orders.ammo,f.orders.state.ammo],
   rudder:[d.steering.rudder,f.helm.state.rudder],heading:[d.sailing.heading,f.motion.state.heading],
   pos:[d.sailing,f.motion.state].map(o=>[o.north,o.east]),hp:[d.flood.total,f.flood.total],
@@ -83,6 +84,19 @@ const snap=p=>p.evaluate(()=>{
    assert.ok(initial.every(s=>s.tactic==='engage'&&s.auto));
    assert.deepEqual(initial[0].sky,initial[1].sky);
    await both(async p=>{
+     // Matchmaking reverses the second seat's course at the bell. Each
+     // view should see older foam both astern and beyond the other hull.
+     assert.ok(await p.evaluate(()=>{
+       const d=DeckDemo,g=d.world.root.parent.getObjectByName('All-vessel bow wash and trailing foam').geometry;
+       const {position,water}=g.attributes;
+       let near=false,far=false;
+       for(const i of g.index.array.subarray(0,g.drawRange.count)){
+         if(water.getW(i)<2)continue;
+         if(position.getX(i)<310)near=true;
+         if(position.getX(i)>1900)far=true;
+       }
+       return near&&far&&d.spray.trafficFoam>0;
+     }),'both opening wakes must be present');
      assert.ok(await p.locator('#engage-order').isHidden());
      assert.equal(await p.locator('#salvo-trigger').textContent(),'自动');
      assert.ok(await p.locator('#handover').isHidden());
@@ -167,12 +181,18 @@ const snap=p=>p.evaluate(()=>{
      assert.ok(final.every(s=>s.history===1&&s.phase==='end'&&!s.sound));
      assert.deepEqual(final[0].shots,[...final[1].shots].reverse());
      assert.deepEqual(final[0].hits,[...final[1].hits].reverse());
-      assert.deepEqual(final[0].rifles,[...final[1].rifles].reverse());
+     assert.deepEqual(final[0].rifles,[...final[1].rifles].reverse());
+     assert.deepEqual(final[0].casualties,[...final[1].casualties].reverse());
+     const losses=state=>state.casualties.map(q=>q.wounded+' 伤 · '+q.dead+' 亡');
+     for(const [i,page] of [a,b].entries()){
+       assert.deepEqual(await page.locator('#pvp-tally>div:nth-child(5) b').allTextContents(),losses(final[i]));
+     }
      assert.equal(final[0].elapsed,final[1].elapsed);
      assert.equal(final[0].result,({sunk:'wreck',wreck:'sunk',draw:'draw'})[final[1].result]);
      await both(p=>p.evaluate(()=>DeckDemo.advance(12)));
      await shot('06-result-a');await shot('06-result-b',b);
      await a.locator('#pvp-track').click();await a.locator('.pv-events button:last-child').click();await shot('07-review');
+     assert.deepEqual(await a.locator('#pv-loss-0,#pv-loss-1').allTextContents(),losses(final[0]));
      await a.keyboard.press('Escape');await a.locator('#pvp-review').waitFor({state:'detached'});
      await both(async p=>assert.equal(await p.evaluate(()=>localStorage.getItem('ayeaye-departure-v1')),'unrelated saved voyage'));
    }

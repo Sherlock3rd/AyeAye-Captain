@@ -303,10 +303,50 @@ test('the chart preserves first impacts and freezes both ships on the confirmati
   for(let i=0;i<330;i++)pair.after(dt);
   assert.equal(JSON.stringify(frames),snapshot);
 });
+test('the debrief counts distinct casualties by hull, keeping recoveries and reclassifying fatalities',()=>{
+  const pair=match(171),{log,seats:[blue,red]}=pair;
+  const values=()=>log.frames.at(-1).ships.map(s=>[s.wounded,s.dead]);
+  const tasks=blue.rescue.state.tasks;
+  assert.deepEqual(values(),[[0,0],[0,0]]);
+  blue.crew[2].overboard={stage:'swim'};
+  log.record(.01);
+  assert.equal(log.frames.length,1,'swimming is not an injury');
+  delete blue.crew[2].overboard;
+  blue.rescue.wound(0);red.rescue.wound(0);red.rescue.wound(1);
+  log.record(.03);
+  assert.deepEqual(values(),[[1,0],[2,0]]);
+  assert.equal(log.frames.at(-1).time,.03,'between regular chart samples');
+  tasks[0].injured=false;
+  log.record(.5);
+  assert.deepEqual(values(),[[1,0],[2,0]]);
+  blue.rescue.wound(0);log.record(.6);
+  assert.deepEqual(values(),[[1,0],[2,0]]);
+  blue.crew[0].dead=true;
+  red.rescue.state.tasks[2].dead=true;
+  log.record(.7);
+  assert.deepEqual(values(),[[0,1],[2,1]]);
+  assert.deepEqual(log.frames[1].ships.map(s=>[s.wounded,s.dead]),[[1,0],[2,0]]);
+  assert.deepEqual(match(171).log.frames[0].ships.map(s=>[s.wounded,s.dead]),[[0,0],[0,0]]);
+});
+
+test('the confirmation tick includes new casualties and freezes the match record',()=>{
+  const pair=match(3),[blue,red]=pair.seats;
+  blue.rescue.wound(0);
+  red.flood.sinking=true;red.rescue.wound(2);red.rescue.wound(4);
+  pair.update(dt);
+  assert.equal(pair.state.result,'sunk');
+  const counts=[{wounded:1,dead:0},{wounded:2,dead:0}];
+  assert.deepEqual(pair.history[0].casualties,counts);
+  blue.rescue.wound(1);pair.after(dt);pair.log.record(5);
+  assert.deepEqual(pair.log.frames.at(-1).ships.map(({wounded,dead})=>({wounded,dead})),counts);
+  assert.deepEqual(pair.history[0].casualties,counts);
+});
+
 test('recap sampling stays bounded and keeps both crews’ milestones in long matches',()=>{
   const {log,seats}=match(35);
   for(let i=1;i<=8100;i++){
     if(i===3)for(const seat of seats)seat.duel.state.rams++;
+    if(i===7)seats[1].rescue.wound(5);
     if(i===2003)seats[0].duel.state.hits++;
     log.record(i*.5);
   }
@@ -314,6 +354,7 @@ test('recap sampling stays bounded and keeps both crews’ milestones in long ma
   assert.ok(log.frames.length<=1800);
   assert.equal(log.frames[0].time,0);
   assert.equal(log.frames.at(-1).time,4050.03);
+  assert.equal(log.frames.find(f=>f.time===3.5).ships[1].wounded,1);
   assert.deepEqual(log.events.map(e=>[e.time,e.side,e.stat]),[[1.5,0,'rams'],[1.5,1,'rams'],[1001.5,0,'hits']]);
   for(const e of log.events)assert.ok(log.frames.some(f=>f.time===e.time&&f.marked));
 });

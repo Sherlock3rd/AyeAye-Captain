@@ -48,6 +48,11 @@ function axis(n,span){
  return a;
 }
 const xs=axis(160,442),zs=axis(144,323),width=xs.length-1,depth=zs.length-1;
+// Opposite rims of the arena can be over 22,000 units apart. Far wakes
+// must interpolate the same outer triangles as the rendered water.
+const extend=a=>[-400000,-30000,...a,30000,400000];
+const ocean={xs,zs},arena={xs:extend(xs),zs:extend(zs)};
+const axes=isArena=>isArena?arena:ocean;
 const amplitude=r=>.84+7.5*r+12.5*r*r;
 const cache=new WeakMap();
 const time=s=>s.time+(s.seaTimeOffset||0);
@@ -128,8 +133,12 @@ function cell(array,v){
   return l;
 }
 // The plane's b-d diagonal runs from (x0,z1) to (x1,z0).
-const vertex=(s,i,j)=>sample(s,xs[i],zs[j]);
+const vertex=(s,i,j)=>{
+  const {xs,zs}=axes(s.arenaSea);
+  return sample(s,xs[i],zs[j]);
+};
 function triangle(s,x,z,read){
+  const {xs,zs}=axes(s.arenaSea);
   x-=310;
   const i=cell(xs,x),j=cell(zs,z),a=xs[i],b=xs[i+1],c=zs[j],d=zs[j+1];
   const u=(x-a)/(b-a),v=(z-c)/(d-c);
@@ -141,17 +150,17 @@ function surface(s,x,z){return triangle(s,x,z,vertex)}
 // Adjacent wake triangles sample many of the same ocean vertices. Reuse
 // these heights only within one draw, including while the game is paused.
 function sampler(){
-  const values=new Float64Array(xs.length*zs.length),stamps=new Uint32Array(values.length);
+  const values=new Float64Array(arena.xs.length*arena.zs.length),stamps=new Uint32Array(values.length);
   let frame=1;
   function read(s,i,j){
-    const k=j*xs.length+i;
+    const k=j*arena.xs.length+i;
     if(stamps[k]!==frame){stamps[k]=frame;values[k]=vertex(s,i,j);}
     return values[k];
   }
   return {begin(){if(++frame>0xffffffff){stamps.fill(0);frame=1;}},
     surface:(s,x,z)=>triangle(s,x,z,read)};
 }
-const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,sampler,displaced,count:bands.length};
+const api={width,depth,xs,zs,axes,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,sampler,displaced,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);

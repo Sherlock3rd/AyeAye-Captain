@@ -201,9 +201,9 @@ function create(T,water){
 }
 // Bilinear sampling would miss sharp ridges. Use the same diagonal as
 // PlaneGeometry. Foam and dripping water terminate on the moving triangles.
-function surface(s,x,z){
+function surface(s,x,z,base=W.surface){
  const mesh=active.get(s);
- if(!mesh)return W.surface(s,x,z);
+ if(!mesh)return base(s,x,z);
  const {xs,zs,width,wave}=mesh;
  x-=310;
  const i=cell(xs,x),j=cell(zs,z);

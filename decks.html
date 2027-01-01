@@ -8099,7 +8099,7 @@ body[data-pvp=match] #pvp-exit{min-width:76px}
 @media (max-height:355px){
  .pv-cartography{padding-block:4px}
  #pvp-review .pv-book-head{padding-block:4px}
- .pv-twins small{display:none}
+ .pv-twins small{line-height:1.12}
  #pvp-hud .pv-events button{min-height:29px}
 }
 
@@ -29059,6 +29059,11 @@ function axis(n,span){
  return a;
 }
 const xs=axis(160,442),zs=axis(144,323),width=xs.length-1,depth=zs.length-1;
+// Opposite rims of the arena can be over 22,000 units apart. Far wakes
+// must interpolate the same outer triangles as the rendered water.
+const extend=a=>[-400000,-30000,...a,30000,400000];
+const ocean={xs,zs},arena={xs:extend(xs),zs:extend(zs)};
+const axes=isArena=>isArena?arena:ocean;
 const amplitude=r=>.84+7.5*r+12.5*r*r;
 const cache=new WeakMap();
 const time=s=>s.time+(s.seaTimeOffset||0);
@@ -29139,8 +29144,12 @@ function cell(array,v){
   return l;
 }
 // The plane's b-d diagonal runs from (x0,z1) to (x1,z0).
-const vertex=(s,i,j)=>sample(s,xs[i],zs[j]);
+const vertex=(s,i,j)=>{
+  const {xs,zs}=axes(s.arenaSea);
+  return sample(s,xs[i],zs[j]);
+};
 function triangle(s,x,z,read){
+  const {xs,zs}=axes(s.arenaSea);
   x-=310;
   const i=cell(xs,x),j=cell(zs,z),a=xs[i],b=xs[i+1],c=zs[j],d=zs[j+1];
   const u=(x-a)/(b-a),v=(z-c)/(d-c);
@@ -29152,17 +29161,17 @@ function surface(s,x,z){return triangle(s,x,z,vertex)}
 // Adjacent wake triangles sample many of the same ocean vertices. Reuse
 // these heights only within one draw, including while the game is paused.
 function sampler(){
-  const values=new Float64Array(xs.length*zs.length),stamps=new Uint32Array(values.length);
+  const values=new Float64Array(arena.xs.length*arena.zs.length),stamps=new Uint32Array(values.length);
   let frame=1;
   function read(s,i,j){
-    const k=j*xs.length+i;
+    const k=j*arena.xs.length+i;
     if(stamps[k]!==frame){stamps[k]=frame;values[k]=vertex(s,i,j);}
     return values[k];
   }
   return {begin(){if(++frame>0xffffffff){stamps.fill(0);frame=1;}},
     surface:(s,x,z)=>triangle(s,x,z,read)};
 }
-const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,sampler,displaced,count:bands.length};
+const api={width,depth,xs,zs,axes,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,sampler,displaced,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -29529,6 +29538,8 @@ window.DeckWake=function(scene){
  const surface=(s,x,z)=>s.foamSurface?s.foamSurface(x,z):grid.surface(s,x,z);
  const T=THREE,{sin,cos,max,min,hypot,abs,PI}=Math,rad=PI/180;
  const lifetime=12,limit=100,vessels=13;
+ const coast=5.6,run=7.25;
+ const duration=speed=>min(lifetime,coast+run*speed);
  // A single continuous cross-section from the outer wash on one side,
  // over both crests and the churned channel, to the other side.
  const divisions=12,stride=divisions+1,capacity=vessels*(limit+1)*stride;
@@ -29563,11 +29574,14 @@ window.DeckWake=function(scene){
      // Texture coordinates are carried by the water. The small time terms
      // break up bubbles in place rather than scrolling a stripe after the ship.
      float u=trail.x,along=trail.y,drive=trail.z,age=trail.w;
-     float life=min(12.,2.6+10.5*drive);
-     float fade=max(0.,1.-age/life);
+     float life=min(${lifetime.toFixed(1)},${coast}+${run}*drive);
+     float fade=1.-smoothstep(.14*life,life,age);
      if(fade<=0.)discard;
      vec2 uv=vec2(along*.044,u*3.45);
      float swell=noise(uv*.74+vec2(.13,-.23)*time);
+     // A launch from rest or a break in the track has no older samples.
+     // Dissolve the first edge into the water instead of drawing a cap.
+     fade*=smoothstep(0.,18.+22.*swell,along);
      vec2 p=uv+vec2(.78,-1.14)*(swell-.5);
      float grains=noise(p*2.35+vec2(.29,.08)*time);
      // Keep the fine bubbles small as the older shoulders fan out.
@@ -29576,7 +29590,8 @@ window.DeckWake=function(scene){
      float r=abs(u+.21*(swell-.5)+.102*(grains-.5));
      float sea=sin(along*.075+6.*r*r+1.7*swell+age*2.1);
      float d=r-.94+.055*sea+.12*(grains-.5);
-     float lip=1.-smoothstep(.025,.26,abs(d));
+     float slow=1.-smoothstep(0.,.72,drive);
+     float lip=1.-smoothstep(.025,.26+.105*slow,abs(d));
      float body=1.-smoothstep(.58,1.27,r);
      float head=exp(-age*.64);
      float churn=body*(.18+.86*head)*(.56+.44*drive);
@@ -29585,26 +29600,30 @@ window.DeckWake=function(scene){
      float ribs=smoothstep(.34,.94,sea)*body*(.55+.45*head);
      float keel=(1.-smoothstep(.04,.32,r))*(.24+.31*head);
      float energy=lip*(.76+.24*swell)+churn+.48*ribs+keel;
-     float foam=lace+.15*min(1.3,energy)+.06*lip+.055*ribs+.025*head-.14*(1.-fade);
+     float foam=lace+.15*min(1.3,energy)+.06*lip+.055*ribs+(.025+.055*slow)*head-.14*(1.-fade);
      float white=smoothstep(.54,.84,foam);
      float laceRim=1.-smoothstep(.006,.033,abs(foam-.662));
-     float froth=min(1.,white+.48*laceRim);
+     // At steerage speed keep two short, broken curls visible beside
+     // the rudder. Their length still comes from the real distance sailed.
+     float curls=slow*lip*smoothstep(.27,.60,lace+.08*ribs)*(.81+.19*head);
+     float froth=min(1.,white+.48*laceRim+.77*curls);
      vec3 water=mix(vec3(.035,.33,.41),vec3(.27,.81,.83),.25+.43*lace+.27*ribs);
      vec3 tint=mix(water,vec3(.93,1.,.99),froth);
      float alpha=pow(drive,.72)*(1.36-.26*drive)*fade*(.68+.32*fade)*min(1.,energy)*(.39+.61*froth);
-     gl_FragColor=vec4(tint*light,min(.98,alpha));
+     float cap=(1.-exp(-13.*drive))*lip*(.25+.75*froth)*sqrt(fade);
+     gl_FragColor=vec4(tint*light,min(.98,max(alpha*(1.+.82*slow),cap)));
     }`});
  const mesh=new T.Mesh(geometry,mat);
  mesh.name='All-vessel bow wash and trailing foam';mesh.renderOrder=1;mesh.frustumCulled=false;scene.add(mesh);
 
  // A short, curling sheet at the bow. Unlike the old stern foam it moves
  // with the hull, but both its edges sample the displaced water locally.
- const rows=18,columns=5,slots=13*2*(rows+1)*(columns+1);
+ const rows=18,columns=5,slots=vessels*2*(rows+1)*(columns+1);
  const skin=new T.BufferGeometry(),lip=new T.BufferAttribute(new Float32Array(slots*3),3);
  const depth=new T.BufferAttribute(new Float32Array(slots*4),4),indices=[];
  skin.setAttribute('position',lip.setUsage(T.DynamicDrawUsage));
  skin.setAttribute('water',depth.setUsage(T.DynamicDrawUsage));
- for(let sheet=0;sheet<26;sheet++)for(let j=0;j<rows;j++)for(let k=0;k<columns;k++){
+ for(let sheet=0;sheet<vessels*2;sheet++)for(let j=0;j<rows;j++)for(let k=0;k<columns;k++){
   const a=(sheet*(rows+1)+j)*(columns+1)+k,b=a+columns+1;
   indices.push(a,b,b+1,a,b+1,a+1);
  }
@@ -29636,13 +29655,13 @@ window.DeckWake=function(scene){
  }
  function bowWash(s,ship,own,id){
   const power=DeckWaterline.wash(ship);
-  if(power<=.045||hypot(ship.north-s.north,ship.east-s.east)>1800)return;
+  if(power<=.045)return;
   const water=DeckWaterline.profile(ship,!own),advance=flow(ship,id);
   const a=(ship.heading-s.heading)*rad,c=cos(a),sn=sin(a);
   const n=ship.north-s.north,e=ship.east-s.east,b=s.heading*rad;
   const cx=310+n*cos(b)+e*sin(b),cz=e*cos(b)-n*sin(b);
   const size=water.scale,wind=sin((s.wind?.bearing??0)*rad-a),rough=s.roughness;
-  const contact=surface(s,cx+water.bow*c,cz+water.bow*sn)+72-(ship.heave||0)-water.bow*sin(ship.pitch||0);
+  const contact=surface(s,cx+water.bow*c,cz+water.bow*sn)+72-(ship.heave??ship.pose?.heave??0)-water.bow*sin(ship.pitch??ship.pose?.pitch??0);
   for(const side of [-1,1]){
    const load=rough*(.4+min(1,max(0,.46+contact/25)))*(1-side*wind*.28);
    const run=(66+147*power+32*load)*size;
@@ -29665,10 +29684,10 @@ window.DeckWake=function(scene){
  }
  // The first few seconds of a fast run push the two shoulders apart.
  // A slower boat disturbs a smaller patch for less time at the same age.
- const duration=speed=>min(lifetime,2.6+10.5*speed);
  function spread(q,age){
   const run=q.knots*DeckTactics.knot*age;
-  return q.width+run*(.18+.095*min(1.1,q.speed))/(1+.037*age);
+  const curl=min(1,q.speed*8)*max(0,1-q.speed/.72);
+  return q.width+run*(.18+.095*min(1.1,q.speed))/(1+.037*age)+curl*9*q.size*(1-Math.exp(-age*1.5));
  }
  function station(ship,profile,last,a,north,east,time,speed,roughness,gap){
   const travel=Number.isFinite(ship.travel)?ship.travel:last?
@@ -29679,9 +29698,23 @@ window.DeckWake=function(scene){
     sea:ship.roughness??roughness,size:profile.scale,distance:last?last.distance+gap:0,
     cut:!!last&&(gap>profile.length*.5||time-last.time>1.6)};
  }
- function deposit(ship,id,own,time,roughness=0,join=false){
+ // Ships entering under sail already displace water. Reconstruct the
+ // approach just once, without advancing any vessel's odometer.
+ function approach(history,first){
+  const step=.125,rows=min(limit-2,Math.ceil(duration(first.speed)/step));
+  const run=first.knots*DeckTactics.knot*step,c=cos(first.heading),sn=sin(first.heading);
+  first.distance=rows*run;
+  for(let i=rows;i>0;i--){
+   const gap=i*run,n=gap*c,e=gap*sn;
+   history.push({...first,time:first.time-i*step,distance:first.distance-gap,travel:first.travel-gap,
+    north:first.north-n,east:first.east-e,centerNorth:first.centerNorth-n,centerEast:first.centerEast-e});
+  }
+ }
+ function deposit(s,ship,id,own,join=false){
+  const {time,roughness=0}=s;
   const profile=DeckWaterline.profile(ship,!own);
   let history=tracks.get(id);
+  const entering=!history;
   if(!history){history=[];tracks.set(id,history)}
   const a=ship.heading*rad,north=ship.north+profile.aft*cos(a),east=ship.east+profile.aft*sin(a);
   while(history.length&&time-history[0].time>=lifetime)history.shift();
@@ -29697,13 +29730,42 @@ window.DeckWake=function(scene){
   const save=!last||gap>=profile.spacing&&time-last.time>=.125-1e-7;
   if(!save&&(!join||gap<.08))return;
   const row=station(ship,profile,last,a,north,east,time,speed,roughness,gap);
+  if(row.cut)row.distance=0;
+  // Online seat assignment can reverse both ships at the opening bell.
+  // Seed the new course too, while later teleports only break the trail.
+  if(!last&&!ship.rise&&!ship.sink&&(time<=1/30+1e-7||entering&&!own))approach(history,row);
   if(!save)return row;
   if(history.length>=limit)history.shift();
   history.push(row);
  }
+ const combatId=(q,i)=>q.worldId||(i?'combat-'+i:'combat-main');
+ const sailing=q=>q?.active&&q.phase!=='rising'&&q.result!=='sunk';
+ const visible=q=>q.status==='patrol'&&q.behavior!=='waiting';
+ // Keep the same track while a patrol engages or the player changes
+ // targets. The selected ship is passed separately by the combat camera.
+ function traffic(s,ships,duel){
+  s.trafficWakes=ships.filter(visible);
+  s.focusWakeId=combatId(duel.state,duel.active);
+  duel.all.forEach(({state:q},i)=>{
+   if(!sailing(q)||q.foe===duel.state.foe)return;
+   const {north,east,heading,speed,sink,pose,rate,turnRate,travel,rise,wake}=q.foe;
+   s.trafficWakes.push({north,east,heading,speed,sink,pose,rate,turnRate,travel,rise,wake,id:combatId(q,i)});
+  });
+ }
+ function contacts(s,duel){
+  const fleet=s.trafficWakes||[];
+  if(!sailing(duel))return fleet;
+  return [...fleet,{...duel.foe,id:s.focusWakeId||combatId(duel,0)}];
+ }
+ function updateTraffic(s,ships,duel){
+  for(const ship of ships)if(visible(ship))deposit(s,ship,ship.id,false);
+  duel.all.forEach(({state:q},i)=>{
+   if(sailing(q))deposit(s,q.foe,combatId(q,i),false);
+  });
+ }
  function update(s,foe,id){
-  deposit(s,'player',true,s.time);
-  if(foe)deposit(foe,id,false,s.time,s.roughness);
+  deposit(s,s,'player',true);
+  if(foe)deposit(s,foe,id,false);
  }
  let count=0,used=0;
  const lateral=[-1.49,-1.23,-1,-.79,-.55,-.28,0,.28,.55,.79,1,1.23,1.49];
@@ -29746,9 +29808,10 @@ window.DeckWake=function(scene){
    const ship=ships[i],id=!i?'player':ship.id??'traffic-'+i;
    if(seen.has(id))continue;
    seen.add(id);
-   const tip=deposit(ship,id,!i,s.time,s.roughness,true),history=tracks.get(id);
+   if(ship.sink>.5)continue;
+   const tip=deposit(s,ship,id,!i,true),history=tracks.get(id);
    if(!inspect)bowWash(s,ship,!i,id);
-   if(inspect||!history.length||hypot(ship.north-s.north,ship.east-s.east)>3500)continue;
+   if(inspect||!history.length)continue;
    let connect=false;
    for(const q of history){
     if(s.time-q.time>=duration(q.speed*1.26)){connect=false;continue;}
@@ -29763,7 +29826,7 @@ window.DeckWake=function(scene){
   const vertices=sheets*(rows+1)*(columns+1);
   upload(lip,vertices);upload(depth,vertices);
  }
- return {mesh,breaker,draw,tracks,update,flow,spread,duration,lifetime};
+ return {mesh,breaker,draw,tracks,traffic,contacts,updateTraffic,update,flow,spread,duration,lifetime};
 };
 
 ;
@@ -30302,10 +30365,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
   });
   // One grid with a fine patch around the vessel. The outer rings are sparse
   // because low camera angles can see several thousand units away.
-  // Two captains on opposite rims can be over 22,000 units apart.
-  // Keep every physical sample, adding only the distant chart margins.
-  const extend=a=>arena?[-400000,-30000,...a,30000,400000]:a;
-  const xs=extend(DeckWaves.xs),zs=extend(DeckWaves.zs);
+  const {xs,zs}=DeckWaves.axes(arena);
   const grid=new T.PlaneGeometry(2,2,xs.length-1,zs.length-1);
   const points=grid.getAttribute('position');
   const gains=new T.BufferAttribute(new Float32Array(points.count*4),4);
@@ -30433,7 +30493,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     u.wake.value=Math.max(0,1-sink*3);
     u.mirror.value=inspect?0:u.wake.value*(1-.83*u.rough.value)*(1-(whirl?.amount||0));
     u.hullScale.value.set(profile.length/356,profile.width/48);
-    const traffic=[...(state.trafficWakes||[])];
+    const traffic=foamRibbons.contacts(state,duel);
     const times=u.riseTime.value,origins=u.riseOrigin.value;
     let count=0;
     if(!inspect)for(const fight of fleet||[duel]){
@@ -30445,7 +30505,6 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     }
     for(let i=count;i<times.length;i++)times[i].x=-1;
     drawBreach(state,origins,times,count);
-    if(duel?.active&&duel.phase!=='rising'&&duel.result!=='sunk')traffic.push({...duel.foe,id:duel.worldId||'combat-main'});
     u.vesselMotion.value.forEach(v=>v.set(0,0,1,1));
     function vessel(ship,i,wake,speed){
       const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
@@ -30471,7 +30530,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         vessel(ship,i++,ship.wake??1,DeckWaterline.wakePower(ship.speed));
     }
     const foamSurface=count?(x,z)=>DeckSkeletonWater.surface(state,x,z):null;
-    foamRibbons.draw({...state,sink,trafficWakes:traffic,foamSurface},inspect||sink>.5);
+    foamRibbons.draw({...state,sink,trafficWakes:traffic,foamSurface},inspect);
     streaks.visible=rain>.001;
     streaks.material.uniforms.rain.value=rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);
@@ -36999,16 +37058,16 @@ function create(scene,world,tracks){
     o.updateMatrix();mesh.setMatrixAt(index,o.matrix);mesh.setColorAt(index,color.set(c));
   }
   function update(s){tracks.update(s)}
-  const surface=(s,x,z)=>typeof DeckSkeletonWater==='undefined'?DeckWaves.surface(s,x,z):DeckSkeletonWater.surface(s,x,z);
+  const grid=DeckWaves.sampler();
+  const surface=(s,x,z)=>typeof DeckSkeletonWater==='undefined'?grid.surface(s,x,z):DeckSkeletonWater.surface(s,x,z,grid.surface);
   function rollers(s,ship,r,enemy=false,id='player'){
     const water=DeckWaterline.profile(ship,enemy);
     const center=enemy?local(s,ship):{x:0,z:0};
-    if(enemy&&hypot(center.x,center.z)>1800)return;
     const dir=(ship.heading-s.heading)*rad,c=cos(dir),sn=sin(dir),t=DeckWaves.time(s);
     const bx=310+center.x,bz=center.z;
     const size=.32+water.scale*.68,rough=s.roughness,wind=sin((s.wind?.bearing??0)*rad-dir);
     const {bow,beam,length}=water,plane=surface(s,bx+bow*c,bz+bow*sn);
-    const contact=plane+72-(ship.heave||0)-bow*sin(ship.pitch||0);
+    const contact=plane+72-(ship.heave??ship.pose?.heave??0)-bow*sin(ship.pitch??ship.pose?.pitch??0);
     const slam=clamp(.47+contact/(23*size),0,1);
     const way=r**1.33,turn=clamp((ship.turnRate||ship.rate||0)/22,-1,1);
     const travel=tracks.flow(ship,id);
@@ -37022,7 +37081,7 @@ function create(scene,world,tracks){
       const load=(rough*(.35+.9*slam)+.35*(s.squall||0))*blow;
       const spray=(17+7*r+33*load+7*slam*rough)*way*size;
       if(!enemy)stats.sprayHeight=max(stats.sprayHeight,spray);
-      const drops=Math.ceil(way*(enemy&&ship.kind!=='player'?24:56+32*load));
+      const drops=Math.ceil(way*(56+32*load));
       for(let i=0;i<drops;i++){
         const seed=i*2.751+side*.413;
         const u=(i*.61803+travel/(size*(61+17*sin(seed)))+.15*(side+1))%1;
@@ -37036,14 +37095,14 @@ function create(scene,world,tracks){
       }
       // Fine foam peels away from the shoulder of the hull. The brighter
       // chips move aft by the odometer and disperse outside the bow wave.
-      const flecks=Math.ceil(way*(enemy?11:32)),run=water.scale*193;
+      const flecks=Math.ceil(way*32),run=water.scale*193;
       for(let i=0;i<flecks;i++){
         const u=(i*.61803+travel/run)%1,x=bow-u*run;
         const z=side*(beam(x)+size*(6+u*(13+r*(40+24*random(i)))+6*sin(8*u+i)));
         const k=size*r*sin(PI*u)*(.45+.55*random(i+35));
         emit(x,z,1.8+4*k,5.8*k,2.3*k,1.8*k,i%3?0xd9fffd:0x7ce4eb,side*.37);
       }
-      const count=Math.ceil((enemy&&ship.kind!=='player'?31:46+length*.091)*min(1,r*1.7));
+      const count=Math.ceil((46+length*.091)*min(1,r*1.7));
       for(let i=0;i<count;i++){
         const u=(i*.61803+travel/length)%1;
         const x=bow-u*length;
@@ -37053,10 +37112,11 @@ function create(scene,world,tracks){
       }
     }
   }
-  function foam(s){
-    const history=tracks?.tracks.get('player')||[];
+  function foam(s,id){
+    const history=tracks?.tracks.get(id)||[];
     for(const q of history){
-      const age=s.time-q.time,intensity=q.speed*max(0,1-age/tracks.duration(q.speed))**(1.45+q.sea*.8);
+      const age=s.time-q.time,slow=max(0,1-q.speed/.72);
+      const intensity=q.speed**.72*(1+slow)*min(1,q.distance/24)*max(0,1-age/tracks.duration(q.speed))**(1.45+q.sea*.8);
       if(intensity<.065)continue;
       const p=local(s,q),a=q.heading-s.heading*rad,c=cos(a),sn=sin(a),scale=.5+q.size*.5;
       for(const side of [-1,1]){
@@ -37066,12 +37126,12 @@ function create(scene,world,tracks){
           const x=310+p.x-blade*sn+cos(seed)*5,z=p.z+blade*c;
           const k=intensity*(.59+.41*sin(age*3+seed))*scale;
           if(k<.11||sin(seed*4.1)<-.29)continue;
-          const col=k>.64?0xbfede7:k>.41?0x67ccd3:k>.28?0x3aa7b9:0x217689;
+          const col=k>.64?0xbfede7:k>.41?0x67ccd3:k>.28?0x3aa7b9:0x4699a5;
           put(x,surface(s,x,z)+1.68,z,1.1+4.4*k,.55+k*.85,3.8*k,col,-a+side*.19+sin(seed)*.67);
         }
       }
     }
-    stats.trail=history.length;
+    return history.length;
   }
   function lines(s,r){
     const angle=(s.wind?.bearing??225)*rad;
@@ -37173,14 +37233,18 @@ function create(scene,world,tracks){
     particles.visible=air.visible=reefRocks.visible=false;
     Object.assign(stats,{foam:0,trail:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0,trafficFoam:0});
     if(mode!=='ship')return;
+    grid.begin();
     const r=s.speed>0?DeckWaterline.wakePower(s.speed)*max(0,1-sink*3):0;
     if(r>.032)rollers(s,s,r);
-    foam(s);stats.foam=n;
-    const traffic=[...(s.trafficWakes||[]),...(d.active&&d.phase!=='rising'&&d.result!=='sunk'?[d.foe]:[])];
+    if(sink<=.5)stats.trail=foam(s,'player');
+    stats.foam=n;
+    const traffic=tracks?.contacts(s,d)||[];
     for(const [i,ship] of traffic.entries()){
+      if(ship.sink>.5)continue;
       const speed=DeckWaterline.wash(ship);
-      const id=ship===d.foe?d.worldId||'combat-main':ship.id??'traffic-'+(i+1);
+      const id=ship.id??'traffic-'+(i+1);
       if(speed>.035)rollers(s,ship,speed,true,id);
+      foam(s,id);
     }
     stats.trafficFoam=n-stats.foam;
     if(!d.melee&&d.phase!=='grapple')lines(s,r);
@@ -38049,9 +38113,9 @@ function create(T,water){
 }
 // Bilinear sampling would miss sharp ridges. Use the same diagonal as
 // PlaneGeometry. Foam and dripping water terminate on the moving triangles.
-function surface(s,x,z){
+function surface(s,x,z,base=W.surface){
  const mesh=active.get(s);
- if(!mesh)return W.surface(s,x,z);
+ if(!mesh)return base(s,x,z);
  const {xs,zs,width,wave}=mesh;
  x-=310;
  const i=cell(xs,x),j=cell(zs,z);
@@ -57802,23 +57866,39 @@ function sinkResult(a,b){
 // opening, first hits, first rams and last tick even in an unusually long duel.
 function createLog(seats){
   const frames=[],events=[];
+  // The live health gauge recovers. The report counts distinct sailors
+  // throughout this match, reclassifying a fatal injury only once.
+  const losses=seats.map(()=>({wounded:new Set(),dead:new Set()}));
   let interval=.5,next=0,complete=false;
   function record(time,result){
     if(complete)return;
     const last=frames.at(-1),marks=[];
-    if(last)for(let i=0;i<2;i++){
-      const q=seats[i].duel.state;
+    let casualty=false;
+    for(const [i,side] of seats.entries()){
+      const {wounded,dead}=losses[i],tasks=side.rescue.state.tasks;
+      for(const c of side.crew){
+        if(c.ashore||c.portAway||c.shipReserve)continue;
+        const t=tasks[c.id];
+        if(c.dead||t?.dead){
+          wounded.delete(c.id);
+          dead.add(c.id);
+        }else if(t?.injured&&!dead.has(c.id))wounded.add(c.id);
+      }
+      if(!last)continue;
+      const q=side.duel.state,previous=last.ships[i];
+      if(wounded.size!==previous.wounded||dead.size!==previous.dead)casualty=true;
       for(const stat of ['hits','rams']){
-        if(q[stat]&&!last.ships[i][stat])marks.push({side:i,stat});
+        if(q[stat]&&!previous[stat])marks.push({side:i,stat});
       }
     }
-    if(!result&&!marks.length&&time+1e-8<next)return;
-    const ships=seats.map(side=>{
+    if(!result&&!marks.length&&!casualty&&time+1e-8<next)return;
+    const ships=seats.map((side,i)=>{
       const {east,north,heading}=side.motion.state,{fired,hits,rams}=side.duel.state;
       return {x:(east-arena.east)/metre,y:(arena.north-north)/metre,heading,
+        wounded:losses[i].wounded.size,dead:losses[i].dead.size,
         hp:buoyancy(side.flood),fired,hits,rams,timber:side.life.state.stock.timber};
     });
-    const frame={time,ships,marked:!!marks.length};
+    const frame={time,ships,marked:casualty||!!marks.length};
     frames.push(frame);
     for(const mark of marks)events.push({...mark,time});
     if(time+1e-8>=next)next=time+interval;
@@ -58113,7 +58193,8 @@ function create(blue,red){
         q.shots.length=0;side.orders.cancelQueue();
       }
       log.record(d.elapsed,result);
-      history.push({result,elapsed:d.elapsed,seed:gameSeed,worldId:'pvp'});
+      const casualties=log.frames.at(-1).ships.map(({wounded,dead})=>({wounded,dead}));
+      history.push({result,elapsed:d.elapsed,seed:gameSeed,worldId:'pvp',casualties});
       if(result==='sunk')blue.onClear?.(true);
       return;
     }
@@ -58469,6 +58550,7 @@ const {round,ceil,min,max}=Math;
 const icon=name=>DeckIcons.icon('hud'+name);
 const team=i=>i?'red':'blue';
 const name=i=>i?'红帆':'蓝帆';
+const casualties=s=>s.wounded+' 伤 · '+s.dead+' 亡';
 function stamp(seconds){
  const t=Math.floor(seconds+1e-7);
  return [Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -58679,6 +58761,7 @@ function mount(hud,duel){
      ['命中 / 发射',s=>s.hits+' / '+s.fired],
      ['命中率',s=>s.fired?round(100*s.hits/s.fired)+'%':'—'],
      ['有效撞击',s=>s.rams],
+     ['船员伤亡',casualties],
      ['剩余木材',s=>s.timber]
    ];
    tally.innerHTML=rows.map(([title,value,bar])=>{
@@ -58728,7 +58811,8 @@ function review(hud,{frames,events}){
     <path d="M0-13 8 9 0 5 -8 9Z" stroke="#fff6d7" stroke-width="1.5" fill="var(--team)"/>
     <path d="M0-9 0 3 -5 6Z" fill="#082533" opacity=".45"/>
    </g>`;
- const card=i=>`<div class="pvp-${team(i)}">${pennant(i)}<b>${name(i)}</b><span id="pv-water-${i}"></span><small id="pv-hit-${i}"></small></div>`;
+ const card=i=>`<div class="pvp-${team(i)}">${pennant(i)}<b>${name(i)}</b><span id="pv-water-${i}"></span>
+  <small id="pv-hit-${i}"></small><small id="pv-loss-${i}"></small></div>`;
  dialog.id='pvp-review';
  dialog.setAttribute('aria-labelledby','pv-review-title');
  dialog.innerHTML=`<div class="pv-book">
@@ -58765,7 +58849,8 @@ function review(hud,{frames,events}){
  </div>`;
  hud.append(dialog);
  const slider=$('pv-slider'),play=$('pv-play'),pos=$('pv-pos'),meters=$('pv-separation');
- const teams=last.ships.map((s,i)=>({wake:$('pv-wake-'+i),lead:$('pv-lead-'+i),cursor:$('pv-cursor-'+i),hp:$('pv-water-'+i),hits:$('pv-hit-'+i)}));
+ const teams=last.ships.map((s,i)=>({wake:$('pv-wake-'+i),lead:$('pv-lead-'+i),cursor:$('pv-cursor-'+i),
+   hp:$('pv-water-'+i),hits:$('pv-hit-'+i),loss:$('pv-loss-'+i)}));
  const links=Array.from(dialog.querySelectorAll('[data-step]'));
  let playing=false,request,prev,t=0,index=0;
  function seek(next){
@@ -58775,13 +58860,14 @@ function review(hud,{frames,events}){
    while(index+1<frames.length&&frames[index+1].time<=t)index++;
    const a=frames[index],b=frames[index+1]||a;
    const f=a===b?0:(t-a.time)/(b.time-a.time);
-   const [blue,red]=teams.map(({wake,hp,hits},i)=>{
+   const [blue,red]=teams.map(({wake,hp,hits,loss},i)=>{
      const from=a.ships[i],to=b.ships[i];
      const px=x(from)+(x(to)-x(from))*f,py=y(from)+(y(to)-y(from))*f;
      const ang=from.heading+((to.heading-from.heading+540)%360-180)*f;
      wake.setAttribute('points',points[i].slice(0,index+1).join(' ')+' '+px+','+py);
      hp.textContent=from.hp?'浮力 '+from.hp+'%':'已下沉';
      hits.textContent='命中 '+from.hits+' 发';
+     loss.textContent=casualties(from);
      return {x:px,y:py,ang};
    });
    // Preserve each path's true endpoint. Only separate the arrowheads
@@ -61455,7 +61541,8 @@ function simulate(step,readingDt){
       clock+=step;const turn=fte.helmInput(walk(step),step);sim.update(step);
       helm.update(step,turn,s,false,null);s.heading=steering.heading;s.turnRate=steering.rate;
       wind.update(step,s,false);ships.update(step);orders.update(step);motion.update(step,1,wind.state);current.update(s);dolphins.tick(step,s);
-      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,true,readingDt);fte.update(step);return;
+      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,true,readingDt);fte.update(step);
+      tracks.updateTraffic(s,voyage.state.ships,duel);return;
     }
     fte?.update(step);
     if(!giant.active()&&s.giantWeather)DeckGiant.weather(s,step);
@@ -61571,6 +61658,7 @@ function simulate(step,readingDt){
     orders.update(step);
     duel.update(step);
     voyage.update(step);
+    tracks.updateTraffic(s,voyage.state.ships,duel);
     encounterLesson.tick();
     living.update(step);pets.update(step,{danger:flood.sinking||orders.state.battle||combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet});
     // A queued kitchen alarm gets the first free frame after the departure vote.
@@ -61632,14 +61720,7 @@ function frame(dt,snap=false){
   world.brokenHelm.visible=systems.steer<1;
   s.enemyLampSpill=duel.all.filter(d=>d.state.active&&d.state.phase!=='rising'&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
   const hiddenHull=!kraken.state.scripted&&['lift','tear','lost'].includes(kraken.state.phase);
-  // combat is a proxy. Compare the actual target to avoid drawing its
-  // wash twice. Wrecks cast a shadow but never generate a moving wake.
-  s.trafficWakes=voyage.state.ships.filter(q=>q.status==='patrol'&&q.behavior!=='waiting');
-  duel.all.forEach(({state:q},i)=>{
-    if(!q.active||q.foe===combat.foe||q.result==='sunk'||q.phase==='rising')return;
-    const {north,east,heading,speed}=q.foe;
-    s.trafficWakes.push({north,east,heading,speed,sink:q.foe.sink,pose:q.foe.pose,id:q.worldId||'combat-'+i});
-  });
+  tracks.traffic(s,voyage.state.ships,duel);
   sea(s,mode!=='ship'&&!flood.sinking,hiddenHull?1:flood.sink,yaw,combat,duel.history,duel.all);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   dolphins.draw(s,mode==='ship'&&!s.docked&&(!s.fteOcean||['intro','helm','handover'].includes(s.fteStage))&&!s.anchored&&!combat.active&&!kraken.active()&&!giant.active()&&!flood.sinking&&!living.fishing.stats.active);

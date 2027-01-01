@@ -900,7 +900,8 @@ function simulate(step,readingDt){
       clock+=step;const turn=fte.helmInput(walk(step),step);sim.update(step);
       helm.update(step,turn,s,false,null);s.heading=steering.heading;s.turnRate=steering.rate;
       wind.update(step,s,false);ships.update(step);orders.update(step);motion.update(step,1,wind.state);current.update(s);dolphins.tick(step,s);
-      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,true,readingDt);fte.update(step);return;
+      talk.update(step,sim.crew,tasks,modules,s,wind.state,damage.state,flood,true,readingDt);fte.update(step);
+      tracks.updateTraffic(s,voyage.state.ships,duel);return;
     }
     fte?.update(step);
     if(!giant.active()&&s.giantWeather)DeckGiant.weather(s,step);
@@ -1016,6 +1017,7 @@ function simulate(step,readingDt){
     orders.update(step);
     duel.update(step);
     voyage.update(step);
+    tracks.updateTraffic(s,voyage.state.ships,duel);
     encounterLesson.tick();
     living.update(step);pets.update(step,{danger:flood.sinking||orders.state.battle||combat.active&&!combat.result,crew:sim.crew,tasks,interact:living.routine.requestPet});
     // A queued kitchen alarm gets the first free frame after the departure vote.
@@ -1077,14 +1079,7 @@ function frame(dt,snap=false){
   world.brokenHelm.visible=systems.steer<1;
   s.enemyLampSpill=duel.all.filter(d=>d.state.active&&d.state.phase!=='rising'&&!(d.state.foe.sink>.9)).flatMap(d=>{const r=DeckTactics.relative(s,d.state.foe),a=(d.state.foe.heading-s.heading)*PI/180;return [-1,1].map(side=>[310+r.x-124*cos(a)-side*45*sin(a),r.z-124*sin(a)+side*45*cos(a),(1-(s.daylight??1))*.65,100]);});
   const hiddenHull=!kraken.state.scripted&&['lift','tear','lost'].includes(kraken.state.phase);
-  // combat is a proxy. Compare the actual target to avoid drawing its
-  // wash twice. Wrecks cast a shadow but never generate a moving wake.
-  s.trafficWakes=voyage.state.ships.filter(q=>q.status==='patrol'&&q.behavior!=='waiting');
-  duel.all.forEach(({state:q},i)=>{
-    if(!q.active||q.foe===combat.foe||q.result==='sunk'||q.phase==='rising')return;
-    const {north,east,heading,speed}=q.foe;
-    s.trafficWakes.push({north,east,heading,speed,sink:q.foe.sink,pose:q.foe.pose,id:q.worldId||'combat-'+i});
-  });
+  tracks.traffic(s,voyage.state.ships,duel);
   sea(s,mode!=='ship'&&!flood.sinking,hiddenHull?1:flood.sink,yaw,combat,duel.history,duel.all);
   if(follow)mode=String(visibleDeck(sim.crew[selected]));if(s.fteOcean){follow=false;mode='ship';}
   dolphins.draw(s,mode==='ship'&&!s.docked&&(!s.fteOcean||['intro','helm','handover'].includes(s.fteStage))&&!s.anchored&&!combat.active&&!kraken.active()&&!giant.active()&&!flood.sinking&&!living.fishing.stats.active);

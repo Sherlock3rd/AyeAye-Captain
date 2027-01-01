@@ -24,7 +24,7 @@ function fixture(){
   return {span,spray:current.stats.sprayHeight,sea:uniforms.run.value,
     bow:attributes.getZ(0),stern:wake.tracks.get('player').at(-1)?.speed};
  }
- return {ship,s,wake,render,uniforms,waterline:env.DeckWaterline};
+ return {ship,s,wake,current,render,uniforms,waterline:env.DeckWaterline};
 }
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' vs '+b);
 
@@ -113,7 +113,7 @@ test('identical PvP hulls use the same transom and emit a curved wake independen
    }
   }
   wake.draw(s,false);
-  const track=wake.tracks.get('player');
+  const track=wake.tracks.get('player').filter(q=>q.time>=0);
   assert.equal(track.length,arc.length);assert.ok(track.length>45);
   for(const [i,row] of arc.entries()){
    close(row.north-track[i].north,320);close(row.east-track[i].east,400);
@@ -149,4 +149,114 @@ test('a full-speed run spreads wider, persists after braking and leaves no ribbo
  record(12,1);s.east+=1800;
  wake.draw(s,false);assert.equal(wake.mesh.geometry.drawRange.count,0);
  assert.equal(wake.tracks.get('player').length,1);
+});
+
+test('both ships already under sail enter with a fading approach at the actual stern and speed',()=>{
+ const {s,wake,waterline,current}=fixture();
+ Object.assign(s,{shipId:'nemesis',arenaSea:true,north:0,east:0,heading:0,time:0,speed:9,travel:0,roughness:0});
+ const foe={id:'red',kind:'player',shipId:'nemesis',north:2520,east:0,heading:180,speed:9,travel:0};
+ const draw=()=>{
+  s.trafficWakes=[foe];wake.draw(s,false);
+  current.draw(s,{active:false},{state:{reefs:[]}},'ship',0);
+ };
+ draw();
+ const blue=wake.tracks.get('player'),red=wake.tracks.get('red');
+ assert.ok(blue.length>40&&blue.length<=100);
+ assert.equal(blue.length,red.length);
+ const last=blue.length-1;
+ for(const [i,track] of [blue,red].entries()){
+  const end=track[last],first=track[0];
+  close(first.distance,0);
+  assert.ok(-first.time>=wake.duration(first.speed));
+  close(end.north,i?foe.north-waterline.profile(s).aft:waterline.profile(s).aft);
+  close(end.east,0);close(end.travel,0);close(end.time,0);
+  for(const q of track){
+   close(q.north-end.north,(i?-1:1)*q.time*9*motion.UNITS_PER_KNOT);
+   close(q.distance-end.distance,q.time*9*motion.UNITS_PER_KNOT);
+  }
+ }
+ const g=wake.mesh.geometry,split=blue.length*13;
+ assert.equal(g.drawRange.count,last*12*6*2);
+ assert.equal(wake.breaker.geometry.drawRange.count,2*2*18*5*6);
+ assert.ok(g.index.array.subarray(0,g.drawRange.count/2).every(i=>i<split));
+ assert.ok(g.index.array.subarray(g.drawRange.count/2,g.drawRange.count).every(i=>i>=split));
+ const initial=current.stats.foam;
+ assert.ok(initial>0);assert.equal(current.stats.trafficFoam,initial);
+ wake.update(s,foe,foe.id);draw();
+ assert.equal(blue.length,last+1);assert.equal(red.length,last+1);
+ assert.equal(s.travel,0);assert.equal(foe.travel,0);
+ // The joining captain is moved to the other end of the chart at kickoff.
+ Object.assign(s,{north:2520,heading:180});
+ Object.assign(foe,{north:0,heading:0});
+ draw();
+ assert.equal(blue.length,last+1);assert.equal(red.length,last+1);
+ assert.ok(blue.every(q=>q.north>s.north));
+ assert.ok(red.every(q=>q.north<foe.north));
+ assert.equal(g.drawRange.count,last*12*6*2);
+ wake.draw({...s,sink:.8},false);
+ current.draw(s,{active:false},{state:{reefs:[]}},'ship',.8);
+ assert.equal(g.drawRange.count,last*12*6,'the afloat ship keeps its wake');
+ assert.equal(wake.breaker.geometry.drawRange.count,1080);
+ assert.equal(current.stats.foam,0);assert.ok(current.stats.trafficFoam>0);
+ s.speed=foe.speed=0;s.time=.1;draw();
+ assert.equal(wake.breaker.geometry.drawRange.count,0);
+ assert.ok(current.stats.foam>0);assert.equal(current.stats.trafficFoam,current.stats.foam);
+ s.time=12.1;draw();
+ assert.equal(g.drawRange.count,0);
+ assert.equal(current.stats.trafficFoam,0);assert.equal(current.stats.foam,0);
+});
+
+test('distant patrols and secondary contacts carry the same trail into combat and through focus switches',()=>{
+ const {s,wake,current}=fixture();
+ Object.assign(s,{time:2,heading:0,north:0,east:0,speed:0});
+ const patrol={id:'outbound',status:'patrol',north:5200,east:0,speed:8,heading:90};
+ const waiting={...patrol,id:'waiting',behavior:'waiting'};
+ const ships=[patrol,waiting];
+ const duel={all:[{state:{active:true,foe:{north:0,east:4800,speed:6,heading:45}}}],active:0,
+  get state(){return this.all[this.active].state}};
+ const draw=()=>{
+  wake.updateTraffic(s,ships,duel);
+  wake.traffic(s,ships,duel);
+  const trafficWakes=wake.contacts(s,duel.state);
+  wake.draw({...s,trafficWakes},false);
+  current.draw(s,duel.state,{state:{reefs:[]}},'ship',0);
+  return trafficWakes.map(q=>q.id);
+ };
+ assert.deepEqual(Array.from(draw()),['outbound','combat-main']);
+ const track=wake.tracks.get(patrol.id),other=wake.tracks.get('combat-main');
+ assert.ok(!wake.tracks.has('waiting'));assert.ok(track.length>20&&other.length>20);
+ const last=track.at(-1);
+ assert.ok(wake.mesh.geometry.drawRange.count>0);
+ assert.equal(wake.breaker.geometry.drawRange.count,2160);
+ patrol.status='engaged';s.time+=.25;
+ duel.all.push({state:{active:true,worldId:patrol.id,foe:{...patrol,east:12}}});
+ duel.active=1;
+ assert.deepEqual(Array.from(draw()),['combat-main','outbound']);
+ assert.equal(wake.tracks.get(patrol.id),track);
+ assert.equal(wake.tracks.get('combat-main'),other);
+ assert.equal(track.at(-2),last);close(track.at(-1).east-last.east,12);
+ for(const {state} of duel.all)state.foe.speed=0;
+ s.time+=.2;draw();
+ assert.equal(wake.breaker.geometry.drawRange.count,0);
+ assert.ok(current.stats.trafficFoam>0,'stern foam from both distant, coasting brigs');
+ const all=current.stats.trafficFoam;
+ duel.all[0].state.result='sunk';draw();
+ assert.ok(current.stats.trafficFoam>0&&current.stats.trafficFoam<all);
+ assert.ok(!wake.tracks.has('combat-main'));
+ duel.state.phase='rising';draw();
+ assert.equal(current.stats.trafficFoam,0);assert.equal(wake.mesh.geometry.drawRange.count,0);
+});
+
+test('outlying arena wash sits on the same sea triangles at both rims',()=>{
+ const waves=require('../src/deck-waves.js'),grid=waves.sampler(),{s}=fixture();
+ Object.assign(s,{arenaSea:true,roughness:.85,time:41});
+ const {xs,zs}=waves.axes(true);
+ assert.ok(xs.at(-1)>22000&&zs[0]<-22000);
+ grid.begin();
+ for(const [i,j] of [[1,1],[xs.length-3,zs.length-3],[xs.length-3,1],[1,zs.length-3]]){
+  const x=xs[i]*.6+xs[i+1]*.4,z=zs[j]*.7+zs[j+1]*.3;
+  const h=waves.mean+.3*waves.sample(s,xs[i],zs[j])+.4*waves.sample(s,xs[i+1],zs[j])+.3*waves.sample(s,xs[i],zs[j+1]);
+  close(waves.surface(s,310+x,z),h);
+  close(grid.surface(s,310+x,z),h);
+ }
 });

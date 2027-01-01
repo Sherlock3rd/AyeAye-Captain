@@ -533,10 +533,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
   });
   // One grid with a fine patch around the vessel. The outer rings are sparse
   // because low camera angles can see several thousand units away.
-  // Two captains on opposite rims can be over 22,000 units apart.
-  // Keep every physical sample, adding only the distant chart margins.
-  const extend=a=>arena?[-400000,-30000,...a,30000,400000]:a;
-  const xs=extend(DeckWaves.xs),zs=extend(DeckWaves.zs);
+  const {xs,zs}=DeckWaves.axes(arena);
   const grid=new T.PlaneGeometry(2,2,xs.length-1,zs.length-1);
   const points=grid.getAttribute('position');
   const gains=new T.BufferAttribute(new Float32Array(points.count*4),4);
@@ -664,7 +661,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     u.wake.value=Math.max(0,1-sink*3);
     u.mirror.value=inspect?0:u.wake.value*(1-.83*u.rough.value)*(1-(whirl?.amount||0));
     u.hullScale.value.set(profile.length/356,profile.width/48);
-    const traffic=[...(state.trafficWakes||[])];
+    const traffic=foamRibbons.contacts(state,duel);
     const times=u.riseTime.value,origins=u.riseOrigin.value;
     let count=0;
     if(!inspect)for(const fight of fleet||[duel]){
@@ -676,7 +673,6 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     }
     for(let i=count;i<times.length;i++)times[i].x=-1;
     drawBreach(state,origins,times,count);
-    if(duel?.active&&duel.phase!=='rising'&&duel.result!=='sunk')traffic.push({...duel.foe,id:duel.worldId||'combat-main'});
     u.vesselMotion.value.forEach(v=>v.set(0,0,1,1));
     function vessel(ship,i,wake,speed){
       const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
@@ -702,7 +698,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         vessel(ship,i++,ship.wake??1,DeckWaterline.wakePower(ship.speed));
     }
     const foamSurface=count?(x,z)=>DeckSkeletonWater.surface(state,x,z):null;
-    foamRibbons.draw({...state,sink,trafficWakes:traffic,foamSurface},inspect||sink>.5);
+    foamRibbons.draw({...state,sink,trafficWakes:traffic,foamSurface},inspect);
     streaks.visible=rain>.001;
     streaks.material.uniforms.rain.value=rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);

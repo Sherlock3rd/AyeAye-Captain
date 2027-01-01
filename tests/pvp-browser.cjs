@@ -12,6 +12,7 @@ const snapshot=frame=>frame.evaluate(()=>{
  const ship=b.anchor.getWorldPosition(new THREE.Vector3()).project(d.camera);
  const theme=document.getElementById('pvp-bgm');
  return {phase:d.pvp.phase,paused:d.paused,time:q.elapsed,result:q.result,history:d.battleHistory.length,
+   casualties:d.battleHistory.at(-1)?.casualties,
    active:d.fleet.filter(f=>f.active).length,patrol:d.voyage.ships.length,
    seed:q.seed,range:q.range,ammo:[d.life.stock.ammo,b.life.state.stock.ammo],timber:[d.life.stock.timber,b.life.state.stock.timber],
    types:[d.sailing.shipId,b.motion.state.shipId],crew:[d.sim.crew,b.crew].map(list=>list.filter(c=>!c.ashore&&!c.portAway).length),
@@ -120,10 +121,14 @@ async function report(p,end){
  assert.deepEqual(stats[0],end.hp.map(n=>n+'%'));
  assert.deepEqual(stats[1],end.hits.map((n,i)=>n+' / '+end.shots[i]));
  assert.deepEqual(stats[2],end.hits.map((n,i)=>end.shots[i]?Math.round(100*n/end.shots[i])+'%':'—'));
- assert.deepEqual(stats[4],end.timber.map(String));
+ const losses=end.casualties.map(({wounded,dead})=>wounded+' 伤 · '+dead+' 亡');
+ assert.deepEqual(stats[4],losses);
+ assert.deepEqual(stats[5],end.timber.map(String));
+ assert.equal(await p.locator('#pvp-tally span').nth(4).textContent(),'船员伤亡');
  await p.locator('#pvp-track').click();
  await usable(p,['#pv-close','#pv-play','#pv-slider','.pv-events button:last-child']);
  assert.equal(await p.locator('#pv-separation').innerText(),'240 米');
+ for(const i of [0,1])assert.equal(await p.locator('#pv-loss-'+i).innerText(),'0 伤 · 0 亡');
  await p.locator('#pv-play').click();
  await p.waitForFunction(()=>document.getElementById('pv-slider').valueAsNumber>0);
  await p.locator('.pv-events button:last-child').click();
@@ -131,6 +136,7 @@ async function report(p,end){
  for(const i of [0,1]){
    assert.equal(await p.locator('#pv-water-'+i).innerText(),end.hp[i]?'浮力 '+end.hp[i]+'%':'已下沉');
    assert.equal(await p.locator('#pv-hit-'+i).innerText(),'命中 '+end.hits[i]+' 发');
+   assert.equal(await p.locator('#pv-loss-'+i).innerText(),losses[i]);
  }
  assert.equal(await p.locator('#pv-slider').evaluate(e=>e.valueAsNumber),Math.round(end.time*1000));
  await p.locator('#pv-slider').press('ArrowLeft');
