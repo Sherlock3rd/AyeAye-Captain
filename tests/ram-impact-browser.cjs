@@ -70,12 +70,16 @@ async function check(browser,mode){
         const g=DeckDemo;
         g.advance(t);
         const crew=g.sim.crew,swimmer=crew.find(c=>c.overboard),visual=g.crewVisuals;
+        const aboard=crew.filter(c=>!c.ashore&&!c.portAway&&!c.shipReserve);
+        const fit=aboard.filter(c=>!c.overboard&&!c.dead&&!g.rescue.tasks[c.id]?.injured&&!g.routine.needs[c.id]?.sick);
+        const status=document.getElementById('battle-crew');
         let scene=g.world.root;
         while(scene.parent)scene=scene.parent;
         const r=g.world.root,burst=scene.getObjectByName('Ram impact and flying timber');
         let wave=0;
         scene.traverse(m=>{if(m.material?.uniforms?.ramWave)wave=Math.max(wave,m.material.uniforms.ramWave.value.w)});
         return {rams:g.duel.rams,lost:swimmer?.id,stage:swimmer?.overboard.stage,
+          health:status.textContent,short:status.classList.contains('short'),fit:fit.length,total:aboard.length,
           action:g.rescue.tasks[swimmer?.id]?.kind,pos:visual[swimmer?.id]?.position,
           ladder:!!r.getObjectByName('Rescue rope ladder')?.visible,
           airborne:crew.some(c=>c.deck===0&&!c.overboard&&visual[c.id].visible&&visual[c.id].position[1]>9),
@@ -83,6 +87,8 @@ async function check(browser,mode){
       },t);
       const details=mode+' '+stage+' '+JSON.stringify(state);
       assert.equal(state.rams,1,details);
+      assert.equal(state.health,'健康 '+state.fit+'/'+state.total,details);
+      assert.equal(state.short,state.fit<state.total,details);
       if(stage==='flight'){
         assert.ok(state.wave>0&&state.burst>90&&state.airborne,details);
         lost=state.lost;

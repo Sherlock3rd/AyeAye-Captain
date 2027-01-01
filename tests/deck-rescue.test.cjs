@@ -335,6 +335,30 @@ test('carriers can reach the infirmary even when nearby resting positions are re
   assert.equal(ai.state.transports.length,0);
 });
 
+test('a packed gun rail still lets the medic collect a musket casualty from the aisle',()=>{
+  for(const side of [-1,1]){
+    const {ai,people,tasks,run}=setup();
+    for(const [id,x] of [315,296,340,177,276,364].entries()){
+      Object.assign(people[id],{deck:0,x,y:198,z:side*24,path:[],moving:false,ordered:true});
+    }
+    ai.wound(0,'火枪负伤，等待包扎');
+    run(.1);
+    assert.equal(tasks[3].kind,'rescue');
+    const pickup=people[3].path.at(-1);
+    assert.ok(pickup&&Math.hypot(pickup.x-315,pickup.z-side*24)<=33,'reserve a reachable pickup');
+    let carried=false,treated=false;
+    for(let tick=0;tick<30*24&&tasks[0].injured;tick++){
+      run(1/30);
+      const trip=ai.state.transports.find(t=>t.patient===0);
+      if(trip?.phase==='carry')carried=true;
+      if(trip?.phase==='treat')treated=true;
+    }
+    assert.ok(carried&&treated);
+    assert.equal(tasks[0].injured,false);
+    assert.equal(ai.state.transports.length,0);
+  }
+});
+
 test('a stretcher finishing the last step onto the infirmary floor leaves a routable sailor',()=>{
   const {sim,ai,run,tasks,people}=setup();
   const p=people[0],lead=people[3];

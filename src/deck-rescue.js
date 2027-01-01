@@ -217,6 +217,18 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     // A berth displaced to another bay or the opposite side is never valid.
     return p && p.deck===j.deck && Math.abs(p.x-j.x)<=24 && p.z*j.module.side>0;
   }
+  const withinReach=(p,j)=>p?.deck===j.deck&&distance(p,j)<=33;
+  function approachPatient(c,j,z){
+    // A busy gun rail can push the nearest vacant spot several guns away.
+    // Step one lane inboard before falling back to a brief shared pickup
+    // point, just as carriers share a bed when the infirmary is full.
+    const rail=sim.order(c.id,j.deck,j.x,z);
+    if(withinReach(rail,j))return rail;
+    const inside=j.z-Math.sign(j.z||1)*16;
+    const aisle=sim.order(c.id,j.deck,j.x,inside);
+    if(withinReach(aisle,j))return aisle;
+    return sim.order(c.id,j.deck,j.x,inside,{berth:true});
+  }
   function assign(a,j,checkBerth=false) {
     const previous=a.job;
     if (same(a,j) && !(previous.blocked && checkBerth)) {
@@ -236,7 +248,8 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     const inCabin=j.deck===1&&j.x<176&&j.z<-5;
     // Each brace has a dedicated station. A normal reservation can offset
     // the hauler by 16 units into the companionway or onto the mast step.
-    const berth=sim.order(c.id,j.deck,j.x,inCabin?-4:j.z,{berth:j.kind==='trim'});
+    const z=inCabin?-4:j.z;
+    const berth=j.kind==='rescue'?approachPatient(c,j,z):sim.order(c.id,j.deck,j.x,z,{berth:j.kind==='trim'});
     if (checkBerth && !atHole(berth,j)) {
       Object.assign(c,before);
       return false;
@@ -384,10 +397,12 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     }
     const close=j.kind==='trim'?c.deck===0&&distance(c,j)<3.1:
       j.kind==='patch'?atHole(c,j):
-      c.deck===j.deck && (j.kind==='retreat' || distance(c,j)<=(j.kind==='rescue'?33:25));
+      j.kind==='rescue'?withinReach(c,j):
+      c.deck===j.deck && (j.kind==='retreat' || distance(c,j)<=25);
     if (c.moving || !close) {
       if (!c.moving && j.kind!=='patch' && now-j.lastOrder>1.5) {
-        sim.order(c.id,j.deck,j.x,j.kind==='trim'?j.z:-j.z,{berth:j.kind==='trim'});
+        if(j.kind==='rescue')approachPatient(c,j,j.z);
+        else sim.order(c.id,j.deck,j.x,j.kind==='trim'?j.z:-j.z,{berth:j.kind==='trim'});
         a.path=c.path; j.lastOrder=now;
       }
       return;
