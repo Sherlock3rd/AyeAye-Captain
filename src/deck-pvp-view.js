@@ -70,12 +70,10 @@ function soundtrack(){
    stop(){active=false;sync();}};
 }
 const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
-// Only the helm menu folds. Fire controls stay on the command bar.
+// The captain is always at the wheel. Leave voyage commands in the hidden HUD.
 function controls(){
- const helm=$('helm-toggle'),fleet=$('fleet-view');
  const tools=make('div','pvp-tools','',$('pvp-hud'));
- tools.append(helm,fleet,DeckAudio.button);
- helm.setAttribute('aria-controls','helm-menu');
+ tools.append($('fleet-view'),DeckAudio.button);
  const mode=$('tactical-toggle');
  mode.removeAttribute('aria-expanded');
  mode.removeAttribute('aria-controls');
@@ -97,7 +95,7 @@ function rival(scene,clearance,observer){
  sim.enlist(DeckRoster.reserve());
  const systems=DeckSystems.create(false,undefined,life.change);
  const rescue=DeckRescue.create(sim,systems,life.change,()=>life.state.stock.timber);
- const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,pay:life.change,onVolley:shots=>side.duel.launch(shots)});
+ const orders=DeckOrders.create({helm,sim,motion,rescue,damage,wind,flood,modules,pay:life.change,onVolley:shots=>side.duel.launch(shots)});
  const side={anchor,world,motion,wind,helm,crew:sim.crew,sim,life,flooding,modules,flood,damage,rescue,orders,systems,
    muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrix)};
  const sailors=sim.crew.map(c=>DeckPerson(world.root,c.id)),duty=DeckDuty.create(world,sailors),tools=DeckTools.create(world,sailors);
@@ -267,8 +265,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    if($('pvp-review')?.open)return;
    if(e.code==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){
      e.preventDefault();e.stopImmediatePropagation();
-     if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
-     else cancel();
+     cancel();
      return;
    }
    if(phase!=='live'||link.game&&e.code==='Space'||['KeyG','KeyW','KeyS','KeyB','KeyM','KeyV','KeyF','KeyE','KeyQ','Digit1','Digit2','Digit3','Digit4'].includes(e.code)||e.key==='?')e.stopImmediatePropagation();
@@ -369,8 +366,6 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    }
  }
  // The same free rectangle frames the local ship and the tactical camera.
- // On portrait screens the drawer is below the action, in landscape it
- // sits to starboard. Neither mode needs to move the steering controls.
  function bounds(w,h){
    if(phase!=='live')return panels.bounds(w,h);
    const narrow=w<510||w<700&&h>510,short=h<=510;
@@ -385,19 +380,6 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
      frame.left=narrow?38:short?108:137;
      frame.right=narrow?38:short?82:108;
      frame.top+=22;
-   }
-   const menu=!$('helm').classList.contains('folded')?$('helm'):null;
-   if(menu){
-     const rect=menu.getBoundingClientRect();
-     if(narrow){
-       frame.top=max(h<650?134:150,$('pvp-tools').getBoundingClientRect().bottom+4);
-       frame.bottom=h-rect.top+7;
-     }else{
-       const radar=$('pvp-radar').getBoundingClientRect();
-       frame.left=radar.right+20;
-       frame.right=w-rect.left+10;
-       if(rect.left<210){frame.top=radar.bottom+2;frame.left=radar.left;frame.bottom=76;}
-     }
    }
    return frame;
  }

@@ -1,7 +1,7 @@
 /* Player-facing battle instruments. Scripted setups and time scaling are
    confined to the drill console. The same orders drive every scenario. */
 window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,flash,life,
-  focus,restore,closeCamera,clearInput,systems,rescue,crew,locate}){
+  focus,restore,closeCamera,clearInput,systems,rescue,crew,needs,locate}){
   const d=duel.state,s=motion.state,h=helm.state,o=orders.state;
   const $=id=>document.getElementById(id),body=document.body;
   const {round,ceil,max,min,sin,cos,abs}=Math,{rad,rangeLabel}=DeckTactics;
@@ -244,6 +244,9 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
     const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');
     const instruction=!dry&&!debug&&risk?risk:detail;
+    const {healthy,total}=DeckHudData.crewHealth(crew,needs(),rescue.state.tasks);
+    text('battle-crew','健康 '+healthy+'/'+total);
+    $('battle-crew').classList.toggle('short',healthy<total);
     if(feed.firstElementChild.textContent!==score+rush)feed.firstElementChild.textContent=score+rush;
     if(feed.lastElementChild.textContent!==instruction)feed.lastElementChild.textContent=instruction;
     feed.classList.toggle('alert',dry||!!fires);

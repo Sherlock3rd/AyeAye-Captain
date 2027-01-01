@@ -128,7 +128,7 @@ function fire(shots){
   if(duel.state.active)duel.launch(shots);else salvo.launch(shots);
   flash(DeckOrders.labels[shots[0].ammo]+' · '+shots.length+' 门开火');
 }
-const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onCommand:DeckAudio.command,onVolley:fire,pay:life.change});
+const orders=DeckOrders.create({helm,sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onCommand:DeckAudio.command,onVolley:fire,pay:life.change});
 const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world,tracks);
 function celebrate(){
   if(!flood.sinking&&!flood.sunk&&talk.celebrate(sim.crew))DeckAudio.cheer();
@@ -861,6 +861,9 @@ function advanceWorld(step,readingDt){
       if(turn===null)continue;
       clock+=dt;
       duel.update(dt,turn);
+      // Both wakes sample the same 30 Hz positions as the two helms.
+      // Rendering a frame cannot add, omit or elongate a turn.
+      tracks.update(motion.state,combat.foe,combat.worldId||'combat-main');
       if(!engaged&&steering.engaged&&(w<960||h<620))fold('helm',true);
       if(!sinking&&flood.sinking){view('ship');keys.clear();command.clear();}
       // PvP uses match-only callouts with no campaign names or story flags.
@@ -1321,7 +1324,7 @@ const bridge=DeckBridge({motion,wind,rescue,crew:sim.crew,portraits,flood,module
   }
 });
 let previousBattleView=null;
-const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,flash,systems,rescue,life,crew:sim.crew,
+const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,flash,systems,rescue,life,crew:sim.crew,needs:()=>living.routine.state.needs,
   locate(id){select(id,true);if(!follow)setFollow()},
   clearInput(){keys.clear();command.clear()},
   focus(clash){

@@ -20,3 +20,14 @@ test('morale includes shore leave and reflects injuries, excluding dismissed and
  assert.equal(D.crewMorale(crew,needs,[{},{injured:true}]),63);
  assert.equal(D.crewMorale([],[],[]),0);
 });
+
+test('the battle roster counts officers, excludes reserves and follows recovery',()=>{
+ const crew=Array.from({length:16},(_,id)=>({id})),needs=[],tasks=[];
+ assert.deepEqual(D.crewHealth(crew,needs,tasks),{healthy:16,total:16});
+ crew[2].shipReserve=true;crew[4].ashore=true;crew[5].portAway=true;
+ tasks[0]={injured:true,transport:'stretcher'};tasks[3]={transport:'stretcher'};
+ crew[9].dead=true;crew[1].overboard={};needs[12]={sick:true};
+ assert.deepEqual(D.crewHealth(crew,needs,tasks),{healthy:9,total:13});
+ delete crew[1].overboard;tasks[0].injured=false;
+ assert.deepEqual(D.crewHealth(crew,needs,tasks),{healthy:11,total:13});
+});

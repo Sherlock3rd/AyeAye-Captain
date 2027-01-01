@@ -40,7 +40,7 @@ function open(me,receive,status){
  const pool=online?network.lobby(location):location.pathname.replace(/\/index\.html$/,'/');
  if(root.BroadcastChannel){
    try{
-     channel=new BroadcastChannel('ayeaye.duel.v7:'+pool);
+     channel=new BroadcastChannel('ayeaye.duel.v8:'+pool);
      channel.onmessage=e=>route(e.data,'local');
    }catch{channel=null;}
  }

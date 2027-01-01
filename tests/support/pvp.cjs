@@ -5,7 +5,7 @@ function seat(seed){
  const {motion,wind,helm,sim,damage,flood,flooding,modules}=battle(null);
  const life=load('life').create(),systems=load('systems').create(false,undefined,life.change);
  const rescue=load('rescue').create(sim,systems,life.change,()=>life.state.stock.timber);
- const orders=load('orders').create({motion,sim,wind,rescue,damage,modules,flood,pay:life.change,
+ const orders=load('orders').create({helm,motion,sim,wind,rescue,damage,modules,flood,pay:life.change,
    onVolley:q=>side.duel.launch(q)});
  const side={motion,wind,helm,sim,crew:sim.crew,damage,modules,flood,flooding,life,systems,rescue,orders,seed};
  return side;

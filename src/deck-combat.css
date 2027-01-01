@@ -66,6 +66,8 @@ body.captain-hud>#maneuvers #battle-feed{
  font-size:12px;box-sizing:border-box;background:#071d2be8
 }
 #maneuvers #battle-feed strong{white-space:nowrap}
+#maneuvers #battle-crew{flex:none;white-space:nowrap;color:var(--mint);font-variant-numeric:tabular-nums}
+#maneuvers #battle-crew.short{color:#ffce74}
 body.captain-hud>#maneuvers #battle-feed.alert{background:#78392ff5}
 #encounter-coach{padding:13px 15px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.6}
 #encounter-coach b{color:#ffdd91}

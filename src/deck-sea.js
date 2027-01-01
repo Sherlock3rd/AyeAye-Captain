@@ -14,13 +14,13 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     sharkBend:{value:0},shark:{value:new T.Vector4()},sharkMotion:{value:new T.Vector4(0,0,0,0)},breakers:{value:Array.from({length:7},()=>new T.Vector4())},
     landing:{value:new T.Vector4()},dockLayout:{value:new T.Vector4()},shops:{value:Array.from({length:4},()=>new T.Vector4())},
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
-    stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
-    track:{value:new T.Vector4()},cliff:{value:new T.Vector3()},curve:{value:0},vortex:{value:new T.Vector4()},
+    track:{value:new T.Vector4()},cliff:{value:new T.Vector3()},vortex:{value:new T.Vector4()},
     riseOrigin:{value:Array.from({length:3},()=>new T.Vector4())},
     riseTime:{value:Array.from({length:3},()=>new T.Vector4(-1,0,0,0))},
     lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
-    vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
+    vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector4())}
   };
   const material=new T.ShaderMaterial({
     // Sinking hulls draw before this surface. Keep opaque ordering and
@@ -106,7 +106,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
       uniform vec3 waterMass;
       uniform vec4 ramWave;
       uniform float stormShade;
-      uniform float clock,drift,run,rough,wake,curve,daylight,mirror;uniform vec2 hullScale;
+      uniform float clock,run,rough,wake,daylight,mirror;uniform vec2 hullScale;
       uniform sampler2D coast;
       uniform vec4 bays[5],landing,shops[4];
       uniform vec4 dockLayout;
@@ -118,7 +118,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
       uniform vec2 lairAxis;
       uniform vec4 submergedArms[8];
       uniform vec4 vessels[12];
-      uniform vec2 vesselMotion[12];
+      uniform vec4 vesselMotion[12];
       uniform vec4 bands[${DeckWaves.count}];
       varying vec2 pos,swell,packet;
       varying float stirred;
@@ -351,7 +351,6 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
           sea=mix(sea,foamTint,.54*teeth*rim);
         }
         vec2 originalQ=q;q=(q-vec2(310.,0.))/hullScale+vec2(310.,0.);
-        float side=abs(q.y);
         float dx=clamp(q.x,164.,404.);
         float radius=length(vec2((q.x-dx)*.57,q.y));
         float shade=length(vec2((q.x-dx-10.)*.54,q.y-9.));
@@ -375,22 +374,10 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
           vec3 image=mix(abyss*vec3(.49,.49,.52),vec3(.79,.555,.205),gold);
           sea=mix(sea,image,dark*(.48+.31*streak));
         }
-        // Two diverging stern trails, a lower-contrast patch of churned water
-        // down the middle, and two narrow bow wakes. Furling calms all three.
-        float rear=154.-q.x;
-        float bend=sin(q.x*.039+drift*.041+q.y*.017)*(3.+4.*rough);
-        float aftSide=abs(q.y-curve*max(0.,rear)*max(0.,rear)*.0017);
-        float crest=aftSide-44.-(.10+.08*run+.06*rough)*rear+bend;
-        float trail=smoothstep(-35.,3.,rear)*(1.-smoothstep(0.,45.+420.*run,rear));
-        float churn=step(aftSide,38.+rear*.12)*step(.65,rip)*.13;
-        float edge=step(abs(crest),3.+rough*6.+rip*8.)*step(.55-rough*.08,rip);
-        float aft=trail*max(churn,edge)*run*(1.-smoothstep(0.,80.,rear));
-        float bowWave=step(abs(side-16.-(.23+.19*run+.09*rough)*(486.-q.x)+bend),2.+5.*rip+6.*rough)
-          *smoothstep(420.-run*87.,458.,q.x)*step(q.x,487.)*step(.52-.13*rough,rip)*run;
+        // Contact froth only. The wake and bow sheets follow the actual
+        // waterline in DeckWake rather than rotating with the camera.
         float froth=step(40.,radius)*step(radius,48.+rip*(5.+8.*run+6.*rough))*step(.54,rip);
-        float rim=froth*min(1.,.13+rough*.32+run*.7);
-        float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
-        sea=mix(sea,foamTint,foam*wake);
+        sea=mix(sea,foamTint,froth*wake*min(.74,.12*rough+.46*run));
         // Aerated water advances with the displaced surface. Break the
         // crests into patches and leave a dark trough between them.
         if(ramWave.w>0.){
@@ -474,14 +461,11 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
             sea=mix(sea,foamTint,.75*plume*step(.58,rip)*(1.-smoothstep(35.,94.,abs(p.y)))*(1.-smoothstep(108.,182.,abs(p.x))));
             continue;
           }
+          p/=vesselMotion[vessel].zw;
           float hull=length(vec2((p.x-clamp(p.x,-157.,170.))*.67,p.y-6.));
           sea=mix(sea,abyss*.54,.86*foeWake*(1.-smoothstep(17.,56.,hull+6.*rip)));
-          float stern=-p.x-157.;
-          float crest2=abs(p.y)-38.-.2*stern+4.*sin(.055*p.x+clock);
-          float trail2=smoothstep(-20.,12.,stern)*(1.-smoothstep(0.,30.+275.*foeSpeed,stern));
-          float waves=(1.-smoothstep(0.,80.,stern))*trail2*max(step(abs(crest2),6.+rip*9.),.36*step(abs(p.y),33.+stern*.16));
           float rim2=step(28.,hull)*step(hull,38.+rip*9.);
-          sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)),foeSpeed*step(abs(abs(p.y)-10.-.4*(170.-p.x)),9.+rip*6.)*step(105.,p.x)*step(p.x,173.)));
+          sea=mix(sea,foamTint,foeWake*step(.54,rip)*rim2*min(.74,.12*rough+.46*foeSpeed));
         }
         if(vortex.z>0.){
           vec2 rel=q-vortex.xy;
@@ -664,9 +648,6 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
       const {q,n,e,i:row}=nearest[i],c=Math.cos(bearing),sn=Math.sin(bearing);
       v.set(310+n*c+e*sn,e*c-n*sn,q.port==='b'?-q.r:q.r,(row+.5)/islands.length);
     });
-    u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-Math.max(0,state.time-(u.last??0))*.84));
-    u.last=state.time;
-    u.drift.value=state.travel;
     const rain=(state.rain||0)+(1-(state.rain||0))*(state.giantWeather?.rain||0);
     u.stormShade.value=state.arenaSea?state.rain*.7:state.giantWeather?.shade||0;
     u.rough.value=spec.r;
@@ -696,11 +677,12 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     for(let i=count;i<times.length;i++)times[i].x=-1;
     drawBreach(state,origins,times,count);
     if(duel?.active&&duel.phase!=='rising'&&duel.result!=='sunk')traffic.push({...duel.foe,id:duel.worldId||'combat-main'});
-    u.vesselMotion.value.forEach(v=>v.set(0,0));
+    u.vesselMotion.value.forEach(v=>v.set(0,0,1,1));
     function vessel(ship,i,wake,speed){
       const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
       u.vessels.value[i].set(310+n*Math.cos(bearing)+e*Math.sin(bearing),e*Math.cos(bearing)-n*Math.sin(bearing),Math.cos(a),Math.sin(a));
-      u.vesselMotion.value[i].set(wake,speed);
+      const hull=DeckWaterline.profile(ship,true);
+      u.vesselMotion.value[i].set(wake,speed,hull.length/320,hull.width/38);
     }
     if(!inspect){
       // Keep nearby submerged hulls visible even in busy shipping lanes.
@@ -720,7 +702,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         vessel(ship,i++,ship.wake??1,DeckWaterline.wakePower(ship.speed));
     }
     const foamSurface=count?(x,z)=>DeckSkeletonWater.surface(state,x,z):null;
-    foamRibbons.draw({...state,trafficWakes:traffic,foamSurface},inspect||sink>.5);
+    foamRibbons.draw({...state,sink,trafficWakes:traffic,foamSurface},inspect||sink>.5);
     streaks.visible=rain>.001;
     streaks.material.uniforms.rain.value=rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);

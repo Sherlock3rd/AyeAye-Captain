@@ -494,3 +494,25 @@ test('real flood simulation: stopping the fire leaves time to seal five holes, b
     }
   }
 });
+
+test('splinters only reach a nearby hand on the struck side of the same deck',()=>{
+  const {ai,people,tasks}=setup(),panel=hole(2,0);
+  const hit={kind:'splinters',x:298,y:-16,z:54};
+  for(const c of people)Object.assign(c,{deck:1,x:390,y:238,z:10});
+  Object.assign(people[0],{deck:0,x:298,y:198,z:23});
+  Object.assign(people[1],{deck:2,x:298,y:278,z:15});
+  Object.assign(people[2],{x:298,z:-3});
+  Object.assign(people[3],{x:298,portAway:true});
+  assert.equal(ai.impact(panel,hit),null);
+  assert.equal(tasks.filter(t=>t.injured).length,0);
+  people[3].portAway=false;assert.equal(ai.impact(panel,hit),3);
+  assert.equal(ai.impact(panel,hit),null);
+  assert.equal(ai.impact(panel,{...hit,y:3}),0);
+  assert.equal(ai.impact(hole(2,2),{...hit,y:-53}),1);
+});
+test('four seconds of musket cover are shared across volleys and reset between fights',()=>{
+  const {ai,run}=setup();
+  assert.ok(ai.rifleHit(0));assert.ok(!ai.rifleHit(5));run(3.9);
+  assert.ok(!ai.rifleHit(5));run(.2);assert.ok(ai.rifleHit(5));
+  ai.reset();assert.ok(ai.rifleHit(0));
+});

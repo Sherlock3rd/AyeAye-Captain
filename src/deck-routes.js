@@ -260,6 +260,15 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
     return target;
   }
 
+  // Only the helm watch may move the mate. Ordinary orders and the
+  // emergency dispatcher cannot reassign him in the middle of a handover.
+  function postMate(deck,x,z){
+    const p=reachable(deck,x,z);
+    helmsman.path=route(helmsman,p,capstan);
+    facing(helmsman);
+    return p;
+  }
+
   function order(id,deck,x,z=0,options={}) {
     const c = crew.find(p => p.id === id);
     if (!c || c===helmsman || c.overboard || !Number.isInteger(deck) || !DECKS[deck] || (deck < 0 && c !== captain) ||
@@ -396,7 +405,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     for (const c of crew) {
       if(c.ashore||c.overboard||c.aerialReturn){c.moving=false;continue;}
-      if(c===helmsman)continue; // Short handover steps are owned by DeckHelm.
+      if(c===helmsman&&!c.path.length)continue; // Short steps at the wheel belong to DeckHelm.
       if (c === captain && !c.path.length) {
         if (!steered) c.moving = false;
         steered = false;
@@ -456,7 +465,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
       }
     }
   }
-  const sim={crew,byPiano,pianoLanding,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+  const sim={crew,byPiano,pianoLanding,order,release,update,addCaptain,addHelmsman,postMate,enlist,steer,takeStair};
   return sim;
 }
 const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter,braces,lookouts,piano,byPiano,pianoLanding,pianoSeat,pianoSlide};

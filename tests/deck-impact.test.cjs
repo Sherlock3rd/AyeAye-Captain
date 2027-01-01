@@ -172,3 +172,18 @@ test('an interrupted personal order resumes and the ladder stays clear of the ma
   assert.ok(!c.overboard);
   assert.notEqual(rescue.state.tasks[c.id].kind,'overboard');
 });
+
+test('the bot closes a parallel chase outside solid-shot range, even if its broadside bears',()=>{
+ const pair=match(300),[blue,red]=pair.seats,d=red.duel.state,s=red.motion.state;
+ step(pair,3); // Let the opening engage order reach the watch first.
+ Object.assign(s,{heading:58,speed:13});
+ Object.assign(red.helm.state,{heading:58,course:58});
+ Object.assign(blue.motion.state,T.offset(s,620,1070),{heading:58,speed:13});
+ Object.assign(blue.helm.state,{heading:58,course:58});
+ Object.assign(d,T.relative(s,blue.motion.state),{elapsed:58,changed:38,bursts:0,tactic:'engage'});
+ assert.ok(d.off<42&&d.range>106&&d.range<120);
+ step(pair,3);
+ assert.equal(d.tactic,'ram');
+ assert.equal(red.helm.state.owner,7);
+ assert.equal(blue.helm.state.owner,6);
+});

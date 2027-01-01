@@ -140,6 +140,19 @@ async function report(p,end){
  await p.locator('#pv-close').click();await p.locator('#pvp-review').waitFor({state:'detached'});
  assert.equal((await snapshot(p)).time,end.time);
 }
+async function checkCrew(p){
+ assert.ok(await p.locator('#helm-toggle').isHidden());
+ assert.ok(await p.locator('#helm').isHidden());
+ assert.ok(await p.locator('#battle-crew').isVisible());
+ const info=await p.evaluate(()=>{
+   const d=DeckDemo,box=document.getElementById('battle-crew'),feed=box.parentElement;
+   const fit=el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1;
+   const ready=d.sim.crew.filter(c=>!c.dead&&!c.overboard&&!d.rescue.tasks[c.id]?.injured).length;
+   return {value:box.textContent,expected:'健康 '+ready+'/16',fit:fit(box)&&fit(feed)&&fit(feed.firstElementChild)};
+ });
+ assert.equal(info.value,info.expected);
+ assert.ok(info.fit,JSON.stringify(info));
+}
 async function checkActionRow(p){
  const ids=['#rush-order','#full-speed-order','#tactical-toggle','#salvo-trigger'];
  const boxes=await Promise.all(ids.map(id=>p.locator(id).boundingBox()));
@@ -165,13 +178,14 @@ async function start(p){
  assert.ok(opening.offscreen&&!opening.overview&&opening.range<240);
  assert.ok(await p.locator('#tactical-more').isHidden());
  await usable(p,['[data-turn="-1"]','[data-turn="1"]','#pvp-sound']);
- await usable(p,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','#salvo-trigger','[data-order=chain]']);
+ await checkCrew(p);
+ await usable(p,['#pvp-exit','#pvp-pause','#fleet-view','#tactical-toggle','#salvo-trigger','[data-order=chain]']);
 }
 async function finish(p,original){
  for(let i=0;i<9&&!(await snapshot(p)).result;i++)await advance(p,60);
  await p.waitForTimeout(850);
  const end=await verifyHud(p);
- assert.equal(end.phase,'end');
+ assert.equal(end.phase,'end',JSON.stringify(end));
  assert.equal(end.history,1);
  assert.ok(end.shots[1]>0&&end.hits[1]>0);
  assert.equal(end.result,end.sinking[0]?end.sinking[1]?'draw':'wreck':'sunk');
@@ -252,11 +266,9 @@ async function finish(p,original){
      await d.locator('#tactical-toggle').click();
      assert.ok(await d.locator('#tactical-more').isHidden());
      await usable(d,['#rush-order','#full-speed-order']);
-     await d.locator('#helm-toggle').click();
-     assert.ok(await clearTools('#helm'),'sail control clear of both radar and tools');
+     await checkCrew(d);
      await d.locator('#tactical-toggle').click();
-     assert.ok(await d.locator('#helm').isVisible());
-     await d.locator('#helm-toggle').click();
+     await checkCrew(d);
      await shot(d,'01-landscape-insets');
    }finally{
      await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0,left:0,right:0}});
@@ -372,6 +384,7 @@ async function finish(p,original){
      });
    });
    console.log('Rifles',exchange);
+   await checkCrew(d);
    for(const [i,r] of exchange.entries()){
      assert.ok(r.armed>=r.flashes&&r.fired>=3,JSON.stringify(exchange));
      assert.equal(r.flashes,r.standing);
@@ -419,7 +432,8 @@ async function finish(p,original){
    const wheel=['[data-turn="-1"]','[data-turn="1"]'];
    for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
      await p.setViewportSize({width,height});await p.waitForTimeout(400);
-     await usable(child,['#pvp-exit','#pvp-pause','#helm-toggle','#fleet-view','#tactical-toggle','#salvo-trigger']);
+     await checkCrew(child);
+     await usable(child,['#pvp-exit','#pvp-pause','#fleet-view','#tactical-toggle','#salvo-trigger']);
      assert.ok(await child.evaluate(()=>{
        const box=id=>document.getElementById(id).getBoundingClientRect();
        const guns=box('maneuvers'),wheel=box('pilot-strip'),ammo=box('ammo-rack'),fire=box('salvo-trigger');
@@ -441,24 +455,19 @@ async function finish(p,original){
      assert.ok(await child.locator('#engage-order').isHidden());
      assert.equal(await child.locator('#salvo-trigger').textContent(),'自动');
      assert.equal(await child.locator('#ammo-rack kbd:visible').count(),0);
-     await usable(child,[...wheel,'#pvp-sound','#helm-toggle','#tactical-toggle','#salvo-trigger','[data-order=chain]','#rush-order','#full-speed-order']);
-     await child.locator('#helm-toggle').tap();
-     assert.ok(await child.locator('#tactical-more').isHidden());
-     await usable(child,[...wheel,'#helm-toggle','#tactical-toggle','[data-order=sail50]','[data-order=anchor]']);
+     await usable(child,[...wheel,'#pvp-sound','#tactical-toggle','#salvo-trigger','[data-order=chain]','#rush-order','#full-speed-order']);
+     await checkCrew(child);
      assert.ok(await child.locator('#handover').isHidden());
-     assert.ok(await child.locator('#helm').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
      await child.locator('#tactical-toggle').tap();
-     assert.ok(await child.locator('#helm').isVisible());
+     await checkCrew(child);
      assert.ok(await child.locator('#tactical-more').isHidden());
      assert.deepEqual(await slots(),before);
-     await shot(p,'08-helm-'+width);await child.locator('#helm-toggle').tap();
+     await shot(p,'08-crew-'+width);
    }
    await p.keyboard.press('g');await advance(child,1);
    assert.equal(await child.evaluate(()=>DeckDemo.steering.owner),6);
-   await child.locator('#helm-toggle').tap();await verifyHud(child);
-   await usable(child,['[data-order=sail50]','[data-order=anchor]']);
-   assert.ok(await child.locator('#pilot').isHidden());await shot(p,'09-helm');
-   await child.locator('#helm-toggle').tap();
+   await checkCrew(child);await verifyHud(child);
+   assert.ok(await child.locator('#pilot').isHidden());await shot(p,'09-crew');
    for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
      await p.setViewportSize({width,height});await p.waitForTimeout(400);
      assert.ok(await child.evaluate(()=>{
@@ -469,7 +478,7 @@ async function finish(p,original){
        return free&&line.bottom<=innerHeight&&(line.bottom<=tiller.top||line.left>=tiller.right);
      }),'status and tiller must not overlap at '+width);
      await shot(p,'10-manual-'+width);
-     await usable(child,['[data-turn="-1"]','[data-turn="1"]','#helm-toggle','#fleet-view']);
+     await usable(child,['[data-turn="-1"]','[data-turn="1"]','#fleet-view']);
    }
    // Re-enable real input and exercise a held turn, not just its layout.
    await child.locator('#pvp-pause').tap();
@@ -493,9 +502,9 @@ async function finish(p,original){
      assert.equal(await child.evaluate(()=>DeckDemo.orders.ammo),'chain');
      assert.ok(await child.evaluate(()=>DeckDemo.steering.owner===6&&DeckDemo.steering.rudder>0));
      await shot(p,'10-held-ammo');
-     await tapSecond('#helm-toggle');
+     await tapSecond('#rush-order');
      assert.ok(await child.locator('#tactical-more').isHidden());
-     assert.ok(await child.locator('#helm').isVisible());
+     await checkCrew(child);
      await advance(child,.2);
      assert.ok(await child.evaluate(()=>DeckDemo.steering.rudder>0));
    }finally{
@@ -503,8 +512,6 @@ async function finish(p,original){
    }
    await advance(child,.85);
    assert.ok(await child.evaluate(()=>Math.abs(DeckDemo.steering.rudder)<1));
-   await child.locator('[data-order=anchor]').tap();
-   await child.locator('#helm-toggle').tap();
    assert.equal(await child.evaluate(()=>DeckDemo.steering.engaged),true);
    await child.locator('#tactical-toggle').tap();
    assert.equal(await child.evaluate(()=>DeckDemo.duel.silent),true);

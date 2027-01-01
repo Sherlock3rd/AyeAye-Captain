@@ -33,3 +33,18 @@ test('near and far water keep the same crest phases at a fixed sea point through
   }
  }
 });
+
+test('wake samples match the ocean mesh and refresh during a paused collision',()=>{
+ const waves=require('../src/deck-waves.js'),grid=waves.sampler();
+ const ship=require('../src/deck-motion.js').create();
+ const s=ship.state;
+ Object.assign(s,{sea:2,speed:18,heading:273});
+ ship.update(1);
+ for(const age of [null,0,.45,1.2]){
+  s.ramPulse=age==null?null:{age,x:0,z:20,power:1};
+  grid.begin();
+  for(const x of [3,9.57,280,310,333,376.55,435,1560])for(const z of [-531,-46,0,30.46,91,214]){
+   assert.equal(grid.surface(s,x,z),waves.surface(s,x,z));
+  }
+ }
+});

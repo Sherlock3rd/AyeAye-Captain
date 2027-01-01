@@ -44,10 +44,10 @@ async function check(browser,mode){
         const g=DeckDemo,r=g.world.root;
         g.advance(.6);
         return {left:g.duel.fullSpeed.left,cue:r.getObjectByName('Full speed ahead')?.visible,
-          wind:r.getObjectByName('Full sail wind streaks').count,bow:r.getObjectByName('Bow wave and rescue spray').count,
+          wind:r.getObjectByName('Full sail wind streaks').count,bow:r.parent.getObjectByName('Waterline · curling bow sheets').geometry.drawRange.count,spray:g.spray.sprayHeight,
           words:document.querySelector('#crew-speech').innerText};
       });
-      assert.ok(boost.left>9&&boost.cue&&boost.wind>0&&boost.bow>0,JSON.stringify(boost));
+      assert.ok(boost.left>9&&boost.cue&&boost.wind>0&&boost.bow>0&&boost.spray>0,JSON.stringify(boost));
       await shot('boost');
       assert.match(boost.words,/全速/);
       await page.evaluate(()=>DeckDemo.advance(2));

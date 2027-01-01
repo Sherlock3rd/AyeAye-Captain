@@ -28,7 +28,7 @@ function battle(preset='duel',dt=.1,seed=171,createDuel=load('duel').create){
   const systems=load('systems').create(false,onSpeak);
   s.gear=systems.parts;
   const rescue=load('rescue').create(sim,systems);
-  const orders=load('orders').create({sim,motion,wind,flood,rescue,damage,modules,onSpeak,onVolley:q=>duel.launch(q),
+  const orders=load('orders').create({helm,sim,motion,wind,flood,rescue,damage,modules,onSpeak,onVolley:q=>duel.launch(q),
     pay:(key,delta)=>{spent.push([key,delta,s.time]);return true}});
   const channel=load('channel').create(onSpeak);
   const duel=createDuel({motion,helm,wind,orders,damage,flood,rescue,modules,channel,onSpeak,systems,crew:sim.crew,seed});

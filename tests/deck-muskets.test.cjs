@@ -84,7 +84,9 @@ test('a simultaneous PvP exchange wounds exposed hands on both clients without s
    assert.ok(shots[i].length>2&&wounded.length>0);
    assert.deepEqual(wounded,expected);
    assert.ok(wounded.some(id=>shots[i].some(q=>q.gunner===id)));
-   assert.ok(shots[i].every(q=>![6,7].includes(q.gunner)&&![6,7].includes(q.target)));
+   assert.ok(shots[i].some(q=>q.gunner===7),'the relief mate joined the volley');
+   assert.ok(shots[i].every(q=>q.gunner!==6&&![6,7].includes(q.target)));
+   assert.equal(wounded.length,1,'take cover after the first injury');
    assert.equal(side.life.state.stock.ammo+side.duel.state.fired,ammo[i]);
   }
   assert.equal(pair.state.result,null);
@@ -92,4 +94,40 @@ test('a simultaneous PvP exchange wounds exposed hands on both clients without s
   return {comparison:pair.comparison(),shots};
  });
  assert.deepEqual(runs[0],runs[1]);
+});
+
+test('the mate guards the engaged rail only while the captain steers and the discipline allows it',()=>{
+ const b=battle('practice',.05),mate=b.sim.crew[7],guard=b.rescue.state.tasks[7];
+ const shots=()=>b.d.smallarms.filter(s=>s.id===7).length;
+ assert.equal(b.h.owner,7);
+ b.issue('ready');assert.ok(b.until(()=>b.o.battle,4));
+ assert.equal(guard.kind,'bridge');assert.equal(shots(),0);
+ b.helm.startAtWheel();assert.ok(b.duel.execute('silent'));
+ for(let i=0;i<140;i++)approach(b);
+ assert.equal(guard.kind,'smallarms');assert.ok(guard.working);
+ assert.equal(guard.weapon,'musket');assert.equal(mate.deck,0);assert.ok(mate.z>0);
+ assert.ok(!guard.weaponReload);assert.equal(shots(),0);
+ assert.ok(b.duel.execute('autoFire'));approach(b);
+ assert.ok(guard.shotFlash>0&&Number.isFinite(guard.rifleYaw));assert.equal(shots(),1);
+ for(let i=0;i<42;i++)approach(b,0,-28);
+ assert.ok(mate.z<0&&guard.working);assert.equal(shots(),1);
+ b.helm.release();approach(b,0,-28);
+ assert.equal(guard.kind,'bridge');assert.equal(guard.rifleYaw,null);assert.ok(!guard.weapon);
+ for(let i=0;i<150;i++)approach(b,0,-28);
+ assert.equal(b.h.owner,7);assert.equal(mate.deck,-1);assert.equal(shots(),1);
+});
+test('the deck post leaves space for every gunner, runner and sentry on both beams',()=>{
+ for(const side of [-1,1]){
+  const b=battle('practice',.05);
+  b.helm.startAtWheel();b.issue('ready');b.issue(side<0?'port':'starboard');
+  for(let i=0;i<420;i++)approach(b,0,side*62);
+  const c=b.sim.crew[7];
+  assert.ok(b.rescue.state.tasks[7].working&&c.z*side>=23,'guard at the rail, clear of the runner');
+  for(const hand of b.sim.crew)if(hand!==c&&hand.deck===0&&!hand.moving){
+   assert.ok(Math.hypot(c.x-hand.x,c.z-hand.z)>=16,'overlap with '+hand.id);
+  }
+  b.duel.reset();b.step();
+  assert.equal(b.rescue.state.tasks[7].kind,'bridge');
+  b.run(8);assert.equal(c.deck,-1);assert.equal(c.x,96);
+ }
 });

@@ -167,6 +167,7 @@ function create(blue,red){
   function refresh(side){
     const f=side.contact,s=side.motion.state,o=side.orders.state,q=side.duel.state;
     Object.assign(f,{north:s.north,east:s.east,heading:s.heading,rate:s.turnRate,speed:s.speed,
+      travel:s.travel,heave:s.heave,pitch:s.pitch,
       course:side.helm.state.course,sink:side.flood.sink,sunk:side.flood.sunk,pose:side.flooding.pose(s),
       intent:side.returning?'转回界内':q.tactic==='ram'?'撞击':'列舷',rig:side.systems.drive*100,
       rudder:side.systems.steer*100,fire:side.damage.state.fires,breaches:side.damage.state.breaches,
@@ -322,14 +323,18 @@ function create(blue,red){
     const charging=r.tactic==='ram',ahead=r.x>0&&r.off>46;
     // On a stern chase equally fast ships can stay just outside range.
     // Spend the boost to close that gap only after settling on their track.
-    const pursuit=r.off>70&&r.range<190&&red.motion.state.speed>4&&
-      cos((red.motion.state.heading-blue.motion.state.heading)*rad)>.8;
+    const parallel=red.motion.state.speed>4&&cos((red.motion.state.heading-blue.motion.state.heading)*rad)>.8;
+    const pursuit=parallel&&r.range<190&&r.off>70;
+    // A parallel chase can settle outside the loaded round's range even
+    // when the broadside bears. Close first, then turn to fire again.
+    const closeGap=parallel&&r.x>0&&r.range>Duel.guns[red.orders.state.ammo].range&&
+      !r.fullSpeed.cooldown&&!red.returning&&r.elapsed-r.changed>12;
     if(charging&&!red.returning&&!r.ramRunup&&ahead&&(r.range<112||pursuit)&&r.range>24&&
        !r.fullSpeed.cooldown&&red.motion.state.speed>1)
       return botOrder('fullSpeed','全速冲撞！都抓稳了！');
     if(!dry&&charging&&r.elapsed-r.changed>17&&!r.fullSpeed.left)return botOrder('engage','转舷！把炮口对准蓝帆！');
     if(r.tactic!=='ram'&&r.elapsed-r.lastRam>12&&
-      (dry||r.range>120&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18||
+      (dry||(r.range>120||closeGap)&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18||
         r.bursts>=4&&!r.fullSpeed.cooldown&&!red.returning&&r.range<97&&r.elapsed>30&&r.elapsed-r.changed>22))
       return botOrder('ram','对准船腰，撞过去！');
     // Decide on a new load after firing, so a change of target aspect

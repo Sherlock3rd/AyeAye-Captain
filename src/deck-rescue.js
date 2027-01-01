@@ -39,7 +39,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   });
   // A driven wedge stays in the plank if its worker is wounded or recalled.
   const control=Control.create();
-  let now=0, nextDecision=0, sinking=false;
+  let now=0, nextDecision=0, sinking=false, coverUntil=0;
 
   function idle(a) {
     const manual=a.c.ordered || a.manual>now;
@@ -89,6 +89,14 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     return a.c.id;
   }
   function wound(id,reason='摔伤，等待救援'){const a=agents.find(a=>a.c.id===id);return a?injure(a,reason):null}
+  // A first hit sends the watch behind the bulwark for part of a reload.
+  // Reserve the hit now, but keep both crews able to fire on this tick.
+  function rifleHit(id){
+    const a=agents.find(a=>a.c.id===id);
+    if(!a||now<coverUntil||now<a.grace||a.ui.injured||a.ui.transport)return false;
+    coverUntil=now+4;
+    return true;
+  }
   // The same sailor leaves the watch, catches the trailing line, climbs
   // and returns. No substitute actor, paid treatment or respawn.
   function washOver(side,roll){
@@ -137,6 +145,16 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       if(!nearest)return null;
       return injure(nearest,hit.kind==='deck'?'触手砸伤，等待包扎':'船底被刺穿，碎片划伤，等待包扎');
     }
+    if(hit?.kind==='splinters'){
+      // Use the projectile's final position, not the centre of its panel.
+      // Map the outboard opening to the same walkable lane as a repair.
+      const p={deck:hit.y>=0?0:levelFor(m),x:hit.x,z:m.side*Math.min(30,Math.abs(hit.z))};
+      const near=exposed.filter(({c,ui,grace})=>c.deck===p.deck&&!c.dead&&!c.shipReserve&&!c.portAway&&
+        !c.lookoutDuty&&!c.aerialReturn&&!ui.transport&&grace<=now&&c.z*m.side>=0&&distance(c,p)<=34)
+        .sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
+      return near?injure(near,'炮击受伤，等待包扎'):null;
+    }
+    // The drill console explicitly requests a casualty at a selected panel.
     const p={deck:levelFor(m),x:m.x,z:m.z??m.side*30};
     const nearest=exposed.sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
     return nearest ? injure(nearest,'炮击受伤，等待包扎') : null;
@@ -148,6 +166,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   }
   function reset() {
     control.reset();
+    coverUntil=0;
     dive.clear();
     for(const t of state.transports)for(const id of t.helpers){const a=agents.find(v=>v.c.id===id);if(a)resume(a)}state.transports.length=0;tasks.forEach(t=>delete t.transport);
     systems?.reset();
@@ -490,7 +509,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       else idle(a);
     }
   }
-  return {state,update,impact,wound,washOver,override,setEnabled,reset,dive};
+  return {state,update,impact,wound,rifleHit,washOver,override,setEnabled,reset,dive};
 }
 const api={create};
 if (typeof module!=='undefined' && module.exports) module.exports=api;

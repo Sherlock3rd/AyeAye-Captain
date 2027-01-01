@@ -56,9 +56,9 @@ function surface(mesh){
 }
 function checkClearance(m,...items){
  const id=m.officer.id;
- if(!m.officer.grip)return;
+ if(!m.officer.grip&&id!==7)return;
  if(!cores.has(m)){
-  const parts=ctx.DeckCrewShapes.shape(id).pieces,core={};
+  const parts=(id===7?ctx.DeckOfficerShapes.pilot():ctx.DeckCrewShapes.shape(id)).pieces,core={};
   for(const area of ['body','head']){
    const map=parts.get(area);
    core[area]=new Set([...map.keys()].filter(k=>[-1,1,-256,256,-65536,65536].every(n=>map.has(k+n))));
@@ -83,7 +83,7 @@ function checkClearance(m,...items){
 
 test('Trigger and supporting hand stay on the same musket through aim, recoil, reload and walking',()=>{
  const heading=.73;
- for(const m of working){
+ for(const m of [...working,sailors[7]]){
   const {id}=m.officer,c=crew[id],gun=m.gun;
   for(const [kick,reload,moving] of [[0,0,false],[.2,6,false],[0,5.5,false],[0,2,false],[0,.9,true]]){
    reset(m);c.moving=moving;
@@ -105,6 +105,10 @@ test('Trigger and supporting hand stay on the same musket through aim, recoil, r
   }
   tasks[id]={};c.moving=false;
   reset(m);presence.draw(2);assert.ok(!gun.visible);
+  if(id===7){
+   for(const arm of [m.parts.armL,m.parts.armR])assert.ok(arm.children[0].visible);
+   m.root.traverseVisible(mesh=>assert.doesNotMatch(mesh.name,/^Musket · arm/));
+  }
  }
 });
 

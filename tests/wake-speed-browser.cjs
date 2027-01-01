@@ -15,6 +15,13 @@ fs.mkdirSync('artifacts',{recursive:true});
  const shot=async name=>{const file=prefix+'-'+name+'.png';await page.screenshot({path:file});report.screens.push(file)};
  const open=async()=>{
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:90000});
+  await page.waitForFunction(()=>window.DeckDemo||document.querySelector('#deck-title[data-ready="true"]'));
+  if(await page.locator('#welcome-confirm').isVisible())await page.locator('#welcome-confirm').click();
+  if(await page.locator('#title-new').isVisible()){
+   await page.locator('#title-new').click();
+   await page.locator('input[name=gender][value="male"]').check();
+   await page.locator('#title-confirm').click();
+  }
   await page.waitForFunction(()=>window.DeckDemo);
   await page.locator('#game-loading').waitFor({state:'hidden',timeout:60000});
   await page.evaluate(()=>{if(!DeckDemo.paused)document.getElementById('pause').click()});

@@ -6,16 +6,29 @@ const norm=a=>(a%360+360)%360,delta=(a,b)=>norm(a-b+180)-180;
 const wheel={x:118,z:-22,deck:-1};
 function create(sim,say=()=>{}){
   const captain=sim.addCaptain(),mate=sim.addHelmsman(wheel.x,wheel.z);
+  const bridgeY=mate.y;
   const s={engaged:false,approaching:false,owner:7,rudder:0,rate:0,heading:0,course:0};
-  let locked=false,returning=false,coast=false;
+  let locked=false,returning=false,coast=false,post=null;
   const distance=()=>captain.deck===-1&&!captain.climbing?hypot(captain.x-wheel.x,captain.z-wheel.z):Infinity;
   // A fresh battle can start with the captain already on watch. Later
   // exchanges still walk both officers through the normal handover.
   function startAtWheel(){
+    post=null;
+    Object.assign(mate,{...wheel,x:96,y:bridgeY,path:[],climbing:false,moving:false,dx:1,dz:0,dir:1});
     Object.assign(captain,{...wheel,y:mate.y,path:[],ordered:true,climbing:false,moving:false,dx:1,dz:0,dir:1});
-    mate.x=96;mate.moving=false;
     locked=returning=coast=false;
     Object.assign(s,{engaged:true,approaching:false,owner:6});
+  }
+  function guard(side){
+    if(!s.engaged||s.owner!==6||mate.ashore||mate.dead||mate.shipReserve||mate.portAway)side=0;
+    if(side){
+      // At the rail just forward of the aft hatch, clear of the powder bay.
+      if(!post||post.z*side<=0)post=sim.postMate(0,216,side*24);
+    }else if(post){
+      post=null;
+      sim.postMate(-1,s.engaged?96:wheel.x,wheel.z);
+    }
+    return post;
   }
   function approach(){
     if(s.engaged||s.approaching)return false;
@@ -31,6 +44,7 @@ function create(sim,say=()=>{}){
     if(s.approaching)sim.release(captain.id);
     if(walkAway&&s.engaged)sim.order(captain.id,-1,118,0);
     s.engaged=s.approaching=false;
+    guard(0);
   }
   function exchange(dt,sea){
     if(locked&&distance()>11)locked=false;
@@ -40,6 +54,11 @@ function create(sim,say=()=>{}){
       if(goal.deck!==-1||goal.x!==wheel.x||goal.z!==wheel.z)s.approaching=false;
     }
     if(!locked&&!s.engaged&&!s.approaching&&distance()<=10&&!captain.path.length)approach();
+    // Finish the real stair flight before resuming the short wheel steps.
+    if(post||mate.path?.length){
+      if(!s.engaged)s.owner=null;
+      return;
+    }
     const clearingRail=sea.fteOcean&&sea.fteStage==='rail'&&captain.x<wheel.x+36;
     const yieldWheel=clearingRail||s.engaged||distance()<=10||s.approaching&&distance()<26;
     // Step aft along the same planks. No teleport when the watch changes.
@@ -98,7 +117,7 @@ function create(sim,say=()=>{}){
     }
     return arc;
   }
-  return {state:s,startAtWheel,approach,release,update};
+  return {state:s,startAtWheel,approach,release,update,guard};
 }
 const api={create,wheel};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHelm=api;

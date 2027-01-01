@@ -156,7 +156,7 @@ function enemyGrip(m,side,goal){
 // beard and hair on each sculpt while both hands stay on the stock.
 const aimFit=[
  [3.6,5.1,.96,.38],[3.85,5.17,.88,.38],[5.23,4.07,1.015,.38],[3.43,5.09,1.04,.38],
- [3.96,5.2,.88,.38],[3.98,4.85,.96,.38],null,null,
+ [3.96,5.2,.88,.38],[3.98,4.85,.96,.38],null,[4.3,4.62,.96,.17],
  [4.65,4.65,.88,.38],[3.61,5.14,.96,.38],[3.98,4.85,.96,.38],[3.6,5.24,.96,.38],
  [4.8,4.7,.88,-.15],[4.8,4.51,.96,.38],[3.6,4.7,.88,.38],[4.4,4.7,.96,.38]
 ];
@@ -170,7 +170,7 @@ function hold(m,kit,t,clock,moving){
  const [across,ahead,turn,lift]=aimFit[o?.id]||simple;
  const stance=.32,open=turn*(1-port)+.77*port;
  const dip=-.035-.12*kick-port*(.84+.05*Math.sin(clock*5));
- const shoulder=o?.shoulder||10;
+ const shoulder=o?.id===7?11.025:o?.shoulder||10;
  body.position.y=0;body.rotation.set(0,open-stance,0);
  if(head)head.rotation.set(.095+.26*port,-open+.73*port,-.107,'YXZ');
  if(!moving)m.root.rotation.y+=stance;
@@ -181,7 +181,9 @@ function hold(m,kit,t,clock,moving){
  flash.visible=kick>0;flash.scale.set(2*kick,2*kick,3*kick);
  for(const side of [-1,1]){
   const goal=socket(gun,side<0?fore:trigger);
-  if(o?.grip)o.grip(side,goal);else enemyGrip(m,side,goal);
+  if(o?.grip)o.grip(side,goal);
+  else if(o?.musketGrip)o.musketGrip(side,goal);
+  else enemyGrip(m,side,goal);
  }
 }
 return {create,portrait,hold,enemyGrip,socket,trigger,fore,muzzle};

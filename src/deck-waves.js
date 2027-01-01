@@ -128,15 +128,30 @@ function cell(array,v){
   return l;
 }
 // The plane's b-d diagonal runs from (x0,z1) to (x1,z0).
-function surface(s,x,z){
+const vertex=(s,i,j)=>sample(s,xs[i],zs[j]);
+function triangle(s,x,z,read){
   x-=310;
   const i=cell(xs,x),j=cell(zs,z),a=xs[i],b=xs[i+1],c=zs[j],d=zs[j+1];
   const u=(x-a)/(b-a),v=(z-c)/(d-c);
   return mean+(u+v<=1?
-    sample(s,a,c)*(1-u-v)+sample(s,b,c)*u+sample(s,a,d)*v:
-    sample(s,b,d)*(u+v-1)+sample(s,b,c)*(1-v)+sample(s,a,d)*(1-u));
+    read(s,i,j)*(1-u-v)+read(s,i+1,j)*u+read(s,i,j+1)*v:
+    read(s,i+1,j+1)*(u+v-1)+read(s,i+1,j)*(1-v)+read(s,i,j+1)*(1-u));
 }
-const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,displaced,count:bands.length};
+function surface(s,x,z){return triangle(s,x,z,vertex)}
+// Adjacent wake triangles sample many of the same ocean vertices. Reuse
+// these heights only within one draw, including while the game is paused.
+function sampler(){
+  const values=new Float64Array(xs.length*zs.length),stamps=new Uint32Array(values.length);
+  let frame=1;
+  function read(s,i,j){
+    const k=j*xs.length+i;
+    if(stamps[k]!==frame){stamps[k]=frame;values[k]=vertex(s,i,j);}
+    return values[k];
+  }
+  return {begin(){if(++frame>0xffffffff){stamps.fill(0);frame=1;}},
+    surface:(s,x,z)=>triangle(s,x,z,read)};
+}
+const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,sampler,displaced,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);

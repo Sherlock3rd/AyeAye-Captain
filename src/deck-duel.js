@@ -35,7 +35,7 @@ const shotSide=p=>p.side<0?'左舷':'右舷';
 function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,crew,systems,seed,
   onSpeak=()=>{},onEvent=()=>{},onLaunch=()=>{},onResolve=()=>{},muzzle,batteries,peer}){
   const s=motion.state,h=helm.state,w=wind.state,o=orders.state;
-  const d={};
+  const d={},splinterBursts=new Set();
   let serial=0,warning=false,waiting=0,random,rifleRoll,enemyParts;
   function reset(){
     if(d.active)orders.cancelQueue();
@@ -47,6 +47,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       fired:0,hits:0,incoming:0,taken:0,bursts:0,escape:0,
       melee:null,lastEvent:'',notice:0,records:[],smallarms:[],musketFire:[],seed:null});
     serial=0;warning=false;waiting=0;
+    splinterBursts.clear();
   }
   reset();
   function event(text,alert=false){
@@ -282,8 +283,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       targetSystems.damage(part,q.ammo==='chain'?100:q.ammo==='solid'?64:48);
       if(!q.ours)event('我舰'+place+(targetSystems.parts[part].hp?'受损':'损毁')+' · 需要抢修',true);
     }
-    // A round's effect on planking follows its ammunition. The position
-    // in a burst is only used to group injury checks and spoken warnings.
+    // A round's effect on planking follows its ammunition.
     const grade=q.aim.grade??(q.ammo==='solid'?2:1);
     const fire=q.ammo==='fireball',sideHit=fire&&part==='hull'&&q.band>0;
     // Side hits can only carry flame inside through an actual breach.
@@ -309,9 +309,15 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         // The nearest structural panel takes the damage. Keep the burst
         // at the final projectile coordinate, even across a panel seam.
         const lead=q.index===0;
+        const intact=m.grade<2||m.patched;
         targetDamage.hit(side,m,grade);
         const lit=ignites(m)&&targetDamage.ignite(m,true);
-        if(lead&&q.burst%2===0)(peer?.rescue||rescue).impact(m);
+        // Any new breach in the burst can throw splinters, even if the
+        // lead shot fell short. One casualty at most, every other volley.
+        if(intact&&m.grade===2&&q.burst%2===0&&!splinterBursts.has(q.burst)){
+          const id=(peer?.rescue||rescue).impact(m,{kind:'splinters',x:310+p.x,z:p.z,y:q.aim.y});
+          if(id!=null)splinterBursts.add(q.burst);
+        }
         if(lead&&!peer){
           const effect=lit?(sideHit?'船板击穿 · 舱内起火':'甲板起火'):m.grade===1?
             (grade===2?'加固船板挡下重击 · 出现裂纹':'船板受损'):q.band===2?'水下破口':'船板击穿';
@@ -390,8 +396,9 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         !c.lookoutDuty&&!c.aerialReturn&&c.deck===0&&t&&!t.injured&&!t.transport;
     });
   }
-  function rifleHit(target){
-    return rifleRoll()<clamp(.72-.01*d.range-(target.moving?.13:0)-.09*s.roughness,.15,.7);
+  function rifleHit(target,aid){
+    const chance=clamp(.49-.01*d.range-(target.moving?.105:0)-.07*s.roughness,.07,.43);
+    return rifleRoll()<chance&&aid.rifleHit(target.id);
   }
   function enemyMuskets(dt){
     const f=d.foe;
@@ -409,7 +416,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       p.aimTime+=dt;
       if(p.aimTime<1.15+p.objective*1.55)continue;
       p.aimTime=0;p.shotFlash=.22;p.weaponReload=6;p.action='火枪射击';f.rifleShots++;
-      const hit=rifleHit(target);
+      const hit=rifleHit(target,rescue);
       musket(false,p,target,hit);
       if(hit){
         f.rifleHits++;
@@ -430,7 +437,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       if(peer){
         if(!exposed.length)return;
         victim=exposed.reduce((a,b)=>abs(a.x-310-x)<=abs(b.x-310-x)?a:b);
-        hit=rifleHit(victim);
+        hit=rifleHit(victim,peer.rescue);
         if(hit){
           wounds.push({side:peer,id:victim.id});
           exposed.splice(exposed.indexOf(victim),1);

@@ -3167,6 +3167,8 @@ body.captain-hud>#maneuvers #battle-feed{
  font-size:12px;box-sizing:border-box;background:#071d2be8
 }
 #maneuvers #battle-feed strong{white-space:nowrap}
+#maneuvers #battle-crew{flex:none;white-space:nowrap;color:var(--mint);font-variant-numeric:tabular-nums}
+#maneuvers #battle-crew.short{color:#ffce74}
 body.captain-hud>#maneuvers #battle-feed.alert{background:#78392ff5}
 #encounter-coach{padding:13px 15px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.6}
 #encounter-coach b{color:#ffdd91}
@@ -7413,13 +7415,11 @@ body.captain-hud #pvp-window{
   border:0;background:#0e2b36;overflow:hidden;visibility:visible!important;pointer-events:auto!important
 }
 #pvp-window iframe{display:block;width:100%;height:100%;border:0}
-body.captain-hud[data-pvp]>:not(#stage,#shade,#game-loading,#failure,#pvp-hud,#pvp-confirm,#pilot-strip,#helm,#maneuvers,#crew-speech){
+body.captain-hud[data-pvp]>:not(#stage,#shade,#game-loading,#failure,#pvp-hud,#pvp-confirm,#pilot-strip,#maneuvers,#crew-speech){
   display:none!important
 }
-body.captain-hud[data-pvp]:not([data-pvp=live])>:is(#pilot-strip,#helm,#maneuvers),
+body.captain-hud[data-pvp]:not([data-pvp=live])>:is(#pilot-strip,#maneuvers),
 body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-hud :is(#pvp-pause,#pvp-radar,#pvp-alert,#pvp-tools),
-body.captain-hud[data-pvp] #helm-menu :is(#lighting-commands,#morning-open,#nm,#ship-status,#order-progress),
-body.captain-hud[data-pvp][data-wheel] #helm-menu .legend:has(#rudder),
 body.captain-hud[data-pvp] #maneuvers :is([data-order=evade],[data-order=ram],#prepare-battle,#switch-foe),
 body.captain-hud[data-pvp] :is(#steer,#handover,#tactical-more),
 body.captain-hud[data-pvp]:not([data-pvp=live]) #crew-speech,
@@ -7535,9 +7535,7 @@ body[data-pvp]{
   --pvp-bottom:calc(var(--pvp-gap) + env(safe-area-inset-bottom));
   --pvp-edge-top:max(82px,calc(env(safe-area-inset-top) + 66px));
   --pvp-orders:0px;
-  --pvp-tools:72px;
   --pvp-lane:calc(100vw - var(--pvp-left) - var(--pvp-right));
-  --pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - var(--pvp-orders) - 145px);
 }
 #pvp-score>div.critical span{color:#ffce74;font-weight:700}
 #pvp-score>div.critical i{background:#854027}
@@ -7552,20 +7550,11 @@ body[data-pvp] #pvp-tools button{
   color:var(--pvp-ink);background:var(--pvp-panel);border:1px solid var(--pvp-edge);border-radius:5px;
 }
 #pvp-tools :is(svg,img){height:23px;width:23px}
-#pvp-tools #hfold,#pvp-tools #knots{display:none}
-#pvp-tools #helm-toggle span{margin:0}
 @media(pointer:coarse){
   body[data-pvp] #pilot-strip .wheel-key{display:none}
 }
 #pvp-tools button[aria-expanded=true],#pvp-tools button[aria-pressed=true]{color:#ffd591;border-color:#ffe2a0}
 #pvp-tools #pvp-sound{height:44px}
-body.captain-hud[data-pvp][data-duel] #helm.folded{display:none}
-body.captain-hud[data-pvp][data-duel] #helm:not(.folded){
-  position:fixed;inset:var(--pvp-edge-top) calc(var(--pvp-right) + var(--pvp-tools)) auto auto;
-  transform:none;width:min(250px,var(--pvp-lane));max-width:none;max-height:var(--pvp-drawer);
-  height:auto;margin:0;padding:7px;overflow:auto;overscroll-behavior:contain;z-index:21;visibility:visible;
-}
-body.captain-hud[data-pvp] #helm #helm-menu{margin:0;max-height:none;overflow:visible}
 body.captain-hud[data-pvp=live][data-duel] #pilot-strip:not([hidden]){
   position:fixed;inset:auto auto var(--pvp-bottom) var(--pvp-left);transform:none;
   display:grid!important;grid-template-columns:1fr 1.65fr 1fr;align-items:center;gap:5px;
@@ -7595,7 +7584,6 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){
 body.captain-hud[data-pvp] #maneuvers #battle-feed span{min-width:0;text-overflow:ellipsis;overflow:hidden}
 body.captain-hud[data-pvp] #maneuvers #salvo-mode{align-items:center}
 body.captain-hud[data-pvp] #maneuvers #captain-mode{color:var(--fleet-aqua)}
-body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
 @media(max-width:899px),(max-height:510px){
   body.captain-hud[data-pvp] #pilot-strip button{font-size:12px;height:44px}
   body.captain-hud[data-pvp] #pilot-strip button svg{display:none}
@@ -7605,11 +7593,11 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
   body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){font-size:11px;padding:3px 6px;min-height:22px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid{padding:4px;gap:4px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button{height:44px;gap:3px;font-size:14px}
-  body[data-pvp]{--pvp-tools:60px;--pvp-gap:9px}
+  body[data-pvp]{--pvp-gap:9px}
   body[data-pvp] #pvp-tools button{width:50px}
 }
 @media(max-width:699px) and (min-height:511px),(max-width:509px){
-  body[data-pvp]{--pvp-tools:0px;--pvp-edge-top:calc(182px + env(safe-area-inset-top))}
+  body[data-pvp]{--pvp-edge-top:calc(182px + env(safe-area-inset-top))}
   body[data-pvp][data-wheel]{--pvp-orders:62px}
   #pvp-tools{flex-flow:row;top:var(--pvp-map-top);gap:6px}
   body[data-pvp] #pvp-tools button{width:52px;height:46px}
@@ -7619,7 +7607,6 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
   body.captain-hud[data-pvp][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){
     width:min(462px,var(--pvp-lane));left:50%;right:auto;transform:translateX(-50%)
   }
-  body.captain-hud[data-pvp][data-duel] #helm:not(.folded){top:auto;bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 137px)}
   #pvp-score i{height:5px}
 }
 @media(max-width:365px){
@@ -7639,11 +7626,6 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
   body[data-pvp] #pvp-tools :is(img,svg){width:20px;height:20px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button{height:40px;font-size:13px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button svg{display:none}
-  body.captain-hud[data-pvp] #helm .row button{min-height:32px}
-  body.captain-hud[data-pvp] #helm-menu .row{margin-top:4px}
-}
-@media(min-width:510px) and (max-height:510px){
-  body[data-pvp]{--pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - 126px)}
 }
 /* Match controls share a single north-up rose. The arrow points downwind. */
 body.captain-hud[data-pvp] #pilot-strip #handover{display:none!important}
@@ -7685,20 +7667,10 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
 /* On a short landscape display the home indicator lifts the whole
    magazine. Keep the tool keys above it, including the sound toggle. */
 @media(min-width:510px) and (max-height:375px){
- body[data-pvp]{--pvp-tools:108px}
  body[data-pvp] #pvp-tools{display:grid;grid-template-columns:48px 48px;gap:4px}
  body.captain-hud[data-pvp] #pvp-tools :is(button,#pvp-sound){height:40px;min-height:40px}
- body.captain-hud[data-pvp] #pvp-tools #helm-toggle{grid-column:1/-1;width:100%;flex-flow:row;gap:5px}
  body[data-pvp] #pvp-alert{max-width:calc(var(--pvp-lane) - 222px)}
 }
-@media(min-width:510px) and (max-height:350px){
- body.captain-hud[data-pvp][data-duel] #helm:not(.folded){padding:4px 6px;max-height:calc(100dvh - 190px)}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu .row{margin-top:3px}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu .row button{height:32px;min-height:32px}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu .legend{margin:0;font-size:11px}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu>div:first-child{display:none}
-}
-
 
 /* On phones the magazine and firing controls share one thumb row.
    Leave the helm independent so a held rudder never blocks a shot. */
@@ -7706,7 +7678,6 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
  body[data-pvp=live]{
    --pvp-gap:6px;--pvp-map-top:calc(max(6px,env(safe-area-inset-top)) + 51px);
    --pvp-guns:clamp(300px,calc(var(--pvp-lane)*.58),410px);
-   --pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - var(--pvp-orders) - 82px)
  }
  body[data-pvp=live] :is(#pvp-score,#pvp-exit,#pvp-pause){top:max(6px,env(safe-area-inset-top))}
  body[data-pvp=live] #pvp-score{min-height:42px;padding:3px 6px;line-height:1.15}
@@ -7760,13 +7731,9 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
  body.captain-hud[data-pvp=live] #maneuvers #tactical-toggle[data-fire]:not([data-fire=""])::before,
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid #salvo-trigger::before{display:none}
 }
-@media(min-width:510px) and (max-height:375px){
- body.captain-hud[data-pvp=live] #pvp-tools #helm-toggle{width:100%;gap:5px}
-}
 @media(max-width:699px) and (min-height:511px),(max-width:509px){
  body[data-pvp=live][data-wheel]{--pvp-orders:52px;--pvp-edge-top:calc(var(--pvp-map-top) + 46px)}
  body[data-pvp=live] #pvp-alert{top:calc(var(--pvp-map-top) + 46px);max-width:calc(100vw - 88px)}
- body.captain-hud[data-pvp=live][data-duel] #helm:not(.folded){bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 76px)}
 }
 @media(min-width:510px) and (max-height:510px),(min-width:700px) and (max-width:899px),(min-width:700px) and (pointer:coarse) and (max-height:600px){
  body.captain-hud[data-pvp=live][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){width:var(--pvp-guns)}
@@ -9081,7 +9048,7 @@ window.DeckLoading=(()=>{
 <svg id="order-aim" viewBox="0 0 32 32" aria-hidden="true" hidden><path d="M3 13V6h7m12 0h7v7M3 19v7h7m12 0h7v-7" fill="none" stroke="#ffdf87" stroke-width="2.5"/><path fill="#ffdc79" d="m16 11 5 5-5 5-5-5z"/></svg>
 <section id="maneuvers" hidden aria-label="战斗指令">
 <aside id="encounter-coach" hidden><div><b>吉布斯　·　发现敌船</b><p>点「交战」，我来转舵，炮手会自动装弹开火。</p></div><button id="skip-encounter">跳过引导</button></aside>
-<div id="battle-feed" hidden role="status"><strong></strong><div id="round-meter" hidden><i id="load-port" role="progressbar" aria-label="左舷装填"></i><i id="load-starboard" role="progressbar" aria-label="右舷装填"></i></div><span></span></div>
+<div id="battle-feed" hidden role="status"><strong></strong><b id="battle-crew" title="在船健康人数 / 参战总人数，含船长和大副"></b><div id="round-meter" hidden><i id="load-port" role="progressbar" aria-label="左舷装填"></i><i id="load-starboard" role="progressbar" aria-label="右舷装填"></i></div><span></span></div>
 <div id="tactical-more" hidden>
 <div class="legend"><b id="tactic-label">机动与炮术</b><span id="captain-mode"></span><button id="tactical-close" aria-controls="tactical-more">收起<svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button></div>
 <div class="row"><button id="switch-foe" hidden>切换目标</button></div>
@@ -21752,6 +21719,15 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
     return target;
   }
 
+  // Only the helm watch may move the mate. Ordinary orders and the
+  // emergency dispatcher cannot reassign him in the middle of a handover.
+  function postMate(deck,x,z){
+    const p=reachable(deck,x,z);
+    helmsman.path=route(helmsman,p,capstan);
+    facing(helmsman);
+    return p;
+  }
+
   function order(id,deck,x,z=0,options={}) {
     const c = crew.find(p => p.id === id);
     if (!c || c===helmsman || c.overboard || !Number.isInteger(deck) || !DECKS[deck] || (deck < 0 && c !== captain) ||
@@ -21888,7 +21864,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     for (const c of crew) {
       if(c.ashore||c.overboard||c.aerialReturn){c.moving=false;continue;}
-      if(c===helmsman)continue; // Short handover steps are owned by DeckHelm.
+      if(c===helmsman&&!c.path.length)continue; // Short steps at the wheel belong to DeckHelm.
       if (c === captain && !c.path.length) {
         if (!steered) c.moving = false;
         steered = false;
@@ -21948,7 +21924,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
       }
     }
   }
-  const sim={crew,byPiano,pianoLanding,order,release,update,addCaptain,addHelmsman,enlist,steer,takeStair};
+  const sim={crew,byPiano,pianoLanding,order,release,update,addCaptain,addHelmsman,postMate,enlist,steer,takeStair};
   return sim;
 }
 const api = {create,DECKS,STAIRS,privateRoom,route,anchorCenter,braces,lookouts,piano,byPiano,pianoLanding,pianoSeat,pianoSlide};
@@ -26436,7 +26412,7 @@ function enemyGrip(m,side,goal){
 // beard and hair on each sculpt while both hands stay on the stock.
 const aimFit=[
  [3.6,5.1,.96,.38],[3.85,5.17,.88,.38],[5.23,4.07,1.015,.38],[3.43,5.09,1.04,.38],
- [3.96,5.2,.88,.38],[3.98,4.85,.96,.38],null,null,
+ [3.96,5.2,.88,.38],[3.98,4.85,.96,.38],null,[4.3,4.62,.96,.17],
  [4.65,4.65,.88,.38],[3.61,5.14,.96,.38],[3.98,4.85,.96,.38],[3.6,5.24,.96,.38],
  [4.8,4.7,.88,-.15],[4.8,4.51,.96,.38],[3.6,4.7,.88,.38],[4.4,4.7,.96,.38]
 ];
@@ -26450,7 +26426,7 @@ function hold(m,kit,t,clock,moving){
  const [across,ahead,turn,lift]=aimFit[o?.id]||simple;
  const stance=.32,open=turn*(1-port)+.77*port;
  const dip=-.035-.12*kick-port*(.84+.05*Math.sin(clock*5));
- const shoulder=o?.shoulder||10;
+ const shoulder=o?.id===7?11.025:o?.shoulder||10;
  body.position.y=0;body.rotation.set(0,open-stance,0);
  if(head)head.rotation.set(.095+.26*port,-open+.73*port,-.107,'YXZ');
  if(!moving)m.root.rotation.y+=stance;
@@ -26461,7 +26437,9 @@ function hold(m,kit,t,clock,moving){
  flash.visible=kick>0;flash.scale.set(2*kick,2*kick,3*kick);
  for(const side of [-1,1]){
   const goal=socket(gun,side<0?fore:trigger);
-  if(o?.grip)o.grip(side,goal);else enemyGrip(m,side,goal);
+  if(o?.grip)o.grip(side,goal);
+  else if(o?.musketGrip)o.musketGrip(side,goal);
+  else enemyGrip(m,side,goal);
  }
 }
 return {create,portrait,hold,enemyGrip,socket,trigger,fore,muzzle};
@@ -27487,7 +27465,7 @@ function model(id,gender=window.DeckCharacterArt?.captainGender){
 }
 // Cut the actual rolled sleeves at the elbow. Both the joint solver
 // and the ship's wheel continue to use the same two grip targets.
-function wheelArm(parent,id,side){
+function wheelArm(parent,id,side,job='Helm'){
  const {rest,helm}=model(id);
  const name=side<0?'armL':'armR';
  if(!helm[name]){
@@ -27510,9 +27488,35 @@ function wheelArm(parent,id,side){
  const arm={side};
  for(const [part,g] of Object.entries(helm[name])){
   const mesh=arm[part]=new T.Mesh(g,sleeves);
-  mesh.name='Helm · '+name+' · '+part;
+  mesh.name=job+' · '+name+' · '+part;
   parent.add(mesh);
  }
+ const {upper,sleeve,palm}=arm;
+ const axis=new T.Vector3(0,1,0),dir=new T.Vector3(),bend=new T.Vector3();
+ const elbow=new T.Vector3(),wrist=new T.Vector3();
+ function segment(part,start,end){
+   dir.subVectors(end,start);
+   part.position.copy(start);
+   part.scale.y=dir.length();
+   part.quaternion.setFromUnitVectors(axis,dir.normalize());
+ }
+ arm.reach=(shoulder,hand,grip)=>{
+  // Solve the elbow on the outward/downward side of the shoulder–hand
+  // line. A fixed pole direction avoids an elbow flip when passing centre.
+  dir.subVectors(hand,shoulder);
+  const span=dir.length();
+  dir.normalize();
+  bend.set(side*.52,-1,-.08);
+  bend.addScaledVector(dir,-bend.dot(dir)).normalize();
+  const reach=min(4.42,span*.5+.14);
+  elbow.copy(shoulder).addScaledVector(dir,reach)
+    .addScaledVector(bend,Math.sqrt(max(0,4.42**2-reach**2)));
+  segment(upper,shoulder,elbow);
+  wrist.copy(hand).lerp(elbow,min(.38,.94/max(.01,elbow.distanceTo(hand))));
+  segment(sleeve,elbow,wrist);
+  palm.position.copy(hand);
+  palm.rotation.z=grip;
+ };
  return arm;
 }
 // Keep the original block painter API available to small scene builders.
@@ -27692,7 +27696,30 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   if(!officer.carry)arm.rotation.z=side*max(gap,arm.rotation.z*side);
   anchor(arm,fit?fit.S*unit:baseY(id===6),true);
  }
+ // Gibbs uses the jointed sleeves from his wheel pose. Keep the ordinary
+ // walking arms intact, including when a handover interrupts a reload.
+ let rifle;
+ if(id===7){
+  const shoulder=new T.Vector3();
+  officer.musketGrip=(side,goal)=>{
+   if(!rifle){
+    rifle=StackShip.group(parent);
+    for(const s of [-1,1])rifle[s]=wheelArm(rifle,id,s,'Musket');
+   }
+   rifle.visible=true;
+   meshes.armL.visible=meshes.armR.visible=false;
+   shoulder.set((side<0?parts.armL:parts.armR).userData.hingeX,baseY(false),0)
+    .applyQuaternion(parts.body.quaternion).add(parts.body.position);
+   rifle[side].reach(shoulder,goal,side<0?-.54:.14);
+  };
+  officer.lowerMusket=()=>{
+   if(!rifle?.visible)return;
+   rifle.visible=false;
+   meshes.armL.visible=meshes.armR.visible=true;
+  };
+ }
  function hand(side){
+  if(rifle?.visible)return rifle[side].palm.position.clone();
   const fore=work[side<0?'foreL':'foreR'];
   if(fore?.visible){
    return fore.userData.grip.clone().applyQuaternion(fore.quaternion).add(fore.position)
@@ -28765,15 +28792,30 @@ function cell(array,v){
   return l;
 }
 // The plane's b-d diagonal runs from (x0,z1) to (x1,z0).
-function surface(s,x,z){
+const vertex=(s,i,j)=>sample(s,xs[i],zs[j]);
+function triangle(s,x,z,read){
   x-=310;
   const i=cell(xs,x),j=cell(zs,z),a=xs[i],b=xs[i+1],c=zs[j],d=zs[j+1];
   const u=(x-a)/(b-a),v=(z-c)/(d-c);
   return mean+(u+v<=1?
-    sample(s,a,c)*(1-u-v)+sample(s,b,c)*u+sample(s,a,d)*v:
-    sample(s,b,d)*(u+v-1)+sample(s,b,c)*(1-v)+sample(s,a,d)*(1-u));
+    read(s,i,j)*(1-u-v)+read(s,i+1,j)*u+read(s,i,j+1)*v:
+    read(s,i+1,j+1)*(u+v-1)+read(s,i+1,j)*(1-v)+read(s,i,j+1)*(1-u));
 }
-const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,displaced,count:bands.length};
+function surface(s,x,z){return triangle(s,x,z,vertex)}
+// Adjacent wake triangles sample many of the same ocean vertices. Reuse
+// these heights only within one draw, including while the game is paused.
+function sampler(){
+  const values=new Float64Array(xs.length*zs.length),stamps=new Uint32Array(values.length);
+  let frame=1;
+  function read(s,i,j){
+    const k=j*xs.length+i;
+    if(stamps[k]!==frame){stamps[k]=frame;values[k]=vertex(s,i,j);}
+    return values[k];
+  }
+  return {begin(){if(++frame>0xffffffff){stamps.fill(0);frame=1;}},
+    surface:(s,x,z)=>triangle(s,x,z,read)};
+}
+const api={width,depth,xs,zs,mean,hullLift,waterline,waterlineFor,liftFor,filter,amplitude,time,params,sample,surface,sampler,displaced,count:bands.length};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckWaves=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -28814,13 +28856,15 @@ function gangwayDrop(shipId){
 }
 const profiles=new Map();
 function profile(ship,foe=false){
- const type=foe?'raider':ship.shipId||'nemesis';
+ // A PvP contact has the exact same hull as the observer, regardless of
+ // which captain is local. Patrols and the smaller encounter brig do not.
+ const type=foe&&ship.kind!=='player'?'raider':ship.shipId||'nemesis';
  const sx=ship.shipScale?.[0]||1,sy=ship.shipScale?.[1]||1,sz=ship.shipScale?.[2]||1;
- const key=foe||type==='cutter2'?type:type+'-'+sx+'-'+sy+'-'+sz;
+ const key=type==='raider'||type==='cutter2'?type:type+'-'+sx+'-'+sy+'-'+sz;
  if(profiles.has(key))return profiles.get(key);
  let water;
  const line=(root.DeckWaves||require('./deck-waves.js')).waterlineFor(type);
- if(foe)water=raider(line);
+ if(type==='raider')water=raider(line);
  else if(type==='cutter2')water=cutter(line);
  else{
   const layer=root.StackShip.slice(-50+(line+50)/sy);
@@ -28835,9 +28879,15 @@ function profile(ship,foe=false){
 function wakePower(speed){
  if(!(speed>0))return 0;
  const cruise=root.DeckMotion?.CRUISE??root.DeckTactics?.ownMax??require('./deck-motion.js').CRUISE;
- return min(1.2,1.6*speed/(speed+.65*cruise));
+ // Displaced water is subtle at steerage speed. Leave room for the bow
+ // to pile up a much heavier crest between cruise and a full-sail run.
+ const u=speed/cruise;
+ return u<=1?u*(.5+.4*u):.9+.45*(1-Math.exp(-2.85*(u-1)));
 }
-const api={profile,cutter,raider,raiderBeam,wakePower,gangwayDrop};
+function wash(ship){
+ return wakePower(ship.speed)*(ship.wake??1)*max(0,1-3*(ship.sink||0));
+}
+const api={profile,cutter,raider,raiderBeam,wakePower,wash,gangwayDrop};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWaterline=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -29125,25 +29175,30 @@ return {create};
 })(typeof window!=='undefined'?window:globalThis);
 
 ;
-/* Foam is left in the sea, not parented to a moving boat. A turn rotates
- * only the fresh stern section. The old streamers spread and break up. */
+/* Sample the water displaced at the stern in chart coordinates. Each
+ * station keeps the speed and bearing at which the ship passed it. */
 window.DeckWake=function(scene){
- const surface=(s,x,z)=>s.foamSurface?s.foamSurface(x,z):DeckWaves.surface(s,x,z);
- const T=THREE,{sin,cos,max,min,hypot,PI}=Math,rad=PI/180;
- const lifetime=12,limit=100;
- const capacity=13*limit*3*6,position=new Float32Array(capacity*3),water=new Float32Array(capacity*4);
+ const grid=DeckWaves.sampler();
+ const surface=(s,x,z)=>s.foamSurface?s.foamSurface(x,z):grid.surface(s,x,z);
+ const T=THREE,{sin,cos,max,min,hypot,abs,PI}=Math,rad=PI/180;
+ const lifetime=12,limit=100,vessels=13;
+ // A single continuous cross-section from the outer wash on one side,
+ // over both crests and the churned channel, to the other side.
+ const divisions=12,stride=divisions+1,capacity=vessels*(limit+1)*stride;
+ const position=new Float32Array(capacity*3),water=new Float32Array(capacity*4);
  const geometry=new T.BufferGeometry(),tracks=new Map();
  const xyz=new T.BufferAttribute(position,3),sample=new T.BufferAttribute(water,4);
- for(const a of [xyz,sample])a.setUsage(T.DynamicDrawUsage);
- geometry.setAttribute('position',xyz);geometry.setAttribute('water',sample);
- const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,
-  uniforms:{time:{value:0},light:{value:1}},vertexShader:`
+ const faces=new T.BufferAttribute(new Uint16Array(vessels*limit*divisions*6),1);
+ for(const a of [xyz,sample,faces])a.setUsage(T.DynamicDrawUsage);
+ geometry.setAttribute('position',xyz);geometry.setAttribute('water',sample);geometry.setIndex(faces);
+ const vertexShader=`
     attribute vec4 water;
     varying vec4 trail;
     void main(){
      trail=water;
      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }`,fragmentShader:`
+    }`;
+ const shared=`
     varying vec4 trail;
     uniform float time,light;
     float rand(vec2 p){
@@ -29154,18 +29209,43 @@ window.DeckWake=function(scene){
     float noise(vec2 p){
      vec2 k=floor(p),w=fract(p);w=w*w*(3.-2.*w);
      return mix(mix(rand(k),rand(k+vec2(1,0)),w.x),mix(rand(k+vec2(0,1)),rand(k+1.),w.x),w.y);
-    }
+    }`;
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,
+  uniforms:{time:{value:0},light:{value:1}},vertexShader,fragmentShader:shared+`
     void main(){
-     float u=trail.x;
-     vec2 p=vec2(trail.y,u*2.6)+vec2(.3*time,.17*time);
-     float grain=noise(p*.7)*.48+noise(p*1.9)*.34+noise(p*4.)*.18;
-     float lip=1.-smoothstep(.27,.93,abs(u+.17*sin(p.x*1.4)+.48*grain-.24));
-     // Frayed islands of foam with a dark channel between the two shoulders.
-     float salt=grain+.095*lip-.16*trail.w;
-     float foam=smoothstep(.48,.61,salt);
-     float vein=1.-smoothstep(.0,.048,abs(salt-.50));
-     vec3 tone=mix(vec3(.09,.61,.65),vec3(.97,1.,.95),max(foam,vein*.76));
-     gl_FragColor=vec4(tone*light,min(1.,trail.z*lip*(.12+.88*max(foam,vein))));
+     // Texture coordinates are carried by the water. The small time terms
+     // break up bubbles in place rather than scrolling a stripe after the ship.
+     float u=trail.x,along=trail.y,drive=trail.z,age=trail.w;
+     float life=min(12.,2.6+10.5*drive);
+     float fade=max(0.,1.-age/life);
+     if(fade<=0.)discard;
+     vec2 uv=vec2(along*.044,u*3.45);
+     float swell=noise(uv*.74+vec2(.13,-.23)*time);
+     vec2 p=uv+vec2(.78,-1.14)*(swell-.5);
+     float grains=noise(p*2.35+vec2(.29,.08)*time);
+     // Keep the fine bubbles small as the older shoulders fan out.
+     float flecks=noise(p*vec2(6.1,5.4+age*drive)-vec2(.11,.28)*time);
+     float lace=.31*swell+.40*grains+.29*flecks;
+     float r=abs(u+.21*(swell-.5)+.102*(grains-.5));
+     float sea=sin(along*.075+6.*r*r+1.7*swell+age*2.1);
+     float d=r-.94+.055*sea+.12*(grains-.5);
+     float lip=1.-smoothstep(.025,.26,abs(d));
+     float body=1.-smoothstep(.58,1.27,r);
+     float head=exp(-age*.64);
+     float churn=body*(.18+.86*head)*(.56+.44*drive);
+     // Short transverse ripples in the trough, with broken crests on the
+     // shoulders. Leave strips of clear water between the foam islands.
+     float ribs=smoothstep(.34,.94,sea)*body*(.55+.45*head);
+     float keel=(1.-smoothstep(.04,.32,r))*(.24+.31*head);
+     float energy=lip*(.76+.24*swell)+churn+.48*ribs+keel;
+     float foam=lace+.15*min(1.3,energy)+.06*lip+.055*ribs+.025*head-.14*(1.-fade);
+     float white=smoothstep(.54,.84,foam);
+     float laceRim=1.-smoothstep(.006,.033,abs(foam-.662));
+     float froth=min(1.,white+.48*laceRim);
+     vec3 water=mix(vec3(.035,.33,.41),vec3(.27,.81,.83),.25+.43*lace+.27*ribs);
+     vec3 tint=mix(water,vec3(.93,1.,.99),froth);
+     float alpha=pow(drive,.72)*(1.36-.26*drive)*fade*(.68+.32*fade)*min(1.,energy)*(.39+.61*froth);
+     gl_FragColor=vec4(tint*light,min(.98,alpha));
     }`});
  const mesh=new T.Mesh(geometry,mat);
  mesh.name='All-vessel bow wash and trailing foam';mesh.renderOrder=1;mesh.frustumCulled=false;scene.add(mesh);
@@ -29185,17 +29265,17 @@ window.DeckWake=function(scene){
  const breaker=new T.Mesh(skin,new T.ShaderMaterial({
   side:T.DoubleSide,transparent:true,depthTest:true,depthWrite:false,
   uniforms:mat.uniforms,vertexShader:mat.vertexShader,
-  fragmentShader:mat.fragmentShader.slice(0,mat.fragmentShader.indexOf('void main()'))+`
+  fragmentShader:shared+`
    void main(){
     float u=trail.x,v=trail.y;
     // The foam passes the hull at the same rate as the water beneath it.
     float f=noise(vec2(trail.w*.087,4.*v-.48*time));
     float speck=noise(vec2(trail.w*.36,17.*v-.86*time));
-    float crest=1.-smoothstep(.035,.23,abs(v-.47+.38*(f-.5)+.1*(speck-.5)));
+    float crest=1.-smoothstep(.026,.22,abs(v-.43+.38*(f-.5)+.1*(speck-.5)));
     float shape=(1.-smoothstep(.48,1.,u+.24*(f-.5)))*(1.-smoothstep(.76,1.,v));
-    float white=smoothstep(.46,.63,speck*.47+f*.42+crest*.42-.145*u);
-    vec3 c=mix(vec3(.20,.75,.78),vec3(1.,1.,.96),white);
-    gl_FragColor=vec4(c*light,shape*min(1.,trail.z*(.1+white*.87+.23*crest)));
+    float white=smoothstep(.44,.73,speck*.47+f*.42+crest*.37-.145*u);
+    vec3 c=mix(vec3(.13,.67,.72),vec3(1.,1.,.96),white);
+    gl_FragColor=vec4(c*light,shape*min(1.,pow(trail.z,.75)*(.32+white*.73+.24*crest)));
    }`
  }));
  breaker.name='Waterline · curling bow sheets';breaker.frustumCulled=false;breaker.renderOrder=2;scene.add(breaker);
@@ -29203,12 +29283,12 @@ window.DeckWake=function(scene){
  // For vessels without an odometer integrate their centre positions.
  // A change of speed or heading alone must not slide old foam along the hull.
  function flow(ship,id){
-  if(id==='player'&&Number.isFinite(ship.travel))return ship.travel;
+  if(Number.isFinite(ship.travel))return ship.travel;
   const prev=tracks.get(id)?.at(-1);
   return prev?prev.travel+hypot(ship.north-prev.centerNorth,ship.east-prev.centerEast):0;
  }
  function bowWash(s,ship,own,id){
-  const power=DeckWaterline.wakePower(ship.speed)*(ship.wake??1);
+  const power=DeckWaterline.wash(ship);
   if(power<=.045||hypot(ship.north-s.north,ship.east-s.east)>1800)return;
   const water=DeckWaterline.profile(ship,!own),advance=flow(ship,id);
   const a=(ship.heading-s.heading)*rad,c=cos(a),sn=sin(a);
@@ -29218,92 +29298,125 @@ window.DeckWake=function(scene){
   const contact=surface(s,cx+water.bow*c,cz+water.bow*sn)+72-(ship.heave||0)-water.bow*sin(ship.pitch||0);
   for(const side of [-1,1]){
    const load=rough*(.4+min(1,max(0,.46+contact/25)))*(1-side*wind*.28);
-   const run=(64+146*power+32*load)*size;
+   const run=(66+147*power+32*load)*size;
    for(let j=0;j<=rows;j++){
     const u=j/rows,drift=u*run-advance,pulse=.09*sin(.11*drift+side)+.04*cos(.23*drift);
     const x=water.bow+(3+power*8)*size-u*run,r=water.beam(x);
-    const span=size*(10+power*42+load*21)*(.23+sin(PI*u*.86))*(1+pulse);
-    const z=side*(r+u*size*(8+47*power));
+    const span=size*(11+power*48+load*20)*(.38+.88*sin(PI*u*.92))*(1+pulse);
+    const z=side*(r+u*size*(8+56*power));
     const X=cx+c*x-sn*z,Z=cz+sn*x+c*z;
-    const from=surface(s,X,Z),to=surface(s,X-sn*span*side,Z+c*span*side);
     for(let k=0;k<=columns;k++){
-     const v=k/columns,d=span*v*side;
-     const h=power*(12+16*load)*size*(.85+pulse)*sin(PI*v)*sin(PI*u)**.5;
+     const v=k/columns,d=span*v*side,xw=X-sn*d,zw=Z+c*d;
+     const h=power*(14+8*power+18*load)*size*(.89+pulse)*sin(PI*v)*sin(PI*u)**.48*(1.4-u);
      const index=(sheets*(rows+1)+j)*(columns+1)+k;
-     lip.setXYZ(index,X-sn*d,from+(to-from)*v+1.03+h,Z+c*d);
+     lip.setXYZ(index,xw,surface(s,xw,zw)+1.03+h,zw);
      depth.setXYZW(index,u,v,power,drift+side*100);
     }
    }
    sheets++;
   }
  }
- const spread=(q,age)=>q.width+age*(3.4+q.speed*11+q.sea*3)*(.5+.5*q.size);
- function deposit(ship,id,own,time,roughness=0){
+ // The first few seconds of a fast run push the two shoulders apart.
+ // A slower boat disturbs a smaller patch for less time at the same age.
+ const duration=speed=>min(lifetime,2.6+10.5*speed);
+ function spread(q,age){
+  const run=q.knots*DeckTactics.knot*age;
+  return q.width+run*(.18+.095*min(1.1,q.speed))/(1+.037*age);
+ }
+ function station(ship,profile,last,a,north,east,time,speed,roughness,gap){
+  const travel=Number.isFinite(ship.travel)?ship.travel:last?
+    last.travel+hypot(ship.north-last.centerNorth,ship.east-last.centerEast):0;
+  return {type:profile.type,north,east,heading:a,time,speed,width:profile.stern,
+    knots:ship.speed,turn:max(-1,min(1,(ship.turnRate||ship.rate||0)/20)),
+    centerNorth:ship.north,centerEast:ship.east,travel,
+    sea:ship.roughness??roughness,size:profile.scale,distance:last?last.distance+gap:0,
+    cut:!!last&&(gap>profile.length*.5||time-last.time>1.6)};
+ }
+ function deposit(ship,id,own,time,roughness=0,join=false){
   const profile=DeckWaterline.profile(ship,!own);
   let history=tracks.get(id);
   if(!history){history=[];tracks.set(id,history)}
   const a=ship.heading*rad,north=ship.north+profile.aft*cos(a),east=ship.east+profile.aft*sin(a);
+  while(history.length&&time-history[0].time>=lifetime)history.shift();
   let last=history.at(-1);
   const gap=last?hypot(north-last.north,east-last.east):0;
   if(last&&(time<last.time||last.type!==profile.type||gap>max(640,profile.length*2))){
    history.length=0;last=null;
   }
-  while(history.length&&time-history[0].time>=lifetime)history.shift();
-  const speed=DeckWaterline.wakePower(ship.speed)*(ship.wake??1);
-  // At fast cruise a fixed spatial step filled all 100 slots in ~3 seconds.
-  // Reserve eight samples per second for the twelve-second fading trail.
-  const spacing=max(profile.spacing,(ship.speed||0)*DeckTactics.knot/8);
-  if(speed>.035&&(!history.length||gap>=spacing)){
-   if(history.length>=limit)history.shift();
-   history.push({type:profile.type,north,east,heading:a,time,speed,width:profile.stern,
-    centerNorth:ship.north,centerEast:ship.east,travel:flow(ship,id),
-    sea:ship.roughness??roughness,size:profile.scale,distance:history.length?last.distance+gap:0,
-    cut:!!last&&(gap>profile.length*.5||time-last.time>1.6)});
-  }
-  return history;
+  const speed=DeckWaterline.wash(ship);
+  if(speed<.021)return;
+  // Eight stations per second keep a full twelve seconds of track even
+  // in a tight turn. A render-only point closes the gap at the transom.
+  const save=!last||gap>=profile.spacing&&time-last.time>=.125-1e-7;
+  if(!save&&(!join||gap<.08))return;
+  const row=station(ship,profile,last,a,north,east,time,speed,roughness,gap);
+  if(!save)return row;
+  if(history.length>=limit)history.shift();
+  history.push(row);
  }
- const update=s=>deposit(s,'player',true,s.time);
- let count=0;
+ function update(s,foe,id){
+  deposit(s,'player',true,s.time);
+  if(foe)deposit(foe,id,false,s.time,s.roughness);
+ }
+ let count=0,used=0;
+ const lateral=[-1.49,-1.23,-1,-.79,-.55,-.28,0,.28,.55,.79,1,1.23,1.49];
+ function row(s,q,cs,sn,connect){
+  const age=max(0,s.time-q.time),scale=.5+q.size*.5;
+  const n=q.north-s.north,e=q.east-s.east,x=310+n*cs+e*sn,z=e*cs-n*sn;
+  const angle=q.heading-s.heading*rad,c=cos(angle),t=sin(angle);
+  const half=spread(q,age),energy=q.speed,dist=q.distance/scale;
+  const phase=dist*.075+age*2.1,fade=max(0,1-age/duration(energy));
+  const wander=scale*sin(phase*.61)*(1.5+2*q.sea+min(age,5)*.6);
+  for(const u of lateral){
+   // The outside shoulder piles up more water through a tack. Follow the
+   // wave surface all the way across so a passing swell can divide the foam.
+   const r=abs(u),drive=energy*(1-q.turn*.17*u);
+   const offset=half*u+wander;
+   const X=x-t*offset,Z=z+c*offset;
+   const lift=r===1?4.9+2.3*sin(phase+u):r<1?1.35+.75*cos(phase+4*r):.16;
+   const y=surface(s,X,Z)+1.05+lift*drive*scale*fade;
+   xyz.setXYZ(count,X,y,Z);sample.setXYZW(count++,u,dist,drive,age);
+  }
+  if(!connect||q.cut)return;
+  for(let i=count-stride;i<count-1;i++){
+   const prev=i-stride;
+   faces.array[used++]=prev;faces.array[used++]=i;faces.array[used++]=i+1;
+   faces.array[used++]=prev;faces.array[used++]=i+1;faces.array[used++]=prev+1;
+  }
+ }
+ function upload(attr,n){
+  if(!n)return;
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0,n*attr.itemSize);
+  attr.needsUpdate=true;
+ }
  function draw(s,inspect){
-  mesh.visible=breaker.visible=!inspect;count=sheets=0;
+  grid.begin();
+  mesh.visible=breaker.visible=!inspect;count=used=sheets=0;
   mat.uniforms.time.value=DeckWaves.time(s);mat.uniforms.light.value=.28+.72*(s.daylight??1);
   const ships=[s,...(s.trafficWakes||[])],seen=new Set(),b=s.heading*rad,cs=cos(b),sn=sin(b);
-  function vertex(p){
-   xyz.setXYZ(count,p[0],p[1],p[2]);sample.setXYZW(count++,p[3],p[4],p[5],p[6]);
-  }
-  for(let i=0;i<min(13,ships.length);i++){
+  for(let i=0;i<min(vessels,ships.length);i++){
    const ship=ships[i],id=!i?'player':ship.id??'traffic-'+i;
    if(seen.has(id))continue;
    seen.add(id);
-   const history=deposit(ship,id,!i,s.time,s.roughness);
+   const tip=deposit(ship,id,!i,s.time,s.roughness,true),history=tracks.get(id);
    if(!inspect)bowWash(s,ship,!i,id);
-   if(inspect||history.length<2||hypot(ship.north-s.north,ship.east-s.east)>3500)continue;
-   for(const side of [-1,1,0]){
-    let left,right;
-    for(const q of history){
-     const age=max(0,s.time-q.time),v=age/lifetime;
-     const energy=q.speed,scale=.5+q.size*.5,rough=q.sea;
-     const phase=q.distance*.063+side*1.8;
-     const width=scale*(side?(6+12*energy+5*rough+age*1.12):q.width*.86+age*1.4);
-     const middle=side*spread(q,age)+sin(phase)*scale*(2.9+3*rough+v*6);
-     const alpha=energy*(side?1.17:.24)*(1-v)**(side?1.34:2.6);
-     function point(edge){
-      const spread=middle+width*edge;
-      const n=q.north-sin(q.heading)*spread-s.north,e=q.east+cos(q.heading)*spread-s.east;
-      const x=310+n*cs+e*sn,z=e*cs-n*sn;
-      return [x,surface(s,x,z)+1.65,z,edge,q.distance*.089+side*89,alpha,v];
-     }
-     const a=point(-1),c=point(1);
-     if(left&&!q.cut){vertex(left);vertex(a);vertex(c);vertex(left);vertex(c);vertex(right)}
-     left=a;right=c;
-    }
+   if(inspect||!history.length||hypot(ship.north-s.north,ship.east-s.east)>3500)continue;
+   let connect=false;
+   for(const q of history){
+    if(s.time-q.time>=duration(q.speed*1.26)){connect=false;continue;}
+    row(s,q,cs,sn,connect);connect=true;
    }
+   if(tip)row(s,tip,cs,sn,connect);
   }
   for(const id of tracks.keys())if(!seen.has(id))tracks.delete(id);
-  geometry.setDrawRange(0,count);xyz.needsUpdate=sample.needsUpdate=true;
-  skin.setDrawRange(0,sheets*rows*columns*6);lip.needsUpdate=depth.needsUpdate=!!sheets;
+  geometry.setDrawRange(0,used);
+  if(used){upload(xyz,count);upload(sample,count);upload(faces,used);}
+  skin.setDrawRange(0,sheets*rows*columns*6);
+  const vertices=sheets*(rows+1)*(columns+1);
+  upload(lip,vertices);upload(depth,vertices);
  }
- return {mesh,breaker,draw,tracks,update,flow,spread,lifetime};
+ return {mesh,breaker,draw,tracks,update,flow,spread,duration,lifetime};
 };
 
 ;
@@ -29323,13 +29436,13 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     sharkBend:{value:0},shark:{value:new T.Vector4()},sharkMotion:{value:new T.Vector4(0,0,0,0)},breakers:{value:Array.from({length:7},()=>new T.Vector4())},
     landing:{value:new T.Vector4()},dockLayout:{value:new T.Vector4()},shops:{value:Array.from({length:4},()=>new T.Vector4())},
     coast:{value:coasts},bays:{value:Array.from({length:5},()=>new T.Vector4())},
-    stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, drift:{value:0}, run:{value:1}, rough:{value:0},
+    stormShade:{value:0},waterMass:{value:new T.Vector3()},daylight:{value:1}, lampSpill:{value:Array.from({length:8},()=>new T.Vector4())}, clock:{value:0}, run:{value:1}, rough:{value:0},
     bands:{value:null}, front:{value:null},amp:{value:1}, wake:{value:1},hullScale:{value:new T.Vector2(1,1)},mirror:{value:0},
-    track:{value:new T.Vector4()},cliff:{value:new T.Vector3()},curve:{value:0},vortex:{value:new T.Vector4()},
+    track:{value:new T.Vector4()},cliff:{value:new T.Vector3()},vortex:{value:new T.Vector4()},
     riseOrigin:{value:Array.from({length:3},()=>new T.Vector4())},
     riseTime:{value:Array.from({length:3},()=>new T.Vector4(-1,0,0,0))},
     lairAxis:{value:new T.Vector2(1,0)},submergedArms:{value:Array.from({length:8},()=>new T.Vector4())},
-    vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector2())}
+    vessels:{value:Array.from({length:12},()=>new T.Vector4())},vesselMotion:{value:Array.from({length:12},()=>new T.Vector4())}
   };
   const material=new T.ShaderMaterial({
     // Sinking hulls draw before this surface. Keep opaque ordering and
@@ -29415,7 +29528,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
       uniform vec3 waterMass;
       uniform vec4 ramWave;
       uniform float stormShade;
-      uniform float clock,drift,run,rough,wake,curve,daylight,mirror;uniform vec2 hullScale;
+      uniform float clock,run,rough,wake,daylight,mirror;uniform vec2 hullScale;
       uniform sampler2D coast;
       uniform vec4 bays[5],landing,shops[4];
       uniform vec4 dockLayout;
@@ -29427,7 +29540,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
       uniform vec2 lairAxis;
       uniform vec4 submergedArms[8];
       uniform vec4 vessels[12];
-      uniform vec2 vesselMotion[12];
+      uniform vec4 vesselMotion[12];
       uniform vec4 bands[${DeckWaves.count}];
       varying vec2 pos,swell,packet;
       varying float stirred;
@@ -29660,7 +29773,6 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
           sea=mix(sea,foamTint,.54*teeth*rim);
         }
         vec2 originalQ=q;q=(q-vec2(310.,0.))/hullScale+vec2(310.,0.);
-        float side=abs(q.y);
         float dx=clamp(q.x,164.,404.);
         float radius=length(vec2((q.x-dx)*.57,q.y));
         float shade=length(vec2((q.x-dx-10.)*.54,q.y-9.));
@@ -29684,22 +29796,10 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
           vec3 image=mix(abyss*vec3(.49,.49,.52),vec3(.79,.555,.205),gold);
           sea=mix(sea,image,dark*(.48+.31*streak));
         }
-        // Two diverging stern trails, a lower-contrast patch of churned water
-        // down the middle, and two narrow bow wakes. Furling calms all three.
-        float rear=154.-q.x;
-        float bend=sin(q.x*.039+drift*.041+q.y*.017)*(3.+4.*rough);
-        float aftSide=abs(q.y-curve*max(0.,rear)*max(0.,rear)*.0017);
-        float crest=aftSide-44.-(.10+.08*run+.06*rough)*rear+bend;
-        float trail=smoothstep(-35.,3.,rear)*(1.-smoothstep(0.,45.+420.*run,rear));
-        float churn=step(aftSide,38.+rear*.12)*step(.65,rip)*.13;
-        float edge=step(abs(crest),3.+rough*6.+rip*8.)*step(.55-rough*.08,rip);
-        float aft=trail*max(churn,edge)*run*(1.-smoothstep(0.,80.,rear));
-        float bowWave=step(abs(side-16.-(.23+.19*run+.09*rough)*(486.-q.x)+bend),2.+5.*rip+6.*rough)
-          *smoothstep(420.-run*87.,458.,q.x)*step(q.x,487.)*step(.52-.13*rough,rip)*run;
+        // Contact froth only. The wake and bow sheets follow the actual
+        // waterline in DeckWake rather than rotating with the camera.
         float froth=step(40.,radius)*step(radius,48.+rip*(5.+8.*run+6.*rough))*step(.54,rip);
-        float rim=froth*min(1.,.13+rough*.32+run*.7);
-        float foam=clamp(max(rim,max(bowWave,aft))*(.40+.62*rip),0.,1.);
-        sea=mix(sea,foamTint,foam*wake);
+        sea=mix(sea,foamTint,froth*wake*min(.74,.12*rough+.46*run));
         // Aerated water advances with the displaced surface. Break the
         // crests into patches and leave a dark trough between them.
         if(ramWave.w>0.){
@@ -29783,14 +29883,11 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
             sea=mix(sea,foamTint,.75*plume*step(.58,rip)*(1.-smoothstep(35.,94.,abs(p.y)))*(1.-smoothstep(108.,182.,abs(p.x))));
             continue;
           }
+          p/=vesselMotion[vessel].zw;
           float hull=length(vec2((p.x-clamp(p.x,-157.,170.))*.67,p.y-6.));
           sea=mix(sea,abyss*.54,.86*foeWake*(1.-smoothstep(17.,56.,hull+6.*rip)));
-          float stern=-p.x-157.;
-          float crest2=abs(p.y)-38.-.2*stern+4.*sin(.055*p.x+clock);
-          float trail2=smoothstep(-20.,12.,stern)*(1.-smoothstep(0.,30.+275.*foeSpeed,stern));
-          float waves=(1.-smoothstep(0.,80.,stern))*trail2*max(step(abs(crest2),6.+rip*9.),.36*step(abs(p.y),33.+stern*.16));
           float rim2=step(28.,hull)*step(hull,38.+rip*9.);
-          sea=mix(sea,foamTint,foeWake*step(.54,rip)*max(max(waves*foeSpeed,rim2*(.2+.65*foeSpeed)),foeSpeed*step(abs(abs(p.y)-10.-.4*(170.-p.x)),9.+rip*6.)*step(105.,p.x)*step(p.x,173.)));
+          sea=mix(sea,foamTint,foeWake*step(.54,rip)*rim2*min(.74,.12*rough+.46*foeSpeed));
         }
         if(vortex.z>0.){
           vec2 rel=q-vortex.xy;
@@ -29973,9 +30070,6 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
       const {q,n,e,i:row}=nearest[i],c=Math.cos(bearing),sn=Math.sin(bearing);
       v.set(310+n*c+e*sn,e*c-n*sn,q.port==='b'?-q.r:q.r,(row+.5)/islands.length);
     });
-    u.curve.value+=((state.turnRate||0)/19-u.curve.value)*(1-Math.exp(-Math.max(0,state.time-(u.last??0))*.84));
-    u.last=state.time;
-    u.drift.value=state.travel;
     const rain=(state.rain||0)+(1-(state.rain||0))*(state.giantWeather?.rain||0);
     u.stormShade.value=state.arenaSea?state.rain*.7:state.giantWeather?.shade||0;
     u.rough.value=spec.r;
@@ -30005,11 +30099,12 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     for(let i=count;i<times.length;i++)times[i].x=-1;
     drawBreach(state,origins,times,count);
     if(duel?.active&&duel.phase!=='rising'&&duel.result!=='sunk')traffic.push({...duel.foe,id:duel.worldId||'combat-main'});
-    u.vesselMotion.value.forEach(v=>v.set(0,0));
+    u.vesselMotion.value.forEach(v=>v.set(0,0,1,1));
     function vessel(ship,i,wake,speed){
       const a=(ship.heading-state.heading)*Math.PI/180,n=ship.north-state.north,e=ship.east-state.east;
       u.vessels.value[i].set(310+n*Math.cos(bearing)+e*Math.sin(bearing),e*Math.cos(bearing)-n*Math.sin(bearing),Math.cos(a),Math.sin(a));
-      u.vesselMotion.value[i].set(wake,speed);
+      const hull=DeckWaterline.profile(ship,true);
+      u.vesselMotion.value[i].set(wake,speed,hull.length/320,hull.width/38);
     }
     if(!inspect){
       // Keep nearby submerged hulls visible even in busy shipping lanes.
@@ -30029,7 +30124,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         vessel(ship,i++,ship.wake??1,DeckWaterline.wakePower(ship.speed));
     }
     const foamSurface=count?(x,z)=>DeckSkeletonWater.surface(state,x,z):null;
-    foamRibbons.draw({...state,trafficWakes:traffic,foamSurface},inspect||sink>.5);
+    foamRibbons.draw({...state,sink,trafficWakes:traffic,foamSurface},inspect||sink>.5);
     streaks.visible=rain>.001;
     streaks.material.uniforms.rain.value=rain;
     streaks.material.uniforms.slant.value=-.52*Math.cos((state.wind?.bearing??225)*Math.PI/180+yaw);
@@ -31710,7 +31805,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   });
   // A driven wedge stays in the plank if its worker is wounded or recalled.
   const control=Control.create();
-  let now=0, nextDecision=0, sinking=false;
+  let now=0, nextDecision=0, sinking=false, coverUntil=0;
 
   function idle(a) {
     const manual=a.c.ordered || a.manual>now;
@@ -31760,6 +31855,14 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     return a.c.id;
   }
   function wound(id,reason='摔伤，等待救援'){const a=agents.find(a=>a.c.id===id);return a?injure(a,reason):null}
+  // A first hit sends the watch behind the bulwark for part of a reload.
+  // Reserve the hit now, but keep both crews able to fire on this tick.
+  function rifleHit(id){
+    const a=agents.find(a=>a.c.id===id);
+    if(!a||now<coverUntil||now<a.grace||a.ui.injured||a.ui.transport)return false;
+    coverUntil=now+4;
+    return true;
+  }
   // The same sailor leaves the watch, catches the trailing line, climbs
   // and returns. No substitute actor, paid treatment or respawn.
   function washOver(side,roll){
@@ -31808,6 +31911,16 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       if(!nearest)return null;
       return injure(nearest,hit.kind==='deck'?'触手砸伤，等待包扎':'船底被刺穿，碎片划伤，等待包扎');
     }
+    if(hit?.kind==='splinters'){
+      // Use the projectile's final position, not the centre of its panel.
+      // Map the outboard opening to the same walkable lane as a repair.
+      const p={deck:hit.y>=0?0:levelFor(m),x:hit.x,z:m.side*Math.min(30,Math.abs(hit.z))};
+      const near=exposed.filter(({c,ui,grace})=>c.deck===p.deck&&!c.dead&&!c.shipReserve&&!c.portAway&&
+        !c.lookoutDuty&&!c.aerialReturn&&!ui.transport&&grace<=now&&c.z*m.side>=0&&distance(c,p)<=34)
+        .sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
+      return near?injure(near,'炮击受伤，等待包扎'):null;
+    }
+    // The drill console explicitly requests a casualty at a selected panel.
     const p={deck:levelFor(m),x:m.x,z:m.z??m.side*30};
     const nearest=exposed.sort((a,b)=>distance(a.c,p)-distance(b.c,p))[0];
     return nearest ? injure(nearest,'炮击受伤，等待包扎') : null;
@@ -31819,6 +31932,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   }
   function reset() {
     control.reset();
+    coverUntil=0;
     dive.clear();
     for(const t of state.transports)for(const id of t.helpers){const a=agents.find(v=>v.c.id===id);if(a)resume(a)}state.transports.length=0;tasks.forEach(t=>delete t.transport);
     systems?.reset();
@@ -32161,7 +32275,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       else idle(a);
     }
   }
-  return {state,update,impact,wound,washOver,override,setEnabled,reset,dive};
+  return {state,update,impact,wound,rifleHit,washOver,override,setEnabled,reset,dive};
 }
 const api={create};
 if (typeof module!=='undefined' && module.exports) module.exports=api;
@@ -34528,16 +34642,29 @@ const norm=a=>(a%360+360)%360,delta=(a,b)=>norm(a-b+180)-180;
 const wheel={x:118,z:-22,deck:-1};
 function create(sim,say=()=>{}){
   const captain=sim.addCaptain(),mate=sim.addHelmsman(wheel.x,wheel.z);
+  const bridgeY=mate.y;
   const s={engaged:false,approaching:false,owner:7,rudder:0,rate:0,heading:0,course:0};
-  let locked=false,returning=false,coast=false;
+  let locked=false,returning=false,coast=false,post=null;
   const distance=()=>captain.deck===-1&&!captain.climbing?hypot(captain.x-wheel.x,captain.z-wheel.z):Infinity;
   // A fresh battle can start with the captain already on watch. Later
   // exchanges still walk both officers through the normal handover.
   function startAtWheel(){
+    post=null;
+    Object.assign(mate,{...wheel,x:96,y:bridgeY,path:[],climbing:false,moving:false,dx:1,dz:0,dir:1});
     Object.assign(captain,{...wheel,y:mate.y,path:[],ordered:true,climbing:false,moving:false,dx:1,dz:0,dir:1});
-    mate.x=96;mate.moving=false;
     locked=returning=coast=false;
     Object.assign(s,{engaged:true,approaching:false,owner:6});
+  }
+  function guard(side){
+    if(!s.engaged||s.owner!==6||mate.ashore||mate.dead||mate.shipReserve||mate.portAway)side=0;
+    if(side){
+      // At the rail just forward of the aft hatch, clear of the powder bay.
+      if(!post||post.z*side<=0)post=sim.postMate(0,216,side*24);
+    }else if(post){
+      post=null;
+      sim.postMate(-1,s.engaged?96:wheel.x,wheel.z);
+    }
+    return post;
   }
   function approach(){
     if(s.engaged||s.approaching)return false;
@@ -34553,6 +34680,7 @@ function create(sim,say=()=>{}){
     if(s.approaching)sim.release(captain.id);
     if(walkAway&&s.engaged)sim.order(captain.id,-1,118,0);
     s.engaged=s.approaching=false;
+    guard(0);
   }
   function exchange(dt,sea){
     if(locked&&distance()>11)locked=false;
@@ -34562,6 +34690,11 @@ function create(sim,say=()=>{}){
       if(goal.deck!==-1||goal.x!==wheel.x||goal.z!==wheel.z)s.approaching=false;
     }
     if(!locked&&!s.engaged&&!s.approaching&&distance()<=10&&!captain.path.length)approach();
+    // Finish the real stair flight before resuming the short wheel steps.
+    if(post||mate.path?.length){
+      if(!s.engaged)s.owner=null;
+      return;
+    }
     const clearingRail=sea.fteOcean&&sea.fteStage==='rail'&&captain.x<wheel.x+36;
     const yieldWheel=clearingRail||s.engaged||distance()<=10||s.approaching&&distance()<26;
     // Step aft along the same planks. No teleport when the watch changes.
@@ -34620,7 +34753,7 @@ function create(sim,say=()=>{}){
     }
     return arc;
   }
-  return {state:s,startAtWheel,approach,release,update};
+  return {state:s,startAtWheel,approach,release,update,guard};
 }
 const api={create,wheel};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHelm=api;
@@ -34631,20 +34764,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
    untouched. The grip targets and the spokes use the same shaft angle. */
 window.DeckWheel=(()=>{
 'use strict';
-const {sin,cos,sqrt,min,max,PI}=Math;
+const {sin,cos,min,max,PI}=Math;
 function create(world,sailor,id=6){
   const T=THREE,{wheel}=world,{root,parts}=sailor;
   const pose=StackShip.group(root);
   pose.visible=false;
-  const axis=new T.Vector3(0,1,0),dir=new T.Vector3(),bend=new T.Vector3();
-  const shoulder=new T.Vector3(),elbow=new T.Vector3(),hand=new T.Vector3(),wrist=new T.Vector3();
+  const shoulder=new T.Vector3(),hand=new T.Vector3();
   const arms=[-1,1].map(side=>DeckOfficers.wheelArm(pose,id,side));
-  function segment(part,start,end){
-    dir.subVectors(end,start);
-    part.position.copy(start);
-    part.scale.y=dir.length();
-    part.quaternion.setFromUnitVectors(axis,dir.normalize());
-  }
   function draw(clock,captain,steering,smallWheel=null){
     const shaft=smallWheel||wheel;
     const angle=shaft.rotation.x=max(-35,min(35,steering.rudder))*PI/180*(smallWheel?-2.4:1);
@@ -34662,26 +34788,13 @@ function create(world,sailor,id=6){
     const grip=smallWheel?angle/2.4:angle,radius=smallWheel?6.7:7.15;
     const lift=.12*sin(clock*2.1);
     pose.position.y=lift;
-    for(const {side,upper,sleeve,palm} of arms){
+    for(const arm of arms){
+      const {side}=arm;
       shoulder.set((side<0?parts.armL:parts.armR).userData.hingeX,10.9,.05);
       hand.set((smallWheel?root.position.z:captain.z)-shaft.position.z+side*radius*cos(grip),
         shaft.position.y-(smallWheel?root.position.y:31)+side*radius*sin(grip)-lift,
         shaft.position.x-(smallWheel?root.position.x:captain.x)-(smallWheel?1.34:1.55));
-      // Solve the elbow on the outward/downward side of the shoulder–hand
-      // line. A fixed pole direction avoids an elbow flip when passing centre.
-      dir.subVectors(hand,shoulder);
-      const span=dir.length();
-      dir.normalize();
-      bend.set(side*.52,-1,-.08);
-      bend.addScaledVector(dir,-bend.dot(dir)).normalize();
-      const reach=min(4.42,span*.5+.14);
-      elbow.copy(shoulder).addScaledVector(dir,reach)
-        .addScaledVector(bend,sqrt(max(0,4.42**2-reach**2)));
-      segment(upper,shoulder,elbow);
-      wrist.copy(hand).lerp(elbow,min(.38,.94/max(.01,elbow.distanceTo(hand))));
-      segment(sleeve,elbow,wrist);
-      palm.position.copy(hand);
-      palm.rotation.z=grip;
+      arm.reach(shoulder,hand,grip);
     }
   }
   return {draw};
@@ -34724,7 +34837,8 @@ function barWalk(c,bar){
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
 const rushDuration=10,rushCooldown=60;
-const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
+// The aft runner stands between the mate's watch and the first gun.
+const magazines=[[0,232,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
 // The two powder handlers hold their own bays. Keep the eight sentries
 // out of the hatch openings, mast buffers and gun loading lanes, even
@@ -34734,7 +34848,7 @@ const railPosts=[
   [177,276,296,315,383,448,476,500]
 ];
 const gunPost=Guns.playerPost;
-function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
+function create({sim,helm,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
   const hands=sim.crew;
   const staff=hands.filter(c=>c.id!==6&&c.id!==7);
@@ -34759,6 +34873,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     work[i]=null;
   }
   function clear(){
+    guardWatch(0);
     // The cutter's sail is handled by the captain, outside the regular crew.
     for(const c of hands)forget(c.id,true);
     rush.left=rush.cooldown=0;rush.line='';
@@ -35096,7 +35211,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     const [deck,x,z]=magazines[slot];
     const side=count>=8?(state.side==='port'?-1:state.side==='starboard'?1:Math.sign(z)):state.side==='both'?(slot?-1:1):state.side==='port'?-1:1;
-    const p=count>=8?{deck,x,z:Math.abs(z)*side,rail:true}:{deck:0,x:slot?370:220,z:side*23};
+    const p=count>=8?{deck,x,z:Math.abs(z)*side,rail:true}:{deck:0,x:slot?370:232,z:side*23};
     const job=take(i,'powder/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
     if(at){state.stationed++;job.progress=1}
     show(i,p,'battle',at?'供弹待命':'前往弹箱','弹药补给 · 随时接替炮手',state.ammo,job.progress,false,
@@ -35181,6 +35296,19 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(state.battle)return sides[state.side]+' · 待射 '+state.loaded+'/'+state.stations.length+(state.blocked?' · 受损 '+state.blocked:'');
     return motion.state.anchored?'锚泊值守':'日常值守';
   }
+  // The mate is a relief watch, never an extra runner, gunner or medic.
+  function guardWatch(side){
+    if(!helm)return;
+    const post=helm.guard(side),t=tasks[7],c=hands[7];
+    if(post){
+      const ready=c.deck===0&&!c.moving&&!c.climbing&&distance(c,post)<3;
+      t.weapon='musket';
+      show(7,post,'smallarms',ready?'火枪警戒':'前往迎敌舷','船长掌舵，警戒敌舰','smallarms',ready?1:0,ready);
+    }else if(t?.kind==='smallarms'){
+      Object.assign(t,{kind:'bridge',action:'',reason:'舵楼值守',targetId:null,working:false,
+        progress:0,weapon:null,rifleYaw:null,shotFlash:0});
+    }
+  }
   // Resolve this after all crew assignments. A rifle never takes ownership
   // of a route, a gun station or an emergency job.
   function standby(c,t){
@@ -35192,7 +35320,8 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function muskets(mark,shoot){
     if(flood.sinking||state.phase==='standDown'||duel?.state.active&&duel.state.silent||
        mark.range>35||mark.off>60)return;
-    for(const c of staff){
+    for(const c of hands){
+      if(c.id===6||c.id===7&&(!helm?.state.engaged||tasks[7]?.kind!=='smallarms'||c.z*mark.z<=0))continue;
       const t=tasks[c.id];
       if(t.rifleYaw!=null||!standby(c,t))continue;
       const target=t.weaponReload?mark:shoot(c);
@@ -35285,6 +35414,9 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(state.phase==='standDown'&&!returning.size){
       state.phase='watch';state.stations=[];state.blocked=0;formation=null;
     }
+    const battle=duel?.state;
+    guardWatch(battle?.active&&!battle.result&&!duel.locked()&&state.phase!=='standDown'?
+      battle.side||1:mark?Math.sign(mark.z)||1:0);
     if(mark)support(mark);
     state.summary=summarize();
   }
@@ -36516,7 +36648,7 @@ function create(scene,world,tracks){
     const {bow,beam,length}=water,plane=surface(s,bx+bow*c,bz+bow*sn);
     const contact=plane+72-(ship.heave||0)-bow*sin(ship.pitch||0);
     const slam=clamp(.47+contact/(23*size),0,1);
-    const way=r**1.17,turn=clamp((ship.turnRate||ship.rate||0)/22,-1,1);
+    const way=r**1.33,turn=clamp((ship.turnRate||ship.rate||0)/22,-1,1);
     const travel=tracks.flow(ship,id);
     const emit=(x,z,h,w,d,dy,color,angle,pitch=0)=>{
       const X=bx+c*x-sn*z,Z=bz+c*z+sn*x;
@@ -36526,14 +36658,14 @@ function create(scene,world,tracks){
     for(const side of [-1,1]){
       const blow=1-.3*side*wind*rough+.14*side*turn;
       const load=(rough*(.35+.9*slam)+.35*(s.squall||0))*blow;
-      const spray=(13+29*load+6*slam*rough)*way*size;
+      const spray=(17+7*r+33*load+7*slam*rough)*way*size;
       if(!enemy)stats.sprayHeight=max(stats.sprayHeight,spray);
-      const drops=Math.ceil(way*(enemy?24:55+33*load));
+      const drops=Math.ceil(way*(enemy&&ship.kind!=='player'?24:56+32*load));
       for(let i=0;i<drops;i++){
         const seed=i*2.751+side*.413;
         const u=(i*.61803+travel/(size*(61+17*sin(seed)))+.15*(side+1))%1;
-        const x=bow+size*(8+cos(seed)*5-u*(27+42*r+23*load));
-        const z=side*(max(beam(x),3*size)+size*(2+u*(20+40*r+29*load)+sin(seed)*u*(14+12*load)));
+        const x=bow+size*(12+cos(seed)*7-u*(28+39*r+23*load));
+        const z=side*(max(beam(x),3*size)+size*(2+u*(23+51*r+29*load)+sin(seed)*u*(18+12*load)));
         const k=(1-u*u)*r*size;
         const h=4*u*(1-u)*spray*(.38+.81*abs(cos(seed*3)));
         const chip=k*(.5+.65*abs(sin(seed)));
@@ -36549,7 +36681,7 @@ function create(scene,world,tracks){
         const k=size*r*sin(PI*u)*(.45+.55*random(i+35));
         emit(x,z,1.8+4*k,5.8*k,2.3*k,1.8*k,i%3?0xd9fffd:0x7ce4eb,side*.37);
       }
-      const count=enemy?31:Math.ceil(46+length*.091);
+      const count=Math.ceil((enemy&&ship.kind!=='player'?31:46+length*.091)*min(1,r*1.7));
       for(let i=0;i<count;i++){
         const u=(i*.61803+travel/length)%1;
         const x=bow-u*length;
@@ -36562,7 +36694,7 @@ function create(scene,world,tracks){
   function foam(s){
     const history=tracks?.tracks.get('player')||[];
     for(const q of history){
-      const age=s.time-q.time,intensity=q.speed*max(0,1-age/tracks.lifetime)**(1.45+q.sea*.8);
+      const age=s.time-q.time,intensity=q.speed*max(0,1-age/tracks.duration(q.speed))**(1.45+q.sea*.8);
       if(intensity<.065)continue;
       const p=local(s,q),a=q.heading-s.heading*rad,c=cos(a),sn=sin(a),scale=.5+q.size*.5;
       for(const side of [-1,1]){
@@ -36684,7 +36816,7 @@ function create(scene,world,tracks){
     foam(s);stats.foam=n;
     const traffic=[...(s.trafficWakes||[]),...(d.active&&d.phase!=='rising'&&d.result!=='sunk'?[d.foe]:[])];
     for(const [i,ship] of traffic.entries()){
-      const speed=DeckWaterline.wakePower(ship.speed)*(ship.wake??1);
+      const speed=DeckWaterline.wash(ship);
       const id=ship===d.foe?d.worldId||'combat-main':ship.id??'traffic-'+(i+1);
       if(speed>.035)rollers(s,ship,speed,true,id);
     }
@@ -36941,38 +37073,13 @@ function spray(parent,name,capacity){
   }
   return {drop,finish,material:mesh.material};
 }
-function bow(drop,s,force,water){
-  const time=s.time,peak=force*min(1,s.speed/4)*min(1.16,.54+s.speed/24);
-  if(peak<.035)return;
-  const bow=s.shipId==='brig8'?472:522;
-  for(const side of [-1,1]){
-    const base=water(bow,side*30);
-    for(let i=0;i<58;i++){
-      const seed=i+76*side,k=noise(seed),t=(time*(1.75+.94*k)+noise(seed+72))%1;
-      const arc=4*t*(1-t),spread=noise(seed+15);
-      const x=bow+10-22*spread-(84+58*k)*t;
-      const z=side*(25+18*spread+t*(83+48*k));
-      const y=base+5+arc*peak*(18+44*spread)-8*t;
-      const r=peak*(1.55+3.35*k)*(1-.55*t);
-      drop(x,y,z,4*r,r,1.25*r,i%4?0xe2ffff:0x73dadd,0,side*.57,(t-.45)*1.18*peak);
-    }
-    // Follow the actual swell aft. A fixed bow height leaves long strips
-    // floating in the air as soon as the hull pitches over a crest.
-    for(let i=0;i<34;i++){
-      const k=noise(i+side*13),t=(noise(i+56)+time*(.51+.48*k))%1;
-      const len=sin(PI*t)*peak,x=bow-50-456*t;
-      const z=side*(48+57*k+(41+21*k)*t),y=water(x,z);
-      drop(x,y+1+len,z,3+len*(24+35*k),1.8*len,3.1*len,
-        i%3?0x94e5eb:0xf3ffff,0,side*(.09+.05*k),.012*sin(i+time*3));
-    }
-  }
-}
 function wind(parent,s,force){
-  // Taper the leading and trailing ends of each gust. These move past
-  // the rig even when an adverse wind limits the ship's actual speed.
+  // The command signals a gust. All water effects share the physical
+  // hull speed in DeckCurrent and DeckWake, including after a collision.
+  force*=min(1,s.speed/13);
   if(force<.02)return;
   for(let i=0;i<12;i++){
-    const k=noise(i+61),side=i%2?-1:1,t=(s.time*(1.02+k*.49)+i*.618)%1;
+    const k=noise(i+61),side=i%2?-1:1,t=(s.time*.44+(s.travel||0)*(.005+.003*k)+i*.618)%1;
     const f=force*sin(PI*t),x=570-611*t,arc=cos(i+3*t);
     const z=side*(82+noise(i+92)*98),height=6+123*noise(i+32)+arc*11;
     const slope=sin(i+3*t)*.055;
@@ -37103,7 +37210,7 @@ function toss(actor,p,id){
   }
 }
 function create(scene,world,sailors,observer){
-  const local=spray(world.root,'Bow wave and rescue spray',264);
+  const local=spray(world.root,'Overboard rescue spray',80);
   const gusts=spray(world.root,'Full sail wind streaks',60);
   gusts.material.transparent=true;gusts.material.opacity=.72;gusts.material.depthWrite=false;
   let plume;
@@ -37122,10 +37229,8 @@ function create(scene,world,sailors,observer){
         plume??=spray(scene,'Ram impact and flying timber',204);
         impact(plume.drop,pulse,s);
       }
-      if(force||crew.some(c=>c.overboard)){
-        inverse.copy(world.root.matrixWorld).invert();
-        if(force){bow(local.drop,s,force,water);wind(gusts,s,force*min(1,s.speed/4))}
-      }
+      if(force)wind(gusts,s,force);
+      if(crew.some(c=>c.overboard))inverse.copy(world.root.matrixWorld).invert();
       for(const c of crew){
         const actor=sailors[c.id],job=tasks[c.id];
         if(!actor||c.dead||c.ashore||c.portAway)continue;
@@ -37637,7 +37742,7 @@ const shotSide=p=>p.side<0?'左舷':'右舷';
 function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,crew,systems,seed,
   onSpeak=()=>{},onEvent=()=>{},onLaunch=()=>{},onResolve=()=>{},muzzle,batteries,peer}){
   const s=motion.state,h=helm.state,w=wind.state,o=orders.state;
-  const d={};
+  const d={},splinterBursts=new Set();
   let serial=0,warning=false,waiting=0,random,rifleRoll,enemyParts;
   function reset(){
     if(d.active)orders.cancelQueue();
@@ -37649,6 +37754,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       fired:0,hits:0,incoming:0,taken:0,bursts:0,escape:0,
       melee:null,lastEvent:'',notice:0,records:[],smallarms:[],musketFire:[],seed:null});
     serial=0;warning=false;waiting=0;
+    splinterBursts.clear();
   }
   reset();
   function event(text,alert=false){
@@ -37884,8 +37990,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       targetSystems.damage(part,q.ammo==='chain'?100:q.ammo==='solid'?64:48);
       if(!q.ours)event('我舰'+place+(targetSystems.parts[part].hp?'受损':'损毁')+' · 需要抢修',true);
     }
-    // A round's effect on planking follows its ammunition. The position
-    // in a burst is only used to group injury checks and spoken warnings.
+    // A round's effect on planking follows its ammunition.
     const grade=q.aim.grade??(q.ammo==='solid'?2:1);
     const fire=q.ammo==='fireball',sideHit=fire&&part==='hull'&&q.band>0;
     // Side hits can only carry flame inside through an actual breach.
@@ -37911,9 +38016,15 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         // The nearest structural panel takes the damage. Keep the burst
         // at the final projectile coordinate, even across a panel seam.
         const lead=q.index===0;
+        const intact=m.grade<2||m.patched;
         targetDamage.hit(side,m,grade);
         const lit=ignites(m)&&targetDamage.ignite(m,true);
-        if(lead&&q.burst%2===0)(peer?.rescue||rescue).impact(m);
+        // Any new breach in the burst can throw splinters, even if the
+        // lead shot fell short. One casualty at most, every other volley.
+        if(intact&&m.grade===2&&q.burst%2===0&&!splinterBursts.has(q.burst)){
+          const id=(peer?.rescue||rescue).impact(m,{kind:'splinters',x:310+p.x,z:p.z,y:q.aim.y});
+          if(id!=null)splinterBursts.add(q.burst);
+        }
         if(lead&&!peer){
           const effect=lit?(sideHit?'船板击穿 · 舱内起火':'甲板起火'):m.grade===1?
             (grade===2?'加固船板挡下重击 · 出现裂纹':'船板受损'):q.band===2?'水下破口':'船板击穿';
@@ -37992,8 +38103,9 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
         !c.lookoutDuty&&!c.aerialReturn&&c.deck===0&&t&&!t.injured&&!t.transport;
     });
   }
-  function rifleHit(target){
-    return rifleRoll()<clamp(.72-.01*d.range-(target.moving?.13:0)-.09*s.roughness,.15,.7);
+  function rifleHit(target,aid){
+    const chance=clamp(.49-.01*d.range-(target.moving?.105:0)-.07*s.roughness,.07,.43);
+    return rifleRoll()<chance&&aid.rifleHit(target.id);
   }
   function enemyMuskets(dt){
     const f=d.foe;
@@ -38011,7 +38123,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       p.aimTime+=dt;
       if(p.aimTime<1.15+p.objective*1.55)continue;
       p.aimTime=0;p.shotFlash=.22;p.weaponReload=6;p.action='火枪射击';f.rifleShots++;
-      const hit=rifleHit(target);
+      const hit=rifleHit(target,rescue);
       musket(false,p,target,hit);
       if(hit){
         f.rifleHits++;
@@ -38032,7 +38144,7 @@ function create({motion,helm,wind,orders,damage,flood,rescue,modules,channel,cre
       if(peer){
         if(!exposed.length)return;
         victim=exposed.reduce((a,b)=>abs(a.x-310-x)<=abs(b.x-310-x)?a:b);
-        hit=rifleHit(victim);
+        hit=rifleHit(victim,peer.rescue);
         if(hit){
           wounds.push({side:peer,id:victim.id});
           exposed.splice(exposed.indexOf(victim),1);
@@ -42159,6 +42271,7 @@ window.DeckCrewPresence=function({world,sailors,sim,rescue,duel}){
    kit.gun.visible=active&&(t?.rifleYaw!=null||station&&t.weapon==='musket');
    kit.blade.visible=active&&t?.kind==='boarding'&&t.weapon==='cutlass';
    kit.flash.visible=false;
+   if(!kit.gun.visible)m.officer?.lowerMusket?.();
    if(kit.gun.visible){
     if(m.officer?.posing)m.officer.endPose();
     if(!c.moving)m.root.rotation.y=t.rifleYaw??((t.z||duel.state.side)<0?Math.PI:0);
@@ -42575,7 +42688,7 @@ window.DeckCommand=function({motion,helm,orders,wind,salvo,damage,flood,duel,lif
 /* Player-facing battle instruments. Scripted setups and time scaling are
    confined to the drill console. The same orders drive every scenario. */
 window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,flash,life,
-  focus,restore,closeCamera,clearInput,systems,rescue,crew,locate}){
+  focus,restore,closeCamera,clearInput,systems,rescue,crew,needs,locate}){
   const d=duel.state,s=motion.state,h=helm.state,o=orders.state;
   const $=id=>document.getElementById(id),body=document.body;
   const {round,ceil,max,min,sin,cos,abs}=Math,{rad,rangeLabel}=DeckTactics;
@@ -42818,6 +42931,9 @@ window.DeckBattle=function({duel,motion,flood,damage,helm,orders,command,bridge,
       '我舰破口 '+breaches+' · 积水 '+round(flood.total*100)+'%';
     const risk=(fires?'起火 '+fires+' 处':'')+(fires&&burned?' · ':'')+(burned?'烧穿 '+burned+' 处':'');
     const instruction=!dry&&!debug&&risk?risk:detail;
+    const {healthy,total}=DeckHudData.crewHealth(crew,needs(),rescue.state.tasks);
+    text('battle-crew','健康 '+healthy+'/'+total);
+    $('battle-crew').classList.toggle('short',healthy<total);
     if(feed.firstElementChild.textContent!==score+rush)feed.firstElementChild.textContent=score+rush;
     if(feed.lastElementChild.textContent!==instruction)feed.lastElementChild.textContent=instruction;
     feed.classList.toggle('alert',dry||!!fires);
@@ -42900,7 +43016,19 @@ function crewMorale(crew,needs,tasks){
  }
  return count?Math.round(total/count):0;
 }
-const api={icon,supplies,morale,crewMorale};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHudData=api;
+// Count the fighting complement, including both officers. A swimmer still
+// belongs to the ship but is unavailable until back over the rail.
+function crewHealth(crew,needs,tasks){
+ let healthy=0,total=0;
+ for(const c of crew){
+  if(c.ashore||c.portAway||c.shipReserve)continue;
+  total++;
+  const t=tasks[c.id];
+  if(!c.dead&&!c.overboard&&!t?.injured&&!t?.dead&&!needs?.[c.id]?.sick)healthy++;
+ }
+ return {healthy,total};
+}
+const api={icon,supplies,morale,crewMorale,crewHealth};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHudData=api;
 })(typeof window==='undefined'?globalThis:window);
 
 ;
@@ -57366,6 +57494,7 @@ function create(blue,red){
   function refresh(side){
     const f=side.contact,s=side.motion.state,o=side.orders.state,q=side.duel.state;
     Object.assign(f,{north:s.north,east:s.east,heading:s.heading,rate:s.turnRate,speed:s.speed,
+      travel:s.travel,heave:s.heave,pitch:s.pitch,
       course:side.helm.state.course,sink:side.flood.sink,sunk:side.flood.sunk,pose:side.flooding.pose(s),
       intent:side.returning?'转回界内':q.tactic==='ram'?'撞击':'列舷',rig:side.systems.drive*100,
       rudder:side.systems.steer*100,fire:side.damage.state.fires,breaches:side.damage.state.breaches,
@@ -57521,14 +57650,18 @@ function create(blue,red){
     const charging=r.tactic==='ram',ahead=r.x>0&&r.off>46;
     // On a stern chase equally fast ships can stay just outside range.
     // Spend the boost to close that gap only after settling on their track.
-    const pursuit=r.off>70&&r.range<190&&red.motion.state.speed>4&&
-      cos((red.motion.state.heading-blue.motion.state.heading)*rad)>.8;
+    const parallel=red.motion.state.speed>4&&cos((red.motion.state.heading-blue.motion.state.heading)*rad)>.8;
+    const pursuit=parallel&&r.range<190&&r.off>70;
+    // A parallel chase can settle outside the loaded round's range even
+    // when the broadside bears. Close first, then turn to fire again.
+    const closeGap=parallel&&r.x>0&&r.range>Duel.guns[red.orders.state.ammo].range&&
+      !r.fullSpeed.cooldown&&!red.returning&&r.elapsed-r.changed>12;
     if(charging&&!red.returning&&!r.ramRunup&&ahead&&(r.range<112||pursuit)&&r.range>24&&
        !r.fullSpeed.cooldown&&red.motion.state.speed>1)
       return botOrder('fullSpeed','全速冲撞！都抓稳了！');
     if(!dry&&charging&&r.elapsed-r.changed>17&&!r.fullSpeed.left)return botOrder('engage','转舷！把炮口对准蓝帆！');
     if(r.tactic!=='ram'&&r.elapsed-r.lastRam>12&&
-      (dry||r.range>120&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18||
+      (dry||(r.range>120||closeGap)&&r.elapsed>18||r.off>58&&r.range<48&&r.elapsed>25&&r.elapsed-r.changed>18||
         r.bursts>=4&&!r.fullSpeed.cooldown&&!red.returning&&r.range<97&&r.elapsed>30&&r.elapsed-r.changed>22))
       return botOrder('ram','对准船腰，撞过去！');
     // Decide on a new load after firing, so a change of target aspect
@@ -57647,7 +57780,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Deck
    No account, nickname, voice, campaign or ship snapshot is exchanged. */
 (function(root){
 'use strict';
-const protocol='ayeaye-nemesis-duel-v7';
+const protocol='ayeaye-nemesis-duel-v8';
 function enabled(location){
  return location?.protocol==='https:'&&location.hostname==='sherlock3rd.github.io'&&
    location.pathname.startsWith('/AyeAye-Captain/');
@@ -57797,7 +57930,7 @@ function open(me,receive,status){
  const pool=online?network.lobby(location):location.pathname.replace(/\/index\.html$/,'/');
  if(root.BroadcastChannel){
    try{
-     channel=new BroadcastChannel('ayeaye.duel.v7:'+pool);
+     channel=new BroadcastChannel('ayeaye.duel.v8:'+pool);
      channel.onmessage=e=>route(e.data,'local');
    }catch{channel=null;}
  }
@@ -58588,12 +58721,10 @@ function soundtrack(){
    stop(){active=false;sync();}};
 }
 const compactControls=matchMedia('(max-width:899px),(max-height:510px),(pointer:coarse) and (max-height:600px)');
-// Only the helm menu folds. Fire controls stay on the command bar.
+// The captain is always at the wheel. Leave voyage commands in the hidden HUD.
 function controls(){
- const helm=$('helm-toggle'),fleet=$('fleet-view');
  const tools=make('div','pvp-tools','',$('pvp-hud'));
- tools.append(helm,fleet,DeckAudio.button);
- helm.setAttribute('aria-controls','helm-menu');
+ tools.append($('fleet-view'),DeckAudio.button);
  const mode=$('tactical-toggle');
  mode.removeAttribute('aria-expanded');
  mode.removeAttribute('aria-controls');
@@ -58615,7 +58746,7 @@ function rival(scene,clearance,observer){
  sim.enlist(DeckRoster.reserve());
  const systems=DeckSystems.create(false,undefined,life.change);
  const rescue=DeckRescue.create(sim,systems,life.change,()=>life.state.stock.timber);
- const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,pay:life.change,onVolley:shots=>side.duel.launch(shots)});
+ const orders=DeckOrders.create({helm,sim,motion,rescue,damage,wind,flood,modules,pay:life.change,onVolley:shots=>side.duel.launch(shots)});
  const side={anchor,world,motion,wind,helm,crew:sim.crew,sim,life,flooding,modules,flood,damage,rescue,orders,systems,
    muzzle:g=>DeckSalvo.muzzle(g.x,g.side,g.deck).applyMatrix4(world.root.matrix)};
  const sailors=sim.crew.map(c=>DeckPerson(world.root,c.id)),duty=DeckDuty.create(world,sailors),tools=DeckTools.create(world,sailors);
@@ -58785,8 +58916,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    if($('pvp-review')?.open)return;
    if(e.code==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){
      e.preventDefault();e.stopImmediatePropagation();
-     if(phase==='live'&&!$('helm').classList.contains('folded'))$('helm-toggle').click();
-     else cancel();
+     cancel();
      return;
    }
    if(phase!=='live'||link.game&&e.code==='Space'||['KeyG','KeyW','KeyS','KeyB','KeyM','KeyV','KeyF','KeyE','KeyQ','Digit1','Digit2','Digit3','Digit4'].includes(e.code)||e.key==='?')e.stopImmediatePropagation();
@@ -58887,8 +59017,6 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    }
  }
  // The same free rectangle frames the local ship and the tactical camera.
- // On portrait screens the drawer is below the action, in landscape it
- // sits to starboard. Neither mode needs to move the steering controls.
  function bounds(w,h){
    if(phase!=='live')return panels.bounds(w,h);
    const narrow=w<510||w<700&&h>510,short=h<=510;
@@ -58903,19 +59031,6 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
      frame.left=narrow?38:short?108:137;
      frame.right=narrow?38:short?82:108;
      frame.top+=22;
-   }
-   const menu=!$('helm').classList.contains('folded')?$('helm'):null;
-   if(menu){
-     const rect=menu.getBoundingClientRect();
-     if(narrow){
-       frame.top=max(h<650?134:150,$('pvp-tools').getBoundingClientRect().bottom+4);
-       frame.bottom=h-rect.top+7;
-     }else{
-       const radar=$('pvp-radar').getBoundingClientRect();
-       frame.left=radar.right+20;
-       frame.right=w-rect.left+10;
-       if(rect.left<210){frame.top=radar.bottom+2;frame.left=radar.left;frame.bottom=76;}
-     }
    }
    return frame;
  }
@@ -60185,7 +60300,7 @@ function fire(shots){
   if(duel.state.active)duel.launch(shots);else salvo.launch(shots);
   flash(DeckOrders.labels[shots[0].ammo]+' · '+shots.length+' 门开火');
 }
-const orders=DeckOrders.create({sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onCommand:DeckAudio.command,onVolley:fire,pay:life.change});
+const orders=DeckOrders.create({helm,sim,motion,rescue,damage,wind,flood,modules,onSpeak:talk.speak,onCommand:DeckAudio.command,onVolley:fire,pay:life.change});
 const channel=DeckChannel.create(talk.speak),current=DeckCurrent.create(scene,world,tracks);
 function celebrate(){
   if(!flood.sinking&&!flood.sunk&&talk.celebrate(sim.crew))DeckAudio.cheer();
@@ -60918,6 +61033,9 @@ function advanceWorld(step,readingDt){
       if(turn===null)continue;
       clock+=dt;
       duel.update(dt,turn);
+      // Both wakes sample the same 30 Hz positions as the two helms.
+      // Rendering a frame cannot add, omit or elongate a turn.
+      tracks.update(motion.state,combat.foe,combat.worldId||'combat-main');
       if(!engaged&&steering.engaged&&(w<960||h<620))fold('helm',true);
       if(!sinking&&flood.sinking){view('ship');keys.clear();command.clear();}
       // PvP uses match-only callouts with no campaign names or story flags.
@@ -61378,7 +61496,7 @@ const bridge=DeckBridge({motion,wind,rescue,crew:sim.crew,portraits,flood,module
   }
 });
 let previousBattleView=null;
-const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,flash,systems,rescue,life,crew:sim.crew,
+const battle=DeckBattle({duel,motion,flood,helm,orders,damage,command,bridge,flash,systems,rescue,life,crew:sim.crew,needs:()=>living.routine.state.needs,
   locate(id){select(id,true);if(!follow)setFollow()},
   clearInput(){keys.clear();command.clear()},
   focus(clash){

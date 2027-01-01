@@ -93,3 +93,27 @@ test('At equal canvas, weather and trim, a tailwind beats either beam wind, then
   assert.ok(full>beam&&beam>against&&against===0);
   assert.ok(Math.abs(beam-speed(270))<.02);
 });
+
+test('the relieved pilot uses the stairs both ways and can turn back mid-flight',()=>{
+ for(const early of [false,true]){
+  const {sim,helm,h,run,mate}=setup();
+  assert.equal(helm.guard(-1),null);
+  helm.startAtWheel();
+  const at=helm.guard(-1);assert.equal(at.deck,0);assert.ok(at.z<0);
+  assert.equal(sim.order(7,2,200),null);
+  let stair=false;
+  for(let i=0;i<200&&mate.moving;i++){
+   const prev={...mate};
+   run(1/30);
+   assert.ok(Math.hypot(mate.x-prev.x,mate.z-prev.z,mate.y-prev.y)<2);
+   if(mate.climbing){stair=true;if(early)break;}
+  }
+  assert.ok(stair);
+  if(!early){assert.equal(mate.deck,0);assert.equal(mate.x,at.x);assert.equal(mate.z,at.z);}
+  assert.equal(h.owner,6);
+  helm.release();run(.1);assert.equal(h.owner,null);
+  run(7);
+  assert.equal(h.owner,7);assert.equal(mate.deck,-1);assert.equal(mate.z,-22);assert.equal(mate.x,118);
+  assert.ok(!mate.climbing&&!mate.path.length);
+ }
+});

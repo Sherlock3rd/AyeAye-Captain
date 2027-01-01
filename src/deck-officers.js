@@ -166,7 +166,7 @@ function model(id,gender=window.DeckCharacterArt?.captainGender){
 }
 // Cut the actual rolled sleeves at the elbow. Both the joint solver
 // and the ship's wheel continue to use the same two grip targets.
-function wheelArm(parent,id,side){
+function wheelArm(parent,id,side,job='Helm'){
  const {rest,helm}=model(id);
  const name=side<0?'armL':'armR';
  if(!helm[name]){
@@ -189,9 +189,35 @@ function wheelArm(parent,id,side){
  const arm={side};
  for(const [part,g] of Object.entries(helm[name])){
   const mesh=arm[part]=new T.Mesh(g,sleeves);
-  mesh.name='Helm · '+name+' · '+part;
+  mesh.name=job+' · '+name+' · '+part;
   parent.add(mesh);
  }
+ const {upper,sleeve,palm}=arm;
+ const axis=new T.Vector3(0,1,0),dir=new T.Vector3(),bend=new T.Vector3();
+ const elbow=new T.Vector3(),wrist=new T.Vector3();
+ function segment(part,start,end){
+   dir.subVectors(end,start);
+   part.position.copy(start);
+   part.scale.y=dir.length();
+   part.quaternion.setFromUnitVectors(axis,dir.normalize());
+ }
+ arm.reach=(shoulder,hand,grip)=>{
+  // Solve the elbow on the outward/downward side of the shoulder–hand
+  // line. A fixed pole direction avoids an elbow flip when passing centre.
+  dir.subVectors(hand,shoulder);
+  const span=dir.length();
+  dir.normalize();
+  bend.set(side*.52,-1,-.08);
+  bend.addScaledVector(dir,-bend.dot(dir)).normalize();
+  const reach=min(4.42,span*.5+.14);
+  elbow.copy(shoulder).addScaledVector(dir,reach)
+    .addScaledVector(bend,Math.sqrt(max(0,4.42**2-reach**2)));
+  segment(upper,shoulder,elbow);
+  wrist.copy(hand).lerp(elbow,min(.38,.94/max(.01,elbow.distanceTo(hand))));
+  segment(sleeve,elbow,wrist);
+  palm.position.copy(hand);
+  palm.rotation.z=grip;
+ };
  return arm;
 }
 // Keep the original block painter API available to small scene builders.
@@ -371,7 +397,30 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
   if(!officer.carry)arm.rotation.z=side*max(gap,arm.rotation.z*side);
   anchor(arm,fit?fit.S*unit:baseY(id===6),true);
  }
+ // Gibbs uses the jointed sleeves from his wheel pose. Keep the ordinary
+ // walking arms intact, including when a handover interrupts a reload.
+ let rifle;
+ if(id===7){
+  const shoulder=new T.Vector3();
+  officer.musketGrip=(side,goal)=>{
+   if(!rifle){
+    rifle=StackShip.group(parent);
+    for(const s of [-1,1])rifle[s]=wheelArm(rifle,id,s,'Musket');
+   }
+   rifle.visible=true;
+   meshes.armL.visible=meshes.armR.visible=false;
+   shoulder.set((side<0?parts.armL:parts.armR).userData.hingeX,baseY(false),0)
+    .applyQuaternion(parts.body.quaternion).add(parts.body.position);
+   rifle[side].reach(shoulder,goal,side<0?-.54:.14);
+  };
+  officer.lowerMusket=()=>{
+   if(!rifle?.visible)return;
+   rifle.visible=false;
+   meshes.armL.visible=meshes.armR.visible=true;
+  };
+ }
  function hand(side){
+  if(rifle?.visible)return rifle[side].palm.position.clone();
   const fore=work[side<0?'foreL':'foreR'];
   if(fore?.visible){
    return fore.userData.grip.clone().applyQuaternion(fore.quaternion).add(fore.position)

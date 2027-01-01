@@ -33,13 +33,15 @@ function gangwayDrop(shipId){
 }
 const profiles=new Map();
 function profile(ship,foe=false){
- const type=foe?'raider':ship.shipId||'nemesis';
+ // A PvP contact has the exact same hull as the observer, regardless of
+ // which captain is local. Patrols and the smaller encounter brig do not.
+ const type=foe&&ship.kind!=='player'?'raider':ship.shipId||'nemesis';
  const sx=ship.shipScale?.[0]||1,sy=ship.shipScale?.[1]||1,sz=ship.shipScale?.[2]||1;
- const key=foe||type==='cutter2'?type:type+'-'+sx+'-'+sy+'-'+sz;
+ const key=type==='raider'||type==='cutter2'?type:type+'-'+sx+'-'+sy+'-'+sz;
  if(profiles.has(key))return profiles.get(key);
  let water;
  const line=(root.DeckWaves||require('./deck-waves.js')).waterlineFor(type);
- if(foe)water=raider(line);
+ if(type==='raider')water=raider(line);
  else if(type==='cutter2')water=cutter(line);
  else{
   const layer=root.StackShip.slice(-50+(line+50)/sy);
@@ -54,8 +56,14 @@ function profile(ship,foe=false){
 function wakePower(speed){
  if(!(speed>0))return 0;
  const cruise=root.DeckMotion?.CRUISE??root.DeckTactics?.ownMax??require('./deck-motion.js').CRUISE;
- return min(1.2,1.6*speed/(speed+.65*cruise));
+ // Displaced water is subtle at steerage speed. Leave room for the bow
+ // to pile up a much heavier crest between cruise and a full-sail run.
+ const u=speed/cruise;
+ return u<=1?u*(.5+.4*u):.9+.45*(1-Math.exp(-2.85*(u-1)));
 }
-const api={profile,cutter,raider,raiderBeam,wakePower,gangwayDrop};
+function wash(ship){
+ return wakePower(ship.speed)*(ship.wake??1)*max(0,1-3*(ship.sink||0));
+}
+const api={profile,cutter,raider,raiderBeam,wakePower,wash,gangwayDrop};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWaterline=api;
 })(typeof window==='undefined'?globalThis:window);

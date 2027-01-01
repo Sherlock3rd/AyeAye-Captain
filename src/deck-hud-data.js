@@ -23,5 +23,17 @@ function crewMorale(crew,needs,tasks){
  }
  return count?Math.round(total/count):0;
 }
-const api={icon,supplies,morale,crewMorale};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHudData=api;
+// Count the fighting complement, including both officers. A swimmer still
+// belongs to the ship but is unavailable until back over the rail.
+function crewHealth(crew,needs,tasks){
+ let healthy=0,total=0;
+ for(const c of crew){
+  if(c.ashore||c.portAway||c.shipReserve)continue;
+  total++;
+  const t=tasks[c.id];
+  if(!c.dead&&!c.overboard&&!t?.injured&&!t?.dead&&!needs?.[c.id]?.sick)healthy++;
+ }
+ return {healthy,total};
+}
+const api={icon,supplies,morale,crewMorale,crewHealth};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckHudData=api;
 })(typeof window==='undefined'?globalThis:window);

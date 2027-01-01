@@ -22,38 +22,13 @@ function spray(parent,name,capacity){
   }
   return {drop,finish,material:mesh.material};
 }
-function bow(drop,s,force,water){
-  const time=s.time,peak=force*min(1,s.speed/4)*min(1.16,.54+s.speed/24);
-  if(peak<.035)return;
-  const bow=s.shipId==='brig8'?472:522;
-  for(const side of [-1,1]){
-    const base=water(bow,side*30);
-    for(let i=0;i<58;i++){
-      const seed=i+76*side,k=noise(seed),t=(time*(1.75+.94*k)+noise(seed+72))%1;
-      const arc=4*t*(1-t),spread=noise(seed+15);
-      const x=bow+10-22*spread-(84+58*k)*t;
-      const z=side*(25+18*spread+t*(83+48*k));
-      const y=base+5+arc*peak*(18+44*spread)-8*t;
-      const r=peak*(1.55+3.35*k)*(1-.55*t);
-      drop(x,y,z,4*r,r,1.25*r,i%4?0xe2ffff:0x73dadd,0,side*.57,(t-.45)*1.18*peak);
-    }
-    // Follow the actual swell aft. A fixed bow height leaves long strips
-    // floating in the air as soon as the hull pitches over a crest.
-    for(let i=0;i<34;i++){
-      const k=noise(i+side*13),t=(noise(i+56)+time*(.51+.48*k))%1;
-      const len=sin(PI*t)*peak,x=bow-50-456*t;
-      const z=side*(48+57*k+(41+21*k)*t),y=water(x,z);
-      drop(x,y+1+len,z,3+len*(24+35*k),1.8*len,3.1*len,
-        i%3?0x94e5eb:0xf3ffff,0,side*(.09+.05*k),.012*sin(i+time*3));
-    }
-  }
-}
 function wind(parent,s,force){
-  // Taper the leading and trailing ends of each gust. These move past
-  // the rig even when an adverse wind limits the ship's actual speed.
+  // The command signals a gust. All water effects share the physical
+  // hull speed in DeckCurrent and DeckWake, including after a collision.
+  force*=min(1,s.speed/13);
   if(force<.02)return;
   for(let i=0;i<12;i++){
-    const k=noise(i+61),side=i%2?-1:1,t=(s.time*(1.02+k*.49)+i*.618)%1;
+    const k=noise(i+61),side=i%2?-1:1,t=(s.time*.44+(s.travel||0)*(.005+.003*k)+i*.618)%1;
     const f=force*sin(PI*t),x=570-611*t,arc=cos(i+3*t);
     const z=side*(82+noise(i+92)*98),height=6+123*noise(i+32)+arc*11;
     const slope=sin(i+3*t)*.055;
@@ -184,7 +159,7 @@ function toss(actor,p,id){
   }
 }
 function create(scene,world,sailors,observer){
-  const local=spray(world.root,'Bow wave and rescue spray',264);
+  const local=spray(world.root,'Overboard rescue spray',80);
   const gusts=spray(world.root,'Full sail wind streaks',60);
   gusts.material.transparent=true;gusts.material.opacity=.72;gusts.material.depthWrite=false;
   let plume;
@@ -203,10 +178,8 @@ function create(scene,world,sailors,observer){
         plume??=spray(scene,'Ram impact and flying timber',204);
         impact(plume.drop,pulse,s);
       }
-      if(force||crew.some(c=>c.overboard)){
-        inverse.copy(world.root.matrixWorld).invert();
-        if(force){bow(local.drop,s,force,water);wind(gusts,s,force*min(1,s.speed/4))}
-      }
+      if(force)wind(gusts,s,force);
+      if(crew.some(c=>c.overboard))inverse.copy(world.root.matrixWorld).invert();
       for(const c of crew){
         const actor=sailors[c.id],job=tasks[c.id];
         if(!actor||c.dead||c.ashore||c.portAway)continue;

@@ -17,13 +17,11 @@ body.captain-hud #pvp-window{
   border:0;background:#0e2b36;overflow:hidden;visibility:visible!important;pointer-events:auto!important
 }
 #pvp-window iframe{display:block;width:100%;height:100%;border:0}
-body.captain-hud[data-pvp]>:not(#stage,#shade,#game-loading,#failure,#pvp-hud,#pvp-confirm,#pilot-strip,#helm,#maneuvers,#crew-speech){
+body.captain-hud[data-pvp]>:not(#stage,#shade,#game-loading,#failure,#pvp-hud,#pvp-confirm,#pilot-strip,#maneuvers,#crew-speech){
   display:none!important
 }
-body.captain-hud[data-pvp]:not([data-pvp=live])>:is(#pilot-strip,#helm,#maneuvers),
+body.captain-hud[data-pvp]:not([data-pvp=live])>:is(#pilot-strip,#maneuvers),
 body.captain-hud[data-pvp]:not([data-pvp=live]) #pvp-hud :is(#pvp-pause,#pvp-radar,#pvp-alert,#pvp-tools),
-body.captain-hud[data-pvp] #helm-menu :is(#lighting-commands,#morning-open,#nm,#ship-status,#order-progress),
-body.captain-hud[data-pvp][data-wheel] #helm-menu .legend:has(#rudder),
 body.captain-hud[data-pvp] #maneuvers :is([data-order=evade],[data-order=ram],#prepare-battle,#switch-foe),
 body.captain-hud[data-pvp] :is(#steer,#handover,#tactical-more),
 body.captain-hud[data-pvp]:not([data-pvp=live]) #crew-speech,
@@ -139,9 +137,7 @@ body[data-pvp]{
   --pvp-bottom:calc(var(--pvp-gap) + env(safe-area-inset-bottom));
   --pvp-edge-top:max(82px,calc(env(safe-area-inset-top) + 66px));
   --pvp-orders:0px;
-  --pvp-tools:72px;
   --pvp-lane:calc(100vw - var(--pvp-left) - var(--pvp-right));
-  --pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - var(--pvp-orders) - 145px);
 }
 #pvp-score>div.critical span{color:#ffce74;font-weight:700}
 #pvp-score>div.critical i{background:#854027}
@@ -156,20 +152,11 @@ body[data-pvp] #pvp-tools button{
   color:var(--pvp-ink);background:var(--pvp-panel);border:1px solid var(--pvp-edge);border-radius:5px;
 }
 #pvp-tools :is(svg,img){height:23px;width:23px}
-#pvp-tools #hfold,#pvp-tools #knots{display:none}
-#pvp-tools #helm-toggle span{margin:0}
 @media(pointer:coarse){
   body[data-pvp] #pilot-strip .wheel-key{display:none}
 }
 #pvp-tools button[aria-expanded=true],#pvp-tools button[aria-pressed=true]{color:#ffd591;border-color:#ffe2a0}
 #pvp-tools #pvp-sound{height:44px}
-body.captain-hud[data-pvp][data-duel] #helm.folded{display:none}
-body.captain-hud[data-pvp][data-duel] #helm:not(.folded){
-  position:fixed;inset:var(--pvp-edge-top) calc(var(--pvp-right) + var(--pvp-tools)) auto auto;
-  transform:none;width:min(250px,var(--pvp-lane));max-width:none;max-height:var(--pvp-drawer);
-  height:auto;margin:0;padding:7px;overflow:auto;overscroll-behavior:contain;z-index:21;visibility:visible;
-}
-body.captain-hud[data-pvp] #helm #helm-menu{margin:0;max-height:none;overflow:visible}
 body.captain-hud[data-pvp=live][data-duel] #pilot-strip:not([hidden]){
   position:fixed;inset:auto auto var(--pvp-bottom) var(--pvp-left);transform:none;
   display:grid!important;grid-template-columns:1fr 1.65fr 1fr;align-items:center;gap:5px;
@@ -199,7 +186,6 @@ body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){
 body.captain-hud[data-pvp] #maneuvers #battle-feed span{min-width:0;text-overflow:ellipsis;overflow:hidden}
 body.captain-hud[data-pvp] #maneuvers #salvo-mode{align-items:center}
 body.captain-hud[data-pvp] #maneuvers #captain-mode{color:var(--fleet-aqua)}
-body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
 @media(max-width:899px),(max-height:510px){
   body.captain-hud[data-pvp] #pilot-strip button{font-size:12px;height:44px}
   body.captain-hud[data-pvp] #pilot-strip button svg{display:none}
@@ -209,11 +195,11 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
   body.captain-hud[data-pvp][data-duel]>#maneuvers #battle-feed:not([hidden]){font-size:11px;padding:3px 6px;min-height:22px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid{padding:4px;gap:4px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button{height:44px;gap:3px;font-size:14px}
-  body[data-pvp]{--pvp-tools:60px;--pvp-gap:9px}
+  body[data-pvp]{--pvp-gap:9px}
   body[data-pvp] #pvp-tools button{width:50px}
 }
 @media(max-width:699px) and (min-height:511px),(max-width:509px){
-  body[data-pvp]{--pvp-tools:0px;--pvp-edge-top:calc(182px + env(safe-area-inset-top))}
+  body[data-pvp]{--pvp-edge-top:calc(182px + env(safe-area-inset-top))}
   body[data-pvp][data-wheel]{--pvp-orders:62px}
   #pvp-tools{flex-flow:row;top:var(--pvp-map-top);gap:6px}
   body[data-pvp] #pvp-tools button{width:52px;height:46px}
@@ -223,7 +209,6 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
   body.captain-hud[data-pvp][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){
     width:min(462px,var(--pvp-lane));left:50%;right:auto;transform:translateX(-50%)
   }
-  body.captain-hud[data-pvp][data-duel] #helm:not(.folded){top:auto;bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 137px)}
   #pvp-score i{height:5px}
 }
 @media(max-width:365px){
@@ -243,11 +228,6 @@ body.captain-hud[data-pvp]:has(#helm:not(.folded)) #pvp-alert{display:none}
   body[data-pvp] #pvp-tools :is(img,svg){width:20px;height:20px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button{height:40px;font-size:13px}
   body.captain-hud[data-pvp] #maneuvers .tactical-grid button svg{display:none}
-  body.captain-hud[data-pvp] #helm .row button{min-height:32px}
-  body.captain-hud[data-pvp] #helm-menu .row{margin-top:4px}
-}
-@media(min-width:510px) and (max-height:510px){
-  body[data-pvp]{--pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - 126px)}
 }
 /* Match controls share a single north-up rose. The arrow points downwind. */
 body.captain-hud[data-pvp] #pilot-strip #handover{display:none!important}
@@ -289,20 +269,10 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
 /* On a short landscape display the home indicator lifts the whole
    magazine. Keep the tool keys above it, including the sound toggle. */
 @media(min-width:510px) and (max-height:375px){
- body[data-pvp]{--pvp-tools:108px}
  body[data-pvp] #pvp-tools{display:grid;grid-template-columns:48px 48px;gap:4px}
  body.captain-hud[data-pvp] #pvp-tools :is(button,#pvp-sound){height:40px;min-height:40px}
- body.captain-hud[data-pvp] #pvp-tools #helm-toggle{grid-column:1/-1;width:100%;flex-flow:row;gap:5px}
  body[data-pvp] #pvp-alert{max-width:calc(var(--pvp-lane) - 222px)}
 }
-@media(min-width:510px) and (max-height:350px){
- body.captain-hud[data-pvp][data-duel] #helm:not(.folded){padding:4px 6px;max-height:calc(100dvh - 190px)}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu .row{margin-top:3px}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu .row button{height:32px;min-height:32px}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu .legend{margin:0;font-size:11px}
- body.captain-hud[data-pvp][data-duel] #helm #helm-menu>div:first-child{display:none}
-}
-
 
 /* On phones the magazine and firing controls share one thumb row.
    Leave the helm independent so a held rudder never blocks a shot. */
@@ -310,7 +280,6 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
  body[data-pvp=live]{
    --pvp-gap:6px;--pvp-map-top:calc(max(6px,env(safe-area-inset-top)) + 51px);
    --pvp-guns:clamp(300px,calc(var(--pvp-lane)*.58),410px);
-   --pvp-drawer:calc(100dvh - var(--pvp-edge-top) - var(--pvp-bottom) - var(--pvp-orders) - 82px)
  }
  body[data-pvp=live] :is(#pvp-score,#pvp-exit,#pvp-pause){top:max(6px,env(safe-area-inset-top))}
  body[data-pvp=live] #pvp-score{min-height:42px;padding:3px 6px;line-height:1.15}
@@ -364,13 +333,9 @@ body.captain-hud[data-pvp] #maneuvers #salvo-mode{margin:0}
  body.captain-hud[data-pvp=live] #maneuvers #tactical-toggle[data-fire]:not([data-fire=""])::before,
  body.captain-hud[data-pvp=live] #maneuvers .tactical-grid #salvo-trigger::before{display:none}
 }
-@media(min-width:510px) and (max-height:375px){
- body.captain-hud[data-pvp=live] #pvp-tools #helm-toggle{width:100%;gap:5px}
-}
 @media(max-width:699px) and (min-height:511px),(max-width:509px){
  body[data-pvp=live][data-wheel]{--pvp-orders:52px;--pvp-edge-top:calc(var(--pvp-map-top) + 46px)}
  body[data-pvp=live] #pvp-alert{top:calc(var(--pvp-map-top) + 46px);max-width:calc(100vw - 88px)}
- body.captain-hud[data-pvp=live][data-duel] #helm:not(.folded){bottom:calc(var(--pvp-bottom) + var(--pvp-orders) + 76px)}
 }
 @media(min-width:510px) and (max-height:510px),(min-width:700px) and (max-width:899px),(min-width:700px) and (pointer:coarse) and (max-height:600px){
  body.captain-hud[data-pvp=live][data-duel]>#maneuvers:has(#salvo-mode):not([hidden]){width:var(--pvp-guns)}

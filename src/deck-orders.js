@@ -32,7 +32,8 @@ function barWalk(c,bar){
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
 const rushDuration=10,rushCooldown=60;
-const magazines=[[0,226,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
+// The aft runner stands between the mate's watch and the first gun.
+const magazines=[[0,232,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
 // The two powder handlers hold their own bays. Keep the eight sentries
 // out of the hatch openings, mast buffers and gun loading lanes, even
@@ -42,7 +43,7 @@ const railPosts=[
   [177,276,296,315,383,448,476,500]
 ];
 const gunPost=Guns.playerPost;
-function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
+function create({sim,helm,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCommand=()=>{},onVolley=()=>{},pay=()=>true}){
   const {tasks}=rescue.state;
   const hands=sim.crew;
   const staff=hands.filter(c=>c.id!==6&&c.id!==7);
@@ -67,6 +68,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     work[i]=null;
   }
   function clear(){
+    guardWatch(0);
     // The cutter's sail is handled by the captain, outside the regular crew.
     for(const c of hands)forget(c.id,true);
     rush.left=rush.cooldown=0;rush.line='';
@@ -404,7 +406,7 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     }
     const [deck,x,z]=magazines[slot];
     const side=count>=8?(state.side==='port'?-1:state.side==='starboard'?1:Math.sign(z)):state.side==='both'?(slot?-1:1):state.side==='port'?-1:1;
-    const p=count>=8?{deck,x,z:Math.abs(z)*side,rail:true}:{deck:0,x:slot?370:220,z:side*23};
+    const p=count>=8?{deck,x,z:Math.abs(z)*side,rail:true}:{deck:0,x:slot?370:232,z:side*23};
     const job=take(i,'powder/'+side+'/'+slot,p),at=arrived(i,job,dt,side);
     if(at){state.stationed++;job.progress=1}
     show(i,p,'battle',at?'供弹待命':'前往弹箱','弹药补给 · 随时接替炮手',state.ammo,job.progress,false,
@@ -489,6 +491,19 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(state.battle)return sides[state.side]+' · 待射 '+state.loaded+'/'+state.stations.length+(state.blocked?' · 受损 '+state.blocked:'');
     return motion.state.anchored?'锚泊值守':'日常值守';
   }
+  // The mate is a relief watch, never an extra runner, gunner or medic.
+  function guardWatch(side){
+    if(!helm)return;
+    const post=helm.guard(side),t=tasks[7],c=hands[7];
+    if(post){
+      const ready=c.deck===0&&!c.moving&&!c.climbing&&distance(c,post)<3;
+      t.weapon='musket';
+      show(7,post,'smallarms',ready?'火枪警戒':'前往迎敌舷','船长掌舵，警戒敌舰','smallarms',ready?1:0,ready);
+    }else if(t?.kind==='smallarms'){
+      Object.assign(t,{kind:'bridge',action:'',reason:'舵楼值守',targetId:null,working:false,
+        progress:0,weapon:null,rifleYaw:null,shotFlash:0});
+    }
+  }
   // Resolve this after all crew assignments. A rifle never takes ownership
   // of a route, a gun station or an emergency job.
   function standby(c,t){
@@ -500,7 +515,8 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
   function muskets(mark,shoot){
     if(flood.sinking||state.phase==='standDown'||duel?.state.active&&duel.state.silent||
        mark.range>35||mark.off>60)return;
-    for(const c of staff){
+    for(const c of hands){
+      if(c.id===6||c.id===7&&(!helm?.state.engaged||tasks[7]?.kind!=='smallarms'||c.z*mark.z<=0))continue;
       const t=tasks[c.id];
       if(t.rifleYaw!=null||!standby(c,t))continue;
       const target=t.weaponReload?mark:shoot(c);
@@ -593,6 +609,9 @@ function create({sim,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{},onCo
     if(state.phase==='standDown'&&!returning.size){
       state.phase='watch';state.stations=[];state.blocked=0;formation=null;
     }
+    const battle=duel?.state;
+    guardWatch(battle?.active&&!battle.result&&!duel.locked()&&state.phase!=='standDown'?
+      battle.side||1:mark?Math.sign(mark.z)||1:0);
     if(mark)support(mark);
     state.summary=summarize();
   }

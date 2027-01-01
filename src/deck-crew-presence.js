@@ -127,6 +127,7 @@ window.DeckCrewPresence=function({world,sailors,sim,rescue,duel}){
    kit.gun.visible=active&&(t?.rifleYaw!=null||station&&t.weapon==='musket');
    kit.blade.visible=active&&t?.kind==='boarding'&&t.weapon==='cutlass';
    kit.flash.visible=false;
+   if(!kit.gun.visible)m.officer?.lowerMusket?.();
    if(kit.gun.visible){
     if(m.officer?.posing)m.officer.endPose();
     if(!c.moving)m.root.rotation.y=t.rifleYaw??((t.z||duel.state.side)<0?Math.PI:0);
