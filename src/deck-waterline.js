@@ -64,6 +64,77 @@ function wakePower(speed){
 function wash(ship){
  return wakePower(ship.speed)*(ship.wake??1)*max(0,1-3*(ship.sink||0));
 }
-const api={profile,cutter,raider,raiderBeam,wakePower,wash,gangwayDrop};
+// The still-water station is too narrow when a crest climbs the flared
+// bow. Sample every course up to the deck, in *unscaled* model space.
+// Horizontally the three hulls share a midships origin, x = 0.
+function cutaway(){
+ const T=root.THREE,capacity=13,width=512,rows=52;
+ const shapes=[y=>root.StackShip.slice(y),cutter,raider],decks=[0,-42,-18];
+ const data=new Uint8Array(width*rows*shapes.length);
+ shapes.forEach((shape,i)=>{
+  for(let j=0;j<rows;j++){
+   const layer=shape(min(decks[i],-2*j));
+   for(let k=0;k<width;k++){
+    const x=k-width/2+(i===0?310:0);
+    if(x>=layer.aft&&x<=layer.bow)data[(i*rows+j)*width+k]=round(4*layer.beam(x));
+   }
+  }
+ });
+ const atlas=new T.DataTexture(data,width,rows*shapes.length,T.RedFormat);
+ atlas.needsUpdate=true;
+ const uniforms={
+  hullCount:{value:0},hullWidths:{value:atlas},
+  deckEnds:{value:shapes.map((shape,i)=>{
+   const {aft,bow}=shape(decks[i]),origin=i===0?310:0;
+   return new T.Vector2(aft-origin,bow-origin);
+  })},
+  hullFrames:{value:Array.from({length:capacity},()=>new T.Matrix4())},
+  hullBounds:{value:Array.from({length:capacity},()=>new T.Vector4())}
+ };
+ const shift=new T.Matrix4().makeTranslation(-310,0,0);
+ function begin(){uniforms.hullCount.value=0;}
+ function add(node,type){
+  const i=uniforms.hullCount.value;
+  if(!node||!node.visible||i>=capacity)return;
+  const row=type==='raider'?2:type==='cutter2'?1:0;
+  node.updateWorldMatrix(true,false);
+  const frame=uniforms.hullFrames.value[i].copy(node.matrixWorld).invert();
+  if(row!==2)frame.premultiply(shift);
+  const e=node.matrixWorld.elements,mid=row===2?0:310;
+  uniforms.hullBounds.value[i].set(e[12]+mid*e[0],e[14]+mid*e[2],row,decks[row]);
+  uniforms.hullCount.value++;
+ }
+ // Interpolate world coordinates first. Discarding vertices alone lets a
+ // large triangle bridge the ship and can open cracks outside the planks.
+ const shader=`
+  uniform int hullCount;
+  uniform sampler2D hullWidths;
+  uniform mat4 hullFrames[${capacity}];
+  uniform vec4 hullBounds[${capacity}];
+  float halfBeam(vec3 p,float row){
+   float course=clamp(floor(.5-p.y*.5),0.,${rows-1}.);
+   vec2 uv=vec2(floor(p.x+.5)+256.5,row*${rows}.+course+.5);
+   return texture2D(hullWidths,uv/vec2(512.,${rows*shapes.length}.)).r*63.75;
+  }
+  bool inHull(vec3 w,float margin){
+   for(int i=0;i<${capacity};i++){
+    if(i>=hullCount)break;
+    vec4 b=hullBounds[i];
+    vec2 d=w.xz-b.xy;
+    if(dot(d,d)>74000.)continue;
+    vec3 p=(hullFrames[i]*vec4(w,1.)).xyz;
+    if(abs(p.x)>242.||abs(p.z)>65.||p.y< -96.)continue;
+    float r=halfBeam(p,b.z);
+    // Below the rail, keep the wet intersection inside the thickness
+    // of the planks. A rising crest must cover no part of the deck,
+    // even the last tapered course where the beam is only one pixel.
+    float edge=margin<0.?mix(margin,.75,smoothstep(b.w-5.,b.w-1.,p.y)):margin;
+    if(r>0.&&abs(p.z)<r+edge)return true;
+   }
+   return false;
+  }`;
+ return {uniforms,shader,begin,add,capacity};
+}
+const api={profile,cutter,raider,raiderBeam,wakePower,wash,gangwayDrop,cutaway};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckWaterline=api;
 })(typeof window==='undefined'?globalThis:window);

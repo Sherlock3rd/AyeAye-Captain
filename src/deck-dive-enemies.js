@@ -1,11 +1,10 @@
 /* Drowned guards, cutlasses and telegraphs use the dive's orthographic camera.
- * Static blocks share the timber renderer. Only the joint transforms move. */
+ * Guards share the boarding party's sprite stacks and cutlass grip. */
 window.DeckDiveEnemies=function(scene){
  'use strict';
  const {batch,group}=StackShip,C=DeckDiveCombat;
  const {PI,sin,cos,min,max,atan2}=Math;
- const bone='#ebdbb3',ivory='#fff4cb',shade='#958879',iron='#343448',ink='#1a1523',
-  gold='#e3a044',eye='#78ffde',danger='#ff6340',foam='#effffe';
+ const ink='#1a1523',eye='#78ffde',danger='#ff6340',foam='#effffe';
  const lit=new THREE.MeshBasicMaterial();
  const root=group(scene),guards=[];
  root.name='Underwater melee';
@@ -23,63 +22,31 @@ window.DeckDiveEnemies=function(scene){
  }
  const slash=arc(root,C.reach-7,'#67e3f0');
  function skeleton(index){
-  const obj=group(root),rig=group(obj),torso=group(rig),head=group(rig),blade=group(rig),arm=group(rig);
-  const sash=['#b2392a','#237d7a','#8555ab'][index%3];
+  const obj=group(root),rig=group(obj),blade=group(rig);
+  const {parts}=DeckPerson.skeleton(rig,[3,5,4,6,0,7,1,2][index%8]);
   obj.name='Drowned guard '+index;
-  head.position.y=13;blade.position.set(10,6,4);arm.position.set(-10,6,1);
-  // Squared jaw and disconnected teeth, deep sockets, torn sailor's scarf.
+  // A diver is centred at the waist. Reparent each joint once so the
+  // six pieces can separate on defeat without changing the shared meshes.
+  const scale=4,waist=39;
+  function joint(part,x,y,z=0){
+   const pivot=group(rig);
+   pivot.position.set(x,y,z);pivot.add(part);
+   part.position.set(-x,part.position.y*scale-waist-y,0);
+   part.scale.setScalar(scale);
+   return pivot;
+  }
+  const head=joint(parts.head,0,10),torso=joint(parts.body,0,0);
+  const arm=joint(parts.armL,parts.armL.userData.palm.x*scale,1);
+  const feet=[joint(parts.legL,-5.6,-15),joint(parts.legR,5.6,-15)];
   batch(head,p=>{
-   p(0,0,3,24,19,18,bone);p(0,0,21,19,16,3,ivory);
-   p(0,10,4,20,3,10,ink);
-   for(const side of [-1,1]){
-    p(11*side,9,3,5,5,7,bone);
-    p(6*side,10,13,12,5,3,ivory);
-    p(8*side,11,12,6,4,2,ivory);
-    p(6*side,10,3,8,5,3,bone);
-   }
-   p(0,11,8,3,3,7,ivory);p(0,9,0,16,4,3,shade);
-   for(let k=-2;k<=2;k++)if(k!==1)p(k*3.4,11,.5,2.5,3,4,ivory);
-   p(0,0,16,26,21,4,sash);p(-11,0,17,5,22,4,sash);
-   for(let j=0;j<7;j++)p(-13-j*2,-6,14-j*.88,3,4,4-j*.3,sash);
-   p(-13,6,3,3,3,5,gold);p(8,6,22,4,4,4,shade);
-  });
-  batch(head,p=>{for(const side of [-1,1])p(side*6,12,8,4,2,3,eye);},lit);
-  batch(torso,p=>{
-   p(0,-2,-14,5,6,29,shade);
-   p(0,2,-4,3,4,16,bone);
-   for(let j=0;j<4;j++){
-    const w=21-j*2;
-    p(0,0,7-j*4,w,7,2,bone);
-    p(0,4,7-j*4,w-4,2,2,ivory);
-   }
-   p(0,0,-14,17,10,5,iron);p(0,6,-14,6,2,5,gold);p(0,7,-13,3,1,3,ink);
-   p(-9,-1,-14,4,9,6,sash);p(-10,1,-23,4,3,11,sash);
-   p(-12,1,-26,4,3,6,sash);
-   p(-11,0,7,10,12,4,iron);p(-11,1,6,11,13,2,gold);
-  });
-  batch(arm,p=>{
-   p(-2,0,-11,4,4,12,shade);p(-3,3,-19,4,5,11,bone);
-   p(-3,4,-22,6,6,6,ivory);
-  });
-  // The shoulder, elbow, grip, guard and curved blade point along local +X.
-  batch(blade,p=>{
-   p(3,0,-3,10,5,5,shade);p(13,1,-2,10,4,4,bone);
-   p(20,1,-4,6,5,8,ivory);p(22,2,-2,9,5,4,iron);
-   p(28,2,-7,3,5,14,gold);p(23,2,-8,8,4,3,gold);
-   for(let i=0;i<15;i++){
-    const y=-2+max(0,i-7)**2*.16;
-    p(31+i*2,2,y,2.5,4,i<12?5:3,'#8abdb9');
-    p(31+i*2,4,y-.4,2.6,2,2,foam);
-   }
-  });
-  const feet=[-1,1].map(side=>{
-   const leg=group(rig);leg.position.set(side*5,-13,0);
-   batch(leg,p=>{
-    p(0,0,-11,4,4,12,bone);p(0,0,-14,5,6,5,ivory);
-    p(-2,0,-23,3,4,10,shade);p(-1,0,-26,6,7,8,iron);
-    p(-1,1,-20,7,8,2,gold);p(2,2,-28,11,9,4,iron);
-   });return leg;
-  });
+   for(const side of [-1,1])p(side*7,13.1,9,2.2,1.5,2.6,eye);
+  },lit);
+  const palm=parts.armR.userData.palm,right=joint(parts.armR,palm.x*scale,1,3);
+  blade.position.copy(right.position);blade.add(right);
+  right.position.set(0,0,0);right.rotation.z=PI/2;
+  const sword=DeckProps.make(blade,'cutlass','Drowned cutlass');
+  sword.position.set(-palm.y*scale,0,0);sword.rotation.y=PI/2;
+  sword.scale.setScalar((C.enemyReach-blade.position.x-sword.position.x)/15.2);
   const meter=group(obj),pip=group(meter),warn=group(obj),mark=group(obj),spark=group(obj);
   meter.position.set(0,51,48);
   batch(meter,p=>{

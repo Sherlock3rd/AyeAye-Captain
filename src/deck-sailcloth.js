@@ -73,8 +73,8 @@ function linen(style,stamp){
  const map=new T.CanvasTexture(canvas);
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;patterns.set(key,map);return map;
 }
-function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=0}){
- const geo=new T.PlaneGeometry(1,1,lug?28:16,lug?22:12);
+function create(yard,{style='flax',stamp='',lug=false,jib=false,width,height,slant=0,seed=0}){
+ const geo=new T.PlaneGeometry(1,1,lug||jib?28:16,lug?22:12);
  const uniforms={
   shipDye:{value:new T.Color(0xffffff)},shipPrint:{value:null},hasPrint:{value:0},linen:{value:linen(style,stamp)},size:{value:new T.Vector2(width,height)},slant:{value:slant},
   reach:{value:1},power:{value:1},sun:{value:1},gust:{value:0},time:{value:seed},lug:{value:lug?1:0}
@@ -105,6 +105,15 @@ function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=
    vec3 normalLug=normalize(mat3(modelMatrix)*vec3(.16*x,.54*cos(f*3.14159265)*power*reach,1.));
    float incidence=dot(normalLug,normalize(vec3(-.49,1.,.62)));
    shadow*=mix(1.,.68+.28*smoothstep(0.,.16,f)+.16*twist-.13*x*x+.18*incidence,lug);
+   ${jib?`
+   // The headstay fixes the entire leading edge. Gather the clew up to
+   // that edge and let the leech flutter between its two attachments.
+   float free=1.-uv.x;
+   float chord=free*f*reach;
+   p=vec3(size.x*(uv.x+.095*chord),-size.y*(.756*uv.x+chord),
+          free*belly+sin(uv.x*3.14159265)*f*reach*(4.+2.*gust*flutter));
+   shadow*=.88+.12*twist+.05*folds;
+   `:''}
    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }`,fragmentShader:`
   uniform sampler2D linen,shipPrint;
@@ -124,7 +133,7 @@ function create(yard,{style='flax',stamp='',lug=false,width,height,slant=0,seed=
    gl_FragColor=vec4(ink*shadow,1.);
    #include <colorspace_fragment>
   }`});
- const cloth=new T.Mesh(geo,mat);cloth.name=lug?'Cutter · compass lug':'Raider · '+style+' canvas';
+ const cloth=new T.Mesh(geo,mat);cloth.name=lug?'Cutter · compass lug':'Raider · '+style+(jib?' jib':' canvas');
  cloth.frustumCulled=false;yard.add(cloth);
  function trim(s,open=1){
   uniforms.time.value=s.time+(s.seaTimeOffset||0)+seed;

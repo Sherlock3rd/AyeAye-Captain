@@ -16,6 +16,15 @@ function create(scene,world,tracks){
     scene.add(m);m.frustumCulled=false;m.visible=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
   }
   particles.name='Breakers and landmarks';air.name='Wind streamers';
+  // Clip spray per fragment too. A large rotating chip can have its
+  // centre outside the bulwark while one corner pokes through a hatch.
+  particles.material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,tracks.cutaway.uniforms);
+    shader.vertexShader='varying vec3 sprayPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n sprayPoint=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');
+    shader.fragmentShader=tracks.cutaway.shader+'\nvarying vec3 sprayPoint;\n'+shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(inHull(sprayPoint,1.5))discard;');
+  };
   const o=new T.Object3D(),color=new T.Color(),point=new T.Vector3();
   const stats={foam:0,trail:0,streaks:0,reefs:0,debris:0,windLength:0,sprayHeight:0};
   let n=0,a=0,rockCount=0;

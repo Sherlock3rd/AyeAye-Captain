@@ -100,15 +100,17 @@ fs.mkdirSync('artifacts',{recursive:true});
      const d=DeckDemo,entries=d.islandsView.entries,location=entries.find(q=>q.island.port===d.ports.state.docked);
      const signs=Array.from(document.querySelectorAll('.shore-building-label:not([hidden])'),b=>{
       const {x,y,width,height}=b.getBoundingClientRect();
-      return {name:b.innerText,x,y,w:width,h:height};
+      return {id:b.dataset.place,name:b.innerText,x,y,w:width,h:height};
      });
-     return {port:d.ports.state.docked,buildings:d.islandsView.buildings.filter(q=>q.port===d.ports.state.docked).length,
+     return {port:d.ports.state.docked,buildings:d.islandsView.buildings.filter(q=>q.port===d.ports.state.docked).map(q=>q.id).sort(),
       signs,ramps:entries.flatMap(q=>(q.gangways||[]).filter(r=>r.visible).map(r=>r.name)),terrain:location.town.getObjectByName('continuous-shoreline').geometry.attributes.position.count,
       activeLights:d.islandsView.beacons.filter(q=>q.pivot.visible).length,
       ports:entries.filter(q=>q.town).length,islands:entries.length,draw:d.stats.calls};
     });
     report.ports.push({width,...result});
-    assert.equal(result.port,id);assert.equal(result.buildings,5);assert.equal(result.signs.length,5);
+    assert.equal(result.port,id);
+    assert.deepEqual(result.buildings,['board','crew','market','story']);
+    assert.deepEqual(result.signs.map(s=>s.id).sort(),result.buildings);
     assert.equal(result.ports,2);assert.equal(result.islands,await p.evaluate(()=>DeckWorld.islands.length));assert.equal(result.activeLights,3);
     assert.equal(result.ramps.length,1);assert.ok(result.terrain>3000);
     for(const [i,b]of result.signs.entries()){

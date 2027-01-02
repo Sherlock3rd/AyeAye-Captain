@@ -36,6 +36,33 @@ test('All sixteen crew share geometry on deck, ashore and in the water',()=>{
  }
 });
 
+test('both eight-hand boarding parties use articulated stacks and exact palm sockets',()=>{
+ const parent=new THREE.Group(),heads=new Set();
+ for(const make of [DeckPerson.raider,DeckPerson.skeleton])for(let id=0;id<8;id++){
+  const a=DeckPerson(parent,id,make),b=DeckPerson(parent,id,make);
+  for(const key of ['head','body','armL','armR','legL','legR']){
+   const joint=a.parts[key],mesh=joint.children[0],geo=mesh.geometry;
+   assert.equal(mesh.userData.sharedStack,true);
+   assert.equal(geo,b.parts[key].children[0].geometry);
+   assert.notEqual(joint,b.parts[key]);
+   assert.ok(geo.index.count>90&&geo.attributes.position.count===geo.attributes.color.count);
+   assert.ok(geo.attributes.normal.count===geo.attributes.color.count);
+  }
+  heads.add(a.parts.head.children[0].geometry);
+  const bounds=new THREE.Box3().setFromObject(a.parts.legL);
+  assert.ok(Math.abs(bounds.min.y)<1e-5);
+  assert.ok(new THREE.Box3().setFromObject(a.parts.head).max.y>17);
+  for(const side of [-1,1]){
+   const arm=a.parts[side<0?'armL':'armR'],point=new THREE.Vector3(1.4*side,10,6.2);
+   ctx.DeckMusket.enemyGrip(a,side,point);
+   arm.updateMatrix();
+   const hand=arm.userData.palm.clone().applyMatrix4(arm.matrix);
+   assert.ok(hand.distanceTo(point)<1e-6);
+  }
+ }
+ assert.equal(heads.size,16);
+});
+
 test('Jack B keeps the original brim contact and vertical toss, with no idle coin',()=>{
  const m=actor(6),art=DeckOfficerShapes.captain(),raised=art.arms(1);
  const [x,y,z]=art.touch;
@@ -338,7 +365,7 @@ test('Portrait crew carry their own tools and go straight back to work with clea
   const m=actor(id),other=actor(id);
   const before=m.parts.armL.children[0].geometry;
   const enemy=DeckPerson(group,id,DeckPerson.raider);
-  assert.ok(!enemy.officer&&enemy.parts.body.children[0].isInstancedMesh);
+  assert.ok(!enemy.officer&&enemy.parts.body.children[0].geometry.attributes.color);
   frame(m,true,30);
   assert.equal(m.officer.age,-1);
   DeckPoses.gesture(m,id,1.3,{id},{},[]);

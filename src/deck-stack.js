@@ -117,12 +117,12 @@ function runs(a,b,ink,flush){
 }
 // A deck-local receiver keeps the three moving yard shadows inside the
 // timber, including at open hatches. No second scene render on mobile.
-function deckLight(floor,rig){
+function deckLight(floor,rig,brig=false){
   const spars=[0,1,2].map(()=>new T.Vector4());
   const shadow={value:0},sun={value:1};
   const material=floor.material===mat?(floor.material=mat.clone()):floor.material;
   const before=material.onBeforeCompile,previous=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>previous+'|upper-planks-1';
+  material.customProgramCacheKey=()=>previous+(brig?'|brig-planks':'|upper-planks-1');
   material.onBeforeCompile=(shader,renderer)=>{
     before.call(material,shader,renderer);
     Object.assign(shader.uniforms,{spars:{value:spars},showCloth:shadow,plankSun:sun});
@@ -148,7 +148,17 @@ function deckLight(floor,rig){
         return weight*(1.-smoothstep(width-6.,width+5.,across))
                *smoothstep(hem-6.,hem+6.,height)*(1.-smoothstep(yard-5.,yard+5.,height));
       }
-    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    `+shader.fragmentShader.replace('#include <opaque_fragment>',(brig?`
+      vec2 a=board-vec2(-41.,0.),f=board-vec2(72.,0.);
+      float shade=max(canvas(a,spars[0],70.,116.,67.),
+                      canvas(f,spars[1],55.,85.,spars[2].x));
+      float foot=max(contact(a,vec2(6.)),contact(f,vec2(6.)));
+      float hatch=max(contact(board-vec2(-70.,0.),vec2(10.,13.)),
+                  max(contact(board-vec2(8.,0.),vec2(10.,13.)),
+                      contact(board-vec2(101.,0.),vec2(10.,13.))));
+      float helm=contact(board-vec2(-125.,0.),vec2(7.,5.));
+      float ao=max(max(foot,helm),max(hatch*.76,smoothstep(27.,41.,abs(board.y))*.68));
+    `:`
       vec2 a=board-vec2(163.,-10.),m=board-vec2(286.,-10.),f=board-vec2(429.,-10.);
       float shade=max(canvas(a,spars[0],44.,111.,50.),
                   max(canvas(m,spars[1],78.,137.,84.),canvas(f,spars[2],61.,119.,65.)));
@@ -156,6 +166,7 @@ function deckLight(floor,rig){
       float hatch=max(contact(board-vec2(196.,16.),vec2(16.,10.)),
                       contact(board-vec2(406.,16.),vec2(16.,10.)));
       float ao=max(foot,max(hatch*.76,smoothstep(44.,56.,abs(board.y))*.63));
+    `)+`
       float grain=sin(board.y*6.4+.45*sin(.17*board.x)+sin(board.y*1.6))*sin(board.x*.13+board.y);
       vec3 wash=mix(vec3(1.12,1.09,1.02),vec3(.43,.51,.70),shade*showCloth);
       outgoingLight*=mix(vec3(1.),wash,plankSun)*(1.-.38*ao+.046*grain);
@@ -163,6 +174,15 @@ function deckLight(floor,rig){
     `);
   };
   floor.onBeforeRender=()=>{shadow.value=rig.visible?1:0};
+  if(brig)return (s,yards,panels,falls)=>{
+    sun.value=s.daylight??1;
+    for(let i=0;i<2;i++){
+      const angle=yards[i*2].rotation.y,cloth=panels[i*2].cloth.material.uniforms;
+      const roll=falls[i?'fore':'main'].pivot.rotation.z;
+      spars[i].set(sin(angle),cos(angle),cloth.reach.value,max(0,1-abs(roll)*1.55));
+      if(i)spars[2].x=cloth.size.value.y;
+    }
+  };
   return state=>{
     sun.value=state.daylight??1;
     if(!state.wind?.yards)return;
@@ -710,5 +730,5 @@ function timbers(paint){
   for(const side of [-1,1])shell(put,k,side);
  }
 }
-return {batch,layered,group,create,slice,railHeight,timbers,batteryGun};
+return {batch,layered,group,create,slice,railHeight,timbers,batteryGun,steeringWheel,deckLight};
 })();

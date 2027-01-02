@@ -1163,6 +1163,23 @@ function frame(dt,snap=false){
   shipGulls.draw(s,freeWater&&!fte.active()&&!galley.active()&&!flood.sunk&&
     !orders.state.battle&&!duel.all.some(d=>d.state.active&&!d.state.result),
     camera,w,h,speechView.shown,birdMarker);
+  // Use this frame's final transforms, including roll, impact recoil and
+  // alternate berths. Wrecks and the breaching sequence must stay wet.
+  const mask=tracks.cutaway;
+  mask.begin();
+  if(mode==='ship'){
+   if(!hiddenHull&&!flood.sinking)mask.add(world.root,s.shipId);
+   if(isPvp){
+    const other=duel.seats[1];
+    if(other.anchor.visible&&!other.flood.sinking)mask.add(other.world.root,'nemesis');
+   }else for(const [i,r] of raiders.entries()){
+    const fight=duel.all[i]?.state;
+    if(r.anchor.visible&&fight?.active&&fight.phase!=='rising'&&!fight.foe.flood.sinking)mask.add(r.boat.body,'raider');
+   }
+   voyageView.maskWater(mask);
+   mask.add(fte.harborPair?.flagship,'nemesis');
+   mask.add(fte.harborPair?.small,'cutter2');
+  }
   renderer.render(scene,camera);renderedMode=mode;dive.draw(diveLadder.line(dive.state,project));
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0));
@@ -1717,7 +1734,7 @@ function giantCourse(dt,k){
 giant=DeckGiant.create({motion,modules,stock:()=>life.state.stock.ammo,pose:()=>flooding.pose(motion.state),
  propulsion:()=>damage.state.speedFactor*(1-flood.total)*systems.drive,steer:giantCourse,
  onWave(kind,p){
-  if(kind==='land'){DeckAudio.kraken('plunge');DeckAudio.naval('splash',p);}
+  if(kind==='land'){DeckAudio.seaEvent('plunge',.83,p);DeckAudio.naval('splash',p);}
   if(kind==='hull')DeckAudio.kraken('surge');
   if(kind==='strike')DeckAudio.kraken('pierce');
   if(kind==='push')steering.heading=motion.state.heading;

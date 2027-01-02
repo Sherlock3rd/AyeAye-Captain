@@ -15,6 +15,8 @@ url.searchParams.set('sandbox','1');
    AudioBufferSourceNode.prototype.start=function(...args){
     if(this.buffer?.duration>30&&args.length===3){
      const cue=Object.keys(DeckCaptainOrders.cues).find(key=>{const [a,b]=DeckCaptainOrders.cues[key];return a===args[1]&&b===args[2];});
+     // The long sea-effects bank also uses offset/duration playback.
+     if(!cue)return start.apply(this,args);
      const row={cue,start:this.context.currentTime,offset:args[1],length:args[2],duration:this.buffer.duration};
      this.addEventListener('ended',()=>row.end=this.context.currentTime);window.played.push(row);
     }
@@ -38,13 +40,19 @@ url.searchParams.set('sandbox','1');
   await page.evaluate(()=>{
    const r=DeckDemo.journal.passage;
    Object.assign(r.state.leg,{spawned:r.active().enemies,giant:false,kraken:false});
+   for(const ship of DeckDemo.voyage.ships)ship.status='resolved';
   });
   await tick(95);
   await page.evaluate(()=>{if(!document.querySelector('#morning-box').hidden)document.querySelector('#morning-close').click();});
   const orders=['sail0','sail50','sail100','anchor','weigh','ready','fireball','chain','solid','volley'];
   // End chart guidance before testing orders, so its automatic arrival furl
   // cannot race a manual command in the ship's normal spoken order queue.
-  await page.evaluate(()=>DeckDemo.journal.cancel());
+  await page.evaluate(()=>{
+   DeckDemo.journal.cancel();
+   // A guard already posted on the route can interrupt the meeting even
+   // with random spawns disabled. Keep the exercise outside its patrol.
+   for(const ship of DeckDemo.voyage.ships)ship.status='resolved';
+  });
   const verify=async(selector,key)=>{
    const got=await page.evaluate(selector=>{
     const b=document.querySelector(selector);

@@ -105,41 +105,6 @@ function fittings(body,posts){
  windows.name='Drowned gallery lights';
  return [windows,lights];
 }
-function sailor(id,add){
- const slab=(...args)=>add('body',...args),scarf=['#ae2c36','#c17829','#284066','#b34139','#24817d','#b13f30','#356481','#ba8326'][id];
- for(const s of [-1,1]){
-  const leg=s<0?'legL':'legR',arm=s<0?'armL':'armR';
-  add(leg,1.6*s,.6,0,2.1,3.5,1.2,shade);
-  add(leg,1.6*s,0,1,1.35,1.5,5,bone);
-  add(leg,1.6*s,.5,2.6,1.7,1.5,1,chalk);
-  add(arm,s*4.15,0,5.3,1.85,2.2,1.7,chalk);
-  add(arm,s*4.15,0,7,1.22,1.4,3.5,bone);
-  add(arm,s*4.15,0,9,2.3,2.7,1.7,bone);
-  slab(s*2.55,0,6.5,.7,2.9,3.8,shade);
- }
- slab(0,0,5,5.9,3.9,1.42,ink);slab(0,2,5.1,2,.45,1.25,copper);
- slab(0,0,6,1.5,2,5,bone);
- for(let j=0;j<3;j++)slab(0,0,6.7+j*1.23,5.2+j*.6,3.9,.78,bone);
- slab(0,0,10.4,7.4,5,1.55,scarf);slab(-2,-3,9,2,3,2,scarf);
- slab(-3,-5,8.6,2,3,1.2,scarf);slab(0,0,12,5.8,5.6,1.8,shade);
- slab(0,0,13.1,8.5,7,5.86,bone);slab(0,0,18.9,7.1,6.1,1,chalk);
- for(const s of [-1,1]){
-  slab(s*2.08,3.55,14.7,2.5,.6,2.55,ink);
-  slab(s*4.25,1,13.8,.65,1.9,1.8,shade);
-  slab(s*1.1,3,11.95,1.48,1.8,1.68,bone);
- }
- slab(0,3.6,13.6,1.15,.5,1.25,ink);
- if(id===0){
-  slab(0,0,18.65,13,10,1.35,ink);slab(0,0,20,8.7,8,2.5,ink);
-  for(const s of [-1,1]){
-   slab(4.8*s,-.3,20,2,7,1.5,copper);
-   slab(3*s,3.4,20,3,2.8,1.2,copper);
-  }
-  slab(0,4,20,4,2,3,ink);slab(0,4.9,21,1.8,1,2,copper);
- }else if(id===3||id===5){
-  slab(0,0,18.2,8.85,7.35,1.5,scarf);slab(3,-4,17,2.5,3,2.4,scarf);
- }
-}
 function jib(p){
  for(let i=0;i<28;i++){
   const t=i/28,x=101+3.8*i,top=93-72*t,base=16+5*t+sin(PI*t)*4;
@@ -289,5 +254,5 @@ function surge(boat,f,s,t,box,bar){
   }
  }
 }
-return {timber,paint,ribs,fittings,sailor,jib,pennant,linen,surge};
+return {timber,paint,ribs,fittings,jib,pennant,linen,surge};
 })();

@@ -28,6 +28,35 @@ function fixture(){
 }
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' vs '+b);
 
+test('ocean, bow sheets and stern foam share scaled, heeled and rotated hulls',()=>{
+ const {wake,uniforms,waterline}=fixture(),mask=wake.cutaway,u=mask.uniforms;
+ const parent=new THREE.Group(),hull=new THREE.Group();
+ parent.rotation.y=1.15;parent.position.set(147,0,-565);parent.add(hull);
+ hull.position.set(-12,-24,61);hull.rotation.set(-.21,0,.07);
+ for(const [type,i] of [['nemesis',0],['brig8',0],['cutter2',1],['raider',2]]){
+  if(type==='brig8')hull.scale.set(.76,.9,.85);
+  else hull.scale.setScalar(1);
+  mask.begin();mask.add(hull,type);
+  const x=i===2?0:310;
+  const pt=new THREE.Vector3(x+27,-48,18).applyMatrix4(hull.matrixWorld).applyMatrix4(u.hullFrames.value[0]);
+  close(pt.x,27);close(pt.y,-48);close(pt.z,18);
+  assert.equal(u.hullBounds.value[0].z,i);
+  for(const layer of [uniforms,wake.mesh.material.uniforms,wake.breaker.material.uniforms]){
+   assert.equal(layer.hullCount,u.hullCount);assert.equal(layer.hullCount.value,1);
+   assert.equal(layer.hullWidths,u.hullWidths);assert.equal(layer.hullFrames,u.hullFrames);
+  }
+  const atlas=u.hullWidths.value.image;
+  const beam=y=>atlas.data[(i*atlas.height/3-y/2)*atlas.width+atlas.width/2]/4;
+  assert.ok(beam(-40)>beam(-80));
+  if(i)close(beam(-40),i===1?waterline.cutter(-40).beam(0):waterline.raider(-40).beam(0));
+ }
+ mask.begin();hull.visible=false;mask.add(hull,'raider');
+ assert.equal(uniforms.hullCount.value,0);
+ hull.visible=true;
+ for(let i=0;i<20;i++)mask.add(hull,'raider');
+ assert.equal(uniforms.hullCount.value,mask.capacity);
+});
+
 test('the water shader, bow sheets, spray and stern distinguish speeds from pilot to fast cruise',()=>{
  const samples=[];
  for(const speed of [3,8,9,12,16,20,22]){

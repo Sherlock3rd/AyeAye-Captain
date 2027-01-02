@@ -244,6 +244,7 @@ window.DeckMarine=(()=>{
   return {start,shade,birdShade,splash,end};
  }
  function pod(parent,count){
+  const entering=new Set();
   const bodies=instances(parent,'Dolphin bodies',dolphinShape(false),skin,count);
   const flukes=instances(parent,'Horizontal flukes',dolphinShape(true),skin,count);
   const ring=traces(parent,count),body=new T.Object3D(),tail=new T.Object3D();
@@ -257,6 +258,9 @@ window.DeckMarine=(()=>{
    tail.rotation.z=beat+pitch*.32;
    if(h-depth>=-26){add(bodies,body);add(flukes,tail,body.matrix);}
    ring.shade(height,x,z,yaw,h-depth,size,false,beat,pitch);
+   if(entry&&!entering.has(i)&&age<.24&&depth<=1)
+    window.DeckAudio?.seaEvent?.('reentry',.18*size,{x:x-310,y,z},.91+.065*(i%6));
+   if(entry)entering.add(i);else entering.delete(i);
    if(age>.72||depth>1)return;
    const dist=age*(a.speed+4);
    ring.splash(height,x-dist*cos(yaw),z+dist*sin(yaw),yaw,age/.72,size,entry,i);
@@ -283,6 +287,8 @@ window.DeckMarine=(()=>{
    for(const [i,m]of fish.entries()){
     const q=sample(i,s.time),x=ox+q.x*c+q.z*v,z=oz-q.x*v+q.z*c;
     const exposed=abs(z)>76||abs(x-310)>247;
+    if(exposed&&m.a.visible&&!q.jump&&q.dunk<.24)
+     window.DeckAudio?.seaEvent?.('plop',.23*q.size,{x:x-310,z},1+i*.06);
     m.a.visible=exposed&&q.jump;
     if(!exposed)continue;
     if(q.jump){

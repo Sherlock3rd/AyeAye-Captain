@@ -10,6 +10,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
   const coasts=new T.DataTexture(strip,N,islands.length,T.RedFormat,T.UnsignedByteType);
   coasts.wrapS=T.RepeatWrapping;coasts.magFilter=coasts.minFilter=T.LinearFilter;coasts.needsUpdate=true;
   const u={
+    ...foamRibbons.cutaway.uniforms,
     ramWave:{value:new T.Vector4()},
     sharkBend:{value:0},shark:{value:new T.Vector4()},sharkMotion:{value:new T.Vector4(0,0,0,0)},breakers:{value:Array.from({length:7},()=>new T.Vector4())},
     landing:{value:new T.Vector4()},dockLayout:{value:new T.Vector4()},shops:{value:Array.from({length:4},()=>new T.Vector4())},
@@ -30,6 +31,8 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
     blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
     blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,
     vertexShader:`
+      ${foamRibbons.cutaway.shader}
+      varying float surfaceHeight;
       attribute vec4 spectralGain;
       attribute vec4 breach;
       varying vec4 displacement;
@@ -63,6 +66,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         return y;
       }
       uniform vec2 front;
+      uniform vec2 deckEnds[3];
       uniform vec4 ramWave;
       varying vec2 pos;
       varying vec2 swell,packet;
@@ -100,9 +104,34 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
           float q=distance(pos,ramWave.xy)-ramWave.z;
           w.y+=ramWave.w*(17.*exp(-q*q/620.)-7.*exp(-(q+34.)*(q+34.)/820.)+6.*exp(-(q+70.)*(q+70.)/530.));
         }
+        // Turn overtopping crests down beside the gunwale. Leave ordinary
+        // waves, the buoyancy solver and water entering a breach untouched.
+        for(int i=0;i<${foamRibbons.cutaway.capacity};i++){
+          if(i>=hullCount)break;
+          vec4 b=hullBounds[i];
+          vec2 d=w.xz-b.xy;
+          if(dot(d,d)>82000.)continue;
+          vec3 h=(hullFrames[i]*w).xyz;
+          float excess=h.y-b.w+5.;
+          if(excess<=0.)continue;
+          // A vertical move in world space also shifts local x and z
+          // on a tilted hull. Test at the intended height, extending
+          // the falloff around both ends to cover crossing triangles.
+          vec3 up=hullFrames[i][1].xyz;
+          float drop=excess/max(.5,up.y);
+          vec2 deck=h.xz-drop*up.xz;
+          vec2 ends=deckEnds[int(b.z)];
+          float station=clamp(deck.x,ends.x+1.,ends.y-1.);
+          float r=halfBeam(vec3(station,b.w,deck.y),b.z);
+          float gap=length(vec2(deck.x-station,max(0.,abs(deck.y)-r)));
+          w.y-=drop*(1.-smoothstep(7.,34.,gap));
+        }
+        surfaceHeight=w.y;
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader:`
+      ${foamRibbons.cutaway.shader}
+      varying float surfaceHeight;
       uniform vec3 waterMass;
       uniform vec4 ramWave;
       uniform float stormShade;
@@ -188,6 +217,7 @@ window.deckWater=function(scene,foamRibbons=DeckWake(scene),arena=false){
         return shade;
       }
       void main(){
+        if(inHull(vec3(pos.x,surfaceHeight,pos.y),-3.))discard;
         vec2 q=pos;
         float t=clock;
 

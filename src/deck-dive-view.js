@@ -50,10 +50,20 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
  const model=D.create({settle,event});
  const s=model.state;
  const puzzle=DeckDivePuzzle($('dive-puzzle'),model);
+ const diveSounds={
+  splash:['dive',.79],ladder:['reentry',.52,.87],surface:['splash',.38,.85],
+  dash:['kick',.55],bite:['thud',.78],slash:['slash',.42],clash:['clash',.58],
+  shark:['rush',.86,1.3],skeleton:['clash',.31,.62],pickup:['bubble',.51,1.09],
+  recall:['bubbles',.46,1.18],warning:['bubbles',.76,.82],empty:['rush',.67,.78]
+ };
  function event(key){
-  if(['splash','dash','bite','ladder','slash'].includes(key))DeckAudio.effect('splash');
-  else if(key==='clash')DeckAudio.effect('anchor');
-  else if(['warning','shark','pickup','order','skeleton'].includes(key))DeckAudio.effect('click');
+  if(key==='order')return DeckAudio.effect('click');
+  const cue=diveSounds[key];
+  if(!cue)return;
+  const [clip,level,rate=1]=cue;
+  const pan=key==='dash'||key==='slash'?(s.captain?.dir||1)*.23:0;
+  DeckAudio.seaEvent(clip,level,pan,rate);
+  if(key==='warning'||key==='empty')DeckAudio.seaEvent('bubble',.71,0,key==='empty'?.54:.71);
  }
  const catches=site=>r.state.salvage[site.id]||[];
  const depleted=site=>DeckDiveFirst.is(site)?catches(site).some(DeckDiveFirst.valid):catches(site).length>=D.deposits(site).length;

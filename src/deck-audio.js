@@ -1,6 +1,7 @@
-/* Shipboard ambience, procedural foley and captain's orders. */
+/* Shipboard ambience, deck foley and captain's orders. */
 window.DeckAudio=(()=>{
- let ctx,master,noiseBuffer,enabled=true,ready=false,lastPhase='',lastFoot=0,seaGain,windGain;
+ let ctx,master,noiseBuffer,enabled=true,ready=false,lastFoot=0,step=0,ocean;
+ const boots=['bootA','bootB','bootC','bootD'];
  const state={scene:'',enabled,volume:1,voiceAvailable:false,errors:[],effects:0};
  // Apply preferences to an existing context only. Creating or resuming it
  // still requires the original user gesture. Preserve the authored mix at 100%.
@@ -153,7 +154,12 @@ window.DeckAudio=(()=>{
   source.onended=()=>{navalSources.delete(source);source.disconnect()};
   source.start();state.cheers++;state.effects++;
  }
+ function stopVoice(){
+  if(voice){voice.onended=null;voice.stop();voice.disconnect();voice=null;}
+  state.speaking='';
+ }
  function silence(){
+  ocean?.silence();
   for(const src of textures)src.stop();textures.clear();
   for(const source of navalSources)source.stop();
   navalSources.clear();bursts.clear();
@@ -161,8 +167,7 @@ window.DeckAudio=(()=>{
   krakenSources.clear();
   if(cooVoice){cooVoice.stop();cooVoice=null;}
   pending.length=0;
-  if(voice){voice.onended=null;voice.stop();voice.disconnect();voice=null;}
-  state.speaking='';
+  stopVoice();
  }
  function pump(){
   if(voice||!bank||!ready||!enabled||document.hidden||window.DeckDemo?.paused)return;
@@ -185,7 +190,7 @@ window.DeckAudio=(()=>{
   // The deckhand must be heard while a counter can still be chosen.
   // Never queue it behind a stale captain's order or restart a live bark.
   if(state.speaking==='giant-'+key)return;
-  if(['solid','fireball','chain'].includes(key)&&voice)silence();
+  if(['solid','fireball','chain'].includes(key)&&voice)stopVoice();
   pending.length=0;
   pending.push({key:'giant-'+key,time:ctx.currentTime});pump();
  }
@@ -194,7 +199,10 @@ window.DeckAudio=(()=>{
   if(key==='anchor'||key==='weigh'){
    // If the captain reverses the windlass, do not call out a stale order.
    const other=key==='anchor'?'weigh':'anchor';
-   if(state.speaking===other)silence();
+   // The anchor can reach bottom while its call is still in flight.
+   // Let that completed order finish before the next one. Interrupt a
+   // genuinely reversed windlass immediately, including a cancelled haul.
+   if(state.speaking===other&&!(key==='weigh'&&window.DeckDemo?.sailing?.anchored))stopVoice();
    for(let i=pending.length-1;i>=0;i--)if(pending[i].key===other)pending.splice(i,1);
   }
   if(key==='volley'){
@@ -205,8 +213,32 @@ window.DeckAudio=(()=>{
   if(pending.length>=2)pending.shift();
   pending.push({key,time:ctx.currentTime});pump();return true;
  }
- async function unlock(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();applyLevel();master.connect(ctx.destination);noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(!seaGain){seaGain=ctx.createGain();windGain=ctx.createGain();for(const [gain,hz]of [[seaGain,450],[windGain,1300]]){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=noiseBuffer;source.loop=true;filter.type='lowpass';filter.frequency.value=hz;gain.gain.value=0;source.connect(filter).connect(gain).connect(master);source.start();}}warm();await ctx.resume();ready=true;pump();}
- function effect(kind){if(!ready||!enabled||document.hidden)return;const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=noiseBuffer;filter.type='lowpass';const splash=kind==='splash',anchor=kind==='anchor';filter.frequency.value=splash?1700:anchor?900:3500;const length=splash?.5:anchor?.35:.045;gain.gain.setValueAtTime(splash?.18:anchor?.13:.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+length);source.connect(filter).connect(gain).connect(master);source.start(now);source.stop(now+length);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};state.effects++;}
+ async function unlock(){
+  if(!ctx){
+   ctx=new (window.AudioContext||window.webkitAudioContext)();
+   master=ctx.createGain();applyLevel();master.connect(ctx.destination);
+   noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+   const d=noiseBuffer.getChannelData(0);
+   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+   const sea=ctx.createGain(),weather=ctx.createGain(),deck=ctx.createGain();
+   for(const bus of [sea,weather,deck]){bus.gain.value=0;bus.connect(master);}
+   if(window.DeckSeaAudio)ocean=DeckSoundscape.create(ctx,sea,weather,DeckSeaAudio,state,deck);
+  }
+  warm();await ctx.resume();ready=true;pump();
+ }
+ function seaEvent(...args){return ready&&ocean?.play(...args);}
+ function effect(kind,point){
+  if(!ready||!enabled||document.hidden)return;
+  if(kind==='splash'||kind==='anchor')return seaEvent(kind,.6);
+  if(kind==='foot'&&state.ocean?.events)
+   return seaEvent(boots[step++%boots.length],.19,point,.92+Math.random()*.15);
+  const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  source.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=kind==='foot'?980:3500;
+  const length=kind==='foot'?.068:.045;
+  gain.gain.setValueAtTime(kind==='foot'?.05:.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+length);
+  source.connect(filter).connect(gain).connect(master);source.start(now);source.stop(now+length);
+  source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};state.effects++;
+ }
  // Short, irregular, unpitched noises use the same master as the surf.
  // There is no environmental music playlist.
  let nextSound=0,lastPlace='';
@@ -230,9 +262,6 @@ window.DeckAudio=(()=>{
    src.start(at,Math.random()*.5);src.stop(at+length+.015);
   };
   switch(place){
-   case 'underwater':
-    for(let n=0;n<4;n++)burst(370+Math.random()*150,18,.07,.18,n*.094,1080+Math.random()*900);
-    break;
    case 'tavern':
     burst(2960,38,.085,.28);burst(3430,39,.07,.23,.08);burst(320,3,.11,.2,.32);
     break;
@@ -240,27 +269,26 @@ window.DeckAudio=(()=>{
     burst(440,4,.15,.26);burst(2530,9,.05,.14);burst(490,4,.1,.24,.38);break;
    case 'commission':case 'market':
     burst(2450,.65,.024,.35,0,950);burst(1570,.85,.017,.28,.21,2900);break;
-   case 'storm':burst(116,1.2,.17,1.65,0,63);break;
-   case 'harbor':case 'ironharbor':case 'voyage':case 'fishing':case 'lighthouse':
-    burst(310,8,.052,.8,0,165);burst(236,6,.03,.47,.52,340);break;
+
   }
  }
  function choose(d){if(d.fte?.cinematic||d.galley?.phase==='cg')return 'story';if(d.kraken?.active()||d.duel?.active||d.giant?.state.active||['battle','escape'].includes(d.fte?.state.stage))return 'battle';if(document.querySelector('#chart-panel[open]'))return 'chart';if(d.fishing?.active||d.dive?.active())return 'fishing';if(d.ports.state.docked){const service=d.shore.state.service,node=d.shore.state.actors?.[6]?.node?.replace(/Inside$/,'');return ({crew:'tavern',market:'market',yard:'workshop',board:'commission',story:'lighthouse'})[service||node]||(d.ports.state.docked==='b'?'ironharbor':'harbor');}if(d.sailing.roughness>.65)return 'storm';return 'voyage';}
 
- function update(d){if(!d)return;const scene=choose(d);state.scene=scene;if(!ready)return;const paused=d.paused||d.dive?.state.paused||document.hidden;
-  if(paused||!enabled)silence();
-  const phase=d.ports.state.phase;if(phase!==lastPhase){if(['weighing','anchoring','departing'].includes(phase))effect('anchor');lastPhase=phase;}
-  // Sheltered interiors, a submerged rumble, open swells and storm gusts.
-  const inside=['tavern','market','commission','workshop','lighthouse'].includes(scene);
-  const below=d.dive?.active(),harbor=d.ports.state.docked,weather=d.sailing.roughness||0;
-  if(enabled&&!paused)texture(below?'underwater':scene);
-  const swell=.84+.16*Math.sin(ctx.currentTime*1.12);
-  const water=below?.075:inside?.006:harbor?.018:.033+.016*weather;
-  const breeze=below||inside?0:harbor?.005:.009+.055*weather;
-  const live=enabled&&!paused;
-  seaGain.gain.setTargetAtTime(live?water*swell:0,ctx.currentTime,.3);
-  windGain.gain.setTargetAtTime(live?breeze*(1.8-swell):0,ctx.currentTime,.3);
-  const moving=d.ports.state.docked?d.shore.state.actors?.[6]?.moving:d.sim.crew[6]?.moving;if(moving&&d.sailing.time-lastFoot>.35){effect('foot');lastFoot=d.sailing.time;}
+ function update(d){
+  if(!d)return;
+  const scene=choose(d);state.scene=scene;
+  if(!ready)return;
+  if(d.paused||d.dive?.state.paused||document.hidden||!enabled){
+   silence();return;
+  }
+  ocean?.update(d,scene);
+  texture(scene);
+  const dock=d.ports.state.docked,actor=dock?d.shore.state.actors?.[6]:d.sim.crew[6];
+  const clock=d.sailing.time+(d.sailing.seaTimeOffset||0);
+  if(clock<lastFoot)lastFoot=clock;
+  if(actor?.moving&&!d.dive?.active()&&clock-lastFoot>.35){
+   effect('foot',dock?0:{x:actor.x-310,z:actor.z});lastFoot=clock;
+  }
  }
  function setEnabled(value){
   if(typeof value!=='boolean'||enabled===value)return;
@@ -270,6 +298,6 @@ window.DeckAudio=(()=>{
   changed();
  }
  function mute(){setEnabled(!enabled);}
- document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();window.DeckDemo?.music?.player.mixHidden?.();if(seaGain){seaGain.gain.setTargetAtTime(0,ctx.currentTime,.03);windGain.gain.setTargetAtTime(0,ctx.currentTime,.03);}}});
- return {get ready(){return ready},mute,setEnabled,setVolume,button,update,effect,naval,ram,kraken,coo,cheer,clink,command,lookout,silence,state,choose,unlock,warmOrders};
+ document.addEventListener('keydown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('pointerdown',()=>{unlock().catch(e=>state.errors.push(e.message));},{once:true});document.addEventListener('click',e=>{if(e.target.closest('button'))effect('click');});document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();window.DeckDemo?.music?.player.mixHidden?.();}});
+ return {get ready(){return ready},mute,setEnabled,setVolume,button,update,effect,seaEvent,naval,ram,kraken,coo,cheer,clink,command,lookout,silence,state,choose,unlock,warmOrders};
 })();

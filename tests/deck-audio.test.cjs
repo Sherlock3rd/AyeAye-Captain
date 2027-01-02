@@ -72,13 +72,33 @@ test('restoring sound preferences does not unlock playback, and shortcut changes
  assert.equal(resumes(),0);
 });
 
+test('a finished drop is audible before the weigh call, but a reversed haul is cancelled',async()=>{
+ const {audio:a,win,sources}=fixture();
+ Object.assign(win.DeckCaptainOrders.cues,{anchor:[0,1.64],weigh:[2,1.53]});
+ win.DeckDemo={sailing:{anchored:false}};
+ await a.unlock();await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(a.command('anchor'));
+ const first=sources.at(-1);
+ win.DeckDemo.sailing.anchored=true;
+ assert.ok(a.command('weigh'));
+ assert.equal(a.state.speaking,'anchor');assert.equal(first.live,true);
+ first.onended();
+ assert.equal(a.state.speaking,'weigh');
+ const hauling=sources.at(-1);
+ assert.ok(a.command('anchor'));
+ assert.equal(hauling.live,false);
+ assert.equal(a.state.speaking,'anchor');
+ a.silence();
+ assert.equal(a.state.speaking,'');
+});
+
 test('ambient loops and speech share the original master, silence clears the speaking order immediately',async()=>{
  const {audio:a,gains,sources,resumes}=fixture();
  a.setEnabled(false);a.setVolume(.4);await a.unlock();
  await new Promise(resolve=>setImmediate(resolve));
- const [master,sea,wind]=gains;
+ const [master,sea,wind,deck]=gains;
  assert.equal(resumes(),1);assert.equal(master.gain.value,0);
- assert.equal(sea.target,master);assert.equal(wind.target,master);
+ assert.equal(sea.target,master);assert.equal(wind.target,master);assert.equal(deck.target,master);
  assert.equal(a.command('ready'),false);
  a.mute();assert.equal(master.gain.value,.55*.4);
  assert.equal(a.command('ready'),true);assert.equal(a.state.speaking,'ready');

@@ -212,8 +212,18 @@ function view(scene,model,motion){
   entry.boat.train(gun,new T.Vector3(310+q.x,trajectory.y+4*trajectory.lift,q.z),weight);
   return entry.boat.muzzle(gun,s);
  }
- return {draw(mode){const s=motion.state;
-  for(const [id,{g}] of boats)if(!model.state.ships.some(q=>q.id===id&&q.status==='patrol')){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}});boats.delete(id);}
+ return {maskWater(mask){
+  for(const {g,boat} of boats.values())if(g.visible)mask.add(boat.body,'raider');
+ },draw(mode){const s=motion.state;
+  for(const [id,{g,boat}] of boats)if(!model.state.ships.some(q=>q.id===id&&q.status==='patrol')){
+   scene.remove(g);
+   boat.floorboards.material.dispose();
+   g.traverse(o=>{
+    if(o.isInstancedMesh)o.dispose();
+    else if(!o.userData.sharedStack){o.geometry?.dispose();o.material?.dispose();}
+   });
+   boats.delete(id);
+  }
   for(const ship of model.state.ships){if(ship.status!=='patrol'||ship.behavior==='waiting')continue;
    let entry=boats.get(ship.id);if(!entry){const g=new T.Group();g.name=ship.name;scene.add(g);entry={g,boat:root.DeckRaider.brig(g,ship.id==='fte-pirate')};boats.set(ship.id,entry);}
    const {g,boat}=entry;g.visible=mode==='ship';
@@ -231,6 +241,9 @@ function view(scene,model,motion){
    boat.cabinLight.userData.lamps.visible=(s.daylight??1)<.4;
    for(const yard of boat.yards)yard.rotation.y=.875-Math.max(0,Math.min(1,.5+root.DeckWind.delta(s.wind?.world??225,ship.heading+180)/180))*1.75;
    for(const panel of boat.panels)panel.trim(s);
+   boat.trimRig(s);
+   boat.tiller.rotation.y=-(ship.rate||0)*.04;
+   if(boat.wheel)boat.wheel.rotation.x=boat.tiller.rotation.y*2.5;
    for(const [i,flag]of boat.flags.entries())flag.rotation.y=Math.sin(s.time*3.1+i)*(.13+.21*s.roughness);
   }
  }};

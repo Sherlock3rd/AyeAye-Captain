@@ -7,6 +7,44 @@ const T=THREE,{abs,min,max,sin,cos,sqrt,PI}=Math;
 const {batch}=StackShip,beam=DeckWaterline.raiderBeam;
 const half=(x,y)=>beam(x)-23*(max(0,-y-45)/58)**2;
 const timber=['#ffcc80','#c77439','#864127','#f5a750'];
+// Two-unit courses, like Nemesis. Only adjacent intact pixels with the
+// same breadth and paint are coalesced. A tear splits its own side only.
+function courses(p,low,high,solid,paint,holes=[]){
+ const opening=(x,y,side)=>holes.find(m=>{
+  if(m.side!==side)return false;
+  const dx=x-(m.x-310),dy=y-m.y,w=19+3*sin(y*2.4+m.x);
+  return (dx/w)**2+(dy/(m.band===2?9:12))**2<1;
+ });
+ for(let y=low;y<high;y+=2){
+  const line=DeckWaterline.raider(y+1),start=Math.ceil(line.aft/2)*2,end=Math.floor(line.bow/2)*2;
+  const row=paint(y);
+  for(const side of solid?[0]:[-1,1]){
+   let run=start,last=0,cap=false,ink;
+   function flush(stop){
+    if(!last)return;
+    const depth=cap?last:6;
+    p((run+stop)*.5,side*(last-depth*.5),y,stop-run,side?depth:2*last,2,ink);
+   }
+   for(let u=start;u<end;u+=2){
+    const x=u+1,port=y>=-48&&y< -36&&abs(abs(x)-82)<9;
+    const edge=Math.round(line.beam(x)*2)*.5-(port?7:0);
+    const seal=solid||u===start||u+2===end||edge<=7;
+    const gap=holes.length&&opening(x,y+1,side);
+    const split=!gap&&holes.length&&(opening(x-2,y+1,side)||opening(x+2,y+1,side)||
+      opening(x,y-1,side)||opening(x,y+3,side));
+    const j=abs(x+3*y)%4;
+    const tone=split?(split.burned?'#261e1c':timber[j]):row;
+    const z=gap?0:edge;
+    if(z!==last||seal!==cap||tone!==ink){
+     flush(u);run=u;last=z;cap=seal;ink=tone;
+    }
+    if(split&&j!==1)p(x,side*(edge+1),y+.2,2.1,3+j,1.65,split.burned?'#5b3425':timber[(j+2)%4]);
+   }
+   flush(end);
+  }
+ }
+ return opening;
+}
 function belt(boat,modules,revision,paint){
   if(boat.source===modules&&boat.revision===revision)return;
   boat.source=modules;boat.revision=revision;
@@ -16,41 +54,12 @@ function belt(boat,modules,revision,paint){
   }
   const damaged=modules.filter(m=>m.grade);
   const holes=damaged.filter(m=>m.grade===2&&!m.patched);
-  function opening(x,y,side){
-    return holes.some(m=>{
-      if(side!==m.side)return false;
-      const dx=x-(m.x-310),dy=y-m.y;
-      const width=19+3*sin(y*2.4+m.x),height=m.band===2?9:12;
-      return (dx/width)**2+(dy/height)**2<1;
-    });
-  }
+  let opening;
   boat.shell=batch(boat.body,p=>{
     // The central partition and transverse frames darken the interior.
     p(0,0,-80,292,3,60,'#100f18');
     for(const x of [-97,-32,32,97])p(x,0,-77,4,58,56,'#261921');
-    for(let y=-80;y<-20;y+=4){
-      const {aft,bow}=DeckWaterline.raider(y);
-      for(let x=-157;x<170;x+=6){
-        const z=half(x,y);
-        if(z<2||x<aft||x>bow)continue;
-        const port=y>=-48&&y<=-40&&abs(abs(x)-82)<9;
-        const edge=port?z-7:z;
-        if(x-6<aft||x+6>bow||edge<=6){p(x,0,y,6,2*edge,4,paint(y));continue;}
-        for(const side of [-1,1]){
-          if(opening(x,y+2,side))continue;
-          const split=holes.length&&(opening(x-6,y+2,side)||opening(x+6,y+2,side)||
-            opening(x,y-2,side)||opening(x,y+6,side));
-          const i=abs(x+3*y)%4;
-          const charred=split&&holes.some(m=>m.burned&&m.side===side&&abs(m.x-310-x)<29&&abs(m.y-y)<21);
-          p(x,side*(edge-3),y,6,6,4,charred?'#261e1c':split?timber[i]:paint(y));
-          if(split&&i!==1){
-            // Torn fibres stick out past the paint, including along
-            // the top lip of holes normally hidden by the waterline.
-            p(x+side,side*(edge+1),y+1,5+i*2,4+i,2,charred?'#5b3425':timber[(i+2)%4]);
-          }
-        }
-      }
-    }
+    opening=courses(p,-80,-20,false,paint,holes);
     boat.ribs?.(p,opening);
     for(const m of damaged){
       const x=m.x-310,side=m.side;
@@ -219,5 +228,5 @@ function section(canvas,f,t){
     }
   }
 }
-return {belt,flood,section};
+return {belt,courses,flood,section};
 })();

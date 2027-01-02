@@ -99,7 +99,9 @@ function advance(f,t){
  for(const key of ['heave','pitch','roll'])f.pose[key]+=add[key];
  f.intent=t<launch?'正在接近':t<land?'破浪跃起':'回落列舷';
  for(const at of [launch,land])if(prev<at&&t>=at){
-  root.DeckAudio?.naval('splash',{...offset(r,r.run*at,0),y:W.mean});
+  const point={...offset(r,r.run*at,0),y:W.mean};
+  root.DeckAudio?.naval('splash',point);
+  root.DeckAudio?.seaEvent?.(at===launch?'slam':'plunge',at===launch?.58:.95,point,at===launch?.82:.93);
  }
  if(t<ready)return false;
  f.intent='列舷';

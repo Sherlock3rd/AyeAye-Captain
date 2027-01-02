@@ -127,16 +127,17 @@ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function socket(gun,at){
  return at.clone().applyQuaternion(gun.quaternion).add(gun.position);
 }
-// The older brig and skeleton puppets have a single rigid forearm.
-// Add an upper sleeve in their own paint and pivot at the elbow.
+// The boarding party pivots a stacked forearm at the elbow. Its palm
+// socket is shared by the cutlass, musket, dressing kit and rammer.
 function enemyGrip(m,side,goal){
- const arm=side<0?m.parts.armL:m.parts.armR,mesh=arm.children[0];
+ const arm=side<0?m.parts.armL:m.parts.armR;
  let limb=arm.userData.limb;
  if(!limb){
-  const mat=new T.Matrix4(),ink=new T.Color();
-  mesh.getMatrixAt(0,mat);mesh.getColorAt(2,ink);
-  const palm=new T.Vector3().setFromMatrixPosition(mat);
-  const sleeve=StackShip.batch(m.root,p=>p(0,0,-.5,2.15,2.15,1,ink));
+  const {palm,sleeve:ink}=arm.userData;
+  const sleeve=StackShip.batch(m.root,p=>{
+   p(0,0,-.5,2.15,1.65,1,ink);p(0,0,-.5,1.65,2.15,1,ink);
+   p(0,0,.27,2.2,2.2,.13,'#ba8241');
+  });
   limb=arm.userData.limb={palm,sleeve};
  }
  const {palm,sleeve}=limb;

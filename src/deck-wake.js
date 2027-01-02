@@ -4,7 +4,8 @@ window.DeckWake=function(scene){
  const grid=DeckWaves.sampler();
  const surface=(s,x,z)=>s.foamSurface?s.foamSurface(x,z):grid.surface(s,x,z);
  const T=THREE,{sin,cos,max,min,hypot,abs,PI}=Math,rad=PI/180;
- const lifetime=12,limit=100,vessels=13;
+ const cutaway=DeckWaterline.cutaway();
+ const lifetime=12,limit=100,vessels=cutaway.capacity;
  const coast=5.6,run=7.25;
  const duration=speed=>min(lifetime,coast+run*speed);
  // A single continuous cross-section from the outer wash on one side,
@@ -19,11 +20,15 @@ window.DeckWake=function(scene){
  const vertexShader=`
     attribute vec4 water;
     varying vec4 trail;
+    varying vec3 waterPoint;
     void main(){
      trail=water;
+     waterPoint=position;
      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`;
  const shared=`
+    ${cutaway.shader}
+    varying vec3 waterPoint;
     varying vec4 trail;
     uniform float time,light;
     float rand(vec2 p){
@@ -36,8 +41,9 @@ window.DeckWake=function(scene){
      return mix(mix(rand(k),rand(k+vec2(1,0)),w.x),mix(rand(k+vec2(0,1)),rand(k+1.),w.x),w.y);
     }`;
  const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,
-  uniforms:{time:{value:0},light:{value:1}},vertexShader,fragmentShader:shared+`
+  uniforms:{...cutaway.uniforms,time:{value:0},light:{value:1}},vertexShader,fragmentShader:shared+`
     void main(){
+     if(inHull(waterPoint,1.5))discard;
      // Texture coordinates are carried by the water. The small time terms
      // break up bubbles in place rather than scrolling a stripe after the ship.
      float u=trail.x,along=trail.y,drive=trail.z,age=trail.w;
@@ -100,6 +106,7 @@ window.DeckWake=function(scene){
   uniforms:mat.uniforms,vertexShader:mat.vertexShader,
   fragmentShader:shared+`
    void main(){
+    if(inHull(waterPoint,1.5))discard;
     float u=trail.x,v=trail.y;
     // The foam passes the hull at the same rate as the water beneath it.
     float f=noise(vec2(trail.w*.087,4.*v-.48*time));
@@ -293,5 +300,5 @@ window.DeckWake=function(scene){
   const vertices=sheets*(rows+1)*(columns+1);
   upload(lip,vertices);upload(depth,vertices);
  }
- return {mesh,breaker,draw,tracks,traffic,contacts,updateTraffic,update,flow,spread,duration,lifetime};
+ return {mesh,breaker,cutaway,draw,tracks,traffic,contacts,updateTraffic,update,flow,spread,duration,lifetime};
 };

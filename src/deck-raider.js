@@ -9,6 +9,169 @@ const brass='#e3a249',black='#211d2a',oak='#8a4530',copper='#ad5438';
 const beam=DeckWaterline.raiderBeam;
 const paintAt=y=>y<=-72?'#602e32':y===-68||y===-24?brass:
   y===-28||y===-52?'#873034':y===-32?'#b43b30':paint[(-y/4|0)%4];
+const light='#ffd681',tar='#171a27',ash='#694031',ropeGold='#e6bd79';
+const wood=['#ac643c','#b97042','#c8814e','#b16a3d','#c07548'];
+function planksOnDeck(p,bones){
+  // Align the long boards with the keel. Stagger their scarf joints so
+  // the calking is still readable between two crowded gun carriages.
+  function boards(a,b,half,y){
+    for(let z=-half+2,j=0;z<half;z+=4,j++){
+      let start=a,stop=b;
+      while(start<stop&&beam(start)<abs(z)+1)start+=2;
+      while(stop>start&&beam(stop)<abs(z)+1)stop-=2;
+      for(let x=start,k=0;x<stop;k++){
+        const len=min(stop-x,k?44+(j+k)%3*6:12+j*17%36);
+        const color=bones?(j%2?'#86563d':'#a25b37'):wood[(j*3+2*k)%wood.length];
+        p(x+len/2,z,y-1,len-.5,3.78,1,color);
+        if(len>6)p(x+1.65,z,y,.85,.94,.13,ash);
+        x+=len;
+      }
+    }
+  }
+  boards(-157,170,40,-18);
+  boards(-157,-92,32,9);
+}
+function weatherDeck(p,blackSails,bones){
+  for(let x=-156;x<170;x+=2){
+    const b=beam(x);
+    p(x,0,-20,2,2*b,1,ash);
+    for(const s of [-1,1]){
+      const z=s*(b-1);
+      const mouth=abs(abs(x)-55)<8;
+      const rise=x>110?round(4+(x-110)*.2):0;
+      const h=mouth?3:5+rise;
+      p(x,z,-19,2,4,h+1,black);
+      if(!mouth){
+        if(rise)p(x,z,-14,2,4,rise,blackSails?'#223539':'#7b2732');
+        p(x,z,-18+h,2,4.6,1.5,brass);
+        p(x,z,-18+h+1.5,2,3.8,.5,light);
+      }
+    }
+  }
+  // Coamings with crossed grating, individual cargo casks and bitts.
+  for(const x of [-70,8,101]){
+    p(x,0,-18,18,24,1.15,tar);
+    for(const s of [-1,1]){
+      p(x+s*9,0,-18,2.4,26,2.6,oak);p(x,s*12,-18,17,2,2.6,oak);
+      p(x+s*9,0,-15.4,2.4,26,.57,brass);
+      for(const k of [-1,1])p(x+8.8*k,s*12,-14.82,1.45,1.45,.4,light);
+    }
+    for(let z=-9;z<=9;z+=3)p(x,z,-16.7,16,1.15,1.1,'#da8f46');
+    for(let i=-6;i<=6;i+=3)p(x+i,0,-16.8,1.1,23,1,oak);
+  }
+  for(const side of [-1,1]){
+    // Leave the musket posts (-66 / 32), gun crews and two rows of
+    // boarders clear. Lash the casks against the inside of the rail.
+    for(const x of [-39,-4,8,93]){
+      const z=side*30;
+      for(let j=0;j<7;j++){
+        const r=j===0||j===6?4:5,band=j===1||j===5;
+        for(let u=-r;u<=r;u+=2){
+          const d=round(2*Math.sqrt((r+.5)**2-u*u));
+          p(x+u,z,-18+1.8*j,2,d,1.8,band?black:u%4?'#93502b':'#b36b36');
+        }
+        if(band)p(x,z+side*5.4,-17.8+j*1.8,1.3,1.2,1.3,brass);
+      }
+      for(let j=-1;j<=1;j++)p(x+j*2.45,z,-5.4,2.2,j?6:8,.42,'#e0a157');
+      p(x+1.5,z+1,-5,1.4,1.4,.6,ash);
+    }
+    for(const x of [-86,-10,108,131]){
+      const z=side*(beam(x)-5);
+      p(x,z,-18,4,4,11,oak);p(x,z,-9,5,5,1.4,brass);p(x,z,-7.6,4,4,1,light);
+    }
+  }
+  // A separate quarterdeck, with an open railing and paired companionways.
+  p(-125,0,-18,66,65,22,'#482836');
+  p(-126,0,4,68,70,2,brass);p(-126,0,6,68,70,2,oak);
+  for(const s of [-1,1]){
+    const trim=(x,z,y,w,d,h,c)=>p(x,s*z,y,w,d,h,c);
+    for(let j=0;j<5;j++){
+      const x=-149+j*12;
+      trim(x,33,-15,12,3,18,tar);
+      trim(x,34,-13,10,2,13,copper);
+      trim(x,35,-12,8,2,11,'#ffa844');
+      trim(x,35.6,-8,8,1.5,7,'#ffda82');
+      trim(x-2,36,-5,2.4,1,3,ivoryGlass);
+      trim(x,36,-13,1,1.4,13,ash);trim(x,36,-7,10,1.4,1,ash);
+      trim(x,35,-15,12,4,2,brass);
+      trim(x,35,1,12,5,1.65,brass);
+      trim(x,36,2.65,12,5,.85,light);
+      for(const a of [-1,1]){
+        trim(x+5.8*a,35,-13,1.5,3,14,brass);
+        trim(x+5.8*a,37,-13,1,1,14,light);
+      }
+    }
+    trim(-125,33,8,68,5,2,tar);
+    trim(-125,33,16,67,4,1.5,brass);trim(-125,33,17.5,67,3,.8,light);
+    for(let j=0;j<10;j++){
+      const x=-155+6.6*j;
+      trim(x,33,10,1.8,2,6,oak);trim(x,33,14,2.7,2.6,1.4,brass);
+    }
+    for(const x of [-155,-96]){
+      trim(x,33,8,4,4,11,black);trim(x,33,18,5,5,1.4,brass);
+    }
+    // Brass lantern cage and steep cap.
+    trim(-155,33,19,7,7,1.5,tar);trim(-155,33,20.5,5.7,5.7,6,'#ffe8a4');
+    for(const a of [-1,1])for(const b of [-1,1])trim(-155+a*2.65,33+b*2.65,20,1,1,7,copper);
+    for(let i=0;i<4;i++)trim(-155,33,26+i,8-2*i,8-2*i,1.1,i===0?tar:brass);
+    for(let i=0;i<7;i++){
+      const x=-93.5+i*2.75,y=6.57-i*3.87;
+      trim(x,19,y,3.4,14,1.8,oak);trim(x+.2,19,y+1.8,3,14,.63,ropeGold);
+      for(const dz of [-6,6])trim(x,19+dz,y-3.87,2.3,2,4,ash);
+    }
+    for(const z of [12,26])p.line([-94,s*z,14],[-76,s*z,-10],1.45,brass);
+  }
+  for(let z=-30;z<=30;z+=10){
+    p(-159,z,-13,3,9,14,tar);p(-160,z,-12,3,7,12,'#ffcf77');
+    p(-161.6,z,-12,1,1,12,ash);p(-161.6,z,-6,1,8,1,ash);
+    p(-161,z,1,4,2.6,15,brass);
+  }
+  p(-161,0,-16,3,68,3,brass);p(-161,0,16,4,64,2,brass);
+  p(-160,0,5,2,69,3,tar);
+  // Belaying pins, shroud channels and paired deadeyes. The gun above
+  // each lower port still has a clear arc when tracking the cutter.
+  for(const [x,dir] of [[-39,1],[70,-1]])for(const s of [-1,1]){
+    const a=x+dir*7;
+    p(a,s*41,-18,28,10,2.4,oak);p(a,s*46,-18,28,2,2.4,brass);
+    for(let j=-2;j<=2;j++){
+      const u=a+j*6;
+      p(u,s*42,-23,1.8,3,10,tar);
+      for(const h of [-16,-9]){
+        p(u,s*44,h,4.6,3.4,4,black);
+        p(u,s*46,h+.5,3.6,1,3,brass);
+        for(const d of [-1,1])p(u+d,s*46.6,h+1.7,.9,.65,1,tar);
+      }
+      for(const d of [-1,1])p(u+d,s*44,-12,.8,.9,3,ropeGold);
+      p(u,s*34,-16,1.3,1.3,6,oak);p(u,s*34,-10.5,2,2,1.65,brass);
+    }
+  }
+}
+const ivoryGlass='#fff4bc';
+function beak(p,blackSails,bones){
+  p.line([136,0,-12],[219,0,23],4,oak);
+  p.line([138,0,-9],[220,0,26],2,brass);
+  for(let j=0;j<6;j++)p(154+11*j,0,-6+4.65*j,2,6,7,tar);
+  for(const s of [-1,1]){
+    for(let j=0;j<23;j++){
+      const t=j/22;
+      p(138+44*t,s*(23-21*t),-14+26*t*t,3,3,3,j%3?brass:light);
+    }
+    p.line([159,s*6,-20],[180,s*2,11],4,brass);
+    if(bones)continue;
+    // Swept wings on the kite. Both faces are stepped in relief.
+    for(let f=0;f<5;f++)for(let j=0;j<9+f;j++){
+      const t=j/(8+f);
+      const x=180-j*1.8,z=s*(3+f*1.6+j*.78),y=7+f*1.5+t*t*(6+f);
+      p(x,z,y,3.2,3.2,2.3,t>.8?brass:blackSails?'#233744':'#ad3433');
+      p(x,z,y+2.3,2.8,2.75,1,t>.7?light:copper);
+    }
+    for(let i=0;i<6;i++)p(180+i,s*2,8+i,9,6,4,i<4?brass:light);
+    p(186,s*5,14,2,1.4,2,black);
+  }
+  if(!bones){
+    p(191,0,12,7,6,3,brass);p(194,0,10,2,5,3,copper);
+  }
+}
 function brig(parent,blackSails=false,role='patrol',bones=false){
   const style=bones?DeckSkeletonView:null,planks=style?.paint||paintAt;
   const body=group(parent),mast=group(body),yards=[],flags=[],panels=[];
@@ -22,38 +185,14 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
   });
   const post=x=>x<0?'main':'fore';
   const barrels={};
-  const hull=batch(body,put=>{
+  const hull=StackShip.layered(body,put=>{
     const p=style?style.timber(put):put;
     // In battle the keel and fittings stay fixed while the two sides
     // above the keel can be breached and patched independently.
-    for(let y=-100;y<(role==='patrol'?-20:-80);y+=4){
-      const a=max(0,(-y-45)/58);
-      for(let x=-157;x<170;x+=6){
-        const z=beam(x)-a*a*23;
-        if(z<2||x<-157+a*a*45||x>170-a*a*31)continue;
-        // Leave a rebate in the armed belt for the two lower barrels.
-        const port=y>=-48&&y<=-40&&abs(abs(x)-82)<9;
-        p(x,0,y,6,2*(port?z-7:z),4,planks(y));
-      }
-    }
-    for(let x=-155;x<168;x+=6){
-      p(x,0,-20,6,beam(x)*2,2,x%4===-1?'#ba7240':'#a25b37');
-      for(const m of [-1,1]){
-        p(x,m*beam(x),-18,6,3,5,black);
-        p(x,m*beam(x),-13,6,4,2,brass);
-      }
-    }
-    // Raised stern gallery, lit cabin windows and quarter lanterns.
-    p(-125,0,-18,66,65,22,'#482836');p(-126,0,4,68,70,4,brass);
-    p(-126,0,8,68,67,1,oak);
+    DeckRaiderDamage.courses(p,-100,role==='patrol'?-20:-80,true,planks);
+    weatherDeck(p,blackSails,bones);
+    beak(p,blackSails,bones);
     for(const m of [-1,1]){
-      for(let i=0;i<5;i++){
-        const x=-149+i*12;
-        p(x,33*m,-13,9,2,11,'#ffda82');p(x,m*34,-13,1,1,11,black);
-        p(x,34*m,-8,10,1,1,black);
-      }
-      p(-157,m*33,9,4,4,9,black);p(-157,m*33,18,6,6,7,'#ffe8a4');p(-157,m*33,25,7,7,2,brass);
-      p(-122,33*m,10,69,3,3,brass);
       for(const g of DeckGuns.row(1,m)){
         const x=g.enemy,z=beam(x),tip=DeckGuns.enemyMuzzle(g);
         if(role!=='patrol')p(x,m*16,-53,32,32,2,oak);
@@ -69,64 +208,48 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
       }
       for(const x of [-119,-47,-15,17,49,119]){
         const z=beam(x);
-        p(x,m*(z+1),-64,3,3,33,black);
+        for(let y=-64;y< -31;y+=3)p(x,m*(z+1),y,3,3,3,black);
         for(let y=-60;y<-31;y+=12)p(x,m*(z+3),y,2,1,2,brass);
       }
     }
-    for(let z=-30;z<=30;z+=10)p(-159,z,-12,3,7,12,'#ffcf77');
-    p(-161,0,-16,3,68,4,brass);
-    p.line([136,0,-12],[219,0,23],4,oak);
-    p.line([138,0,-9],[220,0,26],2,brass);
-    for(const x of [-71,8,96]){
-      p(x,0,-18,18,27,3,black);
-      for(let z=-12;z<=12;z+=4)p(x,z,-15,16,2,1,'#da8f46');
-    }
-    // Raised bulwarks, beak ornament, stern gallery and cargo fittings.
-    // Keep the open decks and all gun mouths free of rails and deadeyes.
+    // Stagger joints on the visible strakes. Keep the individual
+    // fasteners short so damage removes only the ones above the breach.
     for(const side of [-1,1]){
-      for(let x=-153;x<=164;x+=6){
-        const z=side*(beam(x)-.6);
-        if(x>110||x<-94){
-          const height=x<-94?9:round(4+(x-110)*.2);
-          const y=x<-94?8:-14;
-          p(x,z,y,6,3,height,blackSails?'#223539':'#7b2732');p(x,z,y+height,6.1,3.4,1.8,brass);
+      for(let j=0;j<8;j++)for(let x=-141+(j%2)*21;x<140;x+=46){
+        const y=-58+j*4,z=DeckWaterline.raider(y+1).beam(x);
+        if(y>=-49&&y<=-34&&abs(abs(x)-82)<14)continue;
+        p(x,side*z,y,1,1.7,3.91,tar);
+        for(const dx of [-2,2])p(x+dx,side*(z+.65),y+1.35,1.3,1.3,1.2,brass);
+      }
+      for(const x of [-145,-125,-105,110,125,139]){
+        for(let j=-3;j<=3;j++){
+          const px=x+j*2;
+          p(px,side*(beam(px)+.8),-30+abs(j),2,2,1.5,j===0?light:brass);
         }
-        if(x<-102||x>103){
-          p(x,z,-36,6.1,2.4,2.4,brass);p(x,z,-54,6.1,2.4,1.8,copper);
-          if(x%4!==1)p(x,z+side,-33,1.4,1.8,2.1,brass);
-        }
       }
-      for(const x of [-150,-105,127,151]){
-        const h=x>0?(x===127?-5:1):17,z=side*(beam(x)-2);
-        p(x,z,h,4,4,6,black);p(x,z,h+6,5.3,5.3,1.7,brass);
-      }
-      for(let x=-148;x<=-100;x+=8){
-        p(x,side*34,8,2.8,3.5,10,oak);p(x,side*34,14,3.4,4,2,brass);
-      }
-      for(const x of [-77,-26,28,85]){
-        const z=side*22;p(x,z,-18,9,9,13,oak);p(x,z,-16,10,10,9,'#b3672f');
-        for(const y of [-15,-9])p(x,z,y,11,11,1.6,black);
-        p(x,z,-5,8.6,8.6,1.3,'#e8a855');
-      }
-      for(let j=0;j<17;j++){
-        const t=j/16;
-        p(142+41*t,side*(22-20*t),-10+28*t*t,4.5,3,3,j%3?brass:'#f6c668');
-      }
-      p.line([159,side*6,-20],[180,side*2,11],4,brass);
-      p.line([179,side*2,11],[165,side*12,17],2.4,'#ffda8b');
     }
-    for(let x=-149;x<-101;x+=8)p(x,0,9,7.4,62,.6,x%3?'#aa6937':'#b97c4c');
-    for(let i=0;i<7;i++)p(-99+i*2.9,19,6-i*3.9,4,16,2,i%2?oak:brass);
-    for(let z=-28;z<=28;z+=7)p(-161,z,1,4,2.6,16,brass);
-    p(-161,0,16,4,64,2,brass);p(182,0,12,10,8,6,'#f4b554');
+    if(!bones){
+      p(-125,0,9,5,6,12,ash);p(-125,0,18,9,5,5,brass);
+      p(-125,0,9,9,9,2,black);
+    }
   });
-  const ropes={main:[],fore:[],cross:[]};
+  hull.name='Brig deck and battery';
+  const floorboards=StackShip.layered(body,p=>planksOnDeck(p,bones));
+  floorboards.name='Brig weather deck';
+  const shade=StackShip.deckLight(floorboards,mast,true);
+  const wheel=bones?null:StackShip.steeringWheel(body);
+  if(wheel){wheel.name='Brig helm';wheel.position.set(-121,20,0);wheel.scale.setScalar(.91);}
+  const ropes={main:[],fore:[],cross:[]},lines={},braces=[],sheets=[];
   function rope(x,y,z,u,v,w){
     const key=post(x)===post(u)?post(x):'cross';
-    ropes[key].push(x,y,z,u,v,w);
+    return ropes[key].push(x,y,z,u,v,w)/3-1;
   }
   function canvas(x,y,half,height,top,logo){
     const yard=group(posts[post(x)]);yard.position.set(x,y,0);yards.push(yard);
+    for(const sign of [-1,1]){
+      const span=sign*(half+2),tip=rope(x,y+(top?18:45),0,x,y+2,span);
+      braces.push({post:post(x),yard,tip,span});
+    }
     batch(yard,p=>{
       p(0,0,0,4,half*2+11,4,oak);
       p(0,0,4,2,half*2+10,1,brass);
@@ -145,37 +268,62 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
     batch(posts[id],p=>{
       p(x,0,-18,6,6,h+18,oak);p(x+3,0,-18,1,5,h+18,brass);
       p(x,0,h-53,17,17,4,black);p(x,0,h-49,19,19,2,brass);
-      for(let y=0;y<h;y+=27)p(x,0,y,7,7,3,black);
+      for(let y=0;y<h;y+=27){
+        p(x,0,y,7,7,3,black);p(x,0,y+3,7.2,7.2,.7,ropeGold);
+      }
+      if(!bones){
+        for(let j=-4;j<=4;j++){
+          const span=2*round(Math.sqrt(100-j*j*4));
+          p(x+2*j,0,h-47,1.92,span,1.2,j%2?copper:oak);
+        }
+        for(const side of [-1,1]){
+          for(let j=-1;j<=1;j++){
+            p(x+j*7,side*8,h-46,1.4,1.5,5.5,ash);
+            p(x+side*8,j*7,h-46,1.5,1.4,5.5,ash);
+          }
+          p(x,side*8,h-41,17,1.8,1.3,brass);p(x+side*8,0,h-41,1.8,17,1.3,brass);
+        }
+        p(x,0,h,5.5,5.5,2,black);p(x,0,h+2,4,4,3,brass);p(x,0,h+5,2,2,1.5,light);
+      }
     });
     canvas(x,h-62,b,bones&&x>0?48:67,false,x<0);
     canvas(x,h-17,b*.72,38,true,false);
     for(const m of [-1,1]){
-      for(let i=-2;i<3;i++)if(!bones||abs(i)===2)rope(x+i*11,-12,m*36,x,h-51,0);
+      for(let i=-2;i<3;i++)if(!bones||abs(i)===2)rope((x<0?-32:63)+i*6,-5,m*44,x,h-51,0);
       for(let j=0;j<(bones?6:11);j++){
         const a=j/12;
-        rope(x-22*(1-a),-12+(h-39)*a,m*36*(1-a),x+22*(1-a),-12+(h-39)*a,m*36*(1-a));
+        const u=x+(x<0?9:-9)*(1-a),z=m*44*(1-a),y=-5+(h-46)*a;
+        rope(u-12*(1-a),y,z,u+12*(1-a),y,z);
       }
-      rope(x,h-17,0,x,h-60,m*b);
     }
     const pennant=group(posts[id]);pennant.position.set(x,h-5,0);flags.push(pennant);
     batch(pennant,p=>{
       if(bones)return style.pennant(p);
-      for(let i=0;i<10;i++)p(-i*4-2,sin(i*.6)*2,-5,4,2,12-i*.9,i===1?brass:'#ec3041');
+      for(let i=0;i<23;i++){
+        const x=-i*2-3,z=sin(i*.31)*1.85,top=7+sin(i*.27),h=12-i*.36;
+        const tone=blackSails?'#26374a':i%5?'#b72131':'#d03636';
+        p(x,z,top-h,2.08,1.55,h,i===2?brass:tone);
+        p(x,z,top,2.08,1.55,.8,brass);
+        if(i>3&&i<11)for(const sign of [-1,1])
+          p(x,z+sign*.83,top-h/2-1.2+abs(i-7)*.8,2,.4,1.45,light);
+      }
     });
   }
   rope(-153,10,0,-41,158,0);rope(-41,158,0,72,126,0);rope(72,126,0,218,25,0);
   rope(-41,104,0,72,76,0);rope(72,84,0,206,18,0);
-  batch(posts.fore,p=>{
-    if(bones)return style.jib(p);
-    for(let i=0;i<26;i++){
-      const t=i/26;
-      p(103+94*t,0,3,4,3,92*(1-t),blackSails?(i%4?'#263444':'#415359'):i===0?'#6c1930':i%4?'#a72735':'#c73139');
-    }
-  });
+  let jib;
+  if(bones)batch(posts.fore,style.jib);
+  else{
+    jib=DeckSailcloth.create(posts.fore,{width:117,height:108,jib:true,style:blackSails?'black':'scarlet',seed:2.7});
+    jib.cloth.position.set(90,113,0);
+    for(const side of [-1,1])sheets.push(rope(75,-9,side*28,101,5,0));
+  }
   const cross=group(mast);
   for(const [key,points] of Object.entries(ropes)){
     const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    lines[key]=new T.Float32BufferAttribute(points,3);
+    if(key!=='cross')lines[key].setUsage(T.DynamicDrawUsage);
+    geo.setAttribute('position',lines[key]);
     (posts[key]||cross).add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0x38232a})));
   }
   const falls={};
@@ -226,13 +374,12 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
   }
   const lights=style?.fittings(body,posts)||[];
   if(role==='wreck')for(const lamp of lights)lamp.visible=false;
-  const floor=x=>x<-100?8:x<-82?-18+26*(-82-x)/18:-18;
+  const floor=x=>x<-93.5?9:x<-74.3?-18+27*(-74.3-x)/19.2:-18;
   const people=Array.from({length:role==='wreck'?0:8},(_,i)=>{
-    const m=bones?DeckPerson(body,i,style.sailor):DeckPerson(body,[4,1,13,2,8,11,14,5][i],DeckPerson.raider);
-    if(bones)m.root.name='Skeleton mariner '+i;
+    const m=DeckPerson(body,i,bones?DeckPerson.skeleton:DeckPerson.raider);
+    m.root.name=(bones?'Skeleton mariner ':'Raider mariner ')+i;
     m.sword=DeckProps.make(m.parts.armR,'cutlass','Raider cutlass');
-    const palm=new T.Matrix4();m.parts.armR.children[0].getMatrixAt(0,palm);
-    m.sword.position.setFromMatrixPosition(palm);
+    m.sword.position.copy(m.parts.armR.userData.palm);
     m.sword.rotation.set(.65,.18,.05);
     Object.assign(m,DeckMusket.create(m.root,'Enemy musket'));
     m.kit=DeckProps.make(m.root,'medicineKit','Field dressing');
@@ -241,15 +388,17 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
     m.gun.visible=m.kit.visible=m.wrap.visible=false;
     return m;
   });
+  const watch=[[-107,-19],[-54,-15],[34,-21],[106,-22],[-128,0],[-43,15],[29,22],[93,15]];
   function crewDraw(actors,time,side=1,tied=false){
     for(let i=0;i<people.length;i++){
       const m=people[i],a=actors?.[i],moving=!!a?.moving,step=moving?sin(time*10+i)*.55:0;
-      const x=a?.x??(-100+(i%4)*62),z=a?.z??(i<4?-22:22),node=a?.node;
+      const x=a?.x??watch[i][0],z=a?.z??watch[i][1],node=a?.node;
       m.root.visible=!a?.dead;
       m.root.userData.enemyHand=i;
       m.root.position.set(x,a?.deck===2?-78:a?.deck===1?-51:floor(x),z);
-      m.shadow.lift=!a?.deck&&x<-100?1.86:.68;m.shadow.slope.set(!a?.deck&&x>=-100&&x<-82?-26/18:0,0);
-      m.shadow.bounds.set(-153-x,155-x,-beam(x)-z,beam(x)-z);
+      m.shadow.lift=.68;m.shadow.slope.set(!a?.deck&&x>=-93.5&&x<-74.3?-27/19.2:0,0);
+      if(!a?.deck&&x<-94)m.shadow.bounds.set(-157-x,-92-x,-32-z,32-z);
+      else m.shadow.bounds.set(-153-x,155-x,-beam(x)-z,beam(x)-z);
       DeckPoses.reset(m);
       m.sword.visible=tied&&!a?.injured&&node!=='medic';
       m.gun.visible=node==='musket'&&!a.injured&&!tied;
@@ -257,7 +406,8 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
       m.wrap.visible=!!a?.bandage||a?.medical>.32;
       m.root.rotation.set(0,a?.heading??(z>0?0:PI),0,'YXZ');
       for(const p of Object.values(m.parts))p.rotation.set(0,0,0);
-      const {armR,armL,legL,legR}=m.parts;
+      const {armR,armL,legL,legR,head}=m.parts;
+      head.rotation.set(moving?.06*step:.035*sin(time*2+i),tied?0:.14*sin(time*1.4+i*3),0);
       for(const arm of [armL,armR]){
         arm.position.set(0,10,0);
         if(arm.userData.limb)arm.userData.limb.sleeve.visible=false;
@@ -267,7 +417,14 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
       const working=tied?null:a;
       DeckTools.brigWork(m,working,time);
       const loading=DeckDuty.brigLoad(m,working,barrels[a?.gunKey],time);
-      if(a?.injured){
+      if(!a&&i===4&&wheel&&!blackSails){
+        m.root.rotation.y=PI/2;
+        const angle=wheel.rotation.x;
+        for(const s of [-1,1]){
+          const r=s*6.56;
+          DeckMusket.enemyGrip(m,s,new T.Vector3(r*cos(angle),11+r*sin(angle),7));
+        }
+      }else if(a?.injured){
         const fall=clamp01(1-a.flinch/.55),sway=.035*sin(time*3+i);
         m.root.rotation.set(0,z>0?0:PI,(1.35+sway)*fall,'YXZ');
         m.root.position.y+=3*fall;armL.rotation.x=-.9;armR.rotation.z=.74;
@@ -292,7 +449,22 @@ function brig(parent,blackSails=false,role='patrol',bones=false){
       if(!a?.injured&&a?.flinch)m.root.rotation.x-=.38*a.flinch/.55;
     }
   }
-  return {body,mast,flags,yards,panels,posts,stubs,cross,tiller,falls,hull,originals,barrels,muzzle,train,cabinLight,shipAnchor,door,people,crewDraw,floor,lights,bones,planks,ribs:style?.ribs};
+  const point=new T.Vector3();
+  function trimRig(s){
+    if(jib){
+      const reach=jib.trim(s,panels[2].cloth.material.uniforms.reach.value)/108;
+      for(const i of sheets)lines.fore.setXYZ(i,90+11.115*reach,113-108*reach,0);
+    }
+    // Endpoints stay in the local mast frame even when the spar is
+    // braced into the wind or the complete mast falls over the side.
+    for(const {post,yard,tip,span} of braces){
+      point.set(0,2,span).applyQuaternion(yard.quaternion).add(yard.position);
+      lines[post].setXYZ(tip,point.x,point.y,point.z);
+    }
+    lines.main.needsUpdate=lines.fore.needsUpdate=true;
+    shade(s,yards,panels,falls);
+  }
+  return {body,mast,flags,wheel,yards,panels,posts,stubs,cross,tiller,falls,hull,trimRig,floorboards,originals,barrels,muzzle,train,cabinLight,shipAnchor,door,people,crewDraw,floor,lights,bones,planks,ribs:style?.ribs};
 }
 function place(anchor,boat,f,s,pose,shock=0){
   const p=local(s,f),roll=pose.roll+shock,{pitch,heave}=pose;
@@ -310,6 +482,7 @@ function rig(boat,s,f,sink,broken){
     boat.panels[i].trim(s,(.53+.47*condition)*(1-sink)**2);
     y.rotation.x=(1-condition)*(1-sink)*(i%2?.28:-.2)+sink*(i%2?.63:-.38);
   }
+  boat.trimRig(s);
   for(const flag of boat.flags)flag.rotation.y=sin(s.time*4)*.17*(1-sink);
 }
 const clamp01=x=>max(0,min(1,x));
@@ -577,6 +750,7 @@ function create(scene,world,sailors){
     boat.cross.visible=sink<.2&&f.gear.fore.hp>0&&f.gear.main.hp>0;
     DeckPhysics.step(rudderPhysics,f.gear.rudder.hp,f.gear.rudder.progress,dt);
     boat.tiller.visible=true;boat.tiller.rotation.y=-f.rate*.04;
+    if(boat.wheel)boat.wheel.rotation.x=boat.tiller.rotation.y*2.5;
     boat.tiller.rotation.z=rudderPhysics.angle*.65;boat.tiller.position.y=-rudderPhysics.angle*9;
     rig(boat,s,f,sink);
     anchor.updateMatrixWorld(true);

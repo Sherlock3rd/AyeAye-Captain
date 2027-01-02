@@ -65,7 +65,12 @@ test('Pages shares 43 illustrations and isolates the cover, atlases, guests and 
  const original=fs.readFileSync(path.join(__dirname,'..','decks.html'),'utf8').replace(/\r\n/g,'\n');
  assert.equal(files[style].toString('utf8'),original.match(/<style>([\s\S]*?)<\/style>/)[1]);
  assert.ok(files[style].includes('#scene-lab')&&files[style].includes('#dive-hud'));
- assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,19);
+ assert.equal(suffix('.webp').length,gameArtCount);assert.equal(suffix('.mp3').length,21);
+ const sea=JSON.parse(game.match(/window\.DeckSeaAudio=(.*);/)[1]);
+ for(const key of ['beds','events']){
+  assert.ok(files[sea[key]]?.equals(fs.readFileSync(path.join(__dirname,'../assets/audio/sea-'+key+'.mp3'))));
+ }
+ assert.deepEqual(sea.cues,require('../assets/audio/sea-cues.json'));
  const theme=JSON.parse(game.match(/window\.DeckPvpTheme=(.*);/)[1]);
  assert.ok(files[theme]?.equals(fs.readFileSync(path.join(__dirname,'../assets/audio/battle.mp3'))));
  const orders=JSON.parse(game.match(/window\.DeckCaptainOrders=(.*);/)[1]);
