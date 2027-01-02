@@ -40,6 +40,10 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   // A driven wedge stays in the plank if its worker is wounded or recalled.
   const control=Control.create();
   let now=0, nextDecision=0, sinking=false, coverUntil=0;
+  // Only a duel that opts in has a per-sailor limit. Treatment removes
+  // the current injury, never the previous visits to the infirmary.
+  let woundLimit=0,onWound;
+  function limitWounds(limit,notify){woundLimit=limit;onWound=notify}
 
   function idle(a) {
     const manual=a.c.ordered || a.manual>now;
@@ -59,7 +63,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   }
   function override(id) {
     const a=agents.find(w=>w.c.id===id);
-    if (!a || a.ui.injured || a.c.overboard) return false;
+    if (!a || a.c.dead || a.ui.injured || a.c.overboard) return false;
     a.manual=now+8;
     a.job=null; a.path=null; a.saved=null;
     idle(a);
@@ -77,14 +81,25 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     c.path=[]; c.ordered=true; c.moving=false; c.climbing=false;
   }
   function injure(a,reason) {
-    if(a.c.overboard)return null;
+    if(a.c.dead||a.c.overboard)return null;
     if(a.ui.injured)return a.c.id;
     remember(a);
-    a.job=null; a.manual=0; a.cause=reason; a.hurtAt=now;
+    a.job=a.path=null; a.manual=0; a.cause=reason; a.hurtAt=now;
     a.where={...point(a.c),y:a.c.y};
     hold(a.c);
-    Object.assign(a.ui,{kind:'injured',action:'重伤待救',reason,progress:0,
-      injured:true,working:false,targetId:null,...point(a.c)});
+    if(woundLimit)a.ui.wounds=(a.ui.wounds||0)+1;
+    if(woundLimit&&a.ui.wounds>=woundLimit){
+      a.c.dead=true;a.saved=null;
+      delete a.c.captainOrder;
+      delete a.ui.transport;
+      Object.assign(a.ui,{kind:'dead',action:'阵亡',reason,progress:0,
+        dead:true,injured:false,working:false,weapon:null,weaponReload:0,rifleYaw:null,
+        shotFlash:0,targetId:null,...point(a.c)});
+    }else{
+      Object.assign(a.ui,{kind:'injured',action:'重伤待救',reason,progress:0,
+        injured:true,working:false,targetId:null,...point(a.c)});
+    }
+    onWound?.(a.c,a.ui.wounds);
     nextDecision=now;
     return a.c.id;
   }
@@ -93,7 +108,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   // Reserve the hit now, but keep both crews able to fire on this tick.
   function rifleHit(id){
     const a=agents.find(a=>a.c.id===id);
-    if(!a||now<coverUntil||now<a.grace||a.ui.injured||a.ui.transport)return false;
+    if(!a||a.c.dead||now<coverUntil||now<a.grace||a.ui.injured||a.ui.transport)return false;
     coverUntil=now+4;
     return true;
   }
@@ -133,7 +148,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
   }
   function impact(m,hit) {
     if (!m) return null;
-    const exposed=agents.filter(a=>!a.c.recital&&!a.c.ashore&&!a.c.overboard&&!a.ui.injured);
+    const exposed=agents.filter(a=>!a.c.dead&&!a.c.recital&&!a.c.ashore&&!a.c.overboard&&!a.ui.injured);
     if(hit?.kind==='deck'||hit?.kind==='pierce'){
       // The tentacle strikes in model space, not at the damaged plank's
       // band. Decks are 32 units apart here (40 in the crew route map).
@@ -171,7 +186,10 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     for(const t of state.transports)for(const id of t.helpers){const a=agents.find(v=>v.c.id===id);if(a)resume(a)}state.transports.length=0;tasks.forEach(t=>delete t.transport);
     systems?.reset();
     for (const a of agents) {
-      const owned=a.job || a.ui.injured || a.c.overboard;
+      const fallen=woundLimit&&a.ui.wounds>=woundLimit;
+      const owned=a.job || a.ui.injured || a.c.overboard || fallen;
+      if(fallen){delete a.c.dead;delete a.ui.dead}
+      delete a.ui.wounds;
       delete a.c.overboard;
       delete a.ui.dive;
       a.burn=a.soak=a.grace=a.manual=0;
@@ -473,6 +491,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       const patient=t.patient===6||t.patient===7?dive.patient:agents.find(a=>a.c.id===t.patient),helpers=t.helpers.map(id=>agents.find(a=>a.c.id===id));
       if(!state.enabled||!patient?.ui?.injured||helpers.some(h=>h.ui.injured||h.c.dead||h.c.ashore)){
         state.transports.splice(state.transports.indexOf(t),1);
+        if(patient?.ui)delete patient.ui.transport;
         for(const h of helpers)if(!h.ui.injured&&!h.c.dead&&!h.c.ashore)resume(h);
         continue;
       }
@@ -513,7 +532,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
     dive.update(dt);
     if (sinking!==!!flood.sinking) {sinking=!!flood.sinking;nextDecision=now;}
     const fires=damage.state.firePoints;
-    for (const a of agents) if(!a.c.ashore&&!a.c.overboard)exposure(a,dt,fires,flood.water);
+    for (const a of agents) if(!a.c.dead&&!a.c.ashore&&!a.c.overboard)exposure(a,dt,fires,flood.water);
     if (now>=nextDecision) {
       decide(modules,flood,fires,wind);
       nextDecision=now+.25;
@@ -524,7 +543,7 @@ function create(sim,systems,pay=()=>true,timber=()=>Infinity,moored=()=>false) {
       else idle(a);
     }
   }
-  return {state,update,impact,wound,rifleHit,washOver,override,setEnabled,reset,dive};
+  return {state,update,impact,wound,limitWounds,rifleHit,washOver,override,setEnabled,reset,dive};
 }
 const api={create};
 if (typeof module!=='undefined' && module.exports) module.exports=api;

@@ -31,7 +31,7 @@ function barWalk(c,bar){
 }
 const Guns=root.DeckGuns||(typeof require==='function'&&require('./deck-guns.js'));
 const Flood=root.DeckFlood||(typeof require==='function'&&require('./deck-flood.js'));
-const rushDuration=10,rushCooldown=60;
+const rushDuration=10,rushCooldown=60,musketRange=35;
 // The aft runner stands between the mate's watch and the first gun.
 const magazines=[[0,232,21],[0,364,-22],[1,272,14],[1,342,-9],[2,244,9],[2,355,9],
   [0,467,20],[1,173,-4],[1,444,13],[0,132,-14],[2,188,7],[2,430,-4],[0,319,21],[0,277,8]];
@@ -55,7 +55,7 @@ function create({sim,helm,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{}
   const state={rush};
   let sail,anchor,formation,delay=0,reply=0,abandoned=false,duel=null,sailRevision=0;
   function idle(i){
-    return !hands[i].recital&&!hands[i].ashore&&!hands[i].overboard&&!hands[i].portAway&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
+    return !hands[i].dead&&!hands[i].recital&&!hands[i].ashore&&!hands[i].overboard&&!hands[i].portAway&&!hands[i].lookoutDuty&&!hands[i].aerialReturn&&!tasks[i].injured&&!urgent.has(tasks[i].kind);
   }
   function forget(i,release=false){
     const c=hands[i],order=work[i];
@@ -78,6 +78,16 @@ function create({sim,helm,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{}
     Object.assign(state,{pending:null,queue:[],sail:null,anchor:null,sailProgress:0,anchorProgress:0,anchorCrew:0,anchorHands:[],
       phase:'watch',count,battle:false,ammo:'solid',side:'starboard',manualSide:false,loaded:0,stationed:0,
       blocked:0,summary:'日常值守',stations:[],musketFire:[]});
+  }
+  // A musket hit can land between assigning the gun and the firing pass.
+  // Release the post immediately. The next watch can use a loaded cannon.
+  function relieve(id){
+    forget(id);
+    runners.delete(id);returning.delete(id);
+    for(const g of state.stations)if(g.id===id){
+      if(g.ready)state.loaded=Math.max(0,state.loaded-1);
+      g.id=null;g.ready=false;g.loading=0;
+    }
   }
   clear();
   function reset(){
@@ -514,7 +524,7 @@ function create({sim,helm,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{}
   }
   function muskets(mark,shoot){
     if(flood.sinking||state.phase==='standDown'||duel?.state.active&&duel.state.silent||
-       mark.range>35||mark.off>60)return;
+       mark.range>musketRange||mark.off>60)return;
     for(const c of hands){
       if(c.id===6||c.id===7&&(!helm?.state.engaged||tasks[7]?.kind!=='smallarms'||c.z*mark.z<=0))continue;
       const t=tasks[c.id];
@@ -625,8 +635,8 @@ function create({sim,helm,motion,rescue,wind,flood,modules,damage,onSpeak=()=>{}
     const remaining=duel?.cooldown?.(side)??(side===duel?.state.side?duel.state.reload:0);
     return Math.min(load,Math.max(0,1-(remaining||0)/4.5));
   }
-  return {state,issue,planned,volley,muskets,lowerMuskets,update,reset,cancelQueue,progress,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
+  return {state,issue,planned,volley,muskets,lowerMuskets,update,reset,relieve,cancelQueue,progress,get sailRevision(){return sailRevision},connect:other=>{duel=other}};
 }
-const api={create,rushDuration,rushCooldown,labels,maneuvers,anchorCenter,anchorPoint,fallTime,haulWork};
+const api={create,rushDuration,rushCooldown,musketRange,labels,maneuvers,anchorCenter,anchorPoint,fallTime,haulWork};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckOrders=api;
 })(typeof window==='undefined'?globalThis:window);

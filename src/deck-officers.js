@@ -678,7 +678,8 @@ function rig(parent,id,gender=window.DeckCharacterArt?.captainGender){
  }
  officer.hand=hand;officer.finish=finish;
  officer.display=display;
- return {parts,officer};
+ // The title crew turntable uses this rig directly when resetting a pose.
+ return {root:parent,parts,officer};
 }
 // A bridge watch lasts at most 12 seconds before the captain patrols.
 // Continuous quiet time gates the pose. The longer cooldown runs across

@@ -209,6 +209,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    }
  }
  const panels=DeckPvpPanels.mount($('pvp-hud'),duel);
+ const lesson=DeckPvpLesson.mount($('pvp-hud'));
  controls();
  const exit=make('dialog','pvp-confirm','<h2>退出对战？</h2><p>本局进度将丢失，原航程不受影响。</p><div class="pvp-actions"><button id="pvp-quit">退出对战</button><button id="pvp-stay">继续对战</button></div>');
  const clock=$('pvp-clock');
@@ -245,6 +246,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    }
  }
  function cancel(){
+   if(lesson.open)return lesson.close();
    if($('pvp-review')?.open)return $('pvp-review').close();
    if(exit.open)return exit.close();
    if(phase==='ready'||phase==='end'||phase==='drop')return leave();
@@ -261,6 +263,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
  $('pvp-pause').onclick=()=>{pause();$('pvp-pause').blur()};
  addEventListener('message',e=>{if(e.source===parent&&e.data==='pvp:cancel')cancel()});
  addEventListener('keydown',e=>{
+   if(lesson.open)return lesson.keydown(e);
    // Preserve native dialog dismissal and the chart slider's arrow keys.
    if($('pvp-review')?.open)return;
    if(e.code==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){
@@ -271,6 +274,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
    if(phase!=='live'||link.game&&e.code==='Space'||['KeyG','KeyW','KeyS','KeyB','KeyM','KeyV','KeyF','KeyE','KeyQ','Digit1','Digit2','Digit3','Digit4'].includes(e.code)||e.key==='?')e.stopImmediatePropagation();
  },true);
  function ready(){
+   if(lesson.open)return;
    if(phase==='search')return cancel();
    if(phase==='end'||phase==='drop'){
      if(restarting)return;
@@ -361,6 +365,7 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
      const message=link.stalled?'正在等待对手恢复连接':frozen?'已暂停，可继续下令':
        player.flood.total>=DeckFlood.danger?'进水危急，正在抢险！':
        near&&outward?(gap<2?'已到崖边':'前方峭壁')+' · 向'+(turn<0?'左':'右')+'转舵':
+       d.elapsed<player.casualty?.until?player.casualty.text:
        notice.classList.contains('show')?notice.textContent:'';
      warn.hidden=!message;text(warn,message);
    }
@@ -395,7 +400,11 @@ function create({scene,camera,duel,music,paint,clear,paused,pause}){
  function input(turn){
    return link.game?link.advance(turn,duel.comparison):turn;
  }
- return {markShips,lines:actors=>sailTags[0].hidden?lines(actors):[],draw,tick,input,finish,bounds,loaded(){if(phase==='search')link.search();},get phase(){return phase}};
+ function loaded(){
+   if(phase==='search')link.search();
+   else if(phase==='ready')lesson.firstVisit();
+ }
+ return {markShips,lines:actors=>sailTags[0].hidden?lines(actors):[],draw,tick,input,finish,bounds,loaded,get phase(){return phase}};
 }
 return {launcher,rival,alignHull,soundtrack,create,compactControls};
 })();

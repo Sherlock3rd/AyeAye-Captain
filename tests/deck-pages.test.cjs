@@ -40,7 +40,9 @@ test('Pages shares 43 illustrations and isolates the cover, atlases, guests and 
  assert.equal(new Set(guests).size,9);
  const cover=fs.readFileSync(path.join(__dirname,'..','assets','ink','first-light.webp'));
  const variants=['captainFemale','captainStormFemale','escapeFemale','escapePortraitFemale','giftFemale','transferFemale','reunionFemale','commissionFemale'];
- const gameArtCount=43+1+2+guests.length+variants.length;
+ const ships=fs.readFileSync(path.join(__dirname,'..','assets','illustrations','battle-ships.webp'));
+ const gameOnlyCount=1+2+1+guests.length+variants.length;
+ const gameArtCount=43+gameOnlyCount;
  const web={},files={};
  const meetingFiles=['props','events'].map(key=>fs.readFileSync(path.join(__dirname,'..','assets','illustrations','meeting-'+key+'.webp')));
  for(const [src,target]of Object.entries(editions)){
@@ -88,7 +90,10 @@ test('Pages shares 43 illustrations and isolates the cover, atlases, guests and 
  assert.ok(suffix('.mp3').some(f=>files[f].equals(warning)&&game.includes(f)),'giant crew voice survives Pages extraction');
  assert.ok(game.includes('window.DeckNavalFoley="media/'));
  const gameOnly=suffix('.webp').filter(key=>!gallery.includes(key));
- assert.equal(gameOnly.length,1+2+guests.length+variants.length);
+ assert.equal(gameOnly.length,gameOnlyCount);
+ const shipAtlas=gameOnly.filter(key=>files[key].equals(ships));
+ assert.equal(shipAtlas.length,1);
+ assert.ok(game.includes('window.DeckPvpLessonArt="'+shipAtlas[0]+'"'));
  const covers=gameOnly.filter(key=>files[key].equals(cover));
  assert.equal(covers.length,1);
  assert.ok(game.includes("title.querySelector('.title-art').src='"+covers[0]+"'"));

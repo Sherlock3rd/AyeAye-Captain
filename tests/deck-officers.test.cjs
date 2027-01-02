@@ -98,6 +98,8 @@ test('Jack B keeps the original brim contact and vertical toss, with no idle coi
 test('The female captain keeps the same 64 layers, brim contact and single toss, with a separate cache',()=>{
  const head=m=>m.parts.head.children[0].geometry,scene=new THREE.Group();
  const original=actor(6),preview=DeckOfficers.rig(scene,6,'female');
+ assert.equal(preview.root,scene);
+ DeckPoses.reset(preview);
  assert.notEqual(head(original),head(preview));
  assert.equal(head(actor(6)),head(original),'preview must not change the voyage');
  const art=DeckOfficerShapes.captain('female'),raised=art.arms(1);

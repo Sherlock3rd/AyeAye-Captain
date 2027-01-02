@@ -10,6 +10,8 @@ const Gunnery=root.DeckGunnery||(typeof require==='function'&&require('./deck-gu
 const {abs,cos,sin,hypot,max,round}=Math;
 const {metre,rad,local,bearing,clamp}=T;
 const arena=Object.freeze({north:-80000,east:-80000,radius:1120*metre});
+const woundLimit=3;
+const fullSpeed=Object.freeze({duration:10,cooldown:60,speed:1.45});
 // The weather stream never consumes a shot roll. Only simulated match
 // time advances it, including when the two clients have different FPS.
 function weather(seed){
@@ -141,13 +143,13 @@ function createLog(seats){
 // apply. Each captain's timer advances only on shared simulation ticks.
 function fullSpeedControl({motion,damage,duel,flood}){
   const s=motion.state,q=duel.state,hull=damage.state;
-  const timer=q.fullSpeed={duration:10,left:0,cooldown:0};
+  const timer=q.fullSpeed={duration:fullSpeed.duration,left:0,cooldown:0};
   let speed,guard;
   duel.fullSpeed=()=>{
     if(q.result||flood.sinking||timer.cooldown>0||s.anchored||!s.targetSail)return false;
     speed=s.shipSpeed;guard=hull.hullGuard??0;
-    s.shipSpeed=speed*1.45;hull.hullGuard=Math.min(1,guard+.50);
-    timer.left=timer.duration;timer.cooldown=60;
+    s.shipSpeed=speed*fullSpeed.speed;hull.hullGuard=Math.min(1,guard+.50);
+    timer.left=timer.duration;timer.cooldown=fullSpeed.cooldown;
     timer.line=q.tactic==='ram'?'全速冲撞！都抓稳了！':'全帆吃风，全速前进！';
     return true;
   };
@@ -195,6 +197,14 @@ function create(blue,red){
     played=true;
     for(const [i,side] of seats.entries()){
       const {life,crew,orders,wind,motion,helm}=side;
+      side.rescue.limitWounds(woundLimit,(c,n)=>{
+        if(c.dead)orders.relieve(c.id);
+        if(n<woundLimit-1)return;
+        const now=side.duel.state.elapsed;
+        if(!c.dead&&side.casualty?.fatal&&now<side.casualty.until)return;
+        side.casualty={until:now+4,fatal:!!c.dead,
+          text:c.name+(c.dead?'第三次重伤，已阵亡':'再次重伤，再受重伤将阵亡')};
+      });
       life.state.scale=0;life.state.seconds=11*3600;
       life.change('timber',32-life.state.stock.timber,'对战补给');
       orders.reset();
@@ -379,7 +389,8 @@ function create(blue,red){
       return [round(s.east),round(s.north),round(s.heading*10),round(side.flood.total*10000),
         side.life.state.stock.timber,q.hits,q.fired,q.rams,side.helm.state.owner,
         round((q.fullSpeed?.cooldown||0)*30),side.crew.find(c=>c.overboard)?.id??-1,
-        side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),q.smallarms.length].join(',');
+        side.rescue.state.tasks.reduce((mask,t,i)=>t.injured?mask|(1<<i):mask,0),
+        side.rescue.state.tasks.map(t=>t.wounds||0).join(''),q.smallarms.length].join(',');
     }).join('|');
   }
   function update(dt,input=0){
@@ -459,6 +470,6 @@ function create(blue,red){
     get weather(){return climate.state},
     reset(){},continueVoyage(){},spawn:()=>false,encounterAt:()=>false,select:()=>false};
 }
-const api={create,arena,clearance,constrain,course,buoyancy,sinkResult,weather,seaPosition};
+const api={create,arena,woundLimit,fullSpeed,clearance,constrain,course,buoyancy,sinkResult,weather,seaPosition};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DeckPvp=api;
 })(typeof window==='undefined'?globalThis:window);

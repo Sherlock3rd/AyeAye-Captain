@@ -54,6 +54,8 @@ async function run(browser,mobile){
   await hit('#title-pvp');
   await el('body[data-pvp=ready] #pvp-start').waitFor();
   await el('#game-loading').waitFor({state:'hidden'});
+  await el('#pvp-lesson[open]').waitFor();
+  await hit('#lesson-close');
   const arena=new URL(p.url());
   assert.equal(arena.searchParams.get('v'),home.searchParams.get('v'));
   assert.equal(arena.searchParams.get('scene'),'pvp');

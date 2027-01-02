@@ -229,7 +229,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
     const {min,max} = DECKS[deck];
     x = Math.min(max, Math.max(min,x));
     // The two watchkeepers exchange the same spot via the helm controller.
-    const taken = crew.filter(p => !p.ashore && !p.overboard && p !== c && !(deck===-1 && p===helmsman)).map(p => p.path.at(-1) || p)
+    const taken = crew.filter(p => !p.dead && !p.ashore && !p.overboard && p !== c && !(deck===-1 && p===helmsman)).map(p => p.path.at(-1) || p)
       .filter(p => p.deck === deck);
     const target = reachable(deck,x,z);
     const free = p => (c.id===6||!privateRoom(p.deck,p.x,p.z)) && taken.every(other => distance(p,other) >= GAP-1e-6);
@@ -271,7 +271,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
 
   function order(id,deck,x,z=0,options={}) {
     const c = crew.find(p => p.id === id);
-    if (!c || c===helmsman || c.overboard || !Number.isInteger(deck) || !DECKS[deck] || (deck < 0 && c !== captain) ||
+    if (!c || c.dead || c===helmsman || c.overboard || !Number.isInteger(deck) || !DECKS[deck] || (deck < 0 && c !== captain) ||
         !Number.isFinite(x) || !Number.isFinite(z)) return null;
     // The wall instruments stand just outside the normal mast exclusion.
     // Keep the ordinary aisle and cabin rules for every other destination.
@@ -386,7 +386,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
 
   function release(id) {
     const c = crew.find(p => p.id === id);
-    if (!c || c===helmsman || c.overboard || c.aerialReturn) return;
+    if (!c || c.dead || c===helmsman || c.overboard || c.aerialReturn) return;
     if (c === captain) {
       steered = false;
       const exit = finishFlight();
@@ -404,7 +404,7 @@ function create(roster, clearance,{capstan=false,stations={}}={}) {
   function update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     for (const c of crew) {
-      if(c.ashore||c.overboard||c.aerialReturn){c.moving=false;continue;}
+      if(c.dead||c.ashore||c.overboard||c.aerialReturn){c.moving=false;continue;}
       if(c===helmsman&&!c.path.length)continue; // Short steps at the wheel belong to DeckHelm.
       if (c === captain && !c.path.length) {
         if (!steered) c.moving = false;

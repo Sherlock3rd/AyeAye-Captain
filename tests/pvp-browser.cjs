@@ -33,6 +33,7 @@ const snapshot=frame=>frame.evaluate(()=>{
 async function ready(p){
  await p.waitForFunction(()=>!!window.DeckDemo,null,{timeout:120000});
  await p.locator('#game-loading').waitFor({state:'hidden',timeout:120000});
+ if(await p.locator('#pvp-lesson[open]').count())await p.locator('#lesson-close').click();
 }
 async function enter(p,query){
  const u=new URL(url);for(const [k,v]of Object.entries(query))u.searchParams.set(k,v);
@@ -414,6 +415,7 @@ async function finish(p,original){
    await p.evaluate(()=>{
      localStorage.setItem('ayeaye-departure-v1','unrelated saved voyage');
      localStorage.setItem('ayeaye-catch-journal-v1','old book');
+     localStorage.setItem('ayeaye-pvp-lesson-v1','1');
      if(!DeckDemo.paused)document.getElementById('pause').click();
    });
    const campaign=()=>p.evaluate(()=>JSON.stringify([DeckDemo.sailing.time,DeckDemo.ports.state.gold,

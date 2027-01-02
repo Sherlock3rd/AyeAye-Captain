@@ -3,7 +3,7 @@
    messages between browsers. Neither transport reads a campaign or identity. */
 (function(root){
 'use strict';
-const waitMs=30000,chunk=3;
+const waitMs=30000,chunk=3,rules=10;
 const actions=new Set(['sail0','sail50','sail100','anchor','weigh',
  'ready','rush','fullSpeed','volley','solid','fireball','chain',
  'autoFire','silent']);
@@ -109,10 +109,14 @@ function create({seed,onSearch,onMatch,onLoss,onStatus=()=>{},now=()=>performanc
    // A single proposer per pair, with a short reservation. A third captain
    // cannot steal either side while the invitation travels in both directions.
    if(msg.type==='seek'&&!peer&&me<who){
-     role='host';peer=who;until=time+2100;send('offer',peer);
+     role='host';peer=who;until=time+2100;send('offer',peer,{rules});
    }else if(msg.type==='offer'&&!peer&&me>who){
-     role='guest';peer=who;until=time+2100;send('accept',peer);
+     // The same relay also serves older tabs. Reject a different damage
+     // model before starting a countdown that cannot stay in lockstep.
+     if(msg.rules!==rules)return fail('双方战斗版本不同，请刷新游戏');
+     role='guest';peer=who;until=time+2100;send('accept',peer,{rules});
    }else if(msg.type==='accept'&&peer===who&&role==='host'){
+     if(msg.rules!==rules)return fail('双方战斗版本不同，请刷新游戏');
      role='confirm';send('confirm',peer,{seed:seed>>>0});
    }else if(msg.type==='confirm'&&peer===who&&role==='guest'&&Number.isSafeInteger(msg.seed)){
      send('joined',peer);paired(1,msg.seed);

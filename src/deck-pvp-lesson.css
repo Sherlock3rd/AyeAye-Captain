@@ -1,0 +1,144 @@
+/* Keep the lesson inside the arena's brass and ink palette. */
+body:not([data-pvp=ready]) #pvp-hud #pvp-card #pvp-learn{display:none}
+#pvp-hud #pvp-card .pvp-actions #pvp-learn{flex:1;letter-spacing:.03em}
+#pvp-hud #pvp-learn img{height:1.25em;width:1.25em}
+@container folio (max-width:1020px) or (max-height:620px){
+ #pvp-hud #pvp-card #pvp-learn img,body[data-pvp=ready] #pvp-hud #pvp-start:before,
+ body[data-pvp=ready] #pvp-hud #pvp-start:after{display:none}
+}
+#pvp-lesson{
+ --pad:clamp(15px,2.1vw,26px);--cap:46px;--rule:#deb66b57;
+ width:min(1030px,94vw);max-width:calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+ max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ margin:auto;padding:0 var(--pad);pointer-events:auto;overscroll-behavior:contain;
+ border-radius:10px;border:2px solid #ddb776;color:var(--pv-cream);
+ background:radial-gradient(ellipse at 24% 0%,#19414a,transparent 74%),linear-gradient(154deg,#102c38,#071924 67%);
+ box-shadow:inset 0 0 0 3px #081c28,inset 0 0 0 4px #bb995969,0 16px 66px #02141ee8;
+ font:500 clamp(15px,1.6vw,18px)/1.65 system-ui,"Microsoft YaHei",sans-serif;
+ text-align:left;letter-spacing:normal;
+}
+#pvp-lesson::backdrop{background:#00111fb8;backdrop-filter:blur(5px)}
+#pvp-lesson .lesson-header,#pvp-lesson footer,#pvp-lesson .lesson-caption,#pvp-lesson #lesson-tag{
+ display:flex;align-items:center;gap:.6em
+}
+#pvp-lesson .lesson-header{height:68px;border-bottom:1px solid var(--rule)}
+#pvp-lesson .lesson-header img{width:1.85em;height:1.85em}
+#pvp-lesson .lesson-header b{font:bold 1.18em/1 var(--pv-title);letter-spacing:.08em;color:var(--pv-cream)}
+#pvp-lesson #lesson-group{padding-left:1em;border-left:1px solid var(--rule);font-size:.83em;color:var(--pv-gold)}
+#pvp-hud #pvp-lesson button{
+ font:700 max(14px,.9em)/1.16 system-ui,sans-serif;white-space:nowrap;
+ min-height:44px;border:1px solid #ac8e5c;background:linear-gradient(#1c3d48,#0d2533);color:var(--pv-cream);
+ box-shadow:inset 0 0 0 2px #071924,inset 0 0 0 3px #af9c6738,0 2px 0 #041321;padding:0 15px
+}
+#pvp-hud #pvp-lesson :is(#lesson-close,#lesson-play){
+ margin-left:auto;background:none;color:var(--pv-dim);border:0;box-shadow:none;font-size:max(14px,.82em);padding:0 5px
+}
+#pvp-hud #pvp-lesson #lesson-close:after{content:'×';font:400 1.42em/1 system-ui;margin-left:.5em;vertical-align:-.06em}
+#pvp-hud #pvp-lesson #lesson-play{margin:0;min-width:42px;color:var(--pv-cream);font-size:16px}
+#pvp-lesson .lesson-body{
+ display:grid;grid-template-columns:55% minmax(0,1fr);gap:var(--pad);padding:var(--pad) 0;align-items:stretch
+}
+#pvp-lesson .lesson-stage{
+ position:relative;min-height:min(389px,38vw,59dvh);border-radius:5px;
+ border:1px solid #b99960;background:#07232f;box-shadow:0 0 0 3px #041925,0 0 0 4px #9a875733;
+}
+#pvp-lesson canvas{
+ position:absolute;inset:0 auto auto 0;display:block;width:100%;height:calc(100% - var(--cap));border-radius:4px 4px 0 0
+}
+#pvp-lesson .lesson-caption{
+ position:absolute;inset:auto 0 0;height:var(--cap);color:#cbe6e4;gap:1px;
+ background:#051d2b;border-radius:0 0 4px 4px;border-top:1px solid #c5dfcc40
+}
+#pvp-lesson .lesson-caption strong{font-size:max(12px,.86em);font-weight:550}
+#pvp-lesson .lesson-caption i{position:absolute;inset:-2px 0 auto;height:2px;transform-origin:left;background:#fcd57f}
+#pvp-lesson section{display:flex;flex-direction:column;justify-content:space-between;align-self:center;gap:1.15em}
+#pvp-lesson h2{margin:0;font:900 1.86em/1.34 var(--pv-title);color:var(--pv-cream);letter-spacing:.04em}
+#pvp-lesson #lesson-tag{margin:.52em 0 1em;color:var(--pv-gold);font-size:.88em;letter-spacing:.03em;font-weight:700}
+#pvp-lesson #lesson-tag img{width:1.52em;height:1.52em}
+#pvp-lesson p{margin:0;font:inherit;text-wrap:pretty;color:#ecf5f2}
+#pvp-lesson #lesson-tip{
+ border-left:2px solid var(--pv-gold);padding-left:.8em;margin-top:.9em;color:#c2dcde;font-size:.92em
+}
+#pvp-lesson[data-chapter=withdraw] #lesson-tip{color:#ffbe9d;border-color:#fa966a}
+#pvp-lesson .lesson-practice span{display:block;margin-bottom:.46em;font-size:.79em;color:var(--pv-gold)}
+#pvp-lesson #lesson-controls{display:flex;gap:7px}
+#pvp-hud #pvp-lesson #lesson-controls button{
+ display:flex;align-items:center;justify-content:center;gap:.45em;padding:0 3px;flex:1;
+ background:#113440;border-color:#558d93;color:#d5e6e7;font-size:max(13px,.88em)
+}
+#pvp-hud #pvp-lesson #lesson-controls .chosen{
+ color:#ffe8b4;border-color:#ffce80;background:linear-gradient(#624830,#49301d);
+ box-shadow:inset 0 0 0 2px #3d281a,inset 0 0 0 3px #ffdb8e85
+}
+#pvp-hud #pvp-lesson #lesson-controls .firing{
+ color:#301b0a;background:linear-gradient(#ffe4a1,#e8a450);box-shadow:inset 0 0 0 2px #ffd58b,0 0 14px #ffba586e
+}
+#pvp-lesson .firing kbd{background:#ffe3a7;border-color:#86542a}
+#pvp-lesson kbd{
+ display:inline-grid;place-content:center;min-width:1.52em;height:1.62em;border-radius:4px;border:1px solid #fffb;
+ font:700 .88em/1 system-ui;background:#04162170
+}
+#pvp-lesson footer{border-top:1px solid var(--rule);padding:16px 0 19px;justify-content:space-between}
+#pvp-hud #pvp-lesson footer button{padding:0;min-width:clamp(98px,14vw,153px);min-height:48px;font-size:1em}
+#pvp-hud #pvp-lesson #lesson-prev:disabled{opacity:.42;cursor:default;filter:none}
+#pvp-hud #pvp-lesson #lesson-next{
+ border-color:#ffe6a4;color:#40220d;background:linear-gradient(#ffe7a7,#e9ad50);
+ box-shadow:inset 0 0 0 2px #ffe096,inset 0 0 0 3px #965a3180,0 3px 0 #87522d;
+ text-shadow:0 1px #ffefb5
+}
+#pvp-lesson .lesson-pages{display:flex;align-items:center;gap:18px}
+#pvp-lesson #lesson-count{color:var(--pv-gold);font:bold .92em/1.1 system-ui;font-variant-numeric:tabular-nums}
+#pvp-lesson .lesson-pages div{display:flex;gap:6px}
+#pvp-lesson .lesson-pages i{width:clamp(9px,2vw,26px);height:4px;background:#325059;border-radius:1px}
+#pvp-lesson .lesson-pages i.lit{background:var(--pv-gold)}
+@media(max-width:900px),(max-height:620px){
+ #pvp-lesson{--pad:15px;--cap:39px;width:96vw;font-size:15px;line-height:1.5}
+ #pvp-lesson .lesson-header{height:52px}
+ #pvp-lesson .lesson-body{grid-template-columns:51% minmax(0,1fr)}
+ #pvp-lesson h2{font-size:1.65em}
+ #pvp-lesson #lesson-tag{margin:.28em 0 .65em}
+ #pvp-lesson #lesson-tip{margin-top:.65em}
+ #pvp-lesson section{gap:.8em}
+ #pvp-lesson footer{padding:10px 0 13px}
+ #pvp-hud #pvp-lesson footer button{min-height:44px}
+ #pvp-hud #pvp-lesson #lesson-play{min-height:36px;min-width:36px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #pvp-lesson{--pad:12px;--cap:35px;width:min(96vw,217dvh);font-size:clamp(13px,3.8dvh,16px);line-height:1.43}
+ #pvp-lesson .lesson-header{height:41px}
+ #pvp-lesson .lesson-body{padding:10px 0;grid-template-columns:minmax(0,1.15fr) minmax(250px,1fr)}
+ #pvp-lesson .lesson-stage{min-height:calc(95dvh - 127px)}
+ #pvp-lesson section{gap:9px}
+ #pvp-lesson h2{font-size:1.44em;letter-spacing:0}
+ #pvp-lesson #lesson-tag{font-size:.94em;margin:.21em 0 .36em}
+ #pvp-lesson #lesson-tip{margin-top:.52em;font-size:.95em}
+ #pvp-lesson .lesson-practice span{display:none}
+ #pvp-lesson footer{padding:6px 0 9px}
+ #pvp-hud #pvp-lesson :is(#lesson-controls button,footer button,#lesson-close){min-height:38px}
+ #pvp-hud #pvp-lesson #lesson-play{min-height:32px}
+}
+@media(max-width:710px) and (min-height:501px),(max-aspect-ratio:1/1){
+ #pvp-lesson{width:min(94vw,513px);--cap:38px;--pad:16px;font-size:clamp(14px,3.9vw,17px)}
+ #pvp-lesson .lesson-body{display:flex;flex-direction:column;gap:15px;padding:14px 0}
+ #pvp-lesson .lesson-stage{min-height:0;height:min(29dvh,60vw,314px)}
+ #pvp-lesson section{width:100%;min-height:14.4em}
+ #pvp-lesson h2{font-size:1.5em;line-height:1.2}
+ #pvp-lesson .lesson-practice span{display:none}
+ #pvp-lesson .lesson-pages{flex-direction:column;gap:8px}
+ #pvp-lesson .lesson-pages div{gap:4px}
+ #pvp-lesson .lesson-pages i{width:7px;height:3px}
+ #pvp-hud #pvp-lesson footer button{min-width:27%}
+}
+@media(max-width:360px),(max-height:680px) and (orientation:portrait){
+ #pvp-lesson{--pad:12px;--cap:33px;font-size:14px;line-height:1.38}
+ #pvp-lesson .lesson-header{height:43px}
+ #pvp-lesson #lesson-group{display:none}
+ #pvp-lesson .lesson-body{gap:11px;padding:10px 0}
+ #pvp-lesson .lesson-stage{height:min(30dvh,55vw)}
+ #pvp-lesson #lesson-tag{margin:.24em 0 .33em}
+ #pvp-lesson #lesson-tip{margin-top:.4em}
+ #pvp-lesson section{gap:8px}
+ #pvp-lesson footer{padding:7px 0 9px}
+ #pvp-hud #pvp-lesson :is(#lesson-controls button,footer button){min-height:39px}
+ #pvp-hud #pvp-lesson #lesson-play{min-height:32px}
+}

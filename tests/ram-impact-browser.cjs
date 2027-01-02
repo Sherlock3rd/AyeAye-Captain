@@ -31,6 +31,7 @@ async function check(browser,mode){
         g.advance(2);
       });
     }else{
+      if(await page.locator('#pvp-lesson[open]').count())await page.locator('#lesson-close').click();
       await page.locator('#pvp-start').click();
       await page.waitForFunction(()=>DeckDemo.pvp.phase==='search');
       // Skip the matchmaking wait in this isolated room.

@@ -329,6 +329,56 @@ test('the debrief counts distinct casualties by hull, keeping recoveries and rec
   assert.deepEqual(match(171).log.frames[0].ships.map(s=>[s.wounded,s.dead]),[[0,0],[0,0]]);
 });
 
+test('two real infirmary visits, then a third serious wound kills only that sailor for this match',()=>{
+  const pair=match(12),[a,b]=pair.seats,{rescue,damage,modules,flood,wind,sim}=a;
+  const id=0,sailor=a.crew[id],task=rescue.state.tasks[id],rum=a.life.state.stock.rum;
+  const attend=()=>{sim.update(.05);rescue.update(.05,modules,flood,damage,wind)};
+  for(const n of [1,2]){
+    rescue.wound(id);rescue.wound(id);
+    assert.equal(task.wounds,n);assert.ok(task.injured&&!sailor.dead);
+    assert.ok(!rescue.rifleHit(id));
+    pair.log.record(n);
+    for(let tick=0;tick<1200&&task.injured;tick++)attend();
+    assert.equal(task.injured,false);assert.equal(task.wounds,n);
+    assert.equal(a.life.state.stock.rum,rum-n);
+    assert.equal(pair.log.frames.at(-1).ships[0].wounded,1);
+  }
+  assert.ok(!a.casualty.fatal);assert.match(a.casualty.text,/阵亡/);
+  assert.equal(b.rescue.state.tasks[id].wounds,undefined);
+  rescue.wound(id);
+  pair.log.record(3);
+  assert.equal(rescue.wound(id),null);
+  assert.equal(task.wounds,3);assert.ok(task.dead&&sailor.dead&&!task.injured);
+  assert.ok(a.casualty.fatal);assert.equal(task.kind,'dead');
+  assert.equal(sim.order(id,0,270,0),null);
+  assert.equal(rescue.override(id),false);assert.equal(rescue.rifleHit(id),false);
+  const spot=[sailor.x,sailor.y,sailor.z];
+  for(let tick=0;tick<300;tick++)attend();
+  assert.deepEqual([sailor.x,sailor.y,sailor.z],spot);
+  assert.equal(task.kind,'dead');assert.equal(a.life.state.stock.rum,rum-2);
+  assert.equal(rescue.state.transports.length,0);
+  const final=pair.log.frames.at(-1).ships[0];
+  assert.deepEqual([final.wounded,final.dead],[0,1]);
+  b.flood.sinking=true;pair.update(dt);
+  assert.deepEqual(pair.history[0].casualties,[{wounded:0,dead:1},{wounded:0,dead:0}]);
+  const fresh=match(12).seats[0];
+  assert.ok(!fresh.crew[id].dead&&!fresh.rescue.state.tasks[id].wounds);
+});
+
+test('a fatal wound vacates a loaded gun before the firing pass and removes its shooter',()=>{
+  const pair=match(8),a=pair.seats[0];
+  for(let i=0;i<600&&!a.orders.state.loaded;i++)pair.update(dt);
+  const g=a.orders.state.stations.find(g=>g.ready);
+  assert.ok(g);const id=g.id,t=a.rescue.state.tasks[id];
+  t.wounds=2;a.rescue.wound(id);
+  assert.ok(t.dead&&!g.ready);assert.equal(g.id,null);
+  assert.ok(!a.orders.volley().some(shot=>shot.id===id));
+  run(pair,3);
+  assert.ok(!a.orders.state.stations.some(g=>g.id===id));
+  assert.equal(a.crew[id].moving,false);assert.equal(t.kind,'dead');
+  assert.ok(!a.rescue.state.transports.some(r=>r.patient===id||r.helpers.includes(id)));
+});
+
 test('the confirmation tick includes new casualties and freezes the match record',()=>{
   const pair=match(3),[blue,red]=pair.seats;
   blue.rescue.wound(0);

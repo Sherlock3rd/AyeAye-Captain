@@ -302,7 +302,7 @@ function focusCards(active){
   }
 }
 function allowed(c){
-  if(c.ashore||c.portAway)return false;
+  if(c.dead||c.ashore||c.portAway)return false;
   if(motion.state.shipId==='cutter2')return true;
   if(living.fishing.shot==='walk')return visibleDeck(c)===visibleDeck(captain);
   if(c.deck===-1&&!world.levels[0].base.getObjectByName('Captain cabin roof').visible)return false;

@@ -118,6 +118,7 @@ function layout(){
       <button id="pvp-track" aria-haspopup="dialog" hidden>${icon('Map')}航迹回放</button>
       <div class="pvp-actions">
        <button id="pvp-back" hidden>返回航程</button>
+       <button id="pvp-learn" aria-haspopup="dialog" aria-controls="pvp-lesson">${icon('Log')}战斗教学</button>
        <button id="pvp-start">${icon('Blades')}<span>匹配对手</span></button>
       </div>
      </div>

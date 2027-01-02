@@ -41,6 +41,32 @@ function setup(brig=false) {
   return {sim,ai,people,captain,tasks,modules,water,damage,fires,patches,extinguished,run,pool};
 }
 
+test('a voyage has no arena wound limit, even after three complete rescues',()=>{
+  const {ai,people,tasks,run}=setup();
+  for(let n=0;n<3;n++){
+    ai.wound(0);
+    assert.ok(tasks[0].injured);
+    for(let i=0;i<1500&&tasks[0].injured;i++)run(1/30);
+    assert.ok(!tasks[0].injured&&!people[0].dead);
+    assert.equal(tasks[0].wounds,undefined);
+  }
+});
+
+test('when a stretcher bearer dies, the patient can be picked up again',()=>{
+  const {ai,tasks,run,people}=setup();
+  ai.limitWounds(3);
+  ai.wound(0);
+  for(let i=0;i<400&&!ai.state.transports.length;i++)run(1/30);
+  const trip=ai.state.transports[0],helper=trip.helpers[0];
+  tasks[helper].wounds=2;ai.wound(helper);
+  run(1/30);
+  assert.ok(people[helper].dead&&!ai.state.transports.includes(trip));
+  assert.ok(!tasks[0].transport||ai.state.transports.some(t=>t.patient===0));
+  for(let i=0;i<1800&&tasks[0].injured;i++)run(1/30);
+  assert.ok(!tasks[0].injured);
+  assert.equal(tasks[0].wounds,1);
+});
+
 test('normal watches and the player remain independent of emergency dispatch',()=>{
   const {sim,people,ai,captain,tasks,run}=setup();
   const from=xyz(people[0]);

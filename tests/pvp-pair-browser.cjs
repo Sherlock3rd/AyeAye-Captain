@@ -60,6 +60,7 @@ const snap=p=>p.evaluate(()=>{
    if(cloud)u.searchParams.set('pvpRoom',pool);
    await p.goto(u.href,{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>window.DeckDemo&&document.getElementById('game-loading').hidden);
+   if(await p.locator('#pvp-lesson[open]').count())await p.locator('#lesson-close').click();
    await p.evaluate(()=>localStorage.setItem('ayeaye-departure-v1','unrelated saved voyage'));
  }
  try{

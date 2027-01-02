@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {create,waitMs}=require('../src/deck-pvp-match.js');
 const {match}=require('./support/pvp.cjs');
-function pool(){
+function pool(deliver=msg=>msg){
  let time=0,serial=0;
  const bus=new Map(),pending=[],intervals=new Set();
  function make(seed){
@@ -13,7 +13,7 @@ function pool(){
      connect(id,receive){
        bus.set(id,receive);
        return {close:()=>bus.delete(id),send(msg){
-         for(const [key,fn] of bus)if(key!==id&&(!msg.to||msg.to===key))pending.push(()=>fn(msg));
+         for(const [key,fn] of bus)if(key!==id&&(!msg.to||msg.to===key))pending.push(()=>fn(deliver(msg)));
        }};
      }});
    return {link,events,progress,loss};
@@ -22,6 +22,36 @@ function pool(){
  function advance(ms){time+=ms;for(const pulse of intervals)pulse();flush();}
  return {make,advance,flush,pending,intervals};
 }
+test('older clients cannot join a battle with incompatible death rules',()=>{
+ for(const step of ['offer','accept']){
+   const room=pool(msg=>msg.type===step?{...msg,rules:undefined}:msg);
+   const a=room.make(13),b=room.make(47);
+   a.link.search();b.link.search();room.flush();
+   assert.deepEqual([...a.events,...b.events],[]);
+   assert.match([...a.loss,...b.loss].join(),/战斗版本不同/);
+   a.link.close();b.link.close();
+ }
+});
+test('both peers agree on repeat injuries, the exact fatality and the surviving crew',()=>{
+ const [left,right]=[0,1].map(index=>match(index?55:41,{seed:41,index}));
+ const [a,b]=[left.seats[0],right.seats[1]];
+ const id=1;
+ for(const n of [1,2,3]){
+   for(const {rescue} of [a,b]){
+     const task=rescue.state.tasks[id];
+     if(n>1)task.injured=false;
+     rescue.wound(id);rescue.wound(id);
+     assert.equal(task.wounds,n);
+     assert.equal(!!task.dead,n===3);
+   }
+   assert.equal(left.comparison(),right.comparison());
+   left.log.record(n);right.log.record(n);
+ }
+ assert.ok(a.crew[id].dead&&b.crew[id].dead);
+ assert.ok(!left.seats[1].crew[id].dead&&!right.seats[0].crew[id].dead);
+ assert.equal(left.log.frames.at(-1).ships[0].dead,1);
+ assert.equal(right.log.frames.at(-1).ships[1].dead,1);
+});
 test('a solo search has no opponent until 30s, then falls back once',()=>{
  const room=pool(),{link,events,progress}=room.make(7);
  assert.equal(waitMs,30000);
