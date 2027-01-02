@@ -24,7 +24,6 @@ window.DeckSpeech=(()=>{
  }
  function base(node){
   if(node.id==='fte-caption')return 'translateX(-50%)';
-  if(node.id==='fte-enemy-speech')return 'translate(-50%,-110%)';
   if(node.id==='shore-recall-line')return '';
   return 'translate(-50%,-100%)';
  }
@@ -84,6 +83,29 @@ window.DeckSpeech=(()=>{
   const overlaps=(a,b,gap=6)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
   const rect=(left,top,width,height)=>({left,top,right:left+width,bottom:top+height,width,height});
   const inside=b=>b.left>=8&&b.right<=innerWidth-8&&b.top>=8&&b.bottom<=innerHeight-8;
+  // On the cutter the two speakers pass behind the rigging. Keep the
+  // speech tail on the same projected head while the card clears an edge.
+  function storyBox(node,p,panels,occupied){
+   const w=node.offsetWidth,h=node.offsetHeight;
+   const left=Math.max(8,Math.min(innerWidth-w-8,p.x-w/2));
+   const obstacles=[...panels,...occupied];
+   for(const below of [false,true]){
+    const top=below?p.y+7:p.y-7-h;
+    const row=obstacles.filter(r=>top<r.bottom+6&&top+h>r.top-6);
+    const choices=[left,...row.flatMap(r=>[r.right+7,r.left-w-7])];
+    for(const x of choices){
+     if(p.x<x+8||p.x>x+w-8)continue;
+     const box=rect(x,top,w,h);
+     if(!inside(box)||row.some(r=>overlaps(box,r)))continue;
+     const tail=(p.x-x)+'px';
+     node.style.left=(x+w/2)+'px';node.style.top=box.bottom+'px';
+     node.style.setProperty('--tail-x',tail);
+     node.style.transformOrigin=tail+(below?' 0%':' 100%');
+     node.classList.toggle('below-head',below);
+     return box;
+    }
+   }
+  }
   function silhouette(frame){
    const points=frame.cutter?[[202,-65,0],[421,-65,0],[310,128,0]]:
     [[80,-63,35],[537,-63,30],[606,55,0],[163,180,-10],[286,271,-10],[429,208,-10]];
@@ -133,9 +155,9 @@ window.DeckSpeech=(()=>{
    if(blocked)return finish();
    const frame=framing();
    route(frame?.cruise?silhouette(frame):null);
-   if(!entries.length)return finish();
+   if(!entries.length||!limit)return finish();
    meshes=[];
-   for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
+   if(entries.some(e=>!e.story))for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
     if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
     if(mats.some(m=>m.visible&&m.depthWrite&&(!m.transparent||m.opacity>=.9)))meshes.push(o);
    });
@@ -147,6 +169,9 @@ window.DeckSpeech=(()=>{
      if(!e.hidden&&e.checkVisibility())panels.push(e.getBoundingClientRect());
     }
    }
+   const storyPanels=entries.some(e=>e.story)?[...document.querySelectorAll(
+    '#pilot-strip,#maneuvers,#helm-toggle,#helm:not(.folded),#fte-guide,#debug-toggle,#debug'
+   )].filter(e=>!e.hidden&&e.checkVisibility({visibilityProperty:true})).map(e=>e.getBoundingClientRect()):[];
    const back=document.getElementById('scene-exit')?.getBoundingClientRect();
    const dock=document.getElementById('view-dock')?.getBoundingClientRect();
    if(back?.width)panels.push(back);
@@ -156,7 +181,8 @@ window.DeckSpeech=(()=>{
     if(e.owner&&!visible(e.owner))continue;
     const p=project(e.head);
     if(p.z < -1||p.z>1||p.x<10||p.x>innerWidth-10||p.y<12||p.y>innerHeight-16)continue;
-    if(!e.samples.some(s=>clear(s,e.owner)))continue;
+    if(e.story&&e.enemy&&shown.some(line=>Math.hypot(line.head.x-p.x,line.head.y-p.y)<24))continue;
+    if(!e.story&&!e.samples.some(s=>clear(s,e.owner)))continue;
     let state=nodes.get(e.key);
     if(!state){
      const node=document.createElement('div');node.className='crew-bubble';node.innerHTML='<strong></strong><span></span>';
@@ -170,19 +196,22 @@ window.DeckSpeech=(()=>{
      n.firstElementChild.textContent=(e.urgent?'紧急 · ':'')+e.name;
      n.lastElementChild.textContent=e.text;n.style.setProperty('--speaker',e.color||'#f4b6a0');
      n.style.removeProperty('max-width');
+     n.classList.remove('below-head');n.style.removeProperty('--tail-x');n.style.removeProperty('transform-origin');
+     if(e.story&&!e.enemy)n.setAttribute('aria-live','polite');else n.removeAttribute('aria-live');
     }
     const returning=n.hidden&&state.last;
-    if(returning&&e.remaining<.5)continue;
+    if(!e.story&&returning&&e.remaining<.5)continue;
     if(n.hidden)n.hidden=false;
     // Keep the tail anchored. If the rectangle will not fit, omit it rather
     // than inventing an off-screen radio or shifting it onto another actor.
-    const box=place(n,p.x,p.y,back,dock);
-    if(box.left<8||box.right>innerWidth-8||box.top<8||box.bottom>innerHeight-8||
+    const box=e.story?storyBox(n,p,storyPanels,occupied):place(n,p.x,p.y,back,dock);
+    if(!box)continue;
+    if(!e.story&&(!inside(box)||
       occupied.some(r=>overlaps(box,r))||panels.some(r=>overlaps(box,r))||
-      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom))continue;
+      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom)))continue;
     // Hide at once behind geometry. Near the same edge, require a short
     // stretch of clear frames before restoring this line without another pop.
-    if(returning&&state.backWidth===back?.width&&Math.hypot(p.x-returning.x,p.y-returning.y)<32){
+    if(!e.story&&returning&&state.backWidth===back?.width&&Math.hypot(p.x-returning.x,p.y-returning.y)<32){
      state.checking=true;state.clearSince??=performance.now();
      if(performance.now()-state.clearSince<110)continue;
     }
@@ -190,7 +219,7 @@ window.DeckSpeech=(()=>{
     animate(n,serial,e.age,e.remaining);
     if(e.call){spoken.add(e.call);e.spoken()}
     used.add(e.key);occupied.push(box);
-    shown.push({key:e.key,id:e.id,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}});
+    shown.push({key:e.key,id:e.id,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.left,y:box.top,width:box.width,height:box.height}});
    }
    finish();
   }

@@ -82,7 +82,11 @@ fs.mkdirSync(artifacts,{recursive:true});
     assert.equal(await tab.evaluate(()=>DeckDemo.sim.crew.length),16);
     // A new player begins at the wheel. Enter the independent harbour
     // sandbox before checking menus that only exist after landing.
-    await sel('#fte-briefing').waitFor({state:'visible'});assert.equal(await tab.evaluate(()=>DeckDemo.ships.state.current),'cutter2');
+    await sel('#game-loading').waitFor({state:'hidden'});
+    await tab.evaluate(()=>DeckDemo.advance(9.1));
+    await sel('[data-turn="1"].fte-target').waitFor();
+    assert.ok(await sel('#fte-briefing').isHidden());
+    assert.equal(await tab.evaluate(()=>DeckDemo.ships.state.current),'cutter2');
     const sandbox=new URL(game);sandbox.searchParams.set('sandbox','1');
     await tab.goto(sandbox.href,{timeout:150000,waitUntil:'domcontentloaded'});
     await tab.waitForFunction(()=>window.DeckDemo?.ports.state.docked==='a');

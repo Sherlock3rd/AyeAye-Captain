@@ -111,7 +111,7 @@ window.DeckMeetingView=function({model,life,sim,motion,duel,talk,flash}){
     option.onclick=()=>{
      if(model.resolveEvent(key==='yes')){
       flash(m.eventResult);if(m.eventReply)talk.respond(c.who,6,m.eventReply,'reply',.1);
-     }else flash('资源不足或正在战备，尚未结算');
+     }else flash('物资不足、货舱已满或正在备战，暂时办不了');
     };
    }
    const shortage=document.createElement('span');shortage.id='event-shortage';foot.prepend(shortage);

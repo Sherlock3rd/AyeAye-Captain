@@ -285,7 +285,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   }
   if(s.emergency){
    const loss=document.createElement('div');
-   loss.textContent=report.lost?'本潜 '+report.lost+' 份打捞物全部丢失':'本潜未带回物品';
+   loss.textContent=report.lost?'这次捞到的 '+report.lost+' 份物品全部遗失':'这次没有带回物品';
    list.append(document.createTextNode(s.reason),loss);
   }
   else if(!list.childElementCount)list.textContent='这趟没有带回物品';

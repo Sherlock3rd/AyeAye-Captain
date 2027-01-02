@@ -20,14 +20,14 @@ window.DeckPvpCalls=function(duel){
    const starting=now.rush&&!old.rush,boost=now.full&&!old.full,fall=now.swimmer&&!old.swimmer;
    const command=call&&call!==old.call&&t-call.at<3.25;
    const urgent=starting?p.rush.line:fall?'有人落水！快放绳梯！':boost?d.fullSpeed.line:
-     old.swimmer&&!now.swimmer?'抓住了，人上来了！':command?call.text:near&&!old.near?'快转舵！山没学过让路。':
-     fires>old.fires?'着火了！谁点的全熟？':
-     breaches>old.breaches?'快堵漏，海水来入职了！':
-     d.rams>old.rams?'撞上了！船首先握了个手。':
-     d.silent!==old.silent&&old.ammo?(d.silent?'听令开火，扳机在憋气！':'自由开火，炮管要发言！'):
-     old.ammo&&old.ammo!==p.ammo?({fireball:'换燃烧弹，送点人间烟火！',chain:'装链弹，给桅杆理个发！',solid:'换实心弹，专治嘴硬！'})[p.ammo]:
-     ready&&!old.ready?beam+'装好了，等您开口！':
-     sky.since>old.front?'风转了！看风向，别看我。':'';
+     old.swimmer&&!now.swimmer?'抓住了，人上来了！':command?call.text:near&&!old.near?'当心，快撞上崖壁了！':
+     fires>old.fires?'起火了！快传水桶！':
+     breaches>old.breaches?'船板破了！木匠，快来！':
+     d.rams>old.rams?'撞上了！都抓稳！':
+     d.silent!==old.silent&&old.ammo?(d.silent?'听令开火，等船长发令！':'自由开火，瞄准就打！'):
+     old.ammo&&old.ammo!==p.ammo?({fireball:'换燃烧弹，别让火星溅过来！',chain:'装链弹，瞄准桅杆！',solid:'换实心弹，往水线打！'})[p.ammo]:
+     ready&&!old.ready?beam+'装填完毕，等您下令！':
+     sky.since>old.front?'风变了，留神帆索！':'';
    v.seen=now;
    const skill=starting||boost||fall;
    if(urgent&&(skill||!v.pending?.skill))v.pending={text:urgent,at:t,skill,
@@ -38,17 +38,18 @@ window.DeckPvpCalls=function(duel){
    v.pending=starting&&boost?{text:d.fullSpeed.line,at:t,kind:'fullSpeed',skill:true}:null;
    if(!text&&t<v.next)return;
    if(!text){
-     if(!v.serial)text=i?'看准蓝帆，别打到山！':'红帆在前，炮班跑起来！';
-     else if(d.hits>old.hits)text='命中！对面多了个窗。';
+     if(!v.serial)text=i?'看见蓝帆了！炮手就位！':'红帆在前，炮手就位！';
+     else if(d.hits>old.hits)text='打中了！我看见碎木头了！';
      else if(near)text='崖壁就在边上，先回舵！';
-     else if(fires)text='水桶跟上，船还没熟！';
-     else if(breaches)text='木板来一块，海又挤进来了！';
-     else if(ready)text=beam+'待命，手指都站直了！';
+     else if(fires)text='火还没灭！再递一桶！';
+     else if(breaches)text='这儿还有个洞！递块板来！';
+     else if(ready)text=beam+'炮手就位，等您下令！';
      else{
-       const cues=[d.range>100?'还差点射程，炮弹不会游泳。':beam+'留给它，炮口别害羞！',
-         sky.rain>.3?'甲板打滑，别演鱼雷！':'看准风向，帆可不吃喊声。',
-         d.range<45?'贴近了，火枪手报名！':'船首对准了，撞也算打招呼！',
-         d.silent?'船长不说话，炮弹不下班。':'装填别停，对面没请假！'];
+       const cues=[d.range>DeckDuel.guns[p.ammo].range?'还在射程外，再靠近些！':
+         DeckDuel.inRange(d,p.ammo)?beam+'炮手，看准了！':'距离够了，等炮口转过去！',
+         sky.rain>.3?'脚下打滑，扶好栏杆！':'盯住他们的帆，看看往哪儿转！',
+         d.range<=35?'靠近了，火枪手当心！':'瞭望手，盯紧敌船！',
+         d.silent?'稳住，等船长的号令。':'炮口后面让一让！'];
        text=cues[(v.cursor++ + i*2)%cues.length];
      }
    }

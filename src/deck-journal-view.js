@@ -11,7 +11,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   $('journal-voyage').textContent='第 '+life.state.day+' 日 · '+voyage.state.region.name+' · 航程 '+motion.state.distance.toFixed(2)+' 海里 · '+motion.state.speed.toFixed(1)+' 节';
   const encounters=$('journal-encounter-list');encounters.replaceChildren();
   for(const h of voyage.state.history){const p=document.createElement('p');p.textContent=h.name+'：'+(DeckDuel.results[h.result]||h.result);encounters.append(p)}
-  if(!encounters.childElementCount)encounters.textContent='暂无已结算遭遇';
+  if(!encounters.childElementCount)encounters.textContent='还没有战报';
   $('journal-log').hidden=tab!=='log';$('journal-mission').hidden=tab!=='mission';
   for(const t of ['log','mission']){$('journal-tab-'+t).setAttribute('aria-selected',String(tab===t));$('journal-tab-'+t).tabIndex=tab===t?0:-1}
   pages=journal.pages();
@@ -70,7 +70,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   manifest.textContent=s.harborMode?'委托封存货物与旅客登记在港口事务，不参与普通贸易。':s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
   const r=journal.passage,ports=window.DeckDemo?.ports,phase=ports?.state.phase;
   const local=r?.siteHere();
-  const report=local===DeckPassage.firstDive?'银鳞浅滩 · 带回任意一件收获':local&&ports.expeditions?.report(local.id);
+  const report=local===DeckPassage.firstDive?'银鳞浅滩 · 带回任意一件宝物':local&&ports.expeditions?.report(local.id);
   const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&!ports.canDock()&&
     (report||(r.pending()?'处理委托 · '+r.required().name:!r.active()&&r.state.stage===DeckPassage.stages.length-1?'抵达'+r.current().name+' · 群岛航程完成':'打开海图 · '+(r.required()?.name||r.goal()?.name||r.current().name)))));
   status.hidden=!s.target&&!hint;status.textContent=hint||label;status.title=s.status+' · 点击查看海图';

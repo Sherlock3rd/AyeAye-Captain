@@ -1223,7 +1223,7 @@ body.station-menu-open #bottom-nav{align-items:center}
 @media(max-width:760px){#journal-tabs{margin:14px}#journal-log,#journal-mission{padding:0 15px 20px}#journal-events li{gap:10px;font-size:13px}#journal-pages button{font-size:11px;padding:6px}#journal-mission h3{font-size:24px}#navigation-target{max-width:84vw;font-size:11px}}
 
 #crew-speech{position:fixed;inset:0;pointer-events:none;z-index:8}
-.crew-bubble,.shore-speech,#fte-enemy-speech,#fte-caption,#shore-recall-line{transform-origin:50% 100%}
+.crew-bubble,.shore-speech,#fte-caption,#shore-recall-line{transform-origin:50% 100%}
 /* Keep a short region notice on one line above the speaker on 320px
    portrait displays. Leave the side buttons, alerts and combat HUD clear. */
 @media(max-width:360px) and (orientation:portrait){
@@ -1233,8 +1233,10 @@ body.station-menu-open #bottom-nav{align-items:center}
 }
 .crew-bubble{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:min(240px,66vw);padding:8px 11px;background:#fff1d3;color:#202734;border:2px solid #233746;border-radius:11px;box-shadow:0 3px 0 #14253670;font:600 13px/1.5 system-ui;text-align:left}
 .crew-bubble[hidden]{display:none}
+.crew-bubble:is([data-kind=passage],[data-kind=pursuit]) span{display:block;text-wrap:balance;line-break:strict}
 .crew-bubble strong{display:block;font-size:11px;color:#304958;margin-bottom:3px;border-left:3px solid var(--speaker);padding-left:5px}
-.crew-bubble:after{content:"";position:absolute;left:calc(50% - 5px);bottom:-7px;width:10px;height:10px;background:inherit;border:solid #233746;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.crew-bubble:after{content:"";position:absolute;left:calc(var(--tail-x,50%) - 5px);bottom:-7px;width:10px;height:10px;background:inherit;border:solid #233746;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.crew-bubble.below-head:after{top:-7px;bottom:auto;transform:rotate(225deg)}
 .crew-bubble.enemy{background:#49262b;color:#fff0d6;border-color:#be8177}
 .crew-bubble.enemy strong{color:#f6c4a8}
 .crew-bubble.enemy:after{border-color:#be8177}
@@ -1845,7 +1847,7 @@ body[data-fte-stage=world] #shore-go-board{min-width:98px;min-height:44px;justif
 #fte-guide[hidden]{display:none}#fte-guide>div:first-child{display:flex;align-items:center;gap:13px;color:#fff0c7;font:600 14px/1.35 system-ui}
 #fte-guide small{font-size:inherit}#fte-guide strong:empty{display:none}
 #fte-port-note{padding:9px 12px;background:#143a43;color:#f4d99b;font-size:12px;line-height:1.5;margin:0}body[data-fte=sea] #map-open,body[data-fte=sea] #spawn-enemy,body[data-fte=sea] #monitor,body[data-fte=sea] #other-watch,body[data-fte=sea] #navigation-target,body[data-fte=sea] #harbor-badge,body[data-fte=sea] #view-dock,body[data-fte=sea] #lighting-commands,body[data-fte=sea] #morning-open{display:none!important}body[data-fte=sea] #team button:disabled{display:none!important}body[data-fte=sea] #battle{display:none!important}body[data-fte=sea] #maneuvers[hidden]{display:none!important}body[data-fte=sea] #helm-menu [data-order]:disabled,body[data-fte=sea] #maneuvers button:disabled{opacity:.35}body[data-fte=sea] #economy-summary{visibility:hidden}
-#fte-enemy-speech{position:fixed;z-index:41;transform:translate(-50%,-110%);max-width:210px;background:#fff1cf;color:#542e21;border:2px solid #874836;border-radius:12px;padding:9px 13px;font-size:13px;box-shadow:0 5px 14px #0006;pointer-events:none}#fte-enemy-speech[hidden]{display:none}#fte-enemy-speech:after{content:'';position:absolute;bottom:-9px;left:50%;border-width:8px 7px 0;border-style:solid;border-color:#fff1cf transparent transparent}
+
 #fte-guide{top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:8px 15px;border-radius:20px}
 @media(max-width:1100px){#fte-guide{top:max(76px,calc(env(safe-area-inset-top) + 65px))}}
 @media(max-height:490px){#fte-guide{top:8px;padding:5px 12px}#fte-guide>div:first-child{font-size:12px}}
@@ -1873,14 +1875,11 @@ body[data-fte=sea] #notice:not(.alarm){display:none!important}
  body.captain-hud[data-fte=sea] #helm:not(.folded){bottom:12px;width:196px}
  body.captain-hud[data-fte=sea]:has(#helm:not(.folded)) #bottom-nav{visibility:hidden}
 }
-@media(max-height:490px) and (max-width:745px){
- body.captain-hud[data-fte=sea] #fte-guide{top:66px}
-}
 
 
 #duel-result[hidden]{display:none!important}
 
-/* Story lines stay legible if a sail or the viewport clips a speech bubble. */
+/* Text-only first voyage when crew bubbles are switched off. */
 #fte-caption{position:fixed;z-index:39;left:50%;bottom:max(16%,92px);transform:translateX(-50%);max-width:calc(100vw - 40px);width:max-content;color:#fff5db;background:linear-gradient(90deg,#112d3edb,#112733fa);border:1px solid #d5b679a6;border-radius:9px;box-shadow:0 6px 24px #0005;padding:10px 16px;font:600 15px/1.55 system-ui;pointer-events:none}
 #fte-caption b{color:#ffe1a1;margin-right:.9em}
 body[data-fte-stage=approach] :is(#harbor-badge,#helm,#notice,#map-open,#monitor,#view-dock,#navigation-target),
@@ -1889,8 +1888,8 @@ body[data-fte-stage=rail] #helm,body[data-fte-stage=chat] #helm,body[data-fte-st
 @media(max-height:490px){#fte-caption{font-size:13px;bottom:58px;padding:6px 12px}}
 
 /* Keep the performance, speech and the debug entry during automated beats. */
-body.fte-auto>:not(#stage,#shore-camera,#shore-destination,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#fte-enemy-speech,#kraken-ui,dialog,svg,script,style),
-body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#fte-enemy-speech,#kraken-ui,#helm,#maneuvers,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
+body.fte-auto>:not(#stage,#shore-camera,#shore-destination,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#kraken-ui,dialog,svg,script,style),
+body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#kraken-ui,#helm,#maneuvers,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
 body[data-fte-stage=helm] :is(#helm,#handover),body[data-fte-stage=handover] :is(#helm,[data-turn]),
 body[data-kraken=story] #kraken-ui :is(.kraken-bar,#kraken-pause,#kraken-status){visibility:hidden!important;pointer-events:none!important}
 body.fte-auto[data-kraken=story] :is(#debug-toggle,#debug,#crew-speech){visibility:visible!important}
@@ -2187,17 +2186,17 @@ body.captain-hud #morning-box.meeting-dialogue[hidden]{display:none}
 
 /* A compact version of the name ribbon stays anchored to each actor for
    incidental remarks. There is deliberately no click target on the ship. */
-#crew-speech .crew-bubble,.shore-speech,#fte-enemy-speech{
+#crew-speech .crew-bubble,.shore-speech{
  border:1.5px solid #c4a374;background:#fff6e5;color:#382c25;
  padding:5px 10px 8px;border-radius:10px;box-shadow:0 2px 4px #01193245;
 }
 #crew-speech .crew-bubble:after{background:#fff6e5;border-color:#c4a374}
-#crew-speech .crew-bubble strong,.shore-speech strong,#fte-enemy-speech strong{
+#crew-speech .crew-bubble strong,.shore-speech strong{
  display:block;width:fit-content;max-width:100%;background:linear-gradient(#1c97c9,#0978ac);
  color:white;font-size:11px;line-height:1.32;font-weight:750;border-radius:7px 2px 9px 1px;
  border:0;padding:2px 9px;margin:-3px 0 3px -8px;
 }
-#crew-speech .crew-bubble:is(.urgent,.enemy) strong,#fte-enemy-speech strong{background:linear-gradient(#b44631,#8f2c24)}
+#crew-speech .crew-bubble:is(.urgent,.enemy) strong{background:linear-gradient(#b44631,#8f2c24)}
 #crew-speech .crew-bubble.urgent{border-color:#cb531e}
 
 @media (max-width:960px){
@@ -5687,15 +5686,13 @@ body.captain-hud #scene-lab #lab-list button:is([aria-pressed=true],.active,:hov
    the projected box and its seven-pixel speaker anchor unchanged. */
 body.captain-hud #crew-speech .crew-bubble,
 body.captain-hud #shore-conversations .shore-speech,
-body.captain-hud #kraken-call,
-body.captain-hud #fte-enemy-speech{
+body.captain-hud #kraken-call{
   --speech-ink:#1c2b2ef5;--speech-edge:#cdb38a;
   background:var(--speech-ink);color:#fff4df;
   border-color:var(--speech-edge);border-radius:3px;
   box-shadow:inset 0 1px #d5c09724,0 3px 8px #13191c52;
 }
-body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent),
-body.captain-hud #fte-enemy-speech{
+body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent){
   --speech-ink:#442725fa;--speech-edge:#e8a27c;
 }
 body.captain-hud #crew-speech .crew-bubble.urgent{
@@ -5705,17 +5702,14 @@ body.captain-hud #crew-speech .crew-bubble.urgent{
 body.captain-hud #crew-speech .crew-bubble::after{
   background:var(--speech-ink);border-color:var(--speech-edge);
 }
-body.captain-hud #fte-enemy-speech::after{border-top-color:var(--speech-ink)}
 body.captain-hud #crew-speech .crew-bubble strong,
 body.captain-hud #shore-conversations .shore-speech strong,
-body.captain-hud #kraken-call strong,
-body.captain-hud #fte-enemy-speech strong{
+body.captain-hud #kraken-call strong{
   border-radius:1px 1px 4px 1px;box-shadow:inset 0 -1px #bca47d30;
   background:linear-gradient(102deg,#43625d,#314b4d);color:#ffe1a7;
 }
 body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent) strong,
-body.captain-hud #kraken-call strong,
-body.captain-hud #fte-enemy-speech strong{
+body.captain-hud #kraken-call strong{
   background:linear-gradient(100deg,#ad4531,#8c3027);
   color:#fff0d9;box-shadow:inset 0 -1px #e5ad7987;
 }
@@ -9089,7 +9083,7 @@ window.DeckLoading=(()=>{
 <dl><dt>设置与存档</dt><dd>主菜单右上角或游戏中的齿轮可调整声音、音量、人物气泡和画质。在港口或靠岛停稳下锚后，打开「存档与读档」，选择三个手动档位之一保存。主菜单「加载游戏」也可以读取手动存档。手动档和自动档都只保存在当前浏览器。独立演练不读写航程存档。</dd>
 <dt>PvP 对战</dt><dd>在主菜单选「PvP 竞技场」，也可以在港口点「PvP」或按 B 选择「PvP 对战」。点「匹配对手」优先寻找玩家，等待 30 秒仍无人应战时由 AI 补位。排队或开局倒计时均可取消。正式站通过 PeerJS Cloud 连接玩家，双方可能互见 IP 地址，仅同步对战操作，不上传航程或存档。对手掉线时本局中断，不计胜负。单文件版可在同一浏览器的两个窗口配对，局域网可由两名玩家进入同一房间。双方驾驶同款 nemesis，蓝帆是我方，红帆是对手。两船相距 240 米对向驶入，峡谷半径 1,120 米。小地图上方是北，箭头沿风吹去的方向，靠近岩壁会提示转向。开局风向、浪况和天气随机，约每两分钟渐变一次。开局自动交战，由船长掌舵。按住左右舵或 A、D 转向。点「看全局」查看双方。对准敌舰即可用船首冲撞。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换开火方式，自由开火时按钮显示「自动」，仍可按 J 立即发射已就绪的火炮。炮手自动换到迎敌一舷，无法手动选舷。弹种常驻，操作区从左到右是高速维修、全速航行、开火方式和开火。AI 船长准备冲撞时会择机下令全速航行。撞击时炮组仍按射程、射界和开火指令作战。双方各有 32 份木材。上方浮力条在确认下沉时归零，立即判负。战斗配乐固定，可静音。战报可对照双方的开炮、命中、撞击和剩余浮力。点「航迹回放」后拖动时间轴或跳到首次命中、撞击等时刻。点「再战一局」重新排队，优先匹配玩家。从主菜单进入，退出回到主菜单。从航程进入，退出回到原航程。对战不影响存档。</dd>
 <dt>遭遇战</dt><dd>首次迎敌时，吉布斯会暂停战况，指向「交战」。点一下，舵手负责转向，炮手装弹并在射界内开火。按 J 立即发射射界内已装填的炮。按 U、I、O 分别换实心弹、燃烧弹、链弹。按 K 切换自由开火和听令开火，点开火方式还会展开战术面板。面板可选舷、切换目标或启动高速维修，收起后仍可换弹和开火。按 B 打开调试，可查看敌船积水、损管和炮位状态。战斗结束后自动恢复航行，获胜时船员会一起欢呼。</dd>
-<dt>序航教学</dt><dd>正午出海。轻点一次左舵或右舵，在海上开 10 秒，等吉布斯接舵。看见黑帆后，跟着从屏幕边缘收拢的金色光圈升满帆，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。米拉会告诉你去渔场的路上哪里有珠蚌。召回登船并起锚，点待命提示，在海图选银鳞浅滩。</dd>
+<dt>序航教学</dt><dd>杰克写信约了十四位伙伴一起出海。轻点左舵或右舵，自由掌舵 10 秒，再把舵交给吉布斯。看见黑帆后，跟着金色光圈选「全帆」，再直接点底部战斗栏的「避战」。小船会自动靠港，吉布斯陪你去酒馆、搬行李。接手 Nemesis、迎接老伙伴后，镜头会对准委托所。点名牌前去领第一份工作。米拉托你送鱼去铁湾港，吉布斯提议先去银鳞浅滩寻宝。召回登船并起锚，点待命提示，在海图选银鳞浅滩。</dd>
 <dt>第一次打捞</dt><dd>银鳞浅滩有 10 处宝物。点「下锚整备」，带一位同伴下潜，无需购买装备。拖动摇杆或用方向键游到金圈旁，停下来采集。点「前往采集」让同伴去取青圈里的宝物。两人各有氧气，留意左上角的余量。船长亲采 3 件后会提示返航。也可随时点「立刻返航」，两人带回的宝物只要有一件入舱，就能去银鳞渔场钓鱼。空手回来可以原地重试。</dd>
 <dt>直接上岛</dt><dd>序航上岛前，点扳手或按 B，选择「跳过海上教学 · 直接上岛」，从晨潮港码头继续酒馆引导。</dd>
 <dt>船锚</dt><dd>点「下锚」立即放链，约 0.65 秒落定。起锚时看绞盘边实际有几人在推。大船 1 人需 12 秒，2 人 6 秒，3 人 4 秒，4 人 3 秒，走到岗位另计。</dd>
@@ -9102,7 +9096,7 @@ window.DeckLoading=(()=>{
 <dt>结伴下潜</dt><dd>方向键、WASD 或拖动摇杆游泳，靠近宝物自动采集。「跟随」或 Q 召回同伴守护船长，协助战斗。「前往采集」或 E 让同伴游去取一件宝物，采完自动跟随。开贝刀开巨蚌，凿岩镐采硬矿，手抄网捞虾群。游近家具搜索沉船。遗迹按石刻顺读、倒读或转动圆盘，点图案或按 1 到 3 解机关。按 P 暂停，Esc 离开机关，R 返航。</dd>
 <dt>深水与氧气</dt><dd>首潜两人各有 55 点氧气，普通潜点共用 55 点。超过 25、48、82、113 英寻，个人耗氧依次变为 1.45、2.1、2.45、2.85 倍。小图的绿十字是一次性补氧点。按 F 挥刀，空格冲刺。氧气耗尽会失去控制、漂向海面，船员救起伤员后需要治疗，本次打捞物全部丢失。</dd>
 <dt>集市和仓库</dt><dd>在铁湾港交完首航委托，去集市点「一键补给」查看缺口和总价。想多赚一些，可以摆摊出售多余船货。仓库里的航程配给会列出各条航线缺多少熟食和淡水。厨师长用完食材后，打开食物箱，点「烹饪材料箱」添加食材。鲜鱼两尾够一锅，每锅还要一份淡水。</dd>
-<dt>港口、上岸与工资</dt><dd>点击港口建筑或门前的名牌，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。停靠按钮只在距泊位500世界单位内的安全水面出现；点击后引航员接管收帆、前进靠泊与抛锚，落锚完成后才下船。港口镜头以岛心旋转，可调高度和距离。拖动或缩放后可自由观察，右上角的居中键回到全岛。顶部显示金币、食物、淡水、弹药和维修材料。工资在船员页查看，每日零点结算，在酒馆补发。开着船员、仓库、地图或日志仍会航行。剧情和港口服务会暂停。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘位于主甲板前部中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于主桅与前梯口之间，可直接点击收放锚。船员在护栏、船首撞角或舱内休息。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双，输的人要学鸽子叫。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>厨房失火</dt><dd>首次接手航行约 30 秒后，打开右上角船舱预览，点亮起火标的厨房，观察船员扑救。火灭后按提示返回原视角。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海况随航程变化。瞭望员发现敌船时会报警，战后舵手继续原航向。<a href="changelog.html" target="_blank" rel="noopener">v0.52 修改日志</a></dd>
+<dt>港口、上岸与工资</dt><dd>点击港口建筑或门前的名牌，船长沿道路到场办理服务；普通船员上岸活动，指定岗位留船值守。首次召回后可再次点击“立刻回船！”催促全员跑步登船，带船长口令和船员回应；召回全员后绞盘收锚，收妥后等待海图选点再扬帆。靠近泊位、周围安全时才会出现「停靠」按钮；点击后引航员接管收帆、前进靠泊与抛锚，落锚完成后才下船。港口镜头以岛心旋转，可调高度和距离。拖动或缩放后可自由观察，右上角的居中键回到全岛。顶部显示金币、食物、淡水、弹药和维修材料。工资在船员页查看，每日零点结算，在酒馆补发。开着船员、仓库、地图或日志仍会航行。剧情和港口服务会暂停。</dd><dt>舰上互动与遮挡</dt><dd>底部舵轮图标展开睡觉、掌舵、站岗、收放锚快捷操作。近景不再自动叠加睡觉、掌舵、站岗或锚泊按钮，统一从底部入口操作。分层查看自动收低近侧舱壁；船长室点击不会再被隐藏屋顶截获。睡觉与站岗会跟随船长，按F取消跟随，按4回到全船。</dd><dt>近景互动与牌局</dt><dd>玩法入口只在近视角显示。进入露天甲板，或放大整船／展开视图后操作。加入牌局自动近景取景，翻开实际点数，观看船员与船长反应；离席或 Escape 返回原视角。绞盘位于主甲板前部中轴，通行绕开鼓体，链索从甲板下导向船锚。</dd><dt>甲板同伴事件</dt><dd>绞盘位于主桅与前梯口之间，可直接点击收放锚。船员在护栏、船首撞角或舱内休息。空闲船员会打牌、斗殴和谈恋爱，近身逗猫；牌局出现后点「加入牌局」或底部舰上互动中的「牌局」，船长到场后猜单双，输的人要学鸽子叫。斗殴落败者实际送医，缺酒等待治疗。</dd><dt>人物对话</dt><dd>气泡从实际人物头顶出现，人物被遮挡、离屏或所在层隐藏时不显示。紧急红金气泡优先；同屏上限在调试面板调整，自动为窄屏2条、其他3条，敌我共用。</dd><dt>厨房失火</dt><dd>首次接手航行约 30 秒后，打开右上角船舱预览，点亮起火标的厨房，观察船员扑救。火灭后按提示返回原视角。</dd><dt>昼夜与仓库</dt><dd>v0.24：顶部为24小时时钟，常速12分钟一昼夜。底部打开仓库，查看食物、淡水、酒、货物、修复材料和炮弹。维修和开炮消耗库存；船员实际做饭、用餐与耗酒治疗。底部「船员」查看全员当前行动、进度、健康与20个寝舱床位；行为树节点及原因从调试面板的「行为树调试」按钮打开；朝会以配图卡面三选一，再处理30种随机取舍事件。天黑后亮起14处船灯，瞭望手登至桅顶，帆缆手可在桅间荡索。海况随航程变化。瞭望员发现敌船时会报警，战后舵手继续原航向。<a href="changelog.html" target="_blank" rel="noopener">v0.52 修改日志</a></dd>
 <dt>停船钓鱼</dt><dd>渔场上方偶有银色小鱼跃出水面。进入银鳞渔场后先下锚防止漂走，船员会到舷边自动钓鱼。钓满三尾后在海图上选「铁湾港」，通过双灯海峡后到委托所交付。首次委托可按光圈亲自试钓，平时拉近镜头，锚落定、航速低于 0.2 节、无战斗或战备且船长健康时出现「船长钓鱼」。点击独立按钮，船长到舷边抛竿并切换镜头；咬钩后提竿，按住收线、松开卸力，保持绿色张力钓起鱼获。30条图鉴在仓库内查看，保留重量、尺寸与破纪录历史。船员自行清洁、晾衣、洗备用旗帜或钓鱼，紧急任务优先。</dd>
 <dt>多船与实体破坏</dt><dd>调试下方可追加至3艘敌船并切换攻击目标。敌员会移动到炮位攻击玩家，或处理火情、维修。桅杆、船舵和船锚保留实体位移及拉起过程；本阶段采用受约束的物理模型。</dd>
 <dt>克拉肯</dt><dd>航线后半段偶尔遇到，每航段最多一次。留足 16 发炮弹。每 5 秒，两根触手分别砸甲板、穿船底。点触手、准星或按 1 至 8 持续集火，两炮击退一根。全船每 2.2 秒装填一次，换目标仍须等装填。优先打断穿刺，防止大量进水。限时 60 秒。</dd>
@@ -9282,201 +9276,179 @@ SOFTWARE.
     isBrowserSupported:${this.isBrowserSupported()}
     isUnifiedPlanSupported:${this.isUnifiedPlanSupported()}`}constructor(){this.isIOS="undefined"!=typeof navigator&&["iPad","iPhone","iPod"].includes(navigator.platform),this.supportedBrowsers=["firefox","chrome","safari"],this.minFirefoxVersion=59,this.minChromeVersion=72,this.minSafariVersion=605}},el=e=>!e||/^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/.test(e),eh=()=>Math.random().toString(36).slice(2),eu={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}],sdpSemantics:"unified-plan"},ef=new class extends n{noop(){}blobToArrayBuffer(e,t){let n=new FileReader;return n.onload=function(e){e.target&&t(e.target.result)},n.readAsArrayBuffer(e),n}binaryStringToArrayBuffer(e){let t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=255&e.charCodeAt(n);return t.buffer}isSecure(){return"https:"===location.protocol}constructor(...e){super(...e),this.CLOUD_HOST="0.peerjs.com",this.CLOUD_PORT=443,this.chunkedBrowsers={Chrome:1,chrome:1},this.defaultConfig=eu,this.browser=ed.getBrowser(),this.browserVersion=ed.getVersion(),this.pack=s,this.unpack=i,this.supports=function(){let e,t={browser:ed.isBrowserSupported(),webRTC:ed.isWebRTCSupported(),audioVideo:!1,data:!1,binaryBlob:!1,reliable:!1};if(!t.webRTC)return t;try{let n;e=new RTCPeerConnection(eu),t.audioVideo=!0;try{n=e.createDataChannel("_PEERJSTEST",{ordered:!0}),t.data=!0,t.reliable=!!n.ordered;try{n.binaryType="blob",t.binaryBlob=!ed.isIOS}catch(e){}}catch(e){}finally{n&&n.close()}}catch(e){}finally{e&&e.close()}return t}(),this.validateId=el,this.randomToken=eh}};"use strict";var em=new class{get logLevel(){return this._logLevel}set logLevel(e){this._logLevel=e}log(...e){this._logLevel>=3&&this._print(3,...e)}warn(...e){this._logLevel>=2&&this._print(2,...e)}error(...e){this._logLevel>=1&&this._print(1,...e)}setLogFunction(e){this._print=e}_print(e,...t){let n=["PeerJS: ",...t];for(let e in n)n[e]instanceof Error&&(n[e]="("+n[e].name+") "+n[e].message);e>=3?console.log(...n):e>=2?console.warn("WARNING",...n):e>=1&&console.error("ERROR",...n)}constructor(){this._logLevel=0}},e_={},eg=Object.prototype.hasOwnProperty,ey="~";function eC(){}function ev(e,t,n){this.fn=e,this.context=t,this.once=n||!1}function eb(e,t,n,r,i){if("function"!=typeof n)throw TypeError("The listener must be a function");var s=new ev(n,r||e,i),o=ey?ey+t:t;return e._events[o]?e._events[o].fn?e._events[o]=[e._events[o],s]:e._events[o].push(s):(e._events[o]=s,e._eventsCount++),e}function eT(e,t){0==--e._eventsCount?e._events=new eC:delete e._events[t]}function eS(){this._events=new eC,this._eventsCount=0}Object.create&&(eC.prototype=Object.create(null),new eC().__proto__||(ey=!1)),eS.prototype.eventNames=function(){var e,t,n=[];if(0===this._eventsCount)return n;for(t in e=this._events)eg.call(e,t)&&n.push(ey?t.slice(1):t);return Object.getOwnPropertySymbols?n.concat(Object.getOwnPropertySymbols(e)):n},eS.prototype.listeners=function(e){var t=ey?ey+e:e,n=this._events[t];if(!n)return[];if(n.fn)return[n.fn];for(var r=0,i=n.length,s=Array(i);r<i;r++)s[r]=n[r].fn;return s},eS.prototype.listenerCount=function(e){var t=ey?ey+e:e,n=this._events[t];return n?n.fn?1:n.length:0},eS.prototype.emit=function(e,t,n,r,i,s){var o=ey?ey+e:e;if(!this._events[o])return!1;var a,c,p=this._events[o],d=arguments.length;if(p.fn){switch(p.once&&this.removeListener(e,p.fn,void 0,!0),d){case 1:return p.fn.call(p.context),!0;case 2:return p.fn.call(p.context,t),!0;case 3:return p.fn.call(p.context,t,n),!0;case 4:return p.fn.call(p.context,t,n,r),!0;case 5:return p.fn.call(p.context,t,n,r,i),!0;case 6:return p.fn.call(p.context,t,n,r,i,s),!0}for(c=1,a=Array(d-1);c<d;c++)a[c-1]=arguments[c];p.fn.apply(p.context,a)}else{var l,h=p.length;for(c=0;c<h;c++)switch(p[c].once&&this.removeListener(e,p[c].fn,void 0,!0),d){case 1:p[c].fn.call(p[c].context);break;case 2:p[c].fn.call(p[c].context,t);break;case 3:p[c].fn.call(p[c].context,t,n);break;case 4:p[c].fn.call(p[c].context,t,n,r);break;default:if(!a)for(l=1,a=Array(d-1);l<d;l++)a[l-1]=arguments[l];p[c].fn.apply(p[c].context,a)}}return!0},eS.prototype.on=function(e,t,n){return eb(this,e,t,n,!1)},eS.prototype.once=function(e,t,n){return eb(this,e,t,n,!0)},eS.prototype.removeListener=function(e,t,n,r){var i=ey?ey+e:e;if(!this._events[i])return this;if(!t)return eT(this,i),this;var s=this._events[i];if(s.fn)s.fn!==t||r&&!s.once||n&&s.context!==n||eT(this,i);else{for(var o=0,a=[],c=s.length;o<c;o++)(s[o].fn!==t||r&&!s[o].once||n&&s[o].context!==n)&&a.push(s[o]);a.length?this._events[i]=1===a.length?a[0]:a:eT(this,i)}return this},eS.prototype.removeAllListeners=function(e){var t;return e?(t=ey?ey+e:e,this._events[t]&&eT(this,t)):(this._events=new eC,this._eventsCount=0),this},eS.prototype.off=eS.prototype.removeListener,eS.prototype.addListener=eS.prototype.on,eS.prefixed=ey,eS.EventEmitter=eS,e_=eS;var ek=function(e){return e.Data="data",e.Media="media",e}({}),eR=function(e){return e.BrowserIncompatible="browser-incompatible",e.Disconnected="disconnected",e.InvalidID="invalid-id",e.InvalidKey="invalid-key",e.Network="network",e.PeerUnavailable="peer-unavailable",e.SslUnavailable="ssl-unavailable",e.ServerError="server-error",e.SocketError="socket-error",e.SocketClosed="socket-closed",e.UnavailableID="unavailable-id",e.WebRTC="webrtc",e}({}),eP=function(e){return e.NegotiationFailed="negotiation-failed",e.ConnectionClosed="connection-closed",e}({}),ew=function(e){return e.NotOpenYet="not-open-yet",e.MessageToBig="message-too-big",e}({}),eE=function(e){return e.Binary="binary",e.BinaryUTF8="binary-utf8",e.JSON="json",e.None="raw",e}({}),ex=function(e){return e.Message="message",e.Disconnected="disconnected",e.Error="error",e.Close="close",e}({}),eD=function(e){return e.Heartbeat="HEARTBEAT",e.Candidate="CANDIDATE",e.Offer="OFFER",e.Answer="ANSWER",e.Open="OPEN",e.Error="ERROR",e.IdTaken="ID-TAKEN",e.InvalidKey="INVALID-KEY",e.Leave="LEAVE",e.Expire="EXPIRE",e}({});let eI="1.5.5";class eM extends e_.EventEmitter{start(e,t){this._id=e;let n=`${this._baseUrl}&id=${e}&token=${t}`;!this._socket&&this._disconnected&&(this._socket=new WebSocket(n+"&version="+eI),this._disconnected=!1,this._socket.onmessage=e=>{let t;try{t=JSON.parse(e.data),em.log("Server message received:",t)}catch(t){em.log("Invalid server message",e.data);return}this.emit(ex.Message,t)},this._socket.onclose=e=>{this._disconnected||(em.log("Socket closed.",e),this._cleanup(),this._disconnected=!0,this.emit(ex.Disconnected))},this._socket.onopen=()=>{this._disconnected||(this._sendQueuedMessages(),em.log("Socket open"),this._scheduleHeartbeat())})}_scheduleHeartbeat(){this._wsPingTimer=setTimeout(()=>{this._sendHeartbeat()},this.pingInterval)}_sendHeartbeat(){if(!this._wsOpen())return void em.log("Cannot send heartbeat, because socket closed");let e=JSON.stringify({type:eD.Heartbeat});this._socket.send(e),this._scheduleHeartbeat()}_wsOpen(){return!!this._socket&&1===this._socket.readyState}_sendQueuedMessages(){let e=[...this._messagesQueue];for(let t of(this._messagesQueue=[],e))this.send(t)}send(e){if(this._disconnected)return;if(!this._id)return void this._messagesQueue.push(e);if(!e.type)return void this.emit(ex.Error,"Invalid message");if(!this._wsOpen())return;let t=JSON.stringify(e);this._socket.send(t)}close(){this._disconnected||(this._cleanup(),this._disconnected=!0)}_cleanup(){this._socket&&(this._socket.onopen=this._socket.onmessage=this._socket.onclose=null,this._socket.close(),this._socket=void 0),clearTimeout(this._wsPingTimer)}constructor(e,t,n,r,i,s=5e3){super(),this.pingInterval=s,this._disconnected=!0,this._messagesQueue=[],this._baseUrl=(e?"wss://":"ws://")+t+":"+n+r+"peerjs?key="+i}}class eO{startConnection(e){let t=this._startPeerConnection();if(this.connection.peerConnection=t,this.connection.type===ek.Media&&e._stream&&this._addTracksToConnection(e._stream,t),e.originator){let n=this.connection,r={ordered:!!e.reliable},i=t.createDataChannel(n.label,r);n._initializeDataChannel(i),this._makeOffer()}else this.handleSDP("OFFER",e.sdp)}_startPeerConnection(){em.log("Creating RTCPeerConnection.");let e=new RTCPeerConnection(this.connection.provider.options.config);return this._setupListeners(e),e}_setupListeners(e){let t=this.connection.peer,n=this.connection.connectionId,r=this.connection.type,i=this.connection.provider;em.log("Listening for ICE candidates."),e.onicecandidate=e=>{e.candidate&&e.candidate.candidate&&(em.log(`Received ICE candidates for ${t}:`,e.candidate),i.socket.send({type:eD.Candidate,payload:{candidate:e.candidate,type:r,connectionId:n},dst:t}))},e.oniceconnectionstatechange=()=>{switch(e.iceConnectionState){case"failed":em.log("iceConnectionState is failed, closing connections to "+t),this.connection.emitError(eP.NegotiationFailed,"Negotiation of connection to "+t+" failed."),this.connection.close();break;case"closed":em.log("iceConnectionState is closed, closing connections to "+t),this.connection.emitError(eP.ConnectionClosed,"Connection to "+t+" closed."),this.connection.close();break;case"disconnected":em.log("iceConnectionState changed to disconnected on the connection with "+t);break;case"completed":e.onicecandidate=()=>{}}this.connection.emit("iceStateChanged",e.iceConnectionState)},em.log("Listening for data channel"),e.ondatachannel=e=>{em.log("Received data channel");let r=e.channel;i.getConnection(t,n)._initializeDataChannel(r)},em.log("Listening for remote stream"),e.ontrack=e=>{em.log("Received remote stream");let r=e.streams[0],s=i.getConnection(t,n);s.type===ek.Media&&this._addStreamToMediaConnection(r,s)}}cleanup(){em.log("Cleaning up PeerConnection to "+this.connection.peer);let e=this.connection.peerConnection;if(!e)return;this.connection.peerConnection=null,e.onicecandidate=e.oniceconnectionstatechange=e.ondatachannel=e.ontrack=()=>{};let t="closed"!==e.signalingState,n=!1,r=this.connection.dataChannel;r&&(n=!!r.readyState&&"closed"!==r.readyState),(t||n)&&e.close()}async _makeOffer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createOffer(this.connection.options.constraints);em.log("Created offer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),em.log("Set localDescription:",n,`for:${this.connection.peer}`);let r={sdp:n,type:this.connection.type,connectionId:this.connection.connectionId,metadata:this.connection.metadata};if(this.connection.type===ek.Data){let e=this.connection;r={...r,label:e.label,reliable:e.reliable,serialization:e.serialization}}t.socket.send({type:eD.Offer,payload:r,dst:this.connection.peer})}catch(e){"OperationError: Failed to set local offer sdp: Called in wrong state: kHaveRemoteOffer"!=e&&(t.emitError(eR.WebRTC,e),em.log("Failed to setLocalDescription, ",e))}}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to createOffer, ",e)}}async _makeAnswer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createAnswer();em.log("Created answer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),em.log("Set localDescription:",n,`for:${this.connection.peer}`),t.socket.send({type:eD.Answer,payload:{sdp:n,type:this.connection.type,connectionId:this.connection.connectionId},dst:this.connection.peer})}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to setLocalDescription, ",e)}}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to create answer, ",e)}}async handleSDP(e,t){t=new RTCSessionDescription(t);let n=this.connection.peerConnection,r=this.connection.provider;em.log("Setting remote description",t);try{await n.setRemoteDescription(t),em.log(`Set remoteDescription:${e} for:${this.connection.peer}`),"OFFER"===e&&await this._makeAnswer()}catch(e){r.emitError(eR.WebRTC,e),em.log("Failed to setRemoteDescription, ",e)}}async handleCandidate(e){em.log("handleCandidate:",e);try{await this.connection.peerConnection.addIceCandidate(e),em.log(`Added ICE candidate for:${this.connection.peer}`)}catch(e){this.connection.provider.emitError(eR.WebRTC,e),em.log("Failed to handleCandidate, ",e)}}_addTracksToConnection(e,t){if(em.log(`add tracks from stream ${e.id} to peer connection`),!t.addTrack)return em.error("Your browser does't support RTCPeerConnection#addTrack. Ignored.");e.getTracks().forEach(n=>{t.addTrack(n,e)})}_addStreamToMediaConnection(e,t){em.log(`add stream ${e.id} to media connection ${t.connectionId}`),t.addStream(e)}constructor(e){this.connection=e}}class eL extends e_.EventEmitter{emitError(e,t){em.error("Error:",t),this.emit("error",new eA(`${e}`,t))}}class eA extends Error{constructor(e,t){"string"==typeof t?super(t):(super(),Object.assign(this,t)),this.type=e}}class ej extends eL{get open(){return this._open}constructor(e,t,n){super(),this.peer=e,this.provider=t,this.options=n,this._open=!1,this.metadata=n.metadata}}class eB extends ej{get type(){return ek.Media}get localStream(){return this._localStream}get remoteStream(){return this._remoteStream}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{em.log(`DC#${this.connectionId} dc connection success`),this.emit("willCloseOnRemote")},this.dataChannel.onclose=()=>{em.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}addStream(e){em.log("Receiving stream",e),this._remoteStream=e,super.emit("stream",e)}handleMessage(e){let t=e.type,n=e.payload;switch(e.type){case eD.Answer:this._negotiator.handleSDP(t,n.sdp),this._open=!0;break;case eD.Candidate:this._negotiator.handleCandidate(n.candidate);break;default:em.warn(`Unrecognized message type:${t} from peer:${this.peer}`)}}answer(e,t={}){if(this._localStream)return void em.warn("Local stream already exists on this MediaConnection. Are you answering a call twice?");for(let n of(this._localStream=e,t&&t.sdpTransform&&(this.options.sdpTransform=t.sdpTransform),this._negotiator.startConnection({...this.options._payload,_stream:e}),this.provider._getMessages(this.connectionId)))this.handleMessage(n);this._open=!0}close(){this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this._localStream=null,this._remoteStream=null,this.provider&&(this.provider._removeConnection(this),this.provider=null),this.options&&this.options._stream&&(this.options._stream=null),this.open&&(this._open=!1,super.emit("close"))}constructor(e,t,n){super(e,t,n),this._localStream=this.options._stream,this.connectionId=this.options.connectionId||eB.ID_PREFIX+ef.randomToken(),this._negotiator=new eO(this),this._localStream&&this._negotiator.startConnection({_stream:this._localStream,originator:!0})}}eB.ID_PREFIX="mc_";class eU{_buildRequest(e){let t=this._options.secure?"https":"http",{host:n,port:r,path:i,key:s}=this._options,o=new URL(`${t}://${n}:${r}${i}${s}/${e}`);return o.searchParams.set("ts",`${Date.now()}${Math.random()}`),o.searchParams.set("version",eI),fetch(o.href,{referrerPolicy:this._options.referrerPolicy})}async retrieveId(){try{let e=await this._buildRequest("id");if(200!==e.status)throw Error(`Error. Status:${e.status}`);return e.text()}catch(t){em.error("Error retrieving ID",t);let e="";throw"/"===this._options.path&&this._options.host!==ef.CLOUD_HOST&&(e=" If you passed in a `path` to your self-hosted PeerServer, you'll also need to pass in that same path when creating a new Peer."),Error("Could not get an ID from the server."+e)}}async listAllPeers(){try{let e=await this._buildRequest("peers");if(200!==e.status){if(401===e.status){let e="";throw e=this._options.host===ef.CLOUD_HOST?"It looks like you're using the cloud server. You can email team@peerjs.com to enable peer listing for your API key.":"You need to enable `allow_discovery` on your self-hosted PeerServer to use this feature.",Error("It doesn't look like you have permission to list peers IDs. "+e)}throw Error(`Error. Status:${e.status}`)}return e.json()}catch(e){throw em.error("Error retrieving list peers",e),Error("Could not get list peers from the server."+e)}}constructor(e){this._options=e}}class eF extends ej{get type(){return ek.Data}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{em.log(`DC#${this.connectionId} dc connection success`),this._open=!0,this.emit("open")},this.dataChannel.onmessage=e=>{em.log(`DC#${this.connectionId} dc onmessage:`,e.data)},this.dataChannel.onclose=()=>{em.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}close(e){if(e?.flush)return void this.send({__peerData:{type:"close"}});this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this.provider&&(this.provider._removeConnection(this),this.provider=null),this.dataChannel&&(this.dataChannel.onopen=null,this.dataChannel.onmessage=null,this.dataChannel.onclose=null,this.dataChannel=null),this.open&&(this._open=!1,super.emit("close"))}send(e,t=!1){return this.open?this._send(e,t):void this.emitError(ew.NotOpenYet,"Connection is not open. You should listen for the `open` event before sending messages.")}async handleMessage(e){let t=e.payload;switch(e.type){case eD.Answer:await this._negotiator.handleSDP(e.type,t.sdp);break;case eD.Candidate:await this._negotiator.handleCandidate(t.candidate);break;default:em.warn("Unrecognized message type:",e.type,"from peer:",this.peer)}}constructor(e,t,n){super(e,t,n),this.connectionId=this.options.connectionId||eF.ID_PREFIX+eh(),this.label=this.options.label||this.connectionId,this.reliable=!!this.options.reliable,this._negotiator=new eO(this),this._negotiator.startConnection(this.options._payload||{originator:!0,reliable:this.reliable})}}eF.ID_PREFIX="dc_",eF.MAX_BUFFERED_AMOUNT=8388608;class eN extends eF{get bufferSize(){return this._bufferSize}_initializeDataChannel(e){super._initializeDataChannel(e),this.dataChannel.binaryType="arraybuffer",this.dataChannel.addEventListener("message",e=>this._handleDataMessage(e))}_bufferedSend(e){(this._buffering||!this._trySend(e))&&(this._buffer.push(e),this._bufferSize=this._buffer.length)}_trySend(e){if(!this.open)return!1;if(this.dataChannel.bufferedAmount>eF.MAX_BUFFERED_AMOUNT)return this._buffering=!0,setTimeout(()=>{this._buffering=!1,this._tryBuffer()},50),!1;try{this.dataChannel.send(e)}catch(e){return em.error(`DC#:${this.connectionId} Error when sending:`,e),this._buffering=!0,this.close(),!1}return!0}_tryBuffer(){if(!this.open||0===this._buffer.length)return;let e=this._buffer[0];this._trySend(e)&&(this._buffer.shift(),this._bufferSize=this._buffer.length,this._tryBuffer())}close(e){if(e?.flush)return void this.send({__peerData:{type:"close"}});this._buffer=[],this._bufferSize=0,super.close()}constructor(...e){super(...e),this._buffer=[],this._bufferSize=0,this._buffering=!1}}class ez extends eN{close(e){super.close(e),this._chunkedData={}}_handleDataMessage({data:e}){let t=i(e),n=t.__peerData;if(n)return"close"===n.type?void this.close():void this._handleChunk(t);this.emit("data",t)}_handleChunk(e){let t=e.__peerData,n=this._chunkedData[t]||{data:[],count:0,total:e.total};if(n.data[e.n]=new Uint8Array(e.data),n.count++,this._chunkedData[t]=n,n.total===n.count){delete this._chunkedData[t];let e=function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e)n.set(t,r),r+=t.byteLength;return n}(n.data);this._handleDataMessage({data:e})}}_send(e,t){let n=s(e);return n instanceof Promise?this._send_blob(n):!t&&n.byteLength>this.chunker.chunkedMTU?void this._sendChunks(n):void this._bufferedSend(n)}async _send_blob(e){let t=await e;if(t.byteLength>this.chunker.chunkedMTU)return void this._sendChunks(t);this._bufferedSend(t)}_sendChunks(e){let t=this.chunker.chunk(e);for(let e of(em.log(`DC#${this.connectionId} Try to send ${t.length} chunks...`),t))this.send(e,!0)}constructor(e,t,r){super(e,t,r),this.chunker=new n,this.serialization=eE.Binary,this._chunkedData={}}}class e$ extends eN{_handleDataMessage({data:e}){super.emit("data",e)}_send(e,t){this._bufferedSend(e)}constructor(...e){super(...e),this.serialization=eE.None}}class eV extends eN{_handleDataMessage({data:e}){let t=this.parse(this.decoder.decode(e)),n=t.__peerData;if(n&&"close"===n.type)return void this.close();this.emit("data",t)}_send(e,t){let n=this.encoder.encode(this.stringify(e));if(n.byteLength>=ef.chunkedMTU)return void this.emitError(ew.MessageToBig,"Message too big for JSON channel");this._bufferedSend(n)}constructor(...e){super(...e),this.serialization=eE.JSON,this.encoder=new TextEncoder,this.decoder=new TextDecoder,this.stringify=JSON.stringify,this.parse=JSON.parse}}class eG extends eL{get id(){return this._id}get options(){return this._options}get open(){return this._open}get socket(){return this._socket}get connections(){let e=Object.create(null);for(let[t,n]of this._connections)e[t]=n;return e}get destroyed(){return this._destroyed}get disconnected(){return this._disconnected}_createServerConnection(){let e=new eM(this._options.secure,this._options.host,this._options.port,this._options.path,this._options.key,this._options.pingInterval);return e.on(ex.Message,e=>{this._handleMessage(e)}),e.on(ex.Error,e=>{this._abort(eR.SocketError,e)}),e.on(ex.Disconnected,()=>{this.disconnected||(this.emitError(eR.Network,"Lost connection to server."),this.disconnect())}),e.on(ex.Close,()=>{this.disconnected||this._abort(eR.SocketClosed,"Underlying socket is already closed.")}),e}_initialize(e){this._id=e,this.socket.start(e,this._options.token)}_handleMessage(e){let t=e.type,n=e.payload,r=e.src;switch(t){case eD.Open:this._lastServerId=this.id,this._open=!0,this.emit("open",this.id);break;case eD.Error:this._abort(eR.ServerError,n.msg);break;case eD.IdTaken:this._abort(eR.UnavailableID,`ID "${this.id}" is taken`);break;case eD.InvalidKey:this._abort(eR.InvalidKey,`API KEY "${this._options.key}" is invalid`);break;case eD.Leave:em.log(`Received leave message from ${r}`),this._cleanupPeer(r),this._connections.delete(r);break;case eD.Expire:this.emitError(eR.PeerUnavailable,`Could not connect to peer ${r}`);break;case eD.Offer:{let e=n.connectionId,t=this.getConnection(r,e);if(t&&(t.close(),em.warn(`Offer received for existing Connection ID:${e}`)),n.type===ek.Media){let i=new eB(r,this,{connectionId:e,_payload:n,metadata:n.metadata});t=i,this._addConnection(r,t),this.emit("call",i)}else{if(n.type!==ek.Data)return void em.warn(`Received malformed connection type:${n.type}`);let i=new this._serializers[n.serialization](r,this,{connectionId:e,_payload:n,metadata:n.metadata,label:n.label,serialization:n.serialization,reliable:n.reliable});t=i,this._addConnection(r,t),this.emit("connection",i)}for(let n of this._getMessages(e))t.handleMessage(n);break}default:{if(!n)return void em.warn(`You received a malformed message from ${r} of type ${t}`);let i=n.connectionId,s=this.getConnection(r,i);s&&s.peerConnection?s.handleMessage(e):i?this._storeMessage(i,e):em.warn("You received an unrecognized message:",e)}}}_storeMessage(e,t){this._lostMessages.has(e)||this._lostMessages.set(e,[]),this._lostMessages.get(e).push(t)}_getMessages(e){let t=this._lostMessages.get(e);return t?(this._lostMessages.delete(e),t):[]}connect(e,t={}){if(t={serialization:"default",...t},this.disconnected){em.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect, or call reconnect on this peer if you believe its ID to still be available."),this.emitError(eR.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}let n=new this._serializers[t.serialization](e,this,t);return this._addConnection(e,n),n}call(e,t,n={}){if(this.disconnected){em.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect."),this.emitError(eR.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}if(!t)return void em.error("To call a peer, you must provide a stream from your browser's `getUserMedia`.");let r=new eB(e,this,{...n,_stream:t});return this._addConnection(e,r),r}_addConnection(e,t){em.log(`add connection ${t.type}:${t.connectionId} to peerId:${e}`),this._connections.has(e)||this._connections.set(e,[]),this._connections.get(e).push(t)}_removeConnection(e){let t=this._connections.get(e.peer);if(t){let n=t.indexOf(e);-1!==n&&t.splice(n,1)}this._lostMessages.delete(e.connectionId)}getConnection(e,t){let n=this._connections.get(e);if(!n)return null;for(let e of n)if(e.connectionId===t)return e;return null}_delayedAbort(e,t){setTimeout(()=>{this._abort(e,t)},0)}_abort(e,t){em.error("Aborting!"),this.emitError(e,t),this._lastServerId?this.disconnect():this.destroy()}destroy(){this.destroyed||(em.log(`Destroy peer with ID:${this.id}`),this.disconnect(),this._cleanup(),this._destroyed=!0,this.emit("close"))}_cleanup(){for(let e of this._connections.keys())this._cleanupPeer(e),this._connections.delete(e);this.socket.removeAllListeners()}_cleanupPeer(e){let t=this._connections.get(e);if(t)for(let e of t)e.close()}disconnect(){if(this.disconnected)return;let e=this.id;em.log(`Disconnect peer with ID:${e}`),this._disconnected=!0,this._open=!1,this.socket.close(),this._lastServerId=e,this._id=null,this.emit("disconnected",e)}reconnect(){if(this.disconnected&&!this.destroyed)em.log(`Attempting reconnection to server with ID ${this._lastServerId}`),this._disconnected=!1,this._initialize(this._lastServerId);else if(this.destroyed)throw Error("This peer cannot reconnect to the server. It has already been destroyed.");else if(this.disconnected||this.open)throw Error(`Peer ${this.id} cannot reconnect because it is not disconnected from the server!`);else em.error("In a hurry? We're still trying to make the initial connection!")}listAllPeers(e=e=>{}){this._api.listAllPeers().then(t=>e(t)).catch(e=>this._abort(eR.ServerError,e))}constructor(e,t){let n;if(super(),this._serializers={raw:e$,json:eV,binary:ez,"binary-utf8":ez,default:ez},this._id=null,this._lastServerId=null,this._destroyed=!1,this._disconnected=!1,this._open=!1,this._connections=new Map,this._lostMessages=new Map,e&&e.constructor==Object?t=e:e&&(n=e.toString()),t={debug:0,host:ef.CLOUD_HOST,port:ef.CLOUD_PORT,path:"/",key:eG.DEFAULT_KEY,token:ef.randomToken(),config:ef.defaultConfig,referrerPolicy:"strict-origin-when-cross-origin",serializers:{},...t},this._options=t,this._serializers={...this._serializers,...this.options.serializers},"/"===this._options.host&&(this._options.host=window.location.hostname),this._options.path&&("/"!==this._options.path[0]&&(this._options.path="/"+this._options.path),"/"!==this._options.path[this._options.path.length-1]&&(this._options.path+="/")),void 0===this._options.secure&&this._options.host!==ef.CLOUD_HOST?this._options.secure=ef.isSecure():this._options.host==ef.CLOUD_HOST&&(this._options.secure=!0),this._options.logFunction&&em.setLogFunction(this._options.logFunction),em.logLevel=this._options.debug||0,this._api=new eU(t),this._socket=this._createServerConnection(),!ef.supports.audioVideo&&!ef.supports.data)return void this._delayedAbort(eR.BrowserIncompatible,"The current browser does not support WebRTC");if(n&&!ef.validateId(n))return void this._delayedAbort(eR.InvalidID,`ID "${n}" is invalid`);n?this._initialize(n):this._api.retrieveId().then(e=>this._initialize(e)).catch(e=>this._abort(eR.ServerError,e))}}eG.DEFAULT_KEY="peerjs",window.peerjs={Peer:eG,util:ef},window.Peer=eG})();
 
-;/* First trip from Morning Tide to Iron Bay. Only the text varies. */
+;/* First voyage script, from the cutter to the delivery at Iron Bay. */
 (function(root){
 'use strict';
 const text={
-  "introIsland": "这儿的太阳，一天落两回！",
-  "introAsk": "你编的吧？",
-  "introAnswer": "刚编的！",
-  "introLetter": "杰克，我真的看见了第二次日落。——爸",
-  "helm": "真要去找那座岛？",
-  "home": "嗯。先回晨潮港。",
-  "ship": "接船？瞧见晨潮港我叫你。",
-  "handover": "还有人。吉布斯，舵给你，我还是自己看吧。",
-  "rail": "他们回信了？",
-  "chat0": "……还没有。",
-  "chat1": "十四封都没回？你怎么写的？",
-  "chat2": "初七回港接船。有空来码头喝一杯。",
-  "wind": "你写的……确实是码头见吧？",
-  "black": "那后头这位来早了。",
-  "sail": "黑帆，炮门都开了！船长，升满帆！",
-  "pull": "我可没请他们！你稳住舵，帆索给我！",
-  "battle": "想打回去？我就剩这双靴子了。船长，还是避战吧！",
-  "evade": "靴子留着。顺风甩掉他们！",
-  "escape": "吉布斯，船底下那团黑的是什么？",
+  "introGreeting": "杰克，你写了十四封信，怎么没一封是给我的？",
+  "introInvite": "我想当面问你。吉布斯，敢跟我去海的那头看看吗？",
+  "helm": "你八岁那年就问过我这话。",
+  "home": "你还记得啊？那时候我拿洗衣盆当船划。",
+  "ship": "你就说，我上没上你那条船？",
+  "handover": "上了！你一坐下，咱俩就沉了。来，接舵！",
+  "rail": "你写信约的那帮老朋友，有几个说要来？",
+  "chat0": "不知道。我连一封回信都没收到。",
+  "chat1": "要是只来了一半呢？",
+  "chat2": "那就开船去接另一半。",
+  "wind": "杰克，坐稳了！风转了！",
+  "black": "左后方有艘黑帆船！冲咱们来了！",
+  "sail": "炮门开了！快，升全帆！",
+  "pull": "我拉帆索，你稳住舵！",
+  "battle": "船长，咱们连一门炮都没有，得避战！",
+  "evade": "顺风走，甩开他们！",
+  "escape": "吉布斯，船底下那团黑影是什么？",
   "shadow": "云的影子吧。",
   "swim": "……它在往回游。",
-  "escapeCG0": "船长？……晨潮港到了。说好了，瞧见了就叫你一声。",
-  "escapeCG1": "还好你在。信都湿透了……我爹到底在哪儿看见的第二次日落？",
-  "tavern": "你爹连我晕船吐了几回都记，翻翻他的航海日志就知道了。走，先去水手酒馆找伊芙。",
-  "inn": "杰克，别找啦。你那帮朋友今天都来过了。跟你一样，进门先看窗边，再看我。",
-  "giftCG0": "毛子来得最早。说是刚到，倒有工夫把我那扇坏了半年的门修好了。雨太大，我让大家先回去了。",
-  "giftCG1": "又跟你过生日那回似的，人都来过，谁也没碰上谁。哎，窗边那张长桌呢？",
-  "giftCG2": "你爹搬到 Nemesis 上了。说你们画的海图上有座岛，别处找不着。喏，船籍给你。",
-  "giftCG3": "他往北去了，让你翻航海日志里夹着东西的那页。你去搬行李，我给大伙儿捎个信。",
-  "switch": "把行李搬去隔壁的 Nemesis。你抬有把手那头。",
-  "transferCG0": "慢点儿，别磕着桌角……还真是酒馆那张长桌！",
-  "transferCG1": "烫痕旁边是咱们画的码头。吉布斯，看最远那个角……两个太阳还在。",
-  "nemesisCG0": "日志里夹了个瓶盖。嘿，咱们小时候在桌上开的头一条船！",
-  "nemesisCG1": "「五月十二，风暴，舵坏了。五月十四，天晴。西边有座岛，近处有条渔船。」",
-  "nemesisCG2": "「日落。点灯。渔船也点了灯。」……底下还挤了两行。",
-  "nemesisCG3": "「一刻钟后，太阳又从岛后头露出来了。对面先把灯吹了。我们也吹了。」",
-  "nemesisCG4": "「日落。重新点灯。」……杰克，原来还有人看见了。",
-  "nemesisCG5": "第二天，渔船带我爹出了礁群。没记下岛的位置，只画了条白帆上补着红鱼的船。",
-  "nemesisCG6": "得找到那条船。哎，毛子说咱们大船过不了双灯海峡，瞧你爹在海图上写的。",
-  "nemesisCG7": "「涨潮的时候，进得去。」",
-  "office": "听橘子说，你们要去铁湾港找一条帆上有红鱼的船？",
-  "worldCG0": "我把你们画的海图抄了一张捎去铁湾。还记得海峡那头的炸鱼店吗？",
-  "worldCG1": "老黄小时候画的那家？他连灶都没画。",
-  "worldCG2": "铁湾的孩子照着图把灶垒好了。去银鳞渔场钓三尾鲜鱼，送到铁湾港。小掌柜们等着开张呢。",
-  "worldCG3": "渔民还捎来个消息，去渔场要经过银鳞浅滩。这场风暴掀开了白沙，露出好些珠蚌和旧箱子。",
-  "worldCG4": "咱们先下水。月湾珍珠也好，别的也行，带回一件再去钓鱼。",
-  "mission": "米拉，给小掌柜们回话，鱼我们包了。",
-  "crewCG0": "进不去。……借过，我量量。奇怪，这海峡明明有三指宽。",
-  "crewCG1": "毛子，你倒是把你八岁那只手带来啊。",
-  "crewCG2": "杰克，你那十四封信的回音，都到码头上啦。",
-  "crewCG3": "你们怎么都能走开了？毛子的柜子交了？然宝，你不是还得陪闺女看马戏吗？",
-  "crewCG4": "看了两遍！我帮毛子给柜子上漆，他替我顶班。老黄挨家敲门，替咱们排的。",
-  "crewCG5": "十六个……不对，十五个。就差老黄了。哎，老黄！锅给我！",
-  "crewCG6": "摊上有徒弟顶班了。呼……你们怎么还没出发？",
-  "crewCG7": "没风。",
-  "crewCG8": "旗子都吹直了！小时候我买洋葱回来晚了，你就把画的风擦掉。喏，给你的回信。",
-  "crewCG9": "「杰克，摊上走不开，要不咱们改天……」背面怎么全是大伙儿换班的日子？",
-  "crewCG10": "写到「改天」，我想起上回就这么回的。翻个面，想想谁能替谁搭把手呗。",
-  "crewCG11": "可我信上只说喝一杯。你怎么知道我想出海？",
-  "crewCG12": "谁家请人喝酒，还特地在信末写一句「下午三点涨潮」啊？",
-  "crewCG13": "记得你收摊晚了，没赶上日落，我给你画了座岛吗？我爹看见第二次日落了。你看这页日志。",
-  "crewCG14": "这面帆……我夜宵摊的桌布！送鱼的老头借去补帆了。红鱼尾巴上缺个角，我拿锅烫的。",
-  "crewCG15": "他一回铁湾港就把船拴在西码头。杰克，这回，头一次日落我也想赶上。",
-  "crewCG16": "好。咱们早点去。伙计们，我想去找这座岛。",
-  "crewCG17": "往下念啊。那晚你念了半宿，写信时又划掉的那句。",
-  "crewCG18": "跟我一起出海吧。",
-  "crewCG19": "是的，船长！",
-  "crewCG20": "十六个，齐了！米拉手里有份送鱼去铁湾港的活。去委托所，顺路挣点路费吧。",
-  "chart0": "你小时候画条线就能拐弯。现在得沿金色虚线走，到了下一座岛才能换道。",
-  "chart1": "别往两条航道中间钻。那是漩涡，海流会把船推回来。见着白沫打旋，赶紧转回航道中央。",
-  "chart2": "最外头是无风带，帆撑破了也没用。先去银鳞浅滩打捞，再去银鳞渔场钓鱼，最后到铁湾港。",
-  "plan-rations": "有人把碗搁在灶边排队了。我还没问你呢。加一餐？",
-  "plan-rest": "后班有个人，刚才跟桅杆说了声借过。我给他们换个班。",
-  "plan-care": "趁太阳好，把铺盖搬出来晒。我顺道听听谁还在咳。",
-  "plan-stores": "三箱货换十二桶水、四份鲜食。零头我已经磨下来了。",
-  "plan-maintenance": "有颗钉子勾走我半截袖口。给我四份修材，今天把甲板收拾出来。",
-  "plan-festival": "白糖都站到桶沿上了。开两瓶酒？它的那份我替它喝。",
-  "event-01": "咱上次喝酒，最先到的和最后到的差了一天。这回开两瓶，趁人齐。",
-  "event-01-yes": "碰个杯！哎，轻点，别又砸了伊芙的杯子。",
+  "escapeCG0": "杰克！你没事吧？",
+  "escapeCG1": "没事！瞧，那是晨潮港的灯塔！",
+  "tavern": "水手酒馆就在前头。刚才还急着见大伙儿，怎么越走越慢了？",
+  "inn": "杰克，快进来！瞧你这一身水！",
+  "giftCG0": "都来过了。老黄等了你一上午，刚走。",
+  "giftCG1": "我去他摊上找找！",
+  "giftCG2": "去码头吧，老黄连锅都扛走了！哎，别忘了你爹留给你的船籍。",
+  "switch": "瞧，那艘三桅船就是 Nemesis。来，咱俩一人抬一头。",
+  "transferCG0": "吉布斯，轻点儿！里头全是碗。",
+  "nemesisCG0": "嚯，这么沉！你带了几只啊？",
+  "nemesisCG1": "十六只。",
+  "crewCG0": "船长，还缺个木匠吗？",
+  "crewCG1": "再捎上我这个厨子吧！我那口锅太大，毛子答应帮我改改灶。",
+  "crewCG2": "……一个都没少。伙计们，跟我出海吧！",
+  "crewCG3": "是的，船长！",
+  "office": "杰克，铁湾港有几个孩子托我雇条船。",
+  "worldCG0": "他们哪儿也不去。小家伙们合开了个炸鱼摊，锅都架好了，就差鱼了。",
+  "worldCG1": "去银鳞渔场钓三尾鲜鱼，送到铁湾港。赛拉会付你们三百枚金币。",
+  "worldCG2": "去渔场得经过银鳞浅滩。听说风浪冲走了海底的沙子，露出几口旧箱子。咱们下去瞧瞧？",
+  "mission": "成，米拉。让小掌柜们等着收鱼吧。",
+  "chart0": "沿着金色虚线走。到了下一座岛，才能换航道。",
+  "chart1": "航道之间有漩涡，海流会把船推回来。看见白沫打转，就把船开回航道中央。",
+  "chart2": "避开海图边缘的无风带。先去银鳞浅滩打捞，再去银鳞渔场钓鱼，最后到铁湾港交货。",
+  "plan-rations": "船长，你带来的碗都洗好了。趁大伙儿还没散，加一餐吧？",
+  "plan-rest": "船长，刚才有人困得直迷糊，还跟桅杆说了声“借过”。让大伙儿轮着歇歇吧？",
+  "plan-care": "船长，刚才有人咳得厉害。我想给大伙儿听听肺音，再晒晒铺盖。",
+  "plan-stores": "船长，三箱货换十二桶淡水，对方还肯添四尾鲜鱼。换吗？",
+  "plan-maintenance": "船长，瞧瞧，甲板上的钉子把我袖口都刮破了。给我四份修材，我去修修甲板。",
+  "plan-festival": "船长，难得人这么齐，开两瓶酒吧？白糖都站到桶沿上了。",
+  "event-01": "船长，上回人还没到齐，酒就喝光了。这回趁大伙儿都在，开两瓶吧？",
+  "event-01-yes": "来，碰个杯！轻点儿，别又把伊芙的杯子碰碎了。",
   "event-01-no": "那就先举个空杯。来，碰一下。",
-  "event-02": "我拿网一兜，鱼从另一头游出去了。给我三份料，补好能收八尾。",
-  "event-02-yes": "八尾！白糖叼着那尾也算！",
-  "event-02-no": "那我拿它兜点儿大的。",
-  "event-03": "客船缺货，肯拿十四桶水换三箱。我先验过一桶，淡的。",
-  "event-03-yes": "十四桶，全换了新塞子。",
-  "event-03-no": "收跳板。桶还人家。",
-  "event-04": "船还没出港，十六只碗就都洗好了。给我八份熟食一瓶酒，摆一桌？",
-  "event-04-yes": "谁拿空桶当凳子？先把我的酒倒出来！",
-  "event-04-no": "成。碗都倒扣着，省得落灰。",
-  "event-05": "守夜那俩人多顶了两轮，今早谁也没提。我想给他们两箱货。",
-  "event-05-yes": "写他俩的名字，别写我的。",
-  "event-05-no": "今晚我替他们守一更。",
-  "event-06": "甲板上的风白吹可惜了。给我六尾鱼、两桶水，晒八份干粮。",
-  "event-06-yes": "别解那根绳！那是一星期的鱼干。",
+  "event-02": "船长，渔网破了个洞，鱼都溜了。给我三份修材，等我补好网，准能捞回八尾！",
+  "event-02-yes": "八尾！白糖叼着的那尾也算！",
+  "event-02-no": "那我先把破洞扎起来。",
+  "event-03": "船长，客船上的人愿意拿十四桶淡水换三箱货。我尝过了，水是甜的。换吗？",
+  "event-03-yes": "十四桶，一桶不少，桶塞也都换了新的。",
+  "event-03-no": "那我把水桶还给他们。",
+  "event-04": "船长，把那十六只碗都拿出来吧。八份熟食、一瓶酒，够咱们摆一桌了。",
+  "event-04-yes": "慢点儿盛。那只缺了口的碗留给我。",
+  "event-04-no": "行，我把碗倒扣着，省得落灰。",
+  "event-05": "船长，今晚守夜的两个人得多站一更。给他们一人一箱货，行吗？",
+  "event-05-yes": "这两箱记在他俩名下，别记在我名下。",
+  "event-05-no": "行，多出来的那一更我来站。",
+  "event-06": "船长，趁风大，晒点鱼干吧？给我六尾鲜鱼，再给两桶水洗鱼，能晒出八份。",
+  "event-06-yes": "别解那根绳！上头还挂着鱼干呢。",
   "event-06-no": "那就趁鲜吃。谁去拿姜？",
-  "event-07": "隔壁船闻着酒味儿掉头了。三瓶换十二份干粮，成交吗？",
-  "event-07-yes": "干粮十二份。我数完了，你们再拆。",
-  "event-07-no": "把塞子摁紧，别再招来一船。",
-  "event-08": "昨晚谁从吊床上掉下来了？别举手了。给我五份料，全换。",
+  "event-07": "船长，隔壁船上的人闻着酒香找来了。三瓶酒换十二份干粮，换吗？",
+  "event-07-yes": "十二份干粮。等我数完了你们再拆！",
+  "event-07-no": "把瓶塞按紧，别再招来一船人。",
+  "event-08": "船长，几张吊床的撑木都裂了。给我五份修材，我赶在天黑前把撑木换了。",
   "event-08-yes": "好了。想试的，上去翻个身。",
-  "event-08-no": "那几张裂了的先收起来。",
-  "event-09": "水勺往回收一指，一天能省八桶。有人骂就叫他来找我。",
+  "event-08-no": "那我先把这几张吊床收起来，别摔着人。",
+  "event-09": "船长，今天少发点水，能省下八桶。谁有怨气，就让他来找我。",
   "event-09-yes": "从我的壶开始。",
-  "event-09-no": "行，那我去看看桶底。",
-  "event-10": "饼切小一圈，能多留六份。你要点头，第一块小的归我。",
-  "event-10-yes": "你那块也小了。说好了啊。",
-  "event-10-no": "好，照旧切。刀背上那道印子都磨深了。",
-  "event-11": "左边有只筏子。有人把衬衫脱下来当旗摇。放根绳吧？",
-  "event-11-yes": "拉住了！他们还护着几箱货呢。",
-  "event-11-no": "……那件衬衫还在挥。",
-  "event-12": "四只箱子拆开，能顶十份木料。我自己来，别让肯特动斧头。",
-  "event-12-yes": "木板齐了。钉子我也拔了，一颗没丢。",
+  "event-09-no": "行，照常发。我再去看看还剩多少水。",
+  "event-10": "船长，今天的饼切小点儿，能省下六份口粮。最小的那块归我，怎么样？",
+  "event-10-yes": "船长，你那块也得小点儿。咱们可说好了啊。",
+  "event-10-no": "行，那就照老样子切。",
+  "event-11": "船长，左舷有只筏子！有人挥着衬衫求救。咱们扔根绳子过去吧？",
+  "event-11-yes": "人都拉上来了！他们说，这五箱货是给咱们的谢礼。",
+  "event-11-no": "……那人还在挥衬衫。",
+  "event-12": "船长，拆四只货箱能出十份好料。让我来，别让肯特动斧头。",
+  "event-12-yes": "木板齐了。钉子也都拔下来了，一颗没丢。",
   "event-12-no": "行，我把盖子钉回去。",
-  "event-13": "有人拿十六发炮弹换六份木料。肯特在我背后点了半天头了。",
-  "event-13-yes": "十六发。肯特，库门开了。",
-  "event-13-no": "你替我跟背后那位说一声。",
-  "event-14": "我想拿两箱货换四瓶烈酒，放医务舱。给伤员备的。听见没，肯特？",
-  "event-14-yes": "瓶颈系白布，认准了。",
-  "event-14-no": "那剩下的那点酒，我得锁上了。",
-  "event-15": "我头发干了，梳下来半碗盐。拨十桶淡水让大家冲冲？",
+  "event-13": "船长，六份修材换十六发炮弹，换吗？我身后的肯特都快把头点掉了。",
+  "event-13-yes": "十六发，一发不少。肯特，来搬吧！",
+  "event-13-no": "那就劳驾你跟我身后这位说一声吧。",
+  "event-14": "船长，我想拿两箱货换四瓶朗姆酒，给伤员备着。听见没，肯特？",
+  "event-14-yes": "我在瓶口系了白布条，别拿错了。",
+  "event-14-no": "那我得把剩下的酒锁起来了。",
+  "event-15": "船长，我一梳头就梳出了半碗盐！拨十桶淡水给大伙儿冲冲吧？",
   "event-15-yes": "一个个来！白糖，排队。",
-  "event-15-no": "行，下回下雨谁也不许收我的盆。",
-  "event-16": "五尾鱼，一桶水。还记得我在码头卖到半夜的那锅汤吗？",
-  "event-16-yes": "七份出锅。马星那碗没葱。",
+  "event-15-no": "行，下回下雨，谁也不许收我的盆！",
+  "event-16": "船长，想喝我在码头卖的鱼汤吗？五尾鲜鱼、一桶水，能熬七碗。",
+  "event-16-yes": "七碗齐了！马星，你那碗没放葱。",
   "event-16-no": "好，我今晚不馋你们了。",
-  "event-17": "旧帆拆开，能换五份干粮五桶水。咱那三箱旧货还留吗？",
+  "event-17": "船长，那三箱旧帆还留着吗？拆成线，能换五份干粮和五桶淡水。",
   "event-17-yes": "都换回来了。那枚铜扣我替你留着。",
-  "event-17-no": "我给旧帆换块干地方，免得发霉。",
-  "event-18": "老渔夫说喝一口才肯指鱼窝。借瓶酒，我倒要看看他一口有多大。",
-  "event-18-yes": "他抿了一小口，给了四条鱼！",
+  "event-17-no": "我找个干燥的地方放旧帆，免得发霉。",
+  "event-18": "船长，老渔夫愿意拿四尾鲜鱼换一瓶酒。咱们顺便问问他在哪儿下的竿？",
+  "event-18-yes": "四尾鱼，都还活蹦乱跳的！他说跟着海鸥就能找到鱼群。",
   "event-18-no": "那我跟着白糖走。它不喝酒。",
-  "event-19": "夜班那两位谁都不肯先开口。给我三份饭一瓶酒，我坐中间。",
-  "event-19-yes": "坐一条板凳上了。刚还问我来干吗。",
-  "event-19-no": "那就照班表走。今晚我也在。",
-  "event-20": "给我五份木料，刻四条小鲸鱼。缺角的刨子，刻尾巴正好。",
-  "event-20-yes": "都能卖。就是摆一起，像一家子。",
+  "event-19": "船长，值夜班的那两位还在赌气。给我三份饭、一瓶酒，我去坐他俩中间。",
+  "event-19-yes": "他俩倒是坐到一块儿去了，还嫌我碍事。",
+  "event-19-no": "那就照常换班。今晚我也在。",
+  "event-20": "船长，我想用五份修材刻四条小木鲸，等靠岸了拿去卖，行吗？",
+  "event-20-yes": "四条摆在一起，活像一家子。还真有点儿舍不得卖。",
   "event-20-no": "没事，边角料也能刻个小的。",
-  "event-21": "两只空箱、两份木料。我给船上添个能接十二桶雨水的家伙。",
-  "event-21-yes": "一滴没漏。看见没，我袖子还是干的。",
-  "event-21-no": "我把图样夹进海图里，别当成岛了。",
-  "event-22": "八尾鱼换四瓶酒。喝完把瓶子给我，海边捡的小贝壳快没处搁了。",
+  "event-21": "船长，给我两只货箱和两份修材吧。给水桶装上引水槽，能多接十二桶雨水。",
+  "event-21-yes": "一滴也没漏！瞧，我的袖子还是干的。",
+  "event-21-no": "那我把图样夹在海图里。可别把水桶当成岛了！",
+  "event-22": "船长，拿八尾鲜鱼换四瓶酒吧？空瓶留给我，贝壳快没地方搁了。",
   "event-22-yes": "酒你们拿走。瓶子不许扔！",
-  "event-22-no": "那就先借你的口袋装一下。",
-  "event-23": "那根浮木撞船的声音真好听。给我四份吃的，换班后我带人捞它。",
-  "event-23-yes": "九份好料！你敲敲，跟钟似的。",
-  "event-23-no": "我再听一声就回去。",
-  "event-24": "那商人肯拿六箱货换十二发炮弹。你点头我才开库。",
-  "event-24-yes": "六箱都在。让他走吧。",
+  "event-22-no": "那我先把贝壳放你兜里，行吗？",
+  "event-23": "船长，听见浮木撞船的声音了吗？我带人去捞，回来给大伙儿分四份熟食，怎么样？",
+  "event-23-yes": "九份好料！你敲敲，听这声儿多清脆。",
+  "event-23-no": "行，那我把捞钩收起来。",
+  "event-24": "船长，那商人肯拿六箱货换十二发炮弹。等你点头，我就开库。",
+  "event-24-yes": "六箱货收齐了。让他走吧。",
   "event-24-no": "钥匙还在我脖子上，放心。",
-  "event-25": "借一瓶酒、四份饼。我讲讲灯塔那口只敲七下的钟。",
+  "event-25": "船长，给我一瓶酒、四块饼。今晚我给大伙儿讲讲灯塔上那口只敲七下的钟，怎么样？",
   "event-25-yes": "先说好，听到第八声可别回头。",
-  "event-25-no": "那我先写下来，趁还记得那个调子。",
-  "event-26": "三桶水，一箱货当彩头。咱们比比谁把底舱刷得最干净？",
+  "event-25-no": "那我先把故事写下来，免得忘了。",
+  "event-26": "船长，拨三桶水，再拿一箱货当彩头。咱们比比谁把舱底刷得最干净，怎么样？",
   "event-26-yes": "我刚看了眼，地板上都能照见人了。",
-  "event-26-no": "成，我先去翻翻谁的铺盖最潮。",
-  "event-27": "工船那边想用十份修材换六份热饭。老黄一揭锅，他们就不肯走了。",
+  "event-26-no": "行，我先去看看哪床铺盖最潮。",
+  "event-27": "船长，工船上的人想拿十份修材换六份热饭。老黄一掀锅盖，他们就不肯走了。",
   "event-27-yes": "收齐了。下次谈价，还得借老黄的锅。",
-  "event-27-no": "把盖子盖上吧，人家还得干活。",
-  "event-28": "头一趟一起出海，从货里挑五箱，给大家分点纪念品吧。",
-  "event-28-yes": "按名册分的。你的也在，别装忙。",
+  "event-27-no": "把锅盖盖上吧，人家还得干活呢。",
+  "event-28": "船长，难得咱们一块儿出海，挑五箱货分给大伙儿，留个念想吧？",
+  "event-28-yes": "我照着名册分好了。船长，你也有一份，别装忙。",
   "event-28-no": "那我把今天的航线画给他们。",
-  "event-29": "今晚少喝一轮，能给医务舱留下三瓶酒。我去跟他们说。",
-  "event-29-yes": "封好了。我端杯茶，也去坐一会儿。",
+  "event-29": "船长，今晚少喝一轮，医务舱就能多留三瓶酒。让我去跟大伙儿说吧。",
+  "event-29-yes": "三瓶酒都封好了。我端杯茶，也去坐一会儿。",
   "event-29-no": "行，你们喝。我另想办法。",
-  "event-30": "明早守夜的人回来，想给他们留口热的。要四尾鱼、两桶水。",
+  "event-30": "船长，给我四尾鲜鱼、两桶水吧。明早值夜的人一交班，就能喝上热汤了。",
   "event-30-yes": "第一碗给最后一个交班的。",
   "event-30-no": "我去把饼烤热些。",
-  "galley": "锅盖我按住了！油溅到灶边了，快来个人搭把手！",
-  "fireDone": "火灭了。谁再问我今天吃不吃烟熏鱼，谁刷锅。",
-  "sharkWin": "鱼翻面了！盘子呢？",
-  "sharkClear": "甩开了！明年再钓它！",
-  "enemy": "这回咱们也有炮了。点「交战」，我来转舵，炮手自动开火。",
-  "dive": "银鳞浅滩到了。点「{整备}」，带个伴儿去找珍珠。看好两人的氧气，带回任意一件就行。",
+  "galley": "锅盖我按住了！灶边的油着了，快来个人搭把手！",
+  "fireDone": "火灭了！谁再问我今晚吃不吃烟熏鱼，谁就去刷锅。",
+  "sharkWin": "它翻肚皮了！船长，咱们赢了！",
+  "sharkClear": "甩开了！都在船上吧？",
+  "enemy": "船长，这回咱们有炮了！点「交战」，我来转舵，炮手一瞄准就开火。",
+  "dive": "银鳞浅滩到了。点「{整备}」，带个伙伴下水找珍珠。留意你俩还剩多少氧气，带回一件宝贝就行。",
   "buddy": "我来背。回去就说是咱俩一块儿找到的。",
-  "duo": "回去比比谁捞的值钱。输了的洗碗！",
-  "solo": "你低头找宝贝那会儿，我一直看着你的气。",
+  "duo": "比比谁捞的宝贝更值钱，输的洗碗！",
+  "solo": "你光顾着捞宝贝了，我可一直帮你盯着氧气表呢。",
   "empty": "没摸着。回甲板喘口气，咱俩再来。",
-  "full": "底下还有，舱里没地方了。先腾货位，再来。",
-  "lost": "人救上来了。本潜收获全丢了，先找船医。",
-  "pearl": "收获装船了。海图摊开，下一站银鳞渔场。别让几个小掌柜把油烧干了。",
-  "anchor": "银鳞渔场到了。收帆也会漂，点船长命令里的「下锚」，伙计们就能下竿了。",
-  "invite": "给你留了个位置。点「船长钓鱼」每竿用一份鱼饵。漂沉就提，按住收线，绷紧了松手。你歇着也行。",
-  "crewFish": "三尾鲜鱼都是伙计们钓的。你负责的那部分？给他们找了片好水。",
-  "bothFish": "三尾齐了。你钓的那份要单独记账？行，回头洗锅也按份分。",
-  "ownFish": "三尾全是你钓的。他们倒好，一人给你留了句“我教的”。",
-  "course": "海图上点「铁湾港」，过双灯海峡，到委托所领赏。",
-  "hunt": "还有清剿的活。海图上看黑帆锚地，办完再去铁湾港交鱼。",
-  "gate": "双灯海峡。……我没量，我就伸个懒腰。",
-  "counter": "鱼到了！小掌柜让我问一句，你们十六个人，一桌坐得下吗？",
-  "receipt": "听说有人得留船值班，他们把桌子抬上船了。",
-  "inviteBack": "老黄把围裙搭在窗边那把椅子上了。你先去集市，位子给你留着。"
+  "full": "舱里装不下了。先腾个地方，咱们再下去。",
+  "lost": "人救上来了！先照顾伤员，东西回头再找。",
+  "pearl": "宝贝装好啦！走，去银鳞渔场。小掌柜们还等着咱们的鱼呢。",
+  "anchor": "船长，光收帆，船还会漂。点「下锚」，等船稳了，大伙儿就能下竿了。",
+  "invite": "想试试吗？点「船长钓鱼」，每竿用一份鱼饵。浮漂一沉就提竿。按住收线，线绷紧了就松手。",
+  "crewFish": "船长，你挑的地方真好！伙计们已经钓齐三尾了。",
+  "bothFish": "三尾齐了！你钓的也要单算？行，那洗锅也算你一份。",
+  "ownFish": "三尾都是你钓的！那帮家伙倒好，个个都说是自己教的。",
+  "course": "在海图上选「铁湾港」。穿过双灯海峡，靠岸后去委托所领赏。",
+  "hunt": "还得清剿海盗。先在海图上选「黑帆锚地」，打完再去铁湾港交鱼。",
+  "gate": "船长，过了双灯海峡，离铁湾港就不远了。",
+  "counter": "鱼送来了？刚才有个小掌柜搬了把凳子，站在上面等你们靠岸呢。",
+  "receipt": "小掌柜们在摊前拼了张长桌，给你们留了十六个位子。",
+  "inviteBack": "老黄让你先去集市。他拿你的碗扣住了最大那块炸鱼，说谁也不许动。"
+};
+// Each entry is [speaker id, optional group credit]. Portraits use the same IDs.
+const scenes={
+ escapeCG:[[7],[6]],giftCG:[[102],[6],[102]],transferCG:[[6]],
+ nemesisCG:[[7],[6]],
+ crewCG:[[8],[2],[6],[7,'和大伙儿']],
+ worldCG:[[100],[100],[7]]
 };
 function policy(p){
  const line=text['plan-'+p.id];
@@ -9499,7 +9471,7 @@ function landing(ports){
  const m=ports.contracts().find(x=>x.id==='fish'&&x.firstSalvage);
  return !!m&&ports.state.docked==='b'&&ports.ready('fish');
 }
-const api={text,policy,proposal,haul,recovery,landing};
+const api={text,scenes,policy,proposal,haul,recovery,landing};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.DeckFirstStory=api;
 
@@ -12313,7 +12285,7 @@ function outfit(panel,site){
  const note=document.createElement('div');
  note.className='first-brief';
  note.innerHTML=DeckCargoArt.icon('pearl','first-pearl')+
-  '<div><strong>银鳞浅滩 · 10 处宝物</strong><p>游近宝物会自动采集。点「前往采集」派同伴帮忙。两人各有氧气，带回任意一件即可。</p></div>';
+  '<div><strong>银鳞浅滩 · 10 处宝物</strong><p>游近宝物会自动采集。点「前往采集」派同伴帮忙。留意两人的氧气，带回任意一件即可。</p></div>';
  panel.querySelector('.kit-body').prepend(note);
  panel.querySelector('#dive-plan').textContent='不用买装备，选好副手即可下潜。';
 }
@@ -12324,18 +12296,17 @@ function summary(panel,s){
  const title=panel.querySelector('h2'),detail=panel.querySelector('p');
  if(s.emergency){
   const who=s.victimId===s.crew.id?s.crew.name:'船长';
-  title.textContent=who+'获救，本次收获遗失';
-  if(root.DeckFirstStory)detail.textContent+=' '+root.DeckFirstStory.recovery(s);
+  title.textContent=who+'已获救';
   return;
  }
  const count=s.report.stored.length,miss=s.report.missed.length;
  title.textContent=count?'已入舱 '+count+' 件 · 打捞完成':miss?'货舱已满':'还没采到宝物';
- detail.textContent=count?'船长亲采 '+s.captain.found+' 件 · '+s.crew.name+'采到 '+s.crew.found+' 件'+
+ detail.textContent=count?'船长捞到 '+s.captain.found+' 件 · '+s.crew.name+'采到 '+s.crew.found+' 件'+
   (miss?' · '+miss+' 件未装下':'')+'。接着去银鳞渔场钓鱼。':
   miss?'腾出货位，再来银鳞浅滩打捞。':'回到甲板后可以重试。游近宝物，或派同伴去采集。';
  if(root.DeckFirstStory){
   const aside=s.crew.name+'　'+root.DeckFirstStory.recovery(s);
-  detail.textContent=(count?detail.textContent+' ':'')+aside;
+  detail.textContent+=' '+aside;
  }
 }
 function guide(layer,scene){
@@ -12378,7 +12349,7 @@ function guide(layer,scene){
   const pending=b.mode==='collect',offer=count>0&&!b.dispatches&&model.candidate(scene.camera);
   let text='',mark=null,control=null,ally=false;
   if(home){
-   text='亲采 '+count+' 件了！点「立刻返航」';control='#dive-return';
+   text='捞到 '+count+' 件了！点「立刻返航」';control='#dive-return';
   }else if(offer){
    text='点「前往采集」，让同伴取青圈里的宝物';control='#buddy-collect';mark=offer;ally=true;
   }else{
@@ -12387,13 +12358,13 @@ function guide(layer,scene){
    const path=own.find(q=>[0,3,9].includes(q.id)&&near(q)<300);
    mark=own.find(q=>q.id===c.job)||path||own.sort((a,b)=>near(a)-near(b))[0];
    if(!mark)text=pending?'同伴正在采集最后一件':'浅滩的宝物已采完';
-   else if(pending)text='同伴采集中 · 点「跟随」可召回护卫';
+   else if(pending)text='同伴正在采集，点「跟随」可召回';
    else if(!count)text=c.working?'正在采集，停在金圈里':move+'，游到金圈里的宝物旁';
-   else if(count===1&&b.completed)text='同伴已跟随护卫 · 继续亲采金圈里的宝物';
+   else if(count===1&&b.completed)text='同伴已回到身边，继续找金圈里的宝物';
    else text=c.working?'正在采集，停在金圈里':'向金圈游去，靠近后停一下';
   }
   highlight(mark,ally);
-  const next=home?text:'亲采 '+count+'  ·  '+text;
+  const next=home?text:'已捞到 '+count+' 件 · '+text;
   if(tip.textContent!==next)tip.textContent=next;
   return control;
  };
@@ -16832,7 +16803,7 @@ const {goods}=Trade;
 const Tavern=root.DeckTavern||(typeof require==='function'&&require('./deck-tavern.js'));
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const P=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
-const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:300,description:'到银鳞渔场下锚，和船员钓满 3 尾鱼。钓齐后直接导航到铁湾港，沿途经过双灯海峡。',enemies:1},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客平安抵达铁湾港。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货前往铁湾港，留心海上的劫掠船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
+const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:300,description:'在银鳞渔场下锚。全船合计钓到 3 尾鲜鱼后，前往铁湾港委托所交付。',enemies:1},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客平安抵达铁湾港。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货前往铁湾港，留心海上的劫掠船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
 function commission(offer,from,run,seenCatch=0){
  const {id}=offer;
  const target=id==='fish'?W.targets.fish:id==='pirates'?W.targets.pirate:W.ports.find(p=>p.id!==from);
@@ -19130,14 +19101,14 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
  let current=null,reply='',service=false,bill=null,estimate=null;
  const definitions={
   crew:{intro:'欢迎回来，船长。',choices:[]},
-  market:{intro:'来客每三天换一批，需要补给随时来找我。',choices:[['service','摆摊'],['refill','完全补给'],['leave','离开']]},
-  board:{intro:'契约上的封蜡还热着。告诉我，你想带着船员赚哪一笔？',choices:[['expeditions','这趟有哪些航道委托？'],['deliver','交付委托，领取报酬']]},
-  yard:{intro:'船长，今天想加固船板，还是给船换身新漆？要修船的话，我先替你算算工钱。',choices:[['service','船只改造'],['paint','船身涂装'],['quote','查看维修报价']]},
-  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['routes','请教附近航路'],['departure','怎样安全离港？'],['leave','离开']]}
+  market:{intro:'客人每三天换一批。需要补给，随时来找我。',choices:[['service','摆摊'],['refill','完全补给'],['leave','离开']]},
+  board:{intro:'船长，打算往哪儿走？我帮你找找顺路的活。',choices:[['expeditions','这趟有哪些航道委托？'],['deliver','交付委托，领取报酬']]},
+  yard:{intro:'船长，今天想加固船板，还是给船刷层新漆？要修船的话，我先替你算算工钱。',choices:[['service','船只改造'],['paint','船身涂装'],['quote','查看维修报价']]},
+  story:{intro:'船长，把海图摊在这儿吧。哪段水路拿不准？',choices:[['routes','请教附近航路'],['departure','怎样安全离港？'],['leave','离开']]}
  };
  function facts(key){
-  if(key==='routes')return '去铁湾港要穿过双灯海峡。靠岛才能换航道。经过合潮岛和汇风岛，再往前就是开阔水面。横渡澄蓝海、暮光海，过了风暴角再去拉夫坦路。';
-  return '人齐了才能起锚。要是那帮醉鬼还赖在岸上，我就替你再喊一嗓子。出了栈桥，领航员会带你们绕过浅滩。';
+  if(key==='routes')return '去铁湾港要穿过双灯海峡。到了岛边才能换航道。经过合潮岛和汇风岛，再往前就是开阔水面。横渡澄蓝海、暮光海，过了风暴角再去拉夫坦路。';
+  return '把人叫齐再起锚。你在海图上选个去处，引航员就带你们出港。';
  }
  function quoteLine(q){
   if(!q.cost)return '船上的补给都齐了，这趟不用再买。';
@@ -19202,10 +19173,10 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   }
   const fair=tab==='market'&&safe?ports.stall.status():null;
   const greeting=fair?(fair.count?'还有 '+fair.count+' 位客人等你，其中 '+fair.carriers+' 位也带了货，另有 '+fair.onlyBuyers+' 位只收货。':'这批客人都走了，补给照常供应。')+
-    '每 3 天换一批，距下批约 '+fair.remaining+'。':tab==='board'&&DeckFirstStory.landing(ports)?DeckFirstStory.text.counter:
+    '每 3 天换一批，下一批客人约 '+fair.remaining+' 后到。':tab==='board'&&DeckFirstStory.landing(ports)?DeckFirstStory.text.counter:
     isStage('tavern')&&tab==='crew'?DeckFirstStory.text.inn:
     isStage('world')&&tab==='board'?DeckFirstStory.text.office:
-    isStage('crew')&&tab==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':def.intro;
+    isStage('crew')&&tab==='crew'?'你那十四封信可没白写，大家都在码头等你呢。':def.intro;
   const place=tab==='yard'?'船厂':shore.locations[tab].name;
   DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,
    art:DeckPortArt[tab],artAlt:place,
@@ -19223,10 +19194,10 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
    if(bill.cost)showBill(bill);
    options=bill.ready?[['confirm','确认补给'],['cancel','暂不补给']]:[['cancel','返回']];
   }
-  if(tab==='crew'&&isStage('tavern'))options=[['inheritance','与伊芙叙旧 · 领取父亲的船']];
-  if(tab==='crew'&&isStage('crew'))options=[['reunion','邀请父亲的老船员归队']];
+  if(tab==='crew'&&isStage('tavern'))options=[['inheritance','伊芙，他们人呢？']];
+  if(tab==='crew'&&isStage('crew'))options=[['reunion','招呼伙伴们上船']];
   if(tab==='board'){
-   if(isStage('world'))options=[['world','听米拉讲述航路']];
+   if(isStage('world'))options=[['world','他们想去哪儿？']];
    else if(isStage('mission'))options=[['service','看看银鳞渔场的委托']];
    options=[...options,['leave','离开']];
   }
@@ -19956,9 +19927,9 @@ const api={create,step};if(typeof module!=='undefined'&&module.exports)module.ex
 const Goods=root.DeckGoods||(typeof require==='function'&&require('./deck-goods.js'));
 const plans=[
  {id:'rations',name:'热饭暖心',art:'feast',who:2,text:'船长，给大家加一餐吧。锅底那层脆的，今晚也归值夜的！',effect:'每 4 名用餐船员共用 1 份熟食 · 饥饿 −25'},
- {id:'rest',name:'轮班休整',art:'rest',who:13,text:'船长，后班有三双靴子在打晃。让我重排一更，别叫人栽下海。',effect:'全员疲劳 −20'},
+ {id:'rest',name:'轮班休整',art:'rest',who:13,text:'船长，值后半夜的都困得站不稳了。让我换几个人顶一更吧。',effect:'全员疲劳 −20'},
  {id:'care',name:'清洁巡诊',art:'care',who:3,text:'船长，舱里咳一声，隔壁能应三声。先晒铺盖，我挨个听听肺音。',effect:'今日生病概率降低 55%'},
- {id:'stores',name:'补给交换',art:'trade',who:12,text:'船长，三箱货，换十二桶水、四份鲜鱼。账我算了两遍，点头就成。',effect:'货物 −3 · 淡水 +12 · 鲜食 +4',changes:{cargo:-3,water:12,raw:4}},
+ {id:'stores',name:'补给交换',art:'trade',who:12,text:'船长，三箱货，换十二桶水、四尾鲜鱼。账我算了两遍，点头就成。',effect:'货物 −3 · 淡水 +12 · 鲜鱼 +4',changes:{cargo:-3,water:12,raw:4}},
  {id:'maintenance',name:'整备甲板',art:'water',who:8,text:'船长，板缝夹盐，钉帽也翘了。拨四份修材，我带人刨平刷净。',effect:'修材 −4 · 清洁度 +25',changes:{timber:-4}},
  {id:'festival',name:'举杯鼓劲',art:'feast',who:14,text:'船长，开两瓶酒吧！白糖那只馋鸥要是来抢，我就敬它一瓢海水。',effect:'酒 −2 · 生活士气 +5',changes:{rum:-2,morale:5}}
 ];
@@ -19968,19 +19939,19 @@ const rows=[
  ['客船换水',12,'船长，客船开价十四桶水，换咱们三箱货。封蜡我验过了。',{cargo:-3,water:14},{},'trade','十四桶，一桶不少。','合上账本，叫他们另找买家。'],
  ['甲板小宴',2,'船长，借我一瓶酒八份熟食，今晚拿甲板当我码头那张大桌！',{food:-8,rum:-1,morale:8},{},'feast','空桶倒扣当凳子，开席喽！','行，肉先腌着，馋死那群海鸥。'],
  ['守夜津贴',13,'船长，夜更那班多顶了两轮。匀两箱货给他们，照船规分。',{cargo:-2,morale:5},{morale:-2},'rest','我挨个点名，谁也不许代领。','那我替他们多站一更。'],
- ['晒制鱼干',2,'船长，六份鱼，再借两桶水洗盐。我能让它们多陪咱们走几个港。',{raw:-6,water:-2,food:8},{},'fish','风干鱼入袋，谁偷嚼谁洗锅。','那就趁鲜，今晚下锅。'],
+ ['晒制鱼干',2,'船长，六尾鱼，再借两桶水洗盐。我能让它们多陪咱们走几个港。',{raw:-6,water:-2,food:8},{},'fish','风干鱼入袋，谁偷嚼谁洗锅。','那就趁鲜，今晚下锅。'],
  ['以酒换粮',12,'船长，三瓶酒换十二份干粮。对面那帮水手比咱们还馋酒。',{rum:-3,food:12},{},'trade','酒封没破，粮袋也足秤。','酒归酒柜，钥匙我收着。'],
  ['修缮吊床',8,'船长，吊床撑木一捏就掉渣。给我五份料，省得半夜听人砸地板。',{timber:-5,morale:7},{},'rest','榫头咬紧了，今晚翻身随意。','先把裂的卸下来，别摔了人。'],
  ['节水日',13,'船长，今儿收紧水勺，能省八桶。有人骂就叫他来骂我。',{water:8,morale:-5},{},'water','从我的水壶开始量。','照旧发水，我去查桶箍。'],
  ['减餐储粮',2,'船长，我把汤勺换小一号，能多攒六份口粮。就怕大伙儿瞪我。',{food:6,morale:-5},{},'feast','嫌少的来找我，我陪他一起饿。','大勺留下！吃饱才扛得动炮。'],
  ['救起漂流者',11,'船长，浪缝里有只筏子！有人拿破衫打信号。咱们放根绳吧！',{food:-4,water:-6,cargo:5,morale:2},{morale:-3},'water','抓稳了！他们还带了几箱谢礼。','……那件衬衫还在挥。'],
- ['弃货取材',8,'船长，四只货箱，顺纹拆，能出十份好料。别让人拿斧头劈。',{cargo:-4,timber:10},{},'trade','钉子拔净了，木头一根没裂。','好，我给箱盖重新钉牢。'],
- ['炮弹交易',12,'船长，六份木料换十六发炮子。弹径我量过，咱们的炮吃得下。',{timber:-6,ammo:16},{},'trade','十六发入库，肯特别伸手。','划掉这笔，修船料不动。'],
- ['医务储备',3,'船长，两箱货能换四瓶烈酒。伤口可等不到咱们靠港。',{cargo:-2,rum:4},{},'care','我给瓶口扎白布，谁也别喝错。','好，剩下的只给伤员用。'],
+ ['弃货取材',8,'船长，让我拆四只货箱吧。顺着木纹拆，能出十份好料。',{cargo:-4,timber:10},{},'trade','钉子拔净了，木头一根没裂。','好，我给箱盖重新钉牢。'],
+ ['炮弹交易',12,'船长，六份修材换十六发炮弹。弹径我量过，咱们的炮吃得下。',{timber:-6,ammo:16},{},'trade','十六发入库。肯特，别伸手！','划掉这笔，修船料不动。'],
+ ['医务储备',3,'船长，两箱货能换四瓶朗姆酒。伤口可等不到咱们靠港。',{cargo:-2,rum:4},{},'care','我给瓶口扎白布，谁也别喝错。','好，剩下的只给伤员用。'],
  ['淡水洗浴',14,'船长，我都快腌成鱼干啦！拨十桶淡水，叫大伙儿冲冲盐吧？',{water:-10,morale:8},{},'water','水桶接好！白糖你排末尾！','那就等天上那桶水翻下来吧。'],
- ['丰收献厨',2,'船长，五份鱼一桶水，我拿昔日码头招牌菜跟你赌一枚铜子！',{raw:-5,water:-1,food:7},{},'fish','舀汤的排队，鱼脸那块肉归我。','铜子先揣着，鱼我看好。'],
+ ['丰收献厨',2,'船长，五尾鱼一桶水，给你们做七碗码头鱼汤，怎么样？',{raw:-5,water:-1,food:7},{},'fish','舀汤的排队，鱼脸那块肉归我。','好，鱼先留着。'],
  ['旧帆拆线',12,'船长，三箱旧帆拆成线，对面肯拿五份干粮五桶水来换。',{cargo:-3,food:5,water:5},{},'trade','线扎成捆了，水粮都已过数。','旧帆封好，补洞还能用。'],
- ['港湾传闻',14,'船长，那老渔夫嘴比蚌还紧。借瓶酒，我问问鱼都躲哪儿了。',{rum:-1,raw:4},{},'fish','哈，才半瓶就招了！还送四条鱼。','白糖，走，咱俩自己找鱼！'],
+ ['港湾传闻',14,'船长，那老渔夫嘴比蚌还紧。借瓶酒，我问问鱼都躲哪儿了。',{rum:-1,raw:4},{},'fish','他说往海鸥多的地方找，还给了四尾鲜鱼。','白糖，走，咱俩自己找鱼！'],
  ['夜班争执',13,'船长，夜更的两个人又为换班吵翻了。给点酒菜，我叫他们坐下说。',{rum:-1,food:-3,morale:6},{morale:-3},'rest','两人碰了杯，下一更还搭档。','那我把班表摊开，照规矩来。'],
  ['木匠练手',8,'船长，拨五份料，试试我这把缺角刨子。做四件能卖上价的小玩意。',{timber:-5,cargo:4},{},'trade','四条小木鲸，一片毛刺都没有。','料不动，我捡边角练。'],
  ['储水桶改造',8,'船长，拆两只货箱，添两份木料，咱们就能向老天讨十二桶水。',{cargo:-2,timber:-2,water:12},{},'water','桶缝咬住了，雨水一滴没漏。','那我留着图样，等下回雨。'],
@@ -19989,10 +19960,10 @@ const rows=[
  ['火药商请求',12,'船长，那商人要十二发弹，肯出六箱货。扣掉这笔，咱们还打得起吗？',{ammo:-12,cargo:6},{},'trade','六箱封条都齐，放他走吧。','库门落锁，一发不卖。'],
  ['讲故事之夜',5,'船长，给我一瓶酒几块饼，我讲讲灯塔里那声多出来的钟响。',{food:-4,rum:-1,morale:7},{},'rest','先说好，听到第八声可别回头。','我先写下来，免得忘了那一拍。'],
  ['清洁奖励',3,'船长，拿一箱货做彩头，再给三桶水。谁把舱底刷得最净，谁领。',{cargo:-1,water:-3,morale:5},{},'care','今夜我巡舱，总算闻不到霉味了。','我去翻翻铺盖，先找最潮的地方。'],
- ['口粮换修材',12,'船长，六份热食换十份修材。工船上的人闻着老黄的锅就走不动了。',{food:-6,timber:10},{},'trade','十份料，干燥无蛀，收了。','这顿肉还归咱们碗里。'],
+ ['口粮换修材',12,'船长，六份熟食换十份修材。工船上的人闻着老黄的锅就走不动了。',{food:-6,timber:10},{},'trade','十份料，干燥无蛀，收了。','这顿肉还归咱们碗里。'],
  ['节庆礼物',0,'船长，从渡口到这儿，我记得每盏灯。分五箱货吧，叫大伙儿也留个念想。',{cargo:-5,morale:10},{},'feast','我照名册分，没让人落空。','那我把这段航路画给他们。'],
  ['最后一轮酒',3,'船长，把今晚那轮酒拨给医务舱吧。少喝一口，伤员能少熬一夜。',{rum:3,morale:-4},{},'care','三瓶封好。我的杯子里盛茶就成。','照常发酒，我再想想办法。'],
- ['丰盛早餐',2,'船长，明早用四份鱼两桶水，给守夜的来锅滚汤。香得能把死人叫醒！',{raw:-4,water:-2,morale:6},{},'feast','头碗留给交更的，谁也别插队！','那就让饼干再当一天船长。']
+ ['丰盛早餐',2,'船长，明早用四尾鱼两桶水，给守夜的来锅滚汤。让交班的先喝口热的。',{raw:-4,water:-2,morale:6},{},'feast','头碗留给交更的，谁也别插队！','行，那我给他们烤几张饼。']
 ];
 const events=rows.map(([name,who,text,yes,no,art,yesLine,noLine],i)=>({id:'event-'+String(i+1).padStart(2,'0'),name,who,text,yes,no,art,yesLine,noLine}));
 const speciesRows=[
@@ -23439,7 +23410,6 @@ window.DeckSpeech=(()=>{
  }
  function base(node){
   if(node.id==='fte-caption')return 'translateX(-50%)';
-  if(node.id==='fte-enemy-speech')return 'translate(-50%,-110%)';
   if(node.id==='shore-recall-line')return '';
   return 'translate(-50%,-100%)';
  }
@@ -23499,6 +23469,29 @@ window.DeckSpeech=(()=>{
   const overlaps=(a,b,gap=6)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
   const rect=(left,top,width,height)=>({left,top,right:left+width,bottom:top+height,width,height});
   const inside=b=>b.left>=8&&b.right<=innerWidth-8&&b.top>=8&&b.bottom<=innerHeight-8;
+  // On the cutter the two speakers pass behind the rigging. Keep the
+  // speech tail on the same projected head while the card clears an edge.
+  function storyBox(node,p,panels,occupied){
+   const w=node.offsetWidth,h=node.offsetHeight;
+   const left=Math.max(8,Math.min(innerWidth-w-8,p.x-w/2));
+   const obstacles=[...panels,...occupied];
+   for(const below of [false,true]){
+    const top=below?p.y+7:p.y-7-h;
+    const row=obstacles.filter(r=>top<r.bottom+6&&top+h>r.top-6);
+    const choices=[left,...row.flatMap(r=>[r.right+7,r.left-w-7])];
+    for(const x of choices){
+     if(p.x<x+8||p.x>x+w-8)continue;
+     const box=rect(x,top,w,h);
+     if(!inside(box)||row.some(r=>overlaps(box,r)))continue;
+     const tail=(p.x-x)+'px';
+     node.style.left=(x+w/2)+'px';node.style.top=box.bottom+'px';
+     node.style.setProperty('--tail-x',tail);
+     node.style.transformOrigin=tail+(below?' 0%':' 100%');
+     node.classList.toggle('below-head',below);
+     return box;
+    }
+   }
+  }
   function silhouette(frame){
    const points=frame.cutter?[[202,-65,0],[421,-65,0],[310,128,0]]:
     [[80,-63,35],[537,-63,30],[606,55,0],[163,180,-10],[286,271,-10],[429,208,-10]];
@@ -23548,9 +23541,9 @@ window.DeckSpeech=(()=>{
    if(blocked)return finish();
    const frame=framing();
    route(frame?.cruise?silhouette(frame):null);
-   if(!entries.length)return finish();
+   if(!entries.length||!limit)return finish();
    meshes=[];
-   for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
+   if(entries.some(e=>!e.story))for(const root of obstacles())if(root&&visible(root))root.traverseVisible(o=>{
     if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
     if(mats.some(m=>m.visible&&m.depthWrite&&(!m.transparent||m.opacity>=.9)))meshes.push(o);
    });
@@ -23562,6 +23555,9 @@ window.DeckSpeech=(()=>{
      if(!e.hidden&&e.checkVisibility())panels.push(e.getBoundingClientRect());
     }
    }
+   const storyPanels=entries.some(e=>e.story)?[...document.querySelectorAll(
+    '#pilot-strip,#maneuvers,#helm-toggle,#helm:not(.folded),#fte-guide,#debug-toggle,#debug'
+   )].filter(e=>!e.hidden&&e.checkVisibility({visibilityProperty:true})).map(e=>e.getBoundingClientRect()):[];
    const back=document.getElementById('scene-exit')?.getBoundingClientRect();
    const dock=document.getElementById('view-dock')?.getBoundingClientRect();
    if(back?.width)panels.push(back);
@@ -23571,7 +23567,8 @@ window.DeckSpeech=(()=>{
     if(e.owner&&!visible(e.owner))continue;
     const p=project(e.head);
     if(p.z < -1||p.z>1||p.x<10||p.x>innerWidth-10||p.y<12||p.y>innerHeight-16)continue;
-    if(!e.samples.some(s=>clear(s,e.owner)))continue;
+    if(e.story&&e.enemy&&shown.some(line=>Math.hypot(line.head.x-p.x,line.head.y-p.y)<24))continue;
+    if(!e.story&&!e.samples.some(s=>clear(s,e.owner)))continue;
     let state=nodes.get(e.key);
     if(!state){
      const node=document.createElement('div');node.className='crew-bubble';node.innerHTML='<strong></strong><span></span>';
@@ -23585,19 +23582,22 @@ window.DeckSpeech=(()=>{
      n.firstElementChild.textContent=(e.urgent?'紧急 · ':'')+e.name;
      n.lastElementChild.textContent=e.text;n.style.setProperty('--speaker',e.color||'#f4b6a0');
      n.style.removeProperty('max-width');
+     n.classList.remove('below-head');n.style.removeProperty('--tail-x');n.style.removeProperty('transform-origin');
+     if(e.story&&!e.enemy)n.setAttribute('aria-live','polite');else n.removeAttribute('aria-live');
     }
     const returning=n.hidden&&state.last;
-    if(returning&&e.remaining<.5)continue;
+    if(!e.story&&returning&&e.remaining<.5)continue;
     if(n.hidden)n.hidden=false;
     // Keep the tail anchored. If the rectangle will not fit, omit it rather
     // than inventing an off-screen radio or shifting it onto another actor.
-    const box=place(n,p.x,p.y,back,dock);
-    if(box.left<8||box.right>innerWidth-8||box.top<8||box.bottom>innerHeight-8||
+    const box=e.story?storyBox(n,p,storyPanels,occupied):place(n,p.x,p.y,back,dock);
+    if(!box)continue;
+    if(!e.story&&(!inside(box)||
       occupied.some(r=>overlaps(box,r))||panels.some(r=>overlaps(box,r))||
-      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom))continue;
+      panels.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom)))continue;
     // Hide at once behind geometry. Near the same edge, require a short
     // stretch of clear frames before restoring this line without another pop.
-    if(returning&&state.backWidth===back?.width&&Math.hypot(p.x-returning.x,p.y-returning.y)<32){
+    if(!e.story&&returning&&state.backWidth===back?.width&&Math.hypot(p.x-returning.x,p.y-returning.y)<32){
      state.checking=true;state.clearSince??=performance.now();
      if(performance.now()-state.clearSince<110)continue;
     }
@@ -23605,7 +23605,7 @@ window.DeckSpeech=(()=>{
     animate(n,serial,e.age,e.remaining);
     if(e.call){spoken.add(e.call);e.spoken()}
     used.add(e.key);occupied.push(box);
-    shown.push({key:e.key,id:e.id,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.x,y:box.y,width:box.width,height:box.height}});
+    shown.push({key:e.key,id:e.id,kind:e.kind,urgent:e.urgent,head:p,box:{x:box.left,y:box.top,width:box.width,height:box.height}});
    }
    finish();
   }
@@ -33798,7 +33798,7 @@ hurt
 耳朵嗡嗡响。 肯特，别冲动。 我还瞄得准。 别急着抬我。 等浪过去再走。
 孙哥，帮我一把。 天怎么暗下来了？ 谁替我瞧一会儿？ 让我躺平看看天。 我看不清了。
 钥匙接住。 我这笔先欠着。 药钱回头算。 四心，扶我一下。 手里没攥住。
-轮到我请假了。 这班谁能替我？ 点名时喊大声点。 我就在队尾。 没掉队，我在。
+这回我得歇一更了。 这班谁能替我？ 点名时喊大声点。 我就在队尾。 没掉队，我在。
 我先把桶放下。 哎呀，手都抖了。 橘子，陪我一下。 没把鸟吓着吧？ 我笑不出来了。
 星禾，我在呢。 眼前有两层影。 灯移开些。 我得闭会儿眼。 我还能看见你。
 flee
@@ -34109,7 +34109,7 @@ const characters=`
 天黑了，我去添灯油。|行了，别拿眼睛往灯上凑。|等我夹好书签就来。|看我干吗？旁边给你留的。|我去睡了。没事别敲门。|……有事也别傻等着，喊啊。|腿有点软，就一点。|手借我撑一下，别声张。|去听听他们又打什么主意。|往里坐点，给后面让个地儿。|就挠两下。……好，再两下。|谁踩一脚，谁接我这把刷子。|下回早点喊我啊。
 等我点了灯，你再往下走。|灯罩上有只小飞蛾呢。|听见勺子磕碗了，走吧。|小声点，汤还在冒泡呢。|我先去睡，你们接着聊。|听得见你们说话，挺好的。|你听，我心跳得好快。|想睡，又有点冷。|我带了纸，谁要记东西？|别停呀，刚才谁说到一半？|你呼噜打得比船长响。|这一小滩里有半个月亮。|等等，让我把刚才那句记住。
 都别动，我知道灯在哪儿。|……嗯，现在知道了。|你们先吃，我自己找地方。|怎么我一坐下，你们就不聊了？|我去睡会儿，谁都不许跟来。|都说了不跟来。猫也算。|吉布斯，先替我看着点。|让我躺一会儿，帽子先别摘。|喊大家过来坐会儿吧。|谁先说？别都看着我啊。|下次开会也给你留个座？|当船长之前，没人跟我提过这活。|嗯。后来那趟，咱俩再去一次。
-灯我来点，别让它晃到眼。|这下看得清舵上的刻痕了。|给我留个靠边的位子。|嚯，今天的饼能折起来了。|我去躺会儿。别又拿转舵喊我。|怪了，手还在跟着转。|头有点晕，得有人替舵。|我没喝。真没喝。|我去看看船长又想去哪儿。|说吧，这回要开多远？|你也想接舵？先把爪子擦了。|我说怎么少把刷子，在我手里。|搁我我也得回头瞧一眼。
+灯我来点，别让它晃到眼。|这下看得清舵上的刻痕了。|给我留个靠边的位子。|嚯，今天的饼能折起来了。|我去躺会儿。转个舵就别叫我了。|怪了，手还在跟着转。|头有点晕，得有人替舵。|我没喝。真没喝。|我去看看船长又想去哪儿。|说吧，这回要开多远？|你也想接舵？先把爪子擦了。|我说怎么少把刷子，在我手里。|换了我，也得回头瞧一眼。
 我拿灯照照这个榫眼。|哦，差了这么一丁点。|我掸掸身上的木屑就来。|这桌腿短一点，谁借张纸？|我挑个翻身不响的铺。|这个结疤真像条鲸。|手不大听使唤了。|水搁那儿，辛苦你了。|等一下，我把草图带上。|这儿平，图就摊这儿吧。|耳朵立好，我差一笔了。|顺着纹刷，省一半力气。|有多大？你拿手比一下。
 灯绳够不着？我来呀！|松手试试。瞧，稳了吧？|今天有面吗？给我挑长的！|还真能打个结！你看！|闭一会儿眼，马上就好。|谁在晃？……再晃两下呗。|我脚底下怎么跟踩棉花似的？|今天可别让我爬高了。|等等我！有近路吗？|前头的弯弯腰，我差一点。|线头你玩，线团还我！|先刷完这边的人可以歇啦？|还有呢还有呢？
 点上灯，照照我这张脸。|这儿亮了，离炮也远。|饭点到了，闻着没？|这碗沿缺口正好架筷子。|换我歇会儿，留个安静的铺。|这么静，还真有点不习惯。|耳朵里嗡嗡响。|你再说一遍，靠近点。|等我数完这几下就来。|我站这儿，挡不着你吧？|好快！我这手背上多了三道。|趁船往这边歪，水自己就流下去。|你那时候手倒挺稳的。
@@ -34133,8 +34133,8 @@ const shifts=`
 活扣！风越大越紧。|这条绳还能挂三件！|旗角这个扣谁打的？|这次得系个漂亮的。|我这结能吊起头鲸！|别跑，我就看一眼你多大。|我从近路过去！|绷带这样系，松紧刚好。|谁有酒？挂上绳我来拉！|谁先刷完谁挑吊床！
 浪低了再往外抖。|这件有股老炮台的味儿。|这块黑是烟，还是旗本来就黑？|肯特，这窟窿你打的？|等浮子没下去再提。|我瞄了半天，你倒是咬啊。|我去扶他，别催。|船在晃，你别跟着用力。|药酒没了，我那份也拿去！|船一斜，脏水自己就跑了。
 这一排真像小帆船。|晾低点儿，桅顶都没路走啦。|骷髅离了桅顶小多了。|上去看一眼就知道白不白。|我瞧见鱼影了，嘘！|上面看钓鱼，可比自己钓容易。|我看见人了，马上到。|能看见我举了几根指头吗？|谁见到酒瓶啦？医舱急用！|站这边就看得见没洗的那一块。
-一双怎么挂出三只来？|谁的袜子谁自己签收。|旗一面，补丁七个。|这块布可不能再缩水了。|一条饵换一条鱼，不亏。|偷饵那条我认得。|药柜我来开，你先歇着。|还剩一卷，够用了。|账上写着，朗姆一瓶不剩！|这块木板上我已捡了两枚钱。
-值夜的先晾，晚上要穿。|挂成一排，好收。|接旗的来个人。|洗好先晾，交班前收。|下班前能上钩吗？|头一条归下一更。|这班你不用站了，我去看你。|手伸出来，咱们慢慢来。|没酒了，下一班先补医舱！|刷到桅杆底下就换班。
+一双怎么挂出三只来？|谁的袜子？晾干了自己来拿。|旗一面，补丁七个。|这块布可不能再缩水了。|一条饵换一条鱼，不亏。|偷饵那条我认得。|药柜我来开，你先歇着。|还剩一卷，够用了。|账上写着，朗姆一瓶不剩！|这块木板上我已捡了两枚钱。
+值夜的先晾，晚上要穿。|挂成一排，好收。|接旗的来个人。|洗好先晾，交班前收。|换班前能上钩吗？|头一条归下一更。|这班你不用站了，我去看你。|手伸出来，咱们慢慢来。|没酒了，下一班先补医舱！|刷到桅杆底下就换班。
 我的衣服别让白糖当窝了！|快看，袖子在跟咱们招手。|骷髅老兄，你怎么也有雀斑？|这回别让海鸥看见！|白糖，咱俩谁钓着算谁的！|鱼别怕，先来吃点儿。|让条路，水来了！|不烫，我手背试过了。|橘子，桶里没酒啦！|这脚印有三根趾头，逮着了。
 背光看，还有水珠。|这袖子透光，该补了。|我从这面看见个小洞。|骷髅眼窝里的盐都刷掉了。|看漂和影子分开那一下。|这光线，鱼也看得见我吧。|我去把灯调暗点。|刺眼吗？朝我这边看。|透亮了，瓶里一点酒也没了。|斜着看，盐霜才显得出来。
 `.trim().split('\n').map(row=>row.split('|'));
@@ -34279,309 +34279,309 @@ window.DeckLandfalls=(()=>{
 const islands=DeckWorld.islands.filter(q=>!q.port&&!q.gateway&&!q.islet);
 const data=[
  // 松鸡
- `tails 我爹指着燕尾教我分南北。|我小时候就知道，燕尾尖上挂了串白浪。|我记得路，过了燕尾就看不见那道叉了。|看这边呀，看那对岬角，像张开的剪刀。|桅下的听着，燕尾的两道浪碰头了。
-shell 我爹的渡钱里混进过贝壳洲的壳。|我再瞧一眼，粉滩外头那圈水浅得很。|我爹常说，贝壳洲又泛粉了。|借我瞧一眼，贝壳洲比浪头还低。
-palms 看见歪棕榈就该叫醒我爹了。|借我瞧一眼，林子底下的沙地亮得晃眼。|今儿眼神不错，那棵弯脖子的棕榈还在。|布鲁斯，你也瞧瞧，岛边一长排棕榈打着扇子。|我小时候就知道，棕榈的影子都倒进水里了。
-fangs 双牙两边都点灯，免得走岔。|看这边呀，双牙桥在风里荡呢。|桅下的听着，双牙的两颗尖都露出来了。|从渡口那头看，两个桥头的小旗一齐翻了。|我再瞧一眼，桥那头的小旗快缠到绳上了。
-green 绿脊那道缺口，旧船工拿来认路。|从渡口那头看，绿脊的长坡挨着海。|我再瞧一眼，绿脊一头高一头低。|我爹常说，松影一直铺到绿脊的水边。|借我瞧一眼，绿脊的山腰有一块缺口。
-turtle 龟背露这么多，潮水该落了。|布鲁斯，你也瞧瞧，龟背在浪里一浮一沉。|我小时候就知道，龟背的圆顶盖住了天边一小块。|我记得路，龟背顶上露出一块圆石。
-moon 在月湾跑夜船，天上水里总数出三个。|我记得路，白沙在月湾拐了个弯。|看这边呀，月湾像是谁咬了半口。|桅下的听着，月湾里也有个小月亮。|从渡口那头看，月湾的白边跟着浪往里卷。
-wreck 真想给断帆那条船留一盏灯。|我爹常说，旧船的影子比船身还长。|借我瞧一眼，旧船船头朝着海呢。|今儿眼神不错，断帆那截桅杆往沙地里歪了。|布鲁斯，你也瞧瞧，沙上的断桅还撑着小半张帆。
-gull 数灰鸥比数灯难，数过的还飞回来。|今儿眼神不错，灰鸥岛吵得听不清风。|布鲁斯，你也瞧瞧，灰鸥岛上白了半边天。|我小时候就知道，礁石上的灰鸥排成了一排。
-watch 我爹看见白塔才肯把舵交给我。|桅下的听着，望潮的塔影分成了两截。|从渡口那头看，望潮岛横在水天线上。|我再瞧一眼，白塔上头有风。|我爹常说，白塔的窗口亮了一下。
-red-rock 赤岩一红，该赶晚渡了。|我再瞧一眼，赤岩像刚出炉的铁。|我爹常说，那一排石峰红得发紫。|借我瞧一眼，红崖底下泛着白沫。|今儿眼神不错，赤岩的影子也带点红。
-firs 在雾松，耳朵比眼睛认路。|我小时候就知道，雾松只露出了一排树尖。|我记得路，松林快藏到云里去了。|看这边呀，雾松岛比远处的云还低。
-anchor 小锚岛那把锚，爹说能拴住十条渡船。|看这边呀，小锚岛的铁环快比树高了。|桅下的听着，小锚岛的锚爪露出来了。|从渡口那头看，沙滩上竖着把老锚。|我再瞧一眼，老锚的影子弯成了钩。
-bell 沉钟一响，我就想收渡钱。|借我瞧一眼，铜钟正好挂在石拱正中。|今儿眼神不错，沉钟那点金光刚好照过来。|布鲁斯，你也瞧瞧，沉钟上的铜绿又深了。|我小时候就知道，石门把铜钟框住了。
-crown 出渡口记得数灯，到碎冠得数柱子。|布鲁斯，你也瞧瞧，桥两边各顶着一圈白石。|我小时候就知道，碎冠的柱子长短不一。|我记得路，碎冠的石柱缺了半圈。
-pipes 听到风笛岛，就能放心叫醒渡客了。|从渡口那头看，风笛岛的影子长长短短。|我再瞧一眼，风笛岛上竖着一排石管。|我爹常说，风从石笛的缝里过。|借我瞧一眼，石管背后露出一小截海。
-black-tower 黑塔要是肯点灯，爹那趟能早回来些。|我爹常说，黑塔的窗子跟针眼一样。|借我瞧一眼，黑塔从山脊后头探出来了。|今儿眼神不错，黑塔的影子横在水上。|布鲁斯，你也瞧瞧，黑塔顶那面旗还在。
-return 渡口那盏灯，也是给晚回来的人留的。|我记得路，最后一排鸟飞回岛上了。|看这边呀，拉夫坦路上头还有几只在等。|桅下的听着，远处那片林子一阵白一阵绿。`,
+ `tails 我爹指着燕尾教我分南北。|爹一瞧见燕尾，就叫我挨个收渡钱。|我记得路，过了燕尾就看不见那道叉了。|看这边呀，看那对岬角，像张开的剪刀。|桅下的听着，燕尾的两道浪碰头了。
+shell 我爹的渡钱里混进过贝壳洲的壳。|有人拿粉贝壳当渡钱，我还真收过。|我爹一看沙滩泛粉，就知道到贝壳洲了。|借我瞧一眼，贝壳洲比浪头还低。
+palms 看见歪棕榈就该叫醒我爹了。|我爹一看见歪脖子树就把渡钱收好。|今儿眼神不错，那棵弯脖子的棕榈还在。|布鲁斯，你也瞧瞧，岛边一长排棕榈打着扇子。|我小时候就知道，棕榈的影子都倒进水里了。
+fangs 双牙两边都点灯，免得走岔。|双牙桥一晃，坐我家渡船的人就多了。|桅下的听着，双牙的两颗尖都露出来了。|从渡口那头看，两个桥头的小旗一齐翻了。|我再瞧一眼，桥那头的小旗快缠到绳上了。
+green 老船工都靠绿脊那道缺口认路。|看绿脊那道豁口，我爹就是这么认路的。|我再瞧一眼，绿脊一头高一头低。|我爹常说，松影一直铺到绿脊的水边。|借我瞧一眼，绿脊的山腰有一块缺口。
+turtle 龟背露这么多，潮水该落了。|布鲁斯，你也瞧瞧，龟背在浪里一浮一沉。|过龟背时我爹总叫我猜，头朝哪边？|我记得路，龟背顶上露出一块圆石。
+moon 夜里过月湾，天上水里能数出三个月亮。|我记得路，白沙在月湾拐了个弯。|认准月湾那片白沙，夜里也不会迷路。|桅下的听着，月湾里也有个小月亮。|从渡口那头看，月湾的白边跟着浪往里卷。
+wreck 真想给断帆那条船留一盏灯。|我爹常说，旧船的影子比船身还长。|爹说遇见断帆，得慢下来听听喊声。|今儿眼神不错，断帆那截桅杆往沙地里歪了。|布鲁斯，你也瞧瞧，沙上的断桅还撑着小半张帆。
+gull 数灰鸥比数灯难，数过的还飞回来。|我爹那条渡船上，灰鸥比客人还多。|布鲁斯，你也瞧瞧，灰鸥岛上白了半边天。|我小时候就爱数礁石上那一排灰鸥。
+watch 我爹看见白塔才肯把舵交给我。|望潮的灯亮时，渡口就剩我爹那班了。|从渡口那头看，望潮岛横在水天线上。|我再瞧一眼，白塔上头有风。|白塔的灯闪了一下。我爹该摇铃了。
+red-rock 赤岩一红，该赶晚渡了。|赤岩一露头，渡船上的孩子就喊火。|我爹常说，那一排石峰红得发紫。|借我瞧一眼，红崖底下泛着白沫。|今儿眼神不错，赤岩的影子也带点红。
+firs 到了雾松，认路还得靠耳朵。|看不清雾松，就听浪往哪边退。|松林快藏进云里了。别急，我记得路。|雾松的树尖儿都快扎进云里了。
+anchor 小锚岛那把锚，爹说能拴住十条渡船。|看这边呀，小锚岛的铁环快比树高了。|我爹总说，那把锚比他的渡船还沉。|从渡口那头看，沙滩上竖着把老锚。|我再瞧一眼，老锚的影子弯成了钩。
+bell 沉钟一响，我就想收渡钱。|听惯了渡铃，这一声可够沉的。|沉钟一闪，我还以为谁在招呼渡船呢。|布鲁斯，你也瞧瞧，沉钟上的铜绿又深了。|我小时候就知道，石门把铜钟框住了。
+crown 出渡口记得数灯，到碎冠得数柱子。|布鲁斯，你也瞧瞧，桥两边各顶着一圈白石。|碎冠的石柱，爹拿来教我数过数。|我记得路，碎冠的石柱缺了半圈。
+pipes 听到风笛岛，就能放心叫醒渡客了。|以前有个渡客，能吹得跟风笛岛一样。|我再瞧一眼，风笛岛上竖着一排石管。|听这声儿！爹说那是风钻过了石缝。|借我瞧一眼，石管背后露出一小截海。
+black-tower 黑塔要是肯点灯，爹那趟能早回来些。|黑塔不点灯，我爹只好数旁边的礁。|借我瞧一眼，黑塔从山脊后头探出来了。|今儿眼神不错，黑塔的影子横在水上。|布鲁斯，你也瞧瞧，黑塔顶那面旗还在。
+return 渡口那盏灯，也是给晚回来的人留的。|我记得路，最后一排鸟飞回岛上了。|我爹认得这群鸟，比渡船还准时。|桅下的听着，远处那片林子一阵白一阵绿。`,
  // 马星
- `tails 燕尾那道叉，正好嵌个榫。|这可瞒不过我，燕尾中间露出一线天。|眯起眼一瞧，燕尾的两个尖儿又分开了。|师父跟我说过，燕尾尖上挂了串白浪。|借我那把尺来，过了燕尾就看不见那道叉了。
-shell 松鸡那盏灯缺个贝壳罩。|毛子，瞧仔细，贝壳洲的白边在退潮。|还真叫我记准了，薄薄一层白壳铺到了水边。|我刚爬上来就瞧见，粉滩外头那圈水浅得很。|毛子，贝壳洲又泛粉了。
-palms 那棵弯树天生是根船肋。|我刚爬上来就瞧见，棕榈树顶开了把绿伞。|毛子，树冠比棕榈岛先露头。|我放下锤子一看，林子底下的沙地亮得晃眼。|这可瞒不过我，那棵弯脖子的棕榈还在。
-fangs 孙哥，看这桥，我那两颗钉子够用吧？|师父跟我说过，双牙中间挂着条索桥。|借我那把尺来，双牙那座桥底下能看见天。|还真没看错，双牙桥在风里荡呢。|毛子，瞧仔细，双牙的两颗尖都露出来了。
-green 毛子，绿脊那排松树你可别全看上。|还真没看错，松林给绿脊梳了条分缝。|毛子，瞧仔细，绿脊的松梢快贴着云了。|还真叫我记准了，绿脊的长坡挨着海。|我刚爬上来就瞧见，绿脊一头高一头低。
-turtle 我师父敲船壳就跟敲龟背似的。|我放下锤子一看，龟背的壳又让浪洗亮了。|这可瞒不过我，那座岛弓着背晒太阳。|眯起眼一瞧，龟背在浪里一浮一沉。
-moon 月湾的弧度正好套我那把锯。|眯起眼一瞧，月牙滩贴着一圈青水。|师父跟我说过，月湾一头亮一头暗。|借我那把尺来，白沙在月湾拐了个弯。|还真没看错，月湾像是谁咬了半口。
-wreck 那船能修。给我和毛子一个月。|还真叫我记准了，断帆岛的破船又被浪摸着了。|我刚爬上来就瞧见，断帆岛上那条船还搁着。|毛子，旧船的影子比船身还长。|我放下锤子一看，旧船船头朝着海呢。
-gull 灰鸥嘴里那一点亮，不会是我的钉吧？|毛子，一群灰鸥追着浪尖跑。|我放下锤子一看，鸥群绕礁石转了个圈。|这可瞒不过我，灰鸥岛吵得听不清风。
-watch 白塔窗框还是歪的，我忍它三年了。|借我那把尺来，看白塔脚下那道水印。|还真没看错，白塔的影子落到礁上了。|毛子，瞧仔细，望潮的塔影分成了两截。|还真叫我记准了，望潮岛横在水天线上。
-red-rock 我师父说铁烧成赤岩的颜色就行。|毛子，瞧仔细，赤岩顶上烧得通红。|还真叫我记准了，太阳把赤岩照得发亮。|我刚爬上来就瞧见，赤岩像刚出炉的铁。|毛子，那一排石峰红得发紫。
-firs 这里的松木敲起来发闷，水汽重。|这可瞒不过我，雾松下头全是白的。|眯起眼一瞧，雾松的影子散在水上。|师父跟我说过，雾松只露出了一排树尖。|借我那把尺来，松林快藏到云里去了。
-anchor 老锚那圈焊得可真漂亮。|师父跟我说过，锚尖又让沙埋了一截。|借我那把尺来，那根锚杆斜指着海。|还真没看错，小锚岛的铁环快比树高了。|毛子，瞧仔细，小锚岛的锚爪露出来了。
-bell 我师父补过一口钟，也是这道裂纹。|我刚爬上来就瞧见，铜钟底下的钟舌在晃。|毛子，钟影在水里荡呢。|我放下锤子一看，铜钟正好挂在石拱正中。|这可瞒不过我，沉钟那点金光刚好照过来。
-crown 毛子，你补桥，我补这顶冠。|我放下锤子一看，碎冠的影子像排断齿。|这可瞒不过我，海上有两顶缺口的石冠。|眯起眼一瞧，桥两边各顶着一圈白石。|师父跟我说过，碎冠的柱子长短不一。
-pipes 这几根石管一响，倒像我师父的风箱。|还真没看错，石笛排成了一架琴。|毛子，瞧仔细，石笛间的缝只剩一线。|还真叫我记准了，风笛岛的影子长长短短。|我刚爬上来就瞧见，风笛岛上竖着一排石管。
-black-tower 黑塔缺的那块砖，大概跟我箱子一般大。|还真叫我记准了，黑塔一露头天就显得更白了。|我刚爬上来就瞧见，黑塔的垛口缺了个角。|毛子，黑塔的窗子跟针眼一样。|我放下锤子一看，黑塔从山脊后头探出来了。
-return 那群鸟衔树枝回去，手艺不比我差。|眯起眼一瞧，拉夫坦路的树梢白了一层。|师父跟我说过，白翅膀全往一片林子里钻。|借我那把尺来，最后一排鸟飞回岛上了。|还真没看错，拉夫坦路上头还有几只在等。`,
+ `tails 燕尾那道叉，正好嵌个榫。|看燕尾那道缝，塞得进几根肋骨？|眯起眼一瞧，燕尾的两个尖儿又分开了。|燕尾两边的石头，像一对没合上的钳口。|再往前开，两座岬角就要合上了。
+shell 松鸡那盏灯缺个贝壳罩。|毛子，退潮了！岸边那圈白的都是贝壳。|还真叫我记准了，薄薄一层白壳铺到了水边。|捡枚厚壳给我，正缺个垫片。|毛子，贝壳洲又泛粉了。
+palms 那棵弯树天生是根船肋。|棕榈长这么歪，根倒扎得结实。|毛子，树冠比棕榈岛先露头。|我放下锤子一看，林子底下的沙地亮得晃眼。|这可瞒不过我，那棵弯脖子的棕榈还在。
+fangs 孙哥，看这桥，我那两颗钉子够用吧？|师父跟我说过，双牙中间挂着条索桥。|两边桥桩一高一低，你说怪不怪？|还真没看错，双牙桥在风里荡呢。|毛子，瞧仔细，双牙的两颗尖都露出来了。
+green 毛子，绿脊那排松树你可别全看上。|绿脊那片松林，中间像让人锯了一道。|绿脊的松脂，补缝能顶一季。|还真叫我记准了，绿脊的长坡挨着海。|我刚爬上来就瞧见，绿脊一头高一头低。
+turtle 我师父敲船壳就跟敲龟背似的。|我放下锤子一看，龟背的壳又让浪洗亮了。|这可瞒不过我，那座岛弓着背晒太阳。|这么大的壳，敲一下得响多久？
+moon 月湾的弧度正好套我那把锯。|月牙那道弯，打铁得敲上半天。|师父跟我说过，月湾一头亮一头暗。|我那把弯尺倒扣过来，正好是个月湾。|还真没看错，月湾像是谁咬了半口。
+wreck 那船能修。给我和毛子一个月。|这回浪头可够高的，都拍到旧船舷上了。|那船还剩半边肋骨。毛子，看得清吗？|毛子，旧船的影子比船身还长。|我放下锤子一看，旧船船头朝着海呢。
+gull 灰鸥嘴里那一点亮，不会是我的钉吧？|灰鸥一落上桅杆，绳轮就吱吱响。|我放下锤子一看，鸥群绕礁石转了个圈。|灰鸥这么吵，师父敲锤子都没它们响。
+watch 白塔窗框还是歪的，我忍它三年了。|塔脚那道水印，比我那把尺还宽。|还真没看错，白塔的影子落到礁上了。|白塔顶上那只风标，轴得上点油了。|还真叫我记准了，望潮岛横在水天线上。
+red-rock 我师父说铁烧成赤岩的颜色就行。|毛子，瞧仔细，赤岩顶上烧得通红。|在炉边见惯了这颜色，海上倒少见。|我刚爬上来就瞧见，赤岩像刚出炉的铁。|毛子，那一排石峰红得发紫。
+firs 这里的松木敲起来发闷，水汽重。|雾才上来，铁扣上就挂满水了。|眯起眼一瞧，雾松的影子散在水上。|师父跟我说过，雾松只露出了一排树尖。|雾这么重，砍回来的松木得晾多久？
+anchor 老锚那圈焊得可真漂亮。|这锚环打得真圆，接缝藏哪儿了？|你看老锚歪的，准是底下的沙子松了。|还真没看错，小锚岛的铁环快比树高了。|毛子，瞧仔细，小锚岛的锚爪露出来了。
+bell 我师父补过一口钟，也是这道裂纹。|我刚爬上来就瞧见，铜钟底下的钟舌在晃。|毛子，钟影在水里荡呢。|毛子，你听尾音，钟口是不是裂了？|铜钟上那块亮斑，像不像新补的？
+crown 毛子，你补桥，我补这顶冠。|两顶冠之间那座桥，靠什么撑的？|两顶石冠都缺了角。毛子，一人修一顶？|眯起眼一瞧，桥两边各顶着一圈白石。|师父跟我说过，碎冠的柱子长短不一。
+pipes 这几根石管一响，倒像我师父的风箱。|听最低那声，像不像船底的水泵？|毛子，瞧仔细，石笛间的缝只剩一线。|那几根石管长短不一，难怪调子也不同。|我刚爬上来就瞧见，风笛岛上竖着一排石管。
+black-tower 黑塔缺的那块砖，大概跟我箱子一般大。|黑塔往那儿一立，衬得天都白了。|黑塔那道缝，从窗台一直裂到塔脚。|毛子，黑塔的窗子跟针眼一样。|我放下锤子一看，黑塔从山脊后头探出来了。
+return 那群鸟衔树枝回去，手艺不比我差。|眯起眼一瞧，拉夫坦路的树梢白了一层。|那窝底下垫着树杈，倒挺结实。|最后那群鸟回来了。毛子，收工吧。|还真没看错，拉夫坦路上头还有几只在等。`,
  // 老黄
- `tails 燕尾岛！谁切鱼尾切得这么齐？|这可下饭了，燕尾的两道浪碰头了。|先把勺子搁下，燕尾那道缺口灌满了海水。|别让蒸汽挡了，燕尾中间露出一线天。|拿饼的回个头，燕尾的两个尖儿又分开了。
-shell 贝壳洲上千万别光脚，开餐也不行。|从饭桌这头看，浪把粉滩上的小壳翻了个面。|隔着厨房那扇窗，贝壳洲的沙子会闪光。|肯特，快来瞧！贝壳洲的白边在退潮！|我在灶边就看见，薄薄一层白壳铺到了水边。
-palms 这岛的椰子炖鱼，肯特喝了三碗。|肯特，快来瞧！棕榈的影子都倒进水里了！|我在灶边就看见，棕榈叶全指向一头。|偷吃那个，瞧，棕榈树顶开了把绿伞。|这可下饭了，树冠比棕榈岛先露头。
-fangs 那座桥上送汤，得带口空锅。|别让蒸汽挡了，桥那头的小旗快缠到绳上了。|拿饼的回个头，桥影落在两峰之间。|端着碗也能看，双牙中间挂着条索桥。|从饭桌这头看，双牙那座桥底下能看见天。
-green 这山坡，要有野葱该多好啊。|端着碗也能看，绿脊的山腰有一块缺口。|从饭桌这头看，绿脊像是给整片山披了件衣裳。|隔着厨房那扇窗，松林给绿脊梳了条分缝。|肯特，快来瞧！绿脊的松梢快贴着云了！
-turtle 倒扣一口锅，就是龟背岛。|偷吃那个，瞧，龟背前头拖着一溜白沫。|这可下饭了，龟背外边的水深了一截。|先把勺子搁下，龟背的壳又让浪洗亮了。
-moon 月牙饼是谁咬的？跟这岛一模一样。|先把勺子搁下，月湾的白边跟着浪往里卷。|别让蒸汽挡了，月湾的两尖又亮了。|拿饼的回个头，月牙滩贴着一圈青水。|端着碗也能看，月湾一头亮一头暗。
-wreck 旧船灶台上会不会还搁着半个碗？|隔着厨房那扇窗，沙上的断桅还撑着小半张帆。|肯特，快来瞧！破帆让海风吹鼓了一角！|我在灶边就看见，断帆岛的破船又被浪摸着了。|偷吃那个，瞧，断帆岛上那条船还搁着。
-gull 盖好盘子，灰鸥比你们开饭还准。|我在灶边就看见，灰鸥又把那块礁坐满了。|偷吃那个，瞧，灰鸥从海面上擦过去了。|这可下饭了，一群灰鸥追着浪尖跑。
-watch 我给白塔送过夜宵，爬到顶都凉了。|拿饼的回个头，白塔的窗口亮了一下。|端着碗也能看，望潮岛那点白在云底下。|从饭桌这头看，看白塔脚下那道水印。|隔着厨房那扇窗，白塔的影子落到礁上了。
-red-rock 赤岩那颜色，我那罐辣椒酱还差点儿。|从饭桌这头看，赤岩的影子也带点红。|隔着厨房那扇窗，赤岩那条裂缝里全是阴影。|肯特，快来瞧！赤岩顶上烧得通红！|我在灶边就看见，太阳把赤岩照得发亮。
-firs 雾松闻着像我家蒸笼刚揭开。|这可下饭了，松针从雾里一根根冒出来。|先把勺子搁下，看那片雾沿着松坡往下跑。|别让蒸汽挡了，雾松下头全是白的。|拿饼的回个头，雾松的影子散在水上。
-anchor 那锚环，挂口锅够全港吃了。|别让蒸汽挡了，老锚的影子弯成了钩。|拿饼的回个头，老锚底下堆了一圈新沙。|端着碗也能看，锚尖又让沙埋了一截。
-bell 沉钟可不是饭钟，肯特，回来。|肯特，快来瞧！石门把铜钟框住了！|我在灶边就看见，石拱门里有口钟。|偷吃那个，瞧，铜钟底下的钟舌在晃。|这可下饭了，钟影在水里荡呢。
-crown 碎冠的缺口像谁掰了圈脆饼。|偷吃那个，瞧，两座石冠只隔一条桥。|这可下饭了，碎冠之间那截桥露出来了。|先把勺子搁下，碎冠的影子像排断齿。|别让蒸汽挡了，海上有两顶缺口的石冠。
-pipes 风笛岛的调子，我切菜时也爱哼。|端着碗也能看，石管背后露出一小截海。|从饭桌这头看，石管一个比一个高。|隔着厨房那扇窗，石笛排成了一架琴。
-black-tower 黑塔顶上那小旗，像我第一家摊子的幌子。|隔着厨房那扇窗，黑塔顶那面旗还在。|肯特，快来瞧！塔的背面跟山连成一片！|我在灶边就看见，黑塔一露头天就显得更白了。|偷吃那个，瞧，黑塔的垛口缺了个角。
-return 拉夫坦路到了。把最后那碗汤煨上。|先把勺子搁下，那群鸟在绕着岛落下去。|别让蒸汽挡了，鸟群在海面上兜了个弯。|拿饼的回个头，拉夫坦路的树梢白了一层。|端着碗也能看，白翅膀全往一片林子里钻。`,
+ `tails 燕尾岛！谁切鱼尾切得这么齐？|这可下饭了，燕尾的两道浪碰头了。|燕尾岛到了！谁还记得燕尾酥怎么捏？|别让蒸汽挡了，燕尾中间露出一线天。|拿饼的回个头，燕尾的两个尖儿又分开了。
+shell 贝壳洲上千万别光脚，开餐也不行。|听见没？退潮的时候，满滩的壳都响。|隔着厨房那扇窗，贝壳洲的沙子会闪光。|肯特，潮水退了！快看那一滩白贝壳！|我在灶边就看见，薄薄一层白壳铺到了水边。
+palms 这岛的椰子炖鱼，肯特喝了三碗。|肯特，快来瞧！棕榈的影子都倒进水里了！|我在灶边就看见，棕榈叶全指向一头。|偷吃那个，瞧，棕榈树顶开了把绿伞。|谁想喝椰汁？先找个肯爬树的。
+fangs 那座桥上送汤，得带口空锅。|别让蒸汽挡了，桥那头的小旗快缠到绳上了。|走过双牙桥再端汤？锅里还剩几口？|端着碗也能看，双牙中间挂着条索桥。|从饭桌这头看，双牙那座桥底下能看见天。
+green 这山坡，要有野葱该多好啊。|端着碗也能看，绿脊的山腰有一块缺口。|从厨房望过去，绿脊像条裹满菜叶的鱼。|上回的松子还剩一把，炒了给你？|肯特，快来瞧！绿脊的松梢快贴着云了！
+turtle 倒扣一口锅，就是龟背岛。|偷吃那个，瞧，龟背前头拖着一溜白沫。|像我锅里那张饼，正中鼓个大包。|先把勺子搁下，龟背的壳又让浪洗亮了。
+moon 月牙饼是谁咬的？跟这岛一模一样。|先把勺子搁下，月湾的白边跟着浪往里卷。|我捏的饺子就这形状。谁说不像？|拿饼的回个头，月牙滩贴着一圈青水。|端着碗也能看，月湾一头亮一头暗。
+wreck 旧船灶台上会不会还搁着半个碗？|断帆岛那船的厨房，不知还剩什么。|肯特，快来瞧！破帆让海风吹鼓了一角！|我刚揭开锅盖，就看见浪头翻过了旧船。|偷吃那个，瞧，断帆岛上那条船还搁着。
+gull 盖好盘子，灰鸥比你们开饭还准。|礁上挤满了灰鸥，敢情都等着我开饭呢。|偷吃那个，瞧，灰鸥从海面上擦过去了。|锅盖摁住！灰鸥又认出我了！
+watch 我给白塔送过夜宵，爬到顶都凉了。|守塔的还爱吃葱饼吗？我留两张。|端着碗也能看，望潮岛那点白在云底下。|从饭桌这头看，看白塔脚下那道水印。|隔着厨房那扇窗，白塔的影子落到礁上了。
+red-rock 赤岩那颜色，我那罐辣椒酱还差点儿。|这赤岩像谁把一罐辣酱打翻了。|隔着厨房那扇窗，赤岩那条裂缝里全是阴影。|肯特，快来瞧！赤岩顶上烧得通红！|我在灶边就看见，太阳把赤岩照得发亮。
+firs 雾松闻着像我家蒸笼刚揭开。|这可下饭了，松针从雾里一根根冒出来。|先把勺子搁下，看那片雾沿着松坡往下跑。|别让蒸汽挡了，雾松下头全是白的。|那是雾松。谁又说我忘了掀锅盖？
+anchor 那锚环，挂口锅够全港吃了。|这口锚要是做成钩，得挂多大条鱼？|拿饼的回个头，老锚底下堆了一圈新沙。|端着碗也能看，锚尖又让沙埋了一截。
+bell 沉钟可不是饭钟，肯特，回来。|肯特，快来瞧！石门把铜钟框住了！|我在灶边就看见，石拱门里有口钟。|那钟要当饭铃使，隔壁船都得来。|这可下饭了，钟影在水里荡呢。
+crown 碎冠的缺口像谁掰了圈脆饼。|偷吃那个，瞧，两座石冠只隔一条桥。|这可下饭了，碎冠之间那截桥露出来了。|碎冠像我头一回烤的馅饼，塌了半圈。|锅盖一掀，嘿，两顶王冠都缺了一角！
+pipes 风笛岛的调子，我切菜时也爱哼。|有根管子，跟我烧水的壶一个调。|从饭桌这头看，石管一个比一个高。|隔着厨房那扇窗，石笛排成了一架琴。
+black-tower 黑塔顶上那小旗，像我第一家摊子的幌子。|塔里的人吃什么？从没见过炊烟。|肯特，快来瞧！塔的背面跟山连成一片！|黑塔衬得天跟我揉的面团一样白。|偷吃那个，瞧，黑塔的垛口缺了个角。
+return 拉夫坦路到了。把最后那碗汤煨上。|鸟都回窝了，咱们也该摆碗了。|别让蒸汽挡了，鸟群在海面上兜了个弯。|拿饼的回个头，拉夫坦路的树梢白了一层。|端着碗也能看，白翅膀全往一片林子里钻。`,
  // 莉莉
- `tails 燕尾分岔的地方像把拆线剪。|歇口气，看，过了燕尾就看不见那道叉了。|眼睛往远处放，看那对岬角，像张开的剪刀。|我还当我眼花了，燕尾的两道浪碰头了。|别老看脚下，燕尾那道缺口灌满了海水。
-shell 谁再踩碎贝壳，我可不给你挑刺。|刚睡醒就瞧见，贝壳洲又泛粉了。|抬眼看看，贝壳洲比浪头还低。|刚给人换药时瞧见，浪把粉滩上的小壳翻了个面。|肯特，你看看，贝壳洲的沙子会闪光。
-palms 别睡棕榈底下，我可缝过脑袋。|刚给人换药时瞧见，那棵弯脖子的棕榈还在。|肯特，你看看，岛边一长排棕榈打着扇子。|你指给我看过，棕榈的影子都倒进水里了。|歇口气，看，棕榈叶全指向一头。
-fangs 过索桥腿软的，别看底下。|我还当我眼花了，双牙的两颗尖都露出来了。|别老看脚下，两个桥头的小旗一齐翻了。|站我这边瞧，桥那头的小旗快缠到绳上了。|刚睡醒就瞧见，桥影落在两峰之间。
-green 闻见那点松脂味，我就想起义诊棚。|站我这边瞧，绿脊一头高一头低。|刚睡醒就瞧见，松影一直铺到绿脊的水边。|抬眼看看，绿脊的山腰有一块缺口。|刚给人换药时瞧见，绿脊像是给整片山披了件衣裳。
-turtle 这龟背弯得，布鲁斯看了又得让我坐直。|你指给我看过，龟背的圆顶盖住了天边一小块。|歇口气，看，龟背顶上露出一块圆石。|眼睛往远处放，龟背前头拖着一溜白沫。
-moon 到月湾啦。潜水的，先把耳朵养好。|眼睛往远处放，月湾像是谁咬了半口。|我还当我眼花了，月湾里也有个小月亮。|别老看脚下，月湾的白边跟着浪往里卷。|站我这边瞧，月湾的两尖又亮了。
-wreck 但愿断帆那船的人都上岸了。|抬眼看看，旧船船头朝着海呢。|刚给人换药时瞧见，断帆那截桅杆往沙地里歪了。|肯特，你看看，沙上的断桅还撑着小半张帆。|你指给我看过，破帆让海风吹鼓了一角。
-gull 被灰鸥啄过的手，给我瞧一眼。|肯特，你看看，灰鸥岛上白了半边天。|你指给我看过，礁石上的灰鸥排成了一排。|歇口气，看，灰鸥又把那块礁坐满了。
-watch 守塔人那口咳嗽，好些了吧？|别老看脚下，望潮岛横在水天线上。|站我这边瞧，白塔上头有风。|刚睡醒就瞧见，白塔的窗口亮了一下。|抬眼看看，望潮岛那点白在云底下。
-red-rock 那道红抹上去的似的，差点拿药箱。|刚睡醒就瞧见，那一排石峰红得发紫。|抬眼看看，红崖底下泛着白沫。|刚给人换药时瞧见，赤岩的影子也带点红。|肯特，你看看，赤岩那条裂缝里全是阴影。
-firs 过了雾松，把湿衣裳换掉。|歇口气，看，松林快藏到云里去了。|眼睛往远处放，雾松岛比远处的云还低。|我还当我眼花了，松针从雾里一根根冒出来。|别老看脚下，看那片雾沿着松坡往下跑。
-anchor 老锚上有铁锈，谁再爬我可记着。|我还当我眼花了，小锚岛的锚爪露出来了。|别老看脚下，沙滩上竖着把老锚。|站我这边瞧，老锚的影子弯成了钩。|刚睡醒就瞧见，老锚底下堆了一圈新沙。
-bell 听过沉钟再说耳朵响，我可不信。|刚给人换药时瞧见，沉钟那点金光刚好照过来。|肯特，你看看，沉钟上的铜绿又深了。|你指给我看过，石门把铜钟框住了。|歇口气，看，石拱门里有口钟。
-crown 那排断柱倒让我想起肯特的牙。|你指给我看过，碎冠的柱子长短不一。|歇口气，看，碎冠的石柱缺了半圈。|眼睛往远处放，两座石冠只隔一条桥。|我还当我眼花了，碎冠之间那截桥露出来了。
-pipes 这声儿让人耳朵痒，别拿手抠。|站我这边瞧，风笛岛上竖着一排石管。|刚睡醒就瞧见，风从石笛的缝里过。|抬眼看看，石管背后露出一小截海。|刚给人换药时瞧见，石管一个比一个高。
-black-tower 爬完黑塔还不喘的人，我就见过一个。|抬眼看看，黑塔从山脊后头探出来了。|刚给人换药时瞧见，黑塔的影子横在水上。|肯特，你看看，黑塔顶那面旗还在。|你指给我看过，塔的背面跟山连成一片。
-return 我数着归鸟，数着数着就困了。|眼睛往远处放，拉夫坦路上头还有几只在等。|我还当我眼花了，远处那片林子一阵白一阵绿。|别老看脚下，那群鸟在绕着岛落下去。|站我这边瞧，鸟群在海面上兜了个弯。`,
+ `tails 燕尾分岔的地方像把拆线剪。|过燕尾了。晕船那几位，能吃下饭了吗？|看远点，那对岬角像不像张开的剪刀？|我还当我眼花了，燕尾的两道浪碰头了。|别老看脚下，燕尾那道缺口灌满了海水。
+shell 谁再踩碎贝壳，我可不给你挑刺。|刚睡醒就瞧见，贝壳洲又泛粉了。|光脚走那片粉滩？先把鞋穿回来。|刚给人换药时瞧见，浪把粉滩上的小壳翻了个面。|肯特，你看看，贝壳洲的沙子会闪光。
+palms 别睡棕榈底下，我可缝过脑袋。|棕榈底下那片阴凉，正够铺张吊床。|肯特，你看看，岛边一长排棕榈打着扇子。|你指给我看过，棕榈的影子都倒进水里了。|歇口气，看，棕榈叶全指向一头。
+fangs 过索桥腿软的，别看底下。|过那座桥可别往下瞧。松鸡，听见没？|别老看脚下，两个桥头的小旗一齐翻了。|站我这边瞧，桥那头的小旗快缠到绳上了。|刚睡醒就瞧见，桥影落在两峰之间。
+green 闻见那点松脂味，我就想起义诊棚。|我那盒膏药里就有绿脊的松脂。|刚睡醒就瞧见，松影一直铺到绿脊的水边。|抬眼看看，绿脊的山腰有一块缺口。|绿脊裹着一身松树，倒比咱们穿得暖。
+turtle 这龟背弯得，布鲁斯看了又得让我坐直。|上回在龟背熬夜的，这回可别硬撑。|歇口气，看，龟背顶上露出一块圆石。|往远处看，龟背前头拖着一溜白沫。
+moon 到月湾啦。潜水的，先把耳朵养好。|月湾水浅，别一头扎下去。|我还当我眼花了，月湾里也有个小月亮。|别老看脚下，月湾的白边跟着浪往里卷。|站我这边瞧，月湾的两尖又亮了。
+wreck 但愿断帆那船的人都上岸了。|那条破船上，有人替他们收过药箱吗？|刚给人换药时瞧见，断帆那截桅杆往沙地里歪了。|肯特，你看看，沙上的断桅还撑着小半张帆。|你指给我看过，破帆让海风吹鼓了一角。
+gull 被灰鸥啄过的手，给我瞧一眼。|别拿手喂。上回是谁来找我包的？|你指给我看过的那排灰鸥，今天又来了。|歇口气吧。瞧，那块礁上又挤满灰鸥了。
+watch 守塔人的咳嗽好些了吧？|爬一趟白塔，膝盖就知道它有多高了。|站我这边瞧，白塔上头有风。|刚睡醒就瞧见，白塔的窗口亮了一下。|抬眼看看，望潮岛那点白在云底下。
+red-rock 那片红看着像血，吓得我直找药箱。|那块红石头，晒热了正好烘干绷带。|抬眼看看，红崖底下泛着白沫。|刚给人换药时瞧见，赤岩的影子也带点红。|肯特，你看看，赤岩那条裂缝里全是阴影。
+firs 过了雾松，把湿衣裳换掉。|雾松这儿湿气重，把领子竖起来。|别盯着书了，抬头看看雾里的松树。|我还当我眼花了，松针从雾里一根根冒出来。|别老看脚下，看那片雾沿着松坡往下跑。
+anchor 老锚上有铁锈，谁再爬我可记着。|绕着锚尖走，上回有人在那儿划破脚。|别老看脚下，沙滩上竖着把老锚。|站我这边瞧，老锚的影子弯成了钩。|刚睡醒就瞧见，老锚底下堆了一圈新沙。
+bell 听过沉钟再说耳朵响，我可不信。|耳朵还嗡嗡的？离钟远点就好了。|肯特，你看看，沉钟上的铜绿又深了。|你指给我看过，石门把铜钟框住了。|歇口气，看，石拱门里有口钟。
+crown 那排断柱倒让我想起肯特的牙。|桥这么窄，谁要上去我可跟着。|歇口气，看，碎冠的石柱缺了半圈。|往远处瞧，两座石冠之间有座窄桥。|我还当我眼花了，碎冠之间那截桥露出来了。
+pipes 这声儿让人耳朵痒，别拿手抠。|风笛一响，怀里那小病号就不哭了。|刚才把我吵醒的，原来是石缝里的风。|抬眼看看，石管背后露出一小截海。|刚给人换药时瞧见，石管一个比一个高。
+black-tower 爬完黑塔还不喘的人，我就见过一个。|爬上黑塔的台阶，半路得歇几回？|刚给人换药时瞧见，黑塔的影子横在水上。|肯特，你看看，黑塔顶那面旗还在。|你指给我看过，塔的背面跟山连成一片。
+return 我数着归鸟，数着数着就困了。|再看一眼吧。等会儿我替你值更。|我还当我眼花了，远处那片林子一阵白一阵绿。|别老看脚下，那群鸟在绕着岛落下去。|站我这边瞧，鸟群在海面上兜了个弯。`,
  // 肯特
- `tails 然宝，那道岔你敢说你打得穿？|还不信我？燕尾的两个尖儿又分开了。|对照年鉴一瞧，燕尾尖上挂了串白浪。|然宝，跟你赌，过了燕尾就看不见那道叉了。|让让，我看见了，看那对岬角，像张开的剪刀。
-shell 这趟捡个粉壳子，谁问都说是老黄的。|然宝，薄薄一层白壳铺到了水边。|别光听我说，粉滩外头那圈水浅得很。|老黄，出来瞧，贝壳洲又泛粉了。|然宝你自己看，贝壳洲比浪头还低。
-palms 老黄，这回我去摘椰子，别说喝了几碗。|老黄，出来瞧，树冠比棕榈岛先露头。|然宝你自己看，林子底下的沙地亮得晃眼。|跟图上的一样，那棵弯脖子的棕榈还在。|还不信我？岛边一长排棕榈打着扇子。
-fangs 我过双牙桥扶的是绳，才没扶然宝。|然宝，跟你赌，双牙那座桥底下能看见天。|让让，我看见了，双牙桥在风里荡呢。|我就说吧，双牙的两颗尖都露出来了。|然宝，两个桥头的小旗一齐翻了。
-green 别拉我去爬绿脊，我守船。|我就说吧，绿脊的松梢快贴着云了。|然宝，绿脊的长坡挨着海。|别光听我说，绿脊一头高一头低。|老黄，出来瞧，松影一直铺到绿脊的水边。
-turtle 这老龟趴了多久，跟我比耐性？|跟图上的一样，那座岛弓着背晒太阳。|还不信我？龟背在浪里一浮一沉。|对照年鉴一瞧，龟背的圆顶盖住了天边一小块。
-moon 月湾那回谁捞的珠子？我可记着。|对照年鉴一瞧，月湾一头亮一头暗。|然宝，跟你赌，白沙在月湾拐了个弯。|让让，我看见了，月湾像是谁咬了半口。|我就说吧，月湾里也有个小月亮。
-wreck 那条船上要有老炮，就交给我。|别光听我说，断帆岛上那条船还搁着。|老黄，出来瞧，旧船的影子比船身还长。|然宝你自己看，旧船船头朝着海呢。|跟图上的一样，断帆那截桅杆往沙地里歪了。
-gull 四心，管管你岛上那帮亲戚！|然宝你自己看，鸥群绕礁石转了个圈。|跟图上的一样，灰鸥岛吵得听不清风。|还不信我？灰鸥岛上白了半边天。
-watch 我可不进白塔，台阶还没炮筒宽。|让让，我看见了，白塔的影子落到礁上了。|我就说吧，望潮的塔影分成了两截。|然宝，望潮岛横在水天线上。|别光听我说，白塔上头有风。
-red-rock 赤岩？然宝晒一天比它还红。|然宝，太阳把赤岩照得发亮。|别光听我说，赤岩像刚出炉的铁。|老黄，出来瞧，那一排石峰红得发紫。|然宝你自己看，红崖底下泛着白沫。
-firs 雾松的针没莉莉手里的吓人。|还不信我？雾松的影子散在水上。|对照年鉴一瞧，雾松只露出了一排树尖。|然宝，跟你赌，松林快藏到云里去了。|让让，我看见了，雾松岛比远处的云还低。
-anchor 叫它小锚的，倒是来抬一抬啊。|然宝，跟你赌，那根锚杆斜指着海。|让让，我看见了，小锚岛的铁环快比树高了。|我就说吧，小锚岛的锚爪露出来了。|然宝，沙滩上竖着把老锚。
-bell 谁说我听见钟就去排饭的？|老黄，出来瞧，钟影在水里荡呢。|然宝你自己看，铜钟正好挂在石拱正中。|跟图上的一样，沉钟那点金光刚好照过来。|还不信我？沉钟上的铜绿又深了。
-crown 谁说我笑起来像碎冠？然宝？|跟图上的一样，海上有两顶缺口的石冠。|还不信我？桥两边各顶着一圈白石。|对照年鉴一瞧，碎冠的柱子长短不一。|然宝，跟你赌，碎冠的石柱缺了半圈。
-pipes 好吧，风笛这声比我的哨子好听。|我就说吧，石笛间的缝只剩一线。|然宝，风笛岛的影子长长短短。|别光听我说，风笛岛上竖着一排石管。|老黄，出来瞧，风从石笛的缝里过。
-black-tower 别拿黑塔吓我，我敢进去。然宝也得去。|别光听我说，黑塔的垛口缺了个角。|老黄，出来瞧，黑塔的窗子跟针眼一样。|然宝你自己看，黑塔从山脊后头探出来了。|跟图上的一样，黑塔的影子横在水上。
-return 离群那只……跟上了。谁说我担心它？|对照年鉴一瞧，白翅膀全往一片林子里钻。|然宝，跟你赌，最后一排鸟飞回岛上了。|让让，我看见了，拉夫坦路上头还有几只在等。|我就说吧，远处那片林子一阵白一阵绿。`,
+ `tails 然宝，那道岔你敢说你打得穿？|燕尾那两岬角，正好拿来校炮尺。|年鉴上画的燕尾，左边短了一截。|然宝，跟你赌，过了燕尾就看不见那道叉了。|让让，我看见了，看那对岬角，像张开的剪刀。
+shell 这趟捡个粉壳子，谁问都说是老黄的。|然宝，薄薄一层白壳铺到了水边。|年鉴说这是白沙滩。谁借我支红笔？|老黄，出来瞧，贝壳洲又泛粉了。|然宝你自己看，贝壳洲比浪头还低。
+palms 老黄，这回我去摘椰子，别说喝了几碗。|老黄，出来瞧，树冠比棕榈岛先露头。|然宝你自己看，林子底下的沙地亮得晃眼。|瞧叶尖往哪儿倒，就知道风朝哪儿吹。|还不信我？岛边一长排棕榈打着扇子。
+fangs 我过双牙桥扶的是绳，才没扶然宝。|桥头两面旗，怎么一个朝东一个朝西？|让让，我看见了，双牙桥在风里荡呢。|我就说吧，双牙的两颗尖都露出来了。|然宝，两个桥头的小旗一齐翻了。
+green 别拉我去爬绿脊，我守船。|我就说吧，绿脊的松梢快贴着云了。|绿脊的坡看着缓，量出来可陡了。|别光听我说，绿脊一头高一头低。|老黄，出来瞧，松影一直铺到绿脊的水边。
+turtle 这老龟趴了多久，跟我比耐性？|龟背那块石头，比年鉴上画的大。|还不信我？龟背在浪里一浮一沉。|对照年鉴一瞧，龟背的圆顶盖住了天边一小块。
+moon 月湾那回谁捞的珠子？我可记着。|把量角器借我，我量量月湾缺了多少。|然宝，跟你赌，白沙在月湾拐了个弯。|让让，我看见了，月湾像是谁咬了半口。|我就说吧，月湾里也有个小月亮。
+wreck 那条船上要有老炮，就交给我。|断帆那道裂口，看着不像炮打的。|老黄，出来瞧，旧船的影子比船身还长。|然宝你自己看，旧船船头朝着海呢。|跟图上的一样，断帆那截桅杆往沙地里歪了。
+gull 四心，管管你岛上那帮亲戚！|灰鸥一散开，底下就是鱼群。|灰鸥一叫，连风声都听不见了。|还不信我？灰鸥岛上白了半边天。
+watch 我可不进白塔，台阶还没炮筒宽。|让让，我看见了，白塔的影子落到礁上了。|借那座白塔，正好量量咱们走了多远。|然宝，望潮岛横在水天线上。|别光听我说，白塔上头有风。
+red-rock 赤岩？然宝晒一天比它还红。|拿赤岩当靶？这可比船大多了。|别光听我说，赤岩像刚出炉的铁。|老黄，出来瞧，那一排石峰红得发紫。|然宝你自己看，红崖底下泛着白沫。
+firs 雾松的针没莉莉手里的吓人。|看不见树根，光凭树梢可估不准。|对照年鉴一瞧，雾松只露出了一排树尖。|然宝，跟你赌，松林快藏到云里去了。|让让，我得看看雾里露出了几棵松树。
+anchor 叫它小锚的，倒是来抬一抬啊。|看锚杆倾斜的角度，跟旧图对不上。|让让，我看见了，小锚岛的铁环快比树高了。|我就说吧，小锚岛的锚爪露出来了。|然宝，沙滩上竖着把老锚。
+bell 谁说我一听见钟响就去排队打饭的？|老黄，出来瞧，钟影在水里荡呢。|我数到第三下才听见回声。|我还以为铜钟只在图上才这么亮呢。|还不信我？沉钟上的铜绿又深了。
+crown 谁说我笑起来像碎冠？然宝？|碎冠少的那半边，是谁打掉的？|还不信我？桥两边各顶着一圈白石。|对照年鉴一瞧，碎冠的柱子长短不一。|然宝，跟你赌，碎冠的石柱缺了半圈。
+pipes 好吧，风笛这声比我的哨子好听。|我就说吧，石笛间的缝只剩一线。|我在炮管里也听过这声儿。|别光听我说，风笛岛上竖着一排石管。|老黄，快来听，石笛响了！
+black-tower 别拿黑塔吓我，我敢进去。然宝也得去。|别光听我说，黑塔的垛口缺了个角。|那扇窄窗，跟旧炮台的射口一样。|然宝你自己看，黑塔从山脊后头探出来了。|跟图上的一样，黑塔的影子横在水上。
+return 离群那只……跟上了。谁说我担心它？|把炮口挪开点，别惊了归巢的鸟。|然宝，跟你赌，最后一排鸟飞回岛上了。|让让，我看见了，拉夫坦路上头还有几只在等。|我就说吧，远处那片林子一阵白一阵绿。`,
  // 星禾
- `tails 我在燕尾那头喊过，回音从这头来。|你陪我看一眼，燕尾那道缺口灌满了海水。|我写在潮表上了，燕尾中间露出一线天。|我昨晚梦见，燕尾的两个尖儿又分开了。|你看了可别笑，燕尾尖上挂了串白浪。
-shell 隼尾，那枚小贝壳就是这儿捡的吗？|灯下那张画里，贝壳洲的沙子会闪光。|一眨眼，贝壳洲的白边在退潮。|我悄悄告诉你，薄薄一层白壳铺到了水边。|听我念念，粉滩外头那圈水浅得很。
-palms 棕榈叶刮在一起，很像翻潮汐表。|我悄悄告诉你，棕榈叶全指向一头。|听我念念，棕榈树顶开了把绿伞。|你以前说过，树冠比棕榈岛先露头。|你陪我看一眼，林子底下的沙地亮得晃眼。
-fangs 桥板一响，我就会数它有几步。|我昨晚梦见，桥影落在两峰之间。|你看了可别笑，双牙中间挂着条索桥。|隼尾，你看，双牙那座桥底下能看见天。|灯下那张画里，双牙桥在风里荡呢。
-green 松林里响一声，整条山脊都跟着响。|隼尾，你看，绿脊像是给整片山披了件衣裳。|灯下那张画里，松林给绿脊梳了条分缝。|一眨眼，绿脊的松梢快贴着云了。|我悄悄告诉你，绿脊的长坡挨着海。
-turtle 龟背岛，你夜里也打呼噜吗？|你以前说过，龟背外边的水深了一截。|你陪我看一眼，龟背的壳又让浪洗亮了。|我写在潮表上了，那座岛弓着背晒太阳。
-moon 月湾的潮表上，我画了两个月亮。|我写在潮表上了，月湾的两尖又亮了。|我昨晚梦见，月牙滩贴着一圈青水。|你看了可别笑，月湾一头亮一头暗。|隼尾，你看，白沙在月湾拐了个弯。
-wreck 断帆响起来，像有人没说完一句话。|一眨眼，破帆让海风吹鼓了一角。|我悄悄告诉你，断帆岛的破船又被浪摸着了。|听我念念，断帆岛上那条船还搁着。|你以前说过，旧船的影子比船身还长。
-gull 这群灰鸥里有一只叫声特别低。|听我念念，灰鸥从海面上擦过去了。|你以前说过，一群灰鸥追着浪尖跑。|你陪我看一眼，鸥群绕礁石转了个圈。
-watch 隼尾，白塔的灯朝咱们眨了两下。|你看了可别笑，望潮岛那点白在云底下。|隼尾，你看，看白塔脚下那道水印。|灯下那张画里，白塔的影子落到礁上了。|一眨眼，望潮的塔影分成了两截。
-red-rock 赤岩洞里有人学我唱歌，慢半拍。|灯下那张画里，赤岩那条裂缝里全是阴影。|一眨眼，赤岩顶上烧得通红。|我悄悄告诉你，太阳把赤岩照得发亮。|听我念念，赤岩像刚出炉的铁。
-firs 看不见雾松的时候，我听枝头滴水。|你陪我看一眼，看那片雾沿着松坡往下跑。|我写在潮表上了，雾松下头全是白的。|我昨晚梦见，雾松的影子散在水上。|你看了可别笑，雾松只露出了一排树尖。
-anchor 老锚碰一下能响多久？我总想试。|我昨晚梦见，老锚底下堆了一圈新沙。|你看了可别笑，锚尖又让沙埋了一截。|隼尾，你看，那根锚杆斜指着海。|灯下那张画里，小锚岛的铁环快比树高了。
-bell 隼尾，沉钟要是敲七下，你替我听最后一下。|我悄悄告诉你，石拱门里有口钟。|听我念念，铜钟底下的钟舌在晃。|你以前说过，钟影在水里荡呢。|你陪我看一眼，铜钟正好挂在石拱正中。
-crown 两座石冠，一头喊话另一头答。|你以前说过，碎冠之间那截桥露出来了。|你陪我看一眼，碎冠的影子像排断齿。|我写在潮表上了，海上有两顶缺口的石冠。|我昨晚梦见，桥两边各顶着一圈白石。
-pipes 隼尾，石笛里少个音，咱们补上吧。|隼尾，你看，石管一个比一个高。|灯下那张画里，石笛排成了一架琴。|一眨眼，石笛间的缝只剩一线。|我悄悄告诉你，风笛岛的影子长长短短。
-black-tower 黑塔没有钟，为什么我记得有声音？|一眨眼，塔的背面跟山连成一片。|我悄悄告诉你，黑塔一露头天就显得更白了。|听我念念，黑塔的垛口缺了个角。|你以前说过，黑塔的窗子跟针眼一样。
-return 翅膀拍起来，像十几个人一块翻书。|我写在潮表上了，鸟群在海面上兜了个弯。|我昨晚梦见，拉夫坦路的树梢白了一层。|你看了可别笑，白翅膀全往一片林子里钻。|隼尾，你看，最后一排鸟飞回岛上了。`,
+ `tails 我在燕尾那头喊过，回音从这头来。|你陪我看一眼，燕尾那道缺口灌满了海水。|我写在潮表上了，燕尾中间露出一线天。|图上燕尾朝上，咱们从哪边看呢？|燕尾尖上挂了串白浪。两边一样长呢。
+shell 隼尾，那枚小贝壳就是这儿捡的吗？|贝壳洲的粉色，得用多少层壳才堆得出？|一眨眼，贝壳洲就露出了一圈白边。|我悄悄告诉你，薄薄一层白壳铺到了水边。|听我念念，粉滩外头那圈水浅得很。
+palms 棕榈叶刮在一起，很像翻潮汐表。|我悄悄告诉你，棕榈叶全指向一头。|棕榈林怎么刚好在沙滩边停了？|你以前说过，树冠比棕榈岛先露头。|你陪我看一眼，林子底下的沙地亮得晃眼。
+fangs 桥板一响，我就会数它有几步。|双牙那根绳，是怎么送到对面的？|你看了可别笑，双牙中间挂着条索桥。|隼尾，你看，双牙那座桥底下能看见天。|灯下那张画里，双牙桥在风里荡呢。
+green 松林里响一声，整条山脊都跟着响。|松树全往一边长，这儿常刮什么风？|灯下那张画里，绿脊的松林也分成两半。|一眨眼，绿脊的松梢快贴着云了。|我悄悄告诉你，绿脊的长坡挨着海。
+turtle 龟背岛，你夜里也打呼噜吗？|你以前说过，龟背外边的水深了一截。|龟背的水印一圈圈，是几年的潮？|我写在潮表上了，那座岛弓着背晒太阳。
+moon 月湾的潮表上，我画了两个月亮。|我写在潮表上了，月湾的两尖又亮了。|我昨晚梦见，月牙滩贴着一圈青水。|月湾的月牙，涨潮会不会变瘦？|隼尾，你看，白沙在月湾拐了个弯。
+wreck 断帆响起来，像有人没说完一句话。|一眨眼，破帆让海风吹鼓了一角。|嘘，听听浪拍在旧船上的声音。|我翻过三本旧簿子，没找到它的船名。|你以前说过，旧船的影子比船身还长。
+gull 这群灰鸥里有一只叫声特别低。|听我念念，灰鸥从海面上擦过去了。|你以前说过，一群灰鸥追着浪尖跑。|它们怎么知道该跟哪条船？
+watch 隼尾，白塔的灯朝咱们眨了两下。|你看了可别笑，望潮岛那点白在云底下。|望潮塔的影子，也能拿来记时辰。|灯下那张画里，白塔的影子落到礁上了。|一眨眼，望潮的塔影分成了两截。
+red-rock 赤岩洞里有人学我唱歌，慢半拍。|灯下那张画里，赤岩那条裂缝里全是阴影。|敲开赤岩，里头也会这么红吗？|我悄悄告诉你，太阳把赤岩照得发亮。|听我念念，赤岩像刚出炉的铁。
+firs 看不见雾松的时候，我听枝头滴水。|你陪我看一眼，看那片雾沿着松坡往下跑。|我写在潮表上了，雾松下头全是白的。|雾没散，上回画到一半的松树还得等。|你看了可别笑，雾松只露出了一排树尖。
+anchor 老锚碰一下能响多久？我总想试。|我昨晚梦见，老锚底下堆了一圈新沙。|丢了这把锚的船，到底有多大？|隼尾，你看，那根锚杆斜指着海。|灯下那张画里，小锚岛的铁环快比树高了。
+bell 隼尾，沉钟要是敲七下，你替我听最后一下。|我悄悄告诉你，石拱门里有口钟。|等一下，刚才那声是钟响还是回音？|你以前说过，钟影在水里荡呢。|你陪我看一眼，铜钟正好挂在石拱正中。
+crown 两座石冠，一头喊话另一头答。|你以前说过，碎冠之间那截桥露出来了。|你陪我看一眼，碎冠的影子像排断齿。|两座石冠，会不会原先连在一起？|我昨晚梦见，桥两边各顶着一圈白石。
+pipes 隼尾，石笛里少个音，咱们补上吧。|隼尾，你看，石管一个比一个高。|最大的石管，吹出来的声儿最低。|一眨眼，石笛间的缝只剩一线。|这些石管投下的影子，像一排琴键。
+black-tower 黑塔没有钟，为什么我记得有声音？|一眨眼，塔的背面跟山连成一片。|奇怪，黑塔一露头，天反倒亮了。|黑塔是谁盖的？三本书写了三个名字。|你以前说过，黑塔的窗子跟针眼一样。
+return 翅膀拍起来，像十几个人一块翻书。|我写在潮表上了，鸟群在海面上兜了个弯。|它们出海那么远，靠什么找回这片林子？|你看了可别笑，白翅膀全往一片林子里钻。|隼尾，你看，最后一排鸟飞回岛上了。`,
  // 船长
- `tails 小时候咱们把燕尾画反了，记得吗？|跟我爹说的一样，看那对岬角，像张开的剪刀。|谁还记得，燕尾的两道浪碰头了。|从这儿瞧过去，燕尾那道缺口灌满了海水。
-shell 我盒子里还有十六枚贝壳，大小都不一样。|你们看那边，贝壳洲比浪头还低。|我没吹牛吧？浪把粉滩上的小壳翻了个面。
-palms 谁最早把吊床画在两棵树之间的？|记得那张海图吗？岛边一长排棕榈打着扇子。|我小时候梦见过，棕榈的影子都倒进水里了。|我得记下来，棕榈叶全指向一头。
-fangs 说好一起走过那座桥。谁先跑的？|从这儿瞧过去，两个桥头的小旗一齐翻了。|吉布斯，桥那头的小旗快缠到绳上了。|大伙儿快看，桥影落在两峰之间。
-green 看着山坡挺近，当年走了一整天。|大伙儿快看，松影一直铺到绿脊的水边。|你们看那边，绿脊的山腰有一块缺口。
-turtle 小时候我们轮流守着，等它伸头。|我得记下来，龟背顶上露出一块圆石。|跟我爹说的一样，龟背前头拖着一溜白沫。
-moon 还记得第一回下水，你们全挤在舷边吗？|谁还记得，月湾里也有个小月亮。|从这儿瞧过去，月湾的白边跟着浪往里卷。|吉布斯，月湾的两尖又亮了。
-wreck 我爹带我来看过这条船，待了整下午。|我没吹牛吧？断帆那截桅杆往沙地里歪了。|记得那张海图吗？沙上的断桅还撑着小半张帆。|我小时候梦见过，破帆让海风吹鼓了一角。
-gull 这座岛我没敢画鸟，全让四心补上了。|我小时候梦见过，礁石上的灰鸥排成了一排。|我得记下来，灰鸥又把那块礁坐满了。
-watch 小时候我爱在白塔底下等船。|吉布斯，白塔上头有风。|大伙儿快看，白塔的窗口亮了一下。
-red-rock 谁拿老黄的酱给赤岩涂的色？|你们看那边，红崖底下泛着白沫。|我没吹牛吧？赤岩的影子也带点红。
-firs 从前画雾松最容易，留块白就成。|跟我爹说的一样，雾松岛比远处的云还低。|谁还记得，松针从雾里一根根冒出来。
-anchor 我画小锚岛时，纸上只够画个环。|从这儿瞧过去，沙滩上竖着把老锚。|吉布斯，老锚的影子弯成了钩。
-bell 这口钟，我爹在图上画了两回。|记得那张海图吗？沉钟上的铜绿又深了。|我小时候梦见过，石门把铜钟框住了。
-crown 当年谁说先到碎冠就能当国王？|我得记下来，碎冠的石柱缺了半圈。|跟我爹说的一样，两座石冠只隔一条桥。
-pipes 我爹说风笛岛一响，就该出发了。|大伙儿快看，风从石笛的缝里过。|你们看那边，石管背后露出一小截海。
-black-tower 咱以前总说黑塔顶上住着个坏船长。|我没吹牛吧？黑塔的影子横在水上。|记得那张海图吗？黑塔顶那面旗还在。|我小时候梦见过，塔的背面跟山连成一片。
-return 我以前一直以为，拉夫坦路就是终点。|谁还记得，远处那片林子一阵白一阵绿。|从这儿瞧过去，那群鸟在绕着岛落下去。|吉布斯，鸟群在海面上兜了个弯。`,
+ `tails 小时候咱们把燕尾画反了，记得吗？|吉布斯，咱们上回赌的就是哪边长吧？|燕尾的两道浪在哪儿碰头，谁还记得？|从这儿瞧过去，燕尾那道缺口灌满了海水。
+shell 我盒子里还有十六枚贝壳，大小都不一样。|你们看那边，贝壳洲比浪头还低。|那片粉滩，我信里画给四心看过。
+palms 谁最早把吊床画在两棵树之间的？|想起咱们拿叶子当帆的日子了。|我小时候梦见过，棕榈的影子都倒进水里了。|我得记下来，棕榈叶全指向一头。
+fangs 说好一起走过那座桥。谁先跑的？|小时候你们说，过了桥才算长大。|吉布斯，桥那头的小旗快缠到绳上了。|大伙儿快看，桥影落在两峰之间。
+green 看着山坡挺近，当年走了一整天。|大伙儿快看，松影一直铺到绿脊的水边。|绿脊这段谁来画？我的绿墨用完了。
+turtle 小时候我们轮流守着，等它伸头。|小时候我往图上添了四只脚，谁擦的？|跟我爹说的一样，龟背前头拖着一溜白沫。
+moon 还记得第一回下水，你们全挤在舷边吗？|咱们当年往海图上画了几个月亮？|从这儿瞧过去，月湾的白边跟着浪往里卷。|吉布斯，月湾的两尖又亮了。
+wreck 我爹带我来看过这条船，待了整下午。|我没吹牛吧？断帆那截桅杆往沙地里歪了。|谁认得那船？我想把名字补到图上。|我小时候梦见过，破帆让海风吹鼓了一角。
+gull 这座岛我没敢画鸟，全让四心补上了。|第一回上岛，咱们还给每只鸥起了名。|礁上又挤满了灰鸥。四心，画得下吗？
+watch 小时候我爱在白塔底下等船。|吉布斯，白塔上头有风。|吉布斯，上回咱们就是在这儿掉的头。
+red-rock 谁拿老黄的酱给赤岩涂的色？|你们看那边，红崖底下泛着白沫。|谁还记得？咱们把赤岩画成了火山。
+firs 从前画雾松最容易，留块白就成。|我爹说过，雾松的树梢能把云勾住。|我在图上留了块白，刚好画雾松。
+anchor 我画小锚岛时，纸上只够画个环。|从这儿瞧过去，沙滩上竖着把老锚。|我往信封上画过这把锚，画歪了。
+bell 这口钟，我爹在图上画了两回。|老黄，咱们赌过这钟能响几声来着？|我小时候梦见过，石门把铜钟框住了。
+crown 当年谁说先到碎冠就能当国王？|从前一到碎冠，咱们就得重选国王。|跟我爹说的一样，两座石冠只隔一条桥。
+pipes 我爹说风笛岛一响，就该出发了。|这调子我记得，咱们小时候给它填过词。|你们看那边，石管背后露出一小截海。
+black-tower 咱以前总说黑塔顶上住着个坏船长。|黑塔顶上那面旗，谁看清图案了？|记得那张海图吗？黑塔顶那面旗还在。|我小时候梦见过，塔的背面跟山连成一片。
+return 我以前一直以为，拉夫坦路就是终点。|还记得吗？那片林子一变白，鸟就回来了。|从这儿瞧过去，那群鸟在绕着岛落下去。|桌子上那块新板，够画下这片林子了。`,
  // 吉布斯
- `tails 船长，答应你来燕尾，没食言吧。|看船头那边，燕尾尖上挂了串白浪。
-shell 贝壳洲得慢点儿，蹭底我就得赔酒。|还认得这儿吗？粉滩外头那圈水浅得很。
-palms 那棵歪树跟船长说要直走时一样。|当引水员那会儿，林子底下的沙地亮得晃眼。
-fangs 船长，双牙这座桥可不是你画的那道线。|船长，双牙桥在风里荡呢。
-green 上回说抄近路，绕了绿脊整整一圈。|您瞧，绿脊的长坡挨着海。
-turtle 船长，龟没动，是咱们漂了。|您看我说什么来着，龟背在浪里一浮一沉。
-moon 月湾珍珠我没留，船长还攥着呢。|我跟您打个赌，白沙在月湾拐了个弯。|船长，月湾像是谁咬了半口。
-wreck 旧船头还朝外，跟你一个性子。|还跟您小时候一样，旧船的影子比船身还长。|当引水员那会儿，旧船船头朝着海呢。
-gull 喂过一次灰鸥，它跟了我三个港口。|酒账一会儿再算，灰鸥岛吵得听不清风。
-watch 望潮岛了，船长。还等不等那班渡船？|别光看舵，望潮的塔影分成了两截。
-red-rock 赤岩在前。船长，手别往热茶里伸。|还认得这儿吗？赤岩像刚出炉的铁。
-firs 靠雾松别逞能，连我也得慢点。|看船头那边，雾松只露出了一排树尖。
-anchor 那把大锚咱可用不起，船长。|船长，小锚岛的铁环快比树高了。
-bell 铜钟还在。船长，你欠的那下谁去敲？|当引水员那会儿，铜钟正好挂在石拱正中。
-crown 船长，要不要给你挑顶合头的石冠？|您看我说什么来着，桥两边各顶着一圈白石。
-pipes 船长，你小时候吹跑调的那一首，记得吗？|您瞧，风笛岛的影子长长短短。
-black-tower 还在找门？你小时候也这么找过。|还跟您小时候一样，黑塔的窗子跟针眼一样。
-return 船长，那只又飞回来了。跟你一个毛病。|我跟您打个赌，最后一排鸟飞回岛上了。|船长，拉夫坦路上头还有几只在等。`,
+ `tails 船长，答应你来燕尾，没食言吧。|燕尾两股水，一股推船，一股拽舵。
+shell 贝壳洲得慢点儿，蹭底我就得赔酒。|水浅了，贝壳的纹路都瞧得见。
+palms 船长，你说的直线就跟那棵树一样直。|歪树对正船首那会儿，舵会偏一点。
+fangs 船长，双牙这座桥可不是你画的那道线。|双牙桥下的浪，正往两边分。
+green 上回说抄近路，绕了绿脊整整一圈。|山脊挡住了风，手里的舵都轻了。
+turtle 船长，龟没动，是咱们漂了。|看龟背下头那圈水，潮还没退净。
+moon 月湾珍珠我没留，船长还攥着呢。|船头绕过去，月牙就快合上了。|船长，月湾像是谁咬了半口。
+wreck 旧船头还朝外，跟你一个性子。|搁浅时舵还往外打。就差那么一点。|当引水员那会儿，旧船船头朝着海呢。
+gull 喂过一次灰鸥，它跟了我三个港口。|灰鸥跟上来，准是船尾翻出鱼了。
+watch 望潮岛了，船长。还等不等那班渡船？|白塔对上礁尖了，舵正好。
+red-rock 赤岩在前。船长，手别往热茶里伸。|赤岩的影子一过船尾，水就平了。
+firs 靠雾松别逞能，连我也得慢点。|雾里看不准远近，报声浪在哪边。
+anchor 那把大锚咱可用不起，船长。|小锚那一带，底下都是松沙。
+bell 铜钟还在。船长，你欠的那下谁去敲？|水声压不住钟声，闭眼也认得这儿。
+crown 船长，要不要给你挑顶合头的石冠？|看着像个豁口，底下全是礁。
+pipes 船长，你小时候吹跑调的那一首，记得吗？|听，换了个调。风从另一头灌进去了。
+black-tower 还在找门？你小时候也这么找过。|别把塔影当深水，底下有礁。
+return 船长，那只又飞回来了。跟你一个毛病。|你瞧，它们也知道绕开逆风。|船长，拉夫坦路上头还有几只在等。`,
  // 毛子
- `tails 燕尾那道缝，小时候我拿手比过。|当年没画错，燕尾中间露出一线天。|马星，来看，燕尾的两个尖儿又分开了。|我刚还跟老黄说，燕尾尖上挂了串白浪。|从桌子这边瞧，过了燕尾就看不见那道叉了。
-shell 我想给旧桌子嵌一圈粉贝。|画里也是这样，贝壳洲的白边在退潮。|让我描一笔，薄薄一层白壳铺到了水边。|瞧，我没看错，粉滩外头那圈水浅得很。|铅笔借我用下，贝壳洲又泛粉了。
-palms 那两棵棕榈，正好放得下咱那张桌。|瞧，我没看错，棕榈树顶开了把绿伞。|铅笔借我用下，树冠比棕榈岛先露头。|不用拿手量，林子底下的沙地亮得晃眼。|当年没画错，那棵弯脖子的棕榈还在。
-fangs 桥上差一块板，马星跟我赌了半年。|我刚还跟老黄说，双牙中间挂着条索桥。|从桌子这边瞧，双牙那座桥底下能看见天。|透过指缝看，双牙桥在风里荡呢。|画里也是这样，双牙的两颗尖都露出来了。
-green 绿脊那棵直的，做长凳再好不过。|透过指缝看，松林给绿脊梳了条分缝。|画里也是这样，绿脊的松梢快贴着云了。|让我描一笔，绿脊的长坡挨着海。|瞧，我没看错，绿脊一头高一头低。
-turtle 画龟背那天，谁借走了我的圆规？|不用拿手量，龟背的壳又让浪洗亮了。|当年没画错，那座岛弓着背晒太阳。|马星，来看，龟背在浪里一浮一沉。
-moon 月湾这弧，我拿碗口描的。|马星，来看，月牙滩贴着一圈青水。|我刚还跟老黄说，月湾一头亮一头暗。|从桌子这边瞧，白沙在月湾拐了个弯。|透过指缝看，月湾像是谁咬了半口。
-wreck 我知道怎么把那截断桅接起来。|让我描一笔，断帆岛的破船又被浪摸着了。|瞧，我没看错，断帆岛上那条船还搁着。|铅笔借我用下，旧船的影子比船身还长。|不用拿手量，旧船船头朝着海呢。
-gull 灰鸥站成一排，倒比我画的线直。|铅笔借我用下，一群灰鸥追着浪尖跑。|不用拿手量，鸥群绕礁石转了个圈。|当年没画错，灰鸥岛吵得听不清风。
-watch 白塔里头那把旧椅子，腿是我接的。|从桌子这边瞧，看白塔脚下那道水印。|透过指缝看，白塔的影子落到礁上了。|画里也是这样，望潮的塔影分成了两截。|让我描一笔，望潮岛横在水天线上。
-red-rock 赤岩上那一道，真像马星的锯路。|画里也是这样，赤岩顶上烧得通红。|让我描一笔，太阳把赤岩照得发亮。|瞧，我没看错，赤岩像刚出炉的铁。|铅笔借我用下，那一排石峰红得发紫。
-firs 雾松这木料，晾足两年才好用。|当年没画错，雾松下头全是白的。|马星，来看，雾松的影子散在水上。|我刚还跟老黄说，雾松只露出了一排树尖。|从桌子这边瞧，松林快藏到云里去了。
-anchor 锚爪那道弯，我徒手描了三遍。|我刚还跟老黄说，锚尖又让沙埋了一截。|从桌子这边瞧，那根锚杆斜指着海。|透过指缝看，小锚岛的铁环快比树高了。|画里也是这样，小锚岛的锚爪露出来了。
-bell 拱门那道圆，砌的人可舍得花工。|瞧，我没看错，铜钟底下的钟舌在晃。|铅笔借我用下，钟影在水里荡呢。|不用拿手量，铜钟正好挂在石拱正中。|当年没画错，沉钟那点金光刚好照过来。
-crown 碎冠中间的桥，比我画的长。|不用拿手量，碎冠的影子像排断齿。|当年没画错，海上有两顶缺口的石冠。|马星，来看，桥两边各顶着一圈白石。|我刚还跟老黄说，碎冠的柱子长短不一。
-pipes 真想拿木头给星禾做一排石笛。|透过指缝看，石笛排成了一架琴。|画里也是这样，石笛间的缝只剩一线。|让我描一笔，风笛岛的影子长长短短。|瞧，我没看错，风笛岛上竖着一排石管。
-black-tower 有扇小窗歪了半寸，越看越想去修。|让我描一笔，黑塔一露头天就显得更白了。|瞧，我没看错，黑塔的垛口缺了个角。|铅笔借我用下，黑塔的窗子跟针眼一样。|不用拿手量，黑塔从山脊后头探出来了。
-return 那窝搭得真好，没用一根钉。|马星，来看，拉夫坦路的树梢白了一层。|我刚还跟老黄说，白翅膀全往一片林子里钻。|从桌子这边瞧，最后一排鸟飞回岛上了。|透过指缝看，拉夫坦路上头还有几只在等。`,
+ `tails 燕尾那道缝，小时候我拿手比过。|当年没画错，燕尾中间露出一线天。|燕尾榫。看清了吧？就叫这个。|老黄，这回看清燕尾榫怎么咬合了吧？|从桌子这边瞧，过了燕尾就看不见那道叉了。
+shell 我想给旧桌子嵌一圈粉贝。|贝壳洲退潮了。瞧，岸边跟画里一样白。|让我描一笔，薄薄一层白壳铺到了水边。|那种带螺纹的，镶进桌边好看。|铅笔借我用下，贝壳洲又泛粉了。
+palms 那两棵棕榈，正好放得下咱那张桌。|瞧，我没看错，棕榈树顶开了把绿伞。|船长，我就看看，不砍。|不用拿手量，林子底下的沙地亮得晃眼。|当年没画错，那棵弯脖子的棕榈还在。
+fangs 桥上差一块板，马星跟我赌了半年。|我刚还跟老黄说，双牙中间挂着条索桥。|从桌子这边瞧，双牙那座桥底下能看见天。|孙哥，那块桥板该换了。|画里也是这样，双牙的两颗尖都露出来了。
+green 绿脊那棵直的，做长凳再好不过。|瞧那排松木。直的我一眼就看得出。|画里也是这样，绿脊的松梢快贴着云了。|让我描一笔，绿脊的长坡挨着海。|瞧，我没看错，绿脊一头高一头低。
+turtle 画龟背那天，谁借走了我的圆规？|不用拿手量，龟背的壳又让浪洗亮了。|当年没画错，那座岛弓着背晒太阳。|这弧度，倒扣过来就是船底。
+moon 月湾这弧，我拿碗口描的。|马星，来看，月牙滩贴着一圈青水。|照着月湾锯个摇篮底，能晃得很稳。|从桌子这边瞧，白沙在月湾拐了个弯。|透过指缝看，月湾像是谁咬了半口。
+wreck 我知道怎么把那截断桅接起来。|浪都拍上旧船了，我得把浪花也画上。|瞧，我没看错，断帆岛上那条船还搁着。|船尾那块板，钉子还排得整整齐齐。|不用拿手量，旧船船头朝着海呢。
+gull 灰鸥站成一排，倒比我画的线直。|铅笔借我用下，一群灰鸥追着浪尖跑。|不用拿手量，鸥群绕礁石转了个圈。|喙印这么深。好家伙，啄的可是橡木。
+watch 白塔里头那把旧椅子，腿是我接的。|塔窗那块木板，是我师父换的。|透过指缝看，白塔的影子落到礁上了。|画里也是这样，望潮的塔影分成了两截。|让我描一笔，望潮岛横在水天线上。
+red-rock 赤岩上那一道，真像马星的锯路。|画里也是这样，赤岩顶上烧得通红。|我那盒红粉，就是从赤岩磨下来的。|瞧，我没看错，赤岩像刚出炉的铁。|铅笔借我用下，那一排石峰红得发紫。
+firs 雾松这木料，晾足两年才好用。|当年没画错，雾松下头全是白的。|这儿的木料得多晾一个月。|我刚还跟老黄说，雾松只露出了一排树尖。|从桌子这边瞧，松林快藏到云里去了。
+anchor 锚爪那道弯，我徒手描了三遍。|我刚还跟老黄说，锚尖又让沙埋了一截。|要托住这把锚，得垫几根粗梁。|透过指缝看，小锚岛的铁环快比树高了。|画里也是这样，小锚岛的锚爪露出来了。
+bell 拱门那道圆，砌的人可舍得花工。|瞧，我没看错，铜钟底下的钟舌在晃。|铅笔借我用下，钟影在水里荡呢。|不用拿手量，铜钟正好挂在石拱正中。|挂钟那根梁还撑着。好木头。
+crown 碎冠中间的桥，比我画的长。|不用拿手量，碎冠的影子像排断齿。|拼回那半圈？得先找齐石头。|马星，来看，桥两边各顶着一圈白石。|我刚还跟老黄说，碎冠的柱子长短不一。
+pipes 真想照着石笛的样子，给星禾做支木笛。|透过指缝看，石笛排成了一架琴。|钻几根木管，能不能吹出这曲子？|把石管的影子也描上，长短就一目了然了。|瞧，我没看错，风笛岛上竖着一排石管。
+black-tower 有扇小窗歪了半寸，越看越想去修。|那扇门关了这么久，合页该锈死了。|瞧，我没看错，黑塔的垛口缺了个角。|铅笔借我用下，黑塔的窗子跟针眼一样。|不用拿手量，黑塔从山脊后头探出来了。
+return 那窝搭得真好，没用一根钉。|马星，来看，拉夫坦路的树梢白了一层。|我刚还跟老黄说，白翅膀全往一片林子里钻。|老伙计，下回我再给桌子接一截。|透过指缝看，拉夫坦路上头还有几只在等。`,
  // 孙哥
- `tails 两根绳就能把燕尾两头连上！|全才，燕尾的两道浪碰头了。|你别老往下瞧，燕尾那道缺口灌满了海水。|这边看最好玩，燕尾中间露出一线天。|刚才荡过来一瞧，燕尾的两个尖儿又分开了。
-shell 贝壳穿线送全才，要挑有小孔的。|我敢打赌，浪把粉滩上的小壳翻了个面。|往绳圈里看，贝壳洲的沙子会闪光。|索道上看得清，贝壳洲的白边在退潮。
-palms 一根绳，俩椰子，赌我爬得上去吗？|索道上看得清，棕榈的影子都倒进水里了。|甭松手也看得见，棕榈叶全指向一头。|我挂在绳上看见，棕榈树顶开了把绿伞。|全才，树冠比棕榈岛先露头。
-fangs 这桥要是我搭的，敢从中间荡下去！|这边看最好玩，桥那头的小旗快缠到绳上了。|刚才荡过来一瞧，桥影落在两峰之间。|爬高点就瞧见了，双牙中间挂着条索桥。|我敢打赌，双牙那座桥底下能看见天。
-green 绿脊的树能搭一路秋千。|爬高点就瞧见了，绿脊的山腰有一块缺口。|我敢打赌，绿脊像是给整片山披了件衣裳。|往绳圈里看，松林给绿脊梳了条分缝。|索道上看得清，绿脊的松梢快贴着云了。
-turtle 在龟背上打个结，能拖着岛走吗？|我挂在绳上看见，龟背前头拖着一溜白沫。|全才，龟背外边的水深了一截。|你别老往下瞧，龟背的壳又让浪洗亮了。
-moon 珠子要是会跑，月湾得拦道网。|你别老往下瞧，月湾的白边跟着浪往里卷。|这边看最好玩，月湾的两尖又亮了。|刚才荡过来一瞧，月牙滩贴着一圈青水。|爬高点就瞧见了，月湾一头亮一头暗。
-wreck 断帆那头还系着个漂亮的结。|往绳圈里看，沙上的断桅还撑着小半张帆。|索道上看得清，破帆让海风吹鼓了一角。|甭松手也看得见，断帆岛的破船又被浪摸着了。|我挂在绳上看见，断帆岛上那条船还搁着。
-gull 我赌一团线，那只灰鸥能叼起我的鞋。|甭松手也看得见，灰鸥又把那块礁坐满了。|我挂在绳上看见，灰鸥从海面上擦过去了。|全才，一群灰鸥追着浪尖跑。
-watch 白塔顶放根绳，多少级台阶都省啦！|刚才荡过来一瞧，白塔的窗口亮了一下。|爬高点就瞧见了，望潮岛那点白在云底下。|我敢打赌，看白塔脚下那道水印。|往绳圈里看，白塔的影子落到礁上了。
-red-rock 从赤岩顶垂根红绳，看谁先找着！|我敢打赌，赤岩的影子也带点红。|往绳圈里看，赤岩那条裂缝里全是阴影。|索道上看得清，赤岩顶上烧得通红。|甭松手也看得见，太阳把赤岩照得发亮。
-firs 全才，你别藏雾里吓我！|全才，松针从雾里一根根冒出来。|你别老往下瞧，看那片雾沿着松坡往下跑。|这边看最好玩，雾松下头全是白的。|刚才荡过来一瞧，雾松的影子散在水上。
-anchor 想给大锚穿根绳，末了我自己穿过去了。|这边看最好玩，老锚的影子弯成了钩。|刚才荡过来一瞧，老锚底下堆了一圈新沙。|爬高点就瞧见了，锚尖又让沙埋了一截。|我敢打赌，那根锚杆斜指着海。
-bell 给沉钟换根绳，能从船上敲吗？|索道上看得清，石门把铜钟框住了。|甭松手也看得见，石拱门里有口钟。|我挂在绳上看见，铜钟底下的钟舌在晃。|全才，钟影在水里荡呢。
-crown 这两顶冠正好一边系个秋千。|我挂在绳上看见，两座石冠只隔一条桥。|全才，碎冠之间那截桥露出来了。|你别老往下瞧，碎冠的影子像排断齿。|这边看最好玩，海上有两顶缺口的石冠。
-pipes 拿绳子把石笛连起来，像不像排箫？|爬高点就瞧见了，石管背后露出一小截海。|我敢打赌，石管一个比一个高。|往绳圈里看，石笛排成了一架琴。
-black-tower 黑塔外头爬，比走楼梯有意思多了！|往绳圈里看，黑塔顶那面旗还在。|索道上看得清，塔的背面跟山连成一片。|甭松手也看得见，黑塔一露头天就显得更白了。|我挂在绳上看见，黑塔的垛口缺了个角。
-return 要是能跟鸟学一招，绳子都省了。|你别老往下瞧，那群鸟在绕着岛落下去。|这边看最好玩，鸟群在海面上兜了个弯。|刚才荡过来一瞧，拉夫坦路的树梢白了一层。|爬高点就瞧见了，白翅膀全往一片林子里钻。`,
+ `tails 两根绳就能把燕尾两头连上！|燕尾那道叉，得两根绳才够横过去。|你别老往下瞧，燕尾那道缺口灌满了海水。|这边看最好玩，燕尾中间露出一线天。|刚才荡过来一瞧，燕尾的两个尖儿又分开了。
+shell 贝壳穿线送全才，要挑有小孔的。|我敢打赌，浪把粉滩上的小壳翻了个面。|往绳圈里看，贝壳洲的沙子会闪光。|小心，贝壳划麻绳可快了。
+palms 一根绳，俩椰子，赌我爬得上去吗？|索道上看得清，棕榈的影子都倒进水里了。|那棵归我爬。谁在底下接？|我挂在绳上看见，棕榈树顶开了把绿伞。|全才，树冠比棕榈岛先露头。
+fangs 这桥要是我搭的，敢从中间荡下去！|搭这种桥，头一趟得有人背绳过去。|刚才荡过来一瞧，桥影落在两峰之间。|爬高点就瞧见了，双牙中间挂着条索桥。|我敢打赌，双牙那座桥底下能看见天。
+green 绿脊的树能搭一路秋千。|爬高点就瞧见了，绿脊的山腰有一块缺口。|绿脊的树这么密，绳子丢下去准能挂住。|松林正中那条缝，像不像一条索道？|绿脊那几棵，高得够搭两层索桥。
+turtle 在龟背上打个结，能拖着岛走吗？|我挂在绳上看见，龟背前头拖着一溜白沫。|全才，龟背外边的水深了一截。|看着圆溜溜的，连根绳都没处拴。
+moon 珠子要是会跑，月湾得拦道网。|你别老往下瞧，月湾的白边跟着浪往里卷。|这边看最好玩，月湾的两尖又亮了。|这片弯滩，像我刚甩出去的绳圈。|爬高点就瞧见了，月湾一头亮一头暗。
+wreck 断帆那头还系着个漂亮的结。|往绳圈里看，沙上的断桅还撑着小半张帆。|帆都烂透了，那根索还拴着。|快看，浪都够得着旧船上那根断桅了！|我挂在绳上看见，断帆岛上那条船还搁着。
+gull 我赌一团线，那只灰鸥能叼起我的鞋。|绳上站满了，给我留个下脚的地儿！|我挂在绳上看见，灰鸥从海面上擦过去了。|全才，一群灰鸥追着浪尖跑。
+watch 白塔顶放根绳，多少级台阶都省啦！|刚才荡过来一瞧，白塔的窗口亮了一下。|爬高点就瞧见了，望潮岛那点白在云底下。|我敢打赌，涨潮时水能漫到塔门口。|爬白塔走外头快些。别学我啊。
+red-rock 从赤岩顶垂根红绳，看谁先找着！|我敢打赌，赤岩的影子也带点红。|赤岩顶上那道缝，正好卡住绳结。|索道上看得清，赤岩顶上烧得通红。|甭松手也看得见，太阳把赤岩照得发亮。
+firs 全才，你别藏雾里吓我！|全才，松针从雾里一根根冒出来。|你别老往下瞧，看那片雾沿着松坡往下跑。|绳子一沾雾就沉。全才，抓牢些。|刚才荡过来一瞧，雾松的影子散在水上。
+anchor 想给大锚穿根绳，末了我自己穿过去了。|这边看最好玩，老锚的影子弯成了钩。|拿咱们的锚绳穿那只环，得绕三道。|爬高点就瞧见了，锚尖又让沙埋了一截。|我敢打赌，那根锚杆斜指着海。
+bell 给沉钟换根绳，能从船上敲吗？|吊那么沉一口钟，得使多粗的绳？|甭松手也看得见，石拱门里有口钟。|我挂在绳上看见，铜钟底下的钟舌在晃。|全才，钟影在水里荡呢。
+crown 这两顶冠正好一边系个秋千。|桥上要是没扶绳，我给他们留一根。|全才，碎冠之间那截桥露出来了。|你别老往下瞧，碎冠的影子像排断齿。|两顶石冠各缺一角，正好一边拴根绳。
+pipes 拿绳子把石笛连起来，像不像排箫？|爬高点就瞧见了，石管背后露出一小截海。|桅顶的索子有时也这么响。|往绳圈里看，石笛排成了一架琴。
+black-tower 黑塔外头爬，比走楼梯有意思多了！|往绳圈里看，黑塔顶那面旗还在。|扔根绳套上垛口，就能爬上去。|天这么亮，黑塔的垛口都数得清。|我挂在绳上看见，黑塔的垛口缺了个角。
+return 要是能跟鸟学一招，绳子都省了。|你别老往下瞧，那群鸟在绕着岛落下去。|树梢上那群鸟，落得比我收绳还快。|刚才荡过来一瞧，拉夫坦路的树梢白了一层。|爬高点就瞧见了，白翅膀全往一片林子里钻。`,
  // 然宝
- `tails 从炮台看，燕尾的两尖是重的。|从旧炮台看，过了燕尾就看不见那道叉了。|你上回还不信，看那对岬角，像张开的剪刀。|我认得这地方，燕尾的两道浪碰头了。|肯特，赌一把？燕尾那道缺口灌满了海水。
-shell 粉壳子亮一下，我还当对面点火。|等烟散了看，贝壳洲又泛粉了。|站炮位上瞧，贝壳洲比浪头还低。|沿炮口看，浪把粉滩上的小壳翻了个面。|顺着我手指看，贝壳洲的沙子会闪光。
-palms 肯特被椰子砸过。别说我说的。|沿炮口看，那棵弯脖子的棕榈还在。|顺着我手指看，岛边一长排棕榈打着扇子。|肯特，棕榈的影子都倒进水里了。|从旧炮台看，棕榈叶全指向一头。
-fangs 当年谁过桥攥得我胳膊发青？|我认得这地方，双牙的两颗尖都露出来了。|肯特，赌一把？两个桥头的小旗一齐翻了。|等船头一落，桥那头的小旗快缠到绳上了。|等烟散了看，桥影落在两峰之间。
-green 我从炮台上见过绿脊落雪。|等船头一落，绿脊一头高一头低。|等烟散了看，松影一直铺到绿脊的水边。|站炮位上瞧，绿脊的山腰有一块缺口。|沿炮口看，绿脊像是给整片山披了件衣裳。
-turtle 拿龟背作靶子，肯特也能打着。|肯特，龟背的圆顶盖住了天边一小块。|从旧炮台看，龟背顶上露出一块圆石。|你上回还不信，龟背前头拖着一溜白沫。
-moon 月湾的水静，扔石片能跳七下。|你上回还不信，月湾像是谁咬了半口。|我认得这地方，月湾里也有个小月亮。|肯特，赌一把？月湾的白边跟着浪往里卷。|等船头一落，月湾的两尖又亮了。
-wreck 以前从炮台就看得到那张破帆。|站炮位上瞧，旧船船头朝着海呢。|沿炮口看，断帆那截桅杆往沙地里歪了。|顺着我手指看，沙上的断桅还撑着小半张帆。|肯特，破帆让海风吹鼓了一角。
-gull 四心不让拿灰鸥练眼力，看看也不成。|顺着我手指看，灰鸥岛上白了半边天。|肯特，礁石上的灰鸥排成了一排。|从旧炮台看，灰鸥又把那块礁坐满了。
-watch 白塔在这儿，我那座炮台还得往前。|肯特，赌一把？望潮岛横在水天线上。|等船头一落，白塔上头有风。|等烟散了看，白塔的窗口亮了一下。|站炮位上瞧，望潮岛那点白在云底下。
-red-rock 我以前就照着赤岩校炮。|等烟散了看，那一排石峰红得发紫。|站炮位上瞧，红崖底下泛着白沫。|沿炮口看，赤岩的影子也带点红。|顺着我手指看，赤岩那条裂缝里全是阴影。
-firs 雾后头那棵松，我头回看成一根桅。|从旧炮台看，松林快藏到云里去了。|你上回还不信，雾松岛比远处的云还低。|我认得这地方，松针从雾里一根根冒出来。|肯特，赌一把？看那片雾沿着松坡往下跑。
-anchor 炮台上我总拿老锚当准星。|我认得这地方，小锚岛的锚爪露出来了。|肯特，赌一把？沙滩上竖着把老锚。|等船头一落，老锚的影子弯成了钩。|等烟散了看，老锚底下堆了一圈新沙。
-bell 炮台那口钟也这么亮，后来只剩个架。|沿炮口看，沉钟那点金光刚好照过来。|顺着我手指看，沉钟上的铜绿又深了。|肯特，石门把铜钟框住了。|从旧炮台看，石拱门里有口钟。
-crown 我说的明明是断柱，肯特甭瞪我。|肯特，碎冠的柱子长短不一。|从旧炮台看，碎冠的石柱缺了半圈。|你上回还不信，两座石冠只隔一条桥。|我认得这地方，碎冠之间那截桥露出来了。
-pipes 风笛这声，比炮弹过头顶好听多了。|等船头一落，风笛岛上竖着一排石管。|等烟散了看，风从石笛的缝里过。|站炮位上瞧，石管背后露出一小截海。|沿炮口看，石管一个比一个高。
-black-tower 那杆旗放在炮台上，能看出去十里。|站炮位上瞧，黑塔从山脊后头探出来了。|沿炮口看，黑塔的影子横在水上。|顺着我手指看，黑塔顶那面旗还在。|肯特，塔的背面跟山连成一片。
-return 在旧炮台上，我就爱看这一阵。|你上回还不信，拉夫坦路上头还有几只在等。|我认得这地方，远处那片林子一阵白一阵绿。|肯特，赌一把？那群鸟在绕着岛落下去。|等船头一落，鸟群在海面上兜了个弯。`,
+ `tails 从炮台看过去，燕尾的两个尖儿重叠了。|从旧炮台看，过了燕尾就看不见那道叉了。|你上回还不信，看那对岬角，像张开的剪刀。|闺女剪的纸燕子，尾巴也这么歪。|肯特，赌一把？燕尾那道缺口灌满了海水。
+shell 粉壳子亮一下，我还当对面点火。|等烟散了看，贝壳洲又泛粉了。|我答应闺女，带一对一模一样的回去。|沿炮口看，浪把粉滩上的小壳翻了个面。|顺着我手指看，贝壳洲的沙子会闪光。
+palms 肯特被椰子砸过。别说我说的。|沿炮口看，那棵弯脖子的棕榈还在。|椰子要是挂在炮靶上，我就赢定了。|肯特，棕榈的影子都倒进水里了。|从旧炮台看，棕榈叶全指向一头。
+fangs 当年谁过桥攥得我胳膊发青？|这桥晃得比我闺女的秋千还欢！|肯特，赌一把？两个桥头的小旗一齐翻了。|等船头一落，桥那头的小旗快缠到绳上了。|等烟散了看，桥影落在两峰之间。
+green 我从炮台上见过绿脊落雪。|等船头一落，绿脊一头高一头低。|绿脊像不像我闺女画的那条毛毛虫？|站炮位上瞧，绿脊的山腰有一块缺口。|从炮口望过去，满山的松树连成了一片。
+turtle 拿龟背作靶子，肯特也能打着。|肯特，龟背的圆顶盖住了天边一小块。|从旧炮台看，龟背顶上露出一块圆石。|给它画只眼睛，我闺女准能认出来。
+moon 月湾的水静，扔石片能跳七下。|闺女问过我，海里的月亮归谁管。|我认得这地方，月湾里也有个小月亮。|肯特，赌一把？月湾的白边跟着浪往里卷。|等船头一落，月湾的两尖又亮了。
+wreck 以前从炮台就看得到那张破帆。|要是早点看见礁，兴许就躲过去了。|沿炮口看，断帆那截桅杆往沙地里歪了。|顺着我手指看，沙上的断桅还撑着小半张帆。|肯特，破帆让海风吹鼓了一角。
+gull 四心不让拿灰鸥练眼力，看看也不成。|顺着我手指看，灰鸥岛上白了半边天。|谁敢跟我赌，最先挨啄的又是肯特？|从旧炮台看过去，礁上连只鸟都挤不下了。
+watch 白塔在这儿，我那座炮台还得往前。|塔上那位，还记得我打掉的帽子吗？|等船头一落，白塔上头有风。|等烟散了看，白塔的窗口亮了一下。|站炮位上瞧，望潮岛那点白在云底下。
+red-rock 我以前就照着赤岩校炮。|给我匀点赤岩的红，我拿来染发带。|站炮位上瞧，红崖底下泛着白沫。|沿炮口看，赤岩的影子也带点红。|顺着我手指看，赤岩那条裂缝里全是阴影。
+firs 雾后头那棵松，我头回看成一根桅。|镜子上全是雾，今天就不梳了。|雾一上来，连树梢都瞄不准了。|我认得这地方，松针从雾里一根根冒出来。|肯特，赌一把？看那片雾沿着松坡往下跑。
+anchor 炮台上我总拿老锚当准星。|我能把石子扔过锚环。肯特，你呢？|肯特，赌一把？沙滩上竖着把老锚。|等船头一落，老锚的影子弯成了钩。|等烟散了看，老锚底下堆了一圈新沙。
+bell 炮台那口钟也这么亮，后来只剩个架。|铜钟一闪，正晃着我瞄准的这只眼。|别告诉闺女，我也被这钟吓了一跳。|肯特，石门把铜钟框住了。|从旧炮台看，石拱门里有口钟。
+crown 我说的明明是断柱，肯特甭瞪我。|我闺女画的王冠，正好缺同一颗牙。|从旧炮台看，碎冠的石柱缺了半圈。|你上回还不信，两座石冠只隔一条桥。|我认得这地方，碎冠之间那截桥露出来了。
+pipes 风笛这声，比炮弹过头顶好听多了。|我跟着哼两声。谁笑谁来唱。|炮声一停，石笛声就冒出来了。|站炮位上瞧，石管背后露出一小截海。|沿炮口看，石管一个比一个高。
+black-tower 炮台要是挂上那面旗，十里外都看得见。|那旗子怎么不动？咱们这儿风可大。|沿炮口看，黑塔的影子横在水上。|顺着我手指看，黑塔顶那面旗还在。|肯特，塔的背面跟山连成一片。
+return 在旧炮台上，我就爱看这一阵。|我得把这群鸟画给闺女看。|我认得这地方，远处那片林子一阵白一阵绿。|肯特，赌一把？那群鸟在绕着岛落下去。|等船头一落，鸟群在海面上兜了个弯。`,
  // 全才
- `tails 从桅顶看，燕尾还真是只鸟。|往我这儿看，燕尾的两个尖儿又分开了。|我喊给你们听，燕尾尖上挂了串白浪。|桅顶往下瞧，过了燕尾就看不见那道叉了。|拿镜子一照，看那对岬角，像张开的剪刀。
-shell 站得太高，挑不出最好看的那片壳。|站得高才知道，薄薄一层白壳铺到了水边。|底下看得见吗？粉滩外头那圈水浅得很。|底下的听仔细，贝壳洲又泛粉了。
-palms 林子里最高那棵，也没我的桅杆高！|底下的听仔细，树冠比棕榈岛先露头。|孙哥，林子底下的沙地亮得晃眼。|我从上面看见，那棵弯脖子的棕榈还在。|往我这儿看，岛边一长排棕榈打着扇子。
-fangs 桥下那块空，够我飞过去吗？|桅顶往下瞧，双牙那座桥底下能看见天。|拿镜子一照，双牙桥在风里荡呢。|换个地方瞧，双牙的两颗尖都露出来了。|站得高才知道，两个桥头的小旗一齐翻了。
-green 桅顶才看得出绿脊后面还有一层。|换个地方瞧，绿脊的松梢快贴着云了。|站得高才知道，绿脊的长坡挨着海。|底下看得见吗？绿脊一头高一头低。|底下的听仔细，松影一直铺到绿脊的水边。
-turtle 我爬了三回桅杆，老龟还不肯抬头。|我从上面看见，那座岛弓着背晒太阳。|往我这儿看，龟背在浪里一浮一沉。|我喊给你们听，龟背的圆顶盖住了天边一小块。
-moon 桅顶看月湾，那弯月亮是横着的。|我喊给你们听，月湾一头亮一头暗。|桅顶往下瞧，白沙在月湾拐了个弯。|拿镜子一照，月湾像是谁咬了半口。|换个地方瞧，月湾里也有个小月亮。
-wreck 那个断桅顶上，以前也有人坐吧。|底下看得见吗？断帆岛上那条船还搁着。|底下的听仔细，旧船的影子比船身还长。|孙哥，旧船船头朝着海呢。|我从上面看见，断帆那截桅杆往沙地里歪了。
-gull 一抬头，灰鸥都坐到我上头去了。|孙哥，鸥群绕礁石转了个圈。|我从上面看见，灰鸥岛吵得听不清风。|往我这儿看，灰鸥岛上白了半边天。
-watch 从桅顶望白塔，有人也在望我吗？|拿镜子一照，白塔的影子落到礁上了。|换个地方瞧，望潮的塔影分成了两截。|站得高才知道，望潮岛横在水天线上。|底下看得见吗？白塔上头有风。
-red-rock 站我这儿看，赤岩有一面是黑的。|站得高才知道，太阳把赤岩照得发亮。|底下看得见吗？赤岩像刚出炉的铁。|底下的听仔细，那一排石峰红得发紫。|孙哥，红崖底下泛着白沫。
-firs 桅顶在雾上，底下听得见吗？|往我这儿看，雾松的影子散在水上。|我喊给你们听，雾松只露出了一排树尖。|桅顶往下瞧，松林快藏到云里去了。
-anchor 只有从上头，才看得出锚埋了多深。|桅顶往下瞧，那根锚杆斜指着海。|拿镜子一照，小锚岛的铁环快比树高了。|换个地方瞧，小锚岛的锚爪露出来了。|站得高才知道，沙滩上竖着把老锚。
-bell 顶上看沉钟，像有人拎着只杯子。|底下的听仔细，钟影在水里荡呢。|孙哥，铜钟正好挂在石拱正中。|我从上面看见，沉钟那点金光刚好照过来。|往我这儿看，沉钟上的铜绿又深了。
-crown 从高处看见两个圈，才认出碎冠。|我从上面看见，海上有两顶缺口的石冠。|往我这儿看，桥两边各顶着一圈白石。|我喊给你们听，碎冠的柱子长短不一。
-pipes 从桅顶瞧，石管里头黑洞洞的。|换个地方瞧，石笛间的缝只剩一线。|站得高才知道，风笛岛的影子长长短短。|底下看得见吗？风笛岛上竖着一排石管。|底下的听仔细，风从石笛的缝里过。
-black-tower 黑塔上插旗那人，恐怕也爱坐桅顶。|底下看得见吗？黑塔的垛口缺了个角。|底下的听仔细，黑塔的窗子跟针眼一样。|孙哥，黑塔从山脊后头探出来了。|我从上面看见，黑塔的影子横在水上。
-return 今天我把桅顶让给赶路的鸟。|我喊给你们听，白翅膀全往一片林子里钻。|桅顶往下瞧，最后一排鸟飞回岛上了。|拿镜子一照，拉夫坦路上头还有几只在等。`,
+ `tails 从桅顶看，燕尾还真是只鸟。|往我这儿看，燕尾的两个尖儿又分开了。|船长，燕尾两尖正中有道白沫！|桅顶往下瞧，过了燕尾就看不见那道叉了。|望远镜里，那对岬角像一把张开的剪刀。
+shell 站得太高，挑不出最好看的那片壳。|粉滩上有东西在爬。瞧，背着壳呢！|底下看得见吗？粉滩外头那圈水浅得很。|底下的听仔细，贝壳洲又泛粉了。
+palms 林子里最高那棵，也没我的桅杆高！|棕榈树下有个影子……哦，是块石头。|孙哥，林子底下的沙地亮得晃眼。|我从上面看见，那棵弯脖子的棕榈还在。|往我这儿看，岛边一长排棕榈打着扇子。
+fangs 桥下那块空，够我飞过去吗？|桅顶往下瞧，双牙那座桥底下能看见天。|桥中央那块亮的，是漏了块板吧？|换个地方瞧，双牙的两颗尖都露出来了。|站得高才知道，两个桥头的小旗一齐翻了。
+green 桅顶才看得出绿脊后面还有一层。|换个地方瞧，绿脊的松梢快贴着云了。|山腰缺了一块，缺口里还能看见海。|底下看得见吗？绿脊一头高一头低。|底下的听仔细，松影一直铺到绿脊的水边。
+turtle 我爬了三回桅杆，老龟还不肯抬头。|我从上面看见，那座岛弓着背晒太阳。|龟背顶上还有个小疙瘩，瞧见没？|我喊给你们听，龟背的圆顶盖住了天边一小块。
+moon 桅顶看月湾，那弯月亮是横着的。|我喊给你们听，月湾一头亮一头暗。|月湾最里头有道绿水，贴着白沙。|望远镜借你。月湾像不像被谁咬了一口？|换个地方瞧，月湾里也有个小月亮。
+wreck 那个断桅顶上，以前也有人坐吧。|底下看得见吗？断帆岛上那条船还搁着。|断帆底下有东西在闪，跟着浪动。|孙哥，旧船船头朝着海呢。|我从上面看见，断帆那截桅杆往沙地里歪了。
+gull 一抬头，灰鸥都坐到我上头去了。|孙哥，鸥群绕礁石转了个圈。|一群往西，一群折回来。别数重了！|往我这儿看，灰鸥岛上白了半边天。
+watch 从桅顶望白塔，有人也在望我吗？|看白塔下边，水印比浪尖高一截。|换个地方瞧，望潮的塔影分成了两截。|站得高才知道，望潮岛横在水天线上。|底下看得见吗？白塔上头有风。
+red-rock 站我这儿看，赤岩有一面是黑的。|站得高才知道，太阳把赤岩照得发亮。|底下看得见吗？赤岩像刚出炉的铁。|快看，赤岩背阴那面快成紫色了！|孙哥，红崖底下泛着白沫。
+firs 桅顶在雾上，底下听得见吗？|往我这儿看，雾松的影子散在水上。|最上头三棵冒尖了，底下还看不清。|桅顶往下瞧，松林快藏到云里去了。
+anchor 只有从上头，才看得出锚埋了多深。|桅顶往下瞧，那根锚杆斜指着海。|锚尖旁有行脚印，到水边就断了。|换个地方瞧，小锚岛的锚爪露出来了。|站得高才知道，沙滩上竖着把老锚。
+bell 顶上看沉钟，像有人拎着只杯子。|底下的听仔细，钟影在水里荡呢。|孙哥，铜钟正好挂在石拱正中。|钟舌在动！大伙儿听听，响了没？|往我这儿看，沉钟上的铜绿又深了。
+crown 从高处看见两个圈，才认出碎冠。|我在桅顶看得清，两顶石冠都缺了角。|两冠之间有条细线。是桥，没断！|我喊给你们听，碎冠的柱子长短不一。
+pipes 从桅顶瞧，石管里头黑洞洞的。|换个地方瞧，石笛间的缝只剩一线。|站得高才看得全，那排石笛的影子有长有短。|那排管子里，最矮的藏在浪后头。|底下听得见吗？石笛又响了！
+black-tower 黑塔上插旗那人，恐怕也爱坐桅顶。|塔顶缺了个角，我从这儿能看穿。|底下的听仔细，黑塔的窗子跟针眼一样。|孙哥，黑塔从山脊后头探出来了。|我从上面看见，黑塔的影子横在水上。
+return 今天我把桅顶让给赶路的鸟。|我喊给你们听，白翅膀全往一片林子里钻。|最后那只赶上来了。好，齐了！|望远镜里，拉夫坦路还有几只鸟在等。`,
  // 橘子
- `tails 两个岬角算一个岛，别给我报两回。|跟图上一模一样，燕尾那道缺口灌满了海水。|看清再打赌，燕尾中间露出一线天。|卖图那人没骗人，燕尾的两个尖儿又分开了。|不用翻账就记得，燕尾尖上挂了串白浪。
-shell 别又把贝壳当找零塞给我。|我对过两次了，贝壳洲的沙子会闪光。|这眼力值俩钱，贝壳洲的白边在退潮。|四心，薄薄一层白壳铺到了水边。|要记上这笔，粉滩外头那圈水浅得很。
-palms 椰子算鲜货，壳子别称进去。|四心，棕榈叶全指向一头。|要记上这笔，棕榈树顶开了把绿伞。|借个空我看看，树冠比棕榈岛先露头。|跟图上一模一样，林子底下的沙地亮得晃眼。
-fangs 过桥收钱的话，两头算一次啊。|卖图那人没骗人，桥影落在两峰之间。|不用翻账就记得，双牙中间挂着条索桥。|跟我账本上的画一样，双牙那座桥底下能看见天。|我对过两次了，双牙桥在风里荡呢。
-green 我们找的松木，岸边就有一大排。|跟我账本上的画一样，绿脊像是给整片山披了件衣裳。|我对过两次了，松林给绿脊梳了条分缝。|这眼力值俩钱，绿脊的松梢快贴着云了。|四心，绿脊的长坡挨着海。
-turtle 一座岛，一只龟，账上记哪栏？|借个空我看看，龟背外边的水深了一截。|跟图上一模一样，龟背的壳又让浪洗亮了。|看清再打赌，那座岛弓着背晒太阳。
-moon 那第一颗珠子，咱到底舍没舍得卖？|看清再打赌，月湾的两尖又亮了。|卖图那人没骗人，月牙滩贴着一圈青水。|不用翻账就记得，月湾一头亮一头暗。|跟我账本上的画一样，白沙在月湾拐了个弯。
-wreck 这回谁也别拿拆船的钱开玩笑。|这眼力值俩钱，破帆让海风吹鼓了一角。|四心，断帆岛的破船又被浪摸着了。|要记上这笔，断帆岛上那条船还搁着。|借个空我看看，旧船的影子比船身还长。
-gull 那只灰鸥欠我半块饼，第三趟了。|要记上这笔，灰鸥从海面上擦过去了。|借个空我看看，一群灰鸥追着浪尖跑。|跟图上一模一样，鸥群绕礁石转了个圈。
-watch 白塔订的灯油，我记得是一年一结。|不用翻账就记得，望潮岛那点白在云底下。|跟我账本上的画一样，看白塔脚下那道水印。|我对过两次了，白塔的影子落到礁上了。|这眼力值俩钱，望潮的塔影分成了两截。
-red-rock 先说好，赤岩那红石头咱们不收。|我对过两次了，赤岩那条裂缝里全是阴影。|这眼力值俩钱，赤岩顶上烧得通红。|四心，太阳把赤岩照得发亮。|要记上这笔，赤岩像刚出炉的铁。
-firs 这雾气，得再看一遍火药桶。|跟图上一模一样，看那片雾沿着松坡往下跑。|看清再打赌，雾松下头全是白的。|卖图那人没骗人，雾松的影子散在水上。|不用翻账就记得，雾松只露出了一排树尖。
-anchor 那锚值多少我不算。搬不动。|卖图那人没骗人，老锚底下堆了一圈新沙。|不用翻账就记得，锚尖又让沙埋了一截。|跟我账本上的画一样，那根锚杆斜指着海。|我对过两次了，小锚岛的铁环快比树高了。
-bell 那口钟一响，我的钥匙都在跟着唱！|四心，石拱门里有口钟。|要记上这笔，铜钟底下的钟舌在晃。|借个空我看看，钟影在水里荡呢。|跟图上一模一样，铜钟正好挂在石拱正中。
-crown 两顶王冠，一顶都不值钱，都是石头。|借个空我看看，碎冠之间那截桥露出来了。|跟图上一模一样，碎冠的影子像排断齿。|看清再打赌，海上有两顶缺口的石冠。|卖图那人没骗人，桥两边各顶着一圈白石。
-pipes 我数石笛，四心数上头的鸟。|跟我账本上的画一样，石管一个比一个高。|我对过两次了，石笛排成了一架琴。|这眼力值俩钱，石笛间的缝只剩一线。|四心，风笛岛的影子长长短短。
-black-tower 黑塔的锁，我倒有兴趣见识见识。|这眼力值俩钱，塔的背面跟山连成一片。|四心，黑塔一露头天就显得更白了。|要记上这笔，黑塔的垛口缺了个角。|借个空我看看，黑塔的窗子跟针眼一样。
-return 这群鸟我不点数了，四心你来。|看清再打赌，鸟群在海面上兜了个弯。|卖图那人没骗人，拉夫坦路的树梢白了一层。|不用翻账就记得，白翅膀全往一片林子里钻。|跟我账本上的画一样，最后一排鸟飞回岛上了。`,
+ `tails 两个岬角算一个岛，别给我报两回。|从燕尾带回来的剪子，谁借走了？|看清再打赌，燕尾中间露出一线天。|卖图那人没骗人，燕尾的两个尖儿又分开了。|上次来燕尾欠我的两枚铜子，谁还记得？
+shell 别又把贝壳当找零塞给我。|我对过两次了，贝壳洲的沙子会闪光。|贝壳洲的货，按斤卖还是按个卖？|四心，薄薄一层白壳铺到了水边。|要记上这笔，粉滩外头那圈水浅得很。
+palms 椰子算鲜货，壳子别称进去。|四心，棕榈叶全指向一头。|要记上这笔，棕榈树顶开了把绿伞。|上回买了六个椰子，打开全没水。|跟图上一模一样，林子底下的沙地亮得晃眼。
+fangs 过桥收钱的话，两头算一次啊。|卖图那人没骗人，桥影落在两峰之间。|双牙要是收过桥钱，来回算几趟？|跟我账本上的画一样，双牙那座桥底下能看见天。|我对过两次了，双牙桥在风里荡呢。
+green 我们找的松木，岸边就有一大排。|我账本上那幅画，还真少画了一片松林。|谁把绿脊的松子记在了木料账上？|这眼力值俩钱，绿脊的松梢快贴着云了。|四心，绿脊的长坡挨着海。
+turtle 一座岛，一只龟，账上记哪栏？|龟背外头水更深，货船走那边准没错。|跟图上一模一样，龟背的壳又让浪洗亮了。|谁押它会动的？该付钱啦。
+moon 那第一颗珠子，咱到底舍没舍得卖？|月湾的珍珠，得找块深色布衬着看。|卖图那人没骗人，月牙滩贴着一圈青水。|不用翻账就记得，月湾一头亮一头暗。|跟我账本上的画一样，白沙在月湾拐了个弯。
+wreck 这回谁也别拿拆船的钱开玩笑。|这眼力值俩钱，破帆让海风吹鼓了一角。|有货单就好了，至少知道从哪儿来的。|要记上这笔，断帆岛上那条船还搁着。|真怪，旧船的影子比船身还长一截。
+gull 那只灰鸥欠我半块饼，第三趟了。|少了两块饼。白糖，我还没问你呢。|又来一群追着浪跑的，快把饼收好！|跟图上一模一样，鸥群绕礁石转了个圈。
+watch 白塔订的灯油，我记得是一年一结。|不用翻账就记得，望潮岛那点白在云底下。|跟我账本上的画一样，看白塔脚下那道水印。|望潮塔上那罐灯油，是我送去的。|这眼力值俩钱，望潮的塔影分成了两截。
+red-rock 先说好，赤岩那红石头咱们不收。|赤岩的红土得封好，上回染了半箱布。|这眼力值俩钱，赤岩顶上烧得通红。|四心，太阳把赤岩照得发亮。|要记上这笔，赤岩像刚出炉的铁。
+firs 这雾气，得再看一遍火药桶。|过雾松，别忘了给盐袋多裹一层。|看清再打赌，雾松下头全是白的。|卖图那人没骗人，雾松的影子散在水上。|不用翻账就记得，雾松只露出了一排树尖。
+anchor 那锚值多少我不算。搬不动。|卖图那人没骗人，老锚底下堆了一圈新沙。|不用翻账就记得，锚尖又让沙埋了一截。|跟我账本上的画一样，那根锚杆斜指着海。|这么大块铁，光运费就得算两页。
+bell 那口钟一响，我的钥匙都在跟着唱！|四心，石拱门里有口钟。|谁给这钟捐过一枚铜子？账上没名。|你看水里那口钟，晃得比真钟还厉害。|跟图上一模一样，铜钟正好挂在石拱正中。
+crown 两顶王冠，一顶都不值钱，都是石头。|等等，碎冠中间那座桥还收过路钱吗？|跟图上一模一样，碎冠的影子像排断齿。|先说好，两顶石冠都缺了角，谁也没赢。|王冠碎成这样，怕是只能按斤卖了。
+pipes 我数石笛，四心数上头的鸟。|跟我账本上的画一样，石管一个比一个高。|我对过两次了，石笛排成了一架琴。|谁买了支笛子，说能吹赢这座岛？|四心，你数石笛，我数水里的倒影。
+black-tower 黑塔的锁，我倒有兴趣见识见识。|这眼力值俩钱，塔的背面跟山连成一片。|黑塔那笔灯油钱，到底谁在领？|要记上这笔，黑塔的垛口缺了个角。|黑塔那扇窗，比我钱袋的口还小。
+return 这群鸟我不点数了，四心你来。|看清再打赌，鸟群在海面上兜了个弯。|卖图那人没骗人，拉夫坦路的树梢白了一层。|这趟账我想晚点算。先陪我看看鸟。|跟我账本上的画一样，最后一排鸟飞回岛上了。`,
  // 布鲁斯
- `tails 燕尾交班，松鸡比我记得清。|后头的也看看，看那对岬角，像张开的剪刀。|排在最后也能看见，燕尾的两道浪碰头了。|都认准了，燕尾那道缺口灌满了海水。|前排蹲点，燕尾中间露出一线天。
-shell 贝壳一人一枚，别挑来挑去啦。|换班的听着，贝壳洲比浪头还低。|松鸡，浪把粉滩上的小壳翻了个面。|交班之前瞧一眼，贝壳洲的沙子会闪光。|我再确认一遍，贝壳洲的白边在退潮。
-palms 去树荫下歇息的，日落前归队。|交班之前瞧一眼，岛边一长排棕榈打着扇子。|我再确认一遍，棕榈的影子都倒进水里了。|我走到船头一看，棕榈叶全指向一头。|后头的也看看，棕榈树顶开了把绿伞。
-fangs 一次上俩人！我说的是那座桥。|都认准了，两个桥头的小旗一齐翻了。|前排蹲点，桥那头的小旗快缠到绳上了。|给下更留句话，桥影落在两峰之间。|换班的听着，双牙中间挂着条索桥。
-green 当年爬绿脊，还是松鸡压的队。|给下更留句话，松影一直铺到绿脊的水边。|换班的听着，绿脊的山腰有一块缺口。|松鸡，绿脊像是给整片山披了件衣裳。|交班之前瞧一眼，松林给绿脊梳了条分缝。
-turtle 守龟背那一班，我到现在还没交。|我走到船头一看，龟背顶上露出一块圆石。|后头的也看看，龟背前头拖着一溜白沫。|排在最后也能看见，龟背外边的水深了一截。
-moon 月湾潜水，两人下去两人回来。|排在最后也能看见，月湾里也有个小月亮。|都认准了，月湾的白边跟着浪往里卷。|前排蹲点，月湾的两尖又亮了。|给下更留句话，月牙滩贴着一圈青水。
-wreck 旧船的名册，还在船长室里吗？|松鸡，断帆那截桅杆往沙地里歪了。|交班之前瞧一眼，沙上的断桅还撑着小半张帆。|我再确认一遍，破帆让海风吹鼓了一角。|我走到船头一看，断帆岛的破船又被浪摸着了。
-gull 这群灰鸥排队比咱们齐，惭愧。|我再确认一遍，礁石上的灰鸥排成了一排。|我走到船头一看，灰鸥又把那块礁坐满了。|后头的也看看，灰鸥从海面上擦过去了。
-watch 白塔换班那声钟，比咱们迟一刻。|前排蹲点，白塔上头有风。|给下更留句话，白塔的窗口亮了一下。|换班的听着，望潮岛那点白在云底下。|松鸡，看白塔脚下那道水印。
-red-rock 看清是赤岩了，火桶先放下。|换班的听着，红崖底下泛着白沫。|松鸡，赤岩的影子也带点红。|交班之前瞧一眼，赤岩那条裂缝里全是阴影。|我再确认一遍，赤岩顶上烧得通红。
-firs 雾松这段，两头都多喊两声。|后头的也看看，雾松岛比远处的云还低。|排在最后也能看见，松针从雾里一根根冒出来。|都认准了，看那片雾沿着松坡往下跑。|前排蹲点，雾松下头全是白的。
-anchor 要起这把锚，得借隔壁船一班人。|都认准了，沙滩上竖着把老锚。|前排蹲点，老锚的影子弯成了钩。|给下更留句话，老锚底下堆了一圈新沙。|换班的听着，锚尖又让沙埋了一截。
-bell 我听见沉钟险些喊了声换班。|交班之前瞧一眼，沉钟上的铜绿又深了。|我再确认一遍，石门把铜钟框住了。|我走到船头一看，石拱门里有口钟。|后头的也看看，铜钟底下的钟舌在晃。
-crown 咱们过碎冠那条桥，记得排成一列。|我走到船头一看，碎冠的石柱缺了半圈。|后头的也看看，两座石冠只隔一条桥。|排在最后也能看见，碎冠之间那截桥露出来了。|都认准了，碎冠的影子像排断齿。
-pipes 用石笛来换更，赖床的可有福了。|给下更留句话，风从石笛的缝里过。|换班的听着，石管背后露出一小截海。|松鸡，石管一个比一个高。|交班之前瞧一眼，石笛排成了一架琴。
-black-tower 谁说要去黑塔探路？算我一份。|松鸡，黑塔的影子横在水上。|交班之前瞧一眼，黑塔顶那面旗还在。|我再确认一遍，塔的背面跟山连成一片。|我走到船头一看，黑塔一露头天就显得更白了。
-return 最后一只归了队，行。|排在最后也能看见，远处那片林子一阵白一阵绿。|都认准了，那群鸟在绕着岛落下去。|前排蹲点，鸟群在海面上兜了个弯。|给下更留句话，拉夫坦路的树梢白了一层。`,
+ `tails 燕尾交班，松鸡比我记得清。|后头的也看看，看那对岬角，像张开的剪刀。|上回到燕尾是谁当值？这回换我。|都认准了，燕尾那道缺口灌满了海水。|前面的蹲低点，让后头的也看看燕尾。
+shell 贝壳一人一枚，别挑来挑去啦。|换班的听着，贝壳洲比浪头还低。|松鸡，浪把粉滩上的小壳翻了个面。|上次有人在这儿捡壳，错过两班船。|潮一退，贝壳洲就露出一圈白边。
+palms 去树荫下歇息的，日落前归队。|交班之前瞧一眼，岛边一长排棕榈打着扇子。|棕榈底下能坐十六个。挤一挤嘛。|我走到船头一看，棕榈叶全指向一头。|后头的也看看，棕榈树顶开了把绿伞。
+fangs 一次上俩人！我说的是那座桥。|都认准了，两个桥头的小旗一齐翻了。|过桥的一个个来。瞧我，又操心了。|给下更留句话，桥影落在两峰之间。|换班的听着，双牙中间挂着条索桥。
+green 当年爬绿脊，还是松鸡压的队。|这坡走下来，鞋底准粘满松针。|换班的听着，绿脊的山腰有一块缺口。|松鸡，绿脊那片松林比从前密多了。|换班时，记得指给下一班看林间那条路。
+turtle 守龟背那一班，我到现在还没交。|我走到船头一看，龟背顶上露出一块圆石。|龟背都过了，换班的还没睡醒？|排在最后也能看见，龟背外边的水深了一截。
+moon 月湾潜水，两人下去两人回来。|排在最后也能看见，月湾里也有个小月亮。|这回路过月湾，轮到谁讲故事？|月湾两头都亮起来了，该换班了。|给下更留句话，月牙滩贴着一圈青水。
+wreck 旧船的名册，还在船长室里吗？|经过断帆，照老规矩，再点一遍名。|交班之前瞧一眼，沙上的断桅还撑着小半张帆。|我再确认一遍，破帆让海风吹鼓了一角。|走到船头才看清，浪已经拍上旧船了。
+gull 这群灰鸥排队比咱们齐，惭愧。|礁上那排灰鸥，比我点名时的大伙儿还齐。|这群家伙叫得比我集合时还响。|后头的也看看，灰鸥从海面上擦过去了。
+watch 白塔换班那声钟，比咱们迟一刻。|白塔顶上风大，值夜的多带件衣裳。|给下更留句话，白塔的窗口亮了一下。|望潮塔换班的时候也得爬这么高？|松鸡，看白塔脚下那道水印。
+red-rock 看清是赤岩了，火桶先放下。|一看这颜色，我就想起老黄那锅虾。|松鸡，赤岩的影子也带点红。|交班之前瞧一眼，赤岩那条裂缝里全是阴影。|我再确认一遍，赤岩顶上烧得通红。
+firs 雾松这段，两头都多喊两声。|看不见人的，隔一阵应一声。|排在最后也能看见，松针从雾里一根根冒出来。|都认准了，看那片雾沿着松坡往下跑。|前后都应一声！雾松那边白茫茫一片。
+anchor 要起这把锚，得借隔壁船一班人。|看这家伙，咱们十六个也抬不动。|站前头的往旁边挪挪，看看老锚的影子。|给下更留句话，老锚底下堆了一圈新沙。|换班的听着，锚尖又让沙埋了一截。
+bell 我听见沉钟险些喊了声换班。|一听钟我就想喊换班。还早呢。|我再确认一遍，石门把铜钟框住了。|我走到船头一看，石拱门里有口钟。|后头的也看看，铜钟底下的钟舌在晃。
+crown 咱们过碎冠那条桥，记得排成一列。|我走到船头一看，碎冠的石柱缺了半圈。|后头的也看看，两座石冠只隔一条桥。|当国王也得值更。船长，你说呢？|都认准了，碎冠的影子像排断齿。
+pipes 用石笛来换更，赖床的可有福了。|听见石笛响，别当成换班的哨子。|换班的听着，石管背后露出一小截海。|松鸡，石管一个比一个高。|这声儿好。隔着两层甲板都听得见。
+black-tower 谁说要去黑塔探路？算我一份。|松鸡，黑塔的影子横在水上。|塔窗这么多，得派几个人巡夜啊。|我再确认一遍，塔的背面跟山连成一片。|我走到船头，才看清白茫茫的天底下那座黑塔。
+return 最后一只归了队，行。|排在最后也能看见，远处那片林子一阵白一阵绿。|都认准了，那群鸟在绕着岛落下去。|大伙儿看，鸟群绕了一圈又归队了。|我数了两遍，回来的比出去的多。`,
  // 四心
- `tails 燕尾岛的燕子呢？全让海鸥挤走啦？|哎哟，燕尾尖上挂了串白浪。|大伙儿抬头呀！过了燕尾就看不见那道叉了！|白糖，回头！看那对岬角，像张开的剪刀！|我这边好热闹，燕尾的两道浪碰头了。
-shell 这沙滩像谁打翻了一桶小耳朵！|橘子，快看，粉滩外头那圈水浅得很。|我想画这个！贝壳洲又泛粉了！|白糖，抬头！贝壳洲比浪头还低！|我探头一看，浪把粉滩上的小壳翻了个面。
-palms 那棵棕榈发型跟孙哥睡醒一样。|白糖，抬头！林子底下的沙地亮得晃眼！|我探头一看，那棵弯脖子的棕榈还在。|趁我放下桶，瞧，岛边一长排棕榈打着扇子。|哎哟，棕榈的影子都倒进水里了。
-fangs 双牙桥挂两桶水准能荡个来回。|白糖，回头！双牙桥在风里荡呢！|我这边好热闹，双牙的两颗尖都露出来了。|看我桶里的影子，两个桥头的小旗一齐翻了。|橘子，快看，桥那头的小旗快缠到绳上了。
-green 这一坡松树够住多少窝鸟呀？|看我桶里的影子，绿脊的长坡挨着海。|橘子，快看，绿脊一头高一头低。|我想画这个！松影一直铺到绿脊的水边！|白糖，抬头！绿脊的山腰有一块缺口！
-turtle 我叫它慢慢，谁还没给它取过名？|趁我放下桶，瞧，龟背在浪里一浮一沉。|哎哟，龟背的圆顶盖住了天边一小块。|大伙儿抬头呀！龟背顶上露出一块圆石！
-moon 我想把整个月牙滩舀起来！|大伙儿抬头呀！白沙在月湾拐了个弯！|白糖，回头！月湾像是谁咬了半口！|我这边好热闹，月湾里也有个小月亮。|看我桶里的影子，月湾的白边跟着浪往里卷。
-wreck 破帆底下有块阴凉，够一窝小鸟。|我想画这个！旧船的影子比船身还长！|白糖，抬头！旧船船头朝着海呢！|我探头一看，断帆那截桅杆往沙地里歪了。|趁我放下桶，瞧，沙上的断桅还撑着小半张帆。
-gull 白糖！左边那只是你表姐吗？|我探头一看，灰鸥岛吵得听不清风。|趁我放下桶，瞧，灰鸥岛上白了半边天。|哎哟，礁石上的灰鸥排成了一排。
-watch 我认得白塔上那窝雏鸟的娘。|我这边好热闹，望潮的塔影分成了两截。|看我桶里的影子，望潮岛横在水天线上。|橘子，快看，白塔上头有风。|我想画这个！白塔的窗口亮了一下！
-red-rock 赤岩岛！这回我可没喊着火。|橘子，快看，赤岩像刚出炉的铁。|我想画这个！那一排石峰红得发紫！|白糖，抬头！红崖底下泛着白沫！|我探头一看，赤岩的影子也带点红。
-firs 我倒出一桶水，雾松又还我半桶。|哎哟，雾松只露出了一排树尖。|大伙儿抬头呀！松林快藏到云里去了！|白糖，回头！雾松岛比远处的云还低！|我这边好热闹，松针从雾里一根根冒出来。
-anchor 给老锚取名的，是不是也管鲸鱼叫小鱼？|白糖，回头！小锚岛的铁环快比树高了！|我这边好热闹，小锚岛的锚爪露出来了。|看我桶里的影子，沙滩上竖着把老锚。|橘子，快看，老锚的影子弯成了钩。
-bell 橘子，岛上那口大的跟你什么关系？|白糖，抬头！铜钟正好挂在石拱正中！|我探头一看，沉钟那点金光刚好照过来。|趁我放下桶，瞧，沉钟上的铜绿又深了。|哎哟，石门把铜钟框住了。
-crown 两顶王冠！白糖要大的那顶。|趁我放下桶，瞧，桥两边各顶着一圈白石。|哎哟，碎冠的柱子长短不一。|大伙儿抬头呀！碎冠的石柱缺了半圈！|白糖，回头！两座石冠只隔一条桥！
-pipes 那些鸟全在跟石笛抢着唱！|看我桶里的影子，风笛岛的影子长长短短。|橘子，快看，风笛岛上竖着一排石管。|我想画这个！风从石笛的缝里过！|白糖，抬头！石管背后露出一小截海！
-black-tower 黑塔顶上黑乎乎一团，原来是个鸟窝。|我想画这个！黑塔的窗子跟针眼一样！|白糖，抬头！黑塔从山脊后头探出来了！|我探头一看，黑塔的影子横在水上。|趁我放下桶，瞧，黑塔顶那面旗还在。
-return 白糖，回去看看吧。下回路过我叫你。|大伙儿抬头呀！最后一排鸟飞回岛上了！|白糖，回头！拉夫坦路上头还有几只在等！|我这边好热闹，远处那片林子一阵白一阵绿。|看我桶里的影子，那群鸟在绕着岛落下去。`,
+ `tails 燕尾岛的燕子呢？全让海鸥挤走啦？|白糖，燕尾那儿不住燕子，别扑啦！|大伙儿抬头呀！过了燕尾就看不见那道叉了！|白糖，回头！看那对岬角，像张开的剪刀！|我这边好热闹，燕尾的两道浪碰头了。
+shell 这沙滩像谁打翻了一桶小耳朵！|我那一瓶就缺最浅的那种粉啦。|我想画这个！贝壳洲又泛粉了！|白糖，抬头！贝壳洲比浪头还低！|我探头一看，浪把粉滩上的小壳翻了个面。
+palms 那棵棕榈发型跟孙哥睡醒一样。|白糖，抬头！林子底下的沙地亮得晃眼！|叶子沙沙响，白糖以为有人拆饼呢。|趁我放下桶，瞧，岛边一长排棕榈打着扇子。|哎哟，棕榈的影子都倒进水里了。
+fangs 双牙桥挂两桶水准能荡个来回。|白糖，回头！双牙桥在风里荡呢！|咱家猫过那座桥，准挑绳子走。|看我桶里的影子，两个桥头的小旗一齐翻了。|橘子，快看，桥那头的小旗快缠到绳上了。
+green 这一坡松树够住多少窝鸟呀？|看我桶里的影子，绿脊的长坡挨着海。|绿脊那片松林，得藏多少个鸟窝呀。|我想画这个！松影一直铺到绿脊的水边！|白糖，抬头！绿脊的山腰有一块缺口！
+turtle 我叫它慢慢，谁还没给它取过名？|猫睡着也这样，脑袋缩得找不着。|哎哟，龟背的圆顶盖住了天边一小块。|大伙儿抬头呀！龟背顶上露出一块圆石！
+moon 我想把整个月牙滩舀起来！|大伙儿抬头呀！白沙在月湾拐了个弯！|白糖，回头！月湾像是谁咬了半口！|猫刚打了个哈欠，嘴也这么弯。|看我桶里的影子，月湾的白边跟着浪往里卷。
+wreck 破帆底下有块阴凉，够一窝小鸟。|我想画这个！旧船的影子比船身还长！|白糖，抬头！旧船船头朝着海呢！|桅顶有个窝。那船又有住客啦。|趁我放下桶，瞧，沙上的断桅还撑着小半张帆。
+gull 白糖！左边那只是你表姐吗？|我刚探出头，灰鸥就叫得我耳朵嗡嗡响。|白糖！飞慢点，我快认不出你了！|哎哟，灰鸥站成一排了！谁在点名呀？
+watch 我认得白塔上那窝雏鸟的娘。|我这边好热闹，望潮的塔影分成了两截。|白塔窗上那团白的，是猫还是鸥？|橘子，快看，白塔上头有风。|我想画这个！白塔的窗口亮了一下！
+red-rock 赤岩岛！这回我可没喊着火。|白糖落在赤岩上，隔老远都找得着。|我想画这个！那一排石峰红得发紫！|白糖，抬头！红崖底下泛着白沫！|我探头一看，赤岩的影子也带点红。
+firs 我倒出一桶水，雾松又还我半桶。|雾松像不像猫把头钻进了被窝？|大伙儿抬头呀！松林快藏到云里去了！|白糖，别往上飞啦！松树尖都看不见了！|我这边好热闹，松针从雾里一根根冒出来。
+anchor 给老锚取名的，是不是也管鲸鱼叫小鱼？|白糖，回头！小锚岛的铁环快比树高了！|那只锚环给猫当秋千，怕是太高了。|看我桶里的影子，沙滩上竖着把老锚。|橘子，快看，老锚的影子弯成了钩。
+bell 橘子，岛上那口大的跟你什么关系？|白糖，抬头！铜钟正好挂在石拱正中！|钟一响，猫耳朵都往后一贴。|趁我放下桶，瞧，沉钟上的铜绿又深了。|哎哟，石门把铜钟框住了。
+crown 两顶王冠！白糖要大的那顶。|我那顶猫耳帽，比这石头王冠暖和。|哎哟，碎冠的柱子长短不一。|大伙儿抬头呀！碎冠的石柱缺了半圈！|白糖，回头！两座石冠只隔一条桥！
+pipes 那些鸟全在跟石笛抢着唱！|你看，石笛的影子正好排成一架小梯子！|白糖又跟着唱了。别嫌它跑调呀。|怎么才能把石笛的声音也画上去呀？|白糖，抬头！石管背后露出一小截海！
+black-tower 黑塔顶上黑乎乎一团，原来是个鸟窝。|我想画这个！黑塔的窗子跟针眼一样！|白糖，抬头！黑塔从山脊后头探出来了！|塔窗里有对亮眼睛。你也看见了吧？|趁我放下桶，瞧，黑塔顶那面旗还在。
+return 白糖，回去看看吧。下回路过我叫你。|大伙儿抬头呀！最后一排鸟飞回岛上了！|白糖，回头！拉夫坦路上头还有几只在等！|白糖，想去就去吧。我替你留点鱼。|看我桶里的影子，那群鸟在绕着岛落下去。`,
  // 隼尾
- `tails 燕尾合成一线那会儿，我跟星禾打了赌。|你跟着我的手看，燕尾中间露出一线天。|眯一只眼看，燕尾的两个尖儿又分开了。|遮住亮处瞧，燕尾尖上挂了串白浪。|这边看得真切，过了燕尾就看不见那道叉了。
-shell 星禾，我才没在这片粉滩蹲一整天。|从塔窗看过去，贝壳洲的白边在退潮。|我眼睛还好使，薄薄一层白壳铺到了水边。|等眼睛习惯了，粉滩外头那圈水浅得很。|背着光看，贝壳洲又泛粉了。
-palms 看那棵树的根，别看会晃的叶尖。|等眼睛习惯了，棕榈树顶开了把绿伞。|背着光看，树冠比棕榈岛先露头。|看天边那道线，林子底下的沙地亮得晃眼。|你跟着我的手看，那棵弯脖子的棕榈还在。
-fangs 桥上那两面旗，颜色差了一点点。|遮住亮处瞧，双牙中间挂着条索桥。|这边看得真切，双牙那座桥底下能看见天。|星禾，双牙桥在风里荡呢。|从塔窗看过去，双牙的两颗尖都露出来了。
-green 松坡那点亮，是林子里漏的天光。|星禾，松林给绿脊梳了条分缝。|从塔窗看过去，绿脊的松梢快贴着云了。|我眼睛还好使，绿脊的长坡挨着海。|等眼睛习惯了，绿脊一头高一头低。
-turtle 龟背下面那条暗线，涨潮时最清楚。|看天边那道线，龟背的壳又让浪洗亮了。|你跟着我的手看，那座岛弓着背晒太阳。|眯一只眼看，龟背在浪里一浮一沉。
-moon 星禾，你看月湾的月亮缺的是哪头？|眯一只眼看，月牙滩贴着一圈青水。|遮住亮处瞧，月湾一头亮一头暗。|这边看得真切，白沙在月湾拐了个弯。|星禾，月湾像是谁咬了半口。
-wreck 灯塔那本旧簿子里写过这条船。|我眼睛还好使，断帆岛的破船又被浪摸着了。|等眼睛习惯了，断帆岛上那条船还搁着。|背着光看，旧船的影子比船身还长。|看天边那道线，旧船船头朝着海呢。
-gull 认准那只少根尾羽的，去年来过。|背着光看，一群灰鸥追着浪尖跑。|看天边那道线，鸥群绕礁石转了个圈。|你跟着我的手看，灰鸥岛吵得听不清风。
-watch 星禾，那扇小窗正好容得下一张潮表。|这边看得真切，看白塔脚下那道水印。|星禾，白塔的影子落到礁上了。|从塔窗看过去，望潮的塔影分成了两截。|我眼睛还好使，望潮岛横在水天线上。
-red-rock 赤岩的背面比我想的还暗。|从塔窗看过去，赤岩顶上烧得通红。|我眼睛还好使，太阳把赤岩照得发亮。|等眼睛习惯了，赤岩像刚出炉的铁。|背着光看，那一排石峰红得发紫。
-firs 这片雾里，我守过整整一夜灯。|你跟着我的手看，雾松下头全是白的。|眯一只眼看，雾松的影子散在水上。|遮住亮处瞧，雾松只露出了一排树尖。|这边看得真切，松林快藏到云里去了。
-anchor 看老锚的影子，就知道下午过了一半。|遮住亮处瞧，锚尖又让沙埋了一截。|这边看得真切，那根锚杆斜指着海。|星禾，小锚岛的铁环快比树高了。|从塔窗看过去，小锚岛的锚爪露出来了。
-bell 星禾，你数钟声。我看钟舌动了几下。|等眼睛习惯了，铜钟底下的钟舌在晃。|背着光看，钟影在水里荡呢。|看天边那道线，铜钟正好挂在石拱正中。|你跟着我的手看，沉钟那点金光刚好照过来。
-crown 看两冠之间那小块天，桥其实很窄。|看天边那道线，碎冠的影子像排断齿。|你跟着我的手看，海上有两顶缺口的石冠。|眯一只眼看，桥两边各顶着一圈白石。|遮住亮处瞧，碎冠的柱子长短不一。
-pipes 星禾，你唱下一句，我知道你会。|星禾，石笛排成了一架琴。|从塔窗看过去，石笛间的缝只剩一线。|我眼睛还好使，风笛岛的影子长长短短。|等眼睛习惯了，风笛岛上竖着一排石管。
-black-tower 我守过白塔，黑塔里灯长什么样呢？|我眼睛还好使，黑塔一露头天就显得更白了。|等眼睛习惯了，黑塔的垛口缺了个角。|背着光看，黑塔的窗子跟针眼一样。|看天边那道线，黑塔从山脊后头探出来了。
-return 有只白鸟落错了枝，又挪到另一只旁边。|眯一只眼看，拉夫坦路的树梢白了一层。|遮住亮处瞧，白翅膀全往一片林子里钻。|这边看得真切，最后一排鸟飞回岛上了。|星禾，拉夫坦路上头还有几只在等。`,
+ `tails 燕尾合成一线那会儿，我跟星禾打了赌。|燕尾两头要各挂盏灯，就好认多了。|眯一只眼看，燕尾的两个尖儿又分开了。|站高了才看得清，燕尾朝海的那面更陡。|这边看得真切，过了燕尾就看不见那道叉了。
+shell 星禾，我才没在这片粉滩蹲一整天。|退潮后，从塔窗就能看见贝壳洲那圈白沙。|塔里那扇小窗，嵌的就是这种薄壳。|等眼睛习惯了，粉滩外头那圈水浅得很。|背着光看，贝壳洲又泛粉了。
+palms 看那棵树的根，别看会晃的叶尖。|等眼睛习惯了，棕榈树顶开了把绿伞。|背着光看，树冠比棕榈岛先露头。|在塔上守夜，最先听见的就是棕榈叶响。|你跟着我的手看，那棵弯脖子的棕榈还在。
+fangs 桥上那两面旗，颜色差了一点点。|桥头挂两盏灯，夜里就能数出步子。|这边看得真切，双牙那座桥底下能看见天。|星禾，双牙桥在风里荡呢。|从塔窗看过去，双牙的两颗尖都露出来了。
+green 松坡那点亮，是林子里漏的天光。|星禾，看那片松林，中间分出了一条小路。|绿脊山顶那棵孤松，像个守灯的。|我眼睛还好使，绿脊的长坡挨着海。|等眼睛习惯了，绿脊一头高一头低。
+turtle 龟背下面那条暗线，涨潮时最清楚。|这龟背可真像塔顶的铜帽子。|你跟着我的手看，那座岛弓着背晒太阳。|眯一只眼看，龟背在浪里一浮一沉。
+moon 星禾，你看月湾的月亮缺的是哪头？|眯一只眼看，月牙滩贴着一圈青水。|遮住亮处瞧，月湾一头亮一头暗。|守灯那会儿，月湾比天上的月亮准。|星禾，月湾像是谁咬了半口。
+wreck 灯塔那本旧簿子里写过这条船。|守塔最怕听见夜里这么一声响。|等眼睛习惯了，断帆岛上那条船还搁着。|背着光看，旧船的影子比船身还长。|看天边那道线，旧船船头朝着海呢。
+gull 认准那只少根尾羽的，去年来过。|塔窗一开，灰鸥就排队来讨早饭。|看天边那道线，鸥群绕礁石转了个圈。|就算关上塔窗，我也听得见那群灰鸥叫。
+watch 星禾，那扇小窗正好容得下一张潮表。|这边看得真切，看白塔脚下那道水印。|那扇小窗正对着我的旧铺位。|从塔窗看过去，望潮的塔影分成了两截。|我眼睛还好使，望潮岛横在水天线上。
+red-rock 赤岩的背面比我想的还暗。|从塔窗看过去，赤岩顶上烧得通红。|我眼睛还好使，太阳把赤岩照得发亮。|第一次守灯，我把赤岩当成了火光。|背着光看，那一排石峰红得发紫。
+firs 这片雾里，我守过整整一夜灯。|从前雾一起，我就得换大灯芯。|眯一只眼看，雾松的影子散在水上。|遮住亮处瞧，雾松只露出了一排树尖。|这边看得真切，松林快藏到云里去了。
+anchor 看老锚的影子，就知道下午过了一半。|遮住亮处瞧，锚尖又让沙埋了一截。|这边看得真切，那根锚杆斜指着海。|夕阳穿过锚环的时候，轮我值夜。|从塔窗看过去，小锚岛的锚爪露出来了。
+bell 星禾，你数钟声。我看钟舌动了几下。|塔上的小铃铛，学的就是这个调。|背着光看，钟影在水里荡呢。|看天边那道线，铜钟正好挂在石拱正中。|顺着我指的方向看，铜钟刚闪了一下。
+crown 看两冠之间那小块天，桥其实很窄。|看天边那道线，碎冠的影子像排断齿。|两顶石冠各缺一角，夜里看着特别清楚。|从碎冠那道缝里，刚好望得见塔。|遮住亮处瞧，碎冠的柱子长短不一。
+pipes 星禾，你唱下一句，我知道你会。|星禾，石笛排成了一架琴。|从塔窗看过去，石笛间的缝只剩一线。|守夜时听到这声，就知道风还没停。|等眼睛习惯了，风笛岛上竖着一排石管。
+black-tower 我守过白塔，黑塔里灯长什么样呢？|黑塔一露头，连阴天都显得亮堂了。|那座塔从没向我回过灯。|背着光看，黑塔的窗子跟针眼一样。|看天边那道线，黑塔从山脊后头探出来了。
+return 有只白鸟落错了枝，又挪到另一只旁边。|眯一只眼看，拉夫坦路的树梢白了一层。|遮住亮处瞧，白翅膀全往一片林子里钻。|这边看得真切，最后一排鸟飞回岛上了。|看着它们回林子，我也想把灯点上了。`,
 ];
 const key=q=>'coast-'+q.feature;
 for(const q of DeckWorld.landmarks)DeckSignals.labels[key(q)]='望见'+q.name;
@@ -34730,7 +34730,8 @@ function create(library){
   function say(id,kind,command=false,text=null,target=null){
     if(scripted&&!text)return;
     if(!(scripted&&kind==='passage'&&text)&&!options(id,kind)?.length)return;
-    const entry={id,kind,time:now,name:library[id].name,text:text??choose(id,kind),serial:++serial};
+    const name=scripted&&kind==='passage'?root.DeckCrewNames?.name(id)||library[id].name:library[id].name;
+    const entry={id,kind,time:now,name,text:text??choose(id,kind),serial:++serial};
     if(target!==null&&target!==undefined&&target!==id&&library[target]){entry.to=library[target].name;entry.toId=target}
     log.unshift(entry);
     if(log.length>90)log.pop();
@@ -40353,7 +40354,7 @@ window.DeckMeetingView=function({model,life,sim,motion,duel,talk,flash}){
     option.onclick=()=>{
      if(model.resolveEvent(key==='yes')){
       flash(m.eventResult);if(m.eventReply)talk.respond(c.who,6,m.eventReply,'reply',.1);
-     }else flash('资源不足或正在战备，尚未结算');
+     }else flash('物资不足、货舱已满或正在备战，暂时办不了');
     };
    }
    const shortage=document.createElement('span');shortage.id='event-shortage';foot.prepend(shortage);
@@ -41471,7 +41472,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   $('journal-voyage').textContent='第 '+life.state.day+' 日 · '+voyage.state.region.name+' · 航程 '+motion.state.distance.toFixed(2)+' 海里 · '+motion.state.speed.toFixed(1)+' 节';
   const encounters=$('journal-encounter-list');encounters.replaceChildren();
   for(const h of voyage.state.history){const p=document.createElement('p');p.textContent=h.name+'：'+(DeckDuel.results[h.result]||h.result);encounters.append(p)}
-  if(!encounters.childElementCount)encounters.textContent='暂无已结算遭遇';
+  if(!encounters.childElementCount)encounters.textContent='还没有战报';
   $('journal-log').hidden=tab!=='log';$('journal-mission').hidden=tab!=='mission';
   for(const t of ['log','mission']){$('journal-tab-'+t).setAttribute('aria-selected',String(tab===t));$('journal-tab-'+t).tabIndex=tab===t?0:-1}
   pages=journal.pages();
@@ -41530,7 +41531,7 @@ window.DeckJournalView=function({journal,life,motion,hud,voyage,clearInput}){
   manifest.textContent=s.harborMode?'委托封存货物与旅客登记在港口事务，不参与普通贸易。':s.mission.status==='completed'?'A → B 运输委托已交付 10 箱货物。':'A → B 运输委托：10 箱货物已装船，计入上方“货物”库存。';
   const r=journal.passage,ports=window.DeckDemo?.ports,phase=ports?.state.phase;
   const local=r?.siteHere();
-  const report=local===DeckPassage.firstDive?'银鳞浅滩 · 带回任意一件收获':local&&ports.expeditions?.report(local.id);
+  const report=local===DeckPassage.firstDive?'银鳞浅滩 · 带回任意一件宝物':local&&ports.expeditions?.report(local.id);
   const hint=phase==='sailing'&&r&&(r.state.edge||(!s.target&&!ports.canDock()&&
     (report||(r.pending()?'处理委托 · '+r.required().name:!r.active()&&r.state.stage===DeckPassage.stages.length-1?'抵达'+r.current().name+' · 群岛航程完成':'打开海图 · '+(r.required()?.name||r.goal()?.name||r.current().name)))));
   status.hidden=!s.target&&!hint;status.textContent=hint||label;status.title=s.status+' · 点击查看海图';
@@ -44215,7 +44216,7 @@ function outfit({ports,sim,confirm}){
   const air=role=>DeckDive.air+(draft[role].includes('tank')?16:0);
   q('.kit-heading strong').textContent=DeckDiveFirst.is(site)?
    '氧气 · 船长 '+air('captain')+' / 副手 '+air('crew'):'共用氧气 '+total+' · 浅水约 '+Math.floor(total/rate)+' 秒';
-  q('#dive-plan').textContent=site.prize?'搜寻'+DeckSalvage.roomNames[site.prize.room]+' · 仅此一件，安全登船后入仓':site.kind==='harvest'?'靠近自动搜寻 · 为上浮留足氧气，遇险会丢失本潜收获':
+  q('#dive-plan').textContent=site.prize?'搜寻'+DeckSalvage.roomNames[site.prize.room]+' · 仅此一件，安全登船后入仓':site.kind==='harvest'?'靠近自动搜寻 · 为上浮留足氧气，遇险会失去这次捞到的物品':
    site.kind==='wreck'?'游进四层残骸 · 靠近箱柜自动搜寻，留氧返航':'靠近石台显现机关 · 看石刻解谜，留氧返航';
   function member(key){
    const captain=key==='captain',c=sim.crew[captain?6:draft.mate];
@@ -46662,7 +46663,7 @@ window.DeckTutorial=function(){
    const r=el.getBoundingClientRect();
    if(r.width)shields.push({x:r.x,y:r.y,w:r.width,h:r.height});
   }
-  for(const el of document.querySelectorAll('#fte-guide:not([hidden]),dialog[open] .dialogue-words,dialog[open] .dialogue-ribbon,#fte-enemy-speech:not([hidden]),#pilot-strip:not([hidden])>*,#helm:not(.folded) button,#passage-head,.shore-building-label:not([hidden]),#shore-captain-marker:not([hidden]),#shore-toolbar:not([hidden]) button,#gold-resource,#shore-camera,#audio-toggle,#navigation-bar,#bottom-nav')){
+  for(const el of document.querySelectorAll('#fte-guide:not([hidden]),dialog[open] .dialogue-words,dialog[open] .dialogue-ribbon,#crew-speech .crew-bubble[data-kind="passage"]:not([hidden]),#crew-speech .crew-bubble[data-kind="pursuit"]:not([hidden]),#pilot-strip:not([hidden])>*,#helm:not(.folded) button,#passage-head,.shore-building-label:not([hidden]),#shore-captain-marker:not([hidden]),#shore-toolbar:not([hidden]) button,#gold-resource,#shore-camera,#audio-toggle,#navigation-bar,#bottom-nav')){
    if(modal&&!modal.contains(el)||targets.includes(el))continue;
    const r=el.getBoundingClientRect();if(r.width)shields.push({x:r.x,y:r.y,w:r.width,h:r.height});
   }
@@ -46732,10 +46733,8 @@ window.DeckTutorial=function(){
 
 ;
 /* Authored pursuit behavior tree. Decisions and projectiles use game time. */
-window.DeckFTEChase=function({scene,camera}){
+window.DeckFTEChase=function({scene}){
  const T=THREE,fx=DeckSalvo.effects(scene,'Pursuit cannonballs',640);
- const bubble=document.createElement('div');bubble.id='fte-enemy-speech';bubble.hidden=true;document.body.append(bubble);
- bubble.innerHTML='<strong>黑帆追兵</strong><span></span>';
  const state={active:false,phase:'approach',elapsed:0,shots:[],history:[],range:0,startRange:0,startSpeed:0,peakSpeed:0};
  let serial=0;
  const node=(name,test,act)=>({name,test,act});
@@ -46745,7 +46744,7 @@ window.DeckFTEChase=function({scene,camera}){
   state.speech=text;
   const {duration,beat}=DeckTalk.timing;
   if(state.elapsed<state.speechStart+beat||state.elapsed+duration>10)return;
-  bubble.firstElementChild.textContent='黑帆 · '+role;
+  state.speaker='黑帆 · '+role;
   state.call=text;state.speechStart=state.elapsed;state.speechUntil=state.elapsed+duration;
  }
  const firingTimes=[2.2,5.2,8.2];
@@ -46833,16 +46832,15 @@ window.DeckFTEChase=function({scene,camera}){
   return {yaw,pitch,x:(310+pos.x)*.5-26,z:pos.z*.5,y:34,
    fit,dx:reserved*.44,dy:offset+Math.min(17,h*.027)};
  }
+ function speech(s,e){
+  if(!e||!state.active||!(state.speechUntil>state.elapsed))return;
+  const head=local(e,s);head.y=190;
+  return {key:'pursuer',kind:'pursuit',enemy:true,story:true,head,priority:-1,
+   name:state.speaker,text:state.call,serial:state.speechStart,
+   age:state.elapsed-state.speechStart,remaining:state.speechUntil-state.elapsed};
+ }
  function draw(s,e,atSea){
-  fx.visible=atSea;const show=atSea&&e&&state.active&&state.speechUntil>state.elapsed;
-  bubble.hidden=!show;
-  if(show){
-   const p=local(e,s);p.y=190;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;
-   bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';
-   bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';
-   if(bubble.lastElementChild.textContent!==state.call)bubble.lastElementChild.textContent=state.call;
-   DeckSpeech.animate(bubble,state.speechStart,state.elapsed-state.speechStart,state.speechUntil-state.elapsed);
-  }
+  fx.visible=atSea;
   fx.begin();
   if(atSea)for(const p of state.shots){
    if(!p.impact)fx.flight(s,p);
@@ -46850,7 +46848,7 @@ window.DeckFTEChase=function({scene,camera}){
   }
   fx.end();
  }
- return {state,tree,start,tick,shot,draw,stop(){state.active=false;bubble.hidden=true;}};
+ return {state,tree,start,tick,shot,draw,speech,stop(){state.active=false;}};
 };
 
 ;
@@ -49991,7 +49989,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  const cg=document.createElement('dialog');cg.id='fte-cg';document.body.append(cg);
  const briefing=document.createElement('dialog');briefing.id='fte-briefing';briefing.setAttribute('aria-label','船上交谈');document.body.append(briefing);
  briefing.oncancel=e=>e.preventDefault();
- function brief(){
+ function shoreBrief(){
   const info=lines[state.stage];if(!info?.[1]||state.stage==='done')return;
   const id=info[2];clearInput();talk.cancel();
   const place={tavern:'harbor',switch:'harbor',mission:'board'}[state.stage];
@@ -50027,7 +50025,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   }
   briefing.dataset.chart='true';show(0);briefing.showModal();
  });
- const performance=DeckFTEChase({scene,camera});
+ const performance=DeckFTEChase({scene});
  let heading=0,enemy=null,last='',oldScale=life.state.scale;
  // Bring the next illustrated scene into the HTTP cache during the walk
  // or sailing beat that precedes it. Standalone artwork is already local.
@@ -50045,71 +50043,31 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
     plate?.src||DeckPortArt[id]||DeckCharacterArt.urls[id];
   }
  }
- function stage(key){guide?.clear();briefing.close();talk.cancel();state.stage=key;state.elapsed=0;state.committed=false;state.history.push(key);s.fteActive=active();s.fteStage=key;clearInput();draw(true);brief();prepareScene(key);}
+ function stage(key){
+  guide.clear();briefing.close();
+  // Steering and handing over the wheel can happen midway through a line.
+  // Let the same conversation continue while Jack walks to the rail.
+  if(key!=='handover'&&key!=='rail'){wheelLines.length=0;talk.cancel();}
+  state.stage=key;state.elapsed=0;state.committed=false;state.history.push(key);
+  s.fteActive=active();s.fteStage=key;clearInput();draw(true);
+  if(!atSea())shoreBrief();
+  else if(lines[key]?.[1]){
+   const [,text,id]=lines[key];
+   if(key==='helm'||key==='handover')wheelLine(id,text);
+   else say(id,text);
+  }
+  prepareScene(key);
+ }
  function model(id){const ship=DeckShips.byId(id);ships.state.current=id;Object.assign(s,{shipId:id,shipScale:ship.scale,shipSpeed:ship.speed,shipMasts:ship.masts,compactRig:id==='cutter2'});ports.minCrew=ship.min;ports.maxCrew=ship.crew;ports.applyRefit?.();$('monitor-toggle').querySelector('span').textContent=ship.name;$('wreck').querySelector('strong').textContent=ship.name+' 已沉没';$('aboard').textContent=sim.crew.filter(p=>!p.ashore).length+' 人';document.title='Aye Aye Captain · '+ship.name;}
  // Keep dialogue names paired with the portrait IDs used by this edition.
  function speaker(id){
-  if(id===6)return '杰克 · 船长';
+  if(id===6)return DeckCrewNames.name(id)+' · 船长';
   if(id===100)return '米拉 · 委托官';
   if(id===102)return '伊芙';
   return sim.crew[id].name;
  }
- const story={
-  escapeCG:{lines:[
-   [7,copy.escapeCG0],
-   [6,copy.escapeCG1]
-  ]},
-  giftCG:{lines:[
-   [102,copy.giftCG0],
-   [6,copy.giftCG1],
-   [102,copy.giftCG2],
-   [102,copy.giftCG3]
-  ]},
-  transferCG:{lines:[
-   [7,copy.transferCG0],
-   [6,copy.transferCG1]
-  ]},
-  nemesisCG:{lines:[
-   [7,copy.nemesisCG0],
-   [6,copy.nemesisCG1],
-   [7,copy.nemesisCG2],
-   [6,copy.nemesisCG3],
-   [7,copy.nemesisCG4],
-   [6,copy.nemesisCG5],
-   [7,copy.nemesisCG6],
-   [6,copy.nemesisCG7]
-  ]},
-  crewCG:{lines:[
-   [8,copy.crewCG0],
-   [7,copy.crewCG1],
-   [102,copy.crewCG2],
-   [6,copy.crewCG3],
-   [10,copy.crewCG4],
-   [13,copy.crewCG5],
-   [2,copy.crewCG6],
-   [6,copy.crewCG7],
-   [2,copy.crewCG8],
-   [6,copy.crewCG9],
-   [2,copy.crewCG10],
-   [6,copy.crewCG11],
-   [2,copy.crewCG12],
-   [6,copy.crewCG13],
-   [2,copy.crewCG14],
-   [2,copy.crewCG15],
-   [6,copy.crewCG16],
-   [7,copy.crewCG17],
-   [6,copy.crewCG18],
-   [7,copy.crewCG19,'和大伙儿'],
-   [12,copy.crewCG20]
-  ]},
-  worldCG:{lines:[
-   [100,copy.worldCG0],
-   [6,copy.worldCG1],
-   [100,copy.worldCG2],
-   [100,copy.worldCG3],
-   [7,copy.worldCG4]
-  ]}
- };
+ // The keys keep saved stage IDs stable. The script owns the speaker order.
+ const story=DeckFirstStory.scenes;
  // A painting interrupts the dialogue after this many lines. The moored
  // Nemesis is already an empty location, so it serves as scenery only.
  const staging={
@@ -50118,21 +50076,21 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   transferCG:{place:'harbor',alt:'码头与广场',after:0},
   nemesisCG:{place:'nemesis'},
   crewCG:{place:'harbor',alt:'码头与广场',after:1},
-  worldCG:{place:'board',alt:'委托所',after:2}
+  worldCG:{place:'board',alt:'委托所',after:1}
  };
- function cinematic(kind){portView.panel.close();stage(kind);clearInput();let page=0;const def=story[kind],plate=DeckCharacterArt.cinematic(kind);cg.className='illustration-cg';
+ function cinematic(kind){portView.panel.close();stage(kind);clearInput();let page=0;const lines=story[kind],plate=DeckCharacterArt.cinematic(kind);cg.className='illustration-cg';
  const {place,alt,after}=staging[kind],scenery=place==='nemesis'?plate.src:DeckPortArt[place];
  let shown=false;
  function render(){
   if(!shown&&page===after){shown=true;DeckDialogueWindow.showEvent(cg,plate,render);return;}
-  if(page===def.lines.length){finish();return;}
-  const [id,line,chorus]=def.lines[page],last=page===def.lines.length-1;
-  const action={giftCG:'领取船籍',crewCG:'接受伙伴归队',worldCG:'接下捕鱼委托'}[kind];
+  if(page===lines.length){finish();return;}
+  const [id,chorus]=lines[page],line=copy[kind+page],last=page===lines.length-1;
+  const action={giftCG:'领取船籍',crewCG:'欢迎上船',worldCG:'接下捕鱼委托'}[kind];
   const confirm=last&&!!action,label=confirm?action:last?'继续航程':'继续';
   const portrait=kind==='escapeCG'?(id===7?'helmStorm':DeckCharacterArt.stormCaptain):null;
   DeckDialogueWindow.mount(cg,{kind:'story',art:scenery,artAlt:alt||plate.alt,portrait,
     id,name:chorus?speaker(id)+' · '+chorus:speaker(id),text:line,title:plate.title,
-    focus:kind==='worldCG'?({2:'三尾鲜鱼',3:'银鳞浅滩',4:'月湾珍珠'})[page]:undefined,
+    focus:kind==='worldCG'?({1:'三尾鲜鱼',2:'银鳞浅滩'})[page]:undefined,
     label,showLabel:confirm,tap:!confirm,onNext:next});
  }
  function next(){page++;render();}
@@ -50181,8 +50139,8 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   DeckAudio.silence();
   if(state.stage==='tavern')$('notice').classList.remove('show');
  }
- function grant(){if(state.granted)return;state.granted=true;if(!ships.state.owned.includes('nemesis'))ships.state.owned.push('nemesis');journal.record('伊芙交来父亲的船籍。搬完行李，去 Nemesis 上翻那本航海日志。','story');}
- function joinCrew(){if(state.joined)return;state.joined=true;for(const p of sim.crew){p.shipReserve=false;p.ashore=false;p.portAway=false;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:'patrol',working:false});}journal.record('十六个人齐了。去委托所接单，往铁湾港找那艘也见过第二次日落的红鱼帆船。','story');}
+ function grant(){if(state.granted)return;state.granted=true;if(!ships.state.owned.includes('nemesis'))ships.state.owned.push('nemesis');journal.record('从伊芙手里接过了 Nemesis 的船籍。老黄刚扛着锅去了码头。','story');}
+ function joinCrew(){if(state.joined)return;state.joined=true;for(const p of sim.crew){p.shipReserve=false;p.ashore=false;p.portAway=false;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:'patrol',working:false});}journal.record('十四封信，一封回信也没有。今天在晨潮港，十四个人全来了。去委托所问问米拉，有没有顺路的活。','story');}
  const lines={
  helm:['掌稳航向',copy.helm,7],
  handover:['交舵',copy.handover,6],
@@ -50196,7 +50154,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  welcome:['老朋友归队'],
  // Crew and commission paintings already close with Gibbs' next lead.
  // Resume control directly instead of stacking a second speech over the cut.
- world:['寻找委托官'],
+ world:['委托所'],
  mission:['第一份工作',copy.mission,6],
  depart:['前往银鳞渔场'],
  done:['首航完成']};
@@ -50314,7 +50272,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   if(!active()){panel.hidden=true;return;}
   for(const button of document.querySelectorAll('[data-order]')){
    const key=button.dataset.order,allowed=!state.committed&&(state.stage==='sail'&&key==='sail100'||state.stage==='battle'&&key==='evade');
-   if(atSea()){button.disabled=!allowed;button.hidden=false;}
+   if(atSea()){button.disabled=!allowed;button.hidden=key==='fullSpeed';}
   }
   if(atSea()){
    $('pilot').disabled=state.stage!=='handover';$('handover').disabled=state.stage!=='handover';
@@ -50333,7 +50291,10 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   if(atSea()){
    if(state.committed||briefing.open)return false;
    if(state.stage==='sail'&&key==='sail100'){s.fteCaptainSail=true;helm.release(true);if(!issue(key))return false;commitAction();return true;}
-   if(state.stage==='battle'&&key==='evade'){talk.speak(6,'evade',copy.evade);commitAction();return true;}
+   if(state.stage==='battle'&&key==='evade'){
+    // Never cut off Gibbs if the order arrives on the first frame.
+    evadeAt=Math.max(3,state.elapsed);evadeSpoken=false;commitAction();return true;
+   }
    return false;
   }
   return issue(key);
@@ -50374,38 +50335,23 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
  const caption=document.createElement('aside');
  caption.id='fte-caption';caption.setAttribute('aria-live','polite');caption.hidden=true;
  caption.innerHTML='<b></b><span></span>';document.body.append(caption);
- // Only the prologue has authored timestamps. Keep the original sea shot,
- // pause/debug behaviour and text fallback for all subsequent dialogue.
- const opening=[
-  [0,'小杰克',copy.introIsland],
-  [3,'小吉布斯',copy.introAsk+'　小杰克　'+copy.introAnswer],
-  [5,'父亲的信',copy.introLetter]
- ];
  function subtitle(){
-  if(state.stage==='intro'&&!DeckLoading.opening){
-   const [at,who,words]=opening.findLast(([start])=>state.elapsed>=start);
-   if(caption.dataset.serial!=='intro-'+at){
-    caption.dataset.serial='intro-'+at;
-    caption.firstChild.textContent=who;
-    caption.lastChild.textContent=words;
-   }
-   caption.hidden=!!document.querySelector('dialog[open]');
-   return;
-  }
-  // A small viewport, an occluding sail or a user setting can hide a
-  // world-space bubble. Story beats still need to be readable in that case.
-  const line=talk.visible.find(q=>q.kind==='passage');
-  caption.hidden=!line||!!document.querySelector('dialog[open],.crew-bubble[data-kind=passage]:not([hidden])');
+  // Only an explicit opt-out from bubbles needs a text-only story track.
+  const line=$('speech-limit').value==='0'&&talk.visible.find(q=>q.kind==='passage');
+  caption.hidden=!line||!!document.querySelector('dialog[open]');
   if(caption.hidden)return;
-  // Once a sail or a HUD element forces a subtitle, finish this line here.
-  // A moving occluder must not shuttle the same words between two anchors.
-  caption.dataset.serial=String(line.serial);
   DeckSpeech.animate(caption,line.serial,line.age,line.remaining);
   if(caption.lastChild.textContent!==line.text){
-   caption.firstChild.textContent=speaker(line.id).split(' · ')[0];caption.lastChild.textContent=line.text;
+   caption.firstChild.textContent=line.name;caption.lastChild.textContent=line.text;
   }
  }
  const say=(id,text)=>{talk.cancel();talk.speak(id,'passage',text);talk.shown([id]);};
+ const wheelLines=[];
+ function wheelLine(id,text){
+  if(text)wheelLines.push([id,text]);
+  if(wheelLines.length&&!talk.busy)say(...wheelLines.shift());
+ }
+ let evadeAt=0,evadeSpoken=false;
  const {beat}=DeckTalk.timing,windAt=.9;
  const chat=[
   [0,6,copy.chat0],
@@ -50419,7 +50365,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   helm.release(false);
   state.seating=0;
   sim.order(6,0,210,27,{cutterRail:true});
-  stage('rail');say(7,copy.rail);
+  stage('rail');wheelLine(7,copy.rail);
   return true;
  }
  function sitPose(m){
@@ -50449,6 +50395,7 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   const ready=state.elapsed>=exposure-1e-7;
   const turn=Math.abs(DeckWind.delta(helm.state.heading,heading));heading=helm.state.heading;
   const t=state.elapsed+1e-7;
+  if(wheelLines.length)wheelLine();
   // Show the bright shelf from the cutter, then let the surface darken
   // and the cross-swell build during the last exchange before the squall.
   if(['intro','helm','handover','rail','chat'].includes(state.stage)){
@@ -50458,15 +50405,17 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
     roughness:.12*run+.34*chop*chop,cross:.43*chop,wind:14+4*chop});
   }
   if(state.stage==='intro'){
+   if(!state.greeted){state.greeted=true;say(7,copy.introGreeting);}
+   if(t-dt<beat&&t>=beat)say(6,copy.introInvite);
    if(t>=9)stage('helm');
   }else if(state.stage==='helm'&&helm.state.engaged&&state.touched){
-   if(state.manual===0)say(6,copy.home);
-   if(state.manual<beat&&state.manual+dt>=beat)say(7,copy.ship);
+   if(dt>0&&state.manual===0)wheelLine(6,copy.home);
+   if(state.manual<beat&&state.manual+dt>=beat)wheelLine(7,copy.ship);
    state.manual=Math.min(10,state.manual+dt);state.turn+=turn;
    if(state.manual>=10-1e-7){state.manual=10;stage('handover');}
   }else if(state.stage==='rail'&&!c.moving&&!c.path.length){
    state.seating+=dt;
-   if(state.seating>=.75&&t>=beat){stage('chat');state.line=0;say(...chat[0].slice(1));}
+   if(state.seating>=.75&&!wheelLines.length&&!talk.busy){stage('chat');state.line=0;say(...chat[0].slice(1));}
   }else if(state.stage==='chat'){
    if(chat[state.line+1]?.[0]<=t)say(...chat[++state.line].slice(1));
    if(t>=chatEnd){
@@ -50477,13 +50426,15 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
    if(t>=windAt+beat){stage('cruise');enemy.status='patrol';voyage.state.ships.push(enemy);say(7,copy.black);}
   }else if(state.stage==='cruise'&&t>=7.5)stage('sail');
   else if(state.stage==='sail'&&state.committed&&ready)stage('pull');
-  else if(state.stage==='battle'&&state.committed&&ready){
-   state.countdown=10;performance.start(s,enemy);stage('escape');return;
+  else if(state.stage==='battle'&&state.committed){
+   if(!evadeSpoken&&t>=evadeAt){evadeSpoken=true;say(6,copy.evade);}
+   if(ready&&t>=evadeAt+2){state.countdown=10;performance.start(s,enemy);stage('escape');return;}
   }
   else if(state.stage==='pull'&&ready&&!orders.state.sail&&!orders.state.pending&&s.sail>=.999){s.fteCaptainSail=false;rescue.override(6);stage('battle');}
   else if(state.stage==='escape'){
-   if(state.elapsed<=dt)say(7,copy.shadow);
-   if(state.elapsed-dt<beat&&state.elapsed>=beat)say(6,copy.swim);
+   // The question and two short answers play inside the ten-second chase.
+   if(t-dt<3.9&&t>=3.9)say(7,copy.shadow);
+   if(t-dt<6.5&&t>=6.5)say(6,copy.swim);
    state.countdown=Math.max(0,10-state.elapsed);if(state.elapsed>=10-1e-7){state.countdown=0;performance.stop();enemy.speed=0;kraken.start({scripted:true,enemy,count:6});stage('kraken');return;}}
   if(enemy?.status==='patrol'){
    if(state.stage==='escape')state.range=performance.tick(dt,s,enemy,state.elapsed).range;
@@ -50502,18 +50453,18 @@ window.DeckFTE=function({rememberChart,camera,scene,world,cutter,kraken,sim,helm
   else if(state.stage==='depart'&&ports.state.phase==='sailing'&&journal.state.target){
    life.state.scale=oldScale;talk.setScripted(false);stage('done');
    living.routine.beginMeeting('departure');
-   journal.record('完成初次航行教学，船员在甲板集合，准备启航会议。','story');
+   journal.record('离开晨潮港。大伙儿在甲板上集合，商量今天的安排。','story');
   }
   draw();
  }
  function init(){if(!enabled)return;
-  s.fteActive=true;s.fteOcean=true;s.fteStage='intro';mate.name='吉布斯';orders.reset();for(const p of sim.crew){living.routine.cancel(p.id);living.jobs.delete(p.id);p.ashore=![6,7].includes(p.id);p.shipReserve=false;p.portAway=false;p.path=[];p.moving=false;p.ordered=p.ashore;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:p.ashore?'ashore':'patrol',working:false});}
+  s.fteActive=true;s.fteOcean=true;s.fteStage='intro';mate.name=DeckCrewNames.name(7);orders.reset();for(const p of sim.crew){living.routine.cancel(p.id);living.jobs.delete(p.id);p.ashore=![6,7].includes(p.id);p.shipReserve=false;p.portAway=false;p.path=[];p.moving=false;p.ordered=p.ashore;rescue.override(p.id);Object.assign(rescue.state.tasks[p.id],{kind:p.ashore?'ashore':'patrol',working:false});}
   ships.state.owned=['cutter2'];model('cutter2');Object.assign(ports.state,{docked:null,phase:'sailing',gold:900,berth:null});shore.state.port=null;
   Object.assign(s,{docked:false,harborHold:false,anchored:false,north:0,east:0,heading:0,sail:.5,targetSail:.5,speed:4,sea:0});
   Object.assign(helm.state,{heading:0,course:0,engaged:true,approaching:false,owner:6});Object.assign(c,{x:118,z:-22,deck:-1,y:159.25,path:[],moving:false,ordered:true});Object.assign(mate,{x:96,z:-22,deck:-1,y:159.25,path:[],moving:false,ordered:true});
   life.state.seconds=12*3600;life.state.scale=0;voyage.state.ships.length=0;enemy={id:'fte-pirate',name:'远处的黑帆',status:'waiting',heading:0,north:0,east:0,age:0};voyage.state.region={id:'prologue',name:'序航 · 无垠大海',sea:0,color:'#386d70'};s.environment={roughness:0,rain:0,cross:0,wind:14,source:225};talk.cancel();talk.setScripted(true);view('ship');draw(true);
  }
- init();return {guide,pursuit:(w,h,helmOpen)=>performance.shot(s,enemy,state.stage,state.elapsed,w,h,helmOpen),automatic,manualInput,helmInput,handover,sitPose,begin(){if(enabled&&state.stage==='intro'&&!state.history.length)stage('intro');},restore(saved){guide?.clear();cg.close();briefing.close();Object.assign(state,saved);if(active())life.state.scale=0;s.fteActive=active();s.fteOcean=false;s.fteStage=state.stage;talk.cancel();talk.setScripted(active());model(ships.state.current);draw(true);},startTransfer,transferProgress,worldIntro(){if(state.stage!=='world'||!shore.canUse('board'))return false;cinematic('worldCG');return true;},performance,reunion(){if(state.stage!=='crew'||!shore.canUse('crew'))return false;cinematic('crewCG');return true;},inherit(){if(state.stage!=='tavern'||!shore.canUse('crew'))return false;cinematic('giftCG');return true;},harborShips,get harborPair(){return harborPair},state,active,atSea,update,draw,controls,get cinematic(){return cg.open||briefing.open}};
+ init();return {guide,pursuerSpeech:()=>performance.speech(s,enemy),pursuit:(w,h,helmOpen)=>performance.shot(s,enemy,state.stage,state.elapsed,w,h,helmOpen),automatic,manualInput,helmInput,handover,sitPose,begin(){if(enabled&&state.stage==='intro'&&!state.history.length)stage('intro');},restore(saved){guide?.clear();cg.close();briefing.close();Object.assign(state,saved);if(active())life.state.scale=0;s.fteActive=active();s.fteOcean=false;s.fteStage=state.stage;talk.cancel();talk.setScripted(active());model(ships.state.current);draw(true);},startTransfer,transferProgress,worldIntro(){if(state.stage!=='world'||!shore.canUse('board'))return false;cinematic('worldCG');return true;},performance,reunion(){if(state.stage!=='crew'||!shore.canUse('crew'))return false;cinematic('crewCG');return true;},inherit(){if(state.stage!=='tavern'||!shore.canUse('crew'))return false;cinematic('giftCG');return true;},harborShips,get harborPair(){return harborPair},state,active,atSea,update,draw,controls,get cinematic(){return cg.open||briefing.open}};
 };
 
 ;
@@ -56288,7 +56239,7 @@ window.DeckDiveView=function({motion,ports,journal,life,sim,tasks,orders,ready,p
   }
   if(s.emergency){
    const loss=document.createElement('div');
-   loss.textContent=report.lost?'本潜 '+report.lost+' 份打捞物全部丢失':'本潜未带回物品';
+   loss.textContent=report.lost?'这次捞到的 '+report.lost+' 份物品全部遗失':'这次没有带回物品';
    list.append(document.createTextNode(s.reason),loss);
   }
   else if(!list.childElementCount)list.textContent='这趟没有带回物品';
@@ -57658,17 +57609,17 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
  function commerce(){
   const phase=s.portTrade;
   if($('expedition-board').open)
-   return show('receipt','委托已交付','报酬到账了。先去集市补齐下一程的粮水。','#survey-close');
+   return show('receipt','委托已交付','报酬已到账。点「返回」，赛拉还有句话要捎给你。','#survey-close');
   if(hold.open)return ['selling','trading'].includes(phase)?warehouseLesson():hide();
   if(panel.open&&portView.tab==='board'&&!portView.service)
-   return show('leave','吉布斯','船长，先到集市一键补给。想再赚点钱，咱们还能摆个摊。','#port-choice-leave');
+   return show('leave','吉布斯','船长，口粮和淡水我都清点过了。咱们缺什么就补什么。','#port-choice-leave');
   if(panel.open&&portView.tab!=='market')return hide();
   if(panel.open&&portView.service){
    if(phase==='trading')return hide();
    s.portTrade='selling';
    const acknowledge=()=>{s.portTrade='trading';};
    if(find('#cart-confirm:enabled'))
-    return show('settle','摆摊 · 核对清单','看清本单收付再决定是否成交。收摊后，咱们去看看仓库。','#cart-confirm','知道了',acknowledge);
+    return show('settle','摆摊 · 核对清单','先核对货物和金币，再决定是否成交。','#cart-confirm','知道了',acknowledge);
    if(find('#trade-inventory:not([hidden])')){
     const first=find('#ship-stacks [data-stack]');
     return first?
@@ -57685,7 +57636,7 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
    if(portView.confirming){
     openedBill=true;
     return find('#port-choice-confirm')?
-     show('bill','一键补给','核对数量和总价，确认才会扣金币。也可以暂不补给。','#port-choice-confirm'):
+     show('bill','一键补给','核对数量和总价，确认后才会扣金币。也可以暂不补给。','#port-choice-confirm'):
      show('no-bill','一键补给','这次不用结账。先返回，还能摆摊赚点钱。','#port-choice-cancel');
    }
    if(openedBill){openedBill=false;s.portTrade='stall';}
@@ -57712,11 +57663,11 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
   return show('boxes','仓库 · 食材分开存','食物箱用来存货。只有放进烹饪材料箱的食材，厨师长才会拿去做饭。','#hold-open [data-do="galley"]','知道了',done);
  }
  function restock(){
-  if(!hold.open)return show('empty','吉布斯','船长，最后一锅做好了。仓库里还有什么，给厨师长送点去吧。',storeButton());
+  if(!hold.open)return show('empty','吉布斯','船长，老黄刚做完最后一锅饭。去仓库给他找点食材吧。',storeButton());
   const pick=find('#galley-pick');
   if(pick){
    const options=Array.from(pick.querySelectorAll('[data-ingredient]'));
-   if(!options.length)return show('out','烹饪材料箱','没有可用的食材了。钓鱼、种菜或去集市买些回来，再放进这里。','#warehouse-close','知道了',()=>{waitingForStock=true;});
+   if(!options.length)return show('out','烹饪材料箱','没有可用的食材了。钓到鱼、收了菜，或从集市买了食材，都可以放进这里。','#warehouse-close','知道了',()=>{waitingForStock=true;});
    const choice=options.find(el=>{
     const id=cargo.location(el.dataset.ingredient)?.id;
     return id&&cargo.count(id)>=DeckCargo.perMeal(id);
@@ -57724,16 +57675,16 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
    return show('choose','烹饪材料箱','选一种交给厨师长。每锅还要用一份淡水。','#galley-pick [data-ingredient="'+choice.dataset.ingredient+'"]');
   }
   if(find('#cargo-selected [data-do="reserve"]'))
-   return show('reserve','烹饪材料箱','点这里放入食材。厨师长备餐时会从箱里取用。','#cargo-selected [data-do="reserve"]');
+   return show('reserve','烹饪材料箱','点「放入烹饪材料箱」，厨师长就能用它做饭了。','#cargo-selected [data-do="reserve"]');
   if(find('#bin-grid[data-bin="galley"]')&&find('#cargo-selected [data-do="ingredients"]'))
    return show('more','烹饪材料箱','鲜鱼要两尾才够一锅。再放一尾，或换一种食材。','#cargo-selected [data-do="ingredients"]');
   if(find('#hold-open [data-do="galley"]'))
-   return show('kitchen','仓库 · 添加食材','单放在食物箱里不会下锅。打开烹饪材料箱。','#hold-open [data-do="galley"]');
+   return show('kitchen','仓库 · 添加食材','厨师长只用预留的食材。打开烹饪材料箱。','#hold-open [data-do="galley"]');
   const box=find('#hold-grid [data-item="galley"]')?'galley':'pantry';
   return show('kitchen-box','仓库 · 添加食材',box==='galley'?'打开烹饪材料箱，给厨师长挑些食材。':'打开食物箱，找到烹饪材料箱入口。','#hold-grid [data-item="'+box+'"]');
  }
  function yard(){
-  if(!panel.open)return show('yard','吉布斯','船长，这座岛上有船厂！去看看能怎么改船。维修、涂装也在这儿。','#shipyard-open','知道了',finishYard);
+  if(!panel.open)return show('yard','吉布斯','船长，这岛上有船厂！去看看咱们的船能添点什么？','#shipyard-open','知道了',finishYard);
   if(portView.tab!=='yard'||portView.confirming||portView.service==='paint')return hide();
   if(!portView.service)return show('refit','船厂 · 造船师','点「船只改造」，看看船上哪些部位能升级。','#port-choice-service','知道了',finishYard);
   return show('part','船厂 · 选择部位','选个部位，看看提升和花费。确认改造才会消耗金币或材料。','[data-refit-key="hull"]','知道了',finishYard);
@@ -59051,14 +59002,14 @@ window.DeckPvpCalls=function(duel){
    const starting=now.rush&&!old.rush,boost=now.full&&!old.full,fall=now.swimmer&&!old.swimmer;
    const command=call&&call!==old.call&&t-call.at<3.25;
    const urgent=starting?p.rush.line:fall?'有人落水！快放绳梯！':boost?d.fullSpeed.line:
-     old.swimmer&&!now.swimmer?'抓住了，人上来了！':command?call.text:near&&!old.near?'快转舵！山没学过让路。':
-     fires>old.fires?'着火了！谁点的全熟？':
-     breaches>old.breaches?'快堵漏，海水来入职了！':
-     d.rams>old.rams?'撞上了！船首先握了个手。':
-     d.silent!==old.silent&&old.ammo?(d.silent?'听令开火，扳机在憋气！':'自由开火，炮管要发言！'):
-     old.ammo&&old.ammo!==p.ammo?({fireball:'换燃烧弹，送点人间烟火！',chain:'装链弹，给桅杆理个发！',solid:'换实心弹，专治嘴硬！'})[p.ammo]:
-     ready&&!old.ready?beam+'装好了，等您开口！':
-     sky.since>old.front?'风转了！看风向，别看我。':'';
+     old.swimmer&&!now.swimmer?'抓住了，人上来了！':command?call.text:near&&!old.near?'当心，快撞上崖壁了！':
+     fires>old.fires?'起火了！快传水桶！':
+     breaches>old.breaches?'船板破了！木匠，快来！':
+     d.rams>old.rams?'撞上了！都抓稳！':
+     d.silent!==old.silent&&old.ammo?(d.silent?'听令开火，等船长发令！':'自由开火，瞄准就打！'):
+     old.ammo&&old.ammo!==p.ammo?({fireball:'换燃烧弹，别让火星溅过来！',chain:'装链弹，瞄准桅杆！',solid:'换实心弹，往水线打！'})[p.ammo]:
+     ready&&!old.ready?beam+'装填完毕，等您下令！':
+     sky.since>old.front?'风变了，留神帆索！':'';
    v.seen=now;
    const skill=starting||boost||fall;
    if(urgent&&(skill||!v.pending?.skill))v.pending={text:urgent,at:t,skill,
@@ -59069,17 +59020,18 @@ window.DeckPvpCalls=function(duel){
    v.pending=starting&&boost?{text:d.fullSpeed.line,at:t,kind:'fullSpeed',skill:true}:null;
    if(!text&&t<v.next)return;
    if(!text){
-     if(!v.serial)text=i?'看准蓝帆，别打到山！':'红帆在前，炮班跑起来！';
-     else if(d.hits>old.hits)text='命中！对面多了个窗。';
+     if(!v.serial)text=i?'看见蓝帆了！炮手就位！':'红帆在前，炮手就位！';
+     else if(d.hits>old.hits)text='打中了！我看见碎木头了！';
      else if(near)text='崖壁就在边上，先回舵！';
-     else if(fires)text='水桶跟上，船还没熟！';
-     else if(breaches)text='木板来一块，海又挤进来了！';
-     else if(ready)text=beam+'待命，手指都站直了！';
+     else if(fires)text='火还没灭！再递一桶！';
+     else if(breaches)text='这儿还有个洞！递块板来！';
+     else if(ready)text=beam+'炮手就位，等您下令！';
      else{
-       const cues=[d.range>100?'还差点射程，炮弹不会游泳。':beam+'留给它，炮口别害羞！',
-         sky.rain>.3?'甲板打滑，别演鱼雷！':'看准风向，帆可不吃喊声。',
-         d.range<45?'贴近了，火枪手报名！':'船首对准了，撞也算打招呼！',
-         d.silent?'船长不说话，炮弹不下班。':'装填别停，对面没请假！'];
+       const cues=[d.range>DeckDuel.guns[p.ammo].range?'还在射程外，再靠近些！':
+         DeckDuel.inRange(d,p.ammo)?beam+'炮手，看准了！':'距离够了，等炮口转过去！',
+         sky.rain>.3?'脚下打滑，扶好栏杆！':'盯住他们的帆，看看往哪儿转！',
+         d.range<=35?'靠近了，火枪手当心！':'瞭望手，盯紧敌船！',
+         d.silent?'稳住，等船长的号令。':'炮口后面让一让！'];
        text=cues[(v.cursor++ + i*2)%cues.length];
      }
    }
@@ -62086,15 +62038,14 @@ function drawSpeech(){
  const lines=shore.busy&&!talk.busy?[]:talk.visible;
  const entries=lines.flatMap(e=>{
   if((e.kind==='incoming'||e.kind==='sighted'&&combat.active)&&$('debug').hidden)return [];
-  // A moving bubble can cover Gibbs as he returns to the wheel. Use the
-  // existing FTE subtitle for this line, then resume anchored dialogue.
-  if(e.kind==='passage'&&(motion.state.fteStage==='rail'||$('fte-caption').dataset.serial===String(e.serial)))return [];
   if(duel.all.some(q=>q.state.active&&q.state.phase==='rising')&&!e.command&&!DeckTalk.urgency(e.kind))return [];
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
-  return [{...e,key:'crew-'+e.id,head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
+  return [{...e,key:'crew-'+e.id,story:e.kind==='passage',head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
    color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='victory'?18:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
  });
+ const pursuer=fte.atSea()&&fte.pursuerSpeech();
+ if(pursuer)entries.push(pursuer);
  if(!$('debug').hidden)duel.all.forEach((d,i)=>{
   const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);
   if(!d.state.active||mode!=='ship'||!e||f.flood.sinking||e.ttl<=0||!p||p.dead||!head)return;

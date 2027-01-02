@@ -23,7 +23,8 @@ fs.mkdirSync('artifacts',{recursive:true});
   p.on('pageerror',e=>report.errors.push(e.message));
   p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon.ico'))report.errors.push(m.text().slice(0,520))});
   await ready();await p.evaluate(()=>DeckDemo.advance(9.1));
-  await p.locator('#fte-briefing-next').click();
+  await p.locator('[data-turn="1"].fte-target').waitFor();
+  assert.ok(await p.locator('#fte-briefing').isHidden());
   report.cutter=await p.evaluate(()=>{
    const d=DeckDemo,s=d.sailing;
    s.sail=s.targetSail=1;s.speed=9;d.advance(6);

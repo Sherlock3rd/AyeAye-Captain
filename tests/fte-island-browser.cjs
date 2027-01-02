@@ -12,21 +12,29 @@ const report={skips:[],sweeps:[],views:[],errors:[]};
 // each intermediate beat available even on slow software WebGL devices.
 function reach(beat){
  const d=DeckDemo,click=s=>document.querySelector(s).click(),tick=n=>d.advance(n);
- const brief=()=>{if(document.querySelector('#fte-briefing[open]'))click('#fte-briefing-next')};
+ function until(stage,seconds){
+  tick(seconds);
+  for(let i=0;i<30&&d.fte.state.stage!==stage;i++)tick(.5);
+  if(d.fte.state.stage!==stage||document.querySelector('#fte-briefing[open]'))
+   throw Error('Expected '+stage+' without a briefing, got '+d.fte.state.stage);
+ }
  if(!d.paused)click('#pause');
  if(beat==='intro')return;
- tick(9.1);brief();tick(0);
+ until('helm',9.1);
  if(beat==='helm')return;
- click('#pause');tick(0);click('[data-turn="1"]');click('#pause');tick(10.1);
- brief();click('#handover');tick(45);brief();tick(0);
+ click('#pause');tick(0);click('[data-turn="1"]');click('#pause');until('handover',10.1);
+ click('#handover');until('sail',32);
  if(beat==='sail')return;
- click('#helm-toggle');click('[data-order=sail100]');tick(5.2);brief();tick(0);
+ click('#helm-toggle');click('[data-order=sail100]');until('pull',5.1);
  if(beat==='pull')return;
- tick(20);brief();tick(0);
+ until('battle',12);
  if(beat==='battle')return;
- click('[data-order=evade]');tick(5.1);brief();
- tick(beat==='escape'?3:beat==='kraken'?18:25);
+ click('[data-order=evade]');until('escape',5.1);
+ if(beat==='escape'){tick(3);return;}
+ until('kraken',9.5);
+ if(beat==='kraken'){tick(8);return;}
  if(beat==='approach'||beat==='landing'){
+  until('escapeCG',12);
   for(let i=0;i<3;i++)click('#fte-cg-next');
   tick(beat==='landing'?4:.2);
  }

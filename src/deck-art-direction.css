@@ -749,15 +749,13 @@ body.captain-hud #scene-lab #lab-list button:is([aria-pressed=true],.active,:hov
    the projected box and its seven-pixel speaker anchor unchanged. */
 body.captain-hud #crew-speech .crew-bubble,
 body.captain-hud #shore-conversations .shore-speech,
-body.captain-hud #kraken-call,
-body.captain-hud #fte-enemy-speech{
+body.captain-hud #kraken-call{
   --speech-ink:#1c2b2ef5;--speech-edge:#cdb38a;
   background:var(--speech-ink);color:#fff4df;
   border-color:var(--speech-edge);border-radius:3px;
   box-shadow:inset 0 1px #d5c09724,0 3px 8px #13191c52;
 }
-body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent),
-body.captain-hud #fte-enemy-speech{
+body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent){
   --speech-ink:#442725fa;--speech-edge:#e8a27c;
 }
 body.captain-hud #crew-speech .crew-bubble.urgent{
@@ -767,17 +765,14 @@ body.captain-hud #crew-speech .crew-bubble.urgent{
 body.captain-hud #crew-speech .crew-bubble::after{
   background:var(--speech-ink);border-color:var(--speech-edge);
 }
-body.captain-hud #fte-enemy-speech::after{border-top-color:var(--speech-ink)}
 body.captain-hud #crew-speech .crew-bubble strong,
 body.captain-hud #shore-conversations .shore-speech strong,
-body.captain-hud #kraken-call strong,
-body.captain-hud #fte-enemy-speech strong{
+body.captain-hud #kraken-call strong{
   border-radius:1px 1px 4px 1px;box-shadow:inset 0 -1px #bca47d30;
   background:linear-gradient(102deg,#43625d,#314b4d);color:#ffe1a7;
 }
 body.captain-hud #crew-speech .crew-bubble:is(.enemy,.urgent) strong,
-body.captain-hud #kraken-call strong,
-body.captain-hud #fte-enemy-speech strong{
+body.captain-hud #kraken-call strong{
   background:linear-gradient(100deg,#ad4531,#8c3027);
   color:#fff0d9;box-shadow:inset 0 -1px #e5ad7987;
 }

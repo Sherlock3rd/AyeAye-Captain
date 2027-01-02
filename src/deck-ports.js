@@ -13,7 +13,7 @@ const {goods}=Trade;
 const Tavern=root.DeckTavern||(typeof require==='function'&&require('./deck-tavern.js'));
 const DiveGear=root.DeckDiveGear||(typeof require==='function'&&require('./deck-dive-gear.js'));
 const P=root.DeckProvisions||(typeof require==='function'&&require('./deck-provisions.js'));
-const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:300,description:'到银鳞渔场下锚，和船员钓满 3 尾鱼。钓齐后直接导航到铁湾港，沿途经过双灯海峡。',enemies:1},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客平安抵达铁湾港。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货前往铁湾港，留心海上的劫掠船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
+const offers=[{id:'fish',name:'银鳞渔场的鲜鱼',reward:300,description:'在银鳞渔场下锚。全船合计钓到 3 尾鲜鱼后，前往铁湾港委托所交付。',enemies:1},{id:'passengers',name:'三位远行的旅客',reward:320,description:'载 3 名旅客平安抵达铁湾港。',enemies:1},{id:'cargo',name:'封蜡下的贵重货箱',reward:650,description:'运送 10 箱封存货前往铁湾港，留心海上的劫掠船。',enemies:5},{id:'pirates',name:'清剿黑鳍海盗团',reward:800,description:'前往黑帆锚地，击沉或俘获 3 艘目标船，到铁湾港交付。',enemies:3}];
 function commission(offer,from,run,seenCatch=0){
  const {id}=offer;
  const target=id==='fish'?W.targets.fish:id==='pirates'?W.targets.pirate:W.ports.find(p=>p.id!==from);

@@ -87,6 +87,7 @@ async function open(browser,mode){
     const backdrop=el.matches('.dialogue-port,.dialogue-shore')?
       scene?.getAttribute('src')===DeckPortArt[place]&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
       el.matches('.dialogue-event')?scene?.getAttribute('src')===DeckPortArt.deck&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
+      el.matches('.dialogue-brief')?scene?.getAttribute('src')===DeckPortArt.harbor&&getComputedStyle(scene).objectFit==='cover'&&inside(scene):
       !scene&&getComputedStyle(el.closest('dialog'),'::backdrop').backdropFilter.includes('blur(');
     const cue=$('.dialogue-next .page-cue'),arrow=!$('.dialogue-next')||!!cue&&cue.getBoundingClientRect().width>24;
     return {missed,blocked,backdrop,arrow,id:+el.dataset.actorId,voice:line?.id,exact:words.textContent===line?.text,title:name.textContent,
@@ -110,32 +111,63 @@ async function open(browser,mode){
 
 async function firstLine(browser){
  const {page,click,check,tick}=await open(browser,'brief');
- await tick(9.1);await check('brief','first',7,true);
- assert.equal(await page.locator('#fte-briefing .dialogue-caption,#dialogue-indicator').count(),0);
- assert.doesNotMatch(await page.locator('#fte-briefing .dialogue-words').textContent(),/按住|点击|按键|轻轻带一点舵/);
+ await tick(9.1);
+ await page.waitForSelector('[data-turn="1"].fte-target');
+ assert.ok(await page.evaluate(()=>!document.querySelector('dialog[open]')&&!DeckDialogueWindow.spoken()&&
+  document.querySelector('#fte-caption').hidden&&document.querySelector('.crew-bubble[data-kind=passage]:not([hidden])')?.textContent.includes(DeckFirstStory.text.helm)));
+ assert.deepEqual(await page.evaluate(()=>{
+  const limit=document.querySelector('#speech-limit'),old=limit.value;
+  function change(value){
+   limit.value=value;limit.dispatchEvent(new Event('change'));DeckDemo.advance(0);
+   const caption=document.querySelector('#fte-caption');
+   const speaker=document.querySelector('.crew-bubble[data-kind=passage]:not([hidden])');
+   return [DeckDemo.speechVisible.length,caption.hidden,(caption.hidden?speaker:caption)?.textContent];
+  }
+  return [change('0'),change('1'),change(old)];
+ }),await page.evaluate(()=>{
+  const line=DeckCrewNames.name(7)+DeckFirstStory.text.helm;
+  return [[0,false,line],[1,true,line],[1,true,line]];
+ }));
  await page.evaluate(()=>{
   const d=DeckDemo,scene=d.world.root.parent;
   window.renderedCameras=[];
   scene.onBeforeRender=(renderer,scene,camera)=>window.renderedCameras.push(camera===d.camera);
  });
  await tick(0);
- await page.keyboard.press('Escape');await tick(2);
- assert.equal(await page.evaluate(()=>DeckDemo.fte.state.elapsed),0);
- await click('#fte-briefing .dialogue-words');
- assert.equal(await page.locator('dialog[open]').count(),0);
  const before=await page.evaluate(()=>DeckDemo.camera.matrixWorld.toArray());
- await page.keyboard.down('d');await tick(10.1);await page.keyboard.up('d');
+ // Landscape used to leave no room between the countdown and the wheel.
+ const original=page.viewportSize();
+ await page.setViewportSize({width:667,height:375});
+ await page.waitForFunction(()=>innerWidth===667&&innerHeight===375);
+ await page.keyboard.down('d');await tick(5.5);
+ assert.ok(await page.evaluate(()=>{
+  const b=document.querySelector('.crew-bubble[data-kind=passage]:not([hidden])');
+  if(!b||b.lastElementChild.textContent!==DeckFirstStory.text.home)return false;
+  const box=b.getBoundingClientRect();
+  return box.top>document.getElementById('fte-guide').getBoundingClientRect().bottom&&
+    box.bottom<document.getElementById('pilot-strip').getBoundingClientRect().top;
+ }));
+ await tick(4.6);await page.keyboard.up('d');
+ await page.setViewportSize(original);await tick(0);
  assert.equal(await page.evaluate(()=>DeckDemo.fte.state.stage),'handover');
- assert.equal(await page.locator('.fte-target').count(),0);assert.ok(await page.locator('#fte-focus').isHidden());
+ assert.equal(await page.locator('dialog[open]').count(),0);
+ await page.waitForSelector('#handover.fte-target');
  assert.ok(await page.evaluate(()=>window.renderedCameras.length>1&&window.renderedCameras.every(Boolean)));
  const matrix=await page.evaluate(()=>DeckDemo.camera.matrixWorld.toArray());
  await tick(1);
  assert.deepEqual(await page.evaluate(()=>DeckDemo.camera.matrixWorld.toArray()),matrix);
  assert.ok(before.length===16);
- await click('#fte-briefing-next');
- await page.waitForSelector('#handover.fte-target');
  await click('#handover');await tick(.5);
  assert.equal(await page.locator('.fte-target').count(),0);assert.ok(await page.locator('#fte-focus').isHidden());
+ // The first modal conversation now happens on shore.
+ await click('#debug-toggle');await click('#fte-skip-island');
+ await check('brief','tavern',7,true);
+ assert.equal(await page.locator('#fte-briefing .dialogue-caption,#dialogue-indicator').count(),0);
+ assert.doesNotMatch(await page.locator('#fte-briefing .dialogue-words').textContent(),/按住|点击|按键|轻轻带一点舵/);
+ await page.keyboard.press('Escape');await tick(2);
+ assert.equal(await page.evaluate(()=>DeckDemo.fte.state.elapsed),0);
+ await click('#fte-briefing .dialogue-words');
+ assert.equal(await page.locator('dialog[open]').count(),0);
  await page.close();
 }
 
@@ -173,7 +205,7 @@ async function harbor(browser){
   }else if(place==='story'){
    assert.match(await page.locator('#port-npc-line').textContent(),/铁湾港.*双灯海峡/);
    await click('#port-choice-departure');await check('port','story-departure',id);
-   assert.match(await page.locator('#port-npc-line').textContent(),/起锚.*领航员/);
+   assert.match(await page.locator('#port-npc-line').textContent(),/起锚.*引航员/);
    assert.equal(await page.locator('#port-choice-leave').innerText(),'离开');
   }else{
    await click('#port-choice-service');

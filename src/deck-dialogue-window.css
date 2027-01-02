@@ -285,17 +285,17 @@ body.captain-hud #morning-box.meeting-dialogue[hidden]{display:none}
 
 /* A compact version of the name ribbon stays anchored to each actor for
    incidental remarks. There is deliberately no click target on the ship. */
-#crew-speech .crew-bubble,.shore-speech,#fte-enemy-speech{
+#crew-speech .crew-bubble,.shore-speech{
  border:1.5px solid #c4a374;background:#fff6e5;color:#382c25;
  padding:5px 10px 8px;border-radius:10px;box-shadow:0 2px 4px #01193245;
 }
 #crew-speech .crew-bubble:after{background:#fff6e5;border-color:#c4a374}
-#crew-speech .crew-bubble strong,.shore-speech strong,#fte-enemy-speech strong{
+#crew-speech .crew-bubble strong,.shore-speech strong{
  display:block;width:fit-content;max-width:100%;background:linear-gradient(#1c97c9,#0978ac);
  color:white;font-size:11px;line-height:1.32;font-weight:750;border-radius:7px 2px 9px 1px;
  border:0;padding:2px 9px;margin:-3px 0 3px -8px;
 }
-#crew-speech .crew-bubble:is(.urgent,.enemy) strong,#fte-enemy-speech strong{background:linear-gradient(#b44631,#8f2c24)}
+#crew-speech .crew-bubble:is(.urgent,.enemy) strong{background:linear-gradient(#b44631,#8f2c24)}
 #crew-speech .crew-bubble.urgent{border-color:#cb531e}
 
 @media (max-width:960px){

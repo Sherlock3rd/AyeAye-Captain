@@ -62,7 +62,7 @@ window.DeckTutorial=function(){
    const r=el.getBoundingClientRect();
    if(r.width)shields.push({x:r.x,y:r.y,w:r.width,h:r.height});
   }
-  for(const el of document.querySelectorAll('#fte-guide:not([hidden]),dialog[open] .dialogue-words,dialog[open] .dialogue-ribbon,#fte-enemy-speech:not([hidden]),#pilot-strip:not([hidden])>*,#helm:not(.folded) button,#passage-head,.shore-building-label:not([hidden]),#shore-captain-marker:not([hidden]),#shore-toolbar:not([hidden]) button,#gold-resource,#shore-camera,#audio-toggle,#navigation-bar,#bottom-nav')){
+  for(const el of document.querySelectorAll('#fte-guide:not([hidden]),dialog[open] .dialogue-words,dialog[open] .dialogue-ribbon,#crew-speech .crew-bubble[data-kind="passage"]:not([hidden]),#crew-speech .crew-bubble[data-kind="pursuit"]:not([hidden]),#pilot-strip:not([hidden])>*,#helm:not(.folded) button,#passage-head,.shore-building-label:not([hidden]),#shore-captain-marker:not([hidden]),#shore-toolbar:not([hidden]) button,#gold-resource,#shore-camera,#audio-toggle,#navigation-bar,#bottom-nav')){
    if(modal&&!modal.contains(el)||targets.includes(el))continue;
    const r=el.getBoundingClientRect();if(r.width)shields.push({x:r.x,y:r.y,w:r.width,h:r.height});
   }

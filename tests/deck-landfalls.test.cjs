@@ -45,6 +45,15 @@ test('Sixteen crew can each draw the full set of their own 18 landmark conversat
     }
   }
   assert.equal(all.size,1320);
+  // One landmark can have a common name, but the whole watch shouldn't
+  // describe it by tacking different greetings onto the same sentence.
+  const endings=new Map();
+  for(const line of all){
+    if(line.length<10)continue;
+    const end=line.slice(-10);
+    endings.set(end,(endings.get(end)||0)+1);
+  }
+  for(const [end,count] of endings)assert.ok(count<8,end+' repeated '+count+' times');
 });
 test('Traced shores only report the adjacent landmark once per passage and rearm out at sea',()=>{
   for(const island of islands){

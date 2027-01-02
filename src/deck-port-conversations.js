@@ -7,14 +7,14 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
  let current=null,reply='',service=false,bill=null,estimate=null;
  const definitions={
   crew:{intro:'欢迎回来，船长。',choices:[]},
-  market:{intro:'来客每三天换一批，需要补给随时来找我。',choices:[['service','摆摊'],['refill','完全补给'],['leave','离开']]},
-  board:{intro:'契约上的封蜡还热着。告诉我，你想带着船员赚哪一笔？',choices:[['expeditions','这趟有哪些航道委托？'],['deliver','交付委托，领取报酬']]},
-  yard:{intro:'船长，今天想加固船板，还是给船换身新漆？要修船的话，我先替你算算工钱。',choices:[['service','船只改造'],['paint','船身涂装'],['quote','查看维修报价']]},
-  story:{intro:'灯还亮着，归航的人就有方向。摊开海图吧，船长。',choices:[['routes','请教附近航路'],['departure','怎样安全离港？'],['leave','离开']]}
+  market:{intro:'客人每三天换一批。需要补给，随时来找我。',choices:[['service','摆摊'],['refill','完全补给'],['leave','离开']]},
+  board:{intro:'船长，打算往哪儿走？我帮你找找顺路的活。',choices:[['expeditions','这趟有哪些航道委托？'],['deliver','交付委托，领取报酬']]},
+  yard:{intro:'船长，今天想加固船板，还是给船刷层新漆？要修船的话，我先替你算算工钱。',choices:[['service','船只改造'],['paint','船身涂装'],['quote','查看维修报价']]},
+  story:{intro:'船长，把海图摊在这儿吧。哪段水路拿不准？',choices:[['routes','请教附近航路'],['departure','怎样安全离港？'],['leave','离开']]}
  };
  function facts(key){
-  if(key==='routes')return '去铁湾港要穿过双灯海峡。靠岛才能换航道。经过合潮岛和汇风岛，再往前就是开阔水面。横渡澄蓝海、暮光海，过了风暴角再去拉夫坦路。';
-  return '人齐了才能起锚。要是那帮醉鬼还赖在岸上，我就替你再喊一嗓子。出了栈桥，领航员会带你们绕过浅滩。';
+  if(key==='routes')return '去铁湾港要穿过双灯海峡。到了岛边才能换航道。经过合潮岛和汇风岛，再往前就是开阔水面。横渡澄蓝海、暮光海，过了风暴角再去拉夫坦路。';
+  return '把人叫齐再起锚。你在海图上选个去处，引航员就带你们出港。';
  }
  function quoteLine(q){
   if(!q.cost)return '船上的补给都齐了，这趟不用再买。';
@@ -79,10 +79,10 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
   }
   const fair=tab==='market'&&safe?ports.stall.status():null;
   const greeting=fair?(fair.count?'还有 '+fair.count+' 位客人等你，其中 '+fair.carriers+' 位也带了货，另有 '+fair.onlyBuyers+' 位只收货。':'这批客人都走了，补给照常供应。')+
-    '每 3 天换一批，距下批约 '+fair.remaining+'。':tab==='board'&&DeckFirstStory.landing(ports)?DeckFirstStory.text.counter:
+    '每 3 天换一批，下一批客人约 '+fair.remaining+' 后到。':tab==='board'&&DeckFirstStory.landing(ports)?DeckFirstStory.text.counter:
     isStage('tavern')&&tab==='crew'?DeckFirstStory.text.inn:
     isStage('world')&&tab==='board'?DeckFirstStory.text.office:
-    isStage('crew')&&tab==='crew'?'他们把旧船服都穿上了，像当年第一次出航那样。去吧，船长，大家等着你。':def.intro;
+    isStage('crew')&&tab==='crew'?'你那十四封信可没白写，大家都在码头等你呢。':def.intro;
   const place=tab==='yard'?'船厂':shore.locations[tab].name;
   DeckDialogueWindow.mount(root,{kind:'port',title:p.name+' · '+place,
    art:DeckPortArt[tab],artAlt:place,
@@ -100,10 +100,10 @@ window.DeckPortConversations=function({ports,shore:readShore,sim}){
    if(bill.cost)showBill(bill);
    options=bill.ready?[['confirm','确认补给'],['cancel','暂不补给']]:[['cancel','返回']];
   }
-  if(tab==='crew'&&isStage('tavern'))options=[['inheritance','与伊芙叙旧 · 领取父亲的船']];
-  if(tab==='crew'&&isStage('crew'))options=[['reunion','邀请父亲的老船员归队']];
+  if(tab==='crew'&&isStage('tavern'))options=[['inheritance','伊芙，他们人呢？']];
+  if(tab==='crew'&&isStage('crew'))options=[['reunion','招呼伙伴们上船']];
   if(tab==='board'){
-   if(isStage('world'))options=[['world','听米拉讲述航路']];
+   if(isStage('world'))options=[['world','他们想去哪儿？']];
    else if(isStage('mission'))options=[['service','看看银鳞渔场的委托']];
    options=[...options,['leave','离开']];
   }

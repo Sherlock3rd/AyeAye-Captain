@@ -74,7 +74,9 @@ const report={checks:[],errors:[]};
      await shot('rollback');
     }
     await Promise.all([p.waitForEvent('domcontentloaded',{timeout:150000}),hit('reset-account-confirm')]);
-    await ready();await p.evaluate(()=>DeckDemo.advance(9.1));await el('fte-briefing').waitFor();
+    await ready();await p.evaluate(()=>DeckDemo.advance(9.1));
+    await p.locator('[data-turn="1"].fte-target').waitFor();
+    assert.ok(await el('fte-briefing').isHidden());
     assert.equal(p.url(),base.href,'version and unrelated query values survive reset');
     assert.deepEqual(await records(),{save:null,book:null,other:'untouched',session:'also untouched'});
     assert.deepEqual(await p.evaluate(()=>{
@@ -96,7 +98,6 @@ const report={checks:[],errors:[]};
     const actual=await verify('sailing');
     // Populate a valid departure after the tutorial starts. The same URL
     // now exercises ordinary reload instead of sandbox URL replacement.
-    await hit('fte-briefing-next');
     await p.evaluate(({save,book})=>{
      localStorage.setItem(DeckCheckpoint.KEY,save);localStorage.setItem(DeckCheckpoint.CATCH_KEY,book);
     },actual);

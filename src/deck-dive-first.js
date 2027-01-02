@@ -34,7 +34,7 @@ function outfit(panel,site){
  const note=document.createElement('div');
  note.className='first-brief';
  note.innerHTML=DeckCargoArt.icon('pearl','first-pearl')+
-  '<div><strong>银鳞浅滩 · 10 处宝物</strong><p>游近宝物会自动采集。点「前往采集」派同伴帮忙。两人各有氧气，带回任意一件即可。</p></div>';
+  '<div><strong>银鳞浅滩 · 10 处宝物</strong><p>游近宝物会自动采集。点「前往采集」派同伴帮忙。留意两人的氧气，带回任意一件即可。</p></div>';
  panel.querySelector('.kit-body').prepend(note);
  panel.querySelector('#dive-plan').textContent='不用买装备，选好副手即可下潜。';
 }
@@ -45,18 +45,17 @@ function summary(panel,s){
  const title=panel.querySelector('h2'),detail=panel.querySelector('p');
  if(s.emergency){
   const who=s.victimId===s.crew.id?s.crew.name:'船长';
-  title.textContent=who+'获救，本次收获遗失';
-  if(root.DeckFirstStory)detail.textContent+=' '+root.DeckFirstStory.recovery(s);
+  title.textContent=who+'已获救';
   return;
  }
  const count=s.report.stored.length,miss=s.report.missed.length;
  title.textContent=count?'已入舱 '+count+' 件 · 打捞完成':miss?'货舱已满':'还没采到宝物';
- detail.textContent=count?'船长亲采 '+s.captain.found+' 件 · '+s.crew.name+'采到 '+s.crew.found+' 件'+
+ detail.textContent=count?'船长捞到 '+s.captain.found+' 件 · '+s.crew.name+'采到 '+s.crew.found+' 件'+
   (miss?' · '+miss+' 件未装下':'')+'。接着去银鳞渔场钓鱼。':
   miss?'腾出货位，再来银鳞浅滩打捞。':'回到甲板后可以重试。游近宝物，或派同伴去采集。';
  if(root.DeckFirstStory){
   const aside=s.crew.name+'　'+root.DeckFirstStory.recovery(s);
-  detail.textContent=(count?detail.textContent+' ':'')+aside;
+  detail.textContent+=' '+aside;
  }
 }
 function guide(layer,scene){
@@ -99,7 +98,7 @@ function guide(layer,scene){
   const pending=b.mode==='collect',offer=count>0&&!b.dispatches&&model.candidate(scene.camera);
   let text='',mark=null,control=null,ally=false;
   if(home){
-   text='亲采 '+count+' 件了！点「立刻返航」';control='#dive-return';
+   text='捞到 '+count+' 件了！点「立刻返航」';control='#dive-return';
   }else if(offer){
    text='点「前往采集」，让同伴取青圈里的宝物';control='#buddy-collect';mark=offer;ally=true;
   }else{
@@ -108,13 +107,13 @@ function guide(layer,scene){
    const path=own.find(q=>[0,3,9].includes(q.id)&&near(q)<300);
    mark=own.find(q=>q.id===c.job)||path||own.sort((a,b)=>near(a)-near(b))[0];
    if(!mark)text=pending?'同伴正在采集最后一件':'浅滩的宝物已采完';
-   else if(pending)text='同伴采集中 · 点「跟随」可召回护卫';
+   else if(pending)text='同伴正在采集，点「跟随」可召回';
    else if(!count)text=c.working?'正在采集，停在金圈里':move+'，游到金圈里的宝物旁';
-   else if(count===1&&b.completed)text='同伴已跟随护卫 · 继续亲采金圈里的宝物';
+   else if(count===1&&b.completed)text='同伴已回到身边，继续找金圈里的宝物';
    else text=c.working?'正在采集，停在金圈里':'向金圈游去，靠近后停一下';
   }
   highlight(mark,ally);
-  const next=home?text:'亲采 '+count+'  ·  '+text;
+  const next=home?text:'已捞到 '+count+' 件 · '+text;
   if(tip.textContent!==next)tip.textContent=next;
   return control;
  };

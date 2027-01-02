@@ -1,8 +1,6 @@
 /* Authored pursuit behavior tree. Decisions and projectiles use game time. */
-window.DeckFTEChase=function({scene,camera}){
+window.DeckFTEChase=function({scene}){
  const T=THREE,fx=DeckSalvo.effects(scene,'Pursuit cannonballs',640);
- const bubble=document.createElement('div');bubble.id='fte-enemy-speech';bubble.hidden=true;document.body.append(bubble);
- bubble.innerHTML='<strong>黑帆追兵</strong><span></span>';
  const state={active:false,phase:'approach',elapsed:0,shots:[],history:[],range:0,startRange:0,startSpeed:0,peakSpeed:0};
  let serial=0;
  const node=(name,test,act)=>({name,test,act});
@@ -12,7 +10,7 @@ window.DeckFTEChase=function({scene,camera}){
   state.speech=text;
   const {duration,beat}=DeckTalk.timing;
   if(state.elapsed<state.speechStart+beat||state.elapsed+duration>10)return;
-  bubble.firstElementChild.textContent='黑帆 · '+role;
+  state.speaker='黑帆 · '+role;
   state.call=text;state.speechStart=state.elapsed;state.speechUntil=state.elapsed+duration;
  }
  const firingTimes=[2.2,5.2,8.2];
@@ -100,16 +98,15 @@ window.DeckFTEChase=function({scene,camera}){
   return {yaw,pitch,x:(310+pos.x)*.5-26,z:pos.z*.5,y:34,
    fit,dx:reserved*.44,dy:offset+Math.min(17,h*.027)};
  }
+ function speech(s,e){
+  if(!e||!state.active||!(state.speechUntil>state.elapsed))return;
+  const head=local(e,s);head.y=190;
+  return {key:'pursuer',kind:'pursuit',enemy:true,story:true,head,priority:-1,
+   name:state.speaker,text:state.call,serial:state.speechStart,
+   age:state.elapsed-state.speechStart,remaining:state.speechUntil-state.elapsed};
+ }
  function draw(s,e,atSea){
-  fx.visible=atSea;const show=atSea&&e&&state.active&&state.speechUntil>state.elapsed;
-  bubble.hidden=!show;
-  if(show){
-   const p=local(e,s);p.y=190;p.project(camera);bubble.hidden=Math.abs(p.x)>1.2||Math.abs(p.y)>1.2;
-   bubble.style.left=Math.max(105,Math.min(innerWidth-105,(p.x+1)*innerWidth/2))+'px';
-   bubble.style.top=Math.max(110,Math.min(innerHeight-220,(1-p.y)*innerHeight/2))+'px';
-   if(bubble.lastElementChild.textContent!==state.call)bubble.lastElementChild.textContent=state.call;
-   DeckSpeech.animate(bubble,state.speechStart,state.elapsed-state.speechStart,state.speechUntil-state.elapsed);
-  }
+  fx.visible=atSea;
   fx.begin();
   if(atSea)for(const p of state.shots){
    if(!p.impact)fx.flight(s,p);
@@ -117,5 +114,5 @@ window.DeckFTEChase=function({scene,camera}){
   }
   fx.end();
  }
- return {state,tree,start,tick,shot,draw,stop(){state.active=false;bubble.hidden=true;}};
+ return {state,tree,start,tick,shot,draw,speech,stop(){state.active=false;}};
 };

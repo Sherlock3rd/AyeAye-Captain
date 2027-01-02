@@ -17,7 +17,7 @@ body[data-fte-stage=world] #shore-go-board{min-width:98px;min-height:44px;justif
 #fte-guide[hidden]{display:none}#fte-guide>div:first-child{display:flex;align-items:center;gap:13px;color:#fff0c7;font:600 14px/1.35 system-ui}
 #fte-guide small{font-size:inherit}#fte-guide strong:empty{display:none}
 #fte-port-note{padding:9px 12px;background:#143a43;color:#f4d99b;font-size:12px;line-height:1.5;margin:0}body[data-fte=sea] #map-open,body[data-fte=sea] #spawn-enemy,body[data-fte=sea] #monitor,body[data-fte=sea] #other-watch,body[data-fte=sea] #navigation-target,body[data-fte=sea] #harbor-badge,body[data-fte=sea] #view-dock,body[data-fte=sea] #lighting-commands,body[data-fte=sea] #morning-open{display:none!important}body[data-fte=sea] #team button:disabled{display:none!important}body[data-fte=sea] #battle{display:none!important}body[data-fte=sea] #maneuvers[hidden]{display:none!important}body[data-fte=sea] #helm-menu [data-order]:disabled,body[data-fte=sea] #maneuvers button:disabled{opacity:.35}body[data-fte=sea] #economy-summary{visibility:hidden}
-#fte-enemy-speech{position:fixed;z-index:41;transform:translate(-50%,-110%);max-width:210px;background:#fff1cf;color:#542e21;border:2px solid #874836;border-radius:12px;padding:9px 13px;font-size:13px;box-shadow:0 5px 14px #0006;pointer-events:none}#fte-enemy-speech[hidden]{display:none}#fte-enemy-speech:after{content:'';position:absolute;bottom:-9px;left:50%;border-width:8px 7px 0;border-style:solid;border-color:#fff1cf transparent transparent}
+
 #fte-guide{top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:8px 15px;border-radius:20px}
 @media(max-width:1100px){#fte-guide{top:max(76px,calc(env(safe-area-inset-top) + 65px))}}
 @media(max-height:490px){#fte-guide{top:8px;padding:5px 12px}#fte-guide>div:first-child{font-size:12px}}
@@ -45,14 +45,11 @@ body[data-fte=sea] #notice:not(.alarm){display:none!important}
  body.captain-hud[data-fte=sea] #helm:not(.folded){bottom:12px;width:196px}
  body.captain-hud[data-fte=sea]:has(#helm:not(.folded)) #bottom-nav{visibility:hidden}
 }
-@media(max-height:490px) and (max-width:745px){
- body.captain-hud[data-fte=sea] #fte-guide{top:66px}
-}
 
 
 #duel-result[hidden]{display:none!important}
 
-/* Story lines stay legible if a sail or the viewport clips a speech bubble. */
+/* Text-only first voyage when crew bubbles are switched off. */
 #fte-caption{position:fixed;z-index:39;left:50%;bottom:max(16%,92px);transform:translateX(-50%);max-width:calc(100vw - 40px);width:max-content;color:#fff5db;background:linear-gradient(90deg,#112d3edb,#112733fa);border:1px solid #d5b679a6;border-radius:9px;box-shadow:0 6px 24px #0005;padding:10px 16px;font:600 15px/1.55 system-ui;pointer-events:none}
 #fte-caption b{color:#ffe1a1;margin-right:.9em}
 body[data-fte-stage=approach] :is(#harbor-badge,#helm,#notice,#map-open,#monitor,#view-dock,#navigation-target),
@@ -61,8 +58,8 @@ body[data-fte-stage=rail] #helm,body[data-fte-stage=chat] #helm,body[data-fte-st
 @media(max-height:490px){#fte-caption{font-size:13px;bottom:58px;padding:6px 12px}}
 
 /* Keep the performance, speech and the debug entry during automated beats. */
-body.fte-auto>:not(#stage,#shore-camera,#shore-destination,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#fte-enemy-speech,#kraken-ui,dialog,svg,script,style),
-body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#fte-enemy-speech,#kraken-ui,#helm,#maneuvers,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
+body.fte-auto>:not(#stage,#shore-camera,#shore-destination,#game-loading,#debug-toggle,#debug,#crew-speech,#kraken-story-calls,#fte-caption,#kraken-ui,dialog,svg,script,style),
+body[data-fte=sea]:not(.fte-auto)>:not(#stage,#game-loading,#debug-toggle,#debug,#crew-speech,#fte-caption,#kraken-ui,#helm,#maneuvers,#pilot-strip,#fte-focus,#fte-guide,dialog,svg,script,style),
 body[data-fte-stage=helm] :is(#helm,#handover),body[data-fte-stage=handover] :is(#helm,[data-turn]),
 body[data-kraken=story] #kraken-ui :is(.kraken-bar,#kraken-pause,#kraken-status){visibility:hidden!important;pointer-events:none!important}
 body.fte-auto[data-kraken=story] :is(#debug-toggle,#debug,#crew-speech){visibility:visible!important}

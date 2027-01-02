@@ -1445,15 +1445,14 @@ function drawSpeech(){
  const lines=shore.busy&&!talk.busy?[]:talk.visible;
  const entries=lines.flatMap(e=>{
   if((e.kind==='incoming'||e.kind==='sighted'&&combat.active)&&$('debug').hidden)return [];
-  // A moving bubble can cover Gibbs as he returns to the wheel. Use the
-  // existing FTE subtitle for this line, then resume anchored dialogue.
-  if(e.kind==='passage'&&(motion.state.fteStage==='rail'||$('fte-caption').dataset.serial===String(e.serial)))return [];
   if(duel.all.some(q=>q.state.active&&q.state.phase==='rising')&&!e.command&&!DeckTalk.urgency(e.kind))return [];
   const actor=sailors[e.id];if(!actor||!actor.root.visible)return [];
   const at=(x,y)=>actor.parts.body.localToWorld(new T.Vector3(x,y,0));
-  return [{...e,key:'crew-'+e.id,head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
+  return [{...e,key:'crew-'+e.id,story:e.kind==='passage',head:at(0,inspectingGalley&&mode==='2'?39:24),samples:[at(0,19),at(-3,16),at(3,16)],owner:actor.root,
    color:sim.crew[e.id].color,urgent:!!DeckTalk.urgency(e.kind),priority:DeckTalk.urgency(e.kind)+(e.command?20:0)+(e.kind==='victory'?18:0)+(e.kind==='critical'?30:0)+(cardCamera&&[6,...(living.routine.social.state.active?.actors||[])].includes(e.id)?40:0)}];
  });
+ const pursuer=fte.atSea()&&fte.pursuerSpeech();
+ if(pursuer)entries.push(pursuer);
  if(!$('debug').hidden)duel.all.forEach((d,i)=>{
   const f=d.state.foe,e=f?.speech,p=e&&f.crew[e.id],head=e&&raiders[i]?.speechHeads.get(e.id);
   if(!d.state.active||mode!=='ship'||!e||f.flood.sinking||e.ttl<=0||!p||p.dead||!head)return;

@@ -88,9 +88,10 @@ const checks=[],errors=[];
     checks.push([p.viewportSize().width,'roster']);
    }
    try{
-    await load(false);await p.evaluate(()=>DeckDemo.advance(9.1));await el('#fte-briefing').waitFor();
-    await p.keyboard.press('b');assert.ok(await el('#debug').isHidden());
-    await hit('#fte-briefing-next');await debug('tutorial',true);
+    await load(false);await p.evaluate(()=>DeckDemo.advance(9.1));
+    await el('[data-turn="1"].fte-target').waitFor();
+    assert.ok(await el('#fte-briefing').isHidden());
+    await debug('tutorial',true);
     assert.equal(await p.evaluate(()=>DeckDemo.fte.state.stage),'helm');
     await load(true);
     await p.evaluate(()=>{

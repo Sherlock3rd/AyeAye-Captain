@@ -79,17 +79,17 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
  function commerce(){
   const phase=s.portTrade;
   if($('expedition-board').open)
-   return show('receipt','委托已交付','报酬到账了。先去集市补齐下一程的粮水。','#survey-close');
+   return show('receipt','委托已交付','报酬已到账。点「返回」，赛拉还有句话要捎给你。','#survey-close');
   if(hold.open)return ['selling','trading'].includes(phase)?warehouseLesson():hide();
   if(panel.open&&portView.tab==='board'&&!portView.service)
-   return show('leave','吉布斯','船长，先到集市一键补给。想再赚点钱，咱们还能摆个摊。','#port-choice-leave');
+   return show('leave','吉布斯','船长，口粮和淡水我都清点过了。咱们缺什么就补什么。','#port-choice-leave');
   if(panel.open&&portView.tab!=='market')return hide();
   if(panel.open&&portView.service){
    if(phase==='trading')return hide();
    s.portTrade='selling';
    const acknowledge=()=>{s.portTrade='trading';};
    if(find('#cart-confirm:enabled'))
-    return show('settle','摆摊 · 核对清单','看清本单收付再决定是否成交。收摊后，咱们去看看仓库。','#cart-confirm','知道了',acknowledge);
+    return show('settle','摆摊 · 核对清单','先核对货物和金币，再决定是否成交。','#cart-confirm','知道了',acknowledge);
    if(find('#trade-inventory:not([hidden])')){
     const first=find('#ship-stacks [data-stack]');
     return first?
@@ -106,7 +106,7 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
    if(portView.confirming){
     openedBill=true;
     return find('#port-choice-confirm')?
-     show('bill','一键补给','核对数量和总价，确认才会扣金币。也可以暂不补给。','#port-choice-confirm'):
+     show('bill','一键补给','核对数量和总价，确认后才会扣金币。也可以暂不补给。','#port-choice-confirm'):
      show('no-bill','一键补给','这次不用结账。先返回，还能摆摊赚点钱。','#port-choice-cancel');
    }
    if(openedBill){openedBill=false;s.portTrade='stall';}
@@ -133,11 +133,11 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
   return show('boxes','仓库 · 食材分开存','食物箱用来存货。只有放进烹饪材料箱的食材，厨师长才会拿去做饭。','#hold-open [data-do="galley"]','知道了',done);
  }
  function restock(){
-  if(!hold.open)return show('empty','吉布斯','船长，最后一锅做好了。仓库里还有什么，给厨师长送点去吧。',storeButton());
+  if(!hold.open)return show('empty','吉布斯','船长，老黄刚做完最后一锅饭。去仓库给他找点食材吧。',storeButton());
   const pick=find('#galley-pick');
   if(pick){
    const options=Array.from(pick.querySelectorAll('[data-ingredient]'));
-   if(!options.length)return show('out','烹饪材料箱','没有可用的食材了。钓鱼、种菜或去集市买些回来，再放进这里。','#warehouse-close','知道了',()=>{waitingForStock=true;});
+   if(!options.length)return show('out','烹饪材料箱','没有可用的食材了。钓到鱼、收了菜，或从集市买了食材，都可以放进这里。','#warehouse-close','知道了',()=>{waitingForStock=true;});
    const choice=options.find(el=>{
     const id=cargo.location(el.dataset.ingredient)?.id;
     return id&&cargo.count(id)>=DeckCargo.perMeal(id);
@@ -145,16 +145,16 @@ window.DeckPortLessons=function({fte,ports,portView,shore,life,checkpoint,enable
    return show('choose','烹饪材料箱','选一种交给厨师长。每锅还要用一份淡水。','#galley-pick [data-ingredient="'+choice.dataset.ingredient+'"]');
   }
   if(find('#cargo-selected [data-do="reserve"]'))
-   return show('reserve','烹饪材料箱','点这里放入食材。厨师长备餐时会从箱里取用。','#cargo-selected [data-do="reserve"]');
+   return show('reserve','烹饪材料箱','点「放入烹饪材料箱」，厨师长就能用它做饭了。','#cargo-selected [data-do="reserve"]');
   if(find('#bin-grid[data-bin="galley"]')&&find('#cargo-selected [data-do="ingredients"]'))
    return show('more','烹饪材料箱','鲜鱼要两尾才够一锅。再放一尾，或换一种食材。','#cargo-selected [data-do="ingredients"]');
   if(find('#hold-open [data-do="galley"]'))
-   return show('kitchen','仓库 · 添加食材','单放在食物箱里不会下锅。打开烹饪材料箱。','#hold-open [data-do="galley"]');
+   return show('kitchen','仓库 · 添加食材','厨师长只用预留的食材。打开烹饪材料箱。','#hold-open [data-do="galley"]');
   const box=find('#hold-grid [data-item="galley"]')?'galley':'pantry';
   return show('kitchen-box','仓库 · 添加食材',box==='galley'?'打开烹饪材料箱，给厨师长挑些食材。':'打开食物箱，找到烹饪材料箱入口。','#hold-grid [data-item="'+box+'"]');
  }
  function yard(){
-  if(!panel.open)return show('yard','吉布斯','船长，这座岛上有船厂！去看看能怎么改船。维修、涂装也在这儿。','#shipyard-open','知道了',finishYard);
+  if(!panel.open)return show('yard','吉布斯','船长，这岛上有船厂！去看看咱们的船能添点什么？','#shipyard-open','知道了',finishYard);
   if(portView.tab!=='yard'||portView.confirming||portView.service==='paint')return hide();
   if(!portView.service)return show('refit','船厂 · 造船师','点「船只改造」，看看船上哪些部位能升级。','#port-choice-service','知道了',finishYard);
   return show('part','船厂 · 选择部位','选个部位，看看提升和花费。确认改造才会消耗金币或材料。','[data-refit-key="hull"]','知道了',finishYard);

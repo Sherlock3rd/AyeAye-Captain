@@ -100,7 +100,7 @@ function sample(){
      const after=await act('receipt');
      assert.equal(after.gold,1200);
      await check('leave');
-     assert.match(await p.locator('#port-npc-line').innerText(),/老黄.*窗边.*先去集市.*留着/);
+     assert.match(await p.locator('#port-npc-line').innerText(),/老黄.*先去集市.*你的碗.*炸鱼.*谁也不许动/);
      await tap();await act('market');await tick(16);
      if(scene==='poor')await p.evaluate(()=>DeckDemo.ports.state.gold=0);
      const start=scene==='poor'?0:after.gold;

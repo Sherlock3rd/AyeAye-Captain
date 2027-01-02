@@ -7,7 +7,7 @@ module.exports=async function chartLesson(page,hit=s=>page.locator(s).click(),sh
   assert.equal(await panel.locator('.dialogue-ribbon b').innerText(),'吉布斯');
   assert.equal(await panel.locator('.dialogue-words mark').innerText(),word);
   const text=await panel.locator('.dialogue-words').textContent();
-  assert.match(text,[/到了下一座岛才能换道/,/海流.*推回来.*转回航道中央/,/银鳞渔场.*铁湾港/][i]);
+  assert.match(text,[/到了下一座岛，才能换航道/,/海流.*推回来.*把船开回航道中央/,/银鳞渔场.*铁湾港/][i]);
   if(i===2&&first==='first-salvage')assert.match(text,/银鳞浅滩.*打捞.*银鳞渔场.*钓鱼/);
   assert.equal(await page.locator('#chart-panel[open]').count(),1);
   assert.ok(await page.locator('#chart-panel[open] #chart').isVisible(),'the real chart stays visible behind Gibbs');

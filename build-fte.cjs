@@ -1,9 +1,11 @@
 const fs=require('fs');
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const inline=s=>escape(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const inline=s=>escape(s).replace(/`([^`]+)`/g,'<code>$1</code>')
+ .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
 let table=false,body='';for(const row of fs.readFileSync('docs/fte-design-v052.md','utf8').split(/\r?\n/)){
  if(table&&!row.startsWith('|')){body+='</tbody></table></div>';table=false;}
  if(row.startsWith('|')){if(/^\|[-| ]+$/.test(row))continue;const tag=table?'td':'th';if(!table){body+='<div class="table"><table><tbody>';table=true;}body+='<tr>'+row.split('|').slice(1,-1).map(s=>'<'+tag+'>'+inline(s)+'</'+tag+'>').join('')+'</tr>';}
+ else if(row.startsWith('### '))body+='<h3>'+inline(row.slice(4))+'</h3>';
  else if(row.startsWith('## '))body+='<h2>'+inline(row.slice(3))+'</h2>';
  else if(row.startsWith('# '))body+='<h1>'+inline(row.slice(2))+'</h1>';
  else if(row.trim())body+='<p>'+inline(row)+'</p>';

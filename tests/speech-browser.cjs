@@ -63,6 +63,24 @@
    result.noLastFrameFlash=node.hidden;
    walking.remaining=3.5;walking.serial++;walking.text='下一句';draw();
    result.next=node.textContent.includes('下一句')&&node.getAnimations().length===1&&!node.style.opacity;
+   // A scripted exchange stays on the same two actors behind the sail.
+   const crew={...entry('captain',-40),kind:'passage',name:'杰克',story:true};
+   const chase={...entry('pursuer',40),kind:'pursuit',story:true,enemy:true,priority:-1};
+   const limit=document.getElementById('speech-limit');
+   wall.visible=true;limit.value='1';ui.draw([chase,crew]);
+   result.scriptPriority=ui.shown.length===1&&ui.shown[0].key==='captain';
+   const lead=document.querySelector('[data-speaker=captain]');
+   limit.value='auto';ui.draw([chase,crew]);
+   result.twoShips=ui.shown.length===2&&!lead.hidden;
+   chase.head.copy(crew.head);ui.draw([chase,crew]);
+   result.sharedSpace=ui.shown.length===1&&ui.shown[0].key==='captain';
+   crew.head.x=-94;ui.draw([crew]);
+   const edge=ui.shown[0];
+   result.storyEdge=!!edge&&edge.box.x>=8&&Math.abs(edge.box.x+parseFloat(lead.style.getPropertyValue('--tail-x'))-edge.head.x)<1;
+   crew.head.y=75;ui.draw([crew]);
+   result.storyTop=ui.shown.length===1&&lead.classList.contains('below-head');
+   limit.add(new Option('关闭','0'));limit.value='0';ui.draw([chase,crew]);
+   result.quiet=ui.shown.length===0&&lead.hidden;
    return result;
   });assert.ok(Object.values(checks).every(Boolean),JSON.stringify(checks));report.checks.push(checks);
   // The tutorial starts on a cutter and pins its own camera. Exercise free
